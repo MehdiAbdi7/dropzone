@@ -97,7 +97,22 @@ export type ProductBody = {
   variants: (Omit<AdminVariant, "id"> & { id?: number })[];
 };
 
-export type GiftOption = { id: number; sku: string; label: string; price: number; stock: number };
+// Une variante qu'on peut offrir. Avec son produit, son type (Coques, Verres incassables…) et sa marque dans le type
+// (29/11) : la fenêtre du choix du cadeau les trie comme la Boutique. null : accessoire rangé sans type ou sans marque.
+export type GiftOption = {
+  id: number;
+  sku: string;
+  label: string;
+  price: number;
+  stock: number;
+  productId: number;
+  productName: string;
+  // Les options de la variante, « iPhone 15, Noir » ; vide pour un accessoire sans option.
+  details: string;
+  image: string | null;
+  type: { name: string; slug: string } | null;
+  maker: { name: string; slug: string; logoUrl: string | null } | null;
+};
 
 const productsApi = api.injectEndpoints({
   endpoints: (build) => ({

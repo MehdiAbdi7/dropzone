@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { formatPrice } from "@/lib/format";
 import type { GiftOption } from "@/features/admin/api/productsApi";
+import GiftPicker from "./GiftPicker";
 import type { VariantDraft } from "./productDraft";
 
-// Les articles offerts : pris dans les accessoires du catalogue (GET /admin/gift-options).
+// Les articles offerts : pris dans les accessoires du catalogue (GET /admin/gift-options), par la fenêtre de choix (GiftPicker,
+// 29/11) qui les trie comme la Boutique.
 export default function GiftEditor({
   variant,
   giftOptions,
@@ -15,9 +17,8 @@ export default function GiftEditor({
   giftOptions: GiftOption[];
   onChange: (gifts: VariantDraft["gifts"]) => void;
 }) {
-  const [choice, setChoice] = useState("");
+  const [picking, setPicking] = useState(false);
   const labelOf = (id: number) => giftOptions.find((option) => option.id === id);
-  const available = giftOptions.filter((option) => !variant.gifts.some((gift) => gift.giftVariantId === option.id));
 
   return (
     <div className="space-y-3">
@@ -58,30 +59,16 @@ export default function GiftEditor({
           );
         })}
       </ul>
-      <div className="flex max-w-xl gap-2">
-        <label htmlFor={`${variant.key}-gift`} className="sr-only">
-          Article à offrir
-        </label>
-        <select id={`${variant.key}-gift`} className="input" value={choice} onChange={(event) => setChoice(event.target.value)}>
-          <option value="">Choisir un accessoire à offrir…</option>
-          {available.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label} ({formatPrice(option.price)}, stock {option.stock})
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="btn btn-secondary btn-small"
-          disabled={!choice}
-          onClick={() => {
-            onChange([...variant.gifts, { giftVariantId: Number(choice), quantity: 1 }]);
-            setChoice("");
-          }}
-        >
-          Offrir
-        </button>
-      </div>
+      <button type="button" className="btn btn-secondary btn-small" onClick={() => setPicking(true)}>
+        Choisir un accessoire à offrir…
+      </button>
+      <GiftPicker
+        open={picking}
+        options={giftOptions}
+        offeredIds={variant.gifts.map((gift) => gift.giftVariantId)}
+        onOffer={(id) => onChange([...variant.gifts, { giftVariantId: id, quantity: 1 }])}
+        onClose={() => setPicking(false)}
+      />
     </div>
   );
 }

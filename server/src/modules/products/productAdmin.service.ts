@@ -435,16 +435,47 @@ export async function removeImage(productId: number, imageId: number) {
   await deleteFromCloudinary(image.publicId);
 }
 
-// Les variantes qu'on peut offrir dans une affaire : les accessoires neufs.
+// Les variantes qu'on peut offrir dans une affaire : les accessoires neufs. Avec leur type (Coques, Verres incassables…),
+// leur marque dans le type et leur photo (29/11, demande de Mehdi) : la fenêtre du choix du cadeau les trie comme la Boutique.
+// Dans l'ordre de la Boutique : les types, puis les marques, puis le nom.
 export async function listGiftOptions() {
   const variants = await prisma.productVariant.findMany({
     // Un accessoire en brouillon (23/11) n'est pas proposé comme cadeau : il ne serait pas offert à la commande.
     where: { condition: "new", ...SELLABLE, product: { status: "published", category: { kind: "accessory" } } },
-    orderBy: [{ product: { name: "asc" } }, { price: "asc" }],
-    select: { id: true, sku: true, options: true, price: true, stock: true, product: { select: { name: true } } },
+    orderBy: [
+      { product: { brand: { position: "asc" } } },
+      { product: { maker: { position: "asc" } } },
+      { product: { name: "asc" } },
+      { price: "asc" },
+    ],
+    select: {
+      id: true,
+      sku: true,
+      options: true,
+      price: true,
+      stock: true,
+      product: {
+        select: {
+          id: true,
+          name: true,
+          images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+          brand: { select: { name: true, slug: true } },
+          maker: { select: { name: true, slug: true, logoUrl: true } },
+        },
+      },
+    },
   });
   return variants.map(({ product, options, ...variant }) => {
     const details = Object.values(options as Record<string, string>).join(", ");
-    return { ...variant, label: details ? `${product.name} (${details})` : product.name };
+    return {
+      ...variant,
+      label: details ? `${product.name} (${details})` : product.name,
+      productId: product.id,
+      productName: product.name,
+      details,
+      image: product.images[0]?.url ?? null,
+      type: product.brand,
+      maker: product.maker,
+    };
   });
 }
