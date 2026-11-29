@@ -168,6 +168,50 @@ describe("Produits", () => {
     expect(after.body.data.slug).toBe(created.body.data.slug);
   });
 
+  it("échange les SKU de deux variantes du même produit sans erreur (même couleur, deux stockages)", async () => {
+    const created = await admin.post("/admin/products").send({
+      ...body(),
+      variants: [
+        { sku: "S24U-256-NOIR", options: { Stockage: "256 Go", Couleur: "Noir" }, price: 215000, stock: 3, warrantyMonths: 12 },
+        { sku: "S24U-512-NOIR", options: { Stockage: "512 Go", Couleur: "Noir" }, price: 245000, stock: 2, warrantyMonths: 12 },
+      ],
+    });
+    const id = created.body.data.id;
+    const [first, second] = (await admin.get(`/admin/products/${id}`)).body.data.variants;
+    const response = await admin.patch(`/admin/products/${id}`).send({
+      ...body(),
+      variants: [
+        { id: first.id, sku: second.sku, options: first.options, price: 215000, stock: 3, warrantyMonths: 12 },
+        { id: second.id, sku: first.sku, options: second.options, price: 245000, stock: 2, warrantyMonths: 12 },
+      ],
+    });
+    expect(response.status).toBe(200);
+    const after = (await admin.get(`/admin/products/${id}`)).body.data.variants;
+    expect(after.find((v: { id: number }) => v.id === first.id).sku).toBe("S24U-512-NOIR");
+    expect(after.find((v: { id: number }) => v.id === second.id).sku).toBe("S24U-256-NOIR");
+  });
+
+  it("garde sa référence quand on échange les SKU, et refuse un SKU pris par un autre produit avec un message clair", async () => {
+    const created = await admin.post("/admin/products").send({
+      ...body(),
+      variants: [{ sku: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12, reference: "A1" }],
+    });
+    const id = created.body.data.id;
+    const variant = (await admin.get(`/admin/products/${id}`)).body.data.variants[0];
+    const renamed = await admin.patch(`/admin/products/${id}`).send({
+      ...body(),
+      variants: [{ id: variant.id, sku: "S24U-256-NOUVEAU", options: variant.options, price: 215000, stock: 3, warrantyMonths: 12, reference: "A1" }],
+    });
+    expect(renamed.status).toBe(200);
+    expect((await admin.get(`/admin/products/${id}`)).body.data.variants[0].reference).toBe("A1");
+    const taken = await admin.patch(`/admin/products/${id}`).send({
+      ...body(),
+      variants: [{ id: variant.id, sku: "IP-R-WIFI", options: variant.options, price: 215000, stock: 3, warrantyMonths: 12, reference: "A1" }],
+    });
+    expect(taken.status).toBe(409);
+    expect(taken.body.error.message).toBe("Le SKU IP-R-WIFI est déjà utilisé par un autre produit");
+  });
+
   // ---------- Le vrai catalogue : garantie, origine, référence ----------
 
   it("crée une occasion sans note ni batterie, avec sa garantie, son origine et sa référence", async () => {
