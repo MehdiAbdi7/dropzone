@@ -86,10 +86,13 @@ export const variantSearchQuerySchema = z.object({
 export type VariantSearchQuery = z.infer<typeof variantSearchQuerySchema>;
 
 // { "Stockage": "256 Go", "Couleur": "Titane naturel" }
-export const labelRecord = (valueMax: number) =>
+// `maxLines` : 10 pour des options (le client choisit entre peu de choses) ; les caracteristiques d'un produit vont jusqu'a
+// SPEC_LINES_MAX (29/11, demande de Mehdi : la fiche d'un PC a le detail du processeur, des ports, du clavier...).
+export const SPEC_LINES_MAX = 24;
+export const labelRecord = (valueMax: number, maxLines = 10) =>
   z
     .record(z.string().trim().min(1).max(40), z.string().trim().min(1).max(valueMax))
-    .refine((record) => Object.keys(record).length <= 10, { error: "10 lignes au maximum" });
+    .refine((record) => Object.keys(record).length <= maxLines, { error: `${maxLines} lignes au maximum` });
 
 // Une des trois familles de la fiche d'état : des étiquettes copiées depuis `choices`.
 const labelList = z.array(z.string().trim().min(1).max(80)).max(15).default([]);
@@ -203,7 +206,7 @@ export const productBodySchema = z
     makerId: z.number().int().positive().nullable().default(null),
     // Un verre incassable va sur tous les téléphones du catalogue (une taille chacun) : 150 au plus.
     compatibleModelIds: z.array(z.number().int().positive()).max(150).default([]),
-    specs: labelRecord(120).default({}),
+    specs: labelRecord(120, SPEC_LINES_MAX).default({}),
     // Le produit est toujours visible depuis le 23/11 : le brouillon se règle sur chaque variante. Le champ reste
     // accepté pour un ancien front pas encore déployé.
     status: z.enum(["draft", "published"]).default("published"),
