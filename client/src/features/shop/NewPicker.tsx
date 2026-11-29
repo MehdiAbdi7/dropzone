@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/format";
 import type { ProductKind, Variant } from "@/types/api";
 import { dealFacts } from "./dealLabels";
 import {
+  fixedOptions,
   initialSelection,
   ORIGIN_KEY,
   optionChoices,
@@ -38,6 +39,7 @@ export default function NewPicker({
   kind,
   palette,
   colorChosen = false,
+  modelVariants,
   requested,
   initialSku,
   onCurrent,
@@ -46,6 +48,9 @@ export default function NewPicker({
   kind: ProductKind;
   palette: Palette;
   colorChosen?: boolean;
+  // Toutes les variantes du produit (29/11) : une option qui n'a qu'une valeur sur le modèle n'est pas un choix (voir fixedOptions),
+  // même si `variants` n'en garde qu'une partie (une couleur). Sans elles, les variantes affichées font foi.
+  modelVariants?: Variant[];
   // Les options demandées par l'adresse (la colonne d'une affiche d'accessoire, 12/11).
   requested?: Record<string, string | undefined>;
   // Le SKU visé par l'adresse (26/11, lien d'une story) : ses options sont choisies au départ.
@@ -55,8 +60,9 @@ export default function NewPicker({
 }) {
   // Deux neufs identiques mais d'origines différentes : l'origine se choisit, en dernier.
   const pickable = withOriginOption(variants);
+  const fixed = fixedOptions(modelVariants ?? variants);
   const keys = [
-    ...optionKeys(variants, kind, colorChosen ? "Couleur" : undefined),
+    ...optionKeys(variants, kind, colorChosen ? "Couleur" : undefined).filter((key) => !(key in fixed)),
     ...(pickable === variants ? [] : [ORIGIN_KEY]),
   ];
   // Les options de la variante visée (même rang dans `pickable` et dans `variants`), l'origine comprise.

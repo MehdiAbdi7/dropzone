@@ -23,6 +23,29 @@ export function optionKeys(
   return keys.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "fr"));
 }
 
+// Les options qui ne sont pas un choix (29/11, demande de Mehdi : une iPhone d'Europe n'a qu'une SIM + eSIM et une seule RAM, le client
+// n'a rien à choisir). Pour un modèle, une option qui a une seule valeur parmi ses neufs en stock (tous les neufs s'il n'y en a
+// aucun en stock) est une caractéristique : l'écran la montre dans « Caractéristiques », pas en puce. La couleur reste hors de
+// la règle, elle a sa propre étape. Dès que deux valeurs existent (une autre origine, un autre stockage), le choix revient seul.
+export function fixedOptions(variants: Variant[]): Record<string, string> {
+  const fresh = variants.filter((variant) => variant.condition === "new");
+  const inStock = fresh.filter((variant) => variant.stock > 0);
+  const considered = inStock.length > 0 ? inStock : fresh;
+  const fixed: Record<string, string> = {};
+  const keys = new Set(considered.flatMap((variant) => Object.keys(variant.options)));
+  for (const key of keys) {
+    if (key === "Couleur") {
+      continue;
+    }
+    const values = new Set(considered.map((variant) => variant.options[key]));
+    // `undefined` compte comme une valeur : une option absente d'une variante en fait un vrai choix.
+    if (values.size === 1 && !values.has(undefined as unknown as string)) {
+      fixed[key] = [...values][0];
+    }
+  }
+  return fixed;
+}
+
 // Le même neuf (même couleur, même stockage) peut venir de deux pays : « Europe » et
 // « Japon ». L'origine devient alors un choix comme les autres, le dernier. Quand tous les
 // neufs ont la même origine (ou aucune), rien ne change : elle reste une simple information.

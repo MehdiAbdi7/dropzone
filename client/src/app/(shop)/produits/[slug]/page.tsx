@@ -99,7 +99,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
     return (
       <div className="container-page py-8">
         <ProductHeader product={product}>
-          <NewPicker variants={product.variants} kind={product.category.kind} palette={palette} requested={requested} />
+          <NewPicker variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} requested={requested} />
           <ProductFacts product={product} />
         </ProductHeader>
         {accessoriesSection}

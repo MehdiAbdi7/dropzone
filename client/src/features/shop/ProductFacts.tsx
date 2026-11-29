@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SPEC_ORDER } from "@/config/catalog";
 import { orderedEntries } from "@/lib/format";
+import { fixedOptions } from "./stock";
 import type { ProductDetail } from "@/types/api";
 
 // La description, les modèles compatibles et les caractéristiques d'un produit : à chaque
@@ -11,12 +12,17 @@ export default function ProductFacts({
   product,
   withDescription = true,
   descriptionMobileOnly = false,
+  withFixedOptions = true,
 }: {
   product: ProductDetail;
   withDescription?: boolean;
   descriptionMobileOnly?: boolean;
+  // Les options sans choix du neuf (RAM unique, SIM unique…) rejoignent les caractéristiques (29/11). Pas sur la page des
+  // occasions : leurs options sont celles de chaque exemplaire, pas du modèle.
+  withFixedOptions?: boolean;
 }) {
-  const specs = orderedEntries(product.specs, SPEC_ORDER);
+  const merged = { ...(withFixedOptions ? fixedOptions(product.variants) : {}), ...product.specs };
+  const specs = orderedEntries(merged, SPEC_ORDER);
   return (
     <div className="space-y-5">
       {withDescription ? (

@@ -37,7 +37,7 @@ export default function ViewerOffers({
         ← Changer de couleur
       </button>
       {condition === "new" ? (
-        <NewPicker variants={variants} kind={product.category.kind} palette={palette} colorChosen initialSku={shownSku ?? undefined} onCurrent={onShow} />
+        <NewPicker variants={variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen initialSku={shownSku ?? undefined} onCurrent={onShow} />
       ) : (
         <RefurbishedList variants={variants} kind={product.category.kind} palette={palette} initialSku={shownSku ?? undefined} onCurrent={onShow} />
       )}

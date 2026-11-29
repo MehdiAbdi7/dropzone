@@ -59,7 +59,7 @@ export default async function UsedProductPage({ params, searchParams }: PageProp
           journey={<ProductJourney product={product} current="end" condition="refurbished" color={null} />}
         >
           <RefurbishedList variants={ofThisColor} kind={product.category.kind} palette={palette} />
-          <ProductFacts product={product} />
+          <ProductFacts product={product} withFixedOptions={false} />
         </ProductHeader>
       </div>
     </ShopBackdrop>

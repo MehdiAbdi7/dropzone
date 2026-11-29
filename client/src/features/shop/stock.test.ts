@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Options, Variant } from "@/types/api";
 import {
   conditionSummary,
+  fixedOptions,
   initialSelection,
   optionChoices,
   optionKeys,
@@ -230,5 +231,46 @@ describe("requestedSelection", () => {
     expect(requestedSelection(pack, packKeys, { Inconnue: "x" })).toBeNull();
     expect(requestedSelection(pack, packKeys, { Puissance: "65 W" })).toBeNull();
     expect(requestedSelection(pack, packKeys, {})).toBeNull();
+  });
+});
+
+describe("fixedOptions", () => {
+  // iPhone 18 Pro d'Europe : un seul modèle de RAM et de SIM, seul le stockage change.
+  const europe = [
+    variant({ Stockage: "256 Go", SIM: "Une SIM + eSIM", RAM: "12 Go", Couleur: "Noir" }, 2),
+    variant({ Stockage: "512 Go", SIM: "Une SIM + eSIM", RAM: "12 Go", Couleur: "Noir" }, 1, 385000),
+  ];
+
+  it("range dans les caractéristiques une option qui n'a qu'une valeur", () => {
+    expect(fixedOptions(europe)).toEqual({ SIM: "Une SIM + eSIM", RAM: "12 Go" });
+  });
+
+  it("garde un vrai choix : le stockage a deux valeurs", () => {
+    expect(fixedOptions(europe)).not.toHaveProperty("Stockage");
+  });
+
+  it("ne range jamais la couleur, qui a sa propre étape", () => {
+    expect(fixedOptions([variant({ Couleur: "Noir", RAM: "8 Go" }, 1)])).toEqual({ RAM: "8 Go" });
+  });
+
+  it("une SIM différente (autre origine) redevient un choix", () => {
+    const mixed = [...europe, variant({ Stockage: "256 Go", SIM: "eSIM seule", RAM: "12 Go", Couleur: "Noir" }, 1)];
+    expect(fixedOptions(mixed)).toEqual({ RAM: "12 Go" });
+  });
+
+  it("ignore les variantes épuisées et les occasions", () => {
+    const withSoldOut = [...europe, variant({ Stockage: "1 To", SIM: "eSIM seule", RAM: "12 Go", Couleur: "Noir" }, 0)];
+    expect(fixedOptions(withSoldOut)).toEqual({ SIM: "Une SIM + eSIM", RAM: "12 Go" });
+    const withDeal = [...europe, variant({ Stockage: "128 Go", RAM: "8 Go" }, 1, 200000, "refurbished")];
+    expect(fixedOptions(withDeal)).toEqual({ SIM: "Une SIM + eSIM", RAM: "12 Go" });
+  });
+
+  it("sans neuf en stock, regarde tous les neufs", () => {
+    expect(fixedOptions([variant({ RAM: "8 Go", Couleur: "Noir" }, 0)])).toEqual({ RAM: "8 Go" });
+  });
+
+  it("un PC à configuration unique : tout va dans les caractéristiques", () => {
+    const pc = [variant({ Processeur: "Intel Core i7-11800H", RAM: "16 Go", Stockage: "1 To" }, 3)];
+    expect(fixedOptions(pc)).toEqual({ Processeur: "Intel Core i7-11800H", RAM: "16 Go", Stockage: "1 To" });
   });
 });
