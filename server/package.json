@@ -16,6 +16,7 @@
     "series:fill": "tsx src/scripts/fillSeries.ts",
     "import:dropzone": "tsx src/scripts/importDropzone.ts",
     "fill:new": "tsx src/scripts/fillNew.ts",
+    "fill:sheets": "tsx src/scripts/fillLaptopSheets.ts",
     "colors:official": "tsx src/scripts/officialColors.ts",
     "colors:variants": "tsx src/scripts/variantColors.ts",
     "accessories:clear": "tsx src/scripts/accessoriesClear.ts",
