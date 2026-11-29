@@ -24,12 +24,15 @@ const base: JourneyInput = {
 
 const keys = (input: JourneyInput) => journeySteps(input).map((step) => step.key);
 
+// Un modèle sans couleurs (29/11 : Neuf / Occasion est une étape à part seulement pour lui).
+const plain: JourneyInput = { ...base, hasColors: false };
+
 describe("journeySteps", () => {
-  it("sur la page de la série : trois étapes faites, le modèle en cours, deux à venir", () => {
+  it("sur la page de la série : trois étapes faites, le modèle en cours, la couleur à venir (l'état est dedans)", () => {
     const steps = journeySteps({ ...base, model: null });
-    expect(steps.map((step) => step.label)).toEqual(["Catégorie", "Marque", "Série", "Modèle", "État", "Couleur et offres"]);
-    expect(steps.map((step) => step.status)).toEqual(["done", "done", "done", "current", "todo", "todo"]);
-    expect(steps.map((step) => step.value)).toEqual(["Smartphones", "Huawei", "Huawei P30", "À choisir", null, null]);
+    expect(steps.map((step) => step.label)).toEqual(["Catégorie", "Marque", "Série", "Modèle", "État, couleur et offres"]);
+    expect(steps.map((step) => step.status)).toEqual(["done", "done", "done", "current", "todo"]);
+    expect(steps.map((step) => step.value)).toEqual(["Smartphones", "Huawei", "Huawei P30", "À choisir", null]);
   });
 
   it("donne à chaque étape l'adresse de la page où ce choix se fait", () => {
@@ -39,37 +42,36 @@ describe("journeySteps", () => {
       "/boutique/smartphones",
       "/boutique/smartphones/huawei",
       "/boutique/smartphones/huawei/huawei-p30",
-      "/produits/p30-pro",
-      "/produits/p30-pro/neuf",
+      "/produits/p30-pro/couleurs",
     ]);
   });
 
-  it("n'a pas d'adresse pour l'état et la couleur tant que le modèle ou l'état est inconnu", () => {
-    const steps = journeySteps({ ...base, model: null, condition: null });
+  it("n'a pas d'adresse pour la couleur tant que le modèle est inconnu", () => {
+    const steps = journeySteps({ ...base, model: null });
     expect(steps[4].href).toBeNull();
-    expect(steps[5].href).toBeNull();
-    const withModel = journeySteps({ ...base, condition: null });
-    expect(withModel[4].href).toBe("/produits/p30-pro");
-    expect(withModel[5].href).toBeNull();
   });
 
-  it("sur la fiche finale : les six étapes sont faites, avec l'état et la couleur choisis", () => {
-    const steps = journeySteps({ ...base, condition: "refurbished", color: "Noir", current: "end" });
+  it("un modèle sans couleurs garde l'étape État, qui mène à la page du modèle", () => {
+    const steps = journeySteps({ ...plain, current: "condition" });
+    expect(steps.map((step) => step.key)).toEqual(["category", "brand", "series", "model", "condition"]);
+    expect(steps[4].href).toBe("/produits/p30-pro");
+  });
+
+  it("sur la fiche finale : toutes les étapes sont faites, avec l'état choisi", () => {
+    const steps = journeySteps({ ...plain, condition: "refurbished", current: "end" });
     expect(steps.every((step) => step.status === "done")).toBe(true);
-    expect(steps.map((step) => step.value)).toEqual(["Smartphones", "Huawei", "Huawei P30", "P30 Pro", "Occasion", "Noir"]);
-    expect(steps[5].href).toBe("/produits/p30-pro/occasion");
+    expect(steps.map((step) => step.value)).toEqual(["Smartphones", "Huawei", "Huawei P30", "P30 Pro", "Occasion"]);
   });
 
-  it("page de référence (couleurs vues avant le choix de l'état) : l'état est « Au choix »", () => {
-    const steps = journeySteps({ ...base, current: "color", condition: null });
-    expect(steps.map((step) => step.status)).toEqual(["done", "done", "done", "done", "done", "current"]);
-    expect(steps[4].value).toBe("Au choix");
-    // Le retour mène toujours au choix de l'état.
-    expect(journeyBackHref(steps)).toBe("/produits/p30-pro");
+  it("sur la page des couleurs : toutes les étapes d'avant sont faites, la couleur en cours", () => {
+    const steps = journeySteps({ ...base, current: "color" });
+    expect(steps.map((step) => step.status)).toEqual(["done", "done", "done", "done", "current"]);
+    // Le retour mène au choix du modèle, sur l'affiche de la série.
+    expect(journeyBackHref(steps)).toBe("/boutique/smartphones/huawei/huawei-p30");
   });
 
   it("saute l'étape Série d'un produit sans série", () => {
-    expect(keys({ ...base, series: null })).toEqual(["category", "brand", "model", "condition", "color"]);
+    expect(keys({ ...base, series: null })).toEqual(["category", "brand", "model", "color"]);
   });
 
   it("range un produit sans marque dans « Autres »", () => {
@@ -78,24 +80,24 @@ describe("journeySteps", () => {
     expect(steps[2].href).toBe("/boutique/smartphones/autres");
   });
 
-  it("saute l'étape Couleur d'un modèle sans couleurs", () => {
-    expect(keys({ ...base, hasColors: false })).toEqual(["category", "brand", "series", "model", "condition"]);
+  it("un modèle sans couleurs n'a pas d'étape Couleur", () => {
+    expect(keys(plain)).toEqual(["category", "brand", "series", "model", "condition"]);
   });
 });
 
 describe("journeyProgress", () => {
   it("compte l'étape en cours sur le total réel", () => {
-    expect(journeyProgress(journeySteps({ ...base, model: null }))).toEqual({ position: 4, total: 6, kicker: "ÉTAPE 4 SUR 6" });
+    expect(journeyProgress(journeySteps({ ...base, model: null }))).toEqual({ position: 4, total: 5, kicker: "ÉTAPE 4 SUR 5" });
   });
 
-  it("compte sur cinq quand il n'y a pas de série", () => {
+  it("compte sur quatre quand il n'y a pas de série", () => {
     const steps = journeySteps({ ...base, model: null, series: null });
-    expect(journeyProgress(steps)).toEqual({ position: 3, total: 5, kicker: "ÉTAPE 3 SUR 5" });
+    expect(journeyProgress(steps)).toEqual({ position: 3, total: 4, kicker: "ÉTAPE 3 SUR 4" });
   });
 
   it("dit que tout est choisi sur la fiche finale", () => {
-    const steps = journeySteps({ ...base, condition: "new", color: "Noir", current: "end" });
-    expect(journeyProgress(steps)).toEqual({ position: null, total: 6, kicker: "TOUT EST CHOISI" });
+    const steps = journeySteps({ ...plain, condition: "new", current: "end" });
+    expect(journeyProgress(steps)).toEqual({ position: null, total: 5, kicker: "TOUT EST CHOISI" });
   });
 });
 
@@ -104,16 +106,12 @@ describe("journeyBackHref", () => {
     expect(journeyBackHref(journeySteps({ ...base, model: null }))).toBe("/boutique/smartphones/huawei");
   });
 
-  it("du choix de l'état, remonte à la page de la série", () => {
-    expect(journeyBackHref(journeySteps({ ...base, current: "condition" }))).toBe("/boutique/smartphones/huawei/huawei-p30");
+  it("du choix de l'état (modèle sans couleurs), remonte à la page de la série", () => {
+    expect(journeyBackHref(journeySteps({ ...plain, current: "condition" }))).toBe("/boutique/smartphones/huawei/huawei-p30");
   });
 
-  it("du choix de la couleur, remonte au choix de l'état", () => {
-    expect(journeyBackHref(journeySteps({ ...base, current: "color", condition: "new" }))).toBe("/produits/p30-pro");
-  });
-
-  it("de la fiche finale, remonte au choix de la couleur", () => {
-    expect(journeyBackHref(journeySteps({ ...base, current: "end", condition: "new", color: "Noir" }))).toBe("/produits/p30-pro/neuf");
+  it("de la fiche finale, remonte au choix de l'état", () => {
+    expect(journeyBackHref(journeySteps({ ...plain, current: "end", condition: "new" }))).toBe("/produits/p30-pro");
   });
 
   it("n'a pas de retour quand l'étape en cours est la première", () => {
@@ -128,7 +126,7 @@ describe("journeyTitle", () => {
     expect(journeyTitle("series")).toBe("Choisis ta série");
     expect(journeyTitle("model")).toBe("Choisis ton modèle");
     expect(journeyTitle("condition")).toBe("Neuf scellé ou occasion ?");
-    expect(journeyTitle("color")).toBe("Choisis la couleur et l'offre");
+    expect(journeyTitle("color")).toBe("Neuf ou occasion, couleur, offre");
     expect(journeyTitle("end")).toBe("Prêt à commander");
   });
 });

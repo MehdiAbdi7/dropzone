@@ -8,6 +8,7 @@ import {
   isAvailable,
   offerVariants,
   requestedVariant,
+  startCondition,
   startView,
   viewerColors,
   viewerSearch,
@@ -81,7 +82,7 @@ describe("availabilityLines", () => {
         label: "Occasion",
         available: true,
         text: `1 appareil · dès ${formatPrice(32000)}`,
-        href: "/produits/p30/occasion?couleur=Aurora",
+        href: "/produits/p30/couleurs?etat=occasion&couleur=Aurora",
       },
     ]);
   });
@@ -94,14 +95,14 @@ describe("availabilityLines", () => {
     ]);
     expect(lines[0].text).toBe("Pas disponible pour le moment");
     expect(lines[0].href).toBeNull();
-    expect(lines[1].href).toBe("/produits/p30/occasion?couleur=Aurora");
+    expect(lines[1].href).toBe("/produits/p30/couleurs?etat=occasion&couleur=Aurora");
   });
 
   it("un neuf disponible compte les exemplaires en stock", () => {
     const fresh = viewerColors({ ...product, variants: [variant("new", "Aurora", 3, 55000)] } as unknown as ProductDetail)[0];
     const [line] = availabilityLines("p30", fresh, "new");
     expect(line.text).toBe(`3 en stock · dès ${formatPrice(55000)}`);
-    expect(line.href).toBe("/produits/p30/neuf?couleur=Aurora");
+    expect(line.href).toBe("/produits/p30/couleurs?etat=neuf&couleur=Aurora");
   });
 
   it("met « appareils » au pluriel pour plusieurs occasions", () => {
@@ -203,53 +204,56 @@ describe("startView", () => {
   it("couleur donnée deux fois : prend la première", () => {
     expect(startView(shop, shopColors, "new", { couleur: ["Noir", "x"] })).toEqual({ index: 0, offers: "new" });
   });
+});
 
-  it("sans état connu : l'état vient de `etat` dans l'adresse", () => {
-    expect(startView(shop, shopColors, null, { couleur: "Argent", etat: "occasion" })).toEqual({ index: 1, offers: "refurbished" });
+describe("startCondition", () => {
+  it("l'état de l'adresse l'emporte", () => {
+    expect(startCondition(shopColors, { etat: "occasion" })).toBe("refurbished");
+    expect(startCondition(shopColors, { etat: "neuf" })).toBe("new");
   });
 
-  it("sans état connu ni `etat` : mode couleurs", () => {
-    expect(startView(shop, shopColors, null, { couleur: "Noir" }).offers).toBeNull();
+  it("sans `etat` : le neuf s'il a du stock, sinon l'occasion", () => {
+    expect(startCondition(shopColors, {})).toBe("new");
+    expect(startCondition(shopColors.map((color) => ({ ...color, new: null })), {})).toBe("refurbished");
   });
 
-  it("l'état de la page l'emporte sur `etat`", () => {
-    expect(startView(shop, shopColors, "new", { couleur: "Noir", etat: "occasion" })).toEqual({ index: 0, offers: "new" });
+  it("rien en stock : le neuf", () => {
+    expect(startCondition(shopColors.map((color) => ({ ...color, new: null, refurbished: null })), {})).toBe("new");
   });
 });
 
 describe("viewerSearch", () => {
-  it("mode offres sur une page à état connu : `couleur`, sans `apercu` ni `etat`", () => {
-    expect(viewerSearch("apercu=Noir", "Noir", "new", "new")).toBe("couleur=Noir");
+  it("mode offres : `couleur` et `etat`, sans `apercu`", () => {
+    expect(viewerSearch("apercu=Noir", "Noir", true, "new")).toBe("etat=neuf&couleur=Noir");
   });
 
-  it("retour au mode couleurs : `apercu` remplace `couleur`", () => {
-    expect(viewerSearch("couleur=Noir", "Noir", null, "new")).toBe("apercu=Noir");
+  it("retour au mode couleurs : `apercu` remplace `couleur`, l'état reste", () => {
+    expect(viewerSearch("couleur=Noir&etat=neuf", "Noir", false, "new")).toBe("etat=neuf&apercu=Noir");
   });
 
-  it("page de référence : l'état s'écrit dans `etat`, et s'enlève au retour", () => {
-    expect(viewerSearch("apercu=Argent", "Argent", "refurbished", null)).toBe("couleur=Argent&etat=occasion");
-    expect(viewerSearch("couleur=Argent&etat=occasion", "Argent", null, null)).toBe("apercu=Argent");
+  it("l'état choisi s'écrit dans `etat`", () => {
+    expect(viewerSearch("apercu=Argent", "Argent", false, "refurbished")).toBe("etat=occasion&apercu=Argent");
   });
 
   it("garde les autres paramètres et encode le nom de la couleur", () => {
-    expect(viewerSearch("utm=1&apercu=Noir", "Noir", "new", "new")).toBe("utm=1&couleur=Noir");
-    expect(viewerSearch("", "Bleu ciel", "new", "new")).toBe("couleur=Bleu+ciel");
+    expect(viewerSearch("utm=1&apercu=Noir", "Noir", true, "new")).toBe("utm=1&etat=neuf&couleur=Noir");
+    expect(viewerSearch("", "Bleu ciel", true, "new")).toBe("etat=neuf&couleur=Bleu+ciel");
   });
 
   it("enlève `variante` : une fois la visionneuse déplacée, le lien de la story ne doit plus viser cette variante", () => {
-    expect(viewerSearch("couleur=Noir&etat=neuf&variante=new-Noir-345000", "Noir", null, null)).toBe("apercu=Noir");
+    expect(viewerSearch("couleur=Noir&etat=neuf&variante=new-Noir-345000", "Noir", false, "new")).toBe("etat=neuf&apercu=Noir");
   });
 });
 
 // Le lien de la story Instagram (26/11) : `variante` désigne l'exemplaire dont le client veut revoir la vidéo.
 describe("requestedVariant", () => {
   it("rend le SKU quand la couleur, l'état et la variante de l'adresse sont en stock", () => {
-    expect(requestedVariant(shop, shopColors, null, { couleur: "Argent", etat: "occasion", variante: "refurbished-Argent-250000" })).toBe(
+    expect(requestedVariant(shop, shopColors, "refurbished", { couleur: "Argent", variante: "refurbished-Argent-250000" })).toBe(
       "refurbished-Argent-250000",
     );
   });
 
-  it("sur une page à état connu, `etat` n'est pas nécessaire", () => {
+  it("l'état choisi dans la visionneuse suffit, `etat` n'est pas nécessaire", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir", variante: "new-Noir-345000" })).toBe("new-Noir-345000");
   });
 
@@ -263,12 +267,10 @@ describe("requestedVariant", () => {
 
   it("ignore la variante d'une autre couleur ou d'un autre état que ceux de l'adresse", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir", variante: "refurbished-Argent-250000" })).toBeNull();
-    expect(requestedVariant(shop, shopColors, null, { couleur: "Noir", etat: "neuf", variante: "refurbished-Argent-250000" })).toBeNull();
   });
 
   it("sans `variante`, ou sans offres ouvertes par l'adresse : null", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir" })).toBeNull();
-    expect(requestedVariant(shop, shopColors, null, { couleur: "Noir", variante: "new-Noir-345000" })).toBeNull();
   });
 
   it("prend le premier SKU quand l'adresse en donne deux", () => {

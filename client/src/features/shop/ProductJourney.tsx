@@ -29,8 +29,8 @@ export function ProductJourney({
         product: product.slug,
       }}
       staticChoices={{
-        condition: conditionChoices(product, condition),
-        ...(condition ? { color: colorChoices(product, condition, color) } : {}),
+        ...(product.colors.length === 0 ? { condition: conditionChoices(product, condition) } : {}),
+        ...(condition && product.colors.length > 0 ? { color: colorChoices(product, condition, color) } : {}),
       }}
     />
   );

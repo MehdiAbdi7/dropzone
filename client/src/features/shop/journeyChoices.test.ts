@@ -132,8 +132,8 @@ describe("colorChoices", () => {
   it("mène à la couleur de l'état, la courante cochée", () => {
     const list = colorChoices(product([variant("new", "Noir", 3), variant("new", "Bleu", 1)]), "new", "Noir");
     expect(list).toEqual([
-      { label: "Noir", detail: "", href: "/produits/p30-pro/neuf?couleur=Noir", selected: true },
-      { label: "Bleu", detail: "", href: "/produits/p30-pro/neuf?couleur=Bleu", selected: false },
+      { label: "Noir", detail: "", href: "/produits/p30-pro/couleurs?etat=neuf&couleur=Noir", selected: true },
+      { label: "Bleu", detail: "", href: "/produits/p30-pro/couleurs?etat=neuf&couleur=Bleu", selected: false },
     ]);
   });
 });

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CONDITION_LABELS, DEVICE_KINDS } from "@/config/catalog";
-import ColorStep from "@/features/shop/ColorStep";
-import { ofColor, productStep } from "@/features/shop/colors";
+import { ofColor } from "@/features/shop/colors";
 import ProductFacts from "@/features/shop/ProductFacts";
 import ProductHeader from "@/features/shop/ProductHeader";
 import { ProductJourney } from "@/features/shop/ProductJourney";
@@ -34,28 +33,19 @@ export default async function UsedProductPage({ params, searchParams }: PageProp
   }
   const palette = await getPalette();
   const search = await searchParams;
-  const step = productStep(product, search.couleur);
-  if (step.kind === "colors") {
-    return <ColorStep product={product} condition="refurbished" palette={palette} params={{ preview: search.apercu }} />;
+  // Un appareil à couleurs (29/11, Neuf / Occasion fusionné dans la visionneuse) : la page des couleurs, dans cet état. Les
+  // liens de story (`couleur`, `variante`) suivent. Seul un modèle sans couleurs garde la fiche ci-dessous.
+  if (product.colors.length > 0) {
+    const query = new URLSearchParams({ etat: "occasion" });
+    for (const key of ["couleur", "apercu", "variante"] as const) {
+      const value = search[key];
+      if (typeof value === "string") {
+        query.set(key, value);
+      }
+    }
+    redirect(`/produits/${slug}/couleurs?${query}`);
   }
-  const ofThisColor = step.color ? ofColor(used, step.color) : used;
-  // Une couleur sans occasion (adresse tapée à la main, ou vendue entre-temps) : retour au choix des couleurs.
-  if (ofThisColor.length === 0) {
-    redirect(`/produits/${slug}/occasion`);
-  }
-  // Une couleur choisie (25/11, demande de Mehdi) : les offres s'affichent dans la visionneuse, qui s'ouvre
-  // directement dessus ; plus de page séparée. Seul un modèle sans couleurs garde la fiche ci-dessous.
-  if (step.color !== null) {
-    // `variante` : le SKU visé par un lien de story (26/11), comme sur la page de référence des couleurs.
-    return (
-      <ColorStep
-        product={product}
-        condition="refurbished"
-        palette={palette}
-        params={{ preview: search.apercu, couleur: search.couleur, variante: search.variante }}
-      />
-    );
-  }
+  const ofThisColor = used;
 
   return (
     <ShopBackdrop contentMax={1200}>

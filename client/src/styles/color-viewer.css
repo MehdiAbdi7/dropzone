@@ -59,6 +59,38 @@
     }
   }
 
+  /* Le choix rapide Neuf scellé / Occasion (29/11, demande de Mehdi), sous le titre : deux boutons collés, l'état choisi
+     rempli. Un état sans aucun stock reste cliquable (on peut voir les couleurs) mais s'efface un peu. */
+  .viewer-switch {
+    display: inline-flex;
+    margin: 0 auto 12px;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.05);
+  }
+  .viewer-switch-btn {
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: rgb(255 255 255 / 0.72);
+    cursor: pointer;
+  }
+  .viewer-switch-btn[aria-checked="true"] {
+    background: linear-gradient(135deg, #6366f1, #a33bf0);
+    color: #fff;
+  }
+  .viewer-switch-btn[data-empty]:not([aria-checked="true"]) {
+    opacity: 0.55;
+  }
+  .viewer-switch-btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
   /* Téléphone : tout en colonne. Ordinateur : la photo à gauche, le reste à droite. */
   .viewer-cols {
     display: block;

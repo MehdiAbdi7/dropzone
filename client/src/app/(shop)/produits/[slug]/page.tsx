@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DEVICE_KINDS } from "@/config/catalog";
 import ProductGrid from "@/features/products/ProductGrid";
 import ChoicePoster from "@/features/shop/ChoicePoster";
 import { conditionColumns } from "@/features/shop/choiceColumns";
-import { pickColor } from "@/features/shop/colors";
 import NewPicker from "@/features/shop/NewPicker";
 import ProductFacts from "@/features/shop/ProductFacts";
 import ProductHeader from "@/features/shop/ProductHeader";
@@ -43,11 +41,10 @@ export async function generateMetadata({ params }: PageProps<"/produits/[slug]">
   };
 }
 
-// La page d'un produit. Appareil : l'affiche de choix (05/11), Neuf scellé ou Occasion d'abord (ordre inversé le
-// 23/11 : le client choisit d'abord son budget), avec la photo du modèle ; la couleur se choisit ensuite, sur la page
-// Neuf ou Occasion. Un ancien lien `?couleur=Glacier` montre encore le choix dans cette couleur. Au style de l'affiche
-// de la série, avec les caractéristiques dessous. Accessoire (vendu neuf) : le choix des options et
-// l'achat, directement.
+// La page d'un produit. Appareil à couleurs : la page des couleurs, où Neuf scellé / Occasion est un choix rapide (29/11).
+// Appareil sans couleurs : l'affiche de choix (05/11), Neuf scellé ou Occasion, avec la photo du modèle, au style de
+// l'affiche de la série, avec les caractéristiques dessous. Accessoire (vendu neuf) : le choix des options et l'achat,
+// directement.
 export default async function ProductPage({ params, searchParams }: PageProps<"/produits/[slug]">) {
   const { slug } = await params;
   const product = await getProduct(slug);
@@ -110,25 +107,23 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
     );
   }
 
-  const color = pickColor(product.colors, search.couleur);
+  // Un appareil à couleurs (29/11, demande de Mehdi) : plus d'étape Neuf / Occasion à part, le choix rapide est dans la
+  // visionneuse de la page des couleurs. Un ancien lien `?couleur=Glacier` y montre cette couleur.
+  if (product.colors.length > 0) {
+    const old = typeof search.couleur === "string" ? `?apercu=${encodeURIComponent(search.couleur)}` : "";
+    redirect(`/produits/${slug}/couleurs${old}`);
+  }
   return (
     <ShopBackdrop contentMax={1200}>
       <div className="container-page space-y-4 py-4">
-        {/* Le choix de l'état (étape 5 du parcours d'achat). Un ancien lien `?couleur=` montre encore
-            le choix dans cette couleur, mais le parcours n'en tient pas compte : la couleur se
-            choisit après l'état. */}
+        {/* Un modèle sans couleurs garde le choix de l'état (étape 5 du parcours d'achat). */}
         <ProductJourney product={product} current="condition" condition={null} color={null} />
         <ChoicePoster
           kicker="NEUF SCELLÉ OU OCCASION"
-          title={color ? `${product.name} · ${color}` : product.name}
-          columns={conditionColumns(product, color)}
+          title={product.name}
+          columns={conditionColumns(product, null)}
           palette={palette}
         />
-        {color ? (
-          <Link href={`/produits/${product.slug}`} className="inline-block text-sm text-blue-ink underline">
-            Voir toutes les couleurs
-          </Link>
-        ) : null}
         <ProductFacts product={product} />
         {accessoriesSection}
       </div>

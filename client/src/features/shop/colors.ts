@@ -1,7 +1,6 @@
-import { DEVICE_KINDS } from "@/config/catalog";
 import type { ProductDetail, ProductKind, Variant } from "@/types/api";
 
-// L'étape Couleur (05/11), sans React : la couleur dans l'adresse et les variantes d'une
+// La couleur dans l'adresse et les variantes d'une
 // couleur. Les colonnes de l'affiche sont dans choiceColumns.ts.
 
 export function ofColor(variants: Variant[], color: string): Variant[] {
@@ -16,23 +15,11 @@ export function pickColor(colors: ProductDetail["colors"], param: string | strin
   return colors.some((color) => color.name === param) ? param : null;
 }
 
+// Le lien d'une couleur. Avec un état (29/11 : plus de pages Neuf et Occasion pour un appareil à couleurs), la visionneuse de
+// la page des couleurs, ouverte sur les offres de cette couleur dans cet état ; sans état, la fiche du produit.
 export function colorHref(slug: string, color: string, step?: "neuf" | "occasion"): string {
-  return `/produits/${slug}${step ? `/${step}` : ""}?couleur=${encodeURIComponent(color)}`;
-}
-
-// L'étape Couleur des pages Neuf et Occasion (23/11 : le client choisit d'abord Neuf scellé ou Occasion, sur la page
-// du modèle). Un appareil qui a des couleurs passe par l'étape Couleur (même avec une seule couleur, comme Neuf /
-// Occasion qu'on ne saute jamais) ; une couleur valide dans l'adresse passe aux appareils de cette couleur. Un modèle
-// sans couleurs et un accessoire vont directement à la suite.
-export function productStep(
-  product: Pick<ProductDetail, "category" | "colors">,
-  couleur: string | string[] | undefined,
-): { kind: "colors" } | { kind: "conditions"; color: string | null } {
-  if (!DEVICE_KINDS.includes(product.category.kind) || product.colors.length === 0) {
-    return { kind: "conditions", color: null };
-  }
-  const color = pickColor(product.colors, couleur);
-  return color ? { kind: "conditions", color } : { kind: "colors" };
+  const name = encodeURIComponent(color);
+  return step ? `/produits/${slug}/couleurs?etat=${step}&couleur=${name}` : `/produits/${slug}?couleur=${name}`;
 }
 
 // L'icône de la catégorie, quand une couleur n'a pas encore sa photo (décision de Mehdi).
