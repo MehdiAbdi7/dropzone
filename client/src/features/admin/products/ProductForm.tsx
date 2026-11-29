@@ -103,6 +103,8 @@ export default function ProductForm({
   // La liste ouverte, Neuf scellé ou Occasion (24/11) : une fenêtre à part, qui reste ouverte derrière la fenêtre d'une
   // variante (on en ouvre une depuis la liste, on ferme, on revient à la liste).
   const [listOpen, setListOpen] = useState<"new" | "used" | "colors" | null>(initialList ?? null);
+  // Une erreur du formulaire lui-même au moment d'envoyer (pas une réponse de l'API).
+  const [sendError, setSendError] = useState<string | null>(null);
   const [createProduct, createState] = useCreateProductMutation();
   const [uploadImage, uploadState] = useUploadImageMutation();
   const [updateProduct, updateState] = useUpdateProductMutation();
@@ -173,6 +175,7 @@ export default function ProductForm({
 
   // Modification : la fiche part entière (la route n'a qu'une forme), mais seule la fenêtre ouverte a changé.
   async function save(next: ProductDraft) {
+    setSendError(null);
     if (!productId || blocked(next)) return;
     try {
       await updateProduct({ id: productId, body: bodyFromDraft(next) }).unwrap();
@@ -181,8 +184,12 @@ export default function ProductForm({
       setRemoving(false);
       setOpen(null);
       onSaved?.();
-    } catch {
-      // L'erreur s'affiche dans la fenêtre, au-dessus du bouton.
+    } catch (caught) {
+      // Une erreur de l'API s'affiche dans la fenêtre, au-dessus du bouton (updateState.error). Une autre (le formulaire
+      // lui-même a planté avant l'envoi) était avalée : « Enregistrer » ne faisait rien, sans un mot (29/11).
+      if (!(caught as { status?: unknown } | null)?.status) {
+        setSendError("Le formulaire n'a pas pu préparer l'envoi. Rien n'a été enregistré : préviens Claude ou Mehdi.");
+      }
     }
   }
 
@@ -210,6 +217,7 @@ export default function ProductForm({
       setMissingBoxes([]);
       setBadWarranties([]);
       updateState.reset();
+      setSendError(null);
     }
     setRemoving(false);
     setOpen(null);
@@ -241,7 +249,7 @@ export default function ProductForm({
         missingOrigins={missingOrigins}
         missingBoxes={missingBoxes}
         badWarranties={badWarranties}
-        error={updateState.error}
+        error={sendError ? { data: { error: { message: sendError } } } : updateState.error}
         isLoading={updateState.isLoading}
         canSave={dirty}
         onCancel={closeWindow}
