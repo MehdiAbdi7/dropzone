@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import {
@@ -9,6 +10,7 @@ import {
   availabilityLines,
   isAvailable,
   requestedVariant,
+  startCondition,
   startView,
   type ViewerParams,
   viewerColors,
@@ -27,40 +29,42 @@ import ViewerOffers from "./ViewerOffers";
 // c'est une référence. Un grand téléphone qui change de couleur en fondu, le nom de la couleur toujours
 // visible, des pastilles, et dessous la disponibilité : une information, jamais un blocage. Toutes les
 // couleurs du modèle sont montrées ; une couleur indisponible est seulement un peu assombrie.
-// `condition` connu (étape 6 du parcours) : le stock de cet état. `null` (page de référence, avant
-// d'avoir choisi Neuf ou Occasion) : les deux états côte à côte.
+// Le choix Neuf scellé / Occasion est en haut de la visionneuse (29/11, demande de Mehdi : plus d'étape à part) :
+// au clic, les couleurs assombries et la disponibilité suivent l'état choisi.
 // La logique (couleurs, texte, indices) est dans colorViewerRules.ts ; ici, le geste et le fondu.
 // Deux modes à droite du téléphone (25/11, demande de Mehdi) : « couleurs » (nom, pastilles, disponibilité) et
 // « offres » (le choix d'achat de la couleur, voir ViewerOffers). Le téléphone ne bouge pas de l'un à l'autre.
 
 const SWIPE = 40;
 
-type Layer = { src: string; alt: string; dim: boolean };
+// `index` : la couleur que porte la couche, pour assombrir la photo selon l'état choisi (qui change sans refaire le fondu).
+type Layer = { src: string; alt: string; index: number };
 
 export default function ColorViewer({
   product,
-  condition,
   palette,
   params,
 }: {
   product: ProductDetail;
-  condition: JourneyCondition | null;
   palette: Palette;
   params: ViewerParams;
 }) {
   const colors = useMemo(() => viewerColors(product), [product]);
+  // Neuf scellé ou Occasion : celui de l'adresse, sinon le premier qui a du stock.
+  const [condition, setCondition] = useState<JourneyCondition>(() => startCondition(colors, params));
   const photoOf = (index: number) => {
     const photo = colors[index]?.photoUrl;
     return photo ? uniformPhoto(photo, "color") : kindIcon(product.category.kind);
   };
-  // Une couleur indisponible est assombrie ; une icône de secours (couleur sans photo) ne l'est pas.
-  const layerOf = (index: number): Layer => {
-    const one = colors[index];
-    return {
-      src: photoOf(index),
-      alt: `${product.name}, ${one?.name ?? ""}`,
-      dim: Boolean(one?.photoUrl) && !isAvailable(one, condition),
-    };
+  const layerOf = (index: number): Layer => ({
+    src: photoOf(index),
+    alt: `${product.name}, ${colors[index]?.name ?? ""}`,
+    index,
+  });
+  // Une couleur indisponible dans l'état choisi est assombrie ; une icône de secours (couleur sans photo) ne l'est pas.
+  const isDim = (layer: Layer) => {
+    const one = colors[layer.index];
+    return Boolean(one?.photoUrl) && !isAvailable(one, condition);
   };
 
   // Où l'on démarre : une couleur à regarder, ou les offres d'une couleur si l'adresse le demande.
@@ -132,14 +136,27 @@ export default function ColorViewer({
       }, 40);
     }
     // La couleur affichée est dans l'adresse (lien à partager, « précédent »), sans empiler d'historique.
-    writeAddress(colors[target].name, null);
+    writeAddress(colors[target].name, false);
   }
 
-  // L'adresse suit l'affichage (couleur regardée, ou offres ouvertes), sans empiler d'historique.
-  function writeAddress(name: string, shown: JourneyCondition | null) {
+  // L'adresse suit l'affichage (état, couleur regardée, ou offres ouvertes), sans empiler d'historique.
+  function writeAddress(name: string, offersOpen: boolean, shownCondition: JourneyCondition = condition) {
     const url = new URL(window.location.href);
-    url.search = viewerSearch(url.search.slice(1), name, shown, condition);
+    url.search = viewerSearch(url.search.slice(1), name, offersOpen, shownCondition);
     window.history.replaceState(null, "", url);
+  }
+
+  // Le choix rapide Neuf / Occasion : les offres ouvertes se referment (elles étaient celles de l'autre état), le choix
+  // de variante repart de zéro, la couleur regardée reste.
+  function chooseCondition(next: JourneyCondition) {
+    if (next === condition) {
+      return;
+    }
+    setCondition(next);
+    setPicked(null);
+    setShownSku(null);
+    setOffers(null);
+    writeAddress(colors[index].name, false, next);
   }
 
   function openOffers(one: JourneyCondition) {
@@ -148,14 +165,14 @@ export default function ColorViewer({
     const preview = choices.find((variant) => variant.sku === picked) ?? choices[0];
     setShownSku(preview && preview.condition === one ? preview.sku : null);
     setOffers(one);
-    writeAddress(colors[index].name, one);
+    writeAddress(colors[index].name, true);
   }
 
   // Retour aux couleurs : le focus va sur la pastille de la couleur, le bouton qu'on vient de cliquer disparaît.
   function closeOffers() {
     setShownSku(null);
     setOffers(null);
-    writeAddress(colors[index].name, null);
+    writeAddress(colors[index].name, false);
     window.setTimeout(() => dotRefs.current[index]?.focus(), 0);
   }
 
@@ -226,7 +243,6 @@ export default function ColorViewer({
   const lines = availabilityLines(product.slug, color, condition);
   const others = alternatives(colors, condition, index);
   const unavailable = !isAvailable(color, condition);
-  const single = condition !== null;
   // Les variantes en stock de cette couleur (27/11, remarque de Mehdi). Une seule : ses photos et sa vidéo s'affichent tout de
   // suite sous le téléphone. Deux ou plus : une liste déroulante pour choisir (la moins chère est choisie au départ), et les
   // médias suivent le choix. Les offres ouvertes, c'est leur propre choix qui compte (`shownSku`).
@@ -245,6 +261,21 @@ export default function ColorViewer({
       <p className="text-gradient viewer-brand">DropZone</p>
       <h1 className="poster-title viewer-title">{product.name}</h1>
       <p className="viewer-sub">TOUTES LES COULEURS · {colors.length}</p>
+      <div className="viewer-switch" role="radiogroup" aria-label="Neuf scellé ou occasion">
+        {(["new", "refurbished"] as const).map((one) => (
+          <button
+            key={one}
+            type="button"
+            role="radio"
+            aria-checked={condition === one}
+            className="viewer-switch-btn"
+            data-empty={colors.some((item) => item[one] !== null) ? undefined : ""}
+            onClick={() => chooseCondition(one)}
+          >
+            {CONDITION_LABELS[one]}
+          </button>
+        ))}
+      </div>
 
       <div className="viewer-cols">
         <div
@@ -269,7 +300,7 @@ export default function ColorViewer({
               className="viewer-layer"
               data-front={front === layer ? "" : undefined}
               data-wait={waiting === layer ? "" : undefined}
-              data-dim={layers[layer].dim ? "" : undefined}
+              data-dim={isDim(layers[layer]) ? "" : undefined}
               aria-hidden={front === layer ? undefined : true}
             >
               {/* `key` = l'adresse de la photo : chaque photo a son propre élément. `next/image` ignore un
@@ -356,7 +387,7 @@ export default function ColorViewer({
                   <select className="input" value={previewSku ?? ""} onChange={(event) => setPicked(event.target.value)}>
                     {choices.map((variant) => (
                       <option key={variant.sku} value={variant.sku}>
-                        {variantChoiceLabel(variant, condition === null)}
+                        {variantChoiceLabel(variant, false)}
                       </option>
                     ))}
                   </select>
@@ -367,43 +398,22 @@ export default function ColorViewer({
               ) : null}
 
               <div className="viewer-avail">
-                {single ? (
+                {lines[0].available ? (
                   <>
-                    {lines[0].available ? (
-                      <>
-                        <span className="viewer-badge" data-ok="">
-                          Disponible en {lines[0].label.toLowerCase()}
-                        </span>
-                        <p className="viewer-text">{lines[0].text}</p>
-                        <button type="button" className="viewer-cta" onClick={() => openOffers(lines[0].condition)}>
-                          Voir les offres en {color.name} →
-                        </button>
-                      </>
-                    ) : (
-                      <span className="viewer-badge">Pas disponible pour le moment</span>
-                    )}
+                    <span className="viewer-badge" data-ok="">
+                      Disponible en {lines[0].label.toLowerCase()}
+                    </span>
+                    <p className="viewer-text">{lines[0].text}</p>
+                    <button type="button" className="viewer-cta" onClick={() => openOffers(lines[0].condition)}>
+                      Voir les offres en {color.name} →
+                    </button>
                   </>
                 ) : (
-                  <div className="viewer-lines">
-                    {lines.map((line) => (
-                      <div key={line.condition} className="viewer-line">
-                        <span className="viewer-line-label">{line.label}</span>
-                        <span className="viewer-badge" data-ok={line.available ? "" : undefined}>
-                          {line.available ? "Disponible" : "Pas disponible pour le moment"}
-                        </span>
-                        {line.available ? <p className="viewer-text">{line.text}</p> : null}
-                        {line.available ? (
-                          <button type="button" className="viewer-cta" onClick={() => openOffers(line.condition)}>
-                            Voir les offres →
-                          </button>
-                        ) : null}
-                      </div>
-                    ))}
-                  </div>
+                  <span className="viewer-badge">Pas disponible pour le moment</span>
                 )}
                 {unavailable && others.length > 0 ? (
                   <p className="viewer-hint">
-                    Disponibles{single ? ` en ${lines[0].label.toLowerCase()}` : ""} :{" "}
+                    Disponibles en {lines[0].label.toLowerCase()} :{" "}
                     {others.map((other, i) => (
                       <span key={other.name}>
                         {i > 0 ? " · " : ""}

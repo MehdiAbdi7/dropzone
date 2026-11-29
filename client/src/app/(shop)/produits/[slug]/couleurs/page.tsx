@@ -13,11 +13,11 @@ export async function generateMetadata({ params }: PageProps<"/produits/[slug]/c
   return { title: product ? `${product.name}, toutes les couleurs` : "Produit introuvable" };
 }
 
-// La page de référence des couleurs (25/11, demande de Mehdi) : voir un modèle dans toutes ses couleurs, sans
-// avoir choisi Neuf ni Occasion et sans rien acheter. On y arrive par les pastilles de couleur de l'affiche de
-// la série (`?apercu=` : la couleur à montrer). L'état est inconnu : la visionneuse montre le neuf et l'occasion
-// côte à côte, chacun avec son lien vers la fiche de la couleur. Un accessoire, ou un modèle sans couleurs,
-// n'a pas cette page : retour à la page du produit.
+// La page d'un appareil à couleurs (29/11, demande de Mehdi : l'étape Neuf / Occasion est fusionnée ici). La visionneuse
+// montre toutes les couleurs avec, en haut, un choix rapide Neuf scellé / Occasion : au clic, la disponibilité de chaque
+// couleur suit l'état choisi. On y arrive de la page du modèle et des pastilles de couleur de l'affiche de la série
+// (`?apercu=` : la couleur à montrer ; `?etat=` : l'état ; `?couleur=` : les offres de cette couleur). Un accessoire, ou
+// un modèle sans couleurs, n'a pas cette page : retour à la page du produit (qui garde le choix Neuf / Occasion).
 export default async function ColorsPage({ params, searchParams }: PageProps<"/produits/[slug]/couleurs">) {
   const { slug } = await params;
   const product = await getProduct(slug);
@@ -32,11 +32,10 @@ export default async function ColorsPage({ params, searchParams }: PageProps<"/p
   return (
     <ShopBackdrop contentMax={1200}>
       <div className="container-page space-y-4 py-4">
-        {/* Étape Couleur du parcours, l'état n'étant pas encore choisi : « Au choix ». */}
+        {/* Étape « Couleur et offres » du parcours : Neuf / Occasion se choisit dans la visionneuse (29/11). */}
         <ProductJourney product={product} current="color" condition={null} color={null} />
         <ColorViewer
           product={product}
-          condition={null}
           palette={palette}
           params={{ preview: search.apercu, couleur: search.couleur, etat: search.etat, variante: search.variante }}
         />

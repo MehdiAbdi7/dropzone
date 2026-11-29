@@ -116,7 +116,7 @@ export function offerVariants(product: ProductDetail, colorName: string, conditi
 }
 
 // Les paramètres de l'adresse que lit la visionneuse : `apercu` (couleur à regarder), `couleur` (offres
-// ouvertes sur cette couleur) et `etat` (neuf ou occasion, seulement sur la page de référence).
+// ouvertes sur cette couleur) et `etat` (neuf ou occasion : le choix rapide du haut de la visionneuse).
 export type ViewerParams = {
   preview?: string | string[];
   couleur?: string | string[];
@@ -127,20 +127,28 @@ export type ViewerParams = {
 
 const first = (param: string | string[] | undefined) => (Array.isArray(param) ? param[0] : param);
 
+// L'état montré à l'arrivée (29/11, demande de Mehdi : le choix Neuf / Occasion est dans la visionneuse, plus
+// une étape à part) : celui de l'adresse (`?etat=`) s'il a du stock, sinon le neuf, sinon l'occasion, sinon le neuf.
+export function startCondition(colors: ViewerColor[], params: ViewerParams): JourneyCondition {
+  const etat = first(params.etat);
+  const asked: JourneyCondition | null = etat === "neuf" ? "new" : etat === "occasion" ? "refurbished" : null;
+  if (asked) {
+    return asked;
+  }
+  return CONDITIONS.find((one) => colors.some((color) => color[one] !== null)) ?? "new";
+}
+
 // Où la visionneuse démarre : sur les offres d'une couleur si l'adresse le demande et qu'il y a de quoi les
 // montrer (un lien périmé, une couleur vendue entre-temps : retour au mode couleurs, jamais une page vide).
-// L'état de la page l'emporte sur `etat`, qui ne sert qu'à la page de référence.
 export function startView(
   product: ProductDetail,
   colors: ViewerColor[],
-  condition: JourneyCondition | null,
+  condition: JourneyCondition,
   params: ViewerParams,
 ): { index: number; offers: JourneyCondition | null } {
-  const etat = first(params.etat);
-  const shown = condition ?? (etat === "neuf" ? "new" : etat === "occasion" ? "refurbished" : null);
   const asked = colors.findIndex((color) => color.name === first(params.couleur));
-  if (shown && asked >= 0 && offerVariants(product, colors[asked].name, shown).length > 0) {
-    return { index: asked, offers: shown };
+  if (asked >= 0 && offerVariants(product, colors[asked].name, condition).length > 0) {
+    return { index: asked, offers: condition };
   }
   return { index: firstIndex(colors, condition, params.preview), offers: null };
 }
@@ -151,7 +159,7 @@ export function startView(
 export function requestedVariant(
   product: ProductDetail,
   colors: ViewerColor[],
-  condition: JourneyCondition | null,
+  condition: JourneyCondition,
   params: ViewerParams,
 ): string | null {
   const wanted = first(params.variante);
@@ -163,27 +171,16 @@ export function requestedVariant(
   return found ? found.sku : null;
 }
 
-// La requête de l'adresse (sans `?`) après un changement : offres ouvertes (`couleur`, et `etat` quand la
-// page ne connaît pas l'état) ou retour aux couleurs (`apercu`). Les autres paramètres sont gardés, sauf `variante` :
-// dès que la visionneuse bouge, le lien ne vise plus l'exemplaire de la story.
-export function viewerSearch(
-  current: string,
-  colorName: string,
-  offers: JourneyCondition | null,
-  condition: JourneyCondition | null,
-): string {
+// La requête de l'adresse (sans `?`) après un changement : l'état choisi (`etat`) et soit les offres ouvertes
+// (`couleur`), soit la couleur regardée (`apercu`). Les autres paramètres sont gardés, sauf `variante` : dès que
+// la visionneuse bouge, le lien ne vise plus l'exemplaire de la story.
+export function viewerSearch(current: string, colorName: string, offers: boolean, condition: JourneyCondition): string {
   const query = new URLSearchParams(current);
   query.delete("apercu");
   query.delete("couleur");
   query.delete("etat");
   query.delete("variante");
-  if (offers) {
-    query.set("couleur", colorName);
-    if (condition === null) {
-      query.set("etat", offers === "new" ? "neuf" : "occasion");
-    }
-  } else {
-    query.set("apercu", colorName);
-  }
+  query.set("etat", condition === "new" ? "neuf" : "occasion");
+  query.set(offers ? "couleur" : "apercu", colorName);
   return query.toString();
 }

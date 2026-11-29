@@ -92,14 +92,14 @@ describe("conditionColumns", () => {
       lines: ["4 en stock", "Garantie 12 mois"],
       glow: "Orange cosmique",
       image: "https://x/orange.webp",
-      href: "/produits/iphone-17-pro-max/neuf?couleur=Orange%20cosmique",
+      href: "/produits/iphone-17-pro-max/couleurs?etat=neuf&couleur=Orange%20cosmique",
     });
     expect(deal).toMatchObject({
       badge: "deal",
       title: "Testé et décrit pièce par pièce",
       price: { prefix: "À partir de ", value: 310000 },
       lines: ["1 appareil", "Garantie 6 mois"],
-      href: "/produits/iphone-17-pro-max/occasion?couleur=Orange%20cosmique",
+      href: "/produits/iphone-17-pro-max/couleurs?etat=occasion&couleur=Orange%20cosmique",
     });
   });
 
