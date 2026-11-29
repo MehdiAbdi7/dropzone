@@ -84,6 +84,7 @@ export const SPEC_ORDER = [
   "Détail du processeur",
   "Carte graphique",
   "Graphique intégré",
+  "Mémoire graphique",
   "RAM",
   "Type de mémoire",
   "Stockage",

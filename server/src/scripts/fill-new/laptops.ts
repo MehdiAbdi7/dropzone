@@ -3,6 +3,7 @@
 // le neuf n'existe plus sur le marché (anciens ROG, MacBook Intel, Latitude 7400…) ont un stock
 // de 0 : fiche complète, « Épuisé » en boutique. Les prix « estimés » viennent des modèles voisins
 // (aucune annonce exacte) ; ils sont listés dans le rapport context/import/analyse-prix-neuf-dropzone.md.
+import { laptopSheet } from "./laptopSheets.js";
 import type { DeviceRow } from "./types.js";
 
 const SYSTEMS = { p: "Windows 11 Pro", h: "Windows 11 Home", m: "macOS", c: "ChromeOS" } as const;
@@ -36,7 +37,7 @@ export function laptop(
     blurb,
     // Pas de Processeur ni de Carte graphique ici : ils changent d'une variante à l'autre
     // (affaires de configurations différentes), la variante les dit. Voir fillNew.ts.
-    specs: { Écran: screen, Système: SYSTEMS[os], Usage: use },
+    specs: { Écran: screen, Système: SYSTEMS[os], Usage: use, ...laptopSheet(name, cfg) },
     color,
   };
 }
