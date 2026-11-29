@@ -176,6 +176,16 @@ async function checkRules(input: ProductBody, productId?: number) {
     }
   }
 
+  // Un SKU désigne une seule variante, dans tout le catalogue : même message clair que pour la référence.
+  const skus = input.variants.map((variant) => variant.sku);
+  const takenSku = await prisma.productVariant.findFirst({
+    where: { sku: { in: skus }, ...(productId ? { productId: { not: productId } } : {}) },
+    select: { sku: true },
+  });
+  if (takenSku) {
+    throw new AppError(409, `Le SKU ${takenSku.sku} est déjà utilisé par un autre produit`);
+  }
+
   // Les marques sont rangées par catégorie : « iPhone » des Smartphones ne va pas sur une coque.
   if (input.brandId) {
     const brand = await prisma.brand.findUnique({ where: { id: input.brandId }, select: { categoryId: true } });
@@ -300,7 +310,7 @@ export async function createProduct(input: ProductBody) {
 export async function updateProduct(id: number, input: ProductBody) {
   const existing = await prisma.product.findUnique({
     where: { id },
-    select: { variants: { select: { id: true, stock: true } } },
+    select: { variants: { select: { id: true, stock: true, sku: true, reference: true } } },
   });
   if (!existing) {
     throw new AppError(404, "Produit introuvable");
@@ -323,6 +333,19 @@ export async function updateProduct(id: number, input: ProductBody) {
     // Les variantes retirées du formulaire sont supprimées. Les commandes passées
     // n'en dépendent pas : elles ont recopié le SKU, le nom et le prix.
     await tx.productVariant.deleteMany({ where: { productId: id, id: { notIn: keptIds } } });
+    // Le SKU et la référence sont uniques : échanger ou décaler ceux de deux variantes du même produit (le SKU de l'une
+    // devient celui que l'autre quittait) heurtait l'unicité à la première mise à jour, quel que soit l'ordre. On met
+    // d'abord à l'écart ceux qui changent (une valeur en minuscules, jamais un vrai SKU), puis le tour suivant pose les vraies.
+    const before = new Map(existing.variants.map((variant) => [variant.id, variant]));
+    for (const variant of rules.variants) {
+      const old = variant.id ? before.get(variant.id) : undefined;
+      if (old && (old.sku !== variant.sku || (old.reference !== null && old.reference !== (variant.reference ?? null)))) {
+        await tx.productVariant.update({
+          where: { id: old.id },
+          data: { sku: `tmp-${old.id}`, ...(old.reference !== null ? { reference: null } : {}) },
+        });
+      }
+    }
     for (const variant of rules.variants) {
       if (variant.id) {
         const stockIncreased = variant.stock > (oldStock.get(variant.id) ?? 0);
