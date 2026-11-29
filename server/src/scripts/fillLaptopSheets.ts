@@ -11,8 +11,6 @@ import { OTHERS } from "./fill-new/laptopsOthers.js";
 const apply = process.argv.includes("--apply");
 const SPEC_LINES_MAX = 24;
 
-class Simulation extends Error {}
-
 async function main() {
   const sheets = new Map<string, Record<string, string>>();
   for (const row of [...HP_AND_LENOVO, ...OTHERS]) {
@@ -24,40 +22,34 @@ async function main() {
     orderBy: { id: "asc" },
   });
 
-  let updated = 0;
+  // 1. On calcule tout, sans rien ecrire. 2. Avec --apply, on envoie les mises a jour en un seul lot : un lot (tableau) est
+  // atomique comme une transaction, mais n'a pas le delai de 5 s des transactions interactives, trop court vers Neon (P2028).
   let linesAdded = 0;
   const untouched: string[] = [];
   const tooLong: string[] = [];
-  try {
-    await prisma.$transaction(async (tx) => {
-      for (const product of products) {
-        const sheet = product.deviceModel ? sheets.get(product.deviceModel.name) : undefined;
-        if (!sheet) {
-          untouched.push(product.name);
-          continue;
-        }
-        const current = (product.specs ?? {}) as Record<string, string>;
-        const added = Object.entries(sheet).filter(([key]) => !(key in current));
-        if (added.length === 0) {
-          continue;
-        }
-        const next = { ...current, ...Object.fromEntries(added) };
-        if (Object.keys(next).length > SPEC_LINES_MAX) {
-          tooLong.push(product.name);
-          continue;
-        }
-        await tx.product.update({ where: { id: product.id }, data: { specs: next } });
-        updated += 1;
-        linesAdded += added.length;
-      }
-      if (!apply) {
-        throw new Simulation();
-      }
-    });
-  } catch (error) {
-    if (!(error instanceof Simulation)) {
-      throw error;
+  const updates: ReturnType<typeof prisma.product.update>[] = [];
+  for (const product of products) {
+    const sheet = product.deviceModel ? sheets.get(product.deviceModel.name) : undefined;
+    if (!sheet) {
+      untouched.push(product.name);
+      continue;
     }
+    const current = (product.specs ?? {}) as Record<string, string>;
+    const added = Object.entries(sheet).filter(([key]) => !(key in current));
+    if (added.length === 0) {
+      continue;
+    }
+    const next = { ...current, ...Object.fromEntries(added) };
+    if (Object.keys(next).length > SPEC_LINES_MAX) {
+      tooLong.push(product.name);
+      continue;
+    }
+    updates.push(prisma.product.update({ where: { id: product.id }, data: { specs: next } }));
+    linesAdded += added.length;
+  }
+  const updated = updates.length;
+  if (apply) {
+    await prisma.$transaction(updates);
   }
 
   console.log(`${apply ? "ECRIT" : "ESSAI A BLANC (rien n'est ecrit)"} : ${updated} PC completes, ${linesAdded} lignes ajoutees`);
