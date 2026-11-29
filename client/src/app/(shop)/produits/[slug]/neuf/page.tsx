@@ -56,7 +56,7 @@ export default async function NewProductPage({ params, searchParams }: PageProps
           image={null}
           journey={<ProductJourney product={product} current="end" condition="new" color={null} />}
         >
-          <NewPicker variants={ofThisColor} kind={product.category.kind} palette={palette} colorChosen={false} />
+          <NewPicker variants={ofThisColor} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen={false} />
           <ProductFacts product={product} />
         </ProductHeader>
       </div>
