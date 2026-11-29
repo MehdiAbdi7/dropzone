@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatPrice } from "@/lib/format";
 import type { ProductDetail, Variant } from "@/types/api";
-import { colorVariants, variantChoiceLabel } from "./variantChoice";
+import { colorVariants } from "./variantChoice";
 
 // Le choix d'une variante sur l'écran de la couleur (27/11, remarque de Mehdi) : une seule variante sur la couleur, ses
 // photos et sa vidéo s'affichent tout de suite ; à partir de deux, une liste déroulante pour choisir, et les médias suivent.
@@ -35,20 +34,5 @@ describe("colorVariants", () => {
 
   it("rend une liste vide pour une couleur sans stock", () => {
     expect(colorVariants(product, "Rose", null)).toEqual([]);
-  });
-});
-
-describe("variantChoiceLabel", () => {
-  const used = variant("used-b", "refurbished", "Noir", 1, 250000, { grade: 9, batteryHealth: 91 });
-  const fresh = variant("new-a", "new", "Noir", 2, 345000, { options: { Couleur: "Noir", Stockage: "256 Go" } });
-
-  it("précise Neuf ou Occasion quand la liste mélange les deux états", () => {
-    expect(variantChoiceLabel(fresh, true)).toBe(`Neuf · 256 Go · ${formatPrice(345000)}`);
-    expect(variantChoiceLabel(used, true)).toBe(`Occasion · état 9/10 · batterie 91 % · ${formatPrice(250000)}`);
-  });
-
-  it("ne le répète pas quand la page connaît déjà l'état", () => {
-    expect(variantChoiceLabel(fresh, false)).toBe(`256 Go · ${formatPrice(345000)}`);
-    expect(variantChoiceLabel(used, false)).toBe(`état 9/10 · batterie 91 % · ${formatPrice(250000)}`);
   });
 });

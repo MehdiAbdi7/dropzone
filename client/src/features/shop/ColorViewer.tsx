@@ -20,8 +20,8 @@ import {
 import { kindIcon } from "./colors";
 import type { JourneyCondition } from "./journey";
 import { uniformPhoto } from "./photos";
-import { colorVariants, variantChoiceLabel } from "./variantChoice";
-import { mediaSummary, shownMedia } from "./variantMediaRules";
+import { colorVariants } from "./variantChoice";
+import { shownMedia } from "./variantMediaRules";
 import VariantMediaStrip from "./VariantMediaStrip";
 import ViewerOffers from "./ViewerOffers";
 
@@ -76,7 +76,6 @@ export default function ColorViewer({
   // celle d'un lien de story (`?variante=`). Aucune au mode couleurs : les médias suivent la variante, jamais la couleur.
   const [shownSku, setShownSku] = useState<string | null>(() => requestedVariant(product, colors, condition, params));
   // La variante choisie dans la liste de l'écran de la couleur (null : la première). Un choix d'une autre couleur est ignoré.
-  const [picked, setPicked] = useState<string | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
   // Deux couches pour le fondu : la nouvelle photo se charge dans la couche cachée, puis passe devant.
   const [layers, setLayers] = useState<[Layer, Layer]>(() => [layerOf(start.index), layerOf(0)]);
@@ -153,17 +152,16 @@ export default function ColorViewer({
       return;
     }
     setCondition(next);
-    setPicked(null);
     setShownSku(null);
     setOffers(null);
     writeAddress(colors[index].name, false, next);
   }
 
   function openOffers(one: JourneyCondition) {
-    // Le choix fait sur l'écran de la couleur est repris dans les offres, s'il est de cet état (sinon le choix y repart de zéro).
-    const choices = colorVariants(product, colors[index].name, condition);
-    const preview = choices.find((variant) => variant.sku === picked) ?? choices[0];
-    setShownSku(preview && preview.condition === one ? preview.sku : null);
+    // Les offres s'ouvrent sur la variante la moins chère de cet état : le choix entre les variantes (Occasion 1, 2…) se fait
+    // dans les offres, une fois la couleur choisie (29/11, remarque de Mehdi), plus sur l'écran des couleurs.
+    const first = colorVariants(product, colors[index].name, one)[0];
+    setShownSku(first ? first.sku : null);
     setOffers(one);
     writeAddress(colors[index].name, true);
   }
@@ -243,14 +241,9 @@ export default function ColorViewer({
   const lines = availabilityLines(product.slug, color, condition);
   const others = alternatives(colors, condition, index);
   const unavailable = !isAvailable(color, condition);
-  // Les variantes en stock de cette couleur (27/11, remarque de Mehdi). Une seule : ses photos et sa vidéo s'affichent tout de
-  // suite sous le téléphone. Deux ou plus : une liste déroulante pour choisir (la moins chère est choisie au départ), et les
-  // médias suivent le choix. Les offres ouvertes, c'est leur propre choix qui compte (`shownSku`).
-  const choices = colorVariants(product, color.name, condition);
-  const previewVariant = choices.find((variant) => variant.sku === picked) ?? choices[0];
-  const previewSku = previewVariant?.sku ?? null;
-  const previewSummary = mediaSummary(previewVariant?.media);
-  const mediaSku = offers !== null ? shownSku : previewSku;
+  // Les photos et la vidéo sous le téléphone ne s'affichent qu'une fois une variante choisie, donc dans les offres (`shownSku`) :
+  // sur l'écran des couleurs on regarde seulement le téléphone (29/11, remarque de Mehdi).
+  const mediaSku = offers !== null ? shownSku : null;
 
   return (
     <section
@@ -380,22 +373,6 @@ export default function ColorViewer({
                   );
                 })}
               </div>
-
-              {choices.length >= 2 ? (
-                <label className="viewer-pick">
-                  <span className="viewer-pick-label">Choisis la variante ({choices.length} disponibles)</span>
-                  <select className="input" value={previewSku ?? ""} onChange={(event) => setPicked(event.target.value)}>
-                    {choices.map((variant) => (
-                      <option key={variant.sku} value={variant.sku}>
-                        {variantChoiceLabel(variant, false)}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="viewer-pick-note">
-                    {previewSummary ? `Photos et vidéo sous le téléphone : ${previewSummary}.` : "Pas de photo ni de vidéo pour cette variante."}
-                  </span>
-                </label>
-              ) : null}
 
               <div className="viewer-avail">
                 {lines[0].available ? (

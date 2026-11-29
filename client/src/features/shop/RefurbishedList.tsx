@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Palette } from "@/config/colors";
 import type { ProductKind, Variant } from "@/types/api";
 import RefurbishedCard from "./RefurbishedCard";
-import { unitLabel } from "./refurbishedUnits";
+import { occasionName } from "./refurbishedUnits";
 import { mediaSummary } from "./variantMediaRules";
 
 // Les reconditionnés en stock d'un modèle (dans la couleur choisie) : une LISTE DÉROULANTE pour choisir l'appareil, et la fiche
@@ -52,9 +52,9 @@ export default function RefurbishedList({
         <label className="block space-y-1">
           <span className="label">Choisis l&apos;appareil ({sorted.length} disponibles)</span>
           <select className="input" value={current.sku} onChange={(event) => setSku(event.target.value)}>
-            {sorted.map((variant) => (
+            {sorted.map((variant, rank) => (
               <option key={variant.sku} value={variant.sku}>
-                {unitLabel(variant)}
+                {occasionName(rank)}
               </option>
             ))}
           </select>

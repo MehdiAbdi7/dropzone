@@ -2,11 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { type Palette, swatchOf } from "@/config/colors";
-import AddToCartButton from "@/features/cart/AddToCartButton";
-import GiftList from "@/features/products/GiftList";
-import { formatPrice } from "@/lib/format";
 import type { ProductKind, Variant } from "@/types/api";
-import { dealFacts } from "./dealLabels";
+import NewCard from "./NewCard";
 import {
   fixedOptions,
   initialSelection,
@@ -114,19 +111,8 @@ export default function NewPicker({
         </fieldset>
       ))}
 
-      {current ? (
-        <div className="card space-y-4 p-5">
-          <p className="font-display text-3xl font-bold">
-            {formatPrice(current.price)} <span className="text-base font-semibold text-ink-muted">TTC</span>
-          </p>
-          {/* La garantie de l'appareil choisi, son origine et la référence du magasin. */}
-          {dealFacts(current).length > 0 ? (
-            <p className="text-sm font-semibold">{dealFacts(current).join(" · ")}</p>
-          ) : null}
-          <GiftList gifts={current.gifts} />
-          <AddToCartButton variant={current} />
-        </div>
-      ) : null}
+      {/* La fiche du neuf choisi : la même structure que celle d'une occasion (NewCard). */}
+      {current ? <NewCard variant={current} palette={palette} /> : null}
     </div>
   );
 }
