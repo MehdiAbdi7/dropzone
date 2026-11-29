@@ -162,6 +162,12 @@ export function withDefects(variant: VariantDraft, defects: string[]): VariantDr
   return keepMarks({ ...variant, defects });
 }
 
+// Les points d'une variante de l'API → ceux du formulaire. La base range `{}` quand aucun point n'est posé (valeur par défaut) :
+// sans `parts` ni `defects`, `keepMarks` plantait à l'envoi et « Enregistrer » ne faisait rien, sans un message (29/11).
+function marksFromApi(marks: Partial<DiagramMarks> | null | undefined): DiagramMarks {
+  return { parts: marks?.parts ?? {}, defects: marks?.defects ?? {} };
+}
+
 // Aucun point posé à la main (un objet neuf à chaque appel : le brouillon ne partage jamais le même objet).
 export function noMarks(): DiagramMarks {
   return { parts: {}, defects: {} };
@@ -247,7 +253,7 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
         variant.replacedParts.map((part) => [part, variant.compatibleParts.includes(part) ? "compatible" : "origine"]),
       ),
       defects: variant.defects,
-      diagramMarks: variant.diagramMarks ?? noMarks(),
+      diagramMarks: marksFromApi(variant.diagramMarks),
       limitations: variant.limitations,
       // Une affaire importée sans boîte connue garde null (« à corriger ») ; un neuf
       // scellé n'a pas de boîte à dire, la case reste simplement décochée.

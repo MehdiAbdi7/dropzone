@@ -87,7 +87,7 @@ export function zonesOf(
     if (zone) return [zone];
     // Une pièce ajoutée à la main : la zone sous le point que le gérant a posé devient bleue (l'écran entier s'il a cliqué
     // sur l'écran) ; hors de toute zone (le cadre, un bord), la pièce est un point bleu.
-    const mark = variant.diagramMarks?.parts[label];
+    const mark = variant.diagramMarks?.parts?.[label];
     if (!mark) {
       unplaced.push(label);
       return [];
@@ -102,7 +102,7 @@ export function zonesOf(
     const zone = table[label];
     if (zone) return [zone];
     // Un défaut ajouté à la main : un point rouge exactement où le gérant l'a posé.
-    const mark = variant.diagramMarks?.defects[label];
+    const mark = variant.diagramMarks?.defects?.[label];
     if (mark) {
       defectDots.push(mark);
     } else {

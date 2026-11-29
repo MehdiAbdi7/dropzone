@@ -202,6 +202,56 @@ describe("La garantie proposée par le formulaire", () => {
   });
 });
 
+// La base range `{}` quand aucun point n'est posé (valeur par défaut) : le formulaire doit pouvoir réenvoyer une telle fiche.
+// Avant le 29/11, `keepMarks` plantait sur `parts` absent et « Enregistrer » ne faisait rien, sans un message.
+describe("une occasion dont les points valent {} dans la base", () => {
+  const stored = (diagramMarks: unknown) =>
+    draftFromProduct({
+      name: "iPhone 18 Pro Max",
+      description: "Test",
+      categoryId: 1,
+      deviceModelId: null,
+      brandId: null,
+      compatibleModels: [],
+      specs: {},
+      status: "published",
+      variants: [
+        {
+          id: 9,
+          sku: "IP18PM-R-1",
+          options: {},
+          price: 289000,
+          stock: 1,
+          condition: "refurbished",
+          grade: 9,
+          batteryHealth: 90,
+          replacedParts: ["Écran"],
+          compatibleParts: [],
+          defects: ["Rayure"],
+          diagramMarks,
+          limitations: [],
+          withBox: true,
+          details: null,
+          gifts: [],
+        },
+      ],
+    } as unknown as AdminProduct);
+
+  it("complète les points manquants au lieu de planter à l'envoi", () => {
+    for (const marks of [{}, { parts: {} }, { defects: {} }, null, undefined]) {
+      const draft = stored(marks);
+      expect(draft.variants[0].diagramMarks).toEqual({ parts: {}, defects: {} });
+      expect(() => bodyFromDraft(draft)).not.toThrow();
+      expect(bodyFromDraft(draft).variants[0].diagramMarks).toEqual({ parts: {}, defects: {} });
+    }
+  });
+
+  it("garde les points déjà posés", () => {
+    const draft = stored({ parts: { Écran: { x: 1, y: 2 } }, defects: {} });
+    expect(bodyFromDraft(draft).variants[0].diagramMarks?.parts).toEqual({ Écran: { x: 1, y: 2 } });
+  });
+});
+
 describe("Origine et référence", () => {
   it("les envoie telles quelles (l'API range un champ vide comme absent)", () => {
     expect(sent(deal({ origin: "Europe", reference: "51057" }))).toMatchObject({ origin: "Europe", reference: "51057" });
