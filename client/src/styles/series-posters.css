@@ -418,7 +418,7 @@
   }
 
   /* La liste de tous les modèles : feuille du bas sur téléphone, fenêtre centrée au-dessus.
-     Posée dans le body, donc hors de .brand-dark : couleurs écrites en dur, toujours sombre. */
+     Posée dans le body : elle suit le thème de la page (surface et encre), claire en clair, sombre en sombre. */
   .picker-layer {
     position: fixed;
     inset: 0;
@@ -438,11 +438,14 @@
     display: flex;
     max-height: 70svh;
     flex-direction: column;
-    border: 1px solid rgb(var(--on-panel) / 0.14);
+    border: 1px solid var(--line);
     border-bottom: 0;
     border-radius: 20px 20px 0 0;
-    background: #12141d;
-    color: #f2f3fa;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 -16px 48px rgb(10 11 20 / 0.28);
+  }
+  [data-theme="dark"] .picker-panel {
     box-shadow: 0 -16px 48px rgb(0 0 0 / 0.5);
   }
   @media (min-width: 768px) {
@@ -453,7 +456,7 @@
       left: 50%;
       width: min(28rem, calc(100vw - 32px));
       max-height: 70svh;
-      border-bottom: 1px solid rgb(var(--on-panel) / 0.14);
+      border-bottom: 1px solid var(--line);
       border-radius: 20px;
       transform: translate(-50%, -50%);
     }
