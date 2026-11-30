@@ -4,7 +4,6 @@ import AddToCartButton from "@/features/cart/AddToCartButton";
 import BatteryGauge from "@/features/products/BatteryGauge";
 import { defectTip } from "@/features/products/ConditionReport";
 import GiftList from "@/features/products/GiftList";
-import { formatPrice } from "@/lib/format";
 import type { ProductKind, Variant } from "@/types/api";
 import { partOrigin } from "./dealLabels";
 import DeviceDiagram from "./DeviceDiagram";
@@ -54,25 +53,24 @@ export default function RefurbishedCard({
   const modelRows = withoutRows(specs, own);
 
   return (
-    <article className="card neon-edge grid gap-4 p-5 pl-6">
-      <header className="flex items-start justify-between gap-3">
-        <p className="font-display text-2xl font-bold">
-          {formatPrice(variant.price)} <span className="text-sm font-semibold text-ink-muted">TTC</span>
-        </p>
-        {/* Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}
-        {typeof variant.grade === "number" ? (
-          <p className="flex flex-col items-center leading-none" aria-label={`État ${variant.grade} sur 10`}>
-            <span className="font-display text-3xl font-bold tabular-nums">
-              {variant.grade}
-              <span className="text-base text-ink-muted">/10</span>
-            </span>
-            <span className="mt-1 text-xs text-ink-muted">état</span>
-          </p>
-        ) : null}
-      </header>
-
-      {/* Les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »). */}
-      {variant.details ? <p className="break-words font-semibold">{variant.details}</p> : null}
+    <article className="card neon-edge grid gap-4 p-5 pl-6 lg:gap-3 lg:p-4 lg:pl-5">
+      {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
+          La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
+          Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}
+      {variant.details || typeof variant.grade === "number" ? (
+        <header className="flex items-start justify-between gap-3">
+          <p className="min-w-0 break-words font-semibold">{variant.details}</p>
+          {typeof variant.grade === "number" ? (
+            <p className="ml-auto flex shrink-0 items-baseline gap-1.5 leading-none" aria-label={`État ${variant.grade} sur 10`}>
+              <span className="font-display text-2xl font-bold tabular-nums">
+                {variant.grade}
+                <span className="text-base text-ink-muted">/10</span>
+              </span>
+              <span className="text-xs text-ink-muted">état</span>
+            </p>
+          ) : null}
+        </header>
+      ) : null}
 
       {variant.limitations.length > 0 ? (
         <div role="note" className="rounded-lg border border-red bg-red-soft p-3 text-sm">
@@ -87,7 +85,7 @@ export default function RefurbishedCard({
         </div>
       ) : null}
 
-      <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)]">
         <DeviceDiagram
           kind={diagramKind}
           replaced={zones.replaced}

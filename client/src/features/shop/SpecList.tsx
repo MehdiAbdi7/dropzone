@@ -25,9 +25,9 @@ export default function SpecList({
       {rows.map(([label, value]) => (
         <div
           key={label}
-          className={`grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] text-sm ${compact ? "gap-3 py-1.5" : "gap-4 py-2.5"} ${showLine ? "border-b border-line" : ""}`}
+          className={`grid text-sm ${compact ? "grid-cols-[7.5rem_minmax(0,1fr)] gap-3 py-1.5" : "grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2.5"} ${showLine ? "border-b border-line" : ""}`}
         >
-          <dt className="text-ink-muted">{label}</dt>
+          <dt className={compact ? "text-ink-muted lg:whitespace-nowrap" : "text-ink-muted"}>{label}</dt>
           <dd className="font-semibold">{value}</dd>
         </div>
       ))}
