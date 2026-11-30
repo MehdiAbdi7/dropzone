@@ -150,7 +150,7 @@
       ),
       radial-gradient(
         ellipse 32% 26% at 48% 58%,
-        rgb(163 59 240 / 0.08),
+        rgb(61 75 255 / 0.08),
         transparent 78%
       ),
       linear-gradient(180deg, transparent 58%, rgb(0 0 0 / 0.12));
@@ -254,7 +254,7 @@
       ),
       radial-gradient(
         ellipse 48% 28% at 50% 100%,
-        rgb(118 92 255 / 0.16),
+        rgb(61 75 255 / 0.16),
         transparent 78%
       ),
       linear-gradient(180deg, #1a1d29 0%, #12141d 56%, #090b10 100%);
@@ -349,7 +349,7 @@
     background:
       radial-gradient(closest-side, var(--plinth-top), var(--plinth-top-edge))
         padding-box,
-      linear-gradient(90deg, #ff2e4d, #a33bf0, #3d4bff) border-box;
+      linear-gradient(90deg, var(--brand-red) 0%, var(--brand-red) 32%, var(--brand-blue) 68%, var(--brand-blue) 100%) border-box;
     box-shadow:
       0 0 28px rgb(61 75 255 / 0.5),
       0 0 60px rgb(255 46 77 / 0.22);
@@ -370,6 +370,6 @@
     inset: 0 auto 0 0;
     width: 3px;
     border-radius: 3px 0 0 3px;
-    background: linear-gradient(180deg, #3d4bff, #a33bf0 50%, #ff2e4d);
+    background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue) 32%, var(--brand-red) 68%, var(--brand-red) 100%);
   }
 }

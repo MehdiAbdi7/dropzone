@@ -33,18 +33,20 @@
   --radius-card: 16px;
   --radius-block: 20px;
 
-  /* Le dégradé du logo, du bleu électrique au rouge, en passant par le violet. */
+  /* Le dégradé du logo : le bleu électrique d'un côté, le rouge de l'autre, une courte transition au milieu (pas de violet). */
   --gradient-brand: linear-gradient(
     90deg,
-    #3d4bff 0%,
-    #a33bf0 50%,
-    #ff2e4d 100%
+    var(--brand-blue) 0%,
+    var(--brand-blue) 28%,
+    var(--brand-red) 56%,
+    var(--brand-red) 100%
   );
   /* Le même, assombri pour porter du texte blanc : 5,3:1 au moins sur toute la bande. */
   --gradient-deep: linear-gradient(
     90deg,
     #2b37e0 0%,
-    #8a2be2 50%,
+    #2b37e0 28%,
+    #d4143a 56%,
     #d4143a 100%
   );
 }
