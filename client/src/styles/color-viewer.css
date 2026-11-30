@@ -27,7 +27,7 @@
     .viewer {
       /* Ordinateur : le téléphone doit être le sujet. Un plancher de 20rem (la page défile au besoin sur un
          écran bas) et un plafond de 28rem ; les photos font 600 px de haut, assez pour cette taille. */
-      --viewer-photo-h: clamp(18rem, calc(100svh - 22rem), 26rem);
+      --viewer-photo-h: clamp(18rem, calc(100svh - 20rem), 28rem);
       padding: 22px 22px 20px;
     }
   }
@@ -204,7 +204,7 @@
      par le cadre), et le cadre un peu plus haut pour que le téléphone ne rapetisse pas. */
   @media (min-width: 768px) {
     .viewer {
-      --viewer-photo-h: clamp(18rem, calc(100svh - 22rem), 26rem);
+      --viewer-photo-h: clamp(18rem, calc(100svh - 20rem), 28rem);
     }
     .viewer-layer img {
       padding: 24px 0 52px;
@@ -420,6 +420,33 @@
     from {
       opacity: 0;
       transform: translateY(6px);
+    }
+  }
+  /* Ordinateur (30/11, remarque de Mehdi : la carte de droite sortait de l'écran, même en plein écran) : la carte ne dépasse
+     jamais la hauteur de l'écran, moins la barre du haut (5rem), « Changer de couleur » (44 px + 14 px d'écart) et un peu d'air.
+     Si ses lignes sont plus nombreuses, elles défilent DANS la carte (la barre de défilement est fine). 1024 px : comme la grille
+     des colonnes ci-dessus. Pas sur téléphone : là, la carte s'allonge dans la page (pas d'unité de hauteur d'écran sur mobile). */
+  @media (min-width: 1024px) {
+    /* Offres ouvertes : le mot DropZone et la ligne « Toutes les couleurs » n'apportent rien ici (le nom du modèle et le
+       choix Neuf/Occasion restent) ; les cacher remonte la carte d'environ 60 px pour qu'elle tienne dans l'écran. */
+    .viewer:has(.viewer-offers) .viewer-brand,
+    .viewer:has(.viewer-offers) .viewer-sub {
+      display: none;
+    }
+    /* Et la visionneuse remplit l'écran (barre du haut 5rem + barre du parcours ~7rem = 12rem) : le tableau « Caractéristiques »
+       en dessous n'apparaît qu'en défilant (30/11, remarque de Mehdi : son titre dépassait en bas de l'écran). */
+    .viewer:has(.viewer-offers) {
+      min-height: calc(100svh - 11rem);
+    }
+    .viewer:has(.viewer-offers) .viewer-switch {
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    .viewer-offers article.card {
+      max-height: calc(100svh - 5rem - 58px - 1.5rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
     }
   }
   .viewer-back {

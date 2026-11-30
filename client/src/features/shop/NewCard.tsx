@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { type Palette, swatchOf } from "@/config/colors";
 import AddToCartButton from "@/features/cart/AddToCartButton";
 import GiftList from "@/features/products/GiftList";
-import { formatPrice } from "@/lib/format";
 import type { Variant } from "@/types/api";
 import SpecList from "./SpecList";
 import { type SpecRow, unitRows, withoutRows } from "./specRows";
@@ -33,18 +32,14 @@ export default function NewCard({ variant, palette, specs = [] }: { variant: Var
   const modelRows = withoutRows(specs, own);
 
   return (
-    <article className="card neon-edge grid gap-4 p-5 pl-6">
-      <header className="flex items-start justify-between gap-3">
-        <p className="font-display text-2xl font-bold">
-          {formatPrice(variant.price)} <span className="text-sm font-semibold text-ink-muted">TTC</span>
-        </p>
-        <p className="flex flex-col items-center leading-none" aria-label="Neuf scellé">
-          <span className="font-display text-3xl font-bold">Neuf</span>
-          <span className="mt-1 text-xs text-ink-muted">scellé</span>
+    <article className="card neon-edge grid gap-4 p-5 pl-6 lg:gap-3 lg:p-4 lg:pl-5">
+      {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est en clair sur le bouton d'ajout au panier. */}
+      <header className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 break-words font-semibold">{variant.details}</p>
+        <p className="shrink-0 font-display text-xl font-bold">
+          Neuf <span className="text-sm font-semibold text-ink-muted">scellé</span>
         </p>
       </header>
-
-      {variant.details ? <p className="break-words font-semibold">{variant.details}</p> : null}
 
       {ownRows.length + modelRows.length > 0 ? (
         <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3">
@@ -55,7 +50,7 @@ export default function NewCard({ variant, palette, specs = [] }: { variant: Var
             <SpecList rows={[...ownRows, ...modelRows]} wide />
           </div>
           <div className="max-lg:hidden">
-            <SpecList rows={ownRows} />
+            <SpecList rows={ownRows} compact />
           </div>
         </section>
       ) : null}

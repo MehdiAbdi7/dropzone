@@ -33,7 +33,8 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
 
   return (
     <div className="space-y-3">
-      {limit > 0 ? (
+      {/* Un seul exemplaire possible (une occasion) et rien au panier : le sélecteur de quantité ne sert à rien, on le cache (30/11, la carte tenait pas dans l'écran). */}
+      {limit > 1 || inCart > 0 ? (
         <div className="flex flex-wrap items-center gap-3">
           <QuantityStepper value={quantity} max={limit} onChange={setWanted} />
           <span className="text-sm text-ink-muted">
