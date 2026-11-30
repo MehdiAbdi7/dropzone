@@ -42,7 +42,7 @@
      la bordure dégradée indigo, violet, rouge reste la signature. `--on-panel` : les canaux RVB du texte et des filets posés
      dessus (sombre en clair, blanc en sombre), pour écrire rgb(var(--on-panel) / 0.6). */
   --panel-bg: linear-gradient(145deg, #ffffff, #f5f8ff 58%, #ecf1fd);
-  --panel-edge: linear-gradient(135deg, rgb(99 102 241 / 0.85), rgb(163 59 240 / 0.55) 48%, rgb(255 46 77 / 0.6));
+  --panel-edge: linear-gradient(135deg, rgb(61 75 255 / 0.85) 0%, rgb(61 75 255 / 0.85) 34%, rgb(255 46 77 / 0.65) 66%, rgb(255 46 77 / 0.65) 100%);
   --panel-shadow: 0 22px 48px -22px rgb(43 55 224 / 0.38), 0 2px 8px rgb(10 11 20 / 0.08), inset 0 1px 0 #ffffff;
   --panel-title: linear-gradient(90deg, #2b37e0, #0a0b14 50%, #d4143a);
   --on-panel: 10 11 20;
@@ -92,7 +92,7 @@
   --plinth-side-end: #05060c;
   --plinth-shadow: rgb(0 0 0 / 0.9);
   --panel-bg: linear-gradient(145deg, #0d0e12, #08090d 58%, #0c0b10);
-  --panel-edge: linear-gradient(135deg, rgb(99 102 241 / 0.72), rgb(163 59 240 / 0.42) 48%, rgb(255 46 77 / 0.48));
+  --panel-edge: linear-gradient(135deg, rgb(61 75 255 / 0.75) 0%, rgb(61 75 255 / 0.75) 34%, rgb(255 46 77 / 0.55) 66%, rgb(255 46 77 / 0.55) 100%);
   --panel-shadow: 0 24px 64px -42px rgb(61 75 255 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
   --panel-title: linear-gradient(90deg, #cfe3ee 0%, #ffffff 50%, #f0a3b3 100%);
   --on-panel: 255 255 255;

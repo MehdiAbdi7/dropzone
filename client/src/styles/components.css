@@ -148,7 +148,7 @@
     backdrop-filter: blur(16px);
     background:
       linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-      linear-gradient(90deg, #3d4affc0, #a23bf0c0, #ff2e4dc2) border-box;
+      linear-gradient(90deg, #3d4affc0 0%, #3d4affc0 32%, #ff2e4dc2 68%, #ff2e4dc2 100%) border-box;
   }
   @media (hover: none) {
     .card {
