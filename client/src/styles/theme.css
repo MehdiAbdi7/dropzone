@@ -18,6 +18,9 @@
   --color-on-red: var(--on-red);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
+  --color-green: var(--green);
+  --color-green-deep: var(--green-deep);
+  --color-yellow: var(--yellow);
   --color-on-brand: var(--on-brand);
 
   /* Les polices, chargées par next/font dans layout.tsx : Montserrat pour les

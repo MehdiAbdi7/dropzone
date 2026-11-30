@@ -1,7 +1,10 @@
+import { BATTERY_FILL, batteryTone } from "./batteryTone";
+
 // La santé de la batterie en jauge. La couleur aide, mais le chiffre est toujours
-// écrit : l'information ne passe jamais par la couleur seule.
+// écrit : l'information ne passe jamais par la couleur seule. La règle des couleurs est dans batteryTone.ts
+// (30/11) ; cette jauge est la seule du site : la fiche d'occasion, la boutique et l'accueil l'utilisent.
 export default function BatteryGauge({ value }: { value: number }) {
-  const color = value >= 85 ? "bg-blue-ink" : value >= 80 ? "bg-amber" : "bg-red";
+  const color = BATTERY_FILL[batteryTone(value)];
   return (
     <div className="min-w-32">
       <p className="text-sm">

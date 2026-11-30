@@ -75,6 +75,8 @@ export type ProductCard = {
   id: number;
   // Présents pour les cartes des derniers arrivages, qui représentent une variante précise.
   arrivalVariantId?: number;
+  // Le SKU de cet exemplaire (30/11) : pour retrouver l'appareil exact dans la fiche du produit.
+  arrivalSku?: string;
   arrivalColor?: string | null;
   name: string;
   slug: string;

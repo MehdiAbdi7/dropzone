@@ -153,6 +153,7 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
   };
   const select = {
     id: true,
+    sku: true,
     options: true,
     price: true,
     stock: true,
@@ -184,7 +185,7 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
       select,
     }),
   ]);
-  const data = variants.map(({ id, options, price, stock, condition, product }) => {
+  const data = variants.map(({ id, sku, options, price, stock, condition, product }) => {
     const arrivalColor = getOptionString(options, "Couleur");
     const colorPhoto = arrivalColor
       ? product.deviceModel?.colorPhotos.find(
@@ -194,6 +195,8 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
     return {
       id: product.id,
       arrivalVariantId: id,
+      // Le SKU de l'exemplaire (30/11) : le carrousel d'occasions de l'accueil retrouve ainsi l'appareil exact dans la fiche du produit.
+      arrivalSku: sku,
       arrivalColor,
       name: product.name,
       slug: product.slug,
