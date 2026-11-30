@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DEVICE_KINDS } from "@/config/catalog";
-import ColorViewer from "@/features/shop/ColorViewer";
-import ProductFacts from "@/features/shop/ProductFacts";
+import ColorsExplorer from "@/features/shop/ColorsExplorer";
 import { ProductJourney } from "@/features/shop/ProductJourney";
+import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { getPalette } from "@/lib/palette";
 import { getProduct } from "@/lib/products";
@@ -34,12 +34,13 @@ export default async function ColorsPage({ params, searchParams }: PageProps<"/p
       <div className="container-page space-y-4 py-4">
         {/* Étape « Couleur et offres » du parcours : Neuf / Occasion se choisit dans la visionneuse (29/11). */}
         <ProductJourney product={product} current="color" condition={null} color={null} />
-        <ColorViewer
+        <ColorsExplorer
           product={product}
           palette={palette}
           params={{ preview: search.apercu, couleur: search.couleur, etat: search.etat, variante: search.variante }}
         />
-        <ProductFacts product={product} descriptionMobileOnly />
+        {/* Tout en bas : les autres modèles de la série, avec leurs prix. */}
+        <SeriesOffers product={product} />
       </div>
     </ShopBackdrop>
   );

@@ -4,8 +4,10 @@ import { CONDITION_LABELS, DEVICE_KINDS } from "@/config/catalog";
 import { ofColor } from "@/features/shop/colors";
 import NewPicker from "@/features/shop/NewPicker";
 import ProductFacts from "@/features/shop/ProductFacts";
+import { modelSpecs } from "@/features/shop/specRows";
 import ProductHeader from "@/features/shop/ProductHeader";
 import { ProductJourney } from "@/features/shop/ProductJourney";
+import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { getPalette } from "@/lib/palette";
 import { getProduct } from "@/lib/products";
@@ -56,9 +58,11 @@ export default async function NewProductPage({ params, searchParams }: PageProps
           image={null}
           journey={<ProductJourney product={product} current="end" condition="new" color={null} />}
         >
-          <NewPicker variants={ofThisColor} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen={false} />
-          <ProductFacts product={product} />
+          <NewPicker variants={ofThisColor} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen={false} specs={modelSpecs(product)} />
+          {/* Les caractéristiques sont dans la fiche du neuf choisi : la description seule reste ici. */}
+          <ProductFacts product={product} withSpecs={false} />
         </ProductHeader>
+        <SeriesOffers product={product} />
       </div>
     </ShopBackdrop>
   );

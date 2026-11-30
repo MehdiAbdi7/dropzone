@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductKind, Variant } from "@/types/api";
 import NewCard from "./NewCard";
+import type { SpecRow } from "./specRows";
 import {
   fixedOptions,
   initialSelection,
@@ -40,7 +41,10 @@ export default function NewPicker({
   requested,
   initialSku,
   onCurrent,
+  specs,
 }: {
+  // Les caractéristiques du modèle, fondues dans la fiche du neuf choisi (modelSpecs).
+  specs?: SpecRow[];
   variants: Variant[];
   kind: ProductKind;
   palette: Palette;
@@ -112,7 +116,7 @@ export default function NewPicker({
       ))}
 
       {/* La fiche du neuf choisi : la même structure que celle d'une occasion (NewCard). */}
-      {current ? <NewCard variant={current} palette={palette} /> : null}
+      {current ? <NewCard variant={current} palette={palette} specs={specs} /> : null}
     </div>
   );
 }

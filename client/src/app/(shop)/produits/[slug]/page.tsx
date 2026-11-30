@@ -6,8 +6,10 @@ import ChoicePoster from "@/features/shop/ChoicePoster";
 import { conditionColumns } from "@/features/shop/choiceColumns";
 import NewPicker from "@/features/shop/NewPicker";
 import ProductFacts from "@/features/shop/ProductFacts";
+import { modelSpecs } from "@/features/shop/specRows";
 import ProductHeader from "@/features/shop/ProductHeader";
 import { ProductJourney } from "@/features/shop/ProductJourney";
+import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { formatPrice } from "@/lib/format";
 import { retiredProductRedirect } from "@/lib/legacyRedirect";
@@ -99,8 +101,9 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
     return (
       <div className="container-page py-8">
         <ProductHeader product={product}>
-          <NewPicker variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} requested={requested} />
-          <ProductFacts product={product} />
+          <NewPicker variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} requested={requested} specs={modelSpecs(product)} />
+          {/* Les caractéristiques sont dans la fiche du produit choisi : la description et les modèles compatibles restent ici. */}
+          <ProductFacts product={product} withSpecs={false} />
         </ProductHeader>
         {accessoriesSection}
       </div>
@@ -125,6 +128,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           palette={palette}
         />
         <ProductFacts product={product} />
+        <SeriesOffers product={product} />
         {accessoriesSection}
       </div>
     </ShopBackdrop>

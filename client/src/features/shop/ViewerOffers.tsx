@@ -6,6 +6,7 @@ import { offerVariants } from "./colorViewerRules";
 import type { JourneyCondition } from "./journey";
 import NewPicker from "./NewPicker";
 import RefurbishedList from "./RefurbishedList";
+import { modelSpecs } from "./specRows";
 
 // Les offres d'une couleur dans la visionneuse (25/11, demande de Mehdi) : ce que montraient les pages
 // Neuf et Occasion après le clic sur « Voir les offres », mais à droite du téléphone, sans changer de page.
@@ -31,15 +32,17 @@ export default function ViewerOffers({
   onBack: () => void;
 }) {
   const variants = offerVariants(product, colorName, condition);
+  // Les caractéristiques du modèle, fondues dans la carte de l'appareil (le tableau de la page se cache alors, voir ColorsExplorer).
+  const specs = modelSpecs(product, condition === "new");
   return (
     <div className="viewer-offers">
       <button type="button" className="viewer-back" onClick={onBack}>
         ← Changer de couleur
       </button>
       {condition === "new" ? (
-        <NewPicker variants={variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen initialSku={shownSku ?? undefined} onCurrent={onShow} />
+        <NewPicker variants={variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen initialSku={shownSku ?? undefined} onCurrent={onShow} specs={specs} />
       ) : (
-        <RefurbishedList variants={variants} kind={product.category.kind} palette={palette} initialSku={shownSku ?? undefined} onCurrent={onShow} />
+        <RefurbishedList variants={variants} kind={product.category.kind} palette={palette} initialSku={shownSku ?? undefined} onCurrent={onShow} specs={specs} />
       )}
     </div>
   );

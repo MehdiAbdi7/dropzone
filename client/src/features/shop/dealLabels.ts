@@ -35,22 +35,3 @@ export function dealFacts(variant: Partial<Pick<Variant, "warrantyMonths" | "ori
     ...(variant.reference ? [`Réf. ${variant.reference}`] : []),
   ];
 }
-
-// Le mot qui accompagne la note d'état d'une occasion (29/11, piste A de la refonte de la carte) : « 9/10 » seul ne dit pas si c'est
-// bon. Barème choisi par défaut (à régler avec Mehdi) : 10 comme neuf, 9 très bon, 8 bon, 7 correct, moins : moyen.
-// Sans note (une annonce importée n'en donne pas : souvent un PC), aucun mot : on n'invente rien.
-export function gradeLabel(grade: number | null | undefined): string | null {
-  if (typeof grade !== "number") {
-    return null;
-  }
-  if (grade >= 10) {
-    return "Comme neuf";
-  }
-  if (grade >= 9) {
-    return "Très bon état";
-  }
-  if (grade >= 8) {
-    return "Bon état";
-  }
-  return grade >= 7 ? "État correct" : "État moyen";
-}
