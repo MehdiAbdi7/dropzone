@@ -1,0 +1,149 @@
+# Déploie la boutique sur le VPS après chaque fusion dans main, une fois la CI verte (30/11).
+# INACTIF tant que la variable GitHub DEPLOY_ENABLED n'est pas « true » : fusionner avant l'achat du VPS ne fait rien et n'échoue pas.
+# Le mode d'emploi du jour de l'achat (secrets à créer, premier déploiement) est dans deploy/README.md.
+#
+# Ce que fait le workflow :
+#   1. construit les trois images (API, outils, site) sur les serveurs de GitHub, qui ont la mémoire qu'il faut (le VPS n'a que 4 Go) ;
+#   2. les envoie au registre de GitHub (ghcr.io) avec l'étiquette du commit ;
+#   3. copie sur le VPS le compose de production et les scripts ;
+#   4. lance deploy.sh : sauvegarde, démarrage, tests de santé, retour automatique à la version précédente si ça échoue.
+#
+# Les actions tierces sont figées sur un commit exact (le commentaire dit la version) ; Dependabot propose leurs mises à jour (.github/dependabot.yml).
+#
+# Secrets du dépôt : VPS_HOST (l'adresse IP), VPS_USER (deploy), VPS_SSH_KEY (la clé PRIVÉE de déploiement, dédiée à cet usage).
+name: Déploiement
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Le bouton « Run workflow » de GitHub : le premier déploiement, ou un redéploiement à la main.
+  workflow_dispatch:
+
+# Un seul déploiement à la fois, et jamais interrompu en cours de route : le suivant attend son tour.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    name: Construire et déployer
+    # Ce workflow a accès aux secrets du VPS : il ne part donc que pour (a) le bouton « Run workflow » (réservé à ceux qui ont l'accès en
+    # écriture au dépôt) ou (b) une CI RÉUSSIE d'un push sur main de CE dépôt. Jamais pour la CI d'une pull request ni d'un fork, dont le
+    # code n'est pas de confiance (c'est le piège « pwn request » des workflow_run).
+    if: >-
+      ${{ vars.DEPLOY_ENABLED == 'true' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_branch == 'main' &&
+         github.event.workflow_run.head_repository.full_name == github.repository)
+      ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_DIR: /opt/dropzone
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Après une CI : le commit EXACT qui vient d'être testé, pas un main qui aurait déjà avancé.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Étiquette de la version et propriétaire du registre
+        id: vars
+        run: |
+          sha="${{ github.event.workflow_run.head_sha || github.sha }}"
+          echo "tag=${sha:0:12}" >> "$GITHUB_OUTPUT"
+          echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # L'API seule (l'image de production, légère).
+      - name: Image de l'API
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: server
+          target: runtime
+          push: true
+          tags: |
+            ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-api:${{ steps.vars.outputs.tag }}
+            ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-api:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      # Les outils : la même API avec ses outils de développement (migrations, import du catalogue, création de l'admin).
+      - name: Image des outils
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: server
+          target: build
+          push: true
+          tags: |
+            ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-tools:${{ steps.vars.outputs.tag }}
+            ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-tools:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=tools
+          cache-to: type=gha,mode=max,scope=tools
+
+      - name: Image du site
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: client
+          push: true
+          # L'adresse de l'API est figée au build (relais /api de next.config.ts) : le nom du service dans le compose.
+          build-args: API_URL=http://api:5000
+          tags: |
+            ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-web:${{ steps.vars.outputs.tag }}
+            ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-web:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      # Les secrets passent par des variables d'environnement, jamais collés dans le texte des commandes (un secret avec une apostrophe
+      # ou un retour à la ligne ne peut alors rien casser ni s'exécuter).
+      - name: Connexion SSH au VPS
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Copier le compose et les scripts sur le VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          scp -i ~/.ssh/deploy_key docker-compose.prod.yml "$VPS_USER@$VPS_HOST:$APP_DIR/"
+          scp -i ~/.ssh/deploy_key -r deploy "$VPS_USER@$VPS_HOST:$APP_DIR/"
+
+      - name: Déployer
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
+          OWNER: ${{ steps.vars.outputs.owner }}
+          TAG: ${{ steps.vars.outputs.tag }}
+        run: |
+          # Le registre peut être privé : le VPS se connecte avec le jeton de CE job (valable seulement pendant qu'il tourne).
+          printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/deploy_key "$VPS_USER@$VPS_HOST" "docker login ghcr.io -u '$REGISTRY_USER' --password-stdin"
+          ssh -i ~/.ssh/deploy_key "$VPS_USER@$VPS_HOST" "cd $APP_DIR && chmod +x deploy/*.sh && GHCR_OWNER='$OWNER' ./deploy/deploy.sh '$TAG'"
+
+      - name: Nettoyer la clé
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

@@ -2,3 +2,8 @@
 # l'empreinte des octets exacts, et un CRLF ajouté par Windows la change.
 server/prisma/migrations/**/*.sql text eol=lf
 server/src/scripts/lib/*.sql text eol=lf
+
+# Les scripts du VPS et le compose de production tournent sous Linux : toujours des fins de ligne LF (un CRLF casse « #!/usr/bin/env bash »).
+deploy/*.sh text eol=lf
+docker-compose*.yml text eol=lf
+deploy/Caddyfile text eol=lf

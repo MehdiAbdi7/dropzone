@@ -1,0 +1,115 @@
+# Mettre DropZone en ligne sur un VPS
+
+Tout est déjà préparé dans le dépôt. Le jour de l'achat du VPS, il reste **une dizaine d'actions**, listées ci-dessous dans l'ordre.
+Ensuite, chaque pull request fusionnée dans `main` est testée, construite et mise en ligne toute seule.
+
+| Fichier | Rôle |
+|---|---|
+| `docker-compose.prod.yml` | Les services : HTTPS (Caddy), base, migrations, API, site, sauvegarde. Redémarrage automatique, tests de santé. |
+| `deploy/Caddyfile` | Le relais HTTPS, avec le certificat Let's Encrypt automatique. |
+| `deploy/bootstrap-vps.sh` | Prépare un VPS neuf : mises à jour, swap, Docker, pare-feu, SSH sécurisé. À lancer une fois. |
+| `deploy/deploy.sh` | Déploie une version : sauvegarde, démarrage, tests de santé, retour arrière automatique si ça échoue. |
+| `deploy/backup.sh` | La sauvegarde de la base, chaque nuit. |
+| `deploy/env.production.example` | Le modèle du fichier `.env` des secrets (jamais dans Git). |
+| `.github/workflows/deploy.yml` | Construit les images et déploie après chaque fusion. Inactif tant que `DEPLOY_ENABLED` n'est pas `true`. |
+
+## Le jour de l'achat
+
+### 1. Commander le VPS (Hostarts, plan S)
+Ubuntu **24.04**, datacenter Alger, facturation mensuelle. Colle ta **clé SSH publique** dans la case prévue (pas de mot de passe root).
+Note l'**adresse IP** du serveur.
+
+### 2. Le nom de domaine
+Chez ton fournisseur de domaine, crée un enregistrement DNS **A** : le nom de domaine (ex. `dropzone-dz.com`) vers l'adresse IP du VPS.
+Garde la boutique actuelle (Vercel) en ligne tant que tout n'est pas vérifié : change le DNS en dernier (étape 9).
+
+### 3. Une clé SSH réservée au déploiement
+Sur ton PC (PowerShell). Cette clé ne sert qu'à GitHub Actions, sans phrase secrète :
+
+```powershell
+ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\dropzone_deploy -C "github-actions-dropzone" -N '""'
+```
+
+Elle fait deux fichiers : `dropzone_deploy` (la clé **privée**, pour GitHub) et `dropzone_deploy.pub` (la clé **publique**, pour le VPS).
+
+### 4. Préparer le serveur (une seule fois)
+Depuis le dossier du dépôt, en remplaçant `IP` et en collant le contenu de `dropzone_deploy.pub` :
+
+```powershell
+scp deploy/bootstrap-vps.sh root@IP:/root/
+ssh root@IP "bash /root/bootstrap-vps.sh 'ssh-ed25519 AAAA...collé-ici github-actions-dropzone'"
+```
+
+Le script installe Docker, le pare-feu, 4 Go de swap, et crée l'utilisateur `deploy`. **Avant de fermer la session root**, vérifie dans une
+nouvelle fenêtre que `ssh deploy@IP` fonctionne.
+
+### 5. Les secrets du serveur
+```powershell
+scp deploy/env.production.example deploy@IP:/opt/dropzone/.env
+ssh deploy@IP "chmod 600 /opt/dropzone/.env && nano /opt/dropzone/.env"
+```
+Remplis : `DOMAIN`, `ACME_EMAIL`, `POSTGRES_PASSWORD`, `JWT_SECRET` (génère-les avec `openssl rand -hex 48` sur le serveur), les trois valeurs
+`CLOUDINARY_*` (les mêmes que sur Vercel). **Garde `JWT_SECRET` dans ton gestionnaire de mots de passe.**
+
+### 6. Les secrets GitHub
+Dépôt GitHub > Settings > Secrets and variables > Actions :
+- **Secrets :** `VPS_HOST` (l'adresse IP), `VPS_USER` (`deploy`), `VPS_SSH_KEY` (le contenu **complet** du fichier `dropzone_deploy`, avec les lignes BEGIN et END).
+- **Variable** (onglet Variables) : `DEPLOY_ENABLED` = `true`.
+
+### 7. Premier déploiement
+GitHub > Actions > **Déploiement** > Run workflow. Il construit les images (une dizaine de minutes la première fois), les envoie, les déploie,
+et vérifie que l'API et le site répondent. Ouvre ensuite `https://TON-DOMAINE` : le certificat HTTPS est obtenu tout seul en quelques secondes.
+
+### 8. Les données
+**Option A : repartir de la boutique actuelle (base Neon).** Sur ton PC, avec l'adresse de connexion Neon :
+
+```powershell
+pg_dump "ADRESSE_DE_CONNEXION_NEON" --no-owner --clean --if-exists -f neon.sql
+scp neon.sql deploy@IP:/opt/dropzone/
+ssh deploy@IP "cd /opt/dropzone && docker compose -f docker-compose.prod.yml --env-file .env exec -T db psql -U dropzone -d dropzone < neon.sql && rm neon.sql"
+```
+
+**Option B : une base neuve avec le vrai catalogue.** Le compte admin, puis l'import de la liste de produits :
+
+```bash
+cd /opt/dropzone
+docker compose -f docker-compose.prod.yml --env-file .env run --rm -e ADMIN_EMAIL=toi@exemple.com -e ADMIN_PASSWORD='un-long-mot-de-passe' migrate npm run create-admin
+docker compose -f docker-compose.prod.yml --env-file .env run --rm migrate npm run import:dropzone -- --apply
+```
+(La commande `import:dropzone` sans `--apply` est une simulation : elle montre ce qu'elle ferait, sans rien écrire.)
+
+### 9. Le basculement
+Une fois la boutique vérifiée sur le VPS (connexion au back-office, une commande d'essai, les photos) : passe `SITE_INDEXABLE=true` dans
+`/opt/dropzone/.env` si c'est le jour du lancement, puis relance le déploiement. Le domaine de la vraie boutique pointe ensuite sur le VPS
+(enregistrement A). Garde Vercel quelques jours comme filet.
+
+### 10. La copie des sauvegardes hors du serveur
+Les sauvegardes de la nuit sont dans `/opt/dropzone/backups` (14 jours). Un serveur qui tombe en panne les emporte avec lui : récupère-les
+régulièrement sur ton PC.
+
+```powershell
+scp "deploy@IP:/opt/dropzone/backups/*" C:\sauvegardes-dropzone\
+```
+
+## Au quotidien
+- **Mettre une nouveauté en ligne :** fusionner la pull request dans `main`. La CI passe, puis le déploiement part seul.
+- **Surveiller :** un test gratuit toutes les 5 minutes sur `https://TON-DOMAINE/api/health` (UptimeRobot, par exemple), avec une alerte par mail.
+- **Les journaux :** `ssh deploy@IP`, puis `cd /opt/dropzone && docker compose -f docker-compose.prod.yml logs --tail 100 api web`.
+- **L'état :** `docker compose -f docker-compose.prod.yml ps`.
+
+## Quand ça va mal
+- **Un déploiement échoue :** `deploy.sh` remet tout seul la version précédente et le dit dans les journaux du workflow. Rien à faire, sauf corriger le problème.
+- **Une migration a mal tourné :** le retour arrière automatique ne défait pas la base. On restaure la sauvegarde prise juste avant le déploiement :
+
+```bash
+cd /opt/dropzone
+ls -t backups | head                       # la plus récente, juste avant le déploiement
+gunzip -c backups/dropzone-AAAAMMJJ-HHMMSS.sql.gz | docker compose -f docker-compose.prod.yml --env-file .env exec -T db psql -U dropzone -d dropzone
+```
+- **Le VPS redémarre :** tout repart seul (`restart: unless-stopped`).
+- **Ne jamais lancer `docker compose down -v` :** le `-v` supprime le volume de la base.
+
+## Ce que cette préparation ne remplace pas
+- Une panne de Hostarts coupe la boutique : les sauvegardes sur ton PC et l'alerte limitent le dégât, pas la panne elle-même.
+- Il n'y a **pas d'aperçu par branche** (Vercel en donnait un) : les essais se font en local.
+- Docker et ces fichiers n'ont pas été lancés sur un vrai serveur avant l'achat : prévois de tester le premier déploiement avec Vercel encore en ligne.
