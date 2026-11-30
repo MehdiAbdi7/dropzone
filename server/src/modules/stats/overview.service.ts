@@ -1,14 +1,59 @@
 import { prisma } from "../../config/db.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { addDays, algiersDate } from "../../utils/algiersTime.js";
 import { validSales } from "./validSales.js";
 
 // L'aperçu du tableau de bord (20/11) : de quoi dessiner les graphiques. Écrit en SQL comme getStats : GROUP BY et SUM
 // sont plus lisibles ici. Les jours sont ceux d'Alger : `algiersDate(now)` donne aujourd'hui, passé en paramètre.
-export type OverviewDays = 7 | 30;
+// 1 = aujourd'hui seulement (30/11, demande de Mehdi : le tableau de bord n'avait que 7 et 30 jours).
+export type OverviewDays = 1 | 7 | 30;
 export const CHANNELS = ["in_store", "delivery", "pickup", "exchange"] as const;
 const RECENT_LIMIT = 8;
 
 type Totals = { sales: number; orders: number; profit: number; collected: number };
+
+// Le détail par heure d'Alger pour « aujourd'hui » (30/11, demande de Mehdi : le journalier se lit par heures).
+// L'instant d'une vente : celui de son premier encaissement (comme `validSales` pour le jour), sinon la création de la commande.
+// Les dates sont stockées en UTC sans fuseau : on les déclare UTC, puis on les ramène à l'heure d'Alger (UTC+1).
+const hourOf = (instant: Prisma.Sql) => Prisma.sql`EXTRACT(HOUR FROM ((${instant} AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Algiers'))::int`;
+const saleInstants = (today: string) => Prisma.sql`
+  SELECT s.id, s.total,
+         COALESCE((SELECT MIN(m.created_at) FROM money_movements m
+                    WHERE m.order_id = s.id AND m.kind IN ('sale', 'pickup', 'delivery', 'exchange')), o.created_at) AS sale_at
+  FROM (${validSales}) s
+  JOIN orders o ON o.id = s.id
+  WHERE s.sale_date = ${today}::date`;
+
+async function getHourly(today: string) {
+  const [salesRows, profitRows, collectedRows] = await Promise.all([
+    prisma.$queryRaw<{ hour: number; sales: bigint; orders: bigint }[]>`
+      SELECT ${hourOf(Prisma.sql`x.sale_at`)} AS hour, SUM(x.total) AS sales, COUNT(*) AS orders
+      FROM (${saleInstants(today)}) x
+      GROUP BY 1`,
+    // Même règle que le bénéfice par jour : une commande dont un prix d'achat manque n'a pas de bénéfice connu.
+    prisma.$queryRaw<{ hour: number; profit: bigint }[]>`
+      SELECT p.hour, COALESCE(SUM(p.profit) FILTER (WHERE NOT p.unknown), 0) AS profit
+      FROM (
+        SELECT x.id, ${hourOf(Prisma.sql`x.sale_at`)} AS hour,
+               SUM((i.unit_price - COALESCE(i.unit_cost, 0)) * i.quantity) AS profit,
+               BOOL_OR(i.unit_cost IS NULL) AS unknown
+        FROM (${saleInstants(today)}) x
+        JOIN order_items i ON i.order_id = x.id
+        GROUP BY x.id, x.sale_at
+      ) p
+      GROUP BY p.hour`,
+    prisma.$queryRaw<{ hour: number; collected: bigint }[]>`
+      SELECT ${hourOf(Prisma.sql`created_at`)} AS hour, SUM(amount) AS collected
+      FROM money_movements
+      WHERE business_date = ${today}::date
+      GROUP BY 1`,
+  ]);
+  const byHour = Array.from({ length: 24 }, (_, hour) => ({ date: today, hour, sales: 0, orders: 0, profit: 0, collected: 0 }));
+  for (const row of salesRows) Object.assign(byHour[row.hour], { sales: Number(row.sales), orders: Number(row.orders) });
+  for (const row of profitRows) Object.assign(byHour[row.hour], { profit: Number(row.profit) });
+  for (const row of collectedRows) Object.assign(byHour[row.hour], { collected: Number(row.collected) });
+  return byHour;
+}
 
 export async function getOverview(days: OverviewDays, now: Date = new Date()) {
   const today = algiersDate(now);
@@ -75,8 +120,11 @@ export async function getOverview(days: OverviewDays, now: Date = new Date()) {
   for (const row of profitRows) Object.assign(byDay.get(row.day) ?? {}, { profit: Number(row.profit) });
   for (const row of collectedRows) Object.assign(byDay.get(row.day) ?? {}, { collected: Number(row.collected) });
 
+  // Aujourd'hui seulement : un point par HEURE (24), au lieu d'un seul point pour la journée.
+  const series = days === 1 ? await getHourly(today) : [...byDay].map(([date, totals]) => ({ date, ...totals }));
+
   return {
-    series: [...byDay].map(([date, totals]) => ({ date, ...totals })),
+    series,
     // Toujours les quatre canaux, dans le même ordre : l'anneau ne change pas de couleurs d'un jour à l'autre.
     channels: CHANNELS.map((type) => {
       const row = channelRows.find((candidate) => candidate.type === type);

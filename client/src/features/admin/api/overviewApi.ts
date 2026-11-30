@@ -31,7 +31,7 @@ export type Overview = {
   recent: RecentSale[];
 };
 
-export type OverviewDays = 7 | 30;
+export type OverviewDays = 1 | 7 | 30;
 
 const overviewApi = api.injectEndpoints({
   endpoints: (build) => ({

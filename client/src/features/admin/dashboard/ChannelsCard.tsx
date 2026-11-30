@@ -1,7 +1,7 @@
 import type { OverviewChannel } from "@/features/admin/api/overviewApi";
 import { formatPrice } from "@/lib/format";
 import type { OrderType } from "@/types/api";
-import { donutSegments, percentages, shortAmount } from "./chartMath";
+import { donutSegments, percentages, periodLabel, shortAmount } from "./chartMath";
 
 // La répartition des ventes par canal (20/11) : un anneau et sa légende. Les couleurs sont celles du thème (elles
 // suivent le clair et le sombre), toujours les mêmes d'un canal à l'autre.
@@ -30,11 +30,13 @@ export default function ChannelsCard({ channels, days, loading }: { channels: Ov
         <h2 id="canaux" className="text-lg">
           Ventes par canal
         </h2>
-        <p className="text-sm text-ink-muted">sur {days} jours</p>
+        <p className="text-sm text-ink-muted">{periodLabel(days)}</p>
       </div>
 
-      {/* `my-auto` : si la carte est plus haute que son contenu (sa voisine est plus haute), l'anneau se centre. */}
-      <div className="my-auto flex flex-col items-center gap-5 sm:flex-row sm:items-center xl:flex-col 2xl:flex-row">
+      {/* 30/11 : plus de `2xl:flex-row` : à 1920 px la carte ne fait qu'un tiers de la page, et l'anneau à côté de la légende ne laissait
+          que « M… », « Li… » pour les noms des canaux. Dès 1280 px, l'anneau est au-dessus, la légende dessous, sur toute la largeur.
+          `my-auto` : si la carte est plus haute que son contenu (sa voisine est plus haute), l'anneau se centre. */}
+      <div className="my-auto flex flex-col items-center gap-5 sm:flex-row sm:items-center xl:flex-col">
         <div className="relative size-36 shrink-0">
           <svg viewBox="0 0 120 120" role="img" aria-label={`Ventes par canal : ${formatPrice(total)} en tout`} className="size-full -rotate-90">
             <circle cx={60} cy={60} r={RADIUS} fill="none" stroke="var(--surface-2)" strokeWidth={16} />

@@ -8,6 +8,6 @@ export const statsAdminRouter = Router();
 
 statsAdminRouter.get("/stats", getDashboard);
 
-// Les graphiques (20/11) : 7 ou 30 jours, 7 par défaut. Admin seul (route absente de la table des droits).
-const overviewQuerySchema = z.object({ days: z.enum(["7", "30"]).default("7").transform(Number) });
+// Les graphiques (20/11) : 1 (aujourd'hui, 30/11), 7 ou 30 jours, 7 par défaut. Admin seul (route absente de la table des droits).
+const overviewQuerySchema = z.object({ days: z.enum(["1", "7", "30"]).default("7").transform(Number) });
 statsAdminRouter.get("/stats/overview", validate({ query: overviewQuerySchema }), getDashboardOverview);

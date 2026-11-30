@@ -248,10 +248,23 @@ describe("GET /admin/stats/overview, les derniers produits vendus", () => {
 });
 
 describe("GET /admin/stats/overview, les règles de la route", () => {
-  it("refuse une période autre que 7 ou 30 jours", async () => {
+  it("refuse une période autre que 1, 7 ou 30 jours", async () => {
     const { agent } = await loginAs("admin");
-    for (const days of [0, 1, 14, 31, 365]) expect((await overview(agent, days)).status, String(days)).toBe(400);
+    for (const days of [0, 2, 14, 31, 365]) expect((await overview(agent, days)).status, String(days)).toBe(400);
     expect((await agent.get("/admin/stats/overview").query({ days: "abc" })).status).toBe(400);
+  });
+
+  // Le journalier se lit par heures (30/11) : 24 points, les ventes de la fixture (créées à 12 h d'Alger) dans l'heure 12.
+  it("1 jour : un point par heure d'Alger, les ventes dans l'heure où elles ont eu lieu", async () => {
+    await fixture();
+    const { agent } = await loginAs("admin");
+    const { series } = (await overview(agent, 1)).body.data;
+    expect(series).toHaveLength(24);
+    expect(series.map((point: { hour: number }) => point.hour)).toEqual(Array.from({ length: 24 }, (_, hour) => hour));
+    const daily = (await overview(agent, 7)).body.data.series.at(-1);
+    expect(series[12]).toMatchObject({ date: "2026-11-20", hour: 12, sales: daily.sales, orders: daily.orders, profit: daily.profit, collected: daily.collected });
+    const others = series.filter((point: { hour: number }) => point.hour !== 12);
+    expect(others.every((point: { sales: number; orders: number; collected: number }) => point.sales === 0 && point.orders === 0 && point.collected === 0)).toBe(true);
   });
 
   it("est réservée à l'admin", async () => {
