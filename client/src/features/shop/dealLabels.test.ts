@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Variant } from "@/types/api";
-import { boxLabel, dealFacts, partOrigin } from "./dealLabels";
+import { boxLabel, dealFacts, gradeLabel, partOrigin } from "./dealLabels";
 
 // Une réponse de l'API mise en cache avant le 03/11 n'a pas encore ces champs.
 const stale = {} as Pick<Variant, "compatibleParts">;
@@ -44,5 +44,20 @@ describe("dealFacts : les lignes d'information d'un appareil", () => {
   it("ne garde que ce qui est connu", () => {
     expect(dealFacts({ warrantyMonths: 6, origin: null, reference: null })).toEqual(["Garantie 6 mois"]);
     expect(dealFacts({})).toEqual([]);
+  });
+});
+
+describe("gradeLabel", () => {
+  it("met un mot sur la note d'état", () => {
+    expect(gradeLabel(10)).toBe("Comme neuf");
+    expect(gradeLabel(9)).toBe("Très bon état");
+    expect(gradeLabel(8)).toBe("Bon état");
+    expect(gradeLabel(7)).toBe("État correct");
+    expect(gradeLabel(5)).toBe("État moyen");
+  });
+
+  it("n'invente rien sans note", () => {
+    expect(gradeLabel(null)).toBeNull();
+    expect(gradeLabel(undefined)).toBeNull();
   });
 });
