@@ -9,7 +9,7 @@ export default function SpecList({ rows, wide = false }: { rows: [string, ReactN
     return null;
   }
   return (
-    <dl className={wide ? "grid lg:grid-cols-2 lg:gap-x-10" : "divide-y divide-line"}>
+    <dl className={wide ? "grid md:grid-cols-2 md:gap-x-10" : "divide-y divide-line"}>
       {rows.map(([label, value]) => (
         <div
           key={label}

@@ -49,12 +49,14 @@ export default function NewCard({ variant, palette, specs = [] }: { variant: Var
       {ownRows.length + modelRows.length > 0 ? (
         <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3">
           <h3 className="mb-1 font-display text-lg font-bold">Caractéristiques</h3>
-          <SpecList rows={ownRows} />
-          {modelRows.length > 0 ? (
-            <div className="border-t border-line lg:hidden">
-              <SpecList rows={modelRows} />
-            </div>
-          ) : null}
+          {/* Téléphone et tablette : un seul tableau (deux colonnes dès la tablette). Ordinateur : seulement les lignes de l'appareil,
+              celles du modèle sont dans le tableau pleine largeur sous la visionneuse (ProductFacts). */}
+          <div className="lg:hidden">
+            <SpecList rows={[...ownRows, ...modelRows]} wide />
+          </div>
+          <div className="max-lg:hidden">
+            <SpecList rows={ownRows} />
+          </div>
         </section>
       ) : null}
 
