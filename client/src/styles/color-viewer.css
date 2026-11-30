@@ -27,7 +27,7 @@
     .viewer {
       /* Ordinateur : le téléphone doit être le sujet. Un plancher de 20rem (la page défile au besoin sur un
          écran bas) et un plafond de 28rem ; les photos font 600 px de haut, assez pour cette taille. */
-      --viewer-photo-h: clamp(20rem, calc(100svh - 18rem), 28rem);
+      --viewer-photo-h: clamp(18rem, calc(100svh - 22rem), 26rem);
       padding: 22px 22px 20px;
     }
   }
@@ -87,11 +87,11 @@
     outline-offset: 2px;
   }
 
-  /* Téléphone : tout en colonne. Ordinateur : la photo à gauche, le reste à droite. */
+  /* Téléphone et tablette : tout en colonne. Ordinateur (1024 px et plus) : la photo à gauche, le reste à droite. */
   .viewer-cols {
     display: block;
   }
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     .viewer-cols {
       display: grid;
       grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -104,7 +104,7 @@
         "frame info"
         "media info"
         ". info";
-      grid-template-rows: 1fr auto auto 1fr;
+      grid-template-rows: 0.45fr auto auto 1.55fr;
       align-items: center;
       column-gap: 28px;
       text-align: left;
@@ -145,14 +145,28 @@
     width: min(100%, calc(var(--viewer-photo-h) * 1.15));
     transform: translateX(-50%);
     border-radius: 50%;
-    /* Un coloris foncé (noir, bleu nuit) donne une tache grise sur fond clair : en clair on éclaircit et on sature la teinte. */
-    filter: var(--panel-glow-filter);
+    /* La teinte du coloris est gardée telle quelle ; seule sa luminosité est bornée (un noir ne devient pas un trou sombre
+       en sombre, un blanc ne disparaît pas en clair). Pas de filtre : il changeait les teintes. */
+    background-color: oklch(from var(--glow-c, #888888) clamp(var(--glow-l-min), l, var(--glow-l-max)) calc(c * var(--glow-c-k)) h);
     -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.6) 42%, transparent 100%);
     mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.6) 42%, transparent 100%);
     opacity: var(--panel-glow-o);
     transition:
       background-color 0.35s,
       opacity 0.35s;
+  }
+  /* Un socle neutre très léger derrière le halo : même sur un coloris pâle ou foncé, il y a toujours un reflet visible. */
+  .viewer-frame::before {
+    content: "";
+    position: absolute;
+    top: 2%;
+    bottom: 12%;
+    left: 50%;
+    width: min(100%, calc(var(--viewer-photo-h) * 1.25));
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(var(--on-panel) / var(--panel-base-a)), transparent 100%);
+    pointer-events: none;
   }
   .viewer-glow[data-dim] {
     opacity: calc(var(--panel-glow-o) * 0.64);
@@ -190,7 +204,7 @@
      par le cadre), et le cadre un peu plus haut pour que le téléphone ne rapetisse pas. */
   @media (min-width: 768px) {
     .viewer {
-      --viewer-photo-h: clamp(22rem, calc(100svh - 16rem), 32rem);
+      --viewer-photo-h: clamp(18rem, calc(100svh - 22rem), 26rem);
     }
     .viewer-layer img {
       padding: 24px 0 52px;
@@ -269,7 +283,7 @@
     gap: 12px;
     margin-bottom: 12px;
   }
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     .viewer-dots {
       justify-content: flex-start;
     }
@@ -312,7 +326,7 @@
     padding-top: 12px;
     border-top: 1px solid rgb(var(--on-panel) / 0.14);
   }
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     .viewer-avail {
       align-items: flex-start;
     }
@@ -343,7 +357,7 @@
     align-items: center;
     gap: 6px;
   }
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     .viewer-line {
       align-items: flex-start;
     }

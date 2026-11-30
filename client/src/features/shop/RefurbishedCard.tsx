@@ -48,7 +48,10 @@ export default function RefurbishedCard({
         ],
       ]
     : [];
-  const rows: [string, ReactNode][] = [...colorRow, ...own, ...withoutRows(specs, own)];
+  // Les lignes de l'appareil (couleur, stockage, boîte, garantie…), toujours là ; celles du modèle (écran, puce…) suivent sur
+  // téléphone, mais sur ordinateur elles passent dans le tableau pleine largeur sous la visionneuse (voir ProductFacts).
+  const ownRows: [string, ReactNode][] = [...colorRow, ...own];
+  const modelRows = withoutRows(specs, own);
 
   return (
     <article className="card neon-edge grid gap-4 p-5 pl-6">
@@ -126,10 +129,17 @@ export default function RefurbishedCard({
         </div>
       </div>
 
-      {rows.length > 0 ? (
+      {ownRows.length + modelRows.length > 0 ? (
         <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3">
           <h3 className="mb-1 font-display text-lg font-bold">Caractéristiques</h3>
-          <SpecList rows={rows} />
+          {/* Téléphone et tablette : un seul tableau (deux colonnes dès la tablette). Ordinateur : seulement les lignes de l'appareil,
+              celles du modèle sont dans le tableau pleine largeur sous la visionneuse (ProductFacts). */}
+          <div className="lg:hidden">
+            <SpecList rows={[...ownRows, ...modelRows]} wide />
+          </div>
+          <div className="max-lg:hidden">
+            <SpecList rows={ownRows} />
+          </div>
         </section>
       ) : null}
 
