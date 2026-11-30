@@ -184,3 +184,12 @@ export function viewerSearch(current: string, colorName: string, offers: boolean
   query.set(offers ? "couleur" : "apercu", colorName);
   return query.toString();
 }
+
+// La variante choisie dans les offres, écrite dans l'adresse (29/11, remarque de Mehdi : copier le lien d'« Occasion 2 » ramenait
+// toujours sur « Occasion 1 »). C'est le SKU, pas le rang : le rang change avec le stock et les prix, le SKU désigne toujours le
+// même appareil. Au chargement, `requestedVariant` relit ce paramètre. Les autres paramètres sont gardés.
+export function withVariant(current: string, sku: string): string {
+  const query = new URLSearchParams(current);
+  query.set("variante", sku);
+  return query.toString();
+}

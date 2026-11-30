@@ -12,6 +12,7 @@ import {
   startView,
   viewerColors,
   viewerSearch,
+  withVariant,
   wrapIndex,
 } from "./colorViewerRules";
 
@@ -275,5 +276,23 @@ describe("requestedVariant", () => {
 
   it("prend le premier SKU quand l'adresse en donne deux", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir", variante: ["new-Noir-345000", "x"] })).toBe("new-Noir-345000");
+  });
+});
+
+describe("withVariant", () => {
+  it("ajoute le SKU de la variante choisie à l'adresse des offres", () => {
+    expect(withVariant("etat=occasion&couleur=Noir", "IPH-OCC-2")).toBe("etat=occasion&couleur=Noir&variante=IPH-OCC-2");
+  });
+
+  it("remplace la variante d'avant quand on en choisit une autre", () => {
+    expect(withVariant("etat=occasion&couleur=Noir&variante=IPH-OCC-1", "IPH-OCC-2")).toBe(
+      "etat=occasion&couleur=Noir&variante=IPH-OCC-2",
+    );
+  });
+
+  it("disparait dès que la visionneuse bouge (viewerSearch retire la variante)", () => {
+    expect(viewerSearch(withVariant("couleur=Noir&etat=occasion", "IPH-OCC-2"), "Noir", false, "refurbished")).toBe(
+      "etat=occasion&apercu=Noir",
+    );
   });
 });

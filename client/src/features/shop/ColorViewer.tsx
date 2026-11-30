@@ -15,6 +15,7 @@ import {
   type ViewerParams,
   viewerColors,
   viewerSearch,
+  withVariant,
   wrapIndex,
 } from "./colorViewerRules";
 import { kindIcon } from "./colors";
@@ -142,6 +143,13 @@ export default function ColorViewer({
   function writeAddress(name: string, offersOpen: boolean, shownCondition: JourneyCondition = condition) {
     const url = new URL(window.location.href);
     url.search = viewerSearch(url.search.slice(1), name, offersOpen, shownCondition);
+    window.history.replaceState(null, "", url);
+  }
+
+  // La variante choisie (Occasion 2…) est dans l'adresse : copier le lien ramène sur ce même appareil.
+  function writeVariant(sku: string) {
+    const url = new URL(window.location.href);
+    url.search = withVariant(url.search.slice(1), sku);
     window.history.replaceState(null, "", url);
   }
 
@@ -339,7 +347,10 @@ export default function ColorViewer({
               condition={offers}
               palette={palette}
               shownSku={shownSku}
-              onShow={(variant) => setShownSku(variant.sku)}
+              onShow={(variant) => {
+                setShownSku(variant.sku);
+                writeVariant(variant.sku);
+              }}
               onBack={closeOffers}
             />
           ) : (
