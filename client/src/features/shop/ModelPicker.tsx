@@ -106,7 +106,7 @@ export default function ModelPicker({
           <span aria-hidden="true">›</span>
         </button>
       </div>
-      <p className="text-center text-xs text-white/70">
+      <p className="text-center text-xs text-ink-muted">
         {index + 1} / {count}
       </p>
 

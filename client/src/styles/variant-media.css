@@ -14,13 +14,13 @@
     margin-bottom: 4px;
     font-size: 0.75rem;
     letter-spacing: 0.04em;
-    color: rgb(255 255 255 / 0.62);
+    color: rgb(var(--on-panel) / 0.62);
   }
   .viewer-pick-note {
     display: block;
     margin-top: 4px;
     font-size: 0.75rem;
-    color: rgb(255 255 255 / 0.62);
+    color: rgb(var(--on-panel) / 0.62);
   }
   .viewer-media {
     display: flex;
@@ -42,17 +42,17 @@
     width: 72px;
     height: 72px;
     overflow: hidden;
-    border: 1.5px solid rgb(255 255 255 / 0.28);
+    border: 1.5px solid rgb(var(--on-panel) / 0.28);
     border-radius: 10px;
-    background: #101116;
+    background: var(--surface-2);
     cursor: pointer;
     transition: border-color 0.15s;
   }
   .viewer-thumb:hover {
-    border-color: #fff;
+    border-color: var(--on-panel-solid);
   }
   .viewer-thumb:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--on-panel-solid);
     outline-offset: 2px;
   }
   .viewer-thumb img {

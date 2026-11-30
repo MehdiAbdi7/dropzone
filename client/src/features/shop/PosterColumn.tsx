@@ -46,13 +46,13 @@ export default function PosterColumn({
           priority={priority}
         />
       </div>
-      <h2 className={`text-lg font-bold text-white ${status ? "line-through" : ""}`}>{model.name}</h2>
+      <h2 className={`text-lg font-bold text-ink ${status ? "line-through" : ""}`}>{model.name}</h2>
 
       {model.specs.length > 0 ? (
-        <ul className="poster-specs w-full max-w-[16rem] text-left text-xs text-white/80">
+        <ul className="poster-specs w-full max-w-[16rem] text-left text-xs text-ink-muted">
           {model.specs.map(([key, value]) => (
             <li key={key} className="flex items-start gap-2">
-              <SpecGlyph icon={specIcon(key)} size={14} className="mt-px shrink-0 text-white/55" />
+              <SpecGlyph icon={specIcon(key)} size={14} className="mt-px shrink-0 text-ink-muted" />
               <span>
                 <span className="sr-only">{key} : </span>
                 {value}
@@ -71,7 +71,7 @@ export default function PosterColumn({
             const mark = swatch ? (
               <span aria-hidden="true" className="poster-swatch" style={{ backgroundColor: swatch }} />
             ) : (
-              <span aria-hidden="true" className="text-xs text-white/80">
+              <span aria-hidden="true" className="text-xs text-ink-muted">
                 {color}
               </span>
             );
@@ -97,21 +97,21 @@ export default function PosterColumn({
         </ul>
       ) : null}
 
-      <div aria-hidden="true" className="h-px w-2/3 bg-white/15" />
-      <div className="space-y-0.5 text-xs text-white/75">
+      <div aria-hidden="true" className="h-px w-2/3 bg-ink/15" />
+      <div className="space-y-0.5 text-xs text-ink-muted">
         {model.newFrom !== null ? (
           <p>
             {CONDITION_LABELS.new} dès{" "}
-            <span className="font-display text-base font-extrabold whitespace-nowrap text-white">{formatPrice(model.newFrom)}</span>
+            <span className="font-display text-base font-extrabold whitespace-nowrap text-ink">{formatPrice(model.newFrom)}</span>
           </p>
         ) : null}
         {model.dealFrom !== null ? (
           <p>
             {CONDITION_LABELS.refurbished} dès{" "}
-            <span className="font-display text-base font-extrabold whitespace-nowrap text-white">{formatPrice(model.dealFrom)}</span>
+            <span className="font-display text-base font-extrabold whitespace-nowrap text-ink">{formatPrice(model.dealFrom)}</span>
           </p>
         ) : null}
-        {status ? <p className="font-semibold text-white">{status}</p> : null}
+        {status ? <p className="font-semibold text-ink">{status}</p> : null}
       </div>
     </>
   );

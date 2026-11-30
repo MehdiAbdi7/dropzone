@@ -154,7 +154,7 @@ export default function HomePage() {
       <Reveal>
         <section
           aria-label="Nos garanties"
-          className="brand-dark border-t border-line bg-surface"
+          className="border-t border-line bg-surface"
         >
           <div className="container-page py-6">
             <Guarantees items={TOP_GUARANTEES} />
@@ -298,7 +298,7 @@ export default function HomePage() {
       {/* 7. Les garanties du bas. */}
       <Reveal>
         <section aria-label="DropZone en bref" className="container-page">
-          <div className="brand-dark rounded-[var(--radius-block)] bg-surface px-6 py-7 sm:px-8">
+          <div className="rounded-[var(--radius-block)] border border-line bg-surface px-6 py-7 shadow-[var(--shadow)] sm:px-8">
             <Guarantees items={BOTTOM_GUARANTEES} />
           </div>
         </section>

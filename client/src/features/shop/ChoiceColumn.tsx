@@ -30,15 +30,15 @@ export default function ChoiceColumn({
         <ProductImage src={column.image} alt="" sizes="(min-width: 768px) 25vw, 78vw" priority={priority} />
       </div>
       {column.badge ? (
-        <span className={`badge ${column.badge === "new" ? "bg-blue text-on-brand" : "bg-white text-black"}`}>
+        <span className={`badge ${column.badge === "new" ? "bg-blue text-on-brand" : "bg-ink text-surface"}`}>
           {CONDITION_LABELS[column.badge === "new" ? "new" : "refurbished"]}
         </span>
       ) : null}
-      <h2 className={`text-lg font-bold text-white ${off ? "line-through" : ""}`}>{column.title}</h2>
+      <h2 className={`text-lg font-bold text-ink ${off ? "line-through" : ""}`}>{column.title}</h2>
       <span className={`choice-stock-badge ${off ? "choice-stock-badge-off" : "choice-stock-badge-on"}`}>
         {off ? "Indisponible" : "Disponible"}
       </span>
-      <div aria-hidden="true" className="h-px w-2/3 bg-white/15" />
+      <div aria-hidden="true" className="h-px w-2/3 bg-ink/15" />
       {off ? (
         <div className="choice-empty-state">
           <span aria-hidden="true" className="choice-empty-state-icon">
@@ -47,11 +47,11 @@ export default function ChoiceColumn({
           <p>{column.badge ? column.lines[0] : "Aucun article en stock dans cette couleur."}</p>
         </div>
       ) : (
-        <div className="space-y-0.5 text-xs text-white/75">
+        <div className="space-y-0.5 text-xs text-ink-muted">
           {column.price ? (
             <p>
               {column.price.prefix}
-              <span className="font-display text-base font-extrabold whitespace-nowrap text-white">
+              <span className="font-display text-base font-extrabold whitespace-nowrap text-ink">
                 {formatPrice(column.price.value)}
               </span>
             </p>

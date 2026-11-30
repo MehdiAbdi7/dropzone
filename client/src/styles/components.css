@@ -461,12 +461,8 @@
   .journey-poster {
     border-color: transparent;
     border-radius: 22px;
-    background:
-      linear-gradient(145deg, #0d0e12, #08090d 58%, #0c0b10) padding-box,
-      linear-gradient(135deg, rgb(99 102 241 / 0.72), rgb(163 59 240 / 0.42) 48%, rgb(255 46 77 / 0.48)) border-box;
-    box-shadow:
-      0 24px 64px -42px rgb(61 75 255 / 0.5),
-      inset 0 1px 0 rgb(255 255 255 / 0.06);
+    background: var(--panel-bg) padding-box, var(--panel-edge) border-box;
+    box-shadow: var(--panel-shadow);
   }
   .journey-row {
     display: flex;

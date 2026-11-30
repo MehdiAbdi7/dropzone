@@ -263,7 +263,7 @@ export default function ColorViewer({
 
   return (
     <section
-      className="viewer brand-dark"
+      className="viewer"
       aria-label={`Couleurs du ${product.name}`}
       style={{ "--viewer-dir": direction } as CSSProperties}
     >

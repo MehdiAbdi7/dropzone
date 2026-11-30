@@ -72,12 +72,8 @@
     border: 1px solid transparent;
     border-radius: 22px;
     backdrop-filter: blur(16px);
-    background:
-      linear-gradient(145deg, #0d0e12, #08090d 58%, #0c0b10) padding-box,
-      linear-gradient(135deg, rgb(99 102 241 / 0.72), rgb(163 59 240 / 0.42) 48%, rgb(255 46 77 / 0.48)) border-box;
-    box-shadow:
-      0 24px 64px -42px rgb(61 75 255 / 0.5),
-      inset 0 1px 0 rgb(255 255 255 / 0.06);
+    background: var(--panel-bg) padding-box, var(--panel-edge) border-box;
+    box-shadow: var(--panel-shadow);
   }
   .poster-backdrop {
     position: absolute;
@@ -90,7 +86,7 @@
     font-weight: 800;
     line-height: 1;
     letter-spacing: -0.02em;
-    background: linear-gradient(90deg, #cfe3ee 0%, #ffffff 50%, #f0a3b3 100%);
+    background: var(--panel-title);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -105,21 +101,21 @@
   }
   a.poster-column:hover,
   a.poster-column:focus-visible {
-    background-color: rgb(255 255 255 / 0.05);
+    background-color: rgb(var(--on-panel) / 0.05);
   }
   a.poster-column:focus-visible {
     outline: 2px solid #a33bf0;
     outline-offset: 2px;
   }
   .poster-column[data-available="true"] {
-    border: 1px solid rgb(255 255 255 / 0.68);
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.055));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+    border: 1px solid rgb(var(--on-panel) / var(--panel-col-border-a));
+    background: linear-gradient(180deg, rgb(var(--panel-fill) / var(--panel-fill-a1)), rgb(var(--panel-fill) / var(--panel-fill-a2)));
+    box-shadow: inset 0 1px 0 rgb(var(--on-panel) / 0.08);
   }
   .poster-column[data-unavailable="true"] {
     border: 1px solid rgb(190 195 205 / 0.3);
-    background: linear-gradient(180deg, rgb(16 17 22 / 0.96), rgb(8 9 12 / 0.98));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.035);
+    background: var(--panel-off-bg);
+    box-shadow: inset 0 1px 0 rgb(var(--on-panel) / 0.035);
   }
   @media (max-width: 767px) {
     /* Une hauteur minimale qui égalise les deux cartes d'un choix glissé ; suit la hauteur de l'écran
@@ -152,15 +148,14 @@
     backdrop-filter: blur(8px);
   }
   .choice-stock-badge-on {
-    border-color: rgb(255 255 255 / 0.85);
-    background: rgb(255 255 255 / 0.94);
-    color: #111318;
-    box-shadow: 0 0 14px rgb(255 255 255 / 0.2);
+    border-color: rgb(var(--on-panel) / 0.85);
+    background: rgb(var(--on-panel) / 0.92);
+    color: var(--surface);
   }
   .choice-stock-badge-off {
-    border-color: rgb(190 195 205 / 0.5);
-    background: rgb(55 58 66 / 0.88);
-    color: #e1e3e8;
+    border-color: rgb(var(--on-panel) / 0.28);
+    background: rgb(var(--on-panel) / 0.12);
+    color: var(--ink-muted);
   }
   .choice-card-cta {
     display: inline-flex;
@@ -171,7 +166,7 @@
     border: 1px solid transparent;
     border-radius: 999px;
     background:
-      linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.035)) padding-box,
+      linear-gradient(180deg, rgb(var(--on-panel) / 0.08), rgb(var(--on-panel) / 0.035)) padding-box,
       linear-gradient(
           100deg,
           rgb(61 75 255 / 0.72),
@@ -203,7 +198,7 @@
     border: 1px solid rgb(190 195 205 / 0.14);
     border-radius: 12px;
     background: rgb(190 195 205 / 0.045);
-    color: rgb(255 255 255 / 0.68);
+    color: rgb(var(--on-panel) / 0.68);
     font-size: 0.7rem;
     line-height: 1.4;
   }
@@ -215,7 +210,7 @@
     place-items: center;
     border: 1px solid rgb(190 195 205 / 0.32);
     border-radius: 50%;
-    color: rgb(255 255 255 / 0.76);
+    color: rgb(var(--on-panel) / 0.76);
     font-size: 0.7rem;
     font-weight: 700;
   }
@@ -228,7 +223,7 @@
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    border: 1px solid rgb(255 255 255 / 0.4);
+    border: 1px solid rgb(var(--on-panel) / 0.4);
   }
   /* Une pastille est un lien vers la visionneuse de couleurs (25/11) : zone de toucher de 28 px, la
      pastille reste de 14 px. `pointer-events: auto` : le reste de la colonne laisse passer les clics
@@ -244,7 +239,7 @@
   a.poster-swatch-link:hover .poster-swatch,
   a.poster-swatch-link:focus-visible .poster-swatch {
     transform: scale(1.35);
-    border-color: #fff;
+    border-color: var(--on-panel-solid);
   }
   a.poster-swatch-link:focus-visible {
     outline: 2px solid #a33bf0;
@@ -272,7 +267,7 @@
     pointer-events: none;
   }
   .poster-column-linked:hover {
-    background-color: rgb(255 255 255 / 0.05);
+    background-color: rgb(var(--on-panel) / 0.05);
   }
   /* Le lien étiré couvre toute la colonne : son contour est celui de la colonne (sans `:has()`, que les
      navigateurs un peu anciens ignorent, en perdant alors le contour du focus). */
@@ -374,7 +369,7 @@
     opacity: 0.22;
   }
   .poster-column[data-unavailable="true"] h2 {
-    color: rgb(255 255 255 / 0.78);
+    color: rgb(var(--on-panel) / 0.78);
     text-decoration: line-through;
     text-decoration-color: rgb(190 195 205 / 0.8);
     text-decoration-thickness: 1.5px;
@@ -389,9 +384,9 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    border: 1px solid rgb(255 255 255 / 0.35);
-    background: rgb(11 12 17 / 0.8);
-    color: #ffffff;
+    border: 1px solid rgb(var(--on-panel) / 0.35);
+    background: rgb(var(--panel-chip) / 0.88);
+    color: var(--on-panel-solid);
     font-size: 1.4rem;
     line-height: 1;
   }
@@ -414,9 +409,9 @@
     gap: 8px;
     padding: 8px 16px;
     border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 0.3);
-    background: rgb(255 255 255 / 0.06);
-    color: #ffffff;
+    border: 1px solid rgb(var(--on-panel) / 0.3);
+    background: rgb(var(--on-panel) / 0.06);
+    color: var(--on-panel-solid);
     font-size: 0.875rem;
     font-weight: 700;
   }
@@ -442,7 +437,7 @@
     display: flex;
     max-height: 70svh;
     flex-direction: column;
-    border: 1px solid rgb(255 255 255 / 0.14);
+    border: 1px solid rgb(var(--on-panel) / 0.14);
     border-bottom: 0;
     border-radius: 20px 20px 0 0;
     background: #12141d;
@@ -457,7 +452,7 @@
       left: 50%;
       width: min(28rem, calc(100vw - 32px));
       max-height: 70svh;
-      border-bottom: 1px solid rgb(255 255 255 / 0.14);
+      border-bottom: 1px solid rgb(var(--on-panel) / 0.14);
       border-radius: 20px;
       transform: translate(-50%, -50%);
     }
@@ -485,17 +480,17 @@
     text-align: left;
     font-size: 0.9375rem;
     font-weight: 600;
-    color: rgb(255 255 255 / 0.9);
+    color: rgb(var(--on-panel) / 0.9);
   }
   .picker-item:hover {
-    background: rgb(255 255 255 / 0.07);
+    background: rgb(var(--on-panel) / 0.07);
   }
   .picker-item[aria-current="true"] {
-    background: rgb(255 255 255 / 0.12);
-    color: #ffffff;
+    background: rgb(var(--on-panel) / 0.12);
+    color: var(--on-panel-solid);
   }
   .picker-item[data-unavailable="true"] {
-    color: rgb(255 255 255 / 0.6);
+    color: rgb(var(--on-panel) / 0.6);
   }
   .picker-tag {
     flex: none;
@@ -504,7 +499,7 @@
     padding: 2px 8px;
     font-size: 0.6875rem;
     font-weight: 600;
-    color: rgb(255 255 255 / 0.7);
+    color: rgb(var(--on-panel) / 0.7);
   }
 
   @media (prefers-reduced-motion: reduce) {
