@@ -6,6 +6,8 @@ import ProductFacts from "@/features/shop/ProductFacts";
 import ProductHeader from "@/features/shop/ProductHeader";
 import { ProductJourney } from "@/features/shop/ProductJourney";
 import RefurbishedList from "@/features/shop/RefurbishedList";
+import { modelSpecs } from "@/features/shop/specRows";
+import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { getPalette } from "@/lib/palette";
 import { getProduct } from "@/lib/products";
@@ -58,9 +60,11 @@ export default async function UsedProductPage({ params, searchParams }: PageProp
           image={null}
           journey={<ProductJourney product={product} current="end" condition="refurbished" color={null} />}
         >
-          <RefurbishedList variants={ofThisColor} kind={product.category.kind} palette={palette} />
-          <ProductFacts product={product} withFixedOptions={false} />
+          <RefurbishedList variants={ofThisColor} kind={product.category.kind} palette={palette} specs={modelSpecs(product, false)} />
+          {/* Les caractéristiques sont dans la carte de l'appareil : la description seule reste ici. */}
+          <ProductFacts product={product} withFixedOptions={false} withSpecs={false} />
         </ProductHeader>
+        <SeriesOffers product={product} />
       </div>
     </ShopBackdrop>
   );

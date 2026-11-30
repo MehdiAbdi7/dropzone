@@ -6,7 +6,14 @@ import type { ProductCard } from "@/types/api";
 
 // La carte d'un modèle à l'étape « marque » : la photo, le nom, une ligne de prix par état
 // en stock. Rien en stock : grisée, « Épuisé », sans lien (on la voit, on ne la clique pas).
-export default function ModelCard({ product, sizes }: { product: ProductCard; sizes: string }) {
+// Seuls le nom, l'adresse, la photo et les deux prix servent : l'affiche d'une série (SeriesOffers) en fournit autant, sans carte complète.
+export default function ModelCard({
+  product,
+  sizes,
+}: {
+  product: Pick<ProductCard, "name" | "slug" | "image" | "newFrom" | "refurbishedFrom">;
+  sizes: string;
+}) {
   const soldOut = product.newFrom === null && product.refurbishedFrom === null;
 
   const body = (

@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { SPEC_ORDER } from "@/config/catalog";
-import { orderedEntries } from "@/lib/format";
-import { fixedOptions } from "./stock";
 import type { ProductDetail } from "@/types/api";
+import SpecList from "./SpecList";
+import { modelSpecs } from "./specRows";
 
 // La description, les modèles compatibles et les caractéristiques d'un produit : à chaque
 // étape du parcours (décision de Mehdi du 05/11).
@@ -13,6 +12,7 @@ export default function ProductFacts({
   withDescription = true,
   descriptionMobileOnly = false,
   withFixedOptions = true,
+  withSpecs = true,
 }: {
   product: ProductDetail;
   withDescription?: boolean;
@@ -20,9 +20,11 @@ export default function ProductFacts({
   // Les options sans choix du neuf (RAM unique, SIM unique…) rejoignent les caractéristiques (29/11). Pas sur la page des
   // occasions : leurs options sont celles de chaque exemplaire, pas du modèle.
   withFixedOptions?: boolean;
+  // Faux quand la carte de l'appareil montre déjà les caractéristiques (29/11, fusion demandée par Mehdi) : le tableau ne
+  // s'affiche pas deux fois sur la même page.
+  withSpecs?: boolean;
 }) {
-  const merged = { ...(withFixedOptions ? fixedOptions(product.variants) : {}), ...product.specs };
-  const specs = orderedEntries(merged, SPEC_ORDER);
+  const specs = withSpecs ? modelSpecs(product, withFixedOptions) : [];
   return (
     <div className="space-y-5">
       {withDescription ? (
@@ -48,14 +50,9 @@ export default function ProductFacts({
           <h2 id="specs" className="text-xl">
             Caractéristiques
           </h2>
-          <dl className="card divide-y divide-line">
-            {specs.map(([label, value]) => (
-              <div key={label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 px-4 py-3 text-sm">
-                <dt className="text-ink-muted">{label}</dt>
-                <dd className="font-semibold">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="card px-4">
+            <SpecList rows={specs} />
+          </div>
         </section>
       ) : null}
     </div>
