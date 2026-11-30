@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { formatPrice } from "@/lib/format";
 import { makeHit } from "@/features/admin/sales/variantHit.fixture";
-import { buildExchangeBody, buildTradeInBody, differenceText, emptyTradeIn, exchangeDifference, settledText, tradeInProblem, type TradeInDraft } from "./exchange";
+import {
+  buildExchangeBody,
+  buildTradeInBody,
+  differenceText,
+  emptyTradeIn,
+  exchangeDifference,
+  settledText,
+  tradeInProblem,
+  tradeInsProblem,
+  tradeInsTotal,
+  type TradeInDraft,
+} from "./exchange";
 
 // L'échange du comptoir (lot 5) : ce que le client doit payer ou ce que le magasin rend, ce que la
 // page refuse tout de suite, et ce qui part vers l'API. Le prix de reprise est saisi à la main.
@@ -137,7 +148,7 @@ describe("buildExchangeBody", () => {
       method: "cash",
       note: "",
       acceptLimitations: false,
-      tradeIn: draft(),
+      tradeIns: [draft()],
     });
     expect(body).toMatchObject({
       fullName: "Amine Test",
@@ -146,8 +157,50 @@ describe("buildExchangeBody", () => {
       acceptLimitations: false,
       // Le prix n'est envoyé que s'il a été négocié.
       lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }],
-      tradeIn: { deviceModelId: 7, color: "Titane naturel", price: 150_000 },
+      tradeIns: [{ deviceModelId: 7, color: "Titane naturel", price: 150_000 }],
     });
     expect(body).not.toHaveProperty("note");
+  });
+});
+
+// Plusieurs téléphones repris dans le même échange (30/11, demande de Mehdi) : chacun son prix, un cumul pour la différence.
+describe("plusieurs téléphones repris", () => {
+  it("cumule les prix de reprise", () => {
+    expect(tradeInsTotal([draft({ price: "150000" }), draft({ price: "60000" })])).toBe(210_000);
+    expect(tradeInsTotal([draft({ price: "150000" })])).toBe(150_000);
+  });
+
+  it("n'a pas de cumul tant qu'un prix manque", () => {
+    expect(Number.isNaN(tradeInsTotal([draft({ price: "150000" }), draft({ price: "" })]))).toBe(true);
+  });
+
+  it("la différence se calcule sur le cumul : le client paie ou le magasin rend", () => {
+    // Le magasin donne 245 000 ; il reprend 150 000 + 60 000 : le client paie encore 35 000.
+    expect(exchangeDifference(245_000, tradeInsTotal([draft({ price: "150000" }), draft({ price: "60000" })]))).toBe(35_000);
+    // Trois téléphones à 230 000 en tout contre un appareil à 185 000 : le magasin rend 45 000.
+    expect(exchangeDifference(185_000, tradeInsTotal([draft({ price: "100000" }), draft({ price: "80000" }), draft({ price: "50000" })]))).toBe(-45_000);
+  });
+
+  it("dit quel téléphone pose problème quand il y en a plusieurs", () => {
+    expect(tradeInsProblem([draft(), draft()])).toBeNull();
+    const incomplete = draft({}, { warrantyMonths: "" });
+    expect(tradeInsProblem([draft(), incomplete])).toBe(`Téléphone 2 : ${tradeInProblem(incomplete)}`);
+    // Avec un seul téléphone, pas de numéro dans le message.
+    expect(tradeInsProblem([incomplete])).toBe(tradeInProblem(incomplete));
+  });
+
+  it("envoie un téléphone par entrée, dans l'ordre", () => {
+    const body = buildExchangeBody({
+      lines: [{ key: "a", sku: "IP-NEW-256", name: "iPhone", options: {}, condition: "new", listPrice: 245_000, unitPrice: 245_000, quantity: 1, maxQuantity: 3, hit: makeHit() }],
+      form: { fullName: "Amine Test", phone: "0555 12 34 56" },
+      method: "cash",
+      note: "",
+      acceptLimitations: false,
+      tradeIns: [draft({ price: "150000" }), draft({ price: "60000" }, { options: { Stockage: "128 Go", Couleur: "Titane noir" } })],
+    });
+    expect(body.tradeIns.map((tradeIn) => [tradeIn.price, tradeIn.color])).toEqual([
+      [150_000, "Titane naturel"],
+      [60_000, "Titane noir"],
+    ]);
   });
 });

@@ -108,7 +108,7 @@ describe("POST /admin/orders/:id/invoice", () => {
       total: 240_000,
       totalInWords: "deux cent quarante mille dinars algériens",
       vat: null,
-      tradeIn: null,
+      tradeIns: [],
     });
     expect(invoice.lines).toHaveLength(1);
     // Le prix catalogue, le prix accordé et la réduction : visibles sur la facture.
@@ -158,12 +158,12 @@ describe("POST /admin/orders/:id/invoice", () => {
       .post("/admin/exchanges")
       .send({
         ...sale(),
-        tradeIn: { deviceModelId: catalogModel.id, color: "Titane naturel", price: 150_000, options: { Stockage: "256 Go" }, withBox: false, warrantyMonths: 3 },
+        tradeIns: [{ deviceModelId: catalogModel.id, color: "Titane naturel", price: 150_000, options: { Stockage: "256 Go" }, withBox: false, warrantyMonths: 3 }],
       })
       .expect(201);
     const invoice = (await invoiceOf(agent, exchange.body.data.id)).body.data;
     expect(invoice.order.type).toBe("exchange");
-    expect(invoice.tradeIn).toMatchObject({ modelName: "Apple iPhone 15 Pro Max", color: "Titane naturel", price: 150_000 });
+    expect(invoice.tradeIns).toEqual([{ modelName: "Apple iPhone 15 Pro Max", color: "Titane naturel", price: 150_000 }]);
     expect(invoice.difference).toBe(95_000);
     expect(invoice.total).toBe(245_000);
     expect(invoice.payment.paid).toBe(95_000);

@@ -29,15 +29,18 @@ export default function TradeInForm({
   onChange,
   editing = false,
   noPrice = false,
+  idPrefix = "tradein",
 }: {
   draft: TradeInDraft;
   onChange: (draft: TradeInDraft) => void;
   editing?: boolean;
   noPrice?: boolean;
+  // Plusieurs téléphones dans la même fenêtre (30/11) : chacun a son préfixe, pour que les `id` des champs restent uniques.
+  idPrefix?: string;
 }) {
   const { data: choiceData } = useChoicesQuery();
   const { variant, kind } = draft;
-  const id = (name: string) => `tradein-${name}`;
+  const id = (name: string) => `${idPrefix}-${name}`;
   const setVariant = (next: VariantDraft) => onChange({ ...draft, variant: next });
   const set = (patch: Partial<VariantDraft>) => setVariant({ ...variant, ...patch });
   const price = tradeInPrice(draft);

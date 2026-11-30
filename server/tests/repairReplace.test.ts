@@ -113,9 +113,9 @@ describe("POST /admin/repairs/:id/replace", () => {
     expect(fiche.replacementOrderId).not.toBeNull();
     expect(await variantStock("IP-NEW-256")).toBe(stockBefore - 1);
 
-    const order = await prisma.order.findUniqueOrThrow({ where: { id: fiche.replacementOrderId! }, include: { items: true, tradeIn: true } });
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: fiche.replacementOrderId! }, include: { items: true, tradeIns: true } });
     expect(order).toMatchObject({ type: "exchange", status: "picked_up", fullName: device.fullName, phone: device.phone });
-    expect(order.tradeIn).toMatchObject({ price: 0, repairCost: 0, color: "Titane naturel", deviceModelId: catalog.iphone.id, listedAt: null });
+    expect(order.tradeIns[0]).toMatchObject({ price: 0, repairCost: 0, color: "Titane naturel", deviceModelId: catalog.iphone.id, listedAt: null });
     // L'article donné garde le reste de l'ancienne garantie : 01/03/2027, et ses 12 mois pour rester retrouvable.
     expect(order.items[0]).toMatchObject({ sku: "IP-NEW-256", unitCost: 200_000, warrantyMonths: 12 });
     expect(order.items[0].warrantyUntil?.toISOString().slice(0, 10)).toBe("2027-03-01");

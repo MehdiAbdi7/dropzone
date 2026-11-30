@@ -37,7 +37,7 @@ afterEach(() => {
 const sale = { fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ sku: "IP-NEW-256", quantity: 1 }] };
 const exchange = {
   ...sale,
-  tradeIn: {
+  tradeIns: [{
     deviceModelId: 0,
     color: "Titane naturel",
     price: 150_000,
@@ -52,7 +52,7 @@ const exchange = {
     details: "",
     warrantyMonths: 3,
     origin: "Europe",
-  },
+  }],
 };
 
 // Un comptoir ouvert par un vendeur, une vente et un échange qu'il a faits, une livraison d'un client du site.
@@ -65,7 +65,7 @@ async function shop() {
   const model = await prisma.deviceModel.findFirstOrThrow({ where: { slug: "apple-iphone-15-pro-max" } });
   const exchanged = await seller.agent
     .post("/admin/exchanges")
-    .send({ ...exchange, tradeIn: { ...exchange.tradeIn, deviceModelId: model.id } })
+    .send({ ...exchange, tradeIns: [{ ...exchange.tradeIns[0], deviceModelId: model.id }] })
     .expect(201);
   await previewThenOrder([{ sku: "CHG-20W", quantity: 1 }]);
   const delivery = await prisma.order.findFirstOrThrow({ where: { type: "delivery" } });

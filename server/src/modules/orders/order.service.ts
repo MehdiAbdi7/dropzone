@@ -549,7 +549,7 @@ export async function getAdminOrder(id: number) {
       // L'employé qui a pris la commande par téléphone : seul son nom sort (voir `takenByName`).
       takenBy: { select: { firstName: true, lastName: true } },
       // Le téléphone repris d'un échange (lot 5) ; null pour toute autre commande.
-      tradeIn: { include: { deviceModel: { select: { id: true, brand: true, name: true } } } },
+      tradeIns: { orderBy: { id: "asc" }, include: { deviceModel: { select: { id: true, brand: true, name: true } } } },
     },
   });
   if (!order) {

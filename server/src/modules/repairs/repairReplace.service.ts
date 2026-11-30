@@ -108,9 +108,9 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
         total: priced.subtotal,
         limitationsAccepted: cart.limitations.length > 0,
         items: { create: items },
-        tradeIn: { create: { deviceModelId, color, price: 0, sheet } },
+        tradeIns: { create: [{ deviceModelId, color, price: 0, sheet }] },
       },
-      select: { id: true, number: true, tradeIn: { select: { id: true } } },
+      select: { id: true, number: true, tradeIns: { select: { id: true } } },
     });
 
     const day = new Date(`${algiersDate(now)}T00:00:00Z`);
@@ -125,7 +125,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
     });
     await setStatus(tx, repairId, "returned", userId);
     await refreshMinPrice(tx, cart.lines.map((line) => line.productId));
-    return { difference, costKnown, orderNumber: order.number, tradeInId: order.tradeIn!.id, notices: cart.notices };
+    return { difference, costKnown, orderNumber: order.number, tradeInId: order.tradeIns[0].id, notices: cart.notices };
   });
   return { repair: await getRepair(repairId), ...outcome };
 }

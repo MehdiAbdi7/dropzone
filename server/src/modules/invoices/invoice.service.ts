@@ -37,7 +37,7 @@ export async function issueInvoice(id: number, now: Date = new Date(), role?: Ro
       where: { id },
       include: {
         items: { orderBy: { id: "asc" } },
-        tradeIn: { include: { deviceModel: { select: { brand: true, name: true } } } },
+        tradeIns: { orderBy: { id: "asc" }, include: { deviceModel: { select: { brand: true, name: true } } } },
       },
     });
     // Un vendeur n'ouvre que la facture d'une vente ou d'un échange du comptoir (lot 7) : la commande en
@@ -133,14 +133,13 @@ export async function issueInvoice(id: number, now: Date = new Date(), role?: Ro
       totalInWords: amountInWords(order.total),
       discount: priceReduction(order.items),
       vat: settings.vatEnabled ? { rate: settings.vatRate, excludingTax, amount: order.total - excludingTax } : null,
-      tradeIn: order.tradeIn
-        ? {
-            modelName: `${order.tradeIn.deviceModel.brand} ${order.tradeIn.deviceModel.name}`,
-            color: order.tradeIn.color,
-            price: order.tradeIn.price,
-          }
-        : null,
-      difference: order.tradeIn ? order.total - order.tradeIn.price : null,
+      // Les téléphones repris (jusqu'à cinq depuis le 30/11), chacun à son prix ; la différence est calculée sur leur CUMUL.
+      tradeIns: order.tradeIns.map((tradeIn) => ({
+        modelName: `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`,
+        color: tradeIn.color,
+        price: tradeIn.price,
+      })),
+      difference: order.tradeIns.length > 0 ? order.total - order.tradeIns.reduce((sum, tradeIn) => sum + tradeIn.price, 0) : null,
       limitationsAccepted: order.limitationsAccepted,
       note: order.note,
       warrantyTerms: settings.warrantyTerms,

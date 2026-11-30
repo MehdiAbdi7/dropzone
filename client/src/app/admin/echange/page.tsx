@@ -4,17 +4,18 @@ import { useState } from "react";
 import type { ExchangeDone as Done } from "@/features/admin/api/exchangeApi";
 import ExchangeDone from "@/features/admin/exchange/ExchangeDone";
 import { emptyTradeIn, type TradeInDraft } from "@/features/admin/exchange/exchange";
-import TradeInForm from "@/features/admin/exchange/TradeInForm";
+import TradeInsForm from "@/features/admin/exchange/TradeInsForm";
 import SaleTicket from "@/features/admin/sales/SaleTicket";
 import ShopPicker from "@/features/admin/sales/ShopPicker";
 import { addToTicket, removeFromTicket, ticketQuantities, type TicketLine } from "@/features/admin/sales/ticket";
 
-// L'échange (lot 5, 15/11) : le client rend un téléphone et en prend un autre. Le vendeur choisit ce que le
+// L'échange (lot 5, 15/11) : le client rend un ou plusieurs téléphones (30/11) et en prend un autre. Le vendeur choisit ce que le
 // magasin donne (comme un ticket de vente, prix négociable), puis saisit le téléphone du client, au
 // prix de reprise qu'il fixe à la main. La différence passe dans la caisse du jour.
 export default function ExchangePage() {
   const [lines, setLines] = useState<TicketLine[]>([]);
-  const [tradeIn, setTradeIn] = useState<TradeInDraft>(() => emptyTradeIn());
+  // Les téléphones que le client rend (30/11 : un ou plusieurs), chacun avec sa fiche et son prix.
+  const [tradeIns, setTradeIns] = useState<TradeInDraft[]>(() => [emptyTradeIn()]);
   const [done, setDone] = useState<Done | null>(null);
   // Un compteur pour repartir d'un formulaire vierge après chaque échange (nom, téléphone, moyen…).
   const [round, setRound] = useState(0);
@@ -25,7 +26,7 @@ export default function ExchangePage() {
   }
   function startAgain() {
     setDone(null);
-    setTradeIn(emptyTradeIn());
+    setTradeIns([emptyTradeIn()]);
     setRound((current) => current + 1);
   }
 
@@ -46,7 +47,7 @@ export default function ExchangePage() {
               quantities={ticketQuantities(lines)}
             />
           }
-          exchange={{ tradeIn, form: <TradeInForm draft={tradeIn} onChange={setTradeIn} /> }}
+          exchange={{ tradeIns, form: <TradeInsForm drafts={tradeIns} onChange={setTradeIns} /> }}
           onDone={finish}
         />
       )}

@@ -81,13 +81,29 @@ function Sheet({ invoice }: { invoice: Invoice }) {
         </tbody>
       </table>
 
-      {invoice.tradeIn ? (
-        <section aria-label="Téléphone repris" className="space-y-0.5 rounded border border-neutral-300 p-3">
-          <p className="text-xs font-bold tracking-widest text-neutral-600">TÉLÉPHONE REPRIS</p>
-          <p className="font-semibold">
-            {invoice.tradeIn.modelName} · {invoice.tradeIn.color}
+      {invoice.tradeIns.length > 0 ? (
+        <section
+          aria-label={invoice.tradeIns.length > 1 ? "Téléphones repris" : "Téléphone repris"}
+          className="space-y-2 rounded border border-neutral-300 p-3"
+        >
+          <p className="text-xs font-bold tracking-widest text-neutral-600">
+            {invoice.tradeIns.length > 1 ? "TÉLÉPHONES REPRIS" : "TÉLÉPHONE REPRIS"}
           </p>
-          <p>Repris à {formatPrice(invoice.tradeIn.price)}</p>
+          {invoice.tradeIns.map((tradeIn, index) => (
+            <div key={index} className="space-y-0.5">
+              <p className="font-semibold">
+                {tradeIn.modelName} · {tradeIn.color}
+              </p>
+              <p>Repris à {formatPrice(tradeIn.price)}</p>
+            </div>
+          ))}
+          {/* Plusieurs téléphones : le cumul, sur lequel la différence à payer est calculée (30/11). */}
+          {invoice.tradeIns.length > 1 ? (
+            <p className="flex justify-between gap-6 border-t border-neutral-300 pt-1 font-semibold">
+              <span>Total repris</span>
+              <span className="tabular-nums">{formatPrice(invoice.tradeIns.reduce((sum, tradeIn) => sum + tradeIn.price, 0))}</span>
+            </p>
+          ) : null}
         </section>
       ) : null}
 

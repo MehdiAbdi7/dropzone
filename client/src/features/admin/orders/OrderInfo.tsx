@@ -35,15 +35,28 @@ export function AmountsCard({ order }: { order: AdminOrder }) {
   const delivery = order.type === "delivery";
   // Un échange (lot 5) : l'argent réel est la DIFFÉRENCE entre ce que le magasin donne et la reprise, pas
   // le total des articles (« Encaissé : 2 500 DA » serait faux quand le magasin a rendu 147 500 DA).
-  if (order.type === "exchange" && order.tradeIn) {
+  if (order.type === "exchange" && order.tradeIns.length > 0) {
+    // Plusieurs téléphones repris (30/11) : la différence se calcule sur leur cumul.
+    const tradeInsTotal = order.tradeIns.reduce((sum, tradeIn) => sum + tradeIn.price, 0);
     return (
       <section className="card space-y-1 p-4 text-sm" aria-labelledby="totals">
         <h3 id="totals" className="mb-2 text-base font-semibold">
           Montants
         </h3>
         <p>Ce que le magasin donne : {formatPrice(order.subtotal)}</p>
-        <p>Téléphone repris : {formatPrice(order.tradeIn.price)}</p>
-        <p className="font-display text-lg font-bold">{settledText(exchangeDifference(order.total, order.tradeIn.price))}</p>
+        {order.tradeIns.length > 1 ? (
+          <>
+            {order.tradeIns.map((tradeIn) => (
+              <p key={tradeIn.id}>
+                Repris : {tradeIn.deviceModel.brand} {tradeIn.deviceModel.name} · {formatPrice(tradeIn.price)}
+              </p>
+            ))}
+            <p>Total repris : {formatPrice(tradeInsTotal)}</p>
+          </>
+        ) : (
+          <p>Téléphone repris : {formatPrice(tradeInsTotal)}</p>
+        )}
+        <p className="font-display text-lg font-bold">{settledText(exchangeDifference(order.total, tradeInsTotal))}</p>
         {order.limitationsAccepted ? <p className="mt-2 font-semibold text-red">Le client a accepté les limitations des occasions.</p> : null}
       </section>
     );

@@ -28,11 +28,11 @@ async function tradeInRow(over: { price?: number; repairCost?: number; listedAt?
       subtotal: 0,
       shippingFee: 0,
       total: 0,
-      tradeIn: {
+      tradeIns: {
         create: { deviceModelId: catalog.iphone.id, color: "Titane naturel", price: over.price ?? 0, repairCost: over.repairCost ?? 0, listedAt: over.listedAt ?? null, sheet: {} },
       },
     },
-    select: { id: true, tradeIn: { select: { id: true } } },
+    select: { id: true, tradeIns: { select: { id: true } } },
   });
   // Par défaut, la reprise vient d'un remplacement sous garantie (une fiche lui est liée) : seule celle-là se démonte.
   if (over.linked !== false) {
@@ -52,7 +52,7 @@ async function tradeInRow(over: { price?: number; repairCost?: number; listedAt?
       },
     });
   }
-  return { orderId: order.id, id: order.tradeIn!.id };
+  return { orderId: order.id, id: order.tradeIns[0].id };
 }
 
 const dismantle = (agent: Agent, id: number, parts: { partId: number; quantity: number }[]) => agent.post(`/admin/trade-ins/${id}/dismantle`).send({ parts });

@@ -48,7 +48,7 @@ export default function OrderDetails({ order, onEdit, onDeleted }: { order: Admi
           {order.paid !== 0
             ? ` Les ${formatPrice(order.paid)} encaissés sont rendus dans la caisse d'aujourd'hui, qui doit être ouverte.`
             : " Rien n'a été encaissé."}{" "}
-          {order.tradeIn ? " Le téléphone repris est retiré de la liste des reprises (impossible s'il est déjà en vente)." : ""}{" "}
+          {order.tradeIns.length > 0 ? " Les téléphones repris sont retirés de la liste des reprises (impossible si l'un d'eux est déjà en vente)." : ""}{" "}
           La commande disparaît, une trace reste dans l&apos;historique.
         </ConfirmDialog>
       </div>
@@ -69,7 +69,7 @@ export default function OrderDetails({ order, onEdit, onDeleted }: { order: Admi
         <AmountsCard order={order} />
       </div>
       <ArticlesCard order={order} />
-      {order.tradeIn ? <OrderTradeIn tradeIn={order.tradeIn} /> : null}
+      {order.tradeIns.length > 0 ? <OrderTradeIn tradeIns={order.tradeIns} /> : null}
       <OrderMoney order={order} />
       <OrderEvents events={order.events} />
     </div>
