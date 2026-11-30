@@ -3,6 +3,8 @@ import {
   axisTicks,
   donutSegments,
   labelEvery,
+  pointLabel,
+  periodLabel,
   metricValue,
   niceMax,
   percentages,
@@ -119,5 +121,23 @@ describe("la série et ses totaux", () => {
     expect(totalOf(series, "orders")).toBe(3);
     expect(totalOf(series, "profit")).toBe(25);
     expect(totalOf([], "sales")).toBe(0);
+  });
+});
+
+// Les sous-titres de période (30/11).
+describe("periodLabel", () => {
+  it("dit « aujourd'hui » pour un seul jour, « sur N jours » sinon", () => {
+    expect(periodLabel(1)).toBe("aujourd'hui");
+    expect(periodLabel(7)).toBe("sur 7 jours");
+    expect(periodLabel(30)).toBe("sur 30 jours");
+  });
+});
+
+// Le nom d'un point : un jour, ou une heure pour « Auj. » (30/11).
+describe("pointLabel", () => {
+  const base = { sales: 0, orders: 0, profit: 0, collected: 0 };
+  it("nomme une heure « 14h à 15h » et un jour « ven. 20 »", () => {
+    expect(pointLabel({ date: "2026-11-20", hour: 14, ...base })).toBe("14h à 15h");
+    expect(pointLabel({ date: "2026-11-20", ...base })).toBe(shortDayLabel("2026-11-20"));
   });
 });

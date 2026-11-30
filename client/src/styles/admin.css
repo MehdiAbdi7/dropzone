@@ -24,6 +24,24 @@
     backdrop-filter: none;
     box-shadow: var(--admin-shadow);
   }
+  /* La déco bleue et rouge sur les conteneurs (30/11, demande de Mehdi : plutôt sur les cartes que sur le fond de la page, qui
+     attirait l'œil avant le contenu) : le même filet en dégradé que les fiches de la boutique (`.neon-edge`), mais flottant, à
+     14 px des coins, pour ne pas dépasser des angles arrondis. Pas sur les cartes qu'on clique (`button`, `a` : lignes de
+     commande, tuiles, il y en a des dizaines par page) ni sur celles qui ont déjà `.neon-edge`. `pointer-events: none` :
+     le filet ne bloque aucun clic. */
+  .admin-skin .card:not(button, a, .neon-edge) {
+    position: relative;
+  }
+  .admin-skin .card:not(button, a, .neon-edge)::before {
+    content: "";
+    position: absolute;
+    inset: 14px auto 14px 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue) 32%, var(--brand-red) 68%, var(--brand-red) 100%);
+    opacity: 0.8;
+    pointer-events: none;
+  }
   /* Une carte qui se clique (ligne de commande, tuile) se soulève un peu et prend un bord bleuté. */
   .admin-skin button.card,
   .admin-skin a.card {

@@ -5,7 +5,8 @@ import { addDays } from "@/lib/algiersTime";
 // comprendre pour les lire.
 
 // Un point de la série : un jour (à Alger) et ses quatre mesures. Le serveur envoie un point par jour, sans trou.
-export type OverviewPoint = { date: string; sales: number; orders: number; profit: number; collected: number };
+// `hour` (0 à 23, heure d'Alger) n'existe que pour « Auj. » (30/11) : le serveur envoie alors 24 points, un par heure, tous du même jour.
+export type OverviewPoint = { date: string; hour?: number; sales: number; orders: number; profit: number; collected: number };
 
 // Ce que la liste déroulante du grand graphique propose. `money` : en dinars (sinon un nombre de commandes).
 export type Metric = "sales" | "orders" | "profit" | "collected";
@@ -65,8 +66,21 @@ export function percentages(values: number[]): number[] {
   return values.map((value) => (total === 0 ? 0 : Math.round((value / total) * 100)));
 }
 
+// La période en toutes lettres, pour les sous-titres : « aujourd'hui » ou « sur 7 jours » (30/11).
+export const periodLabel = (days: number): string => (days === 1 ? "aujourd'hui" : `sur ${days} jours`);
+
 // Tous les jours nommés sur 7 jours, un sur cinq sur 30 (le dernier, aujourd'hui, l'est toujours).
 export const labelEvery = (days: number): number => (days <= 7 ? 1 : 5);
+// Par heures (« Auj. »), une heure nommée sur trois : 0h, 3h, 6h… 21h.
+export const HOUR_LABEL_EVERY = 3;
+
+// Le nom d'un point : « 14h » sur l'axe, ou « 14h à 15h » dans l'infobulle et pour les lecteurs d'écran (30/11).
+export const hourAxisLabel = (hour: number): string => `${hour}h`;
+export const hourRangeLabel = (hour: number): string => `${hour}h à ${hour + 1}h`;
+
+// Un nom de point par jour (ou par heure) pour l'infobulle : « ven. 20 » ou « 14h à 15h ».
+export const pointLabel = (point: OverviewPoint): string =>
+  point.hour === undefined ? shortDayLabel(point.date) : hourRangeLabel(point.hour);
 
 // « ven. 20 » : le jour de la semaine et le numéro. `timeZone: "UTC"` : `date` est un jour, pas un instant, il ne
 // doit pas glisser d'un jour selon le fuseau du navigateur.

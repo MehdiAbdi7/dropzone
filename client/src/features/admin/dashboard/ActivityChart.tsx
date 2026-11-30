@@ -7,10 +7,14 @@ import { formatPrice } from "@/lib/format";
 import { useElementWidth } from "@/lib/useElementWidth";
 import {
   axisTicks,
+  HOUR_LABEL_EVERY,
+  hourAxisLabel,
   labelEvery,
   METRICS,
   metricValue,
   niceMax,
+  periodLabel,
+  pointLabel,
   shortAmount,
   shortDayLabel,
   totalOf,
@@ -71,7 +75,8 @@ export default function ActivityChart({
   const y = (value: number) => MARGIN.top + plotHeight - (Math.max(value, 0) / max) * plotHeight;
   const centerOf = (index: number) => MARGIN.left + step * (index + 0.5);
   const hovered = active !== null ? points[active] : null;
-  const dayText = (date: string) => (days <= 7 && !compact ? shortDayLabel(date) : dayMonth(date));
+  const dayText = (point: OverviewPoint) =>
+    point.hour !== undefined ? hourAxisLabel(point.hour) : days <= 7 && !compact ? shortDayLabel(point.date) : dayMonth(point.date);
 
   return (
     <section aria-labelledby="activite" className="card h-full space-y-4 p-4 sm:p-5">
@@ -84,13 +89,13 @@ export default function ActivityChart({
             {loading ? "…" : metric === "profit" ? <Cost label="Bénéfice" id={PROFIT_KEY}>{show(total)}</Cost> : show(total)}
           </p>
           <p className="text-sm text-ink-muted">
-            {config.label.toLowerCase()} sur {days} jours
+            {config.label.toLowerCase()} {periodLabel(days)}
           </p>
         </div>
         {/* En haut à droite : la période, et la liste déroulante qui change ce que le graphique montre. */}
         <div className="flex items-center gap-2">
           <div role="group" aria-label="Période" className="admin-seg">
-            {([7, 30] as const).map((option) => (
+            {([1, 7, 30] as const).map((option) => (
               <button
                 key={option}
                 type="button"
@@ -100,7 +105,7 @@ export default function ActivityChart({
                   onDays(option);
                 }}
               >
-                {option} j
+                {option === 1 ? "Auj." : `${option} j`}
               </button>
             ))}
           </div>
@@ -123,7 +128,7 @@ export default function ActivityChart({
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label={`${config.label} par jour sur ${days} jours : ${show(total)} en tout`}
+          aria-label={`${config.label} ${days === 1 ? "par heure aujourd'hui" : `par jour sur ${days} jours`} : ${show(total)} en tout`}
           className="block max-w-full touch-manipulation select-none"
         >
           {axisTicks(max, !config.money).map((tick) => (
@@ -140,9 +145,10 @@ export default function ActivityChart({
             const isActive = active === index;
             const dimmed = active !== null && !isActive;
             // Sur 7 jours, un nom par jour ; sur 30 jours, un sur cinq, en finissant toujours par aujourd'hui.
-            const labelled = (points.length - 1 - index) % labelEvery(days) === 0;
+            // « Auj. » : une barre par heure, nommée une heure sur trois.
+            const labelled = point.hour !== undefined ? point.hour % HOUR_LABEL_EVERY === 0 : (points.length - 1 - index) % labelEvery(days) === 0;
             return (
-              <g key={point.date}>
+              <g key={`${point.date}-${point.hour ?? ""}`}>
                 {value > 0 ? (
                   <rect
                     x={centerOf(index) - barWidth / 2}
@@ -160,7 +166,7 @@ export default function ActivityChart({
                 )}
                 {labelled ? (
                   <text x={centerOf(index)} y={height - 8} textAnchor="middle" fontSize={11} fill={isActive ? "var(--ink)" : "var(--ink-muted)"}>
-                    {dayText(point.date)}
+                    {dayText(point)}
                   </text>
                 ) : null}
                 {/* La zone qui réagit : toute la hauteur de la colonne, pour qu'un jour sans barre se touche aussi. */}
@@ -172,7 +178,7 @@ export default function ActivityChart({
                   fill="transparent"
                   tabIndex={0}
                   role="img"
-                  aria-label={`${shortDayLabel(point.date)} : ${show(value)}`}
+                  aria-label={`${pointLabel(point)} : ${show(value)}`}
                   onPointerEnter={() => setActive(index)}
                   onClick={() => setActive(index)}
                   onFocus={() => setActive(index)}
@@ -191,7 +197,7 @@ export default function ActivityChart({
             className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-[var(--admin-line)] bg-surface px-3 py-2 text-sm shadow-lg"
             style={{ left: `${Math.min(84, Math.max(16, (centerOf(active) / width) * 100))}%` }}
           >
-            <p className="font-semibold">{shortDayLabel(hovered.date)}</p>
+            <p className="font-semibold">{pointLabel(hovered)}</p>
             <p className="font-display font-bold tabular-nums">{show(metricValue(hovered, metric))}</p>
             {metric === "sales" ? <p className="text-xs text-ink-muted">{hovered.orders} commande(s)</p> : null}
           </div>
@@ -216,18 +222,18 @@ export default function ActivityChart({
 
       <table className="sr-only">
         <caption>
-          {config.label} par jour sur {days} jours
+          {days === 1 ? `${config.label} par heure aujourd'hui` : `${config.label} par jour sur ${days} jours`}
         </caption>
         <thead>
           <tr>
-            <th scope="col">Jour</th>
+            <th scope="col">{days === 1 ? "Heure" : "Jour"}</th>
             <th scope="col">{config.label}</th>
           </tr>
         </thead>
         <tbody>
           {points.map((point) => (
-            <tr key={point.date}>
-              <th scope="row">{shortDayLabel(point.date)}</th>
+            <tr key={`${point.date}-${point.hour ?? ""}`}>
+              <th scope="row">{pointLabel(point)}</th>
               <td>{show(metricValue(point, metric))}</td>
             </tr>
           ))}
