@@ -32,7 +32,13 @@ export function SectionLoading({ label }: { label: string }) {
 // Les photos des deux socles, choisies dans le back-office (06/11) ; null : les dessins.
 export async function HeroStage() {
   const stage = await publicFetch<StagePhotos>("/stage");
-  return <DeviceStage id="hero" devices={heroDevices(stage)} className={HERO_STAGE} />;
+  return (
+    <DeviceStage
+      id="hero"
+      devices={heroDevices(stage)}
+      className={HERO_STAGE}
+    />
+  );
 }
 
 export async function Deals() {
@@ -46,7 +52,13 @@ export async function Deals() {
   }
   return (
     <DealsBanner
-      stage={<DeviceStage id="deals" devices={dealDevices(stage)} className={DEALS_STAGE} />}
+      stage={
+        <DeviceStage
+          id="deals"
+          devices={dealDevices(stage)}
+          className={DEALS_STAGE}
+        />
+      }
     />
   );
 }
@@ -87,7 +99,9 @@ export function DealsBanner({ stage }: { stage: ReactNode }) {
 // Les 12 derniers arrivages (12/11) : les variantes d'appareils en stock, de l'article ajouté ou
 // réapprovisionné le plus récemment au plus ancien. Les accessoires n'y sont pas.
 export async function LatestProducts() {
-  const latest = await publicFetchPage<ProductCard>("/products?sort=arrivages&appareils=1&enstock=1&limit=12");
+  const latest = await publicFetchPage<ProductCard>(
+    "/products?sort=arrivages&appareils=1&enstock=1&limit=12",
+  );
   if (!latest) {
     return (
       <p role="alert" className="card p-6">
@@ -97,24 +111,36 @@ export async function LatestProducts() {
     );
   }
   // Avec trop peu d'appareils, la boucle montrerait le même plusieurs fois côte à côte : la grille.
-  return latest.data.length >= 5 ? <ArrivalsCarousel products={latest.data} /> : <ProductGrid products={latest.data} wide />;
+  return latest.data.length >= 5 ? (
+    <ArrivalsCarousel products={latest.data} />
+  ) : (
+    <ProductGrid products={latest.data} wide />
+  );
 }
 
-// Les occasions du stock, une à la fois dans un carrousel (30/11, demande de Mehdi) : la photo de l'appareil et la même fiche que
-// l'étape finale de la Boutique (prix, note, schéma, batterie, caractéristiques). On prend les appareils qui ont une occasion en
-// stock, puis la fiche de chacun (ses exemplaires) : une diapositive par appareil, son meilleur exemplaire (voir carouselSlides).
+// Les DERNIÈRES occasions ajoutées au stock, une à la fois dans un carrousel (30/11, demande de Mehdi) : la photo de l'appareil et la même
+// fiche que l'étape finale de la Boutique (prix, note, schéma, batterie, caractéristiques). On demande les arrivages en occasion (du plus
+// récent au plus ancien, un exemplaire par ligne), puis la fiche de chaque produit pour retrouver l'exemplaire exact (carouselSlides).
+// Une marge de 4 pour les occasions sautées (épuisées entre-temps, fiche indisponible).
 const CAROUSEL_SLIDES = 6;
 
 export async function AffairShowcase() {
-  const [list, palette] = await Promise.all([
-    publicFetchPage<ProductCard>(`/products?condition=affaire&appareils=1&enstock=1&limit=${CAROUSEL_SLIDES + 4}`),
+  const [arrivals, palette] = await Promise.all([
+    publicFetchPage<ProductCard>(
+      `/products?sort=arrivages&condition=affaire&appareils=1&enstock=1&limit=${CAROUSEL_SLIDES + 4}`,
+    ),
     getPalette(),
   ]);
-  const details = await Promise.all((list?.data ?? []).map((card) => publicFetch<ProductDetail>(`/products/${card.slug}`)));
-  const slides = carouselSlides(
-    details.filter((detail): detail is ProductDetail => detail !== null),
-    CAROUSEL_SLIDES,
+  const cards = arrivals?.data ?? [];
+  // Une fiche par produit, même si plusieurs de ses occasions sont dans la liste (publicFetch ne refait pas le même appel dans un rendu).
+  const slugs = [...new Set(cards.map((card) => card.slug))];
+  const fetched = await Promise.all(
+    slugs.map((slug) => publicFetch<ProductDetail>(`/products/${slug}`)),
   );
+  const details = Object.fromEntries(
+    slugs.map((slug, index) => [slug, fetched[index]]),
+  );
+  const slides = carouselSlides(cards, details, CAROUSEL_SLIDES);
   if (slides.length === 0) {
     return <AffairSheet example={null} />;
   }
@@ -125,9 +151,15 @@ export async function AffairShowcase() {
     kind: product.category.kind,
     photo: slidePhoto(product, unit),
     unit,
-    count: product.variants.filter((variant) => variant.condition === "refurbished" && variant.stock > 0).reduce((sum, variant) => sum + variant.stock, 0),
+    count: product.variants
+      .filter(
+        (variant) => variant.condition === "refurbished" && variant.stock > 0,
+      )
+      .reduce((sum, variant) => sum + variant.stock, 0),
   }));
-  return <AffairSheet example={<AffairCarousel slides={data} palette={palette} />} />;
+  return (
+    <AffairSheet example={<AffairCarousel slides={data} palette={palette} />} />
+  );
 }
 
 // Les trois familles de la fiche en rangée, et dessous l'exemple : le carrousel d'occasions (ou la roue pendant l'attente).
@@ -141,7 +173,10 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
           <h2 id="families-title" className="text-2xl sm:text-3xl">
             Ce que dit la fiche d&apos;une occasion
           </h2>
-          <span className="rule-gradient w-6 -scale-x-100 sm:w-16" aria-hidden="true" />
+          <span
+            className="rule-gradient w-6 -scale-x-100 sm:w-16"
+            aria-hidden="true"
+          />
         </div>
         <p className="mx-auto mt-2 max-w-xl text-ink-muted">
           Avant de commander, vous voyez la note, la batterie et tout ce qui a
@@ -149,9 +184,13 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
         </p>
       </div>
       <div className="grid gap-8">
-        <ul className="grid gap-3 md:grid-cols-3">
+        {/* Téléphone : trois petites tuiles côte à côte (icône et titre), le texte vient dès 640 px (30/11, « ça fait trop » sur téléphone). */}
+        <ul className="grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-3">
           {FAMILIES.map((family) => (
-            <li key={family.title} className="card flex gap-4 p-4">
+            <li
+              key={family.title}
+              className="card flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:items-start sm:gap-4 sm:p-4 sm:text-left"
+            >
               <span
                 className={`grid size-11 shrink-0 place-items-center rounded-full ${family.tone}`}
               >
@@ -159,7 +198,9 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
               </span>
               <div>
                 <h3 className="text-base">{family.title}</h3>
-                <p className="mt-1 text-sm text-ink-muted">{family.text}</p>
+                <p className="mt-1 text-sm text-ink-muted max-sm:hidden">
+                  {family.text}
+                </p>
               </div>
             </li>
           ))}

@@ -103,6 +103,7 @@ describe("Derniers arrivages", () => {
       newStock: 1,
     });
     expect(response.body.data[0].arrivalVariantId).toEqual(expect.any(Number));
+    expect(response.body.data[0].arrivalSku).toEqual(expect.any(String));
     expect(response.body.data.filter((product: { id: number }) => product.id === galaxy.id)).toHaveLength(2);
   });
 

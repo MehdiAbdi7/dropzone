@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Variant } from "@/types/api";
-import { carouselSlides, showcaseUnit, slidePhoto } from "./showcase";
+import { carouselSlides, showcaseUnit, slideFacts, slidePhoto } from "./showcase";
 import type { ProductDetail } from "@/types/api";
 
 const unit = (sku: string, patch: Partial<Variant> = {}): Variant => ({
@@ -54,31 +54,46 @@ const product = (slug: string, variants: Variant[], patch: Partial<ProductDetail
   ({ id: 1, name: slug, slug, images: [], colors: [], variants, ...patch }) as unknown as ProductDetail;
 
 describe("carouselSlides", () => {
-  it("prend le meilleur exemplaire de chaque appareil, dans l'ordre", () => {
-    const slides = carouselSlides([
-      product("a", [unit("A-IMPORTEE", { grade: null, batteryHealth: null, withBox: null }), unit("A-COMPLETE")]),
-      product("b", [unit("B1")]),
-    ]);
-    expect(slides.map((slide) => slide.unit.sku)).toEqual(["A-COMPLETE", "B1"]);
+  it("suit l'ordre des arrivages : la dernière occasion ajoutée d'abord", () => {
+    const details = { a: product("a", [unit("A1")]), b: product("b", [unit("B1")]) };
+    const slides = carouselSlides([{ slug: "b", arrivalSku: "B1" }, { slug: "a", arrivalSku: "A1" }], details);
+    expect(slides.map((slide) => slide.unit.sku)).toEqual(["B1", "A1"]);
   });
 
-  it("saute un produit sans occasion en stock", () => {
-    const slides = carouselSlides([
-      product("neuf", [unit("N", { condition: "new" })]),
-      product("epuise", [unit("E", { stock: 0 })]),
-      product("ok", [unit("OK")]),
-    ]);
-    expect(slides.map((slide) => slide.product.slug)).toEqual(["ok"]);
+  it("garde deux occasions du même modèle comme deux diapositives, chacune avec SON exemplaire", () => {
+    const details = { a: product("a", [unit("A1"), unit("A2", { grade: 7 })]) };
+    const slides = carouselSlides([{ slug: "a", arrivalSku: "A2" }, { slug: "a", arrivalSku: "A1" }], details);
+    expect(slides.map((slide) => slide.unit.sku)).toEqual(["A2", "A1"]);
+  });
+
+  it("saute une occasion épuisée, un neuf, ou dont la fiche manque", () => {
+    const details = {
+      a: product("a", [unit("A1", { stock: 0 })]),
+      b: product("b", [unit("B1", { condition: "new" })]),
+      c: product("c", [unit("C1")]),
+      d: null,
+    };
+    const slides = carouselSlides(
+      [{ slug: "a", arrivalSku: "A1" }, { slug: "b", arrivalSku: "B1" }, { slug: "d", arrivalSku: "D1" }, { slug: "c", arrivalSku: "C1" }],
+      details,
+    );
+    expect(slides.map((slide) => slide.unit.sku)).toEqual(["C1"]);
+  });
+
+  it("ne montre jamais deux fois le même exemplaire", () => {
+    const details = { a: product("a", [unit("A1")]) };
+    expect(carouselSlides([{ slug: "a", arrivalSku: "A1" }, { slug: "a", arrivalSku: "A1" }], details)).toHaveLength(1);
   });
 
   it("s'arrête au nombre demandé", () => {
-    const many = Array.from({ length: 9 }, (_, index) => product(`p${index}`, [unit(`U${index}`)]));
-    expect(carouselSlides(many, 4)).toHaveLength(4);
-    expect(carouselSlides(many)).toHaveLength(6);
+    const details = Object.fromEntries(Array.from({ length: 9 }, (_, index) => [`p${index}`, product(`p${index}`, [unit(`U${index}`)])]));
+    const arrivals = Array.from({ length: 9 }, (_, index) => ({ slug: `p${index}`, arrivalSku: `U${index}` }));
+    expect(carouselSlides(arrivals, details, 4)).toHaveLength(4);
+    expect(carouselSlides(arrivals, details)).toHaveLength(6);
   });
 
   it("n'a rien à montrer sans occasion", () => {
-    expect(carouselSlides([])).toEqual([]);
+    expect(carouselSlides([], {})).toEqual([]);
   });
 });
 
@@ -96,5 +111,36 @@ describe("slidePhoto", () => {
 
   it("rend null quand rien n'a de photo", () => {
     expect(slidePhoto({ images: [], colors: [] }, { options: {} })).toBeNull();
+  });
+});
+
+// Les lignes de la carte compacte du téléphone (30/11).
+describe("slideFacts", () => {
+  it("dit qu'il n'y a rien à signaler", () => {
+    expect(slideFacts({ replacedParts: [], compatibleParts: [], defects: [], limitations: [] })).toEqual([
+      { tone: "clean", text: "Aucune pièce changée, aucun défaut" },
+    ]);
+  });
+
+  it("nomme chaque pièce changée avec son origine", () => {
+    const facts = slideFacts({ replacedParts: ["Batterie", "Écran"], compatibleParts: ["Écran"], defects: [], limitations: [] });
+    expect(facts).toEqual([
+      { tone: "part", text: "Batterie : pièce changée, d'origine" },
+      { tone: "part", text: "Écran : pièce changée, compatible" },
+    ]);
+  });
+
+  it("nomme chaque défaut, avec ce qui le cache quand on le sait", () => {
+    const facts = slideFacts({ replacedParts: [], compatibleParts: [], defects: ["Rayures légères sur l'écran", "Éclat sur le bouton"], limitations: [] });
+    expect(facts).toEqual([
+      { tone: "defect", text: "Rayures légères sur l'écran (invisible avec un verre trempé)" },
+      { tone: "defect", text: "Éclat sur le bouton" },
+    ]);
+  });
+
+  it("ajoute les limitations après les pièces et les défauts", () => {
+    const facts = slideFacts({ replacedParts: ["Batterie"], compatibleParts: [], defects: ["Rayure"], limitations: ["Face ID ne marche pas"] });
+    expect(facts.map((fact) => fact.tone)).toEqual(["part", "defect", "limitation"]);
+    expect(facts[2].text).toBe("Face ID ne marche pas");
   });
 });
