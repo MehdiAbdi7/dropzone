@@ -16,7 +16,8 @@ export type ExchangeDone = {
   total: number;
   status: OrderStatus;
   difference: number;
-  tradeInId: number;
+  // Un numéro par téléphone repris (30/11 : un échange peut en reprendre plusieurs).
+  tradeInIds: number[];
   notices: string[];
 };
 

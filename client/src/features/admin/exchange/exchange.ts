@@ -3,7 +3,8 @@ import type { PaymentMethod, ProductKind } from "@/types/api";
 import { missingBox, missingPartOrigins, emptyVariant, invalidWarranty, variantBody, type VariantDraft } from "@/features/admin/products/productDraft";
 import { buildSaleBody, MAX_UNIT_PRICE, type SaleForm, type TicketLine } from "@/features/admin/sales/ticket";
 
-// L'échange du comptoir (lot 5, 15/11) : le client rend un téléphone (la reprise) et en prend un autre.
+// L'échange du comptoir (lot 5, 15/11) : le client rend un téléphone (la reprise) et en prend un autre. Depuis le 30/11, il peut
+// en rendre plusieurs (jusqu'à MAX_TRADE_INS) : chacun a sa fiche et son prix, la différence se calcule sur leur cumul.
 // Fonctions pures : la différence d'argent, ce que la page refuse tout de suite, ce qui part vers l'API.
 
 // La reprise saisie à l'écran. Le prix de reprise est saisi à la main, en texte tant qu'on tape : c'est
@@ -18,6 +19,9 @@ export type TradeInDraft = {
   // Les frais de remise en état (batterie neuve…), seulement quand on modifie une reprise avant sa mise en vente (18/11).
   repairCost: string;
 };
+
+// Le nombre de téléphones qu'un client peut rendre dans un échange (le même plafond que l'API).
+export const MAX_TRADE_INS = 5;
 
 export function emptyTradeIn(kind: ProductKind = "phone"): TradeInDraft {
   return { kind, model: null, variant: emptyVariant("refurbished", kind), price: "", repairCost: "" };
@@ -44,6 +48,19 @@ export function settledText(difference: number): string {
 export function tradeInPrice(draft: TradeInDraft): number {
   const text = draft.price.trim();
   return /^\d+$/.test(text) ? Number(text) : Number.NaN;
+}
+
+// Le cumul des prix de reprise : ce que le magasin donne au client pour TOUS ses téléphones. NaN tant qu'un prix manque
+// (le bilan ne montre alors rien, au lieu d'un faux total).
+export const tradeInsTotal = (drafts: TradeInDraft[]): number => drafts.reduce((sum, draft) => sum + tradeInPrice(draft), 0);
+
+// Le premier problème de la liste de téléphones. Avec plusieurs, le message dit lequel : « Téléphone 2 : … ».
+export function tradeInsProblem(drafts: TradeInDraft[]): string | null {
+  for (const [index, draft] of drafts.entries()) {
+    const problem = tradeInProblem(draft);
+    if (problem) return drafts.length > 1 ? `Téléphone ${index + 1} : ${problem}` : problem;
+  }
+  return null;
 }
 
 // Ce que l'API refuserait de toute façon, dit tout de suite en français. Le premier problème seulement.
@@ -92,15 +109,15 @@ export function buildTradeInSheetBody(draft: TradeInDraft) {
 }
 
 // Le corps de POST /admin/exchanges : le ticket de ce que le magasin donne (celui de la vente au
-// magasin) et la reprise du client.
+// magasin) et les téléphones repris du client.
 export function buildExchangeBody(input: {
   lines: TicketLine[];
   form: SaleForm;
   method: PaymentMethod;
   note: string;
   acceptLimitations: boolean;
-  tradeIn: TradeInDraft;
+  tradeIns: TradeInDraft[];
 }) {
-  const { tradeIn, ...ticket } = input;
-  return { ...buildSaleBody(ticket), tradeIn: buildTradeInBody(tradeIn) };
+  const { tradeIns, ...ticket } = input;
+  return { ...buildSaleBody(ticket), tradeIns: tradeIns.map(buildTradeInBody) };
 }

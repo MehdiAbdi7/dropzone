@@ -10,7 +10,8 @@ import {
   differenceText,
   exchangeDifference,
   tradeInPrice,
-  tradeInProblem,
+  tradeInsProblem,
+  tradeInsTotal,
   type TradeInDraft,
 } from "@/features/admin/exchange/exchange";
 import { Cost, useCosts } from "@/features/admin/costs/CostGuard";
@@ -53,7 +54,7 @@ const toNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(tex
 // ou « Téléphone proposé » (échange).
 type Props = { lines: TicketLine[]; setLines: Dispatch<SetStateAction<TicketLine[]>>; picker: ReactNode } & (
   | { exchange?: undefined; phoneOrder?: undefined; onDone: (sale: SaleDone) => void }
-  | { exchange: { tradeIn: TradeInDraft; form: ReactNode }; phoneOrder?: undefined; onDone: (done: ExchangeDone) => void }
+  | { exchange: { tradeIns: TradeInDraft[]; form: ReactNode }; phoneOrder?: undefined; onDone: (done: ExchangeDone) => void }
   // `form` reçoit les frais de livraison que le serveur calcule pour ce panier (null tant qu'on ne les connaît pas).
   | { exchange?: undefined; phoneOrder: { draft: PhoneOrderDraft; form: (estimatedFee: number | null) => ReactNode }; onDone: (done: PhoneOrderDone) => void }
 );
@@ -106,12 +107,12 @@ export default function SaleTicket(props: Props) {
   const total = ticketTotal(shown);
   const problem =
     ticketProblem(shown, form) ??
-    (props.exchange ? tradeInProblem(props.exchange.tradeIn) : null) ??
+    (props.exchange ? tradeInsProblem(props.exchange.tradeIns) : null) ??
     (props.phoneOrder ? phoneOrderProblem(props.phoneOrder.draft) : null) ??
     (limitations.length > 0 && !accepted ? "Le client doit accepter les limitations des appareils reconditionnés." : null);
   // Ce que le client paie en plus (positif) ou ce que le magasin lui rend (négatif) ; NaN tant qu'un des
   // deux prix manque.
-  const difference = props.exchange ? exchangeDifference(total, tradeInPrice(props.exchange.tradeIn)) : Number.NaN;
+  const difference = props.exchange ? exchangeDifference(total, tradeInsTotal(props.exchange.tradeIns)) : Number.NaN;
 
   const patch = (key: string, changes: Partial<TicketLine>) =>
     setLines((current) => current.map((line) => (line.key === key ? { ...line, ...changes } : line)));
@@ -122,7 +123,7 @@ export default function SaleTicket(props: Props) {
     try {
       const ticket = { lines: shown, form, method, note, acceptLimitations: accepted };
       if (props.exchange) {
-        props.onDone(await createExchange(buildExchangeBody({ ...ticket, tradeIn: props.exchange.tradeIn })).unwrap());
+        props.onDone(await createExchange(buildExchangeBody({ ...ticket, tradeIns: props.exchange.tradeIns })).unwrap());
       } else if (props.phoneOrder) {
         props.onDone(await createPhoneOrder(buildPhoneOrderBody(ticket, props.phoneOrder.draft)).unwrap());
       } else {
@@ -155,8 +156,8 @@ export default function SaleTicket(props: Props) {
             {lines.length > 0 ? ` (${lines.length})` : ""}
           </WindowButton>
           {props.exchange ? (
-            <WindowButton onClick={() => setOpen("tradeIn")} done={tradeInProblem(props.exchange.tradeIn) === null}>
-              Téléphone repris
+            <WindowButton onClick={() => setOpen("tradeIn")} done={tradeInsProblem(props.exchange.tradeIns) === null}>
+              {props.exchange.tradeIns.length > 1 ? `Téléphones repris (${props.exchange.tradeIns.length})` : "Téléphone repris"}
             </WindowButton>
           ) : null}
           {props.phoneOrder ? (
@@ -285,7 +286,7 @@ export default function SaleTicket(props: Props) {
 
       {/* Ce que le client donne (échange) : son téléphone, au prix de reprise saisi à la main. */}
       {props.exchange ? (
-        <EditDialog open={open === "tradeIn"} title="Téléphone repris au client" onClose={close}>
+        <EditDialog open={open === "tradeIn"} title={props.exchange.tradeIns.length > 1 ? "Téléphones repris au client" : "Téléphone repris au client"} onClose={close}>
           {props.exchange.form}
         </EditDialog>
       ) : null}
@@ -405,9 +406,26 @@ export default function SaleTicket(props: Props) {
       {/* Le bilan de l'échange : ce que le magasin donne, ce qu'il reprend, et qui paie la différence. */}
       {props.exchange && !Number.isNaN(difference) ? (
         <div className="space-y-1 rounded-lg border border-line bg-surface-2 p-4" aria-live="polite">
-          <p className="text-sm text-ink-muted">
-            Le magasin donne {formatPrice(total)} · il reprend le téléphone du client à {formatPrice(tradeInPrice(props.exchange.tradeIn))}
-          </p>
+          <p className="text-sm text-ink-muted">Le magasin donne {formatPrice(total)}</p>
+          {/* Chaque téléphone repris à son prix, puis le cumul : c'est lui qui sert à calculer ce que le client doit encore donner
+              ou ce que le magasin lui rend (30/11). */}
+          <ul className="space-y-0.5 text-sm">
+            {props.exchange.tradeIns.map((draft, index) => (
+              <li key={index} className="flex justify-between gap-3">
+                <span className="min-w-0 truncate text-ink-muted">
+                  {draft.model ? `${draft.model.brand} ${draft.model.name}` : `Téléphone ${index + 1}`}
+                  {draft.variant.options.Couleur ? ` · ${draft.variant.options.Couleur}` : ""}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">{formatPrice(tradeInPrice(draft))}</span>
+              </li>
+            ))}
+          </ul>
+          {props.exchange.tradeIns.length > 1 ? (
+            <p className="flex justify-between gap-3 border-t border-line pt-1 text-sm font-semibold">
+              <span>Total repris</span>
+              <span className="tabular-nums">{formatPrice(tradeInsTotal(props.exchange.tradeIns))}</span>
+            </p>
+          ) : null}
           <p className="font-display text-lg font-bold">{differenceText(difference)}</p>
         </div>
       ) : null}

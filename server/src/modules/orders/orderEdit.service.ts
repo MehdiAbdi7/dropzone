@@ -296,11 +296,16 @@ export async function deleteOrder(id: number, userId: number, now: Date = new Da
     // catalogue (en vente, ou déjà vendue) : la supprimer à la place de l'admin serait une surprise.
     // Une affaire retirée du catalogue ne bloque plus.
     if (order.type === "exchange") {
-      const tradeIn = await tx.tradeIn.findUnique({ where: { orderId: id }, select: { listedVariantId: true } });
-      if (tradeIn?.listedVariantId && (await tx.productVariant.findUnique({ where: { id: tradeIn.listedVariantId }, select: { id: true } }))) {
+      // Plusieurs téléphones repris possibles (30/11) : un seul encore en vente suffit à bloquer.
+      const tradeIns = await tx.tradeIn.findMany({ where: { orderId: id, listedVariantId: { not: null } }, select: { listedVariantId: true } });
+      const stillListed = await tx.productVariant.findFirst({
+        where: { id: { in: tradeIns.map((tradeIn) => tradeIn.listedVariantId!) } },
+        select: { id: true },
+      });
+      if (stillListed) {
         throw new AppError(
           409,
-          "La reprise de cet échange est déjà en vente : retirez l'occasion du catalogue avant de supprimer l'échange",
+          "Une reprise de cet échange est déjà en vente : retirez l'occasion du catalogue avant de supprimer l'échange",
         );
       }
     }

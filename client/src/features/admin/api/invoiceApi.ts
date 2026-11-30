@@ -51,7 +51,8 @@ export type Invoice = {
   totalInWords: string;
   discount: number;
   vat: { rate: number; excludingTax: number; amount: number } | null;
-  tradeIn: { modelName: string; color: string; price: number } | null;
+  // Les téléphones repris (plusieurs depuis le 30/11) ; liste vide hors échange.
+  tradeIns: { modelName: string; color: string; price: number }[];
   difference: number | null;
   limitationsAccepted: boolean;
   note: string | null;

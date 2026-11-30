@@ -35,14 +35,17 @@ export async function requireTradeInModel(tx: Tx, deviceModelId: number) {
 export async function createExchange(input: ExchangeInput, userId: number, now: Date = new Date()) {
   return prisma.$transaction(async (tx) => {
     await requireOpenCashDay(tx, now);
-    await requireTradeInModel(tx, input.tradeIn.deviceModelId);
+    for (const tradeIn of input.tradeIns) {
+      await requireTradeInModel(tx, tradeIn.deviceModelId);
+    }
 
     const ticket = await priceTicket(tx, input.lines, input.acceptLimitations);
     const { cart, priced } = ticket;
-    const { deviceModelId, color, price, ...sheet } = input.tradeIn;
+    // Ce que le magasin donne au client pour TOUS ses téléphones, cumulé (30/11).
+    const tradeInsTotal = input.tradeIns.reduce((sum, tradeIn) => sum + tradeIn.price, 0);
 
     // Ce que le client paie (positif) ou ce que le magasin lui rend (négatif).
-    const difference = priced.subtotal - price;
+    const difference = priced.subtotal - tradeInsTotal;
     if (Math.abs(difference) > MAX_TOTAL) {
       throw new AppError(400, "La différence de l'échange est trop élevée");
     }
@@ -65,9 +68,11 @@ export async function createExchange(input: ExchangeInput, userId: number, now: 
         total: priced.subtotal,
         limitationsAccepted: cart.limitations.length > 0,
         items: { create: ticketItems(ticket, costs, userId) },
-        tradeIn: { create: { deviceModelId, color, price, sheet } },
+        tradeIns: {
+          create: input.tradeIns.map(({ deviceModelId, color, price, ...sheet }) => ({ deviceModelId, color, price, sheet })),
+        },
       },
-      select: { id: true, number: true, dailyNumber: true, total: true, status: true, tradeIn: { select: { id: true } } },
+      select: { id: true, number: true, dailyNumber: true, total: true, status: true, tradeIns: { select: { id: true }, orderBy: { id: "asc" } } },
     });
 
     // Un mouvement même à 0 DA : c'est lui qui dit « payé » (voir editOrder).
@@ -83,8 +88,8 @@ export async function createExchange(input: ExchangeInput, userId: number, now: 
       },
     });
     await refreshMinPrice(tx, cart.lines.map((line) => line.productId));
-    const { tradeIn, ...rest } = order;
-    return { ...rest, difference, tradeInId: tradeIn!.id, notices: cart.notices };
+    const { tradeIns, ...rest } = order;
+    return { ...rest, difference, tradeInIds: tradeIns.map((tradeIn) => tradeIn.id), notices: cart.notices };
   });
 }
 

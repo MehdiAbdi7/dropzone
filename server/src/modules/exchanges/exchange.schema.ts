@@ -62,7 +62,11 @@ export const updateTradeInBodySchema = z
 export type UpdateTradeInInput = z.infer<typeof updateTradeInBodySchema>;
 
 // Ce que le magasin donne : les lignes d'un ticket du comptoir (`unitPrice` = prix accordé, absent =
-// prix catalogue). Un seul téléphone repris par échange (un contre un), le client est obligatoire.
+// prix catalogue). Un client peut rendre plusieurs téléphones (30/11, de 1 à 5), chacun avec sa fiche et son prix de reprise ;
+// le client est obligatoire.
+// Le nombre de téléphones qu'un client peut rendre dans un même échange.
+export const MAX_TRADE_INS = 5;
+
 export const exchangeBodySchema = z.object({
   fullName: z.string().trim().min(3, { error: "Le nom et le prénom du client (3 caractères au minimum)" }).max(80),
   phone: phoneSchema,
@@ -79,7 +83,7 @@ export const exchangeBodySchema = z.object({
     )
     .min(1, { error: "Choisissez ce que le magasin donne" })
     .max(30),
-  tradeIn: tradeInSchema,
+  tradeIns: z.array(tradeInSchema).min(1, { error: "Ajoutez le téléphone repris" }).max(MAX_TRADE_INS, { error: `Au plus ${MAX_TRADE_INS} téléphones repris par échange` }),
 });
 export type ExchangeInput = z.infer<typeof exchangeBodySchema>;
 

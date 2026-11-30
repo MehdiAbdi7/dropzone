@@ -548,8 +548,8 @@ model Order {
   limitationsAccepted Boolean     @default(false) @map("limitations_accepted")
   createdAt           DateTime    @default(now()) @map("created_at")
   items               OrderItem[]
-  // Le téléphone que le client a rendu, pour un échange (lot 5).
-  tradeIn             TradeIn?
+  // Les téléphones que le client a rendus, pour un échange (lot 5) : un seul au départ, jusqu'à cinq depuis le 30/11.
+  tradeIns            TradeIn[]
   // La fiche de réparation dont cette commande est le remplacement sous garantie (atelier, étape 6) : null pour
   // toute autre commande. Une telle commande ne se modifie ni ne se supprime depuis les Commandes.
   replacementOf       Repair?     @relation("RepairReplacement")
@@ -572,7 +572,7 @@ model Order {
 // en fait une affaire dans la fiche de son modèle (`listedAt` et `listedVariantId` le disent).
 model TradeIn {
   id              Int         @id @default(autoincrement())
-  orderId         Int         @unique @map("order_id")
+  orderId         Int         @map("order_id")
   // L'échange disparaît avec sa suppression (refusée par le service si la reprise est déjà en vente).
   order           Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
   deviceModelId   Int         @map("device_model_id")
@@ -592,6 +592,7 @@ model TradeIn {
   listedAt        DateTime?   @map("listed_at")
   listedVariantId Int?        @map("listed_variant_id")
 
+  @@index([orderId])
   @@index([listedAt])
   @@index([deviceModelId])
   @@map("trade_ins")
