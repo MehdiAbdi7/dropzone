@@ -7,7 +7,7 @@ import { STORE_INFO } from "@/config/storeInfo";
 // légaux (loi 18-05, article 11).
 export default function Footer() {
   return (
-    <footer className="brand-dark mt-16 border-t border-line">
+    <footer className="mt-16 border-t border-line bg-surface">
       <div className="container-page grid gap-8 py-12 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
         <div className="space-y-4">
           <Logo size="text-2xl" />

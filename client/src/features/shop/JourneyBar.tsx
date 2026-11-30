@@ -119,7 +119,7 @@ export default function JourneyBar({
     // affiche (série, état, couleur), qui est sombre dans les deux thèmes : le même fond que
     // l'affiche (`journey-poster`), et `brand-dark` pour que tout ce qu'elle contient suive. Sur la
     // fiche finale, le bloc produit suit le thème : la barre aussi.
-    <nav aria-label="Parcours d'achat" className={`journey ${onPoster ? "brand-dark journey-poster" : ""}`}>
+    <nav aria-label="Parcours d'achat" className={`journey ${onPoster ? "journey-poster" : ""}`}>
       <div className="journey-row">
         {back ? (
           <Link href={back} className="journey-back" aria-label={`Retour : ${backStep?.label ?? "page précédente"}`}>
@@ -167,7 +167,7 @@ export default function JourneyBar({
         ? createPortal(
             <div className="picker-layer" onKeyDown={onSheetKeyDown}>
               <button type="button" aria-label="Fermer le parcours" tabIndex={-1} onClick={closeSheet} className="picker-backdrop" />
-              <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={`picker-panel is-themed ${onPoster ? "brand-dark" : ""}`}>
+              <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="picker-panel is-themed">
                 <div className="picker-head">
                   <h2 id={titleId} className="text-base font-extrabold">
                     Ton parcours

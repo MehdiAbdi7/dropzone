@@ -24,7 +24,7 @@ export default function ChoicePoster({
   return (
     <section
       aria-labelledby="choice-title"
-      className="brand-dark poster"
+      className="poster"
     >
       <div
         aria-hidden="true"

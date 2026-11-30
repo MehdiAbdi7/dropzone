@@ -20,7 +20,7 @@ export default function SeriesPoster({
   const count = poster.models.length;
 
   return (
-    <section aria-labelledby="poster-title" className="brand-dark poster">
+    <section aria-labelledby="poster-title" className="poster">
       <div
         aria-hidden="true"
         className="poster-backdrop"
@@ -34,7 +34,7 @@ export default function SeriesPoster({
         <h1 id="poster-title" className="poster-title poster-headline">
           {poster.name}
         </h1>
-        <p className="text-xs tracking-[0.28em] text-white/70 uppercase">
+        <p className="text-xs tracking-[0.28em] text-ink-muted uppercase">
           La série · {count} modèle{count > 1 ? "s" : ""}
         </p>
       </header>

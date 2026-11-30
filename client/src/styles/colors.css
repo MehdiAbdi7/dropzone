@@ -8,7 +8,7 @@
 /* Clair : fond gris très clair, cartes blanches. */
 :root,
 [data-theme="light"] {
-  --bg: #f5f6fb;
+  --bg: #eceff8;
   --surface: #ffffff;
   --surface-2: #eceef8;
   --line: #d5d8ea;
@@ -38,6 +38,22 @@
   --plinth-side: #dfe2ee;
   --plinth-side-end: #b7bcd3;
   --plinth-shadow: rgb(10 11 20 / 0.25);
+  /* Les conteneurs « verre » (visionneuse, affiches, barre du parcours) : en clair, un blanc glacé aux reflets bleutés ;
+     la bordure dégradée indigo, violet, rouge reste la signature. `--on-panel` : les canaux RVB du texte et des filets posés
+     dessus (sombre en clair, blanc en sombre), pour écrire rgb(var(--on-panel) / 0.6). */
+  --panel-bg: linear-gradient(145deg, #ffffff, #f5f8ff 58%, #ecf1fd);
+  --panel-edge: linear-gradient(135deg, rgb(99 102 241 / 0.85), rgb(163 59 240 / 0.55) 48%, rgb(255 46 77 / 0.6));
+  --panel-shadow: 0 22px 48px -22px rgb(43 55 224 / 0.38), 0 2px 8px rgb(10 11 20 / 0.08), inset 0 1px 0 #ffffff;
+  --panel-title: linear-gradient(90deg, #2b37e0, #0a0b14 50%, #d4143a);
+  --on-panel: 10 11 20;
+  --on-panel-solid: #0a0b14;
+  --panel-chip: 255 255 255;
+  --panel-fill: 61 75 255;
+  --panel-fill-a1: 0.1;
+  --panel-fill-a2: 0.03;
+  --panel-col-border-a: 0.2;
+  --panel-off-bg: linear-gradient(180deg, #eef1fb, #e6eaf7);
+  --panel-glow-o: 0.2;
   color-scheme: light;
 }
 
@@ -75,5 +91,18 @@
   --plinth-side: #161931;
   --plinth-side-end: #05060c;
   --plinth-shadow: rgb(0 0 0 / 0.9);
+  --panel-bg: linear-gradient(145deg, #0d0e12, #08090d 58%, #0c0b10);
+  --panel-edge: linear-gradient(135deg, rgb(99 102 241 / 0.72), rgb(163 59 240 / 0.42) 48%, rgb(255 46 77 / 0.48));
+  --panel-shadow: 0 24px 64px -42px rgb(61 75 255 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --panel-title: linear-gradient(90deg, #cfe3ee 0%, #ffffff 50%, #f0a3b3 100%);
+  --on-panel: 255 255 255;
+  --on-panel-solid: #ffffff;
+  --panel-chip: 14 15 26;
+  --panel-fill: 255 255 255;
+  --panel-fill-a1: 0.16;
+  --panel-fill-a2: 0.055;
+  --panel-col-border-a: 0.68;
+  --panel-off-bg: linear-gradient(180deg, rgb(16 17 22 / 0.96), rgb(8 9 12 / 0.98));
+  --panel-glow-o: 0.5;
   color-scheme: dark;
 }

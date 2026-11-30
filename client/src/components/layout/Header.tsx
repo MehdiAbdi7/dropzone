@@ -16,7 +16,7 @@ export default function Header() {
   return (
     // sticky : l'en-tête reste visible en haut pendant le défilement (demande de Mehdi du
     // 05/11). Il reste positionné, donc le panneau de recherche se place toujours dessous.
-    <header className="brand-dark sticky top-0 z-30 border-b border-line">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface shadow-[var(--card-shadow)]">
       <div className="container-page flex min-h-16 items-center gap-2 py-2 lg:gap-6">
         <Logo />
 

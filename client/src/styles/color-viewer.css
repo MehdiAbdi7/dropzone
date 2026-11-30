@@ -19,12 +19,8 @@
     border: 1px solid transparent;
     border-radius: 22px;
     text-align: center;
-    background:
-      linear-gradient(145deg, #0d0e12, #08090d 58%, #0c0b10) padding-box,
-      linear-gradient(135deg, rgb(99 102 241 / 0.72), rgb(163 59 240 / 0.42) 48%, rgb(255 46 77 / 0.48)) border-box;
-    box-shadow:
-      0 24px 64px -42px rgb(61 75 255 / 0.5),
-      inset 0 1px 0 rgb(255 255 255 / 0.06);
+    background: var(--panel-bg) padding-box, var(--panel-edge) border-box;
+    box-shadow: var(--panel-shadow);
     color: var(--ink);
   }
   @media (min-width: 768px) {
@@ -51,7 +47,7 @@
     margin: 6px 0 8px;
     font-size: 0.6875rem;
     letter-spacing: 0.22em;
-    color: rgb(255 255 255 / 0.62);
+    color: rgb(var(--on-panel) / 0.62);
   }
   @media (min-width: 768px) {
     .viewer-title {
@@ -66,9 +62,9 @@
     margin: 0 auto 12px;
     padding: 3px;
     gap: 2px;
-    border: 1px solid rgb(255 255 255 / 0.18);
+    border: 1px solid rgb(var(--on-panel) / 0.18);
     border-radius: 999px;
-    background: rgb(255 255 255 / 0.05);
+    background: rgb(var(--on-panel) / 0.05);
   }
   .viewer-switch-btn {
     min-height: 40px;
@@ -76,7 +72,7 @@
     border-radius: 999px;
     font-size: 0.875rem;
     font-weight: 700;
-    color: rgb(255 255 255 / 0.72);
+    color: rgb(var(--on-panel) / 0.72);
     cursor: pointer;
   }
   .viewer-switch-btn[aria-checked="true"] {
@@ -87,7 +83,7 @@
     opacity: 0.55;
   }
   .viewer-switch-btn:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--on-panel-solid);
     outline-offset: 2px;
   }
 
@@ -146,13 +142,13 @@
     inset: 24% 20%;
     border-radius: 50%;
     filter: blur(28px);
-    opacity: 0.5;
+    opacity: var(--panel-glow-o);
     transition:
       background-color 0.35s,
       opacity 0.35s;
   }
   .viewer-glow[data-dim] {
-    opacity: 0.32;
+    opacity: calc(var(--panel-glow-o) * 0.64);
   }
   /* La couche devant (`data-front`) est visible ; l'autre attend, invisible, de l'autre côté du
      geste (`data-wait`, sans transition : elle se place avant d'entrer), ou sort dans le sens
@@ -204,10 +200,10 @@
     height: 38px;
     place-items: center;
     transform: translateY(-50%);
-    border: 1.5px solid rgb(255 255 255 / 0.55);
+    border: 1.5px solid rgb(var(--on-panel) / 0.55);
     border-radius: 50%;
-    background: rgb(14 15 26 / 0.85);
-    color: #fff;
+    background: rgb(var(--panel-chip) / 0.9);
+    color: var(--on-panel-solid);
     font-size: 1.125rem;
     cursor: pointer;
     transition:
@@ -215,8 +211,9 @@
       border-color 0.15s;
   }
   .viewer-arrow:hover {
-    border-color: #fff;
+    border-color: #3d4bff;
     background: #3d4bff;
+    color: #fff;
   }
   /* Ordinateur : le cadre se resserre autour du téléphone (largeur proportionnelle à la hauteur), donc les
      flèches, collées aux bords du cadre, restent près de lui au lieu de partir aux extrémités de la colonne. */
@@ -248,7 +245,7 @@
   .viewer-count {
     margin-bottom: 10px;
     font-size: 0.75rem;
-    color: rgb(255 255 255 / 0.62);
+    color: rgb(var(--on-panel) / 0.62);
   }
   @media (min-width: 768px) {
     .viewer-name {
@@ -274,7 +271,7 @@
     width: 28px;
     height: 28px;
     padding: 0;
-    border: 2px solid rgb(255 255 255 / 0.18);
+    border: 2px solid rgb(var(--on-panel) / 0.18);
     border-radius: 50%;
     cursor: pointer;
     transition:
@@ -286,7 +283,7 @@
     transform: scale(1.1);
   }
   .viewer-dot[aria-checked="true"] {
-    border-color: #fff;
+    border-color: var(--on-panel-solid);
     box-shadow: 0 0 0 3px rgb(61 75 255 / 0.7);
   }
   /* Indisponible : un peu assombrie, comme la photo. */
@@ -294,7 +291,7 @@
     filter: brightness(0.78);
   }
   .viewer-dot:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--on-panel-solid);
     outline-offset: 3px;
   }
 
@@ -305,7 +302,7 @@
     align-items: center;
     gap: 8px;
     padding-top: 12px;
-    border-top: 1px solid rgb(255 255 255 / 0.14);
+    border-top: 1px solid rgb(var(--on-panel) / 0.14);
   }
   @media (min-width: 768px) {
     .viewer-avail {
@@ -323,7 +320,7 @@
       margin-top: 16px;
       font-size: 0.9375rem;
       line-height: 1.55;
-      color: rgb(255 255 255 / 0.7);
+      color: rgb(var(--on-panel) / 0.7);
     }
   }
   .viewer-lines {
@@ -348,7 +345,7 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgb(255 255 255 / 0.62);
+    color: rgb(var(--on-panel) / 0.62);
   }
   .viewer-badge {
     display: inline-flex;
@@ -367,26 +364,26 @@
     background: currentColor;
   }
   .viewer-badge[data-ok] {
-    background: rgb(61 75 255 / 0.2);
-    color: #aeb6ff;
+    background: rgb(61 75 255 / 0.14);
+    color: var(--blue-ink);
   }
   .viewer-badge:not([data-ok]) {
-    background: rgb(255 255 255 / 0.08);
-    color: #c9ccd9;
+    background: rgb(var(--on-panel) / 0.08);
+    color: var(--ink-muted);
   }
   .viewer-text {
     font-size: 0.875rem;
-    color: rgb(255 255 255 / 0.85);
+    color: rgb(var(--on-panel) / 0.85);
   }
   .viewer-hint {
     font-size: 0.8rem;
-    color: rgb(255 255 255 / 0.7);
+    color: rgb(var(--on-panel) / 0.7);
   }
   .viewer-hint button {
     border: 0;
     background: none;
     padding: 0 2px;
-    color: #aeb6ff;
+    color: var(--blue-ink);
     font-weight: 700;
     cursor: pointer;
   }
@@ -409,12 +406,12 @@
     border: 0;
     background: none;
     padding: 0;
-    color: #aeb6ff;
+    color: var(--blue-ink);
     font-weight: 700;
     cursor: pointer;
   }
   .viewer-back:hover {
-    color: #fff;
+    color: var(--on-panel-solid);
   }
   .viewer-cta {
     display: inline-flex;
