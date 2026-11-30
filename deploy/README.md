@@ -53,8 +53,22 @@ Remplis : `DOMAIN`, `ACME_EMAIL`, `POSTGRES_PASSWORD`, `JWT_SECRET` (génère-le
 
 ### 6. Les secrets GitHub
 Dépôt GitHub > Settings > Secrets and variables > Actions :
-- **Secrets :** `VPS_HOST` (l'adresse IP), `VPS_USER` (`deploy`), `VPS_SSH_KEY` (le contenu **complet** du fichier `dropzone_deploy`, avec les lignes BEGIN et END).
+- **Secrets :** `VPS_HOST` (l'adresse IP), `VPS_USER` (`deploy`), `VPS_SSH_KEY` (le contenu **complet** du fichier `dropzone_deploy`, avec les lignes BEGIN et END), et `VPS_KNOWN_HOSTS` (l'identité du serveur, voir ci-dessous).
 - **Variable** (onglet Variables) : `DEPLOY_ENABLED` = `true`.
+
+**`VPS_KNOWN_HOSTS` : l'identité du serveur.** Elle empêche GitHub de se connecter à un faux serveur qui se ferait passer pour le tien. Relève-la **une seule fois, depuis ton PC** :
+
+```powershell
+ssh-keyscan -t ed25519 IP
+```
+
+La commande affiche une ligne qui commence par l'adresse IP puis `ssh-ed25519 AAAA...`. Colle cette ligne entière dans le secret. Pour être sûr qu'elle vient bien de ton serveur, compare son empreinte avec celle affichée à la fin du script de l'étape 4 (ou avec celle que te montre ton premier `ssh deploy@IP`, avant de répondre « yes ») :
+
+```powershell
+ssh-keyscan -t ed25519 IP | ssh-keygen -lf -
+```
+
+Les deux empreintes (`SHA256:...`) doivent être identiques. Si tu réinstalles le serveur, son identité change : refais cette étape.
 
 ### 7. Premier déploiement
 GitHub > Actions > **Déploiement** > Run workflow. Il construit les images (une dizaine de minutes la première fois), les envoie, les déploie,

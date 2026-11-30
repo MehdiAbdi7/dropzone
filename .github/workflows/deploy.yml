@@ -10,7 +10,8 @@
 #
 # Les actions tierces sont figées sur un commit exact (le commentaire dit la version) ; Dependabot propose leurs mises à jour (.github/dependabot.yml).
 #
-# Secrets du dépôt : VPS_HOST (l'adresse IP), VPS_USER (deploy), VPS_SSH_KEY (la clé PRIVÉE de déploiement, dédiée à cet usage).
+# Secrets du dépôt : VPS_HOST (l'adresse IP), VPS_USER (deploy), VPS_SSH_KEY (la clé PRIVÉE de déploiement, dédiée à cet usage) et
+# VPS_KNOWN_HOSTS (l'empreinte du serveur, relevée UNE fois depuis ton PC : voir deploy/README.md). Sans elle, le workflow refuse de se connecter.
 name: Déploiement
 
 on:
@@ -116,12 +117,22 @@ jobs:
       - name: Connexion SSH au VPS
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_HOST: ${{ secrets.VPS_HOST }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
+          # L'identité du serveur est celle que TU as relevée et mise dans le secret : GitHub ne la demande plus au réseau (un
+          # intermédiaire qui répondrait à l'adresse du VPS serait alors accepté sans que personne le voie). Sans secret : on s'arrête.
+          if [ -z "$KNOWN_HOSTS" ]; then
+            echo "Le secret VPS_KNOWN_HOSTS manque (voir deploy/README.md, étape 6)." >&2
+            exit 1
+          fi
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          # Toutes les commandes suivantes refusent un serveur dont l'empreinte ne correspond pas.
+          printf 'Host *\n  StrictHostKeyChecking yes\n  IdentityFile ~/.ssh/deploy_key\n' > ~/.ssh/config
+          chmod 600 ~/.ssh/config
 
       - name: Copier le compose et les scripts sur le VPS
         env:

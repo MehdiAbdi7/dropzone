@@ -108,3 +108,6 @@ systemctl enable --now fail2ban
 echo
 echo "Terminé. Ouvre une NOUVELLE fenêtre et vérifie que tu te connectes :  ssh deploy@ADRESSE_IP"
 echo "Ne ferme la session root qu'après ce test."
+echo
+echo "L'empreinte de ce serveur (à comparer avec celle que tu relèves depuis ton PC, deploy/README.md étape 6) :"
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
