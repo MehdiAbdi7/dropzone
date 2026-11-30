@@ -13,6 +13,7 @@ export default function ProductFacts({
   descriptionMobileOnly = false,
   withFixedOptions = true,
   withSpecs = true,
+  specsDesktopOnly = false,
 }: {
   product: ProductDetail;
   withDescription?: boolean;
@@ -20,9 +21,12 @@ export default function ProductFacts({
   // Les options sans choix du neuf (RAM unique, SIM unique…) rejoignent les caractéristiques (29/11). Pas sur la page des
   // occasions : leurs options sont celles de chaque exemplaire, pas du modèle.
   withFixedOptions?: boolean;
-  // Faux quand la carte de l'appareil montre déjà les caractéristiques (29/11, fusion demandée par Mehdi) : le tableau ne
-  // s'affiche pas deux fois sur la même page.
+  // Faux quand rien ne doit montrer le tableau (voir specsDesktopOnly pour la carte d'appareil).
   withSpecs?: boolean;
+  // Quand la carte d'un appareil est ouverte (29/11) : sur téléphone, elle contient déjà les caractéristiques du modèle (le
+  // tableau d'ici est caché) ; sur ordinateur, sa colonne est trop étroite, donc ce tableau pleine largeur, sur deux colonnes,
+  // les montre dessous et la carte ne garde que les lignes de l'appareil.
+  specsDesktopOnly?: boolean;
 }) {
   const specs = withSpecs ? modelSpecs(product, withFixedOptions) : [];
   return (
@@ -46,12 +50,12 @@ export default function ProductFacts({
       ) : null}
 
       {specs.length > 0 ? (
-        <section aria-labelledby="specs" className="space-y-3">
+        <section aria-labelledby="specs" className={`space-y-3${specsDesktopOnly ? " max-lg:hidden" : ""}`}>
           <h2 id="specs" className="text-xl">
             Caractéristiques
           </h2>
           <div className="card px-4">
-            <SpecList rows={specs} />
+            <SpecList rows={specs} wide />
           </div>
         </section>
       ) : null}

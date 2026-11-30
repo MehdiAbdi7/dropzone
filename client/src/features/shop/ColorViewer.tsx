@@ -299,7 +299,7 @@ export default function ColorViewer({
             dragStart.current = (event.target as HTMLElement).closest(".viewer-arrow") ? null : event.clientX;
           }}
         >
-          <div className="viewer-glow" style={{ backgroundColor: swatch(color.name) }} data-dim={unavailable ? "" : undefined} />
+          <div className="viewer-glow" style={{ "--glow-c": swatch(color.name) } as CSSProperties} data-dim={unavailable ? "" : undefined} />
           {([0, 1] as const).map((layer) => (
             <div
               key={layer}
