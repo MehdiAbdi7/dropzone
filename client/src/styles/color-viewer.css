@@ -76,7 +76,7 @@
     cursor: pointer;
   }
   .viewer-switch-btn[aria-checked="true"] {
-    background: linear-gradient(135deg, #3d4bff, #2b37e0);
+    background: linear-gradient(135deg, var(--brand-blue), var(--brand-blue));
     color: #fff;
   }
   .viewer-switch-btn[data-empty]:not([aria-checked="true"]) {

@@ -169,10 +169,10 @@
       linear-gradient(180deg, rgb(var(--on-panel) / 0.08), rgb(var(--on-panel) / 0.035)) padding-box,
       linear-gradient(
           100deg,
-          rgb(61 75 255 / 0.72) 0%,
-          rgb(61 75 255 / 0.72) 34%,
-          rgb(255 46 77 / 0.68) 66%,
-          rgb(255 46 77 / 0.68) 100%
+          color-mix(in srgb, var(--brand-blue) 78%, transparent) 0%,
+          color-mix(in srgb, var(--brand-blue) 78%, transparent) 34%,
+          color-mix(in srgb, var(--brand-red) 72%, transparent) 66%,
+          color-mix(in srgb, var(--brand-red) 72%, transparent) 100%
         )
         border-box;
     color: var(--ink);

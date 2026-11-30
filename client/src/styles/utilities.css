@@ -349,7 +349,7 @@
     background:
       radial-gradient(closest-side, var(--plinth-top), var(--plinth-top-edge))
         padding-box,
-      linear-gradient(90deg, #ff2e4d 0%, #ff2e4d 32%, #3d4bff 68%, #3d4bff 100%) border-box;
+      linear-gradient(90deg, var(--brand-red) 0%, var(--brand-red) 32%, var(--brand-blue) 68%, var(--brand-blue) 100%) border-box;
     box-shadow:
       0 0 28px rgb(61 75 255 / 0.5),
       0 0 60px rgb(255 46 77 / 0.22);
@@ -370,6 +370,6 @@
     inset: 0 auto 0 0;
     width: 3px;
     border-radius: 3px 0 0 3px;
-    background: linear-gradient(180deg, #3d4bff 0%, #3d4bff 32%, #ff2e4d 68%, #ff2e4d 100%);
+    background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue) 32%, var(--brand-red) 68%, var(--brand-red) 100%);
   }
 }
