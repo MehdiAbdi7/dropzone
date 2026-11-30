@@ -138,7 +138,7 @@ export default function RefurbishedCard({
             <SpecList rows={[...ownRows, ...modelRows]} wide />
           </div>
           <div className="max-lg:hidden">
-            <SpecList rows={ownRows} />
+            <SpecList rows={ownRows} compact />
           </div>
         </section>
       ) : null}

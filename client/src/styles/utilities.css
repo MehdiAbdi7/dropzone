@@ -363,13 +363,16 @@
   /* Le liseré néon : un filet en dégradé sur le bord gauche (fiche d'état). */
   .neon-edge {
     position: relative;
+    /* Coins gauches droits (30/11, remarque de Mehdi) : le trait large en dégradé longe un bord droit, des coins arrondis
+       laissaient le trait déborder de la carte. Les coins de droite gardent le rayon de `.card`. */
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
   }
   .neon-edge::before {
     content: "";
     position: absolute;
     inset: 0 auto 0 0;
     width: 3px;
-    border-radius: 3px 0 0 3px;
     background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue) 32%, var(--brand-red) 68%, var(--brand-red) 100%);
   }
 }

@@ -55,7 +55,7 @@ export default function NewCard({ variant, palette, specs = [] }: { variant: Var
             <SpecList rows={[...ownRows, ...modelRows]} wide />
           </div>
           <div className="max-lg:hidden">
-            <SpecList rows={ownRows} />
+            <SpecList rows={ownRows} compact />
           </div>
         </section>
       ) : null}
