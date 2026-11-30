@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Variant } from "@/types/api";
-import { showcaseUnit } from "./showcase";
+import { carouselSlides, showcaseUnit, slidePhoto } from "./showcase";
+import type { ProductDetail } from "@/types/api";
 
 const unit = (sku: string, patch: Partial<Variant> = {}): Variant => ({
   sku,
@@ -45,5 +46,55 @@ describe("showcaseUnit : l'occasion montrée en vitrine sur l'accueil", () => {
 
   it("ignore les neufs scellés et ne renvoie rien sans occasion", () => {
     expect(showcaseUnit([unit("NEUF", { condition: "new" })])).toBeNull();
+  });
+});
+
+// Le carrousel d'occasions de l'accueil (30/11).
+const product = (slug: string, variants: Variant[], patch: Partial<ProductDetail> = {}): ProductDetail =>
+  ({ id: 1, name: slug, slug, images: [], colors: [], variants, ...patch }) as unknown as ProductDetail;
+
+describe("carouselSlides", () => {
+  it("prend le meilleur exemplaire de chaque appareil, dans l'ordre", () => {
+    const slides = carouselSlides([
+      product("a", [unit("A-IMPORTEE", { grade: null, batteryHealth: null, withBox: null }), unit("A-COMPLETE")]),
+      product("b", [unit("B1")]),
+    ]);
+    expect(slides.map((slide) => slide.unit.sku)).toEqual(["A-COMPLETE", "B1"]);
+  });
+
+  it("saute un produit sans occasion en stock", () => {
+    const slides = carouselSlides([
+      product("neuf", [unit("N", { condition: "new" })]),
+      product("epuise", [unit("E", { stock: 0 })]),
+      product("ok", [unit("OK")]),
+    ]);
+    expect(slides.map((slide) => slide.product.slug)).toEqual(["ok"]);
+  });
+
+  it("s'arrête au nombre demandé", () => {
+    const many = Array.from({ length: 9 }, (_, index) => product(`p${index}`, [unit(`U${index}`)]));
+    expect(carouselSlides(many, 4)).toHaveLength(4);
+    expect(carouselSlides(many)).toHaveLength(6);
+  });
+
+  it("n'a rien à montrer sans occasion", () => {
+    expect(carouselSlides([])).toEqual([]);
+  });
+});
+
+describe("slidePhoto", () => {
+  const colors = [{ name: "Noir", photoUrl: "https://img/noir.webp" }, { name: "Bleu", photoUrl: null }];
+  const images = [{ id: 1, url: "https://img/produit.webp" }];
+
+  it("préfère la photo de l'exemplaire, puis celle de sa couleur, puis celle du produit", () => {
+    const withMedia = { options: { Couleur: "Noir" }, media: [{ kind: "video" as const, url: "v", posterUrl: null }, { kind: "photo" as const, url: "https://img/exemplaire.webp", posterUrl: null }] };
+    expect(slidePhoto({ images, colors }, withMedia)).toBe("https://img/exemplaire.webp");
+    expect(slidePhoto({ images, colors }, { options: { Couleur: "Noir" } })).toBe("https://img/noir.webp");
+    expect(slidePhoto({ images, colors }, { options: { Couleur: "Bleu" } })).toBe("https://img/produit.webp");
+    expect(slidePhoto({ images, colors }, { options: {} })).toBe("https://img/produit.webp");
+  });
+
+  it("rend null quand rien n'a de photo", () => {
+    expect(slidePhoto({ images: [], colors: [] }, { options: {} })).toBeNull();
   });
 });

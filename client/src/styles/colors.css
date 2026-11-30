@@ -23,6 +23,10 @@
   --on-red: #ffffff; /* blanc sur ce rouge : 5,3:1 */
   --amber: #8a5200; /* 6,4:1 sur blanc */
   --amber-soft: rgb(138 82 0 / 0.08);
+  /* La jauge de la batterie (30/11) : vert de 80 à 89 %, vert foncé de 90 à 100 %, jaune sous 80 %. Des remplissages, pas du texte. */
+  --green: #2fb36a;
+  --green-deep: #0f7a3c;
+  --yellow: #e6a700;
   --blue-soft: rgb(43 55 224 / 0.08);
   --on-brand: #ffffff;
   --shadow: 0 18px 40px -28px rgb(10 11 20 / 0.35);
@@ -85,6 +89,9 @@
   --on-red: #000000; /* noir sur rouge néon : 5,8:1 (le blanc n'y fait que 3,6:1) */
   --amber: #ffb547; /* défauts visibles : 11:1 sur le fond */
   --amber-soft: rgb(255 181 71 / 0.1);
+  --green: #3ecf7a;
+  --green-deep: #17994d;
+  --yellow: #ffc83d;
   --blue-soft: rgb(61 75 255 / 0.16);
   --on-brand: #ffffff;
   --shadow: 0 18px 40px -24px rgb(61 75 255 / 0.55);

@@ -2,14 +2,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import Spinner from "@/components/ui/Spinner";
-import ConditionReport from "@/features/products/ConditionReport";
 import ProductGrid from "@/features/products/ProductGrid";
 import ArrivalsCarousel from "./ArrivalsCarousel";
 import { publicFetch, publicFetchPage } from "@/lib/publicFetch";
 import type { ProductCard, ProductDetail } from "@/types/api";
 import DeviceStage from "./DeviceStage";
 import { DEALS_STAGE, FAMILIES, HERO_STAGE } from "./homeContent";
-import { showcaseUnit } from "./showcase";
+import { getPalette } from "@/lib/palette";
+import AffairCarousel, { type AffairSlideData } from "./AffairCarousel";
+import { carouselSlides, slidePhoto } from "./showcase";
 import { dealDevices, heroDevices, type StagePhotos } from "./stageLayout";
 
 // Les parties de l'accueil qui lisent l'API.
@@ -99,65 +100,38 @@ export async function LatestProducts() {
   return latest.data.length >= 5 ? <ArrivalsCarousel products={latest.data} /> : <ProductGrid products={latest.data} wide />;
 }
 
-// Une vraie affaire du stock, montrée avec sa fiche d'état.
+// Les occasions du stock, une à la fois dans un carrousel (30/11, demande de Mehdi) : la photo de l'appareil et la même fiche que
+// l'étape finale de la Boutique (prix, note, schéma, batterie, caractéristiques). On prend les appareils qui ont une occasion en
+// stock, puis la fiche de chacun (ses exemplaires) : une diapositive par appareil, son meilleur exemplaire (voir carouselSlides).
+const CAROUSEL_SLIDES = 6;
+
 export async function AffairShowcase() {
-  const [complete, refurbished] = await Promise.all([
-    // La vitrine : un smartphone dont une affaire dit sa note et sa batterie (les annonces
-    // importées n'en disent souvent rien) ; à défaut, le plus récent qui a une affaire.
-    publicFetchPage<ProductCard>(
-      "/products?category=smartphones&condition=affaire&fiche=complete&limit=1",
-    ),
-    publicFetchPage<ProductCard>(
-      "/products?category=smartphones&condition=affaire&limit=1",
-    ),
+  const [list, palette] = await Promise.all([
+    publicFetchPage<ProductCard>(`/products?condition=affaire&appareils=1&enstock=1&limit=${CAROUSEL_SLIDES + 4}`),
+    getPalette(),
   ]);
-  const showcaseSlug = complete?.data[0]?.slug ?? refurbished?.data[0]?.slug;
-  const showcase = showcaseSlug
-    ? await publicFetch<ProductDetail>(`/products/${showcaseSlug}`)
-    : null;
-  // En vitrine : la fiche la plus complète, puis l'exemple le plus rassurant.
-  const unit = showcase ? showcaseUnit(showcase.variants) : null;
-  if (!showcase || !unit) {
+  const details = await Promise.all((list?.data ?? []).map((card) => publicFetch<ProductDetail>(`/products/${card.slug}`)));
+  const slides = carouselSlides(
+    details.filter((detail): detail is ProductDetail => detail !== null),
+    CAROUSEL_SLIDES,
+  );
+  if (slides.length === 0) {
     return <AffairSheet example={null} />;
   }
-  const refurbishedUnits = showcase.variants.filter(
-    (variant) => variant.condition === "refurbished",
-  );
-  const refurbishedCount = refurbishedUnits.reduce((sum, variant) => sum + variant.stock, 0);
-  return (
-    <AffairSheet
-      example={
-        <div className="space-y-3">
-          <p className="text-sm text-ink-muted">
-            En stock en ce moment :{" "}
-            <Link
-              href={`/produits/${showcase.slug}`}
-              className="font-semibold text-ink underline"
-            >
-              {showcase.name} d&apos;occasion
-            </Link>
-          </p>
-          <ConditionReport
-            variant={unit}
-            action={
-              <Link
-                href={`/produits/${showcase.slug}`}
-                className="btn btn-primary w-full"
-              >
-                {refurbishedCount > 1
-                  ? `Comparer les ${refurbishedCount} appareils disponibles`
-                  : "Voir l'appareil"}
-              </Link>
-            }
-          />
-        </div>
-      }
-    />
-  );
+  const data: AffairSlideData[] = slides.map(({ product, unit }) => ({
+    key: `${product.slug}-${unit.sku}`,
+    name: product.name,
+    slug: product.slug,
+    kind: product.category.kind,
+    photo: slidePhoto(product, unit),
+    unit,
+    count: product.variants.filter((variant) => variant.condition === "refurbished" && variant.stock > 0).reduce((sum, variant) => sum + variant.stock, 0),
+  }));
+  return <AffairSheet example={<AffairCarousel slides={data} palette={palette} />} />;
 }
 
-// Les trois familles de la fiche, et à côté l'exemple (ou la roue pendant l'attente).
-// Sans exemple, les familles prennent toute la largeur, sur trois colonnes.
+// Les trois familles de la fiche en rangée, et dessous l'exemple : le carrousel d'occasions (ou la roue pendant l'attente).
+// Sans exemple, seules les trois familles restent.
 export function AffairSheet({ example }: { example: ReactNode | null }) {
   return (
     <section aria-labelledby="families-title" className="container-page pb-14">
@@ -174,10 +148,8 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
           été changé. Trois familles, toujours dans le même ordre.
         </p>
       </div>
-      <div
-        className={`grid gap-8 ${example ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start" : ""}`}
-      >
-        <ul className={`grid gap-3 ${example ? "" : "md:grid-cols-3"}`}>
+      <div className="grid gap-8">
+        <ul className="grid gap-3 md:grid-cols-3">
           {FAMILIES.map((family) => (
             <li key={family.title} className="card flex gap-4 p-4">
               <span

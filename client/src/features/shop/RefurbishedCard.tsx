@@ -21,12 +21,15 @@ export default function RefurbishedCard({
   kind,
   palette,
   specs = [],
+  action,
 }: {
   variant: Variant;
   kind: ProductKind;
   palette: Palette;
   // Les caractéristiques du modèle, à fondre dans la carte (modelSpecs).
   specs?: SpecRow[];
+  // Un autre bouton en bas de la carte (l'accueil, 30/11 : « Voir l'appareil ») ; sans lui, l'ajout au panier de cet appareil.
+  action?: ReactNode;
 }) {
   const color = variant.options.Couleur;
   const swatch = color ? swatchOf(color, palette) : null;
@@ -142,7 +145,7 @@ export default function RefurbishedCard({
       ) : null}
 
       <GiftList gifts={variant.gifts} />
-      <AddToCartButton variant={variant} />
+      {action ?? <AddToCartButton variant={variant} />}
     </article>
   );
 }
