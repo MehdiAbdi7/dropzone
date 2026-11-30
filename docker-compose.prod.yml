@@ -1,0 +1,148 @@
+# La boutique en PRODUCTION sur un VPS (30/11). Différent de docker-compose.yml, qui sert à essayer en local.
+# Tout le mode d'emploi, étape par étape, est dans deploy/README.md : à lire le jour de l'achat du VPS.
+#
+# Ce que ce fichier ajoute au compose de développement :
+#  - HTTPS et nom de domaine (Caddy, certificat automatique) : sans HTTPS, la connexion ne marche pas, car le cookie de session
+#    est réservé au HTTPS en production ;
+#  - `restart: unless-stopped` : tout repart seul après un redémarrage du VPS ;
+#  - des tests de santé : Docker relance un service bloqué, et un déploiement n'est valide que si l'API et le site répondent ;
+#  - une sauvegarde de la base chaque nuit (dossier ./backups) ;
+#  - des journaux de taille limitée (sinon ils finissent par remplir le disque) ;
+#  - des images déjà construites par GitHub Actions (aucune construction sur le serveur : elle demande trop de mémoire à 4 Go).
+# Les secrets viennent du fichier .env à côté de ce fichier (modèle : deploy/env.production.example).
+
+name: dropzone
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Les images sont dans le registre de GitHub (ghcr.io), au nom du propriétaire du dépôt (GHCR_OWNER, en minuscules). `tools` est l'image
+# de l'API AVEC les outils de développement : elle sert aux migrations, à l'import du catalogue et à la création du compte admin.
+
+services:
+  # Le seul service ouvert sur internet : HTTPS, certificat Let's Encrypt renouvelé tout seul, puis tout est relayé au site.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN manquant dans .env}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant dans .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Les certificats : à garder (sinon Let's Encrypt limite le nombre de demandes).
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    logging: *logging
+
+  # La base PostgreSQL 18. Jamais exposée : seuls les services de ce réseau l'atteignent.
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: dropzone
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      POSTGRES_DB: dropzone
+    volumes:
+      # Ses données vivent dans ce volume : elles survivent à `docker compose down`, mais PAS à `down -v`. Ne jamais lancer `down -v`.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dropzone -d dropzone"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  # Applique les migrations de la base, puis s'arrête. L'API attend qu'il ait réussi.
+  # Il se relance à chaque déploiement (l'image change) : une migration en attente est appliquée avant que la nouvelle API démarre.
+  migrate:
+    image: ghcr.io/${GHCR_OWNER:-mehdiabdi7}/dropzone-tools:${TAG:-latest}
+    restart: "no"
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://dropzone:${POSTGRES_PASSWORD}@db:5432/dropzone
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  api:
+    image: ghcr.io/${GHCR_OWNER:-mehdiabdi7}/dropzone-api:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://dropzone:${POSTGRES_PASSWORD}@db:5432/dropzone
+      JWT_SECRET: ${JWT_SECRET}
+      PORT: 5000
+      # Le site public. Le navigateur n'appelle jamais l'API directement (tout passe par /api du site), mais l'API le vérifie.
+      CORS_ORIGINS: https://${DOMAIN}
+      # Deux relais devant l'API : Caddy, puis le site (Next relaie /api). Avec 2, l'adresse du CLIENT est celle que voient les
+      # limiteurs de tentatives (connexion, code des prix) : avec 0, tous les visiteurs auraient celle du site ; avec 1, celle de Caddy.
+      TRUST_PROXY: 2
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *logging
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:-mehdiabdi7}/dropzone-web:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:5000
+      # L'adresse publique et l'indexation par Google (robots.txt, sitemap) : « false » tant que la boutique n'est pas lancée.
+      SITE_URL: https://${DOMAIN}
+      SITE_INDEXABLE: ${SITE_INDEXABLE:-false}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/robots.txt || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *logging
+
+  # Une sauvegarde complète de la base chaque nuit (vers 02 h 30, heure d'Alger), gardée RETENTION_DAYS jours dans ./backups.
+  # Le dossier est sur le VPS : une copie hors du serveur reste à faire (voir deploy/README.md).
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: dropzone
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: dropzone
+      RETENTION_DAYS: ${RETENTION_DAYS:-14}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

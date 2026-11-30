@@ -1,0 +1,32 @@
+# Le relais HTTPS devant la boutique (Caddy). Le certificat Let's Encrypt est demandé et renouvelé tout seul :
+# il faut seulement que le domaine pointe vers l'adresse du VPS (enregistrement DNS « A ») et que les ports 80 et 443 soient ouverts.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	# Réponses compressées.
+	encode zstd gzip
+
+	header {
+		# Le navigateur ne revient jamais en HTTP sur ce domaine pendant un an.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Ne dit pas quel logiciel répond.
+		-Server
+	}
+
+	# Les photos envoyées par le back-office pèsent au plus 4 Mo : 12 Mo laissent de la marge sans permettre les envois géants.
+	request_body {
+		max_size 12MB
+	}
+
+	# Tout va au site Next.js, qui relaie /api vers l'API (l'API n'est jamais ouverte sur internet).
+	reverse_proxy web:3000
+}
+
+# Pour ajouter « www » plus tard : créer d'abord son enregistrement DNS, puis décommenter ces lignes.
+# www.{$DOMAIN} {
+# 	redir https://{$DOMAIN}{uri} permanent
+# }

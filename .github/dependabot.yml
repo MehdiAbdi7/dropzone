@@ -1,0 +1,8 @@
+# Dependabot propose, une fois par semaine, la mise à jour des actions GitHub (dont celles figées sur un commit dans deploy.yml).
+# Chaque proposition est une pull request ordinaire : la CI la teste, tu la relis, tu la fusionnes ou non.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

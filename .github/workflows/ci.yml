@@ -79,3 +79,21 @@ jobs:
         env:
           API_URL: http://localhost:5000
       - run: npm audit --omit=dev --audit-level=high
+
+  # Les fichiers de déploiement (30/11) : le compose de production se lit sans erreur, et les scripts du VPS passent shellcheck
+  # (la quasi-totalité des pannes de script bash se voit ici, avant d'avoir un serveur). Rien n'est lancé ni construit.
+  deploy-files:
+    name: Fichiers de déploiement (compose et scripts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker-compose.prod.yml
+        # Les quatre variables obligatoires du compose, avec des valeurs factices : `config` ne se connecte à rien.
+        run: docker compose -f docker-compose.prod.yml config --quiet
+        env:
+          DOMAIN: exemple.dz
+          ACME_EMAIL: test@exemple.dz
+          POSTGRES_PASSWORD: factice
+          JWT_SECRET: factice-factice-factice-factice-factice
+      - name: Scripts du VPS (shellcheck)
+        run: shellcheck deploy/*.sh
