@@ -12,6 +12,7 @@ import { useHydrated } from "@/lib/useHydrated";
 import { canAccess, homeFor } from "./access";
 import { useCashDialog } from "./cash/CashDialogContext";
 import { initialsOf, roleLabel, todayLabel } from "./adminIdentity";
+import AdminBackButton from "./AdminBackButton";
 import { useAdminRole } from "./AdminRoleContext";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
 
@@ -59,20 +60,23 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
     <header className="admin-topbar sticky top-0 z-40 flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
       {/* Sur ordinateur, la barre latérale porte le logo : ici, un bonjour et la date du jour (la page affiche déjà son
           propre titre). La date se pose après l'affichage : le serveur et le navigateur n'ont pas la même heure. */}
-      <div className="min-w-0">
-        <span className="lg:hidden">
+      <div className="flex min-w-0 items-center gap-3">
+        {/* Le bouton retour (30/11) : sur toutes les pages sauf la première du rôle. */}
+        <AdminBackButton />
+        <span className="shrink-0 lg:hidden">
           <Logo href={homeFor(role)} size="text-xl" />
         </span>
-        <div className="hidden min-h-10 lg:block">
+        <div className="hidden min-h-10 min-w-0 lg:block">
           <p className="truncate font-display text-lg leading-tight font-extrabold tracking-tight">Bonjour {firstName}</p>
           <p className="truncate text-sm text-ink-muted first-letter:uppercase">{today || " "}</p>
         </div>
       </div>
       <div className="flex items-center gap-1.5 sm:gap-2">
-        <Link href="/" className="btn btn-secondary btn-small btn-pill">
+        {/* Téléphone (30/11) : « Voir la boutique » quitte la barre, qui n'avait plus la place pour le retour, le logo ET quatre
+            boutons ; on la retrouve dans le menu de l'avatar (plus bas). Dès 640 px, elle reste dans la barre. */}
+        <Link href="/" className="btn btn-secondary btn-small btn-pill max-sm:hidden">
           <StoreIcon size={16} />
-          <span className="hidden sm:inline">Voir la boutique</span>
-          <span className="sm:hidden">Boutique</span>
+          Voir la boutique
         </Link>
         {/* La Caisse, pour ceux qui y ont droit (le technicien non) : une fenêtre, pas une page. */}
         {canAccess(role, "/admin/caisse") ? (
@@ -138,6 +142,16 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   </span>
                 </button>
               ) : null}
+              {/* Seulement sur téléphone : là, le bouton « Voir la boutique » n'est plus dans la barre. */}
+              <Link
+                role="menuitem"
+                href="/"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2 sm:hidden"
+              >
+                <StoreIcon size={18} />
+                Voir la boutique
+              </Link>
               <Link
                 role="menuitem"
                 href={SETTINGS_HREF}

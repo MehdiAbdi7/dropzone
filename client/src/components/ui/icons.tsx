@@ -70,7 +70,13 @@ export const ArrowRightIcon = (props: IconProps) => (
   </Icon>
 );
 
-export const InstagramIcon = (props: IconProps) => (
+export const ArrowLeftIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </Icon>
+);
+
+export const InstagramIcon =(props: IconProps) => (
   <Icon {...props}>
     <rect x="3" y="3" width="18" height="18" rx="5" />
     <circle cx="12" cy="12" r="4" />
