@@ -5,6 +5,7 @@ import { canAccess, isBackOffice } from "@/features/admin/access";
 import AdminGuard from "@/features/admin/AdminGuard";
 import { AdminRoleProvider } from "@/features/admin/AdminRoleContext";
 import NewOrderAlert from "@/features/admin/alerts/NewOrderAlert";
+import AdminBackdrop from "@/features/admin/AdminBackdrop";
 import { AdminBottomNav } from "@/features/admin/AdminNav";
 import AdminSidebar from "@/features/admin/AdminSidebar";
 import AdminSubNav from "@/features/admin/AdminSubNav";
@@ -42,18 +43,24 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           {/* La barre du haut (titre de la section, boutique, thème, avatar) reste collée en haut. */}
           <AdminTopbar firstName={user.firstName} lastName={user.lastName} />
           {/* pb-24 sous lg : la barre du bas ne cache pas la fin de la page. */}
-          <main id="contenu" className="min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 admin-glow">
-            {/* L'alerte des nouvelles commandes (son et bannière), sur toutes les pages du back-office. Dans
-                le contenu, collée sous la barre du haut quand on défile : à l'ouverture de la page, la
-                barre du haut est plus bas que 0 (le bandeau « démo » est au-dessus), donc une alerte
-                fixée en pixels passait dessous. Réservée à ceux qui ont la page Commandes (lot 7). */}
-            {canAccess(user.role, "/admin/commandes") ? <NewOrderAlert /> : null}
-            {/* useSearchParams exige un Suspense : les onglets se lisent côté navigateur. */}
-            <Suspense>
-              <AdminSubNav />
-            </Suspense>
-            {/* Une page qui n'est pas pour ce rôle renvoie sur sa première page (lot 7). */}
-            <AdminGuard>{children}</AdminGuard>
+          <main id="contenu" className="relative min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 admin-glow">
+            {/* Le décor bleu et rouge derrière toutes les pages (30/11). `main` est `relative` pour qu'il le couvre ; le
+                contenu est dans une boîte `relative z-10` : un élément positionné (le décor) se peint AU-DESSUS d'un élément
+                qui ne l'est pas, donc sans cette boîte le décor passerait devant les cartes. */}
+            <AdminBackdrop />
+            <div className="relative z-10">
+              {/* L'alerte des nouvelles commandes (son et bannière), sur toutes les pages du back-office. Dans
+                  le contenu, collée sous la barre du haut quand on défile : à l'ouverture de la page, la
+                  barre du haut est plus bas que 0 (le bandeau « démo » est au-dessus), donc une alerte
+                  fixée en pixels passait dessous. Réservée à ceux qui ont la page Commandes (lot 7). */}
+              {canAccess(user.role, "/admin/commandes") ? <NewOrderAlert /> : null}
+              {/* useSearchParams exige un Suspense : les onglets se lisent côté navigateur. */}
+              <Suspense>
+                <AdminSubNav />
+              </Suspense>
+              {/* Une page qui n'est pas pour ce rôle renvoie sur sa première page (lot 7). */}
+              <AdminGuard>{children}</AdminGuard>
+            </div>
           </main>
           <AdminBottomNav />
         </div>
