@@ -281,10 +281,11 @@
     overflow: visible;
     filter: drop-shadow(0 -8px 24px rgb(0 0 0 / 0.28));
   }
-  /* Le liseré fin du même bleu que le disque (02/12) : bord du haut, encoche et côtés, pas le bas qui touche l'écran. */
+  /* Le liseré fin (02/12) : bord du haut, encoche et côtés, pas le bas qui touche l'écran. En rouge pour un essai demandé par
+     Mehdi (le bleu du disque était la première version : var(--blue)). */
   .bottom-nav__outline {
     fill: none;
-    stroke: var(--blue);
+    stroke: var(--red);
     stroke-width: 1.5;
     stroke-linejoin: round;
   }
