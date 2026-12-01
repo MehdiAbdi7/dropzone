@@ -25,17 +25,18 @@ export type NotchEntry = {
 // l'encoche (36,5 px) laisse 8,5 px autour du disque de 56 px.
 const PAD = 36;
 const NOTCH = { radius: 36.5, fillet: 12, corner: 20 };
-const DURATION_MS = 480;
+
+// Le ressort qui déplace le disque et l'encoche. Amorti « critique » : il arrive sur sa cible sans la dépasser ni vibrer
+// (l'ancienne courbe à rebond dépassait puis revenait, et repartait de zéro à chaque changement de bouton : ça tremblait).
+// Un ressort garde sa vitesse quand la cible change en cours de route, donc passer d'un bouton à l'autre reste fluide.
+const STIFFNESS = 380;
+const DAMPING = 2 * Math.sqrt(STIFFNESS);
+// En dessous de ces écarts, on pose le tracé sur sa cible et on arrête de calculer.
+const REST_DISTANCE = 0.05;
+const REST_SPEED = 0.5;
 
 // Le centre du bouton `index` pour une barre de cette largeur et ce nombre de boutons.
 const columnCenter = (index: number, width: number, count: number) => PAD + ((index + 0.5) * (width - 2 * PAD)) / count;
-
-// La même courbe que le rebond des icônes (cubic-bezier(0.34, 1.35, 0.5, 1)) : elle dépasse un peu, puis revient.
-function ease(progress: number): number {
-  const c1 = 1.1;
-  const c3 = c1 + 1;
-  return 1 + c3 * (progress - 1) ** 3 + c1 * (progress - 1) ** 2;
-}
 
 // La barre du bas des téléphones, celle du site et celle du back-office (01/12). Un disque bleu glisse de bouton en bouton
 // dans une encoche du bord du haut : il se place sous la page en cours, suit la souris (ou le doigt) sur un autre bouton,
@@ -63,8 +64,13 @@ export default function NotchNav({
   const barRef = useRef<HTMLUListElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const orbRef = useRef<HTMLLIElement>(null);
-  // Où en est le tracé : le centre de l'encoche et son ouverture (0 à 1). Nul tant que rien n'a été dessiné.
-  const drawn = useRef<{ cx: number; open: number } | null>(null);
+  // Où en est le tracé : le centre de l'encoche et son ouverture (0 à 1), avec leur vitesse. Nul tant que rien n'a été dessiné.
+  const drawn = useRef<{ cx: number; vx: number; open: number; vo: number } | null>(null);
+  // Où le ressort doit aller, et la taille de la barre pour dessiner : lus à chaque image, donc changer de cible ne
+  // relance rien, le mouvement en cours continue vers la nouvelle cible.
+  const goal = useRef({ cx: 0, open: 0 });
+  const sizeRef = useRef<{ width: number; height: number } | null>(null);
+  const frameRef = useRef(0);
 
   const activeIndex = entries.findIndex((entry) => entry.active);
   const chosenIndex = chosen && chosen.pathname === pathname ? chosen.index : null;
@@ -82,34 +88,69 @@ export default function NotchNav({
     return () => observer.disconnect();
   }, [count]);
 
-  // Le dessin : à chaque changement de bouton, l'encoche et le disque glissent ensemble vers la nouvelle colonne.
+  // Le dessin : à chaque changement de bouton, la cible change et le ressort fait glisser l'encoche et le disque ensemble.
   useEffect(() => {
     if (!size) return;
-    const { width, height } = size;
-    const goal = { cx: columnCenter(Math.max(target, 0), width, count), open: target < 0 ? 0 : 1 };
+    sizeRef.current = size;
+    goal.current = { cx: columnCenter(Math.max(target, 0), size.width, count), open: target < 0 ? 0 : 1 };
+
     function draw(cx: number, open: number) {
-      drawn.current = { cx, open };
-      pathRef.current?.setAttribute("d", notchPath({ width, height, cx, open, ...NOTCH }));
+      const current = sizeRef.current;
+      if (!current) return;
+      pathRef.current?.setAttribute("d", notchPath({ width: current.width, height: current.height, cx, open, ...NOTCH }));
       if (orbRef.current) orbRef.current.style.transform = `translateX(${cx}px)`;
     }
-    const from = drawn.current;
+
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Premier dessin, ou mouvement réduit : on pose tout de suite, sans glisser depuis nulle part.
-    if (!from || reduced) {
-      draw(goal.cx, goal.open);
+    if (!drawn.current || reduced) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+      drawn.current = { ...goal.current, vx: 0, vo: 0 };
+      draw(goal.current.cx, goal.current.open);
       return;
     }
-    let frame = 0;
-    const start = performance.now();
+    // Un mouvement est déjà en cours : il lit la nouvelle cible à sa prochaine image, rien à relancer.
+    if (frameRef.current) return;
+
+    let last = performance.now();
     function step(now: number) {
-      const progress = Math.min((now - start) / DURATION_MS, 1);
-      const eased = ease(progress);
-      draw(from!.cx + (goal.cx - from!.cx) * eased, from!.open + (goal.open - from!.open) * eased);
-      if (progress < 1) frame = requestAnimationFrame(step);
+      const state = drawn.current;
+      if (!state) return;
+      // Pas de temps plafonné : un onglet resté en arrière-plan ne fait pas sauter le disque à son retour.
+      const dt = Math.min((now - last) / 1000, 1 / 30);
+      last = now;
+      const { cx: goalX, open: goalOpen } = goal.current;
+      state.vx += (STIFFNESS * (goalX - state.cx) - DAMPING * state.vx) * dt;
+      state.cx += state.vx * dt;
+      state.vo += (STIFFNESS * (goalOpen - state.open) - DAMPING * state.vo) * dt;
+      state.open += state.vo * dt;
+      const settled =
+        Math.abs(goalX - state.cx) < REST_DISTANCE &&
+        Math.abs(state.vx) < REST_SPEED &&
+        Math.abs(goalOpen - state.open) < 0.002 &&
+        Math.abs(state.vo) < 0.02;
+      if (settled) {
+        Object.assign(state, { cx: goalX, vx: 0, open: goalOpen, vo: 0 });
+        draw(goalX, goalOpen);
+        frameRef.current = 0;
+        return;
+      }
+      // L'ouverture reste entre 0 et 1 : un trou de rayon négatif n'aurait pas de sens.
+      draw(state.cx, Math.min(Math.max(state.open, 0), 1));
+      frameRef.current = requestAnimationFrame(step);
     }
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    frameRef.current = requestAnimationFrame(step);
   }, [target, size, count]);
+
+  // La barre disparaît (autre page, autre rôle) : on arrête le calcul.
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+    },
+    [],
+  );
 
   return (
     <nav

@@ -70,7 +70,7 @@ export default function ModelsSection() {
       <h2 id="models" className="text-2xl">
         Modèles d&apos;appareils ({models.length})
       </h2>
-      <div className="flex flex-wrap gap-2">
+      <div className="chip-line">
         {DEVICE_KINDS.map((value) => (
           <button key={value} type="button" className="chip" aria-pressed={kind === value} onClick={() => setKind(value)}>
             {KIND_LABELS[value]}

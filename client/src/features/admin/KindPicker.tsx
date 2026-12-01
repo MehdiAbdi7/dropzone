@@ -18,7 +18,7 @@ export default function KindPicker({
   return (
     <fieldset className="space-y-2">
       <legend className="label">{label}</legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="chip-line">
         {KINDS.map((kind) => (
           <button
             key={kind}

@@ -6,7 +6,7 @@ import type { ProductStatus } from "@/types/api";
 export default function VariantStatusPicker({ status, onChange }: { status: ProductStatus; onChange: (status: ProductStatus) => void }) {
   return (
     <fieldset className="space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-nowrap items-center gap-2">
         <legend className="float-left mr-1 text-sm font-semibold">Statut</legend>
         {(["published", "draft"] as const).map((option) => (
           <button key={option} type="button" className="chip" aria-pressed={status === option} onClick={() => onChange(option)}>

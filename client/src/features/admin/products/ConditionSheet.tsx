@@ -25,19 +25,24 @@ function PartOriginPicker({
     <fieldset className="space-y-2">
       <legend className="label">Origine des pièces changées</legend>
       {variant.replacedParts.map((part) => (
-        <div key={part} role="group" aria-label={part} className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="min-w-28 font-semibold">{part}</span>
-          {(["origine", "compatible"] as const).map((origin) => (
-            <button
-              key={origin}
-              type="button"
-              className="chip"
-              aria-pressed={variant.partOrigins[part] === origin}
-              onClick={() => onChange({ ...variant.partOrigins, [part]: origin })}
-            >
-              {ORIGIN_LABELS[origin]}
-            </button>
-          ))}
+        // « D'origine » et « Compatible » sont toujours sur la MÊME ligne (règle du back-office : un choix court ne passe
+        // jamais à la ligne). Sur téléphone, le nom de la pièce est au-dessus et les deux puces se partagent la largeur ; dès
+        // sm, tout tient sur une ligne, le nom à gauche.
+        <div key={part} role="group" aria-label={part} className="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-center sm:gap-2">
+          <span className="font-semibold sm:min-w-0 sm:flex-1 sm:truncate">{part}</span>
+          <div className="chip-line gap-1.5 sm:shrink-0">
+            {(["origine", "compatible"] as const).map((origin) => (
+              <button
+                key={origin}
+                type="button"
+                className="chip px-2.5 text-[0.8125rem]"
+                aria-pressed={variant.partOrigins[part] === origin}
+                onClick={() => onChange({ ...variant.partOrigins, [part]: origin })}
+              >
+                {ORIGIN_LABELS[origin]}
+              </button>
+            ))}
+          </div>
         </div>
       ))}
     </fieldset>
@@ -186,7 +191,7 @@ export default function ConditionSheet({
             Boîte non précisée (annonce importée) : à corriger.
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <div className="chip-line">
           {([true, false] as const).map((withBox) => (
             <button
               key={String(withBox)}

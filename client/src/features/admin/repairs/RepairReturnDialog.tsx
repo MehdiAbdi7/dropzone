@@ -47,7 +47,7 @@ function ReturnBody({ repair, onDone }: { repair: RepairDetail; onDone: () => vo
           <p className="text-sm text-ink-muted">À encaisser maintenant. L&apos;argent entre dans la caisse du jour : elle doit être ouverte.</p>
           <fieldset>
             <legend className="label">Moyen de paiement</legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="chip-line">
               {METHODS.map((value) => (
                 <button key={value} type="button" className="chip" aria-pressed={method === value} onClick={() => setMethod(value)}>
                   {PAYMENT_METHOD_LABELS[value]}
