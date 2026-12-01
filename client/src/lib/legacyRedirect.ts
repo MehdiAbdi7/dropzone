@@ -6,15 +6,13 @@ export function legacyCatalogRedirect(params: URLSearchParams): string | null {
   return "/boutique";
 }
 
-// La liste des affaires a été remplacée par le parcours de sélection de la Boutique.
-// /produits reste disponible pour la recherche et les accessoires d'un modèle.
-export function catalogRedirect(params: URLSearchParams): string | null {
+// La page /produits n'existe plus (01/12) : la liste des affaires, la recherche et les accessoires d'un modèle passent par
+// les pages de la Boutique (la recherche de séries de l'en-tête mène à la page de la série). Toute ancienne adresse
+// /produits?... part donc vers la Boutique, vers sa catégorie ou sa marque quand l'adresse les donne.
+export function catalogRedirect(params: URLSearchParams): string {
   const legacy = legacyCatalogRedirect(params);
   if (legacy) {
     return legacy;
-  }
-  if (params.has("q") || params.get("model")) {
-    return null;
   }
   if (params.get("condition") === "affaire") {
     return "/boutique";

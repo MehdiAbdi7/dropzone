@@ -389,12 +389,24 @@
     }
   }
 
-  /* La recherche de l'en-tête : un <details>, qui s'ouvre même sans JavaScript. */
-  .search-toggle > summary {
-    list-style: none;
+  /* La liste de la recherche de séries : elle se déroule du haut vers le bas, sous le champ. */
+  .search-drop {
+    animation: search-drop 220ms ease-out;
   }
-  .search-toggle > summary::-webkit-details-marker {
-    display: none;
+  @keyframes search-drop {
+    from {
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(-0.5rem);
+      opacity: 0;
+    }
+    to {
+      clip-path: inset(0 0 -2rem 0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .search-drop {
+      animation: none;
+    }
   }
 
   /* La capsule de filtres de la Boutique (25/11) : la recherche et les boutons « Type » et

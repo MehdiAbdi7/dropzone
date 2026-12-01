@@ -3,24 +3,32 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ComponentType, type CSSProperties } from "react";
-import { HomeIcon, RouteIcon, SearchIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
+import { CartIcon, HomeIcon, RouteIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
+import { openCart } from "@/features/cart/cartSlice";
+import { useAppDispatch, useAppSelector } from "@/lib/hooks";
+import { useHydrated } from "@/lib/useHydrated";
 import { BOTTOM_NAV, type BottomNavKey, activeBottomKey } from "./navigation";
 
 const ICONS: Record<BottomNavKey, ComponentType<{ size?: number }>> = {
   accueil: HomeIcon,
-  recherche: SearchIcon,
   boutique: StoreIcon,
   suivi: RouteIcon,
   compte: UserIcon,
+  panier: CartIcon,
 };
 
-// La barre du bas des téléphones (01/12, demande du patron) : accueil, recherche, boutique, suivi et compte. Un disque
-// dégradé glisse de bouton en bouton : il se place sous la page en cours, suit le doigt ou la souris quand on survole
-// ou touche un autre bouton, et revient à la page en cours quand on s'en va. Le glissement est du CSS (components.css,
-// .bottom-nav__slider) : ici on choisit seulement la colonne (--i). L'en-tête ne garde que le logo, le panier et le thème.
+// La barre du bas des téléphones (01/12, demande du patron) : accueil, boutique, suivi, compte et panier. Un disque bleu
+// glisse de bouton en bouton : il se place sous la page en cours, suit le doigt ou la souris quand on survole ou touche
+// un autre bouton, et revient à la page en cours quand on s'en va. Le glissement est du CSS (components.css,
+// .bottom-nav__slider) : ici on choisit seulement la colonne (--i). Le panier ouvre sa fenêtre (CartWindow, montée avec
+// l'en-tête) au lieu de changer de page. L'en-tête garde le logo, la recherche de séries et le thème.
 // Pas sur la commande : la page demande toute l'attention.
 export default function BottomNav() {
   const pathname = usePathname();
+  const dispatch = useAppDispatch();
+  const { items, hydrated: loaded } = useAppSelector((state) => state.cart);
+  const hydrated = useHydrated() && loaded;
+  const count = items.reduce((sum, item) => sum + item.quantity, 0);
   // Le bouton survolé ou touché, tant que la page n'a pas changé : le disque y reste jusqu'à l'arrivée sur la page.
   const [previewed, setPreviewed] = useState<{ index: number; pathname: string } | null>(null);
 
@@ -59,24 +67,39 @@ export default function BottomNav() {
           </li>
           {BOTTOM_NAV.map((item, index) => {
             const Icon = ICONS[item.key];
+            const shared = {
+              "data-on": index === target,
+              className: "bottom-nav__item",
+              onPointerEnter: () => setPreviewed({ index, pathname }),
+              onPointerDown: () => setPreviewed({ index, pathname }),
+              onFocus: () => setPreviewed({ index, pathname }),
+              onBlur: () => setPreviewed(null),
+            };
+            const content = (
+              <>
+                <span className="bottom-nav__icon">
+                  <Icon size={24} />
+                  {item.key === "panier" && hydrated && count > 0 ? (
+                    <span className="bottom-nav__badge">{count}</span>
+                  ) : null}
+                </span>
+                {/* Pas de texte visible (comme la maquette) : le nom reste pour les lecteurs d'écran. */}
+                <span className="sr-only">
+                  {item.key === "panier" && hydrated ? `Panier, ${count} article${count > 1 ? "s" : ""}` : item.label}
+                </span>
+              </>
+            );
             return (
               <li key={item.key} className="contents">
-                <Link
-                  href={item.href}
-                  aria-current={item.key === active ? "page" : undefined}
-                  data-on={index === target}
-                  className="bottom-nav__item"
-                  onPointerEnter={() => setPreviewed({ index, pathname })}
-                  onPointerDown={() => setPreviewed({ index, pathname })}
-                  onFocus={() => setPreviewed({ index, pathname })}
-                  onBlur={() => setPreviewed(null)}
-                >
-                  <span className="bottom-nav__icon">
-                    <Icon size={24} />
-                  </span>
-                  {/* Pas de texte visible (comme la maquette) : le nom reste pour les lecteurs d'écran. */}
-                  <span className="sr-only">{item.label}</span>
-                </Link>
+                {item.href === null ? (
+                  <button type="button" aria-haspopup="dialog" onClick={() => dispatch(openCart())} {...shared}>
+                    {content}
+                  </button>
+                ) : (
+                  <Link href={item.href} aria-current={item.key === active ? "page" : undefined} {...shared}>
+                    {content}
+                  </Link>
+                )}
               </li>
             );
           })}

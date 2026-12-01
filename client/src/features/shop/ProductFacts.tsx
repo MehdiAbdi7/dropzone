@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ProductDetail } from "@/types/api";
 import SpecList from "./SpecList";
 import { modelSpecs } from "./specRows";
@@ -38,14 +37,8 @@ export default function ProductFacts({
       {product.compatibleModels.length > 0 ? (
         <p className="text-sm">
           <span className="font-semibold">Compatible avec : </span>
-          {product.compatibleModels.map((model, index) => (
-            <span key={model.slug}>
-              {index > 0 ? ", " : ""}
-              <Link href={`/produits?model=${model.slug}`} className="text-blue-ink underline">
-                {model.name}
-              </Link>
-            </span>
-          ))}
+          {/* Du texte simple : la page /produits (accessoires d'un modèle) n'existe plus (01/12). */}
+          {product.compatibleModels.map((model) => model.name).join(", ")}
         </p>
       ) : null}
 

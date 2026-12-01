@@ -1,12 +1,7 @@
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
-import {
-  ArrowRightIcon,
-  InstagramIcon,
-  SearchIcon,
-} from "@/components/ui/icons";
+import { ArrowRightIcon } from "@/components/ui/icons";
 import ScrollToHash from "@/components/ui/ScrollToHash";
-import { STORE_INFO } from "@/config/storeInfo";
 import HomeCategories from "@/features/categories/HomeCategories";
 import { NeonSides, fadeToward } from "@/features/home/NeonLines";
 import { StageLoading } from "@/features/home/DeviceStage";
@@ -93,54 +88,6 @@ export default function HomePage() {
                 <ArrowRightIcon size={18} />
               </Link>
             </div>
-            {/* Une simple form GET : chercher marche même sans JavaScript. */}
-            <form
-              action="/produits"
-              role="search"
-              className="relative mx-auto flex max-w-xs gap-2 sm:mx-0 sm:max-w-lg"
-            >
-              <label htmlFor="hero-search" className="sr-only">
-                Quel modèle cherchez-vous ?
-              </label>
-              <input
-                id="hero-search"
-                name="q"
-                type="search"
-                className="input min-w-0 flex-1 pr-12 sm:pr-3"
-                placeholder="Chercher un modèle…"
-              />
-              {/* Mobile : la loupe dans le champ. Ordinateur : le bouton « Chercher ». */}
-              <button
-                type="submit"
-                aria-label="Chercher"
-                className="absolute inset-y-0 right-0 grid w-12 place-items-center text-ink-muted hover:text-ink sm:hidden"
-              >
-                <SearchIcon size={20} />
-              </button>
-              <button
-                type="submit"
-                className="btn btn-secondary hidden sm:inline-flex"
-              >
-                Chercher
-              </button>
-            </form>
-            <a
-              href={STORE_INFO.instagram}
-              rel="noopener noreferrer"
-              target="_blank"
-              className="group mx-auto flex w-fit items-center gap-3 text-left text-sm sm:mx-0"
-            >
-              <span className="grid size-10 place-items-center rounded-full bg-surface-2 text-ink">
-                <InstagramIcon size={18} />
-              </span>
-              <span className="text-ink-muted">
-                <strong className="font-display text-ink group-hover:underline">
-                  {STORE_INFO.instagramFollowers} abonnés
-                </strong>{" "}
-                <span className="hidden sm:inline">suivent DropZone </span>sur
-                Instagram
-              </span>
-            </a>
           </div>
           <Suspense
             fallback={<StageLoading id="hero" className={HERO_STAGE} />}

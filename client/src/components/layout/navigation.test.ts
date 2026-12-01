@@ -10,8 +10,7 @@ describe("activeBottomKey", () => {
     expect(activeBottomKey("/connexion")).toBe("compte");
   });
 
-  it("distingue la page de recherche d'une fiche produit", () => {
-    expect(activeBottomKey("/produits")).toBe("recherche");
+  it("compte une fiche produit dans la Boutique", () => {
     expect(activeBottomKey("/produits/iphone-15")).toBe("boutique");
   });
 

@@ -10,7 +10,6 @@ import type { Category, ProductCard } from "@/types/api";
 const STATIC_PAGES = [
   "",
   "/boutique",
-  "/produits",
   "/suivi",
   "/conditions-generales-de-vente",
   "/mentions-legales",
