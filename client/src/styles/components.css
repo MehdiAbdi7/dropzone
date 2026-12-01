@@ -251,7 +251,8 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
     height: 4rem;
-    padding-inline: 0.375rem;
+    --pad: 4rem; /* de la place de chaque côté : l'encoche ne touche jamais les bouts arrondis de la barre */
+    padding-inline: var(--pad);
     filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.55));
   }
   /* Le fond de la barre passe par le filtre #bottom-nav-goo (BottomNav) : il floute puis durcit le contour, ce qui
@@ -267,8 +268,8 @@
     inset: 0;
     border-radius: 999px;
     background: #0c0e1d;
-    --nr: 2.45rem;
-    --cx: calc(0.375rem + (var(--i, 0) + 0.5) * (100% - 0.75rem) / 5);
+    --nr: 2.3rem;
+    --cx: calc(var(--pad) + (var(--i, 0) + 0.5) * (100% - 2 * var(--pad)) / 5);
     -webkit-mask-image: radial-gradient(circle var(--nr) at var(--cx) 0.1rem, transparent var(--nr), #000 calc(var(--nr) + 0.6px));
     mask-image: radial-gradient(circle var(--nr) at var(--cx) 0.1rem, transparent var(--nr), #000 calc(var(--nr) + 0.6px));
     transition: --cx 480ms cubic-bezier(0.34, 1.35, 0.5, 1);
@@ -280,8 +281,8 @@
   .bottom-nav__slider {
     position: absolute;
     top: 0;
-    left: 0.375rem;
-    width: calc((100% - 0.75rem) / 5);
+    left: var(--pad);
+    width: calc((100% - 2 * var(--pad)) / 5);
     height: 100%;
     display: flex;
     justify-content: center;
