@@ -45,8 +45,9 @@ const columnCenter = (index: number, width: number, count: number) => PAD + ((in
 //
 // Deux états distincts, pour que le disque ne saute jamais :
 // - `hover` : le bouton sous la souris ou le doigt, effacé quand il s'en va ;
-// - `chosen` : le bouton cliqué (un lien), gardé jusqu'à ce que l'adresse change. Sans lui, le disque revenait sur l'ancienne
-//   page dès que le doigt se levait, puis repartait quand la nouvelle page arrivait.
+// - `chosen` : le lien touché, gardé jusqu'à ce que l'adresse change. Il est pris dès que le doigt se POSE (pointerdown), pas
+//   au clic : sur téléphone, le navigateur envoie « le doigt quitte le bouton » (pointerleave) AVANT le clic, et entre les
+//   deux le disque repartait vers l'ancienne page puis revenait, ce qui faisait vibrer la barre (02/12).
 export default function NotchNav({
   entries,
   ariaLabel,
@@ -71,6 +72,10 @@ export default function NotchNav({
   const goal = useRef({ cx: 0, open: 0 });
   const sizeRef = useRef<{ width: number; height: number } | null>(null);
   const frameRef = useRef(0);
+  // Un doigt posé puis relevé ailleurs (ou un défilement) ne donne pas de clic : sans clic peu après, le lien n'est plus
+  // retenu et le disque revient à la page en cours.
+  const clicked = useRef(false);
+  const releaseTimer = useRef<number | undefined>(undefined);
 
   const activeIndex = entries.findIndex((entry) => entry.active);
   const chosenIndex = chosen && chosen.pathname === pathname ? chosen.index : null;
@@ -148,6 +153,7 @@ export default function NotchNav({
     () => () => {
       cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
+      window.clearTimeout(releaseTimer.current);
     },
     [],
   );
@@ -199,7 +205,22 @@ export default function NotchNav({
                 <Link
                   href={entry.href}
                   aria-current={entry.active ? "page" : undefined}
-                  onClick={() => setChosen({ index, pathname })}
+                  onPointerDown={() => {
+                    window.clearTimeout(releaseTimer.current);
+                    clicked.current = false;
+                    setChosen({ index, pathname });
+                  }}
+                  onPointerUp={() => {
+                    releaseTimer.current = window.setTimeout(() => {
+                      if (!clicked.current) setChosen(null);
+                    }, 700);
+                  }}
+                  onPointerCancel={() => setChosen(null)}
+                  // Le clic confirme le choix (et le fait seul au clavier, sans pointeur).
+                  onClick={() => {
+                    clicked.current = true;
+                    setChosen({ index, pathname });
+                  }}
                   {...shared}
                 >
                   {content}
