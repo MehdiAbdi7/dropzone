@@ -47,9 +47,9 @@ export default function BottomNav() {
       <div aria-hidden="true" className="h-[calc(6.5rem+env(safe-area-inset-bottom))] lg:hidden" />
       {/* Le filtre qui arrondit les épaules de l'encoche : flou, puis on durcit la transparence (seuil autour de 50 %). */}
       <svg width="0" height="0" aria-hidden="true" className="absolute">
-        <filter id="bottom-nav-goo" x="-5%" y="-60%" width="110%" height="220%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
-          <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" />
+        <filter id="bottom-nav-goo" x="-10%" y="-80%" width="120%" height="260%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur" />
+          <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 28 -13" />
         </filter>
       </svg>
       <nav aria-label="Navigation mobile" className="bottom-nav lg:hidden">
