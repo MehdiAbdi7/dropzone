@@ -5,7 +5,6 @@ import {
   DocumentIcon,
   EyeIcon,
   GlobeIcon,
-  InstagramIcon,
   PackageIcon,
   StoreIcon,
   SwapIcon,
@@ -54,11 +53,6 @@ export const BOTTOM_GUARANTEES: Guarantee[] = [
     icon: <PackageIcon />,
     title: "Suivi de commande",
     text: "Avec votre numéro et votre téléphone",
-  },
-  {
-    icon: <InstagramIcon />,
-    title: `${STORE_INFO.instagramFollowers} abonnés`,
-    text: "Sur Instagram",
   },
   {
     icon: <DocumentIcon />,
