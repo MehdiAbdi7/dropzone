@@ -20,11 +20,15 @@ export type NotchEntry = {
   srLabel?: string;
 };
 
-// La géométrie de la barre, en pixels. PAD est la marge de chaque côté (le même padding-inline que .bottom-nav__bar dans
-// components.css) : les boutons se partagent le reste, et l'encoche ne touche jamais les coins arrondis. Le rayon de
-// l'encoche (36,5 px) laisse 8,5 px autour du disque de 56 px.
-const PAD = 36;
-const NOTCH = { radius: 36.5, fillet: 12, corner: 20 };
+// La géométrie de la barre, en pixels (02/12, plus grande et plus marquée, comme la maquette). PAD est la marge de chaque côté
+// (le même padding-inline que .bottom-nav__bar dans components.css) : petite, pour que les icônes soient bien écartées (67 px
+// d'une icône à l'autre sur un écran de 390 px). Plus petite encore, la barre n'entourerait plus le disque au premier et au
+// dernier bouton (un mince rebord à 24 px). Le disque fait 60 px et son centre est 10 px sous le bord du haut (`depth`, le
+// même décalage que .bottom-nav__orb) : il est posé dans un creux au lieu d'être à moitié dehors. L'encoche (37 px de rayon)
+// laisse 7 px autour de lui, ses épaules font 22 px au milieu de la barre ; au premier et au dernier bouton, l'épaule puis le
+// coin de ce côté se resserrent seuls (notchPath), pour ne jamais faire d'angle vif.
+const PAD = 28;
+const NOTCH = { radius: 37, depth: 10, fillet: 22, corner: 24 };
 
 // Le ressort qui déplace le disque et l'encoche. Amorti « critique » : il arrive sur sa cible sans la dépasser ni vibrer
 // (l'ancienne courbe à rebond dépassait puis revenait, et repartait de zéro à chaque changement de bouton : ça tremblait).
@@ -112,7 +116,8 @@ export default function NotchNav({
       cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
       drawn.current = { ...goal.current, vx: 0, vo: 0 };
-      draw(goal.current.cx, goal.current.open);
+      // Au repos, le disque est calé sur un pixel entier : à cheval sur deux pixels, son bord paraît flou sur téléphone.
+      draw(Math.round(goal.current.cx), goal.current.open);
       return;
     }
     // Un mouvement est déjà en cours : il lit la nouvelle cible à sa prochaine image, rien à relancer.
@@ -137,7 +142,8 @@ export default function NotchNav({
         Math.abs(state.vo) < 0.02;
       if (settled) {
         Object.assign(state, { cx: goalX, vx: 0, open: goalOpen, vo: 0 });
-        draw(goalX, goalOpen);
+        // Arrivé : calé sur un pixel entier (pendant le mouvement, la position reste exacte, sinon il avancerait par saccades).
+        draw(Math.round(goalX), goalOpen);
         frameRef.current = 0;
         return;
       }
@@ -192,7 +198,7 @@ export default function NotchNav({
           const content = (
             <>
               <span className="bottom-nav__icon">
-                <Icon size={24} />
+                <Icon size={26} />
                 {entry.badge}
               </span>
               {/* Pas de texte visible (comme la maquette) : le nom reste pour les lecteurs d'écran. */}

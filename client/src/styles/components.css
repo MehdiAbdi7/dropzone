@@ -258,19 +258,20 @@
     max-width: 40rem;
     margin-inline: auto;
   }
-  /* Le filtre drop-shadow (et non box-shadow) pour l'ombre : elle suit le tracé de l'encoche. */
   .bottom-nav__bar {
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
     align-items: start;
-    /* Les boutons font 4rem ; en dessous, la zone sûre de l'écran (barre d'accueil des iPhone) reste de la couleur de la barre. */
-    height: calc(4rem + env(safe-area-inset-bottom));
-    /* De la place de chaque côté : l'encoche ne touche jamais les coins arrondis de la barre (même valeur dans BottomNav). */
-    padding-inline: 36px;
-    filter: drop-shadow(0 -6px 16px rgb(0 0 0 / 0.22));
+    /* Les boutons font 4,75rem (76 px, plus haut depuis le 02/12, comme la maquette) ; en dessous, la zone sûre de l'écran
+       (barre d'accueil des iPhone) reste de la couleur de la barre. */
+    height: calc(4.75rem + env(safe-area-inset-bottom));
+    /* De la place de chaque côté : l'encoche ne touche jamais les coins arrondis de la barre (même valeur, PAD, dans NotchNav). */
+    padding-inline: 28px;
   }
-  /* Le fond : le tracé SVG, de la couleur de la surface du thème (sombre en sombre, blanc en clair). */
+  /* Le fond : le tracé SVG, de la couleur de la surface du thème (sombre en sombre, blanc en clair). L'ombre est un
+     drop-shadow (il suit le tracé de l'encoche) posé sur le fond SEUL : sur toute la barre, le filtre transformait aussi les
+     icônes et le disque en image, et ils devenaient flous sur téléphone (02/12). */
   .bottom-nav__bg {
     position: absolute;
     inset: 0;
@@ -278,6 +279,7 @@
     height: 100%;
     fill: var(--surface);
     overflow: visible;
+    filter: drop-shadow(0 -8px 24px rgb(0 0 0 / 0.28));
   }
   /* Le point de repère du disque : placé sur l'encoche par BottomNav (transform), sans largeur ni hauteur. */
   .bottom-nav__slider {
@@ -293,15 +295,17 @@
   }
   .bottom-nav__orb {
     display: block;
-    width: 3.5rem;
-    height: 3.5rem;
-    margin: -1.75rem 0 0 -1.75rem; /* centré sur le repère, sur le bord du haut de la barre */
+    width: 3.75rem;
+    height: 3.75rem;
+    /* 60 px, centré en x sur le repère, et son centre 10 px SOUS le bord du haut (NOTCH.depth dans NotchNav) : posé dans le
+       creux de l'encoche, comme sur la maquette. */
+    margin: -1.25rem 0 0 -1.875rem;
     border-radius: 999px;
     background: var(--blue);
     /* Il flotte : un vide visible entre le disque et l'encoche, un halo bleu autour (pas d'ombre en dessous), et un
        léger va-et-vient vertical sans fin. */
     box-shadow:
-      0 0 0 0.25rem color-mix(in srgb, var(--blue) 30%, transparent),
+      0 0 0 0.3rem color-mix(in srgb, var(--blue) 30%, transparent),
       inset 0 2px 0 rgb(255 255 255 / 0.22);
     animation: bottom-nav-float 3.2s ease-in-out infinite;
   }
@@ -319,8 +323,9 @@
     z-index: 1;
     display: grid;
     place-items: center;
-    height: 4rem;
-    color: var(--ink-muted);
+    height: 4.75rem;
+    /* Les icônes au repos sont bleues (02/12, demande du patron), celle de la page en cours est blanche dans le disque. */
+    color: var(--blue);
     -webkit-tap-highlight-color: transparent;
     transition: color 250ms;
   }
@@ -353,8 +358,9 @@
   .bottom-nav__item[data-on="true"] {
     color: var(--on-brand, #fff);
   }
+  /* L'icône est au milieu du bouton (38 px du haut) ; le centre du disque est à 10 px : elle monte de 28 px. */
   .bottom-nav__item[data-on="true"] .bottom-nav__icon {
-    transform: translateY(-2rem);
+    transform: translateY(-1.75rem);
   }
   .bottom-nav__item:focus-visible {
     outline: 2px solid var(--ink);

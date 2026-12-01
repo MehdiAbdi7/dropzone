@@ -41,8 +41,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* La barre du haut (titre de la section, boutique, thème, avatar) reste collée en haut. */}
           <AdminTopbar firstName={user.firstName} lastName={user.lastName} />
-          {/* pb-24 sous lg : la barre du bas ne cache pas la fin de la page. */}
-          <main id="contenu" className="min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 admin-glow">
+          {/* pb-28 sous lg : la barre du bas ne cache pas la fin de la page. */}
+          <main id="contenu" className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 admin-glow">
             {/* L'alerte des nouvelles commandes (son et bannière), sur toutes les pages du back-office. Dans
                 le contenu, collée sous la barre du haut quand on défile : à l'ouverture de la page, la
                 barre du haut est plus bas que 0 (le bandeau « démo » est au-dessus), donc une alerte
