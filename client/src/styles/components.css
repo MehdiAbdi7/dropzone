@@ -303,12 +303,10 @@
     margin-top: -1.75rem;
     border-radius: 999px;
     background: var(--blue);
-    /* Il flotte : un vide visible entre le disque et l'encoche, une ombre portée loin dessous, un halo bleu, et un
+    /* Il flotte : un vide visible entre le disque et l'encoche, un halo bleu autour (pas d'ombre en dessous), et un
        léger va-et-vient vertical sans fin. */
     box-shadow:
       0 0 0 0.25rem color-mix(in srgb, var(--blue) 30%, transparent),
-      0 16px 22px -8px rgb(0 0 0 / 0.6),
-      0 10px 28px -4px color-mix(in srgb, var(--blue) 70%, transparent),
       inset 0 2px 0 rgb(255 255 255 / 0.22);
     animation: bottom-nav-float 3.2s ease-in-out infinite;
   }
