@@ -227,15 +227,10 @@
     vertical-align: middle;
   }
 
-  /* La barre du bas des téléphones, comme la maquette : une barre sombre collée en bas à cinq icônes, avec une ENCOCHE ronde dans son
-     bord du haut et un disque bleu (celui du bouton « Voir la boutique » du hero) posé dedans. Disque et encoche glissent
-     ensemble vers le bouton de la page en cours, ou vers celui qu'on survole ou touche (BottomNav pose --i, le numéro
-     de la colonne, de 0 à 4). L'icône du bouton choisi monte dans le disque. */
-  @property --cx {
-    syntax: "<length-percentage>";
-    inherits: false;
-    initial-value: 50%;
-  }
+  /* La barre du bas des téléphones, comme la maquette : une barre collée en bas à cinq icônes, avec une ENCOCHE ronde dans son
+     bord du haut et un disque bleu (celui du bouton « Voir la boutique » du hero) posé dedans. Le fond est un tracé SVG net
+     (notchPath), calculé par BottomNav : disque et encoche glissent ensemble vers le bouton de la page en cours, ou vers
+     celui qu'on survole ou touche. L'icône du bouton choisi monte dans le disque. */
   .bottom-nav {
     /* Collée en bas de l'écran sur toute la largeur, comme la maquette (dernier mot : 01/12). */
     position: fixed;
@@ -245,7 +240,7 @@
     max-width: 40rem;
     margin-inline: auto;
   }
-  /* Le filtre (et non box-shadow) pour l'ombre : le masque de l'encoche couperait une ombre ordinaire. */
+  /* Le filtre drop-shadow (et non box-shadow) pour l'ombre : elle suit le tracé de l'encoche. */
   .bottom-nav__bar {
     position: relative;
     display: grid;
@@ -253,54 +248,36 @@
     align-items: start;
     /* Les boutons font 4rem ; en dessous, la zone sûre de l'écran (barre d'accueil des iPhone) reste de la couleur de la barre. */
     height: calc(4rem + env(safe-area-inset-bottom));
-    --pad: 3rem; /* de la place de chaque côté : l'encoche ne touche jamais les coins arrondis de la barre */
-    padding-inline: var(--pad);
+    /* De la place de chaque côté : l'encoche ne touche jamais les coins arrondis de la barre (même valeur dans BottomNav). */
+    padding-inline: 36px;
     filter: drop-shadow(0 -6px 16px rgb(0 0 0 / 0.22));
   }
-  /* Le fond de la barre passe par le filtre #bottom-nav-goo (BottomNav) : il floute puis durcit le contour, ce qui
-     arrondit les deux épaules de l'encoche au lieu de laisser des angles vifs. */
-  .bottom-nav__goo {
+  /* Le fond : le tracé SVG, de la couleur de la surface du thème (sombre en sombre, blanc en clair). */
+  .bottom-nav__bg {
     position: absolute;
     inset: 0;
-    filter: url(#bottom-nav-goo);
+    width: 100%;
+    height: 100%;
+    fill: var(--surface);
+    overflow: visible;
   }
-  /* Le fond de la barre, percé d'un rond (l'encoche) dont le centre suit --cx. */
-  .bottom-nav__shape {
-    position: absolute;
-    inset: 0;
-    border-radius: 1.75rem 1.75rem 0 0;
-    background: var(--surface); /* suit le thème : sombre en sombre, blanc en clair */
-    --nr: 2.35rem;
-    --cx: calc(var(--pad) + (var(--i, 0) + 0.5) * (100% - 2 * var(--pad)) / 5);
-    -webkit-mask-image: radial-gradient(circle var(--nr) at var(--cx) 0rem, transparent var(--nr), #000 calc(var(--nr) + 0.6px));
-    mask-image: radial-gradient(circle var(--nr) at var(--cx) 0rem, transparent var(--nr), #000 calc(var(--nr) + 0.6px));
-    transition: --cx 480ms cubic-bezier(0.34, 1.35, 0.5, 1);
-  }
-  .bottom-nav__shape[data-hidden="true"] {
-    --nr: 0rem;
-  }
-  /* La colonne du disque : aussi large qu'un bouton, elle se décale d'une largeur par numéro (même courbe que l'encoche). */
+  /* Le point de repère du disque : placé sur l'encoche par BottomNav (transform), sans largeur ni hauteur. */
   .bottom-nav__slider {
     position: absolute;
     top: 0;
-    left: var(--pad);
-    width: calc((100% - 2 * var(--pad)) / 5);
-    height: 4rem;
-    display: flex;
-    justify-content: center;
+    left: 0;
+    width: 0;
+    height: 0;
     pointer-events: none;
-    transform: translateX(calc(var(--i, 0) * 100%));
-    transition: transform 480ms cubic-bezier(0.34, 1.35, 0.5, 1);
   }
   .bottom-nav__slider[data-hidden="true"] {
     opacity: 0;
   }
   .bottom-nav__orb {
-    flex: none; /* la colonne est plus étroite que le disque : sans ça il rétrécit en largeur et devient ovale */
-    aspect-ratio: 1;
+    display: block;
     width: 3.5rem;
     height: 3.5rem;
-    margin-top: -1.75rem;
+    margin: -1.75rem 0 0 -1.75rem; /* centré sur le repère, sur le bord du haut de la barre */
     border-radius: 999px;
     background: var(--blue);
     /* Il flotte : un vide visible entre le disque et l'encoche, un halo bleu autour (pas d'ombre en dessous), et un
@@ -334,6 +311,25 @@
     place-items: center;
     transition: transform 480ms cubic-bezier(0.34, 1.35, 0.5, 1);
   }
+  /* La pastille du nombre d'articles du panier, au coin de l'icône. */
+  .bottom-nav__icon {
+    position: relative;
+  }
+  .bottom-nav__badge {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.6rem;
+    min-width: 1.15rem;
+    padding-inline: 0.25rem;
+    border-radius: 999px;
+    background: var(--red);
+    color: var(--on-red);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.15rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
   /* Le bouton choisi : blanc, son icône monte au centre du disque. */
   .bottom-nav__item[data-on="true"] {
     color: var(--on-brand, #fff);
@@ -350,8 +346,6 @@
     border-radius: 999px;
   }
   @media (prefers-reduced-motion: reduce) {
-    .bottom-nav__shape,
-    .bottom-nav__slider,
     .bottom-nav__icon {
       transition: none;
     }
