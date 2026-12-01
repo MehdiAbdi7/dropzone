@@ -68,6 +68,7 @@ export default function NotchNav({
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const barRef = useRef<HTMLUListElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
+  const outlineRef = useRef<SVGPathElement>(null);
   const orbRef = useRef<HTMLLIElement>(null);
   // Où en est le tracé : le centre de l'encoche et son ouverture (0 à 1), avec leur vitesse. Nul tant que rien n'a été dessiné.
   const drawn = useRef<{ cx: number; vx: number; open: number; vo: number } | null>(null);
@@ -106,7 +107,10 @@ export default function NotchNav({
     function draw(cx: number, open: number) {
       const current = sizeRef.current;
       if (!current) return;
-      pathRef.current?.setAttribute("d", notchPath({ width: current.width, height: current.height, cx, open, ...NOTCH }));
+      const d = notchPath({ width: current.width, height: current.height, cx, open, ...NOTCH });
+      pathRef.current?.setAttribute("d", d);
+      // Le liseré bleu : le même tracé, mais ouvert (sans le « Z » final), donc sans le bord du bas qui touche l'écran.
+      outlineRef.current?.setAttribute("d", d.replace(/ Z$/, ""));
       if (orbRef.current) orbRef.current.style.transform = `translateX(${cx}px)`;
     }
 
@@ -181,6 +185,7 @@ export default function NotchNav({
         <li aria-hidden="true" className="contents">
           <svg className="bottom-nav__bg" viewBox={`0 0 ${size?.width ?? 0} ${size?.height ?? 0}`}>
             <path ref={pathRef} />
+            <path ref={outlineRef} className="bottom-nav__outline" />
           </svg>
         </li>
         <li ref={orbRef} aria-hidden="true" className="bottom-nav__slider" data-hidden={target < 0}>

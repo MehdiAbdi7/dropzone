@@ -281,6 +281,13 @@
     overflow: visible;
     filter: drop-shadow(0 -8px 24px rgb(0 0 0 / 0.28));
   }
+  /* Le liseré fin du même bleu que le disque (02/12) : bord du haut, encoche et côtés, pas le bas qui touche l'écran. */
+  .bottom-nav__outline {
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
   /* Le point de repère du disque : placé sur l'encoche par BottomNav (transform), sans largeur ni hauteur. */
   .bottom-nav__slider {
     position: absolute;
