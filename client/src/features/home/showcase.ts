@@ -1,4 +1,3 @@
-import { defectTip } from "@/features/products/ConditionReport";
 import type { ProductDetail, Variant } from "@/types/api";
 
 // Une fiche d'état qui dit vraiment la note, la batterie et la boîte : la seule qu'on
@@ -94,8 +93,7 @@ export function slideFacts(
     facts.push({ tone: "part", text: `${part} : pièce changée, ${origin}` });
   }
   for (const defect of unit.defects) {
-    const tip = defectTip(defect);
-    facts.push({ tone: "defect", text: tip ? `${defect} (${tip})` : defect });
+    facts.push({ tone: "defect", text: defect });
   }
   for (const limitation of unit.limitations) {
     facts.push({ tone: "limitation", text: limitation });

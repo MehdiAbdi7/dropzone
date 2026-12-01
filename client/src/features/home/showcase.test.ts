@@ -130,10 +130,10 @@ describe("slideFacts", () => {
     ]);
   });
 
-  it("nomme chaque défaut, avec ce qui le cache quand on le sait", () => {
+  it("nomme chaque défaut tel quel", () => {
     const facts = slideFacts({ replacedParts: [], compatibleParts: [], defects: ["Rayures légères sur l'écran", "Éclat sur le bouton"], limitations: [] });
     expect(facts).toEqual([
-      { tone: "defect", text: "Rayures légères sur l'écran (invisible avec un verre trempé)" },
+      { tone: "defect", text: "Rayures légères sur l'écran" },
       { tone: "defect", text: "Éclat sur le bouton" },
     ]);
   });

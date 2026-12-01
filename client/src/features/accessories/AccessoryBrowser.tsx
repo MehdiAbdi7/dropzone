@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import ShopSearch from "@/features/categories/ShopSearch";
 import Breadcrumb from "@/features/shop/Breadcrumb";
 import { CAPSULE_WRAP } from "@/features/shop/capsule";
 import { accessoryMakerOptions, accessoryTypeOptions } from "@/features/shop/filterOptions";
@@ -46,7 +45,6 @@ export default function AccessoryBrowser({ catalog }: { catalog: AccessoryCatalo
           au défilement. Remplace les rangées de puces, qui disparaissaient sous l'en-tête. */}
       <div className={CAPSULE_WRAP}>
         <div ref={capsuleRef} className="filter-capsule">
-          <ShopSearch category={catalog.category.slug} className="min-w-0 flex-1 max-sm:basis-full" />
           <FilterPicker
             label="Type"
             emptyText="Tous"

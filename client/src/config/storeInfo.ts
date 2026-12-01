@@ -10,8 +10,6 @@ export const STORE_INFO = {
   city: "Alger",
   instagram: "https://www.instagram.com/dropzone.officiel/",
   instagramHandle: "@dropzone.officiel",
-  // Relevé sur Instagram le 02/11/2026 : à remettre à jour de temps en temps.
-  instagramFollowers: "128 k",
   phones: {
     smartphones: "07 95 13 19 17",
     laptops: "05 50 61 12 57",

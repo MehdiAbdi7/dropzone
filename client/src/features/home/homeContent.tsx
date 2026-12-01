@@ -5,7 +5,6 @@ import {
   DocumentIcon,
   EyeIcon,
   GlobeIcon,
-  InstagramIcon,
   PackageIcon,
   StoreIcon,
   SwapIcon,
@@ -56,11 +55,6 @@ export const BOTTOM_GUARANTEES: Guarantee[] = [
     text: "Avec votre numéro et votre téléphone",
   },
   {
-    icon: <InstagramIcon />,
-    title: `${STORE_INFO.instagramFollowers} abonnés`,
-    text: "Sur Instagram",
-  },
-  {
     icon: <DocumentIcon />,
     title: "Conditions claires",
     text: "Mentions légales et CGV",
@@ -85,7 +79,7 @@ export const FAMILIES = [
     title: "Défauts visibles",
     icon: <EyeIcon />,
     tone: "bg-amber-soft text-amber",
-    text: "Une rayure, un cache arrière fissuré : rien qui gêne l'usage, souvent invisible sous une coque.",
+    text: "Une rayure, un cache arrière fissuré : rien qui gêne l'usage.",
   },
 ];
 

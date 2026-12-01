@@ -10,7 +10,9 @@ import CartWindow from "./CartWindow";
 // fenêtre du panier (06/11) : le panier n'a plus de page. La fenêtre est montée ici, avec
 // l'en-tête, donc présente sur toutes les pages qui l'affichent (boutique et compte).
 // Le nombre n'apparaît qu'une fois le panier relu (hydrated) : le serveur ne le connaît pas.
-export default function CartLink() {
+// Sur téléphone (01/12) le bouton du panier est dans la barre du bas (BottomNav) : `className` le cache dans l'en-tête, mais la
+// fenêtre reste montée ici et s'ouvre quand même (openCart est dans le store).
+export default function CartLink({ className = "" }: { className?: string }) {
   const dispatch = useAppDispatch();
   const { items, hydrated: loaded } = useAppSelector((state) => state.cart);
   const hydrated = useHydrated() && loaded;
@@ -20,7 +22,7 @@ export default function CartLink() {
     <>
       <button
         type="button"
-        className="icon-btn"
+        className={`icon-btn ${className}`}
         aria-haspopup="dialog"
         aria-label={hydrated ? `Panier, ${count} article${count > 1 ? "s" : ""}` : "Panier"}
         onClick={() => dispatch(openCart())}

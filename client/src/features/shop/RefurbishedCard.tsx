@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { type Palette, swatchOf } from "@/config/colors";
 import AddToCartButton from "@/features/cart/AddToCartButton";
 import BatteryGauge from "@/features/products/BatteryGauge";
-import { defectTip } from "@/features/products/ConditionReport";
 import GiftList from "@/features/products/GiftList";
 import type { ProductKind, Variant } from "@/types/api";
 import { partOrigin } from "./dealLabels";
@@ -112,18 +111,12 @@ export default function RefurbishedCard({
                   </li>
                 );
               })}
-              {variant.defects.map((defect) => {
-                const tip = defectTip(defect);
-                return (
-                  <li key={defect} className="flex items-baseline gap-2">
-                    <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full bg-red" />
-                    <span>
-                      {defect}
-                      {tip ? <span className="text-ink-muted"> ({tip})</span> : null}
-                    </span>
-                  </li>
-                );
-              })}
+              {variant.defects.map((defect) => (
+                <li key={defect} className="flex items-baseline gap-2">
+                  <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full bg-red" />
+                  <span>{defect}</span>
+                </li>
+              ))}
             </ul>
           )}
           {typeof variant.batteryHealth === "number" ? <BatteryGauge value={variant.batteryHealth} /> : null}

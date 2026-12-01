@@ -2,12 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { catalogRedirect } from "@/lib/legacyRedirect";
 
 export function proxy(request: NextRequest) {
-  // La page de tous les produits n'existe plus : /produits sans affaires, recherche ni
-  // modèle part vers la Boutique par une vraie redirection, avant tout rendu (la page
-  // garde la même règle en secours).
+  // La page /produits n'existe plus (01/12) : une ancienne adresse part vers la Boutique par une vraie
+  // redirection. Les fiches /produits/<slug> ne sont pas concernées (le matcher ne prend que /produits).
   if (request.nextUrl.pathname === "/produits") {
-    const target = catalogRedirect(request.nextUrl.searchParams);
-    return target ? NextResponse.redirect(new URL(target, request.url)) : NextResponse.next();
+    return NextResponse.redirect(new URL(catalogRedirect(request.nextUrl.searchParams), request.url));
   }
 
   // Première des trois couches de protection : sans cookie de connexion, /compte et

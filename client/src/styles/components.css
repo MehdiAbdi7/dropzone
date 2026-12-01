@@ -227,20 +227,131 @@
     vertical-align: middle;
   }
 
-  /* Le menu mobile : un panneau qui s'ouvre sur la droite, par-dessus la page. */
-  .mobile-menu {
+  /* La barre du bas des téléphones, comme la maquette : une barre collée en bas à cinq icônes, avec une ENCOCHE ronde dans son
+     bord du haut et un disque bleu (celui du bouton « Voir la boutique » du hero) posé dedans. Le fond est un tracé SVG net
+     (notchPath), calculé par BottomNav : disque et encoche glissent ensemble vers le bouton de la page en cours, ou vers
+     celui qu'on survole ou touche. L'icône du bouton choisi monte dans le disque. */
+  .bottom-nav {
+    /* Collée en bas de l'écran sur toute la largeur, comme la maquette (dernier mot : 01/12). */
     position: fixed;
-    inset: 0 0 0 auto;
-    width: min(340px, 88vw);
-    height: 100dvh;
-    max-height: none;
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    border-left: 1px solid var(--line);
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    max-width: 40rem;
+    margin-inline: auto;
   }
-  .mobile-menu::backdrop {
-    background: rgb(0 0 0 / 0.6);
+  /* Le filtre drop-shadow (et non box-shadow) pour l'ombre : elle suit le tracé de l'encoche. */
+  .bottom-nav__bar {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: start;
+    /* Les boutons font 4rem ; en dessous, la zone sûre de l'écran (barre d'accueil des iPhone) reste de la couleur de la barre. */
+    height: calc(4rem + env(safe-area-inset-bottom));
+    /* De la place de chaque côté : l'encoche ne touche jamais les coins arrondis de la barre (même valeur dans BottomNav). */
+    padding-inline: 36px;
+    filter: drop-shadow(0 -6px 16px rgb(0 0 0 / 0.22));
+  }
+  /* Le fond : le tracé SVG, de la couleur de la surface du thème (sombre en sombre, blanc en clair). */
+  .bottom-nav__bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--surface);
+    overflow: visible;
+  }
+  /* Le point de repère du disque : placé sur l'encoche par BottomNav (transform), sans largeur ni hauteur. */
+  .bottom-nav__slider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .bottom-nav__slider[data-hidden="true"] {
+    opacity: 0;
+  }
+  .bottom-nav__orb {
+    display: block;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: -1.75rem 0 0 -1.75rem; /* centré sur le repère, sur le bord du haut de la barre */
+    border-radius: 999px;
+    background: var(--blue);
+    /* Il flotte : un vide visible entre le disque et l'encoche, un halo bleu autour (pas d'ombre en dessous), et un
+       léger va-et-vient vertical sans fin. */
+    box-shadow:
+      0 0 0 0.25rem color-mix(in srgb, var(--blue) 30%, transparent),
+      inset 0 2px 0 rgb(255 255 255 / 0.22);
+    animation: bottom-nav-float 3.2s ease-in-out infinite;
+  }
+  @keyframes bottom-nav-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  .bottom-nav__item {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    height: 4rem;
+    color: var(--ink-muted);
+    -webkit-tap-highlight-color: transparent;
+    transition: color 250ms;
+  }
+  .bottom-nav__icon {
+    display: grid;
+    place-items: center;
+    transition: transform 480ms cubic-bezier(0.34, 1.35, 0.5, 1);
+  }
+  /* La pastille du nombre d'articles du panier, au coin de l'icône. */
+  .bottom-nav__icon {
+    position: relative;
+  }
+  .bottom-nav__badge {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.6rem;
+    min-width: 1.15rem;
+    padding-inline: 0.25rem;
+    border-radius: 999px;
+    background: var(--red);
+    color: var(--on-red);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.15rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Le bouton choisi : blanc, son icône monte au centre du disque. */
+  .bottom-nav__item[data-on="true"] {
+    color: var(--on-brand, #fff);
+  }
+  .bottom-nav__item[data-on="true"] .bottom-nav__icon {
+    transform: translateY(-2rem) scale(1.1);
+  }
+  .bottom-nav__item:active .bottom-nav__icon {
+    transform: translateY(-1.8rem) scale(0.92);
+  }
+  .bottom-nav__item:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -4px;
+    border-radius: 999px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bottom-nav__icon {
+      transition: none;
+    }
+    .bottom-nav__orb {
+      animation: none;
+    }
   }
 
   /* La fenêtre d'une commande : au centre sur ordinateur, une feuille collée en bas sur téléphone
@@ -276,12 +387,24 @@
     }
   }
 
-  /* La recherche de l'en-tête : un <details>, qui s'ouvre même sans JavaScript. */
-  .search-toggle > summary {
-    list-style: none;
+  /* La liste de la recherche de séries : elle se déroule du haut vers le bas, sous le champ. */
+  .search-drop {
+    animation: search-drop 220ms ease-out;
   }
-  .search-toggle > summary::-webkit-details-marker {
-    display: none;
+  @keyframes search-drop {
+    from {
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(-0.5rem);
+      opacity: 0;
+    }
+    to {
+      clip-path: inset(0 0 -2rem 0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .search-drop {
+      animation: none;
+    }
   }
 
   /* La capsule de filtres de la Boutique (25/11) : la recherche et les boutons « Type » et
