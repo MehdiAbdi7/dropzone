@@ -35,7 +35,7 @@ export default function CartBar() {
       {/* La place de la barre sous le contenu : elle ne cache jamais le bas de la page. */}
       <div aria-hidden="true" className="h-[calc(6rem+env(safe-area-inset-bottom))]" />
       {/* Sur téléphone elle se pose au-dessus de la barre de navigation (BottomNav, disque du milieu compris). */}
-      <div className="fixed inset-x-0 bottom-[calc(7.5rem+env(safe-area-inset-bottom))] z-30 px-4 lg:bottom-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-[calc(8rem+env(safe-area-inset-bottom))] z-30 px-4 lg:bottom-[max(1rem,env(safe-area-inset-bottom))]">
         <Link
           href="/panier"
           aria-label={`Voir mon panier, ${itemsLabel}${total !== null ? `, ${formatPrice(total)}` : ""}`}
