@@ -57,7 +57,7 @@ export default function TradeInForm({
           <SectionHeading number="01" title="Son appareil" description="Un modèle de notre catalogue : l'occasion sera mise en vente sous lui." />
           <fieldset>
             <legend className="label">Sorte d&apos;appareil</legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="chip-line">
               {KINDS.map((value) => (
                 <button
                   key={value}

@@ -101,7 +101,7 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
       {difference !== null && difference !== 0 ? (
         <fieldset>
           <legend className="label">Moyen de paiement de la différence</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="chip-line">
             {METHODS.map((value) => (
               <button key={value} type="button" className="chip" aria-pressed={method === value} onClick={() => setMethod(value)}>
                 {PAYMENT_METHOD_LABELS[value]}

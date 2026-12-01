@@ -186,6 +186,24 @@
     cursor: not-allowed;
     text-decoration: line-through;
   }
+  /* Un groupe de choix courts et fixes (origine / compatible, avec / sans boîte, moyen de paiement, sorte d'appareil) : toujours
+     sur UNE ligne, quelle que soit la largeur de l'écran ou de la fenêtre (règle du back-office, 01/12). Peu de puces : elles
+     se partagent la ligne à parts égales. Trop pour la largeur : la ligne défile de côté au lieu de passer à la ligne. */
+  .chip-line {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chip-line::-webkit-scrollbar {
+    display: none;
+  }
+  .chip-line > .chip {
+    flex: 1 0 auto;
+    justify-content: center;
+    white-space: nowrap;
+  }
   /* Les badges des cartes produit. */
   .badge {
     display: inline-flex;
@@ -309,7 +327,8 @@
   .bottom-nav__icon {
     display: grid;
     place-items: center;
-    transition: transform 480ms cubic-bezier(0.34, 1.35, 0.5, 1);
+    /* Sans rebond : l'icône suit le disque (le ressort de NotchNav, environ 250 ms) sans dépasser ni trembler. */
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   /* La pastille du nombre d'articles du panier, au coin de l'icône. */
   .bottom-nav__icon {
@@ -335,10 +354,7 @@
     color: var(--on-brand, #fff);
   }
   .bottom-nav__item[data-on="true"] .bottom-nav__icon {
-    transform: translateY(-2rem) scale(1.1);
-  }
-  .bottom-nav__item:active .bottom-nav__icon {
-    transform: translateY(-1.8rem) scale(0.92);
+    transform: translateY(-2rem);
   }
   .bottom-nav__item:focus-visible {
     outline: 2px solid var(--ink);
