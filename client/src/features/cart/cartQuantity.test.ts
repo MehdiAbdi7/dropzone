@@ -47,6 +47,7 @@ describe("showCartBar", () => {
     expect(showCartBar("/produits/iphone-17-pro-max")).toBe(true);
     expect(showCartBar("/boutique")).toBe(true);
     expect(showCartBar("/commande")).toBe(false);
+    expect(showCartBar("/panier")).toBe(false);
     expect(showCartBar("/commande/confirmation")).toBe(false);
   });
 });

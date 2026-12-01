@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { useHydrated } from "@/lib/useHydrated";
 import type { Variant } from "@/types/api";
 import { clampQuantity, quantityLimit } from "./cartQuantity";
-import { MAX_PER_LINE, addItem, openCart } from "./cartSlice";
+import { MAX_PER_LINE, addItem } from "./cartSlice";
 import QuantityStepper from "./QuantityStepper";
 
 // L'achat d'une variante : la quantité est limitée au stock, avec un maximum de 10 par ligne.
@@ -63,9 +64,9 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
         {/* aria-live : un lecteur d'écran annonce l'ajout. */}
         <p aria-live="polite" className="text-sm">
           {added ? (
-            <button type="button" className="font-semibold text-blue-ink underline" onClick={() => dispatch(openCart())}>
+            <Link href="/panier" className="font-semibold text-blue-ink underline">
               Ajouté. Voir le panier
-            </button>
+            </Link>
           ) : null}
         </p>
       </div>

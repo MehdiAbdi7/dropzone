@@ -8,7 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import Field from "@/components/ui/Field";
 import { CONDITION_LABELS } from "@/config/catalog";
-import { clearCart, openCart, setFulfillment } from "@/features/cart/cartSlice";
+import { clearCart, setFulfillment } from "@/features/cart/cartSlice";
 import CartSummary from "@/features/cart/CartSummary";
 import { WILAYAS } from "@/config/wilayas";
 import { algiersDate, describePickupDay, pickupDays, pickupSlots } from "@/lib/algiersTime";
@@ -155,9 +155,9 @@ export default function CheckoutForm({ user }: { user: User | null }) {
     return (
       <div role="alert" className="card space-y-4 p-6">
         <p>Votre panier contient un article indisponible ou une quantité trop grande.</p>
-        <button type="button" className="btn btn-primary" onClick={() => dispatch(openCart())}>
+        <Link href="/panier" className="btn btn-primary">
           Corriger le panier
-        </button>
+        </Link>
       </div>
     );
   }
@@ -388,9 +388,9 @@ export default function CheckoutForm({ user }: { user: User | null }) {
             <h2 id="recap" className="text-xl">
               Récapitulatif
             </h2>
-            <button type="button" className="text-sm text-blue-ink underline" onClick={() => dispatch(openCart())}>
+            <Link href="/panier" className="text-sm text-blue-ink underline">
               Modifier le panier
-            </button>
+            </Link>
           </div>
           <ul className="space-y-2 text-sm">
             {preview.lines.map((line) => (

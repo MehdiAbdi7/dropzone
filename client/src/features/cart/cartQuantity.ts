@@ -15,8 +15,7 @@ export function clampQuantity(quantity: number, limit: number): number {
   return Math.min(Math.max(quantity, 1), limit);
 }
 
-// La barre est partout dans la boutique, sauf sur la commande (le récapitulatif y est déjà).
-// Depuis le 06/11, le panier n'a plus de page : c'est une fenêtre (CartWindow).
+// La barre est partout dans la boutique, sauf sur la commande (le récapitulatif y est déjà) et sur la page du panier (01/12).
 export function showCartBar(pathname: string): boolean {
-  return !pathname.startsWith("/commande");
+  return !pathname.startsWith("/commande") && !pathname.startsWith("/panier");
 }

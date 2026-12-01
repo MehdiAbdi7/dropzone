@@ -1,24 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Spinner from "@/components/ui/Spinner";
 import { formatPrice } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/lib/hooks";
+import { useAppSelector } from "@/lib/hooks";
 import { useHydrated } from "@/lib/useHydrated";
 import { showCartBar } from "./cartQuantity";
-import { openCart } from "./cartSlice";
 import { cartBarSummary } from "./cartSnapshot";
 import { useCartPreview } from "./useCartPreview";
 
 // La barre du panier (05/11), comme celle de Niwa Food : toujours visible en bas de la
 // boutique dès qu'il y a un article ; les vignettes empilées disent d'un coup d'œil CE QUI est
-// dans le panier. Un clic ouvre la fenêtre du panier (CartWindow, montée avec l'en-tête).
+// dans le panier. Un clic mène à la page du panier (01/12 : plus de fenêtre).
 //
 // Depuis le 13/11, elle s'affiche tout de suite, avec le panier gardé dans le navigateur
 // (nombre d'articles et vignettes) : elle n'attend plus le réveil du serveur. Seul le total
 // vient du serveur, jamais du navigateur : une roue le remplace tant qu'il n'est pas arrivé.
 export default function CartBar() {
-  const dispatch = useAppDispatch();
   const pathname = usePathname();
   const { items, hydrated: loaded } = useAppSelector((state) => state.cart);
   const hydrated = useHydrated() && loaded;
@@ -37,10 +36,8 @@ export default function CartBar() {
       <div aria-hidden="true" className="h-[calc(6rem+env(safe-area-inset-bottom))]" />
       {/* Sur téléphone elle se pose au-dessus de la barre de navigation (BottomNav, disque du milieu compris). */}
       <div className="fixed inset-x-0 bottom-[calc(7.5rem+env(safe-area-inset-bottom))] z-30 px-4 lg:bottom-[max(1rem,env(safe-area-inset-bottom))]">
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => dispatch(openCart())}
+        <Link
+          href="/panier"
           aria-label={`Voir mon panier, ${itemsLabel}${total !== null ? `, ${formatPrice(total)}` : ""}`}
           className="mx-auto flex h-16 w-full max-w-md items-center gap-3 rounded-full bg-blue ps-2.5 pe-4 text-on-brand shadow-[0_14px_38px_-10px_rgba(0,0,0,0.65)] transition-transform hover:scale-[1.02] active:scale-[0.99]"
         >
@@ -69,9 +66,9 @@ export default function CartBar() {
             {total !== null ? formatPrice(total) : <Spinner className="size-5" />}
           </span>
           <span aria-hidden="true" className="shrink-0 text-lg">
-            ⌃
+            →
           </span>
-        </button>
+        </Link>
       </div>
     </>
   );
