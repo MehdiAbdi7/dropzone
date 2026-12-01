@@ -8,6 +8,7 @@ describe("activeBottomKey", () => {
     expect(activeBottomKey("/suivi")).toBe("suivi");
     expect(activeBottomKey("/compte/commandes/12")).toBe("compte");
     expect(activeBottomKey("/connexion")).toBe("compte");
+    expect(activeBottomKey("/panier")).toBe("panier");
   });
 
   it("compte une fiche produit dans la Boutique", () => {

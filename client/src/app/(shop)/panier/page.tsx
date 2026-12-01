@@ -1,7 +1,10 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import CartPageView from "@/features/cart/CartPageView";
 
-// Depuis le 06/11, le panier n'a plus de page : c'est une fenêtre, ouverte par le bouton de
-// l'en-tête ou la barre du bas (comme Niwa Food). Une ancienne adresse mène à la Boutique.
+export const metadata: Metadata = { title: "Mon panier" };
+
+// La page du panier (01/12, demande du patron) : elle remplace l'ancienne fenêtre du 06/11. Tout est dans CartPageView
+// (le panier vit dans le navigateur).
 export default function CartPage() {
-  redirect("/boutique");
+  return <CartPageView />;
 }

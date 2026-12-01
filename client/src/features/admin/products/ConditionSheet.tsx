@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import Field from "@/components/ui/Field";
 import { FAMILIES } from "@/config/catalog";
 import type { ProductKind } from "@/types/api";
@@ -54,25 +54,37 @@ function FamilyField({
   label,
   values,
   onChange,
+  summary,
+  incomplete = false,
+  children,
 }: {
   field: keyof typeof FAMILY_TONES;
   group: "limitation" | "replaced_part" | "defect";
   label: string;
   values: string[];
   onChange: (values: string[]) => void;
+  // Ce que le bouton résume, si ce n'est pas la liste des valeurs (pièces : « Écran (d'origine) »).
+  summary?: string;
+  // Il reste quelque chose à choisir dans la fenêtre : le résumé passe en rouge.
+  incomplete?: boolean;
+  // Sous la recherche, dans la même fenêtre (l'origine de chaque pièce changée).
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4">
       <div className="min-w-0 flex-1">
         <p className={`font-semibold ${FAMILY_TONES[field]}`}>{label}</p>
-        <p className="mt-0.5 break-words text-sm text-ink-muted">{values.length > 0 ? values.join(", ") : "Aucune"}</p>
+        <p className={`mt-0.5 break-words text-sm ${incomplete ? "font-semibold text-red" : "text-ink-muted"}`}>
+          {values.length > 0 ? (summary ?? values.join(", ")) : "Aucune"}
+        </p>
       </div>
       <button type="button" className="btn btn-secondary btn-small" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {values.length > 0 ? `Modifier (${values.length})` : "Choisir ou ajouter"}
       </button>
-      <EditDialog open={open} title={label} size="sm" onClose={() => setOpen(false)}>
+      <EditDialog open={open} title={label} size="md" onClose={() => setOpen(false)}>
         <ChoicePicker multiple dropdown group={group} label={label} value={values} onChange={onChange} />
+        {children}
       </EditDialog>
     </div>
   );
@@ -144,12 +156,26 @@ export default function ConditionSheet({
                   ? onChange(withDefects(variant, values))
                   : set({ [family.field]: values })
             }
-          />
-          {family.field === "replacedParts" && variant.replacedParts.length > 0 ? (
-            <div className="rounded-lg border border-line bg-surface p-4">
-              <PartOriginPicker variant={variant} onChange={(partOrigins) => set({ partOrigins })} />
-            </div>
-          ) : null}
+            {...(family.field === "replacedParts"
+              ? {
+                  // L'origine de chaque pièce se choisit DANS la fenêtre des pièces remplacées (01/12) ; le bouton la résume,
+                  // en rouge tant qu'une pièce n'a pas son choix (le formulaire refuse l'envoi dans ce cas).
+                  summary: variant.replacedParts
+                    .map((part) => {
+                      const origin = variant.partOrigins[part];
+                      return `${part} (${origin ? ORIGIN_LABELS[origin].toLowerCase() : "origine à choisir"})`;
+                    })
+                    .join(", "),
+                  incomplete: variant.replacedParts.some((part) => !variant.partOrigins[part]),
+                }
+              : {})}
+          >
+            {family.field === "replacedParts" && variant.replacedParts.length > 0 ? (
+              <div className="rounded-lg border border-line bg-surface p-4">
+                <PartOriginPicker variant={variant} onChange={(partOrigins) => set({ partOrigins })} />
+              </div>
+            ) : null}
+          </FamilyField>
         </Fragment>
       ))}
       {kind ? <MarkPlacer variant={variant} kind={kind} onChange={onChange} /> : null}

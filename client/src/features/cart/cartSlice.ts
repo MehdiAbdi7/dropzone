@@ -11,16 +11,13 @@ type CartState = {
   // false tant que le panier n'a pas été relu depuis localStorage (au premier rendu,
   // le serveur ne connaît pas le panier : on n'affiche pas un faux « 0 »).
   hydrated: boolean;
-  // La fenêtre du panier (06/11, comme le ticket de Niwa) : ouverte par l'en-tête, la barre
-  // ou « Voir le panier ». Pas gardée dans localStorage (StoreProvider n'y écrit que `items`).
-  open: boolean;
-  // Le mode de réception choisi sur la page de commande (15/11) : la fenêtre du panier, ouverte
-  // depuis cette page, calcule ses frais dans le même mode. Pas gardé non plus ; hors de la page
+  // Le mode de réception choisi sur la page de commande (15/11) : le panier, ouvert
+  // depuis cette page, calcule ses frais dans le même mode. Pas gardé dans localStorage ; hors de la page
   // de commande, c'est toujours « delivery ».
   fulfillment: Fulfillment;
 };
 
-const initialState: CartState = { items: [], hydrated: false, open: false, fulfillment: "delivery" };
+const initialState: CartState = { items: [], hydrated: false, fulfillment: "delivery" };
 
 export const MAX_PER_LINE = 10;
 
@@ -69,19 +66,13 @@ const cartSlice = createSlice({
     clearCart(state) {
       state.items = [];
     },
-    openCart(state) {
-      state.open = true;
-    },
-    closeCart(state) {
-      state.open = false;
-    },
     setFulfillment(state, action: PayloadAction<Fulfillment>) {
       state.fulfillment = action.payload;
     },
   },
 });
 
-export const { hydrate, linesConfirmed, addItem, setQuantity, removeItem, clearCart, openCart, closeCart, setFulfillment } =
+export const { hydrate, linesConfirmed, addItem, setQuantity, removeItem, clearCart, setFulfillment } =
   cartSlice.actions;
 export default cartSlice.reducer;
 

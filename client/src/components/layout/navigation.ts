@@ -10,23 +10,26 @@ export const NAV_LINKS = [
 
 export type NavKey = (typeof NAV_LINKS)[number]["key"];
 
-// Les cinq boutons de la barre du bas sur téléphone (01/12). Le panier n'a pas d'adresse : c'est un bouton qui ouvre la
-// fenêtre du panier (`href: null`). La recherche est dans l'en-tête (SeriesSearch).
+// Les cinq boutons de la barre du bas sur téléphone (01/12). Le panier a sa page (/panier). La recherche est dans
+// l'en-tête (SeriesSearch).
 export const BOTTOM_NAV = [
   { key: "accueil", href: "/", label: "Accueil" },
   { key: "boutique", href: "/boutique", label: "Boutique" },
   { key: "suivi", href: "/suivi", label: "Suivi" },
   { key: "compte", href: "/compte", label: "Compte" },
-  { key: "panier", href: null, label: "Panier" },
+  { key: "panier", href: "/panier", label: "Panier" },
 ] as const;
 
 export type BottomNavKey = (typeof BOTTOM_NAV)[number]["key"];
 
 // Le bouton de la barre du bas à allumer. Les fiches produit et la page de recherche (/produits) font partie de la
-// Boutique, comme pour le menu du haut. Le panier n'est jamais « la page en cours ».
+// Boutique, comme pour le menu du haut.
 export function activeBottomKey(pathname: string): BottomNavKey | null {
   if (pathname === "/") {
     return "accueil";
+  }
+  if (pathname.startsWith("/panier")) {
+    return "panier";
   }
   if (pathname.startsWith("/boutique") || pathname.startsWith("/produits")) {
     return "boutique";

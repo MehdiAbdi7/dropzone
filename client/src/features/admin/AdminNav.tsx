@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { CloseIcon, DotsIcon } from "@/components/ui/icons";
+import NotchNav, { type NotchEntry } from "@/components/layout/NotchNav";
 import PendingBadge from "./alerts/PendingBadge";
 import { usePendingDeliveries, useReservedPickups } from "./alerts/usePendingDeliveries";
 import { useAdminRole } from "./AdminRoleContext";
@@ -41,7 +42,7 @@ export default function AdminNav() {
   );
 }
 
-// La barre du bas, sur téléphone et tablette (sous lg), comme une application. Elle dépend du rôle
+// La barre du bas, sur téléphone et tablette (sous lg), comme une application (même affichage que celle du site). Elle dépend du rôle
 // (bottomBarFor, navConfig.ts) : l'admin a Accueil, Ventes, Commandes au milieu (en relief), Catalogue, puis
 // « Plus » avec Historique et Clients ; le responsable a Ventes, Commandes au milieu, Réparations ; le vendeur a
 // Réparations, Ventes au milieu, Réglages. La Caisse est le bouton de la barre du haut, pour tous. Pour l'admin, la
@@ -53,8 +54,22 @@ export function AdminBottomNav() {
   // Livraisons à confirmer + réservations qui attendent le magasin : une seule pastille sur Commandes.
   const pending = usePendingDeliveries().count + useReservedPickups().todo.length;
   const [moreOpen, setMoreOpen] = useState(false);
-  const { items, featured, more } = bottomBarFor(role);
+  const { items, more } = bottomBarFor(role);
   const moreActive = more.some((section) => section.key === activeKey);
+  // Les boutons de la barre, dans l'ordre d'avant : les entrées du rôle, puis « Plus » (un panneau, pas une page).
+  const entries: NotchEntry[] = [
+    ...items.map(({ key, href, label, icon }) => ({
+      key,
+      label,
+      icon,
+      href,
+      active: activeKey === key,
+      // La pastille rouge : des livraisons attendent d'être confirmées par téléphone. Seulement sur Commandes (et
+      // seulement pour ceux qui ont cette page).
+      badge: key === "commandes" ? <PendingBadge count={pending} className="absolute -right-2 -top-2 border-2 border-surface" /> : null,
+    })),
+    ...(more.length > 0 ? [{ key: "plus", label: "Plus", icon: DotsIcon, onClick: () => setMoreOpen(true), active: moreActive }] : []),
+  ];
 
   return (
     <>
@@ -99,65 +114,10 @@ export function AdminBottomNav() {
         </div>
       </div>
 
-      {/* La barre elle-même, toujours visible en bas de l'écran. */}
-      <nav
-        aria-label="Back-office"
-        className="admin-bottombar fixed inset-x-0 bottom-0 z-30 flex items-stretch pb-[env(safe-area-inset-bottom)] lg:hidden"
-      >
-        {items.map(({ key, href, label, icon: ItemIcon }) =>
-          key === featured ? (
-            // Le bouton du milieu, bien démarqué : un rond en relief au-dessus de la barre.
-            <Link
-              key={key}
-              href={href}
-              aria-current={activeKey === key ? "page" : undefined}
-              className="flex flex-1 flex-col items-center gap-0.5 pb-2 text-[11px] font-bold"
-            >
-              <span
-                className={`relative -mt-5 grid h-14 w-14 place-items-center rounded-full border-4 border-surface bg-blue text-on-brand shadow-lg ${
-                  activeKey === key ? "ring-2 ring-blue-ink" : ""
-                }`}
-              >
-                <ItemIcon size={26} />
-                {/* La pastille rouge : des livraisons attendent d'être confirmées par téléphone. Seulement
-                    sur Commandes, et seulement pour ceux qui ont cette page. */}
-                {key === "commandes" ? <PendingBadge count={pending} className="absolute -right-1 -top-1 border-2 border-surface" /> : null}
-              </span>
-              <span className={activeKey === key ? "text-blue-ink" : "text-ink"}>{label}</span>
-            </Link>
-          ) : (
-            <Link
-              key={key}
-              href={href}
-              aria-current={activeKey === key ? "page" : undefined}
-              className={`flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold ${
-                activeKey === key ? "text-blue-ink" : "text-ink-muted"
-              }`}
-            >
-              <span className="admin-bottombar-pill">
-                <ItemIcon size={22} />
-              </span>
-              {label}
-            </Link>
-          ),
-        )}
-        {more.length > 0 ? (
-          <button
-            type="button"
-            aria-expanded={moreOpen}
-            aria-current={moreActive ? "true" : undefined}
-            onClick={() => setMoreOpen(true)}
-            className={`flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold ${
-              moreActive ? "text-blue-ink" : "text-ink-muted"
-            }`}
-          >
-            <span className="admin-bottombar-pill">
-              <DotsIcon size={22} />
-            </span>
-            Plus
-          </button>
-        ) : null}
-      </nav>
+      {/* La barre elle-même, toujours visible en bas de l'écran : la même que celle du site (NotchNav, 01/12), avec les mêmes
+          boutons dans le même ordre. Le disque bleu se place sous la page affichée (« Plus » quand elle est dans le panneau).
+          z-30 : sous le fond du panneau « Plus » (z-40). */}
+      <NotchNav entries={entries} ariaLabel="Back-office" className="z-30" />
     </>
   );
 }

@@ -244,7 +244,7 @@
   .bottom-nav__bar {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
     align-items: start;
     /* Les boutons font 4rem ; en dessous, la zone sûre de l'écran (barre d'accueil des iPhone) reste de la couleur de la barre. */
     height: calc(4rem + env(safe-area-inset-bottom));

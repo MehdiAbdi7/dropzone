@@ -113,25 +113,6 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 30%, transparent);
   }
 
-  /* La barre du bas (téléphone) : même verre dépoli que la barre du haut. */
-  .admin-bottombar {
-    border-top: 1px solid var(--admin-line);
-    background: var(--admin-bar);
-    backdrop-filter: blur(14px) saturate(1.4);
-  }
-  /* L'icône de la page affichée y est posée sur une pastille. */
-  .admin-bottombar-pill {
-    display: grid;
-    place-items: center;
-    width: 3.5rem;
-    height: 2rem;
-    border-radius: 999px;
-    transition: background-color 150ms;
-  }
-  .admin-bottombar a[aria-current="page"] .admin-bottombar-pill,
-  .admin-bottombar button[aria-current="true"] .admin-bottombar-pill {
-    background: var(--blue-soft);
-  }
 
   /* ---------- Les listes (commandes, 20/11) ---------- */
 
