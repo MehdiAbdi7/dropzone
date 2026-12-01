@@ -255,7 +255,7 @@
     height: calc(4rem + env(safe-area-inset-bottom));
     --pad: 3rem; /* de la place de chaque côté : l'encoche ne touche jamais les coins arrondis de la barre */
     padding-inline: var(--pad);
-    filter: drop-shadow(0 -8px 20px rgb(0 0 0 / 0.5));
+    filter: drop-shadow(0 -6px 16px rgb(0 0 0 / 0.22));
   }
   /* Le fond de la barre passe par le filtre #bottom-nav-goo (BottomNav) : il floute puis durcit le contour, ce qui
      arrondit les deux épaules de l'encoche au lieu de laisser des angles vifs. */
@@ -269,7 +269,7 @@
     position: absolute;
     inset: 0;
     border-radius: 1.75rem 1.75rem 0 0;
-    background: #0c0e1d;
+    background: var(--surface); /* suit le thème : sombre en sombre, blanc en clair */
     --nr: 2.35rem;
     --cx: calc(var(--pad) + (var(--i, 0) + 0.5) * (100% - 2 * var(--pad)) / 5);
     -webkit-mask-image: radial-gradient(circle var(--nr) at var(--cx) 0rem, transparent var(--nr), #000 calc(var(--nr) + 0.6px));
@@ -327,7 +327,7 @@
     display: grid;
     place-items: center;
     height: 4rem;
-    color: #a3a7c2;
+    color: var(--ink-muted);
     -webkit-tap-highlight-color: transparent;
     transition: color 250ms;
   }
@@ -347,7 +347,7 @@
     transform: translateY(-1.8rem) scale(0.92);
   }
   .bottom-nav__item:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--ink);
     outline-offset: -4px;
     border-radius: 999px;
   }
