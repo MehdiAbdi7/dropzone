@@ -13,7 +13,8 @@ export type NavKey = (typeof NAV_LINKS)[number]["key"];
 // Les cinq boutons de la barre du bas sur téléphone (01/12). Le bouton du milieu, rond et surélevé, est la Boutique.
 export const BOTTOM_NAV = [
   { key: "accueil", href: "/", label: "Accueil" },
-  { key: "recherche", href: "/produits", label: "Recherche" },
+  // « ?q= » vide : sans lui, /produits renvoie vers la Boutique (catalogRedirect) et le bouton ne mènerait pas à la recherche.
+  { key: "recherche", href: "/produits?q=", label: "Recherche" },
   { key: "boutique", href: "/boutique", label: "Boutique" },
   { key: "suivi", href: "/suivi", label: "Suivi" },
   { key: "compte", href: "/compte", label: "Compte" },

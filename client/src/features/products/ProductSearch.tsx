@@ -68,6 +68,8 @@ export default function ProductSearch({ categories }: { categories: Category[] }
             className="input w-full ps-10"
             placeholder="Rechercher un modèle…"
             autoComplete="off"
+            // Arrivé par le bouton Recherche de la barre du bas (recherche vide) : le curseur est déjà dans le champ.
+            autoFocus={query === ""}
             value={value}
             onChange={(event) => setValue(event.target.value)}
           />
