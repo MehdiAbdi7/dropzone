@@ -3,7 +3,7 @@ import HashLink from "./HashLink";
 import { NAV_LINKS, type NavKey } from "./navigation";
 
 // La liste des liens, sans hook : le serveur l'affiche telle quelle (sans lien actif)
-// pendant que HeaderNav et MobileMenu, côté client, lisent l'adresse de la page.
+// pendant que HeaderNav, côté client, lit l'adresse de la page.
 export default function NavLinks({
   active = null,
   layout = "bar",

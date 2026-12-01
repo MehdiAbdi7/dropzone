@@ -5,17 +5,6 @@ import type { Variant } from "@/types/api";
 import BatteryGauge from "./BatteryGauge";
 import GiftList from "./GiftList";
 
-// L'argument du vendeur, quand un défaut se cache facilement (repris par la radiographie).
-export function defectTip(defect: string): string | null {
-  if (/arrière|cadre|coins/i.test(defect)) {
-    return "invisible avec une coque";
-  }
-  if (/écran/i.test(defect)) {
-    return "invisible avec un verre trempé";
-  }
-  return null;
-}
-
 // La fiche d'état d'un reconditionné : la note, la batterie, puis les trois familles.
 // Les limitations passent en premier et en rouge : c'est ce qui empêche un usage.
 export default function ConditionReport({ variant, action }: { variant: Variant; action?: ReactNode }) {
@@ -80,15 +69,9 @@ export default function ConditionReport({ variant, action }: { variant: Variant;
           <dd className="mt-0.5">
             {variant.defects.length > 0 ? (
               <ul>
-                {variant.defects.map((defect) => {
-                  const tip = defectTip(defect);
-                  return (
-                    <li key={defect}>
-                      {defect}
-                      {tip ? <span className="text-ink-muted"> ({tip})</span> : null}
-                    </li>
-                  );
-                })}
+                {variant.defects.map((defect) => (
+                  <li key={defect}>{defect}</li>
+                ))}
               </ul>
             ) : (
               "Aucun"

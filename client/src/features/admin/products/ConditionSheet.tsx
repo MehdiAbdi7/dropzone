@@ -1,10 +1,11 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import Field from "@/components/ui/Field";
 import { FAMILIES } from "@/config/catalog";
 import type { ProductKind } from "@/types/api";
 import ChoicePicker from "./ChoicePicker";
+import EditDialog from "./EditDialog";
 import { SectionHeading } from "./FormParts";
 import MarkPlacer from "./MarkPlacer";
 import { type PartOrigin, type VariantDraft, withDefects, withReplacedParts } from "./productDraft";
@@ -40,6 +41,40 @@ function PartOriginPicker({
         </div>
       ))}
     </fieldset>
+  );
+}
+
+const FAMILY_TONES = { limitations: "text-red", replacedParts: "text-blue-ink", defects: "text-amber" } as const;
+
+// Une famille de la fiche (limitations, pièces changées, défauts) : un bouton qui ouvre une fenêtre avec la même recherche
+// à liste déroulante et le même ajout au clavier pour les trois (01/12, demande du patron). Le bouton résume ce qui est choisi.
+function FamilyField({
+  field,
+  group,
+  label,
+  values,
+  onChange,
+}: {
+  field: keyof typeof FAMILY_TONES;
+  group: "limitation" | "replaced_part" | "defect";
+  label: string;
+  values: string[];
+  onChange: (values: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4">
+      <div className="min-w-0 flex-1">
+        <p className={`font-semibold ${FAMILY_TONES[field]}`}>{label}</p>
+        <p className="mt-0.5 break-words text-sm text-ink-muted">{values.length > 0 ? values.join(", ") : "Aucune"}</p>
+      </div>
+      <button type="button" className="btn btn-secondary btn-small" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {values.length > 0 ? `Modifier (${values.length})` : "Choisir ou ajouter"}
+      </button>
+      <EditDialog open={open} title={label} size="sm" onClose={() => setOpen(false)}>
+        <ChoicePicker multiple dropdown group={group} label={label} value={values} onChange={onChange} />
+      </EditDialog>
+    </div>
   );
 }
 
@@ -97,11 +132,11 @@ export default function ConditionSheet({
       </div>
       {FAMILIES.map((family) => (
         <Fragment key={family.field}>
-          <ChoicePicker
-            multiple
+          <FamilyField
+            field={family.field}
             group={family.group}
             label={family.label}
-            value={variant[family.field]}
+            values={variant[family.field]}
             onChange={(values) =>
               family.field === "replacedParts"
                 ? onChange(withReplacedParts(variant, values))

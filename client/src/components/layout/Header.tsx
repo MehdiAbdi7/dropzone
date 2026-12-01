@@ -3,15 +3,15 @@ import { Suspense } from "react";
 import CartLink from "@/features/cart/CartLink";
 import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import { MenuIcon, UserIcon } from "@/components/ui/icons";
+import { UserIcon } from "@/components/ui/icons";
 import HeaderNav from "./HeaderNav";
-import MobileMenu from "./MobileMenu";
 import NavLinks from "./NavLinks";
 import SearchToggle from "./SearchToggle";
 
 // L'en-tête, sombre dans les deux thèmes (bloc de marque). Un Server Component :
-// seuls la navigation (qui lit l'adresse), la recherche, le panier, le thème et
-// le menu mobile sont des composants client.
+// seuls la navigation (qui lit l'adresse), la recherche, le panier et le thème sont des composants client.
+// Sur téléphone (01/12) : le logo à gauche, le panier et le thème à droite, rien d'autre. La recherche, le compte, la
+// boutique et le suivi sont dans la barre du bas (BottomNav) ; sur ordinateur, la navigation et la loupe restent ici.
 export default function Header() {
   return (
     // sticky : l'en-tête reste visible en haut pendant le défilement (demande de Mehdi du
@@ -28,22 +28,14 @@ export default function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-0.5 lg:ml-0">
-          <SearchToggle />
-          <Link href="/compte" className="icon-btn hidden sm:inline-grid" aria-label="Mon compte">
+          <div className="hidden lg:block">
+            <SearchToggle />
+          </div>
+          <Link href="/compte" className="icon-btn hidden lg:inline-grid" aria-label="Mon compte">
             <UserIcon />
           </Link>
           <CartLink />
           <ThemeToggle />
-          {/* Même place et même taille avant que le client ne prenne la main : rien ne bouge. */}
-          <Suspense
-            fallback={
-              <span className="icon-btn lg:hidden" aria-hidden="true">
-                <MenuIcon />
-              </span>
-            }
-          >
-            <MobileMenu />
-          </Suspense>
         </div>
       </div>
     </header>

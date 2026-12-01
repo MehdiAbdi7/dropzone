@@ -85,7 +85,7 @@ export const FAMILIES = [
     title: "Défauts visibles",
     icon: <EyeIcon />,
     tone: "bg-amber-soft text-amber",
-    text: "Une rayure, un cache arrière fissuré : rien qui gêne l'usage, souvent invisible sous une coque.",
+    text: "Une rayure, un cache arrière fissuré : rien qui gêne l'usage.",
   },
 ];
 

@@ -18,6 +18,9 @@ type Props = Selector & {
   // Les valeurs à proposer d'abord (les couleurs officielles du modèle) : en puces, les autres
   // se trouvent par la recherche.
   only?: string[];
+  // Toujours la recherche avec sa liste déroulante, même pour une liste courte (01/12 : limitations, pièces et défauts
+  // s'affichent pareil, alors que les limitations, peu nombreuses, restaient en puces).
+  dropdown?: boolean;
 } & (
   | { multiple?: false; value: string; onChange: (value: string) => void }
   | { multiple: true; value: string[]; onChange: (value: string[]) => void }
@@ -63,7 +66,7 @@ export default function ChoicePicker(props: Props) {
   // Une valeur déjà sur la variante mais retirée de la liste reste visible.
   const all = [...labels, ...selected.filter((value) => !labels.includes(value))];
   const only = props.only ?? [];
-  const condensed = only.length > 0 || all.length > SHORT_LIST;
+  const condensed = props.dropdown || only.length > 0 || all.length > SHORT_LIST;
 
   function toggle(value: string) {
     if (props.multiple) {
