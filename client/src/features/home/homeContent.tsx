@@ -28,7 +28,7 @@ export const TOP_GUARANTEES: Guarantee[] = [
   },
   {
     icon: <TruckIcon />,
-    title: "Livraison dans les 58 wilayas",
+    title: "Livraison dans les 69 wilayas",
     text: `Offerte dès ${formatPrice(FREE_SHIPPING_FROM)}`,
   },
   {

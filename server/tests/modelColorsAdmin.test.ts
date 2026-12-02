@@ -157,7 +157,7 @@ describe("POST /admin/models/:id/variants", () => {
       minPrice: 199000,
     });
     expect(product.description).toBe(
-      "iPhone 15 Pro chez DropZone : neuf scellé ou d'occasion testé, garantie et livraison dans 58 wilayas.",
+      "iPhone 15 Pro chez DropZone : neuf scellé ou d'occasion testé, garantie et livraison dans 69 wilayas.",
     );
     expect((await request(app).get(`/products/${product.slug}`)).status).toBe(200);
   });

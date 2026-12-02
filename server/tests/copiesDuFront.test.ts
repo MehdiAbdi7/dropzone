@@ -21,7 +21,7 @@ import { addDays, algiersDate, pickupDays, pickupSlots } from "../src/utils/algi
 // compliquerait la mise en ligne. Le prix de cette simplicité : ces tests. Ils échouent si
 // une copie change sans l'autre, au lieu de laisser le front et l'API se contredire.
 describe("Les règles écrites des deux côtés (client/ et server/) restent identiques", () => {
-  it("les 58 wilayas", () => {
+  it("les 69 wilayas", () => {
     expect(FRONT_WILAYAS).toEqual(WILAYAS);
   });
 
