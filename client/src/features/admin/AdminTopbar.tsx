@@ -13,6 +13,7 @@ import { canAccess, homeFor } from "./access";
 import { useCashDialog } from "./cash/CashDialogContext";
 import { initialsOf, roleLabel, todayLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
+import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
 
@@ -24,6 +25,8 @@ import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } f
 export default function AdminTopbar({ firstName, lastName }: { firstName: string; lastName: string }) {
   const router = useRouter();
   const pathname = usePathname();
+  // Les liens du menu ☰ mènent à la dernière page vue de chaque section (adminMemory.ts).
+  const hrefFor = useAdminHref(sectionFor(pathname)?.key);
   const role = useAdminRole();
   const [logout] = useLogoutMutation();
   const [open, setOpen] = useState(false);
@@ -118,7 +121,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                 <Link
                   key={key}
                   role="menuitem"
-                  href={href}
+                  href={hrefFor({ key, href })}
                   aria-current={sectionFor(pathname)?.key === key ? "page" : undefined}
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2"
