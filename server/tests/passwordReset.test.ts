@@ -51,28 +51,26 @@ describe("POST /auth/password/forgot", () => {
     expect(row.expiresAt.getTime() - Date.now()).toBeGreaterThan(9.9 * 60_000);
   });
 
-  it.each<[string, Role | null, boolean, RegExp]>([
-    ["un email inconnu", null, false, /aucun compte/i],
-    ["un administrateur", "admin", false, /ne peut pas être réinitialisé/i],
-    ["un compte désactivé", "customer", true, /ne peut pas être réinitialisé/i],
-  ])("répond pareil pour %s, sans envoyer de code", async (_cas, role, disabled, text) => {
-    await createUser("customer", "temoin@test.dz");
-    const witness = await forgot("temoin@test.dz");
+  // Décision du 02/12 : on dit tout de suite qu'une adresse n'a pas de compte client, et aucun email ne part vers elle.
+  // Le personnel et les comptes désactivés reçoivent EXACTEMENT la même réponse : rien ne désigne un compte du magasin.
+  it.each<[string, Role | null, boolean]>([
+    ["une adresse inconnue", null, false],
+    ["un administrateur", "admin", false],
+    ["un vendeur", "seller", false],
+    ["un responsable de commande", "order_manager", false],
+    ["un technicien", "technician", false],
+    ["un client désactivé", "customer", true],
+  ])("dit qu'aucun compte client n'est lié à l'email pour %s, sans rien envoyer", async (_cas, role, disabled) => {
     if (role) {
       const user = await createUser(role, EMAIL);
       await prisma.user.update({ where: { id: user.id }, data: { disabled } });
     }
     const response = await forgot();
-    expect(response.status).toBe(witness.status);
-    expect(Object.keys(response.body.data)).toEqual(Object.keys(witness.body.data));
-    expect(mails()[1]!.text).toMatch(text);
-    expect(mails()[1]!.text).not.toMatch(/\b\d{6}\b/);
-    const answer = await reset(response.body.data.resetId, "000000");
-    expect(answer.status).toBe(400);
-    expect(answer.body.error.message).toMatch(/Code incorrect ou expiré/);
-    // Les mêmes limites que pour un compte.
-    expect((await forgot()).status).toBe(429);
-    expect((await resend(response.body.data.resetId)).status).toBe(429);
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: { message: "Aucun compte client n'est lié à cet email sur notre site." } });
+    expect(sent).not.toHaveBeenCalled();
+    expect(await prisma.passwordReset.count()).toBe(0);
+    expect(await prisma.emailSend.count()).toBe(0);
   });
 
   it("partage ses limites d'envoi avec l'inscription", async () => {
@@ -96,6 +94,7 @@ describe("POST /auth/password/forgot", () => {
 
   it("efface les demandes de plus de 24 heures", async () => {
     await createUser("customer", EMAIL);
+    await createUser("customer", "autre@test.dz");
     const { id } = await asked();
     await prisma.$executeRaw`UPDATE password_resets SET created_at = created_at - interval '25 hours'`;
     await forgot("autre@test.dz").expect(202);
@@ -104,12 +103,12 @@ describe("POST /auth/password/forgot", () => {
 });
 
 describe("POST /auth/password/reset", () => {
-  it.each<Role>(["customer", "seller", "order_manager", "technician"])("change le mot de passe d'un compte %s et le connecte", async (role) => {
-    await createUser(role, EMAIL);
+  it("change le mot de passe d'un client et le connecte", async () => {
+    await createUser("customer", EMAIL);
     const { id, code } = await asked();
     const response = await reset(id, code);
     expect(response.status).toBe(200);
-    expect(response.body.data).toMatchObject({ email: EMAIL, role });
+    expect(response.body.data).toMatchObject({ email: EMAIL, role: "customer" });
     expect(JSON.stringify(response.body)).not.toMatch(/passwordHash|tokenVersion/);
     const cookie = response.headers["set-cookie"]![0]!;
     expect(cookie).toMatch(/^token=.+HttpOnly/);
@@ -179,8 +178,8 @@ describe("POST /auth/password/reset", () => {
     expect((await prisma.passwordReset.findUniqueOrThrow({ where: { id } })).attempts).toBe(0);
   });
 
-  it.each([{ disabled: true }, { role: "admin" as const }])("revérifie le droit au moment de changer : %o", async (change) => {
-    const user = await createUser("seller", EMAIL);
+  it.each([{ disabled: true }, { role: "seller" as const }, { role: "admin" as const }])("revérifie le droit au moment de changer : %o", async (change) => {
+    const user = await createUser("customer", EMAIL);
     const { id, code } = await asked();
     await prisma.user.update({ where: { id: user.id }, data: change });
     expect((await reset(id, code)).status).toBe(400);
@@ -200,6 +199,15 @@ describe("POST /auth/password/reset", () => {
 });
 
 describe("POST /auth/password/forgot/resend", () => {
+  it("n'envoie plus rien si le compte a été désactivé entre-temps", async () => {
+    const user = await createUser("customer", EMAIL);
+    const { id } = await asked();
+    await age(61);
+    await prisma.user.update({ where: { id: user.id }, data: { disabled: true } });
+    expect((await resend(id)).status).toBe(404);
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
   it("envoie un nouveau code qui annule l'ancien", async () => {
     await createUser("customer", EMAIL);
     const { id, code } = await asked();

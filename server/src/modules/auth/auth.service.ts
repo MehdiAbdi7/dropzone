@@ -59,6 +59,17 @@ export async function changeEmail(id: number, currentPassword: string, email: st
   }
 }
 
+// Supprimer son compte (02/12). Les commandes restent, avec le nom, le téléphone et l'adresse saisis : la base les
+// détache du compte (`onDelete: SetNull`). Les demandes en attente de cet email partent avec lui.
+export async function deleteAccount(id: number, password: string) {
+  const { email } = await requireCurrentPassword(id, password);
+  await prisma.$transaction([
+    prisma.pendingRegistration.deleteMany({ where: { email } }),
+    prisma.passwordReset.deleteMany({ where: { email } }),
+    prisma.user.delete({ where: { id } }),
+  ]);
+}
+
 export async function login(email: string, password: string) {
   const user = await prisma.user.findUnique({
     where: { email },

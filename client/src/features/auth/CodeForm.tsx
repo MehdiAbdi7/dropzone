@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/errors";
+import { rememberAccount } from "./accountMemory";
 import { useResendCodeMutation, useVerifyRegistrationMutation } from "./authApi";
 import CodeInput from "./CodeInput";
 import { CODE_LENGTH, resendTime, signupStore, type PendingCode } from "./pendingCode";
@@ -21,7 +22,7 @@ export default function CodeForm({ pending }: { pending: PendingCode }) {
     if (value.length !== CODE_LENGTH || isLoading || done) return;
     clearResend();
     try {
-      await verify({ registrationId: pending.requestId, code: value }).unwrap();
+      rememberAccount(await verify({ registrationId: pending.requestId, code: value }).unwrap());
       setDone(true);
       signupStore.forget();
       // Un vrai chargement de page, comme après la connexion (LoginForm.tsx) : router.push pourrait rejouer la

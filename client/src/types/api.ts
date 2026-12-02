@@ -347,6 +347,7 @@ export type User = {
   addressWilaya: string | null;
   addressCommune: string | null;
   addressLine: string | null;
+  theme: "light" | "dark" | null;
   createdAt: string;
 };
 

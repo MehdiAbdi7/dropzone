@@ -8,6 +8,7 @@ import Field from "@/components/ui/Field";
 import PasswordInput from "@/components/ui/PasswordInput";
 import { homeFor } from "@/features/admin/access";
 import { errorMessage } from "@/lib/errors";
+import { rememberAccount } from "./accountMemory";
 import { useLoginMutation } from "./authApi";
 import { safeNext } from "./safeNext";
 
@@ -28,6 +29,7 @@ export default function LoginForm({ suite }: { suite?: string }) {
   async function onSubmit(values: Values) {
     try {
       const user = await login(values).unwrap();
+      rememberAccount(user);
       // Un vrai chargement de page, pas router.push (06/11) : le routeur de Next garde en
       // mémoire la réponse de /compte reçue avant la connexion, « va sur /connexion »
       // (proxy.ts), et router.push la rejouait : on restait sur la page de connexion.

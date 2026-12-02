@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { CashIcon, ClipboardCheckIcon, CloseIcon, LogoutIcon, StoreIcon, UsersIcon } from "@/components/ui/icons";
 import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import { forgetAccount } from "@/features/auth/accountMemory";
 import { useLogoutMutation } from "@/features/auth/authApi";
 import { playTestChime } from "@/lib/orderAlertSound";
 import { useHydrated } from "@/lib/useHydrated";
@@ -55,6 +56,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
 
   async function onLogout() {
     await logout();
+    forgetAccount();
     router.push("/connexion");
     router.refresh();
   }
@@ -171,7 +173,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2"
               >
                 <UsersIcon size={18} />
-                Mon compte (email, mot de passe)
+                {role === "admin" ? "Mon compte (email, mot de passe)" : "Mon compte (email)"}
               </Link>
               <button
                 type="button"

@@ -5,6 +5,7 @@ import Field from "@/components/ui/Field";
 import PasswordInput from "@/components/ui/PasswordInput";
 import { homeFor } from "@/features/admin/access";
 import { errorMessage, fieldErrors } from "@/lib/errors";
+import { rememberAccount } from "./accountMemory";
 import { useResendResetCodeMutation, useResetPasswordMutation } from "./authApi";
 import CodeInput from "./CodeInput";
 import { CODE_LENGTH, resendTime, resetStore, type PendingCode } from "./pendingCode";
@@ -29,6 +30,7 @@ export default function ResetPasswordForm({ pending }: { pending: PendingCode })
     clearResend();
     try {
       const user = await resetPassword({ resetId: pending.requestId, code, newPassword: password }).unwrap();
+      rememberAccount(user);
       setDone(true);
       resetStore.forget();
       // Un vrai chargement de page, comme après la connexion : le cookie vient de changer.

@@ -13,7 +13,8 @@ import ResetPasswordForm from "./ResetPasswordForm";
 
 const schema = z.object({ email: z.string().trim().pipe(z.email({ error: "Email invalide" })) });
 
-// Mot de passe oublié (02/12) : l'email, puis sur un seul écran le code reçu et le nouveau mot de passe.
+// Mot de passe oublié (02/12) : l'email, puis sur un seul écran le code reçu et le nouveau mot de passe. Une adresse
+// sans compte est signalée tout de suite : le message de l'API s'affiche sous le champ.
 export default function ForgotPasswordFlow() {
   const [forgot, { isLoading, error }] = useForgotPasswordMutation();
   const {
@@ -53,6 +54,10 @@ export default function ForgotPasswordFlow() {
         Il vous revient ?{" "}
         <Link href="/connexion" className="text-blue-ink underline">
           Se connecter
+        </Link>
+        {" · "}
+        <Link href="/inscription" className="text-blue-ink underline">
+          Créer un compte
         </Link>
       </p>
     </form>

@@ -16,7 +16,7 @@ import { emailProblem, passwordProblem } from "./accountForm";
 
 // Mon compte du back-office (15/11) : le nom et le téléphone, l'email de connexion et le mot de passe. L'email et le
 // mot de passe demandent TOUJOURS le mot de passe actuel : quelqu'un qui tombe sur une session ouverte ne peut pas
-// prendre le compte. L'adresse postale se change sur la page « Mon compte » du site.
+// prendre le compte. Seul l'administrateur change le sien : celui du personnel passe par lui (page Comptes). L'adresse postale se change sur la page « Mon compte » du site.
 export default function AccountSettings() {
   const { data: me, isError } = useMeQuery();
   if (isError) return <p role="alert">Le compte ne répond pas.</p>;
@@ -24,14 +24,14 @@ export default function AccountSettings() {
   return <AccountButtons me={me} />;
 }
 
-// Trois boutons, trois fenêtres (refonte du 18/11) : la page tient sur un écran.
+// Des boutons et leurs fenêtres (refonte du 18/11) : la page tient sur un écran.
 function AccountButtons({ me }: { me: User }) {
   const [open, setOpen] = useState<"profile" | "email" | "password" | null>(null);
   const close = () => setOpen(null);
   const items = [
     { key: "profile" as const, title: "Mes informations", text: `${me.firstName} ${me.lastName} · ${me.phone ?? "pas de téléphone"}` },
     { key: "email" as const, title: "Email de connexion", text: me.email },
-    { key: "password" as const, title: "Mot de passe", text: "Demande le mot de passe actuel" },
+    ...(me.role === "admin" ? [{ key: "password" as const, title: "Mot de passe", text: "Demande le mot de passe actuel" }] : []),
   ];
   return (
     <div className="space-y-4">
@@ -54,9 +54,13 @@ function AccountButtons({ me }: { me: User }) {
       <EditDialog open={open === "email"} title="Email de connexion" size="sm" onClose={close}>
         <EmailForm me={me} />
       </EditDialog>
-      <EditDialog open={open === "password"} title="Mot de passe" size="sm" onClose={close}>
-        <PasswordForm />
-      </EditDialog>
+      {me.role === "admin" ? (
+        <EditDialog open={open === "password"} title="Mot de passe" size="sm" onClose={close}>
+          <PasswordForm />
+        </EditDialog>
+      ) : (
+        <p className="text-sm text-ink-muted">Pour changer votre mot de passe, demandez à l&apos;administrateur.</p>
+      )}
     </div>
   );
 }

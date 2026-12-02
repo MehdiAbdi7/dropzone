@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import Field from "@/components/ui/Field";
 import { LogoutIcon, PackageIcon, UserIcon } from "@/components/ui/icons";
@@ -14,6 +13,9 @@ import { initialsOf } from "@/features/admin/adminIdentity";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { OrderSummary, User } from "@/types/api";
+import { forgetAccount } from "./accountMemory";
+import AppearanceBlock from "./AppearanceBlock";
+import DeleteAccountBlock from "./DeleteAccountBlock";
 import { useLogoutMutation, useMeQuery, useMyOrdersQuery, useUpdateMeMutation } from "./authApi";
 
 // « Mon compte » refait le 23/11 : une carte d'identité en haut, puis deux onglets, « Mes commandes » (des cartes avec
@@ -25,15 +27,17 @@ const PANEL = "rounded-2xl border border-line bg-surface shadow-sm";
 type Tab = "orders" | "profile";
 
 export default function AccountView() {
-  const router = useRouter();
   const { data: user } = useMeQuery();
   const [logout] = useLogoutMutation();
   const [tab, setTab] = useState<Tab>("orders");
 
   async function onLogout() {
     await logout();
-    router.push("/");
-    router.refresh();
+    forgetAccount();
+    // Vers la connexion (02/12), avec un vrai chargement de page comme après s'être connecté (LoginForm.tsx) : rien
+    // du compte qu'on quitte ne reste en mémoire.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/connexion");
   }
 
   if (!user) {
@@ -54,7 +58,16 @@ export default function AccountView() {
           </TabButton>
         </nav>
 
-        <div className="min-w-0">{tab === "orders" ? <OrdersTab /> : <ProfileTab user={user} />}</div>
+        <div className="min-w-0">{tab === "orders" ? (
+            <OrdersTab />
+          ) : (
+            <div className="space-y-4">
+              <ProfileTab user={user} />
+              <AppearanceBlock panel={PANEL} />
+              {/* Les comptes du personnel ne se suppriment pas d'ici : ils portent l'historique du magasin. */}
+              {user.role === "customer" ? <DeleteAccountBlock panel={PANEL} /> : null}
+            </div>
+          )}</div>
       </div>
     </div>
   );

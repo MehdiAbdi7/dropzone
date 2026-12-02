@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Provider } from "react-redux";
+import ThemeSync from "@/features/auth/ThemeSync";
 import { hydrate } from "@/features/cart/cartSlice";
 import { parseStoredCart, type StoredCartItem } from "@/features/cart/cartSnapshot";
 import { makeStore, type AppStore } from "@/lib/store";
@@ -42,5 +43,11 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, [store]);
 
-  return <Provider store={store}>{children}</Provider>;
+  return (
+    <Provider store={store}>
+      {/* Le thème gardé sur le compte, repris à chaque visite. */}
+      <ThemeSync />
+      {children}
+    </Provider>
+  );
 }

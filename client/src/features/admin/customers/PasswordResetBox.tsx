@@ -4,9 +4,9 @@ import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/errors";
 import { generatePassword, resetPasswordProblem } from "./resetPassword";
 
-// Donner un nouveau mot de passe à un membre du personnel (lot 7). Il peut aussi le faire seul par email
-// (/mot-de-passe-oublie, 02/12). Ici l'admin en choisit un (ou le fait proposer) et le donne à la personne, qui le
-// changera ensuite elle-même. Le champ est en clair : il faut pouvoir lire le mot de passe à la personne. Après
+// Donner un nouveau mot de passe à un membre du personnel (lot 7). L'admin est le seul à pouvoir le faire (02/12) :
+// le personnel ne change pas le sien et n'a pas de « mot de passe oublié » par email. L'admin en choisit un (ou le
+// fait proposer) et le donne à la personne. Le champ est en clair : il faut pouvoir lire le mot de passe à la personne. Après
 // l'enregistrement, il reste affiché pour être recopié ; il disparaît quand on ferme.
 // `onSubmit` fait l'appel à l'API qui convient (client ou compte du personnel) et lève une erreur s'il échoue.
 export default function PasswordResetBox({ name, onSubmit }: { name: string; onSubmit: (newPassword: string) => Promise<unknown> }) {
@@ -56,7 +56,7 @@ export default function PasswordResetBox({ name, onSubmit }: { name: string; onS
           Mot de passe de <strong>{name}</strong> changé. Donnez-lui celui-ci :
         </p>
         <p className="font-mono text-base font-bold select-all">{done}</p>
-        <p className="text-ink-muted">Il pourra le changer ensuite depuis son compte. Notez-le maintenant : il ne sera plus affiché.</p>
+        <p className="text-ink-muted">Notez-le maintenant : il ne sera plus affiché.</p>
         <button type="button" className="btn btn-secondary btn-small" onClick={close}>
           Fermer
         </button>

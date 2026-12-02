@@ -45,6 +45,19 @@ describe("PATCH /auth/password", () => {
     expect(same.body.error.message).toMatch(/différent/i);
   });
 
+  // Décision du 02/12 : l'administrateur est le seul à donner ou changer le mot de passe du personnel.
+  it.each(["seller", "order_manager", "technician"] as const)("est refusé à un compte %s : l'admin s'en charge", async (role) => {
+    const { agent, user } = await loginAs(role, "employe@test.dz");
+    const response = await agent.patch("/auth/password").send({ currentPassword: PASSWORD, newPassword: "nouveaumotdepasse" });
+    expect(response.status).toBe(403);
+    expect(await canLogin(user.email, PASSWORD)).toBe(true);
+  });
+
+  it("reste ouvert à un client", async () => {
+    const { agent } = await loginAs("customer", "client@test.dz");
+    await agent.patch("/auth/password").send({ currentPassword: PASSWORD, newPassword: "nouveaumotdepasse" }).expect(200);
+  });
+
   it("demande d'être connecté", async () => {
     const response = await request(app).patch("/auth/password").send({ currentPassword: PASSWORD, newPassword: "nouveaumotdepasse" });
     expect(response.status).toBe(401);

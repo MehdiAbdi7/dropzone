@@ -9,7 +9,7 @@ Un client qui oublie son mot de passe est bloqué : aucun lien, et le changement
 ## Objectifs
 
 - Choisir un nouveau mot de passe avec un code à 6 chiffres reçu par email.
-- Aucune réponse ne dit si un email a un compte.
+- Une adresse sans compte est signalée tout de suite à l'écran (décision du 02/12, après la mise en ligne).
 - Un changement coupe les sessions ouvertes et prévient le propriétaire.
 
 Hors sujet : double authentification, récupération par téléphone, changement des règles de mot de passe.
@@ -42,9 +42,11 @@ Le code et le mot de passe partent dans la même requête : pas de second jeton 
 
 ## Qui peut
 
-Les clients, vendeurs, responsables de commande et techniciens. **Pas les administrateurs** : sans double authentification, un vol de leur
-boîte mail donnerait toute la boutique. Un admin qui a oublié le sien passe par `npm run create-admin` (accès au serveur). Pas non plus les
-comptes désactivés.
+**Les clients seulement** (revu le 02/12 après la mise en ligne). Les adresses des comptes du personnel sont choisies par l'admin, parfois
+inventées : leur vrai propriétaire aurait pu prendre le compte. Les administrateurs et les comptes désactivés sont exclus aussi.
+
+Le mot de passe du personnel est donné et changé par l'admin seul (page Comptes) : `PATCH /auth/password` leur est refusé. Un admin qui a
+oublié le sien passe par `npm run create-admin` (accès au serveur).
 
 ## Données et sécurité
 
@@ -53,8 +55,9 @@ comptes désactivés.
 - Mêmes règles que l'inscription : code lié au navigateur, HMAC, 10 minutes, 5 essais comptés avant comparaison, usage unique.
 - Les limites d'envoi sont **communes** avec l'inscription (60 s, 5 par heure et par email, 400 par jour). La réservation d'envoi passe dans un
   fichier partagé. Limites par IP : demande 10 par heure, renvoi 10 par heure, essais 20 par quart d'heure.
-- Même réponse, mêmes limites et un email dans tous les cas : le code ; « aucun compte avec cette adresse » ; ou « ce compte ne peut pas être
-  réinitialisé ainsi » (admin, désactivé). Seul le propriétaire de la boîte voit la différence.
+- Adresse sans compte client (inconnue, personnel ou désactivé) : 404 « Aucun compte client n'est lié à cet email sur notre site. »,
+  la même réponse dans tous les cas pour ne pas désigner les comptes du magasin, et aucun email ne part. Le prix assumé : on peut savoir si
+  une adresse est celle d'un client, la limite par IP freine les essais en série. L'inscription, elle, ne le dit toujours pas.
 - Le droit est revérifié au moment de changer. Un seul message pour tout échec : « Code incorrect ou expiré ».
 - Réussite : nouveau hash, `tokenVersion` augmenté (autres appareils déconnectés), toutes les demandes de cet email effacées, email
   « votre mot de passe a changé ». Si ce dernier email ne part pas, le changement reste fait.
@@ -62,7 +65,7 @@ comptes désactivés.
 
 ## Tests
 
-API (base locale `.env.test`) : chaque rôle et compte désactivé ou inconnu (réponses identiques) ; code faux, expiré, rejoué, 6e essai,
+API (base locale `.env.test`) : le client, chaque rôle du personnel, un compte désactivé ou inconnu (réponses identiques) ; code faux, expiré, rejoué, 6e essai,
 essais et bons codes simultanés ; renvoi trop tôt et 6e envoi ; limites communes avec l'inscription ; mot de passe trop court ou trop long ;
 anciennes sessions refusées ; email de confirmation en échec. Front : la logique pure. Puis types, lint, build et essai à l'écran sur
 téléphone et ordinateur.

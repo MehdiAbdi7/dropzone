@@ -11,9 +11,9 @@ export type RegisterInput = {
 
 type ProfileInput = Partial<
   Pick<User, "firstName" | "lastName" | "phone" | "addressWilaya" | "addressCommune" | "addressLine">
->;
+> & { theme?: "light" | "dark" };
 
-const authApi = api.injectEndpoints({
+export const authApi = api.injectEndpoints({
   endpoints: (build) => ({
     me: build.query<User, void>({
       query: () => "/auth/me",
@@ -61,6 +61,10 @@ const authApi = api.injectEndpoints({
       transformResponse: (body: { data: User }) => body.data,
       invalidatesTags: ["Me"],
     }),
+    // Supprimer son compte (client), avec son mot de passe.
+    deleteMe: build.mutation<void, { password: string }>({
+      query: (body) => ({ url: "/auth/me", method: "DELETE", body }),
+    }),
     // Mon compte du back-office : le mot de passe et l'email se changent en redonnant le mot de passe actuel.
     changePassword: build.mutation<{ changed: true }, { currentPassword: string; newPassword: string }>({
       query: (body) => ({ url: "/auth/password", method: "PATCH", body }),
@@ -95,6 +99,7 @@ export const {
   useResetPasswordMutation,
   useLogoutMutation,
   useUpdateMeMutation,
+  useDeleteMeMutation,
   useChangePasswordMutation,
   useChangeEmailMutation,
   useMyOrdersQuery,

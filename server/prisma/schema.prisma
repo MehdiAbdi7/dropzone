@@ -60,6 +60,12 @@ enum ChoiceGroup {
 
 // customer : le client du site. seller (vendeur) < order_manager (responsable commande) < admin : le
 // personnel du back-office, en escalier (lot 7). Les droits de chacun sont dans middlewares/access.ts.
+// Le thème du site gardé sur le compte (02/12).
+enum Theme {
+  light
+  dark
+}
+
 enum Role {
   customer
   admin
@@ -493,6 +499,8 @@ model User {
   addressWilaya  String?  @map("address_wilaya")
   addressCommune String?  @map("address_commune")
   addressLine    String?  @map("address_line")
+  // Vide : jamais choisi, le navigateur garde son thème.
+  theme          Theme?
   createdAt      DateTime @default(now()) @map("created_at")
   orders         Order[]  @relation("OrderCustomer")
   takenOrders    Order[]  @relation("OrderTakenBy")
@@ -525,7 +533,7 @@ model PendingRegistration {
 model PasswordReset {
   id        String   @id @db.Uuid
   email     String
-  // Vide quand l'adresse n'a pas droit à un code (aucun compte, administrateur, compte désactivé).
+  // Toujours rempli : une demande n'est créée que pour un compte qui a droit à un code.
   codeHash  String?  @map("code_hash")
   expiresAt DateTime @map("expires_at")
   attempts  Int      @default(0)
