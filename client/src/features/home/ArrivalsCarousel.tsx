@@ -10,8 +10,8 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 // le magasin vient d'ajouter à son stock, dans un carrousel qui défile seul en boucle, comme celui
 // des catégories. Il se saisit au doigt ou à la molette.
 export default function ArrivalsCarousel({ products }: { products: ProductCardData[] }) {
-  const { scrollerRef, handleScroll, scrollerHandlers, scrollManually } =
-    useInfiniteCarousel(products.length, 34);
+  const { scrollerRef, trackRef, handleScroll, scrollerHandlers, scrollManually } =
+    useInfiniteCarousel(products.length, 40);
 
   return (
     // dir="ltr" même en arabe : la boucle calcule ses positions avec scrollLeft (voir CategoryCarousel).
@@ -56,25 +56,27 @@ export default function ArrivalsCarousel({ products }: { products: ProductCardDa
         // `py-4 -my-4` : overflow-x force overflow-y à « auto », ce qui rognerait l'ombre des
         // cartes au survol ; on rend l'espace sans décaler la page.
         // `overflow-y-hidden` (25/11) : voir CategoryCarousel, un geste vertical doit aller à la page.
-        className="scrollbar-hide -mx-4 -my-4 flex gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 py-4 sm:mx-0 sm:gap-4 sm:px-1 sm:[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
+        className="scrollbar-hide -mx-4 -my-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 py-4 sm:mx-0 sm:px-1 sm:[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
       >
-        {/* Trois copies : c'est ce qui donne la boucle. Les deux latérales sont cachées aux
-            lecteurs d'écran et hors parcours clavier, mais restent cliquables (voir copies.ts). */}
-        {COPIES.map((copy) => {
-          const { hidden, tabIndex } = copyAccess(copy);
-          return products.map((product) => (
-            <div
-              key={`${copy}-${product.id}-${product.arrivalVariantId ?? "product"}`}
-              aria-hidden={hidden}
-              className="flex min-w-[128px] shrink-0 basis-[35vw] sm:min-w-0 sm:basis-[230px]"
-            >
-              {/* eager : les trois copies partagent les mêmes images (un seul téléchargement chacune) ; « à la demande », celles
-                des copies latérales arrivaient après un grand coup de doigt et laissaient des cartes blanches. */}
-              <ProductCard product={product} sizes="(min-width: 640px) 230px, 35vw" tabIndex={tabIndex} eager />
-
-            </div>
-          ));
-        })}
+        {/* La piste : le conteneur défile sous le doigt, elle glisse toute seule (useInfiniteCarousel). */}
+        <div ref={trackRef} className="flex w-full gap-3 sm:gap-4">
+          {/* Trois copies : c'est ce qui donne la boucle. Les deux latérales sont cachées aux
+              lecteurs d'écran et hors parcours clavier, mais restent cliquables (voir copies.ts). */}
+          {COPIES.map((copy) => {
+            const { hidden, tabIndex } = copyAccess(copy);
+            return products.map((product) => (
+              <div
+                key={`${copy}-${product.id}-${product.arrivalVariantId ?? "product"}`}
+                aria-hidden={hidden}
+                className="flex min-w-[128px] shrink-0 basis-[35vw] sm:min-w-0 sm:basis-[230px]"
+              >
+                {/* eager : les trois copies partagent les mêmes images (un seul téléchargement chacune) ; « à la demande », celles
+                  des copies latérales arrivaient après un grand coup de doigt et laissaient des cartes blanches. */}
+                <ProductCard product={product} sizes="(min-width: 640px) 230px, 35vw" tabIndex={tabIndex} eager />
+              </div>
+            ));
+          })}
+        </div>
       </div>
     </div>
   );
