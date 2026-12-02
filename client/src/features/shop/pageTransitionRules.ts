@@ -18,11 +18,11 @@ export function isSwitchWithinPath(current: URL, destination: URL): boolean {
   return false;
 }
 
-// Une étape du parcours d'achat à une autre (02/12, remarque de Mehdi : « un clignotement au passage de l'étape catégorie
-// à série ») : les deux pages sont dans la boutique ou sont une fiche produit. Avant, l'ancienne page disparaissait en
-// entier (420 ms) avant que la nouvelle commence à apparaître : un instant de vide entre les deux, qui clignote. Pour ces
-// passages, les deux animations se chevauchent (fondu enchaîné).
-export function isJourneyStep(previousPath: string, nextPath: string): boolean {
-  const inJourney = (path: string) => path === "/boutique" || path.startsWith("/boutique/") || path.startsWith("/produits/");
-  return previousPath !== nextPath && inJourney(previousPath) && inJourney(nextPath);
+// La durée et le mouvement d'un passage (02/12, « le passage de page en page est parfois un peu lent »). Avant, l'ancienne
+// page sortait pendant 420 ms puis la nouvelle entrait pendant 620 ms : environ 1 s pour une page déjà prête. Maintenant
+// les deux se croisent dès le premier instant (pas de vide, donc pas de clignotement) et tout tient en un quart de seconde.
+// Dans le back-office, un outil de travail : un fondu seul, plus court, sans glissement.
+export function pageMotion(path: string): { enterMs: number; exitMs: number; shiftPx: number } {
+  const admin = path === "/admin" || path.startsWith("/admin/");
+  return admin ? { enterMs: 150, exitMs: 100, shiftPx: 0 } : { enterMs: 220, exitMs: 130, shiftPx: 12 };
 }
