@@ -345,6 +345,31 @@
       color: rgb(var(--on-panel) / 0.7);
     }
   }
+  /* Les assurances d'achat sous la description (ordinateur seulement, 02/12) : deux mentions côte à côte, séparées de
+     la description par un filet, avec une coche. Cachées sur téléphone (la fiche y est déjà longue) et sur une fenêtre de moins de 820 px de haut (la place manque : la visionneuse sortirait de l'écran). */
+  .viewer-assure {
+    display: none;
+  }
+  @media (min-width: 1024px) and (min-height: 820px) {
+    .viewer-assure {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 28px;
+      max-width: 34rem;
+      margin: 22px auto 0;
+      padding-top: 18px;
+      border-top: 1px solid rgb(var(--on-panel) / 0.12);
+      font-size: 0.875rem;
+      color: rgb(var(--on-panel) / 0.8);
+    }
+    .viewer-assure li::before {
+      content: "✓";
+      margin-right: 8px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+  }
   .viewer-lines {
     display: grid;
     width: 100%;

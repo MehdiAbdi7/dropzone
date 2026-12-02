@@ -430,6 +430,13 @@ export default function ColorViewer({
               </div>
               {/* Ordinateur seulement : remplit la colonne de droite. Sur téléphone, la même phrase est sous le conteneur (ProductFacts). */}
               <p className="viewer-desc">{product.description}</p>
+              {/* Ordinateur seulement (02/12, remarque de Mehdi : la dernière étape paraissait vide, sans répéter ce que la
+                  page dit déjà) : deux assurances d'achat qui ne figurent nulle part ailleurs sur cette page (les
+                  caractéristiques, elles, sont dans le tableau dessous). */}
+              <ul className="viewer-assure">
+                <li>Livraison partout en Algérie</li>
+                <li>Paiement à la livraison</li>
+              </ul>
             </>
           )}
         </div>
