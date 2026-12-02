@@ -27,8 +27,10 @@ export default function PosterSlider({
   const items = Children.toArray(children);
   const count = items.length;
   const many = count > 1;
-  // Les contrôles disparaissent sur ordinateur quand les colonnes tiennent toutes.
-  const desktop = layout === "columns" ? "md:hidden" : "";
+  // Le sélecteur (flèches, liste des modèles, compteur) est retiré sur téléphone (02/12, demande de Mehdi, pour gagner ~80 px) :
+  // on passe d'un modèle à l'autre en glissant le doigt, les voisins dépassent et la piste donne une petite poussée à
+  // l'arrivée. Sur ordinateur, il reste seulement quand il y a trop de modèles pour les montrer en colonnes.
+  const desktop = layout === "columns" ? "hidden" : "max-md:hidden";
 
   // L'index affiché suit le défilement : la position divisée par la largeur d'un pas.
   useEffect(() => {

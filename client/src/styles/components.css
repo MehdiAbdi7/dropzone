@@ -263,29 +263,31 @@
     display: grid;
     grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
     align-items: start;
-    /* Les boutons font 4,75rem (76 px, plus haut depuis le 02/12, comme la maquette) ; en dessous, la zone sûre de l'écran
+    /* Les boutons font 4,25rem (68 px : 76 cachait trop le bas des pages, 02/12) ; en dessous, la zone sûre de l'écran
        (barre d'accueil des iPhone) reste de la couleur de la barre. */
-    height: calc(4.75rem + env(safe-area-inset-bottom));
+    height: calc(4.25rem + env(safe-area-inset-bottom));
     /* De la place de chaque côté : l'encoche ne touche jamais les coins arrondis de la barre (même valeur, PAD, dans NotchNav). */
     padding-inline: 28px;
   }
-  /* Le fond : le tracé SVG, de la couleur de la surface du thème (sombre en sombre, blanc en clair). L'ombre est un
-     drop-shadow (il suit le tracé de l'encoche) posé sur le fond SEUL : sur toute la barre, le filtre transformait aussi les
-     icônes et le disque en image, et ils devenaient flous sur téléphone (02/12). */
+  /* Le fond : le tracé SVG. L'ombre est un drop-shadow (il suit le tracé de l'encoche) posé sur le fond SEUL : sur toute la
+     barre, le filtre transformait aussi les icônes et le disque en image, et ils devenaient flous sur téléphone (02/12). */
   .bottom-nav__bg {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    fill: var(--surface);
     overflow: visible;
     filter: drop-shadow(0 -8px 24px rgb(0 0 0 / 0.28));
   }
-  /* Le liseré fin du même bleu que le disque (02/12) : bord du haut, encoche et côtés, pas le bas qui touche l'écran. Le rouge
-     a été essayé : le bleu a été gardé. */
+  /* Le même fond que les conteneurs du site (dégradé --panel-bg, défini dans NotchNav), dans les deux thèmes. */
+  .bottom-nav__fill {
+    fill: url(#notch-nav-fill);
+  }
+  /* Le liseré fin, en dégradé comme le cadre des conteneurs (.card) : bleu à gauche, rouge à droite. Bord du haut, encoche et
+     côtés ; pas le bas, qui touche l'écran. */
   .bottom-nav__outline {
     fill: none;
-    stroke: var(--blue);
+    stroke: url(#notch-nav-edge);
     stroke-width: 1.5;
     stroke-linejoin: round;
   }
@@ -331,7 +333,7 @@
     z-index: 1;
     display: grid;
     place-items: center;
-    height: 4.75rem;
+    height: 4.25rem;
     /* Les icônes au repos sont bleues (02/12, demande du patron), celle de la page en cours est blanche dans le disque. */
     color: var(--blue);
     -webkit-tap-highlight-color: transparent;
@@ -366,9 +368,9 @@
   .bottom-nav__item[data-on="true"] {
     color: var(--on-brand, #fff);
   }
-  /* L'icône est au milieu du bouton (38 px du haut) ; le centre du disque est à 10 px : elle monte de 28 px. */
+  /* L'icône est au milieu du bouton (34 px du haut) ; le centre du disque est à 10 px : elle monte de 24 px. */
   .bottom-nav__item[data-on="true"] .bottom-nav__icon {
-    transform: translateY(-1.75rem);
+    transform: translateY(-1.5rem);
   }
   .bottom-nav__item:focus-visible {
     outline: 2px solid var(--ink);

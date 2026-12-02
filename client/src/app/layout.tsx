@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Montserrat } from "next/font/google";
 import StoreProvider from "./StoreProvider";
+import ScreenFitScript from "@/components/ui/ScreenFitScript";
 import ThemeScript from "@/components/ui/ThemeScript";
 import ShopPageTransition from "@/features/shop/ShopPageTransition";
 import { SITE_INDEXABLE, SITE_URL } from "@/config/site";
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <ThemeScript />
+        <ScreenFitScript />
       </head>
       {/* Le bandeau « Démo non officielle » est retiré le 23/11 (demande de Mehdi) : le site reste hors des moteurs de
           recherche tant que SITE_INDEXABLE n'est pas à true (noindex et robots.txt, config/site.ts). */}
