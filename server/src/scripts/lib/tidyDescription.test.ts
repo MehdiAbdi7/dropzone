@@ -22,6 +22,13 @@ describe("tidyDescription", () => {
     expect(tidyDescription(done, "iOS")).toBe(done);
   });
 
+  it("recolle une taille d'écran coupée en deux", () => {
+    expect(tidyDescription("Écran 1 pouces4 pouces OLED.", undefined)).toBe("Écran 14 pouces OLED.");
+    expect(tidyDescription("Écran 13 pouces,3 pouces FHD.", undefined)).toBe("Écran 13,3 pouces FHD.");
+    expect(tidyDescription("Écran 1 pouces3,3 pouces FHD.", undefined)).toBe("Écran 13,3 pouces FHD.");
+    expect(tidyDescription("Écran 13,3 pouces FHD.", undefined)).toBe("Écran 13,3 pouces FHD.");
+  });
+
   it("marche sans système connu", () => {
     expect(tidyDescription("Batterie 5000 mAh.", undefined)).toBe("Batterie 5000 mAh.");
   });

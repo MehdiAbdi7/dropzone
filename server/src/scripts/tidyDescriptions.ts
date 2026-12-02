@@ -17,8 +17,15 @@ try {
     console.log(`- ${change.name}\n  ${change.description}`);
   }
   if (apply) {
+    // Une transaction « interactive » : la seule qui accepte un délai. Les 5 secondes par défaut sont trop courtes pour
+    // des centaines de mises à jour vers une base distante.
     await prisma.$transaction(
-      changes.map((change) => prisma.product.update({ where: { id: change.id }, data: { description: change.description } })),
+      async (tx) => {
+        for (const change of changes) {
+          await tx.product.update({ where: { id: change.id }, data: { description: change.description } });
+        }
+      },
+      { timeout: 600_000, maxWait: 20_000 },
     );
     console.log(`Écrit : ${changes.length} descriptions corrigées.`);
   } else {
