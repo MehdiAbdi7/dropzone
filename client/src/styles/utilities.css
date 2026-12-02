@@ -308,27 +308,20 @@
     position: relative;
     aspect-ratio: 5 / 4;
   }
-  /* Le socle du hero sur ordinateur (02/12) : sa largeur est bornée par la hauteur du hero
-     (--hero-h, posée sur la section de l'accueil). Le cadre fait 5/4, donc largeur max = (hauteur
-     du hero - 4 rem de marge) x 1,25, sans dépasser 36,25 rem (580 px). Ainsi le socle se voit
-     toujours en entier, même sur une fenêtre basse. Écrit ici plutôt qu'en classe Tailwind, qui
-     ne générait pas la règle avec ce var() imbriqué. `.stage.hero-stage` passe devant max-w-[460px]. */
+  /* Le socle du hero sur ordinateur (02/12) : posé en bas du hero (`self-end`) et aussi grand que la
+     hauteur le permet : largeur max = (hauteur estimée du hero - 3 rem de marges) x 1,25 (le cadre fait
+     5/4), sans dépasser 44 rem. Le hero finit juste sous le socle, et le socle se voit toujours en
+     entier, même sur une fenêtre basse. Écrit ici plutôt qu'en classe Tailwind, qui ne générait pas la
+     règle avec ce var() imbriqué. `.stage.hero-stage` passe devant max-w-[460px]. */
   @media (min-width: 64rem) {
     .stage.hero-stage {
-      max-width: min(36.25rem, calc((var(--hero-h) - 4rem) * 1.25));
+      max-width: min(44rem, calc((var(--hero-h) - 3rem) * 1.25));
     }
-  }
-  /* Survol (02/12, demande de Mehdi) : le nom du modèle et ses prix passent au bleu, en fondu. Le bleu des boutons (`--blue`, demande de Mehdi). Souris seulement :
-     sur téléphone, `:hover` reste collé après un toucher. Placé ici (couche `utilities`) et non dans series-posters.css
-     (couche `components`) : la classe Tailwind `text-ink` du nom et du prix l'emporterait sinon. */
-  .poster-name,
-  .poster-price {
-    transition: color 0.2s;
-  }
-  @media (hover: hover) {
-    .poster-column-linked:hover .poster-name,
-    .poster-column-linked:hover .poster-price {
-      color: var(--blue);
+    /* Sur une grande fenêtre, le conteneur du hero s'élargit avec la hauteur (1200 px jusqu'à environ
+       1280 px de fenêtre de haut utile, 1408 px au plus) pour que le socle grandisse au lieu de flotter
+       dans un grand vide. */
+    .container-page.hero-container {
+      max-width: clamp(75rem, calc(var(--hero-h) * 1.9), 88rem);
     }
   }
   .stage-halo {
