@@ -28,8 +28,8 @@ export default function PosterSlider({
   const count = items.length;
   const many = count > 1;
   // Le sélecteur (flèches, liste des modèles, compteur) est retiré sur téléphone (02/12, demande de Mehdi, pour gagner ~80 px) :
-  // on passe d'un modèle à l'autre en glissant le doigt, les voisins dépassent et la piste donne une petite poussée à
-  // l'arrivée. Sur ordinateur, il reste seulement quand il y a trop de modèles pour les montrer en colonnes.
+  // on passe d'un modèle à l'autre en glissant le doigt. Sur ordinateur, il reste seulement quand il y a trop de modèles pour
+  // les montrer en colonnes.
   const desktop = layout === "columns" ? "hidden" : "max-md:hidden";
 
   // L'index affiché suit le défilement : la position divisée par la largeur d'un pas.
@@ -46,21 +46,6 @@ export default function PosterSlider({
     track.addEventListener("scroll", onScroll, { passive: true });
     return () => track.removeEventListener("scroll", onScroll);
   }, [count, many]);
-
-  // À l'arrivée, la piste glisse un peu vers la gauche puis revient, deux fois : seulement
-  // si on glisse vraiment à cette largeur, et jamais avec « réduire les animations ».
-  // La classe est posée sur le DOM, sans état React : rien à rendre de nouveau.
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track || !many) {
-      return;
-    }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const asColumns = layout === "columns" && window.matchMedia("(min-width: 768px)").matches;
-    if (!reduced && !asColumns) {
-      track.classList.add("poster-nudge");
-    }
-  }, [layout, many]);
 
   function goTo(target: number) {
     const track = trackRef.current;
@@ -84,7 +69,6 @@ export default function PosterSlider({
           ref={trackRef}
           className={`poster-track ${layout === "columns" ? "poster-track-fit" : ""} ${many ? "" : "poster-track-single"}`}
           style={{ "--cols": count } as CSSProperties}
-          onAnimationEnd={(event) => event.currentTarget.classList.remove("poster-nudge")}
         >
           {items.map((item, i) => (
             <li key={names[i]} data-active={i === index ? "true" : undefined} className={many ? "poster-slide" : "poster-single"}>
@@ -93,7 +77,28 @@ export default function PosterSlider({
           ))}
           {many ? <li aria-hidden="true" className="poster-spacer" /> : null}
         </ul>
+        {/* Sur téléphone (02/12, demande de Mehdi), plus de morceau du voisin qui dépasse : une flèche timide, au milieu de
+            chaque bord, dit qu'il y a un autre modèle de ce côté (à droite sur le premier, des deux côtés au milieu, à gauche
+            sur le dernier). Un toucher y mène aussi. */}
+        {many ? (
+          <>
+            {index > 0 ? <PosterHint side="left" onClick={() => goTo(index - 1)} label={`Modèle précédent : ${names[index - 1]}`} /> : null}
+            {index < count - 1 ? <PosterHint side="right" onClick={() => goTo(index + 1)} label={`Modèle suivant : ${names[index + 1]}`} /> : null}
+          </>
+        ) : null}
       </div>
     </div>
+  );
+}
+
+// La flèche timide d'un bord : un chevron sans fond, discret, au milieu de la hauteur. Seulement sur téléphone (md:hidden) :
+// sur ordinateur, les modèles sont en colonnes ou le sélecteur est là.
+function PosterHint({ side, onClick, label }: { side: "left" | "right"; onClick: () => void; label: string }) {
+  return (
+    <button type="button" aria-label={label} onClick={onClick} className={`poster-hint poster-hint-${side} md:hidden`}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={side === "right" ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"} />
+      </svg>
+    </button>
   );
 }
