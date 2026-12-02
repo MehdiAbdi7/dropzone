@@ -5,6 +5,7 @@ import { canAccess, isBackOffice } from "@/features/admin/access";
 import AdminGuard from "@/features/admin/AdminGuard";
 import AdminMemoryTracker from "@/features/admin/AdminMemoryTracker";
 import { AdminRoleProvider } from "@/features/admin/AdminRoleContext";
+import { BackStepProvider } from "@/features/admin/BackStepContext";
 import NewOrderAlert from "@/features/admin/alerts/NewOrderAlert";
 import { AdminBottomNav } from "@/features/admin/AdminNav";
 import AdminSidebar from "@/features/admin/AdminSidebar";
@@ -34,6 +35,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       {/* Le verrou des prix d'achat (27/11) : tout le back-office cache ce qui révèle un prix d'achat tant que le code n'est pas tapé. */}
       <CostGuardProvider>
       <CashDialogProvider>
+      {/* La page annonce son étape précédente au bouton retour de la barre du haut. */}
+      <BackStepProvider>
       {/* `admin-skin` (styles/admin.css) : l'habillage du back-office, sans toucher à celui de la boutique. */}
       <div className="admin-skin flex flex-1 flex-col lg:flex-row">
         {/* Sur ordinateur, la barre latérale (logo, sections permises au rôle, qui est connecté) reste en place
@@ -61,6 +64,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <AdminBottomNav />
         </div>
       </div>
+      </BackStepProvider>
       </CashDialogProvider>
       </CostGuardProvider>
     </AdminRoleProvider>

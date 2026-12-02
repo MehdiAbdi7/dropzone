@@ -9,7 +9,7 @@ import BrandsEditor from "@/features/admin/BrandsEditor";
 import { useCatalogCategoryQuery, useDeleteCategoryMutation, useUpdateCategoryMutation, type AdminCatalogCategoryPage } from "@/features/admin/api/catalogApi";
 import CatalogTile from "@/features/admin/catalog/CatalogTile";
 import EditDialog from "@/features/admin/products/EditDialog";
-import Breadcrumb from "@/features/shop/Breadcrumb";
+import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { errorMessage } from "@/lib/errors";
 
 // Une catégorie du Catalogue : ses marques (avec leur stock) et, en dessous, l'éditeur
@@ -48,7 +48,7 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
 
   return (
     <div className="max-w-5xl space-y-4">
-      <Breadcrumb items={[{ label: "Catalogue", href: "/admin/catalogue" }, { label: category.name }]} />
+      <AdminBreadcrumb items={[{ label: "Catalogue", href: "/admin/catalogue" }, { label: category.name }]} />
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl">{category.name}</h1>
         <p className="text-ink-muted">

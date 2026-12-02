@@ -7,7 +7,8 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useAdminProductQuery, useDeleteProductMutation } from "@/features/admin/api/productsApi";
 import ImageManager from "@/features/admin/products/ImageManager";
 import ProductPhoto from "@/features/admin/products/ProductPhoto";
-import { productTrail } from "@/features/admin/products/productTrail";
+import { useAnnounceBackStep } from "@/features/admin/BackStepContext";
+import { productParent, productTrail } from "@/features/admin/products/productTrail";
 import ProductForm from "@/features/admin/products/ProductForm";
 import { draftFromProduct } from "@/features/admin/products/productDraft";
 import { errorMessage } from "@/lib/errors";
@@ -22,6 +23,8 @@ export default function EditProductPage() {
   const { data: product, isError } = useAdminProductQuery(Number(id));
   const [deleteProduct, { error: deleteError }] = useDeleteProductMutation();
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  // Le bouton retour mène à la série de l'appareil (au type d'un accessoire), d'où qu'on vienne.
+  useAnnounceBackStep(product ? productParent(product) : null);
 
   if (isError) {
     return <p role="alert">Ce produit est introuvable.</p>;

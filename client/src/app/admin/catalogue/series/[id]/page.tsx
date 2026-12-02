@@ -10,7 +10,7 @@ import SeriesModelRow from "@/features/admin/catalog/SeriesModelRow";
 import { moveItem } from "@/features/admin/catalog/reorder";
 import { usePalette } from "@/features/admin/usePalette";
 import EditDialog from "@/features/admin/products/EditDialog";
-import Breadcrumb from "@/features/shop/Breadcrumb";
+import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { glowColor } from "@/features/shop/series";
 import { errorMessage } from "@/lib/errors";
 
@@ -65,7 +65,7 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <Breadcrumb
+      <AdminBreadcrumb
         items={[
           { label: "Catalogue", href: "/admin/catalogue" },
           { label: series.category.name, href: `/admin/catalogue/${series.category.id}` },
