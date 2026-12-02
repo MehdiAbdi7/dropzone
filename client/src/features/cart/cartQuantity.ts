@@ -16,6 +16,9 @@ export function clampQuantity(quantity: number, limit: number): number {
 }
 
 // La barre est partout dans la boutique, sauf sur la commande (le récapitulatif y est déjà) et sur la page du panier (01/12).
+// Les pages sans barre : la commande et le panier (on y est déjà), et celles où l'on lit ou saisit, qu'elle recouvrait (02/12).
+const NO_CART_BAR = ["/commande", "/panier", "/suivi", "/conditions-generales-de-vente", "/mentions-legales"];
+
 export function showCartBar(pathname: string): boolean {
-  return !pathname.startsWith("/commande") && !pathname.startsWith("/panier");
+  return !NO_CART_BAR.some((path) => pathname.startsWith(path));
 }

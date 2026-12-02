@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DEVICE_KINDS } from "@/config/catalog";
 import AccessoryBrowser from "@/features/accessories/AccessoryBrowser";
 import DevicePage from "@/features/categories/DevicePage";
+import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { publicFetch } from "@/lib/publicFetch";
 import type { AccessoryCatalog, Category } from "@/types/api";
 
@@ -46,7 +47,11 @@ export default async function ShopCategoryPage({
   }
 
   if (DEVICE_KINDS.includes(category.kind)) {
-    return <DevicePage category={category} />;
+    return (
+      <ShopBackdrop contentMax={1200}>
+        <DevicePage category={category} />
+      </ShopBackdrop>
+    );
   }
   const catalog = await publicFetch<AccessoryCatalog>(`/accessories/${category.slug}`);
   if (!catalog) {
@@ -54,8 +59,10 @@ export default async function ShopCategoryPage({
   }
   // Suspense : les filtres se lisent dans l'adresse (useSearchParams), côté navigateur.
   return (
-    <Suspense>
-      <AccessoryBrowser catalog={catalog} />
-    </Suspense>
+    <ShopBackdrop contentMax={1200}>
+      <Suspense>
+        <AccessoryBrowser catalog={catalog} />
+      </Suspense>
+    </ShopBackdrop>
   );
 }

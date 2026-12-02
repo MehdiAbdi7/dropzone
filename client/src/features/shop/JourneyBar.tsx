@@ -16,10 +16,13 @@ import { useListDismiss } from "./useListDismiss";
 // - Ordinateur : les étapes sur une ligne. Une étape faite est un bouton qui ouvre la liste des autres
 //   choix de cette étape (changer de marque sans repasser par les pages d'avant).
 // - Téléphone : bouton retour, « Étape N sur M », une icône de frise et la barre de progression, qui
-//   ouvrent la feuille « Ton parcours » avec toutes les étapes.
+//   ouvrent la feuille « Votre parcours » avec toutes les étapes.
+
+// L'apparence d'une étape : une étape en cours déjà choisie prend les couleurs d'une étape faite.
+const look = (step: JourneyStep) => (step.chosen ? "done" : step.status);
 
 function StepDot({ step, number }: { step: JourneyStep; number: number }) {
-  return <span className="journey-dot">{step.status === "done" ? <CheckIcon size={14} /> : number}</span>;
+  return <span className="journey-dot">{step.status === "done" || step.chosen ? <CheckIcon size={14} /> : number}</span>;
 }
 
 function StepText({ step }: { step: JourneyStep }) {
@@ -130,11 +133,11 @@ export default function JourneyBar({
 
         <ol className="journey-steps">
           {steps.map((step, index) => (
-            <li key={step.key} className="journey-item" data-status={step.status}>
+            <li key={step.key} className="journey-item" data-status={look(step)}>
               {step.status === "done" ? (
                 <StepMenu step={step} number={index + 1} context={context} staticChoices={staticChoices} />
               ) : (
-                <div className="journey-step" data-status={step.status} aria-current={step.status === "current" ? "step" : undefined}>
+                <div className="journey-step" data-status={look(step)} aria-current={step.status === "current" ? "step" : undefined}>
                   <StepDot step={step} number={index + 1} />
                   <StepText step={step} />
                 </div>
@@ -143,7 +146,7 @@ export default function JourneyBar({
           ))}
         </ol>
 
-        {/* Ordinateur : efface la mémoire de la boutique et repart de la première étape (sur téléphone, le même lien est dans « Ton parcours »). */}
+        {/* Ordinateur : efface la mémoire de la boutique et repart de la première étape (sur téléphone, le même lien est dans « Votre parcours »). */}
         <Link href="/boutique" onClick={forgetShopPage} className="journey-restart" aria-label="Recommencer" title="Recommencer">
           <RestartIcon size={18} />
         </Link>
@@ -165,7 +168,7 @@ export default function JourneyBar({
         style={{ "--journey-steps": steps.length } as CSSProperties}
       >
         {steps.map((step) => (
-          <span key={step.key} data-status={step.status} />
+          <span key={step.key} data-status={look(step)} />
         ))}
       </button>
 
@@ -176,7 +179,7 @@ export default function JourneyBar({
               <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="picker-panel is-themed">
                 <div className="picker-head">
                   <h2 id={titleId} className="text-base font-extrabold">
-                    Ton parcours
+                    Votre parcours
                   </h2>
                   <Link href="/boutique" onClick={forgetShopPage} className="journey-restart journey-restart--sheet" aria-label="Recommencer" title="Recommencer">
                     <RestartIcon size={18} />
@@ -187,7 +190,7 @@ export default function JourneyBar({
                 </div>
                 <ol className="picker-list journey-timeline">
                   {steps.map((step, index) => (
-                    <li key={step.key} data-status={step.status}>
+                    <li key={step.key} data-status={look(step)}>
                       <StepDot step={step} number={index + 1} />
                       {step.status === "done" ? (
                         <button
@@ -202,7 +205,7 @@ export default function JourneyBar({
                       ) : (
                         <div className="journey-row-button" aria-current={step.status === "current" ? "step" : undefined}>
                           <StepText step={step} />
-                          {step.status === "current" ? <span className="journey-now">en cours</span> : null}
+                          {step.status === "current" && !step.chosen ? <span className="journey-now">en cours</span> : null}
                         </div>
                       )}
                       {expanded === step.key ? (

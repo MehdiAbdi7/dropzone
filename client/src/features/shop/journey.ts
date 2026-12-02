@@ -15,6 +15,8 @@ export type JourneyStep = {
   // marque, où les séries se choisissent. null quand elle ne peut pas encore se calculer.
   href: string | null;
   status: "done" | "current" | "todo";
+  // L'étape de la page, quand le choix y est déjà fait (une offre affichée) : cochée, mais toujours « en cours ».
+  chosen?: boolean;
 };
 
 export type JourneyCondition = "new" | "refurbished";
@@ -46,10 +48,10 @@ const LABELS: Record<JourneyStepKey, string> = {
 };
 
 const TITLES: Record<JourneyStepKey | "end", string> = {
-  category: "Choisis ta catégorie",
-  brand: "Choisis ta marque",
-  series: "Choisis ta série",
-  model: "Choisis ton modèle",
+  category: "Choisissez votre catégorie",
+  brand: "Choisissez votre marque",
+  series: "Choisissez votre série",
+  model: "Choisissez votre modèle",
   condition: "Neuf scellé ou occasion ?",
   color: "Neuf ou occasion, couleur, offre",
   end: "Prêt à commander",
@@ -105,6 +107,15 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
       status,
     };
   });
+}
+
+// La page des couleurs garde la même adresse quand une offre s'ouvre : l'étape en cours reste la même (retour et
+// compteur ne bougent pas), mais elle montre le choix au lieu de « À choisir » (02/12).
+export function withChoice(steps: JourneyStep[], value: string | null): JourneyStep[] {
+  if (value === null) {
+    return steps;
+  }
+  return steps.map((step) => (step.status === "current" ? { ...step, value, chosen: true } : step));
 }
 
 export function journeyProgress(steps: JourneyStep[]): { position: number | null; total: number; kicker: string } {

@@ -64,7 +64,7 @@ export default function DeviceBrowser({
       <Breadcrumb items={[{ label: "Boutique", href: "/boutique" }, { label: category.name }]} />
       <header className="space-y-1">
         <h1 className="text-3xl">{category.name}</h1>
-        <p className="text-ink-muted">Choisis ta série, de la plus récente à la plus ancienne.</p>
+        <p className="text-ink-muted">Choisissez votre série, de la plus récente à la plus ancienne.</p>
       </header>
 
       {/* La capsule (25/11, demande de Mehdi) : la recherche et la liste des marques, collées sous

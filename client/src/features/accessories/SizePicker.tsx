@@ -52,7 +52,7 @@ export default function SizePicker({
       ) : null}
       <div className="space-y-2">
         <label htmlFor="size-phone" className="block text-xs text-ink-muted">
-          Tu ne connais pas ta taille ? Tape le nom de ton téléphone.
+          Vous ne connaissez pas votre taille ? Tapez le nom de votre téléphone.
         </label>
         <input
           id="size-phone"

@@ -6,6 +6,7 @@ import type { ProductDetail } from "@/types/api";
 import ColorViewer from "./ColorViewer";
 import type { JourneyCondition } from "./journey";
 import ProductFacts from "./ProductFacts";
+import { ProductJourney } from "./ProductJourney";
 import type { ViewerParams } from "./colorViewerRules";
 
 // La visionneuse de couleurs et la description du produit, liées par un seul fait : quand les offres sont ouvertes, la carte de
@@ -14,9 +15,20 @@ import type { ViewerParams } from "./colorViewerRules";
 // regarde les couleurs), il reste partout.
 export default function ColorsExplorer({ product, palette, params }: { product: ProductDetail; palette: Palette; params: ViewerParams }) {
   const [offers, setOffers] = useState<JourneyCondition | null>(null);
+  const [chosenColor, setChosenColor] = useState<string | null>(null);
   return (
     <>
-      <ColorViewer product={product} palette={palette} params={params} onOffersChange={setOffers} />
+      {/* Étape « Couleur et offres » du parcours : ici et pas dans la page, car elle suit ce que montre la visionneuse (02/12). */}
+      <ProductJourney product={product} current="color" condition={null} color={null} choice={chosenColor} />
+      <ColorViewer
+        product={product}
+        palette={palette}
+        params={params}
+        onOffersChange={(next, color) => {
+          setOffers(next);
+          setChosenColor(color);
+        }}
+      />
       <ProductFacts product={product} descriptionMobileOnly specsDesktopOnly={offers !== null} />
     </>
   );
