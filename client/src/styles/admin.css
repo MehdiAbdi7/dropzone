@@ -61,6 +61,22 @@
     border-right: 1px solid var(--admin-line);
     background: var(--surface);
   }
+  /* Téléphone étroit (02/12) : avec « Voir la boutique » dans la barre, le retour et le logo ne tiennent plus ensemble
+     (mesuré : 24 px de recouvrement à 360 px). Quand il y a le retour, le logo lui laisse la place. */
+  @media (max-width: 429px) {
+    .admin-back ~ .admin-topbar-logo {
+      display: none;
+    }
+  }
+  /* Le titre d'un groupe de liens (barre latérale et menu de l'avatar, 02/12). */
+  .admin-nav-title {
+    padding: 0.75rem 0.75rem 0.35rem;
+    color: var(--ink-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
   .admin-nav-link {
     position: relative;
     display: flex;

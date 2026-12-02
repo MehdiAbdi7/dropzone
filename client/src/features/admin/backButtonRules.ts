@@ -1,17 +1,38 @@
-// Les règles du bouton retour du back-office (30/11, demande de Mehdi : « primordial sur toutes les pages »).
-// Deux questions, deux fonctions, sans React : on peut les tester seules (backButtonRules.test.ts).
+// Les règles du bouton retour du back-office, sans React : on peut les tester seules (backButtonRules.test.ts).
+//
+// Depuis le 02/12 (demande de Mehdi), le bouton ne rejoue plus l'historique du navigateur : il remonte d'une étape DANS la
+// page affichée (Série → Marque → Catégorie → Catalogue), quel que soit le chemin parcouru pour y arriver. Sur la première
+// page d'une section il n'y a pas d'étape avant : pas de bouton.
+import type { Crumb } from "@/features/shop/Breadcrumb";
+import type { Role } from "@/types/api";
+import { canAccess } from "./access";
 
-// Le bouton est partout SAUF sur la première page du rôle (`home` : celle où on arrive après la connexion, voir homeFor) :
-// de là, il n'y a plus nulle part où revenir. Une adresse peut finir par « / » ou porter des paramètres : on compare
-// le chemin seul.
-export function showsBackButton(pathname: string, home: string): boolean {
-  const clean = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);
-  return clean(pathname) !== clean(home);
+// Une étape précédente : une adresse, ou une action quand l'étape est interne à la page (le choix d'un nouveau produit).
+export type BackStep = string | (() => void);
+
+// La règle par l'adresse seule, pour les pages qui n'annoncent rien (ou pas encore : leurs données se chargent).
+const PARENTS: { page: RegExp; parent: string }[] = [
+  { page: /^\/admin\/catalogue\/.+/, parent: "/admin/catalogue" },
+  { page: /^\/admin\/produits\/.+/, parent: "/admin/produits" },
+  { page: /^\/admin\/facture\/.+/, parent: "/admin/historique" },
+  { page: /^\/admin\/commandes\/.+/, parent: "/admin/livraisons" },
+];
+
+export function parentPath(pathname: string): string | null {
+  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return PARENTS.find((rule) => rule.page.test(clean))?.parent ?? null;
 }
 
-// Où va le clic. `cameFromAdmin` : la personne a déjà changé de page DANS le back-office pendant cette visite. Alors
-// « page précédente » est sûre : c'est une page du back-office. Sinon (elle a ouvert la page directement, par un favori ou
-// un lien), le navigateur la renverrait peut-être sur un autre site : on la ramène à sa première page.
-export function backAction(cameFromAdmin: boolean): "history" | "home" {
-  return cameFromAdmin ? "history" : "home";
+// Le fil affiché sous le titre dit déjà où l'on est : l'étape précédente est son dernier lien avant la page en cours.
+export function parentFromTrail(trail: Crumb[]): string | null {
+  return trail.slice(0, -1).findLast((item) => item.href)?.href ?? null;
+}
+
+// Où mène le bouton : ce que la page annonce, sinon la règle par l'adresse. Une page interdite au rôle n'est pas proposée.
+export function backTarget(pathname: string, announced: BackStep | null, role: Role): BackStep | null {
+  const step = announced ?? parentPath(pathname);
+  if (typeof step === "string" && !canAccess(role, step.split(/[?#]/)[0] ?? step)) {
+    return null;
+  }
+  return step;
 }

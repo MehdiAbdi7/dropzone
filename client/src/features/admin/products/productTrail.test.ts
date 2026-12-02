@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectionTrail, productTrail } from "./productTrail";
+import { productParent, selectionTrail, productTrail } from "./productTrail";
 
 // Le chemin d'un produit sous le titre de sa fiche (24/11, demande de Mehdi : la catégorie et le modèle se choisissent
 // avant la fiche, ils s'y lisent comme un chemin cliquable, ils n'y sont plus une tuile).
@@ -74,5 +74,27 @@ describe("selectionTrail", () => {
       { label: "iPhone 18 Pro" },
     ]);
     expect(selectionTrail({ category: "Smartphones", brand: null, last: null }).map((crumb) => crumb.label)).toEqual(["Catalogue", "Smartphones"]);
+  });
+});
+
+describe("productParent", () => {
+  const category = { id: 1, name: "Smartphones", kind: "phone" as const };
+
+  it("remonte d'un appareil à sa série", () => {
+    const product = { category, brand: { id: 2, name: "iPhone" }, deviceModel: { name: "iPhone 18", series: { id: 3, name: "iPhone 18" } } };
+    expect(productParent(product)).toBe("/admin/catalogue/series/3");
+  });
+
+  it("remonte à la marque quand le modèle n'a pas de série", () => {
+    const product = { category, brand: { id: 2, name: "iPhone" }, deviceModel: { name: "iPhone 18", series: null } };
+    expect(productParent(product)).toBe("/admin/catalogue/marques/2");
+  });
+
+  it("remonte d'un accessoire à son type", () => {
+    expect(productParent({ category, brand: { id: 9, name: "Coques" }, maker: null, deviceModel: null })).toBe("/admin/catalogue/types/9");
+  });
+
+  it("remonte à la catégorie quand il n'y a ni marque ni modèle", () => {
+    expect(productParent({ category, brand: null, deviceModel: null })).toBe("/admin/catalogue/1");
   });
 });

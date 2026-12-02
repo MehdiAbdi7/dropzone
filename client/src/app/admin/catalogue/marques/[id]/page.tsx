@@ -7,7 +7,7 @@ import { useCatalogBrandQuery, useCreateSeriesMutation, useSetSeriesModelsMutati
 import EditDialog from "@/features/admin/products/EditDialog";
 import SeriesTile from "@/features/admin/catalog/SeriesTile";
 import { usePalette } from "@/features/admin/usePalette";
-import Breadcrumb from "@/features/shop/Breadcrumb";
+import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { errorMessage } from "@/lib/errors";
 
 // Écran 2 du Catalogue : les séries d'une marque en affiches, comme dans la Boutique,
@@ -45,7 +45,7 @@ function BrandView({ data }: { data: AdminCatalogBrandPage }) {
 
   return (
     <div className="max-w-6xl space-y-4">
-      <Breadcrumb
+      <AdminBreadcrumb
         items={[
           { label: "Catalogue", href: "/admin/catalogue" },
           { label: brand.category.name, href: `/admin/catalogue/${brand.category.id}` },

@@ -33,7 +33,6 @@ export default function AdminSidebar({ firstName, lastName }: { firstName: strin
           <span className="block truncate text-xs text-ink-muted">{roleLabel(role)}</span>
         </span>
       </Link>
-      <p className="px-5 pb-2 pt-3 text-[11px] font-bold tracking-widest text-ink-muted uppercase">Back-office</p>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <AdminNav />
       </div>

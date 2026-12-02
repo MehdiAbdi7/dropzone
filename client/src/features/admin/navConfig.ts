@@ -26,6 +26,8 @@ export type NavTab = {
   match: (path: string, params: URLSearchParams) => boolean;
 };
 
+export type NavGroupKey = "daily" | "stock" | "follow";
+
 export type NavSection = {
   key: string;
   label: string;
@@ -37,6 +39,8 @@ export type NavSection = {
   primary?: boolean;
   // Dans le menu ☰ de la barre du haut, et ni dans la barre latérale ni dans la barre du bas.
   inMenu?: boolean;
+  // Le titre sous lequel la section est rangée dans la barre latérale (02/12). Les sections du menu n'en ont pas.
+  group?: NavGroupKey;
   // La page affichée appartient à cette section.
   owns: (path: string) => boolean;
   tabs?: NavTab[];
@@ -46,13 +50,14 @@ const under = (path: string, prefix: string) => path === prefix || path.startsWi
 const anyUnder = (path: string, prefixes: string[]) => prefixes.some((prefix) => under(path, prefix));
 
 export const SECTIONS: NavSection[] = [
-  { key: "accueil", label: "Tableau de bord", short: "Accueil", icon: HomeIcon, href: "/admin", primary: true, owns: (path) => path === "/admin" },
+  { key: "accueil", group: "daily", label: "Tableau de bord", short: "Accueil", icon: HomeIcon, href: "/admin", primary: true, owns: (path) => path === "/admin" },
   // La vente au magasin est une page à part (demande de Mehdi du 14/11) : on y passe toute la journée, au
   // comptoir. Une vente au magasin n'a pas d'étapes : elle est encaissée sur place et se retrouve dans
   // l'Historique (onglet Magasin), où l'admin peut la modifier ou l'annuler.
   // La vente au magasin et l'échange (lot 5) sont les deux gestes du comptoir : une section, deux onglets.
   {
     key: "vente",
+    group: "daily",
     label: "Vente au magasin",
     short: "Ventes",
     icon: SwapIcon,
@@ -66,6 +71,7 @@ export const SECTIONS: NavSection[] = [
   },
   {
     key: "commandes",
+    group: "daily",
     label: "Commandes",
     icon: PackageIcon,
     href: "/admin/livraisons",
@@ -78,6 +84,7 @@ export const SECTIONS: NavSection[] = [
   },
   {
     key: "catalogue",
+    group: "stock",
     label: "Catalogue",
     icon: GridIcon,
     href: "/admin/catalogue",
@@ -94,6 +101,7 @@ export const SECTIONS: NavSection[] = [
   // pour l'instant (aucune route dans la table des droits) : le technicien viendra à l'étape 5.
   {
     key: "atelier",
+    group: "stock",
     // Renommée le 20/11 : « Atelier » ne disait pas ce qu'on y trouve. La clé interne ne change pas. Le libellé
     // court sert à la barre du bas du téléphone (4 entrées) et au panneau « Plus » ; on y arrive sur les réparations.
     label: "Pièces et réparations",
@@ -106,8 +114,8 @@ export const SECTIONS: NavSection[] = [
       { label: "Pièces", href: "/admin/pieces", match: (path) => under(path, "/admin/pieces") },
     ],
   },
-  { key: "historique", label: "Historique", icon: DocumentIcon, href: "/admin/historique", owns: (path) => under(path, "/admin/historique") },
-  { key: "clients", label: "Clients", icon: UsersIcon, href: "/admin/clients", owns: (path) => under(path, "/admin/clients") },
+  { key: "historique", group: "follow", label: "Historique", icon: DocumentIcon, href: "/admin/historique", owns: (path) => under(path, "/admin/historique") },
+  { key: "clients", group: "follow", label: "Clients", icon: UsersIcon, href: "/admin/clients", owns: (path) => under(path, "/admin/clients") },
   {
     key: "personnalisation",
     label: "Personnalisation",
@@ -164,6 +172,20 @@ export function bottomBarFor(role: Role): { items: BottomItem[]; featured: strin
 // L'entrée de la barre du bas à allumer pour la page affichée : sa section, ou Réglages.
 export function activeBottomKey(path: string): string | undefined {
   return sectionFor(path)?.key ?? (under(path, SETTINGS_HREF) ? "reglages" : undefined);
+}
+
+// La barre latérale rangée par titres (02/12, demande de Mehdi). Un titre sans section permise au rôle disparaît.
+const GROUP_TITLES: { key: NavGroupKey; title: string }[] = [
+  { key: "daily", title: "Au quotidien" },
+  { key: "stock", title: "Stock et atelier" },
+  { key: "follow", title: "Suivi" },
+];
+
+export function navGroups(role: Role): { title: string; sections: NavSection[] }[] {
+  const allowed = NAV_SECTIONS.filter(isVisibleTo(role));
+  return GROUP_TITLES.map(({ key, title }) => ({ title, sections: allowed.filter((section) => section.group === key) })).filter(
+    (group) => group.sections.length > 0,
+  );
 }
 
 // Les sections qu'un rôle peut ouvrir (lot 7) : celles dont la page d'entrée lui est permise (access.ts).

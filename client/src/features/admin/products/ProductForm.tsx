@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useState, type FormEvent, type ReactNode } from "react";
 import { ClipboardCheckIcon, DocumentIcon, GridIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS, SPEC_SUGGESTIONS } from "@/config/catalog";
@@ -15,6 +15,7 @@ import {
   useUpdateProductMutation,
   type VariantArrivalResult,
 } from "@/features/admin/api/productsApi";
+import { useAnnounceBackStep } from "../BackStepContext";
 import { usePalette } from "../usePalette";
 import EditDialog from "./EditDialog";
 import Breadcrumb, { type Crumb } from "@/features/shop/Breadcrumb";
@@ -100,6 +101,9 @@ export default function ProductForm({
   // Déjà fait quand on arrive depuis la carte d'un modèle ou la page d'un type (catégorie et modèle, ou type, remplis) ;
   // une fiche existante n'y repasse pas.
   const [started, setStarted] = useState(isEdit || Boolean(initial.categoryId && (initial.deviceModelId || initial.brandId)));
+  // À la création, le bouton retour de la barre du haut revient de la fiche au choix (ce qui est déjà rempli est gardé).
+  const backToChoice = useCallback(() => setStarted(false), []);
+  useAnnounceBackStep(!isEdit && started ? backToChoice : null);
   // La liste ouverte, Neuf scellé ou Occasion (24/11) : une fenêtre à part, qui reste ouverte derrière la fenêtre d'une
   // variante (on en ouvre une depuis la liste, on ferme, on revient à la liste).
   const [listOpen, setListOpen] = useState<"new" | "used" | "colors" | null>(initialList ?? null);

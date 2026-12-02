@@ -10,7 +10,7 @@ import { useAdminProductsQuery, useDeleteProductMutation } from "@/features/admi
 import { useBrandsQuery, useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
 import MakersEditor from "@/features/admin/MakersEditor";
 import EditDialog from "@/features/admin/products/EditDialog";
-import Breadcrumb from "@/features/shop/Breadcrumb";
+import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { kindIcon } from "@/features/shop/colors";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
@@ -59,7 +59,7 @@ export default function CatalogAccessoryTypePage() {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <Breadcrumb
+      <AdminBreadcrumb
         items={[
           { label: "Catalogue", href: "/admin/catalogue" },
           ...(category ? [{ label: category.name, href: `/admin/catalogue/${category.id}` }] : []),
