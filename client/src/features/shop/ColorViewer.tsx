@@ -263,7 +263,7 @@ export default function ColorViewer({
 
   return (
     <section
-      className="viewer"
+      className="viewer neon-deco"
       aria-label={`Couleurs du ${product.name}`}
       style={{ "--viewer-dir": direction } as CSSProperties}
     >

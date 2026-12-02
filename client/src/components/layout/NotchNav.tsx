@@ -56,10 +56,13 @@ export default function NotchNav({
   entries,
   ariaLabel,
   className = "",
+  labels = false,
 }: {
   entries: NotchEntry[];
   ariaLabel: string;
   className?: string;
+  // Le nom écrit sous chaque icône (la barre du site, 02/12). Le back-office garde les icônes seules.
+  labels?: boolean;
 }) {
   const pathname = usePathname();
   const count = entries.length;
@@ -171,7 +174,7 @@ export default function NotchNav({
   return (
     <nav
       aria-label={ariaLabel}
-      className={`bottom-nav lg:hidden ${className}`}
+      className={`bottom-nav lg:hidden ${labels ? "bottom-nav--labels" : ""} ${className}`}
       // Peu de boutons (3 pour le responsable) : la barre se resserre au lieu de s'étirer sur tout l'écran.
       style={{ maxWidth: `min(40rem, ${count * 5.25 + 4.5}rem)` }}
     >
@@ -221,7 +224,12 @@ export default function NotchNav({
                 <Icon size={26} />
                 {entry.badge}
               </span>
-              {/* Pas de texte visible (comme la maquette) : le nom reste pour les lecteurs d'écran. */}
+              {/* Le texte visible est caché aux lecteurs d'écran : ils lisent le nom complet ci-dessous, une seule fois. */}
+              {labels ? (
+                <span aria-hidden="true" className="bottom-nav__label">
+                  {entry.label}
+                </span>
+              ) : null}
               <span className="sr-only">{entry.srLabel ?? entry.label}</span>
             </>
           );

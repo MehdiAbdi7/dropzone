@@ -20,7 +20,7 @@ export default function SeriesPoster({
   const count = poster.models.length;
 
   return (
-    <section aria-labelledby="poster-title" className="poster">
+    <section aria-labelledby="poster-title" className="poster neon-deco">
       <div
         aria-hidden="true"
         className="poster-backdrop"

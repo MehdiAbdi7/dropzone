@@ -53,7 +53,7 @@ export default function RepairTrackForm() {
 
   return (
     <div className="space-y-8">
-      <form onSubmit={onSubmit} className="card grid max-w-2xl gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <form onSubmit={onSubmit} className="card neon-deco grid max-w-2xl gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field id="repair-number" label="Numéro de réparation">
           <div className="flex">
             {/* Le « R- » n'est pas dans le champ : il ne peut ni s'effacer ni se déplacer. */}

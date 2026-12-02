@@ -20,7 +20,7 @@ export default function TrackForm({ initialNumber }: { initialNumber?: string })
 
   return (
     <div className="space-y-8">
-      <form onSubmit={onSubmit} className="card grid max-w-2xl gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <form onSubmit={onSubmit} className="card neon-deco grid max-w-2xl gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field id="number" label="Numéro de commande">
           <input
             id="number"

@@ -225,7 +225,7 @@ function CompactSlide({
 }): ReactNode {
   const { unit } = slide;
   return (
-    <article className="card space-y-3 overflow-hidden p-4">
+    <article className="card neon-deco space-y-3 overflow-hidden p-4">
       <Link
         href={href}
         tabIndex={-1}

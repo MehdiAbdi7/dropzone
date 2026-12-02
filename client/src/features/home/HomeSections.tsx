@@ -189,7 +189,7 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
           {FAMILIES.map((family) => (
             <li
               key={family.title}
-              className="card flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:items-start sm:gap-4 sm:p-4 sm:text-left"
+              className="card neon-deco flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:items-start sm:gap-4 sm:p-4 sm:text-left"
             >
               <span
                 className={`grid size-11 shrink-0 place-items-center rounded-full ${family.tone}`}

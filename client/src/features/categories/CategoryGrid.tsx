@@ -52,7 +52,7 @@ export default function CategoryGrid({ categories }: { categories: Category[] })
             </span>
           </>
         );
-        const frame = "block h-full rounded-[var(--radius-block)] border bg-surface";
+        const frame = "neon-deco block h-full rounded-[var(--radius-block)] border bg-surface";
         return (
           <li key={category.slug} className="flex">
             {empty ? (

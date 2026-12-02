@@ -54,7 +54,7 @@ export default function ProductCard({
           {product.hasNew ? <span className="badge badge-new">{CONDITION_LABELS.new}</span> : null}
         </div>
         <p className="text-[0.7rem] font-semibold text-ink-muted sm:text-xs">{product.brand ?? product.category.name}</p>
-        <h3 className="line-clamp-2 text-[0.8rem] leading-snug sm:text-[0.95rem] sm:group-hover:text-blue-ink">
+        <h3 className="line-clamp-3 sm:line-clamp-2 text-[0.8rem] leading-snug sm:text-[0.95rem] sm:group-hover:text-blue-ink">
           {product.name}
           {product.arrivalColor ? ` · ${product.arrivalColor}` : ""}
         </h3>
