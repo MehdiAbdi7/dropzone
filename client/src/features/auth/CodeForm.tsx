@@ -1,38 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import Field from "@/components/ui/Field";
 import { errorMessage } from "@/lib/errors";
 import { useResendCodeMutation, useVerifyRegistrationMutation } from "./authApi";
-import { CODE_LENGTH, cleanCode, forgetPending, savePending, secondsLeft, type PendingSignup } from "./registration";
+import CodeInput from "./CodeInput";
+import { CODE_LENGTH, resendTime, signupStore, type PendingCode } from "./pendingCode";
+import ResendCode from "./ResendCode";
 
-// Le deuxième temps de l'inscription (02/12) : le code reçu par email. Un seul champ (le collage et la proposition
-// automatique du téléphone marchent), envoyé dès le sixième chiffre.
-export default function CodeForm({ pending }: { pending: PendingSignup }) {
+// Le deuxième temps de l'inscription (02/12) : le code reçu par email, envoyé dès le sixième chiffre.
+export default function CodeForm({ pending }: { pending: PendingCode }) {
   const [verify, { isLoading, error, reset: clearError }] = useVerifyRegistrationMutation();
   const [resend, { isLoading: isResending, error: resendError, isSuccess: resent, reset: clearResend }] = useResendCodeMutation();
   const [code, setCode] = useState("");
   const [done, setDone] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
   const input = useRef<HTMLInputElement>(null);
-  const wait = secondsLeft(pending.resendAt, now);
 
   useEffect(() => input.current?.focus(), []);
-
-  // Le compte à rebours : une mise à jour par seconde, seulement tant qu'il reste du temps.
-  useEffect(() => {
-    if (wait === 0) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [wait]);
 
   async function submit(value: string) {
     if (value.length !== CODE_LENGTH || isLoading || done) return;
     clearResend();
     try {
-      await verify({ registrationId: pending.registrationId, code: value }).unwrap();
+      await verify({ registrationId: pending.requestId, code: value }).unwrap();
       setDone(true);
-      forgetPending();
+      signupStore.forget();
       // Un vrai chargement de page, comme après la connexion (LoginForm.tsx) : router.push pourrait rejouer la
       // réponse de /compte gardée d'avant, « va sur /connexion ».
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -44,8 +35,7 @@ export default function CodeForm({ pending }: { pending: PendingSignup }) {
     }
   }
 
-  function change(text: string) {
-    const next = cleanCode(text);
+  function change(next: string) {
     setCode(next);
     if (next) clearError();
     if (next.length === CODE_LENGTH) void submit(next);
@@ -55,10 +45,8 @@ export default function CodeForm({ pending }: { pending: PendingSignup }) {
     clearError();
     setCode("");
     try {
-      const { resendIn } = await resend({ registrationId: pending.registrationId }).unwrap();
-      const at = Date.now();
-      setNow(at);
-      savePending({ ...pending, resendAt: at + resendIn * 1000 });
+      const { resendIn } = await resend({ registrationId: pending.requestId }).unwrap();
+      signupStore.save({ ...pending, resendAt: resendTime(resendIn) });
     } catch {
       // Affiché sous le bouton (trop tôt, trop de demandes, inscription expirée…).
     }
@@ -75,43 +63,25 @@ export default function CodeForm({ pending }: { pending: PendingSignup }) {
       <div className="space-y-1">
         <h2 className="text-xl">Vérifiez votre email</h2>
         <p className="text-sm text-ink-muted">
-          Entrez le code à {CODE_LENGTH} chiffres envoyé à <strong className="wrap-anywhere text-ink">{pending.email}</strong>. Il est valable 10
-          minutes. Rien reçu ? Regardez dans les courriers indésirables.
+          Entrez le code à {CODE_LENGTH} chiffres envoyé à <strong className="wrap-anywhere text-ink">{pending.email}</strong>. Il est valable
+          10 minutes. Rien reçu ? Regardez dans les courriers indésirables.
         </p>
       </div>
-      <Field id="code" label="Code reçu par email" error={error ? errorMessage(error) : undefined}>
-        <input
-          ref={input}
-          id="code"
-          className="input text-center font-mono text-2xl tracking-[0.5em]"
-          inputMode="numeric"
-          // Le téléphone propose le code reçu au-dessus du clavier.
-          autoComplete="one-time-code"
-          value={code}
-          readOnly={isLoading || done}
-          onChange={(event) => change(event.target.value)}
-          aria-invalid={!!error}
-          aria-describedby={error ? "code-error" : undefined}
-        />
-      </Field>
+      <CodeInput ref={input} value={code} onValue={change} readOnly={isLoading || done} error={error ? errorMessage(error) : undefined} />
       <button type="submit" className="btn btn-primary w-full" disabled={isLoading || done || code.length !== CODE_LENGTH}>
         {isLoading || done ? "Vérification…" : "Valider mon compte"}
       </button>
-      <button type="button" className="btn btn-secondary w-full" disabled={wait > 0 || isResending || done} onClick={() => void askAgain()}>
-        {isResending ? "Envoi…" : wait > 0 ? `Renvoyer un code (${wait} s)` : "Renvoyer un code"}
-      </button>
-      {resendError ? (
-        <p role="alert" className="field-error">
-          {errorMessage(resendError)}
-        </p>
-      ) : resent ? (
-        <p role="status" className="text-sm font-semibold">
-          Nouveau code envoyé. L&apos;ancien ne marche plus.
-        </p>
-      ) : null}
+      <ResendCode
+        resendAt={pending.resendAt}
+        isLoading={isResending}
+        disabled={done}
+        error={resendError}
+        sent={resent}
+        onResend={() => void askAgain()}
+      />
       <p className="text-sm text-ink-muted">
         Mauvaise adresse ?{" "}
-        <button type="button" className="cursor-pointer text-blue-ink underline" onClick={() => savePending(null)}>
+        <button type="button" className="cursor-pointer text-blue-ink underline" onClick={() => signupStore.save(null)}>
           Modifier mes informations
         </button>
       </p>

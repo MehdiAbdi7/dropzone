@@ -34,7 +34,7 @@ export async function resetDb() {
   // D'abord, la fin des suppressions de médias parties après la dernière réponse du test d'avant : sinon elles lisent les
   // tables pendant qu'on les vide et les deux se bloquent (« deadlock detected »).
   await drainSoldMediaPurges();
-  await prisma.$executeRaw`TRUNCATE pending_registrations, email_sends, order_items, orders, users, variant_gifts, product_images,
+  await prisma.$executeRaw`TRUNCATE password_resets, pending_registrations, email_sends, order_items, orders, users, variant_gifts, product_images,
     product_variants, "_ProductCompatibleModels", "_VariantCompatibleModels", products, accessory_makers, series, brands, choices, device_models, categories, import_records,
     daily_counters, cash_days, cash_reopenings, money_movements, order_events, invoice_counters, part_categories, parts, part_movements, repairs, repair_parts, repair_events, media_orphans
     RESTART IDENTITY CASCADE`;

@@ -10,7 +10,7 @@ import PasswordInput from "@/components/ui/PasswordInput";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { useRegisterMutation } from "./authApi";
 import CodeForm from "./CodeForm";
-import { parsePending, readPendingRaw, resendTime, savePending, watchPending } from "./registration";
+import { parsePending, resendTime, signupStore } from "./pendingCode";
 
 const schema = z.object({
   firstName: z.string().trim().min(2, { error: "Votre prénom" }),
@@ -33,13 +33,13 @@ export default function RegisterForm() {
   } = useForm<Values>({ resolver: zodResolver(schema) });
   const serverErrors = fieldErrors(error);
   // Rien côté serveur, la demande en attente côté navigateur : après un rechargement, on revient à l'écran du code.
-  const pending = parsePending(useSyncExternalStore(watchPending, readPendingRaw, () => null));
+  const pending = parsePending(useSyncExternalStore(signupStore.watch, signupStore.read, () => null));
 
   async function onSubmit(values: Values) {
     try {
       const input = schema.parse(values);
       const { registrationId, resendIn } = await registerUser(input).unwrap();
-      savePending({ registrationId, email: input.email.trim().toLowerCase(), resendAt: resendTime(resendIn) });
+      signupStore.save({ requestId: registrationId, email: input.email.trim().toLowerCase(), resendAt: resendTime(resendIn) });
     } catch {
       // Affiché sous le formulaire (champ refusé, trop de demandes, email impossible à envoyer…).
     }

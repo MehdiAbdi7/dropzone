@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/errors";
 import { generatePassword, resetPasswordProblem } from "./resetPassword";
 
-// Donner un nouveau mot de passe à quelqu'un qui a oublié le sien (clients : 15/11, personnel : lot 7). Pas de
-// « mot de passe oublié » par email : l'admin en choisit un (ou le fait proposer) et le donne à la personne, qui le
+// Donner un nouveau mot de passe à un membre du personnel (lot 7). Il peut aussi le faire seul par email
+// (/mot-de-passe-oublie, 02/12). Ici l'admin en choisit un (ou le fait proposer) et le donne à la personne, qui le
 // changera ensuite elle-même. Le champ est en clair : il faut pouvoir lire le mot de passe à la personne. Après
 // l'enregistrement, il reste affiché pour être recopié ; il disparaît quand on ferme.
 // `onSubmit` fait l'appel à l'API qui convient (client ou compte du personnel) et lève une erreur s'il échoue.

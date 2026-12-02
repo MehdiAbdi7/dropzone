@@ -21,6 +21,16 @@ const registrationId = z.uuid({ error: "Inscription expirée, recommencez." });
 export const resendCodeSchema = z.object({ registrationId });
 export const verifyCodeSchema = z.object({ registrationId, code: z.string().regex(/^\d{6}$/, { error: "Le code a 6 chiffres" }) });
 
+// Mot de passe oublié : l'email, puis le code et le nouveau mot de passe en une seule requête.
+const resetId = z.uuid({ error: "Demande expirée, recommencez." });
+export const forgotPasswordSchema = z.object({ email });
+export const resendResetSchema = z.object({ resetId });
+export const resetPasswordSchema = z.object({
+  resetId,
+  code: z.string().regex(/^\d{6}$/, { error: "Le code a 6 chiffres" }),
+  newPassword: z.string().min(8, { error: "8 caractères au minimum" }).max(72),
+});
+
 // Pas de règle de force au login : elle s'applique à l'inscription seulement.
 export const loginSchema = z.object({
   email,

@@ -48,6 +48,11 @@ export default function LoginForm({ suite }: { suite?: string }) {
       <Field id="password" label="Mot de passe" error={errors.password?.message}>
         <PasswordInput id="password" {...register("password")} autoComplete="current-password" aria-invalid={!!errors.password} />
       </Field>
+      <p className="-mt-2 text-right text-sm">
+        <Link href="/mot-de-passe-oublie" className="text-blue-ink underline">
+          Mot de passe oublié ?
+        </Link>
+      </p>
       {error ? (
         <p role="alert" className="field-error">
           {errorMessage(error)}
