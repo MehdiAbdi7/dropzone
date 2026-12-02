@@ -2,7 +2,10 @@
 // posé seul dans sa phrase (« iOS. »). `system` est la caractéristique « Système » de la fiche : on ne touche qu'à une
 // phrase qui est exactement ce système, donc un texte écrit à la main reste tel quel. Rejouable.
 export function tidyDescription(description: string, system: string | undefined): string {
-  const text = description.replace(/batterie Jusqu/g, "batterie jusqu");
+  // « 1 pouces4 pouces » ou « 13 pouces,3 pouces » : la taille coupée en deux, recollée.
+  const text = description
+    .replace(/batterie Jusqu/g, "batterie jusqu")
+    .replace(/(\d+) pouces(,\d+|\d+(?:,\d+)?) pouces/g, "$1$2 pouces");
   if (!system) {
     return text;
   }

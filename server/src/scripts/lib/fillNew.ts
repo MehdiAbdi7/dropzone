@@ -14,6 +14,7 @@ import { sameColor } from "../../modules/models/modelColors.js";
 import { listScreenSizes } from "../../modules/models/model.service.js";
 import { computeMinNewPrice, computeMinPrice } from "../../modules/products/product.service.js";
 import { slugify } from "../../utils/slugify.js";
+import { withInches } from "./screenSentence.js";
 import { COLOR_HEX } from "../device-models.js";
 import { buildAccessories } from "../fill-new/accessories.js";
 import { DEVICE_GROUPS } from "../fill-new/index.js";
@@ -88,8 +89,7 @@ async function uniqueSlug(db: Tx, taken: Set<string>, name: string): Promise<str
 function describe(row: DeviceRow, kind: string, specs: Record<string, string>): string {
   const parts: string[] = [];
   if (kind === "laptop") {
-    // Les fiches importées écrivent « 14 FHD » : on dit « pouces » dans la phrase.
-    if (specs.Écran) parts.push(`Écran ${specs.Écran.replace(/^(\d+(?:,\d+)?)(?! ?pouce)/, "$1 pouces")}.`);
+    if (specs.Écran) parts.push(`Écran ${withInches(specs.Écran)}.`);
     if (specs.Processeur) parts.push(`Processeur ${specs.Processeur}.`);
     if (specs["Carte graphique"]) parts.push(`Carte graphique ${specs["Carte graphique"]}.`);
     if (specs.Système) parts.push(`Système : ${specs.Système}.`);
