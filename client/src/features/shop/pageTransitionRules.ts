@@ -17,3 +17,12 @@ export function isSwitchWithinPath(current: URL, destination: URL): boolean {
   }
   return false;
 }
+
+// Une étape du parcours d'achat à une autre (02/12, remarque de Mehdi : « un clignotement au passage de l'étape catégorie
+// à série ») : les deux pages sont dans la boutique ou sont une fiche produit. Avant, l'ancienne page disparaissait en
+// entier (420 ms) avant que la nouvelle commence à apparaître : un instant de vide entre les deux, qui clignote. Pour ces
+// passages, les deux animations se chevauchent (fondu enchaîné).
+export function isJourneyStep(previousPath: string, nextPath: string): boolean {
+  const inJourney = (path: string) => path === "/boutique" || path.startsWith("/boutique/") || path.startsWith("/produits/");
+  return previousPath !== nextPath && inJourney(previousPath) && inJourney(nextPath);
+}

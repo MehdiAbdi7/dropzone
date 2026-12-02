@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { isBrowseSwitch } from "@/features/categories/tiles";
-import { isSwitchWithinPath } from "./pageTransitionRules";
+import { isJourneyStep, isSwitchWithinPath } from "./pageTransitionRules";
 import {
   Suspense,
   useEffect,
@@ -162,6 +162,12 @@ function RouteTransition({
     document.documentElement.classList.add("page-transitioning");
     document.body.classList.add("page-transitioning");
 
+    // D'une étape du parcours d'achat à l'autre : fondu enchaîné, la nouvelle page commence à apparaître pendant que
+    // l'ancienne s'efface (sinon un vide les sépare : le clignotement). Ailleurs : l'ancienne sort d'abord, puis la nouvelle entre.
+    const crossFade = isJourneyStep(previousPath, pathname);
+    const exitDuration = crossFade ? 260 : 420;
+    const enterDelay = snapshot ? (crossFade ? 90 : 420) : 0;
+
     if (snapshot) {
       Object.assign(snapshot.content.style, {
         position: "absolute",
@@ -175,9 +181,9 @@ function RouteTransition({
       const exitAnimation = snapshot.content.animate(
         [
           { opacity: 1, transform: "translateX(0)" },
-          { opacity: 0, transform: "translateX(-48px)" },
+          { opacity: 0, transform: crossFade ? "translateX(-24px)" : "translateX(-48px)" },
         ],
-        { duration: 420, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
+        { duration: exitDuration, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
       );
       exitAnimation.onfinish = () => layer.replaceChildren();
     }
@@ -188,8 +194,8 @@ function RouteTransition({
         { opacity: 1, transform: "translateX(0)" },
       ],
       {
-        duration: 620,
-        delay: snapshot ? 420 : 0,
+        duration: crossFade ? 460 : 620,
+        delay: enterDelay,
         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
         fill: "backwards",
       },

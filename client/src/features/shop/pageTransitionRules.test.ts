@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSwitchWithinPath } from "./pageTransitionRules";
+import { isJourneyStep, isSwitchWithinPath } from "./pageTransitionRules";
 
 const url = (path: string) => new URL(path, "https://dropzone.test");
 
@@ -33,5 +33,18 @@ describe("isSwitchWithinPath : un changement d'adresse qui compte comme un chang
 
   it("un changement de chemin n'est pas de son ressort (il anime déjà)", () => {
     expect(isSwitchWithinPath(url("/admin/livraisons"), url("/admin/commandes?type=pickup"))).toBe(false);
+  });
+});
+
+describe("isJourneyStep", () => {
+  it("vrai d'une étape de la boutique à une autre, fiches produit comprises", () => {
+    expect(isJourneyStep("/boutique", "/boutique/smartphones")).toBe(true);
+    expect(isJourneyStep("/boutique/smartphones/iphone/iphone-17", "/produits/iphone-air/couleurs")).toBe(true);
+  });
+
+  it("faux hors de la boutique ou sans changement de chemin", () => {
+    expect(isJourneyStep("/", "/boutique")).toBe(false);
+    expect(isJourneyStep("/boutique", "/panier")).toBe(false);
+    expect(isJourneyStep("/boutique", "/boutique")).toBe(false);
   });
 });
