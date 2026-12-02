@@ -37,6 +37,12 @@
     .viewer-count {
       display: none;
     }
+    /* Sans la ligne « Toutes les couleurs », le choix Neuf / Occasion touchait le nom du modèle (02/12). La marge du bas
+       diminue d'autant que possible, pour que « Voir les offres » reste au-dessus de la barre du bas. */
+    .viewer .viewer-switch {
+      margin-top: 12px;
+      margin-bottom: 6px;
+    }
     .viewer .viewer-avail {
       padding-top: 6px;
     }
