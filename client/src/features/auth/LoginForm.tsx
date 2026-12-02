@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Field from "@/components/ui/Field";
+import PasswordInput from "@/components/ui/PasswordInput";
 import { homeFor } from "@/features/admin/access";
 import { errorMessage } from "@/lib/errors";
 import { useLoginMutation } from "./authApi";
@@ -45,14 +46,7 @@ export default function LoginForm({ suite }: { suite?: string }) {
         <input id="email" {...register("email")} className="input" type="email" autoComplete="email" aria-invalid={!!errors.email} />
       </Field>
       <Field id="password" label="Mot de passe" error={errors.password?.message}>
-        <input
-          id="password"
-          {...register("password")}
-          className="input"
-          type="password"
-          autoComplete="current-password"
-          aria-invalid={!!errors.password}
-        />
+        <PasswordInput id="password" {...register("password")} autoComplete="current-password" aria-invalid={!!errors.password} />
       </Field>
       {error ? (
         <p role="alert" className="field-error">
