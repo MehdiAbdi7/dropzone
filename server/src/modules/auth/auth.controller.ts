@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { changeEmail, changePassword, getProfile, login, updateProfile } from "./auth.service.js";
+import { resendResetCode, resetPassword, startPasswordReset } from "./passwordReset.service.js";
 import { resendRegistrationCode, startRegistration, verifyRegistration } from "./registration.service.js";
 import { clearTokenCookie, setTokenCookie } from "./token.js";
 
@@ -17,6 +18,21 @@ export async function postVerifyCode(req: Request, res: Response) {
   const { tokenVersion, ...user } = await verifyRegistration(req.body.registrationId, req.body.code);
   setTokenCookie(res, user.id, user.role, tokenVersion);
   res.status(201).json({ data: user });
+}
+
+export async function postForgotPassword(req: Request, res: Response) {
+  res.status(202).json({ data: await startPasswordReset(req.body.email) });
+}
+
+export async function postResendReset(req: Request, res: Response) {
+  res.json({ data: await resendResetCode(req.body.resetId) });
+}
+
+// Un cookie neuf : les anciens viennent d'être refusés par le changement.
+export async function postResetPassword(req: Request, res: Response) {
+  const { tokenVersion, ...user } = await resetPassword(req.body.resetId, req.body.code, req.body.newPassword);
+  setTokenCookie(res, user.id, user.role, tokenVersion);
+  res.json({ data: user });
 }
 
 export async function postLogin(req: Request, res: Response) {

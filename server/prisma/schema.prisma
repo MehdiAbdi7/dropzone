@@ -520,6 +520,22 @@ model PendingRegistration {
   @@map("pending_registrations")
 }
 
+// Une demande de mot de passe oublié (02/12). Comme l'inscription en attente : l'`id` tiré au hasard lie le code au
+// navigateur qui l'a demandé.
+model PasswordReset {
+  id        String   @id @db.Uuid
+  email     String
+  // Vide quand l'adresse n'a pas droit à un code (aucun compte, administrateur, compte désactivé).
+  codeHash  String?  @map("code_hash")
+  expiresAt DateTime @map("expires_at")
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@index([createdAt])
+  @@map("password_resets")
+}
+
 // Chaque email envoyé : les limites (60 s, 5 par heure et par adresse, 400 par jour) se comptent ici. En base et
 // non en mémoire : Render gratuit redémarre l'API après chaque mise en sommeil.
 model EmailSend {

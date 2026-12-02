@@ -1,9 +1,9 @@
 import type { Mail } from "../../config/mail.js";
 import { env } from "../../config/env.js";
-import { CODE_TTL_MINUTES } from "./registrationCode.js";
+import { CODE_TTL_MINUTES } from "./emailCode.js";
 
 // L'adresse de la boutique : la première origine autorisée par l'API est celle du site.
-const siteUrl = () => env.CORS_ORIGINS.split(",")[0]!.trim().replace(/\/$/, "");
+export const siteUrl = () => env.CORS_ORIGINS.split(",")[0]!.trim().replace(/\/$/, "");
 
 // Le prénom n'est PAS repris dans les emails : n'importe qui peut remplir le formulaire avec l'adresse d'un autre,
 // et ferait partir un texte de son choix depuis l'adresse de la boutique.

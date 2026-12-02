@@ -18,6 +18,10 @@ export const loginLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, li
 export const registerLimiter = rateLimit({ ...common, windowMs: 60 * 60 * 1000, limit: 10 });
 export const resendCodeLimiter = rateLimit({ ...common, windowMs: 60 * 60 * 1000, limit: 10 });
 export const verifyCodeLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 20 });
+// Le mot de passe oublié : les mêmes limites, avec leurs propres compteurs.
+export const forgotPasswordLimiter = rateLimit({ ...common, windowMs: 60 * 60 * 1000, limit: 10 });
+export const resendResetLimiter = rateLimit({ ...common, windowMs: 60 * 60 * 1000, limit: 10 });
+export const resetPasswordLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 20 });
 export const orderLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 10 });
 export const trackLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 20 });
 // Changer son email ou son mot de passe redonne le mot de passe actuel : on limite les essais, comme au login.
