@@ -308,6 +308,16 @@
     position: relative;
     aspect-ratio: 5 / 4;
   }
+  /* Le socle du hero sur ordinateur (02/12) : sa largeur est bornée par la hauteur du hero
+     (--hero-h, posée sur la section de l'accueil). Le cadre fait 5/4, donc largeur max = (hauteur
+     du hero - 4 rem de marge) x 1,25, sans dépasser 36,25 rem (580 px). Ainsi le socle se voit
+     toujours en entier, même sur une fenêtre basse. Écrit ici plutôt qu'en classe Tailwind, qui
+     ne générait pas la règle avec ce var() imbriqué. `.stage.hero-stage` passe devant max-w-[460px]. */
+  @media (min-width: 64rem) {
+    .stage.hero-stage {
+      max-width: min(36.25rem, calc((var(--hero-h) - 4rem) * 1.25));
+    }
+  }
   .stage-halo {
     position: absolute;
     inset: 8% 4% 2%;

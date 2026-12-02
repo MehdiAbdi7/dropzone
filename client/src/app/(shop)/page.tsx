@@ -45,14 +45,20 @@ export default function HomePage() {
       {/* 1. Le hero : il suit le thème (noir en sombre, gris clair en clair), avec le même décor. */}
       <section
         aria-labelledby="hero-title"
-        className="hero-glow relative overflow-hidden"
+        // Sur ordinateur (02/12), la hauteur du hero suit la fenêtre : on retire de la fenêtre l'en-tête
+        // (environ 65 px) et la bande des garanties (environ 111 px), soit 12 rem avec une petite marge,
+        // pour que le hero et la bande tiennent ensemble à l'arrivée. Borné à 28 rem (petite fenêtre : on
+        // laisse défiler plutôt que d'écraser l'image) et à 40 rem (grande fenêtre : pas de grand vide
+        // autour de l'image). `svh` est sûr ici : sur ordinateur la barre d'adresse ne se replie pas.
+        // Sur téléphone, aucune unité de hauteur d'écran (elles faisaient grandir les affiches au défilement).
+        className="hero-glow relative overflow-hidden lg:flex lg:min-h-[var(--hero-h)] lg:items-center lg:[--hero-h:clamp(28rem,calc(100svh_-_12rem),40rem)]"
       >
         {/* Sur mobile (11/11), le hero est resserré pour que « Voir la boutique » reste visible
             sans défiler, même sur un petit écran : espacements, titre et texte plus courts.
             Il est centré, comme l'image du dessous, avec une seule barre de recherche (la loupe
             dedans). Les écarts suivent les groupes : serrés dans un groupe (surtitre et titre,
             bouton et recherche), larges entre deux. À partir de sm, la mise en page d'origine. */}
-        <div className="container-page grid items-center gap-10 py-10 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:py-16">
+        <div className="container-page grid items-center gap-10 py-10 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:w-full lg:gap-10 lg:py-8">
           <div className="space-y-8 text-center sm:space-y-6 sm:text-left">
             <p className="text-sm font-bold tracking-[0.14em] text-red uppercase max-sm:mb-4">
               Sélectionnés d&apos;Europe
