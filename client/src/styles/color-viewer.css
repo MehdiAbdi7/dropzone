@@ -370,6 +370,24 @@
       color: var(--blue);
     }
   }
+  /* Ordinateur, fenêtre pas très haute (02/12, capture de Mehdi : sur une fenêtre d'environ 700 px de haut, la description
+     longue faisait sortir la visionneuse de l'écran) : la description est coupée à 4 lignes sous 950 px de haut, 3 lignes
+     sous 820 px, avec « … » à la fin. Elle reste entière sur une grande fenêtre. */
+  @media (min-width: 1024px) and (max-height: 949px) {
+    .viewer-desc {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4;
+      line-clamp: 4;
+      overflow: hidden;
+    }
+  }
+  @media (min-width: 1024px) and (max-height: 819px) {
+    .viewer-desc {
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+    }
+  }
   .viewer-lines {
     display: grid;
     width: 100%;
