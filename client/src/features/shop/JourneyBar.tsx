@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { type CSSProperties, type KeyboardEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, RouteIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, RestartIcon, RouteIcon } from "@/components/ui/icons";
 import { type JourneyStep, type JourneyStepKey, journeyBackHref, journeyProgress, journeyTitle } from "./journey";
 import JourneyChoiceList, { type JourneyContext, type StaticChoices } from "./JourneyChoiceList";
+import { forgetShopPage } from "./shopMemory";
 import { useListDismiss } from "./useListDismiss";
 
 // Le parcours d'achat des pages d'un appareil (25/11, demande de Mehdi), à la place du fil d'Ariane :
@@ -142,6 +143,11 @@ export default function JourneyBar({
           ))}
         </ol>
 
+        {/* Ordinateur : efface la mémoire de la boutique et repart de la première étape (sur téléphone, le même lien est dans « Ton parcours »). */}
+        <Link href="/boutique" onClick={forgetShopPage} className="journey-restart" aria-label="Recommencer" title="Recommencer">
+          <RestartIcon size={18} />
+        </Link>
+
         <div className="journey-info">
           <p className="journey-kicker">{progress.kicker}</p>
           <p className="journey-title">{journeyTitle(current)}</p>
@@ -172,6 +178,9 @@ export default function JourneyBar({
                   <h2 id={titleId} className="text-base font-extrabold">
                     Ton parcours
                   </h2>
+                  <Link href="/boutique" onClick={forgetShopPage} className="journey-restart journey-restart--sheet" aria-label="Recommencer" title="Recommencer">
+                    <RestartIcon size={18} />
+                  </Link>
                   <button type="button" aria-label="Fermer" onClick={closeSheet} className="icon-btn" autoFocus>
                     <CloseIcon size={18} />
                   </button>

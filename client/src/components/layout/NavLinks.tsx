@@ -7,9 +7,12 @@ import { NAV_LINKS, type NavKey } from "./navigation";
 export default function NavLinks({
   active = null,
   layout = "bar",
+  boutiqueHref,
 }: {
   active?: NavKey | null;
   layout?: "bar" | "menu";
+  // Où mène « Boutique » : la dernière page de la boutique vue (voir features/shop/shopMemory.ts). Sans elle (rendu serveur), /boutique.
+  boutiqueHref?: string;
 }) {
   return (
     <ul className={layout === "bar" ? "flex items-center gap-1" : "grid gap-1"}>
@@ -17,10 +20,11 @@ export default function NavLinks({
         const current = link.key === active;
         // Un lien vers une section de page (« /#categories ») défile même au deuxième clic.
         const LinkTag = link.href.includes("#") ? HashLink : Link;
+        const href = link.key === "boutique" && boutiqueHref ? boutiqueHref : link.href;
         return (
           <li key={link.key}>
             <LinkTag
-              href={link.href}
+              href={href}
               aria-current={current ? "page" : undefined}
               className={
                 layout === "bar"
