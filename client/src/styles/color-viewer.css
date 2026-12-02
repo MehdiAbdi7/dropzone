@@ -370,22 +370,20 @@
       color: var(--blue);
     }
   }
-  /* Ordinateur, fenêtre pas très haute (02/12, capture de Mehdi : sur une fenêtre d'environ 700 px de haut, la description
-     longue faisait sortir la visionneuse de l'écran) : la description est coupée à 4 lignes sous 950 px de haut, 3 lignes
-     sous 820 px, avec « … » à la fin. Elle reste entière sur une grande fenêtre. */
-  @media (min-width: 1024px) and (max-height: 949px) {
+  /* Ordinateur (02/12, capture de Mehdi : le texte de la description était coupé, par la fenêtre puis par un « … ») : la
+     description n'est jamais coupée. Elle prend toute la largeur de la colonne (moins de lignes), et sur une fenêtre de
+     moins de 820 px de haut on cache ce qui est décoratif au-dessus (le mot DropZone, « Toutes les couleurs » et le « 1 / 4 » :
+     le nom du modèle et les pastilles disent déjà tout), ce qui gagne environ 80 px pour que tout tienne dans la fenêtre. */
+  @media (min-width: 1024px) {
     .viewer-desc {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 4;
-      line-clamp: 4;
-      overflow: hidden;
+      max-width: none;
     }
   }
   @media (min-width: 1024px) and (max-height: 819px) {
-    .viewer-desc {
-      -webkit-line-clamp: 3;
-      line-clamp: 3;
+    .viewer:not(:has(.viewer-offers)) .viewer-brand,
+    .viewer:not(:has(.viewer-offers)) .viewer-sub,
+    .viewer-count {
+      display: none;
     }
   }
   .viewer-lines {
