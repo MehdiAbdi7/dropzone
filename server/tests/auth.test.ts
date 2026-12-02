@@ -3,41 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/app.js";
 import { PASSWORD, createUser, loginAs, resetDb } from "./helpers.js";
 
-const newUser = {
-  firstName: "Sara",
-  lastName: "Benali",
-  email: "Sara@Mail.com",
-  password: "unmotdepasse",
-  phone: "0770 11 22 33",
-};
-
 beforeEach(resetDb);
-
-describe("Inscription", () => {
-  it("crée le compte, pose un cookie httpOnly et ne renvoie jamais le hash", async () => {
-    const response = await request(app).post("/auth/register").send(newUser);
-    expect(response.status).toBe(201);
-    expect(response.body.data).toMatchObject({ email: "sara@mail.com", role: "customer", phone: "0770112233" });
-    expect(response.body.data.passwordHash).toBeUndefined();
-    expect(response.headers["set-cookie"]?.[0]).toMatch(/^token=.+HttpOnly/);
-  });
-
-  it("refuse le même email écrit avec d'autres majuscules", async () => {
-    await request(app).post("/auth/register").send(newUser).expect(201);
-    const response = await request(app)
-      .post("/auth/register")
-      .send({ ...newUser, email: "sara@mail.com" });
-    expect(response.status).toBe(409);
-  });
-
-  it("refuse un mot de passe trop court", async () => {
-    const response = await request(app)
-      .post("/auth/register")
-      .send({ ...newUser, password: "court" });
-    expect(response.status).toBe(400);
-    expect(response.body.error.details.password).toBeDefined();
-  });
-});
 
 describe("Connexion", () => {
   it("donne le même message pour un email inconnu et un mauvais mot de passe", async () => {

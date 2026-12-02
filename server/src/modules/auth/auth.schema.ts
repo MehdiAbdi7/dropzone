@@ -16,6 +16,11 @@ export const registerSchema = z.object({
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
+// L'identifiant rendu par l'inscription, puis le code reçu par email.
+const registrationId = z.uuid({ error: "Inscription expirée, recommencez." });
+export const resendCodeSchema = z.object({ registrationId });
+export const verifyCodeSchema = z.object({ registrationId, code: z.string().regex(/^\d{6}$/, { error: "Le code a 6 chiffres" }) });
+
 // Pas de règle de force au login : elle s'applique à l'inscription seulement.
 export const loginSchema = z.object({
   email,

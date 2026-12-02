@@ -1,10 +1,13 @@
 import jwt from "jsonwebtoken";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../src/app.js";
 import { env } from "../src/config/env.js";
+import { sendMail } from "../src/config/mail.js";
 import { prisma } from "../src/config/db.js";
-import { PASSWORD, createUser, loginAs, resetDb } from "./helpers.js";
+import { PASSWORD, createUser, loginAs, registerAccount, resetDb } from "./helpers.js";
+
+vi.mock("../src/config/mail.js", () => ({ sendMail: vi.fn() }));
 
 // Lot 7, revue de sécurité : un mot de passe réinitialisé ou un compte désactivé coupe aussi les sessions déjà
 // ouvertes (le cookie de connexion dure 7 jours), même si le compte est réactivé ensuite.
@@ -55,7 +58,7 @@ describe("les sessions qui doivent survivre", () => {
 
 describe("le numéro de version ne sort jamais de l'API", () => {
   it("ni à l'inscription, ni à la connexion, ni dans « mon profil »", async () => {
-    const registered = await request(app).post("/auth/register").send({
+    const registered = await registerAccount(() => vi.mocked(sendMail).mock.calls.map(([mail]) => mail), {
       firstName: "Amine",
       lastName: "Test",
       email: "nouveau@test.dz",

@@ -1,10 +1,20 @@
 import type { Request, Response } from "express";
-import { changeEmail, changePassword, getProfile, login, register, updateProfile } from "./auth.service.js";
+import { changeEmail, changePassword, getProfile, login, updateProfile } from "./auth.service.js";
+import { resendRegistrationCode, startRegistration, verifyRegistration } from "./registration.service.js";
 import { clearTokenCookie, setTokenCookie } from "./token.js";
 
 // Le numéro de version des sessions va dans le cookie, jamais dans la réponse.
 export async function postRegister(req: Request, res: Response) {
-  const { tokenVersion, ...user } = await register(req.body);
+  // 202 « reçu, pas encore fait » : aucun compte et aucun cookie avant la saisie du code.
+  res.status(202).json({ data: await startRegistration(req.body) });
+}
+
+export async function postResendCode(req: Request, res: Response) {
+  res.json({ data: await resendRegistrationCode(req.body.registrationId) });
+}
+
+export async function postVerifyCode(req: Request, res: Response) {
+  const { tokenVersion, ...user } = await verifyRegistration(req.body.registrationId, req.body.code);
   setTokenCookie(res, user.id, user.role, tokenVersion);
   res.status(201).json({ data: user });
 }

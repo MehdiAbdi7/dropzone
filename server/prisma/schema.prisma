@@ -500,6 +500,38 @@ model User {
   @@map("users")
 }
 
+// Une inscription pas encore validée (02/12) : aucun compte n'existe tant que le code reçu par email n'est pas
+// saisi. `id` est tiré au hasard et connu du seul navigateur qui s'est inscrit : le code est lié à lui.
+model PendingRegistration {
+  id           String   @id @db.Uuid
+  firstName    String   @map("first_name")
+  lastName     String   @map("last_name")
+  email        String
+  phone        String
+  passwordHash String   @map("password_hash")
+  // L'empreinte (HMAC) du code, jamais le code. Vide quand l'email a déjà un compte : aucun code ne marche.
+  codeHash     String?  @map("code_hash")
+  expiresAt    DateTime @map("expires_at")
+  attempts     Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@index([createdAt])
+  @@map("pending_registrations")
+}
+
+// Chaque email envoyé : les limites (60 s, 5 par heure et par adresse, 400 par jour) se comptent ici. En base et
+// non en mémoire : Render gratuit redémarre l'API après chaque mise en sommeil.
+model EmailSend {
+  id     Int      @id @default(autoincrement())
+  email  String
+  sentAt DateTime @default(now()) @map("sent_at")
+
+  @@index([email, sentAt])
+  @@index([sentAt])
+  @@map("email_sends")
+}
+
 // ---------- Les commandes ----------
 
 model Order {

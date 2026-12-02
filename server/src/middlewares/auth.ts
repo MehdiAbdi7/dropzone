@@ -44,6 +44,14 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
   next();
 }
 
+// Tout le personnel, quel que soit son rôle : tout compte qui n'est pas un client.
+export function requireStaff(_req: Request, res: Response, next: NextFunction) {
+  if (!res.locals.user || res.locals.user.role === "customer") {
+    throw new AppError(403, "Accès refusé");
+  }
+  next();
+}
+
 export function requireRole(role: Role) {
   return (_req: Request, res: Response, next: NextFunction) => {
     if (res.locals.user?.role !== role) {

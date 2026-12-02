@@ -6,6 +6,7 @@ Unofficial demo built for DropZone. Not affiliated with or endorsed by DropZone.
 
 ## What makes it specific
 
+- **Customer accounts are confirmed by email**: registration sends a 6-digit code (Gmail API, free, see `deploy/GMAIL.md`), and no account exists until it is entered. The code is stored as an HMAC, expires after 10 minutes, allows 5 attempts, and the API answers the same whether the email already has an account or not.
 - **One product per device model**, sold new (classic variants with stock) or refurbished.
 - **Every refurbished listing has its own condition report**: grade out of 10, battery health, replaced parts, visible defects and functional limitations. Limitations are shown first and must be accepted at checkout. One listing can cover several identical units from the same shipment (same condition, same colour): its stock is the number of units, up to 10 per cart line.
 - **Deals**: a variant can come with free accessories taken from the catalogue. They become 0 DA order lines and their stock goes down in the same transaction.
