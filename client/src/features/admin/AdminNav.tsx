@@ -9,7 +9,7 @@ import PendingBadge from "./alerts/PendingBadge";
 import { usePendingDeliveries, useReservedPickups } from "./alerts/usePendingDeliveries";
 import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
-import { NAV_SECTIONS, activeBottomKey, bottomBarFor, isVisibleTo, sectionFor } from "./navConfig";
+import { activeBottomKey, bottomBarFor, navGroups, sectionFor } from "./navConfig";
 
 // La section de la page affichée : la barre latérale et la barre du bas l'allument.
 function useActiveKey() {
@@ -29,17 +29,24 @@ export default function AdminNav() {
 
   return (
     <nav aria-label="Back-office" className="px-3 pb-3">
-      <ul className="flex flex-col gap-1">
-        {NAV_SECTIONS.filter(isVisibleTo(role)).map(({ key, href, label, icon: SectionIcon }) => (
-          <li key={key}>
-            <Link href={hrefFor({ key, href })} aria-current={activeKey === key ? "page" : undefined} className="admin-nav-link">
-              <SectionIcon size={20} />
-              {label}
-              {key === "commandes" ? <PendingBadge count={pending} className="ml-auto" /> : null}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {navGroups(role).map((group) => (
+        <div key={group.title} role="group" aria-label={group.title}>
+          <p className="admin-nav-title" aria-hidden="true">
+            {group.title}
+          </p>
+          <ul className="flex flex-col gap-1">
+            {group.sections.map(({ key, href, label, icon: SectionIcon }) => (
+              <li key={key}>
+                <Link href={hrefFor({ key, href })} aria-current={activeKey === key ? "page" : undefined} className="admin-nav-link">
+                  <SectionIcon size={20} />
+                  {label}
+                  {key === "commandes" ? <PendingBadge count={pending} className="ml-auto" /> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 }
@@ -48,7 +55,7 @@ export default function AdminNav() {
 // (bottomBarFor, navConfig.ts) : l'admin a Accueil, Ventes, Commandes au milieu (en relief), Catalogue, puis
 // « Plus » avec Historique et Clients ; le responsable a Ventes, Commandes au milieu, Réparations ; le vendeur a
 // Réparations, Ventes au milieu, Réglages. La Caisse est le bouton de la barre du haut, pour tous. Pour l'admin, la
-// Personnalisation, les Réglages et « Voir la boutique » restent dans le menu ☰ de la barre du haut ; pour les deux autres rôles, la barre porte déjà
+// Personnalisation et les Réglages restent dans le menu ☰ de la barre du haut ; pour les deux autres rôles, la barre porte déjà
 // ce dont ils se servent toute la journée.
 export function AdminBottomNav() {
   const activeKey = activeBottomKey(usePathname());

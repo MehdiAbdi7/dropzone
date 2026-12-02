@@ -36,6 +36,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   // La date n'existe qu'une fois la page montée dans le navigateur (le serveur n'a pas la même heure).
   const today = useHydrated() ? todayLabel(new Date()) : "";
   const { openCash } = useCashDialog();
+  const menuSections = MENU_SECTIONS.filter(isVisibleTo(role));
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +69,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
       <div className="flex min-w-0 items-center gap-3">
         {/* Le bouton retour (30/11) : sur toutes les pages sauf la première du rôle. */}
         <AdminBackButton />
-        <span className="shrink-0 lg:hidden">
+        <span className="admin-topbar-logo shrink-0 lg:hidden">
           <Logo href={homeFor(role)} size="text-xl" />
         </span>
         <div className="hidden min-h-10 min-w-0 lg:block">
@@ -77,8 +78,11 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
         </div>
       </div>
       <div className="flex items-center gap-1.5 sm:gap-2">
-        {/* Téléphone (30/11) : « Voir la boutique » quitte la barre, qui n'avait plus la place pour le retour, le logo ET quatre
-            boutons ; on la retrouve dans le menu de l'avatar (plus bas). Dès 640 px, elle reste dans la barre. */}
+        {/* « Voir la boutique » toujours dans la barre (02/12, demande de Mehdi) : l'icône seule sur téléphone, avec le texte
+            dès 640 px. */}
+        <Link href="/" className="icon-btn sm:hidden" aria-label="Voir la boutique" title="Voir la boutique">
+          <StoreIcon size={18} />
+        </Link>
         <Link href="/" className="btn btn-secondary btn-small btn-pill max-sm:hidden">
           <StoreIcon size={16} />
           Voir la boutique
@@ -119,7 +123,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   <span className="block truncate text-xs text-ink-muted">{roleLabel(role)}</span>
                 </span>
               </div>
-              {MENU_SECTIONS.filter(isVisibleTo(role)).map(({ key, href, label, icon: SectionIcon }) => (
+              {menuSections.length > 0 ? <p className="admin-nav-title">Boutique</p> : null}
+              {menuSections.map(({ key, href, label, icon: SectionIcon }) => (
                 <Link
                   key={key}
                   role="menuitem"
@@ -132,31 +137,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   {label}
                 </Link>
               ))}
-              {/* Le navigateur n'autorise le son qu'après un geste : ce bouton le débloque et le fait entendre.
-                  Les alertes sont celles des commandes : le vendeur n'en reçoit pas. */}
-              {canAccess(role, "/admin/commandes") ? (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={async () => setSoundTest((await playTestChime()) ? "ok" : "bloqué")}
-                  className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-surface-2"
-                >
-                  Tester le son des alertes
-                  <span className="text-xs font-normal text-ink-muted">
-                    {soundTest === "ok" ? "Entendu ?" : soundTest === "bloqué" ? "Son bloqué" : ""}
-                  </span>
-                </button>
-              ) : null}
-              {/* Seulement sur téléphone : là, le bouton « Voir la boutique » n'est plus dans la barre. */}
-              <Link
-                role="menuitem"
-                href="/"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2 sm:hidden"
-              >
-                <StoreIcon size={18} />
-                Voir la boutique
-              </Link>
+              <p className="admin-nav-title">Réglages</p>
               <Link
                 role="menuitem"
                 href={SETTINGS_HREF}
@@ -166,6 +147,22 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                 <ClipboardCheckIcon size={18} />
                 Réglages (horaires, facture)
               </Link>
+              {/* Le navigateur n'autorise le son qu'après un geste : ce bouton le débloque et le fait entendre.
+                  Les alertes sont celles des commandes : le vendeur n'en reçoit pas. */}
+              {canAccess(role, "/admin/commandes") ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={async () => setSoundTest((await playTestChime()) ? "ok" : "bloqué")}
+                  className="flex w-full items-center justify-between gap-3 rounded-lg py-2 pr-3 pl-10 text-left text-sm font-semibold hover:bg-surface-2"
+                >
+                  Tester le son des alertes
+                  <span className="text-xs font-normal text-ink-muted">
+                    {soundTest === "ok" ? "Entendu ?" : soundTest === "bloqué" ? "Son bloqué" : ""}
+                  </span>
+                </button>
+              ) : null}
+              <p className="admin-nav-title">Mon compte</p>
               <Link
                 role="menuitem"
                 href={ACCOUNT_HREF}
@@ -173,7 +170,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2"
               >
                 <UsersIcon size={18} />
-                {role === "admin" ? "Mon compte (email, mot de passe)" : "Mon compte (email)"}
+                {role === "admin" ? "Email et mot de passe" : "Email"}
               </Link>
               <button
                 type="button"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canAccess } from "./access";
-import { BOTTOM_MORE, BOTTOM_PRIMARY, MENU_SECTIONS, NAV_SECTIONS, SECTIONS, activeBottomKey, activeTab, bottomBarFor, ordersHref, ordersListHref, sectionFor, visibleSections, visibleTabs } from "./navConfig";
+import { BOTTOM_MORE, BOTTOM_PRIMARY, MENU_SECTIONS, NAV_SECTIONS, SECTIONS, activeBottomKey, activeTab, bottomBarFor, ordersHref, ordersListHref, sectionFor, visibleSections, visibleTabs, navGroups } from "./navConfig";
 
 const params = (query = "") => new URLSearchParams(query);
 
@@ -272,5 +272,21 @@ describe("ordersHref : un état de commande mène au bon onglet", () => {
 
   it("sans état : la page Livraisons", () => {
     expect(ordersHref()).toBe("/admin/livraisons");
+  });
+});
+
+describe("les titres de la barre latérale (02/12)", () => {
+  const summary = (role: Parameters<typeof navGroups>[0]) => navGroups(role).map((group) => [group.title, group.sections.map((section) => section.key)]);
+
+  it("range toutes les sections de la barre de l'admin sous trois titres", () => {
+    expect(summary("admin")).toEqual([
+      ["Au quotidien", ["accueil", "vente", "commandes"]],
+      ["Stock et atelier", ["catalogue", "atelier"]],
+      ["Suivi", ["historique", "clients"]],
+    ]);
+  });
+
+  it("ne montre pas un titre sans section permise", () => {
+    expect(summary("technician")).toEqual([["Stock et atelier", ["atelier"]]]);
   });
 });
