@@ -438,6 +438,20 @@
     .viewer:has(.viewer-offers) {
       min-height: calc(100svh - 11rem);
     }
+    /* Sans offres (02/12, demande de Mehdi : même hauteur d'affichage que les affiches des modèles) : la visionneuse
+       remplit elle aussi la fenêtre à l'arrivée. Avant, elle gardait sa hauteur de contenu (photo plafonnée à 28 rem) et
+       laissait un grand vide sous elle sur un grand écran. Ici : même min-height qu'avec les offres, et une photo qui
+       grandit avec la fenêtre : 100svh - 11rem de visionneuse, moins environ 12 rem pour le reste (nom, pastilles,
+       disponibilité, bouton, marges), plancher 18 rem (écran bas : la page défile), plafond 38 rem (les photos font
+       600 px). Le contenu est centré dans la hauteur restante. Pas de changement avec les offres : leur carte
+       occupe déjà la hauteur. */
+    .viewer:not(:has(.viewer-offers)) {
+      --viewer-photo-h: clamp(18rem, calc(100svh - 23rem), 38rem);
+      min-height: calc(100svh - 11rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
     .viewer:has(.viewer-offers) .viewer-switch {
       margin-top: 8px;
       margin-bottom: 4px;

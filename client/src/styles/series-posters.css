@@ -96,12 +96,11 @@
     inset: -6% -14% 14% -14%;
     filter: blur(6px);
   }
+  /* Aucun effet au survol d'une colonne de modèle (02/12, demande de Mehdi) : le curseur en main
+     suffit sur ordinateur, et rien sur téléphone (le toucher laissait la teinte collée). Seul le
+     contour du focus clavier reste, pour l'accessibilité. */
   a.poster-column {
-    transition: background-color 0.2s;
-  }
-  a.poster-column:hover,
-  a.poster-column:focus-visible {
-    background-color: rgb(var(--on-panel) / 0.05);
+    cursor: pointer;
   }
   a.poster-column:focus-visible {
     outline: 2px solid #3d4bff;
@@ -183,7 +182,13 @@
       box-shadow 180ms ease,
       transform 180ms ease;
   }
-  a.poster-column:hover .choice-card-cta,
+  /* Le halo du bouton ne vit qu'avec une vraie souris : sur téléphone, `:hover` reste collé après un toucher. */
+  @media (hover: hover) {
+    a.poster-column:hover .choice-card-cta {
+      box-shadow: 0 0 16px rgb(61 75 255 / 0.25);
+      transform: translateY(-1px);
+    }
+  }
   a.poster-column:focus-visible .choice-card-cta {
     box-shadow: 0 0 16px rgb(61 75 255 / 0.25);
     transform: translateY(-1px);
@@ -251,11 +256,11 @@
   }
 
   /* La colonne d'un modèle en vente : un conteneur dont le lien vers la fiche est étiré sur toute sa
-     surface, sous le contenu (pas de lien dans un lien, voir PosterColumn). Même survol et même
-     focus qu'une colonne qui était un lien (`a.poster-column`). */
+     surface, sous le contenu (pas de lien dans un lien, voir PosterColumn). Même focus et même
+     curseur qu'une colonne qui était un lien (`a.poster-column`), sans effet au survol. */
   .poster-column-linked {
     position: relative;
-    transition: background-color 0.2s;
+    cursor: pointer;
   }
   .poster-link {
     position: absolute;
@@ -266,9 +271,6 @@
   .poster-column-linked > :not(.poster-link) {
     position: relative;
     pointer-events: none;
-  }
-  .poster-column-linked:hover {
-    background-color: rgb(var(--on-panel) / 0.05);
   }
   /* Le lien étiré couvre toute la colonne : son contour est celui de la colonne (sans `:has()`, que les
      navigateurs un peu anciens ignorent, en perdant alors le contour du focus). */
