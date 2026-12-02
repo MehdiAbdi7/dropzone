@@ -345,44 +345,29 @@
       color: rgb(var(--on-panel) / 0.7);
     }
   }
-  /* Le récapitulatif des caractéristiques (ordinateur seulement, et seulement sur une fenêtre d'au moins 900 px de haut : en dessous la place manque, la visionneuse sortirait de l'écran, 02/12) : deux colonnes sous la description, séparées
-     d'elle par un filet. Le texte reste à gauche dans sa colonne, le reste du panneau étant centré. */
-  .viewer-brief {
+  /* Les assurances d'achat sous la description (ordinateur seulement, 02/12) : deux mentions côte à côte, séparées de
+     la description par un filet, avec une coche. Cachées sur téléphone (la fiche y est déjà longue) et sur une fenêtre de moins de 820 px de haut (la place manque : la visionneuse sortirait de l'écran). */
+  .viewer-assure {
     display: none;
   }
-  @media (min-width: 1024px) and (min-height: 900px) {
-    .viewer-brief {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px 24px;
+  @media (min-width: 1024px) and (min-height: 820px) {
+    .viewer-assure {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 28px;
       max-width: 34rem;
       margin: 22px auto 0;
       padding-top: 18px;
       border-top: 1px solid rgb(var(--on-panel) / 0.12);
-      text-align: left;
+      font-size: 0.875rem;
+      color: rgb(var(--on-panel) / 0.8);
     }
-    .viewer-brief dt {
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: rgb(var(--on-panel) / 0.55);
-    }
-    .viewer-brief dd {
-      margin-top: 2px;
-      font-size: 0.9375rem;
-      line-height: 1.4;
-      color: rgb(var(--on-panel) / 0.9);
-      overflow-wrap: anywhere;
-    }
-    /* Fenêtre pas très haute (900 à 1000 px) : quatre lignes seulement, pour que la visionneuse reste dans la fenêtre. */
-    .viewer-brief > :nth-child(n + 5) {
-      display: none;
-    }
-  }
-  @media (min-width: 1024px) and (min-height: 1000px) {
-    .viewer-brief > :nth-child(n + 5) {
-      display: block;
+    .viewer-assure li::before {
+      content: "✓";
+      margin-right: 8px;
+      font-weight: 700;
+      color: var(--blue);
     }
   }
   .viewer-lines {

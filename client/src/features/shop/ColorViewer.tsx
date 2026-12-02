@@ -22,7 +22,6 @@ import { kindIcon } from "./colors";
 import type { JourneyCondition } from "./journey";
 import { uniformPhoto } from "./photos";
 import { colorVariants } from "./variantChoice";
-import { modelSpecs } from "./specRows";
 import { shownMedia } from "./variantMediaRules";
 import VariantMediaStrip from "./VariantMediaStrip";
 import ViewerOffers from "./ViewerOffers";
@@ -56,8 +55,6 @@ export default function ColorViewer({
   onOffersChange?: (offers: JourneyCondition | null) => void;
 }) {
   const colors = useMemo(() => viewerColors(product), [product]);
-  // Les six premières caractéristiques du modèle, pour le récapitulatif « En bref » (ordinateur).
-  const brief = useMemo(() => modelSpecs(product).slice(0, 6), [product]);
   // Neuf scellé ou Occasion : celui de l'adresse, sinon le premier qui a du stock.
   const [condition, setCondition] = useState<JourneyCondition>(() => startCondition(colors, params));
   const photoOf = (index: number) => {
@@ -433,19 +430,13 @@ export default function ColorViewer({
               </div>
               {/* Ordinateur seulement : remplit la colonne de droite. Sur téléphone, la même phrase est sous le conteneur (ProductFacts). */}
               <p className="viewer-desc">{product.description}</p>
-              {/* Ordinateur seulement (02/12, remarque de Mehdi : la dernière étape paraissait vide) : l'essentiel de la fiche
-                  (écran, puce, appareil photo, batterie…) à côté du téléphone. Les mêmes lignes que le tableau « Caractéristiques »
-                  dessous, qui reste la référence ; on n'en montre que les premières. Rien si le modèle n'en a pas. */}
-              {brief.length > 0 ? (
-                <dl className="viewer-brief">
-                  {brief.map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
+              {/* Ordinateur seulement (02/12, remarque de Mehdi : la dernière étape paraissait vide, sans répéter ce que la
+                  page dit déjà) : deux assurances d'achat qui ne figurent nulle part ailleurs sur cette page (les
+                  caractéristiques, elles, sont dans le tableau dessous). */}
+              <ul className="viewer-assure">
+                <li>Livraison partout en Algérie</li>
+                <li>Paiement à la livraison</li>
+              </ul>
             </>
           )}
         </div>
