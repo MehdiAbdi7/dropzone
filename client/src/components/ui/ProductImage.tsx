@@ -8,6 +8,7 @@ export default function ProductImage({
   sizes,
   priority = false,
   eager = false,
+  urgent = false,
 }: {
   src: string | null;
   alt: string;
@@ -16,6 +17,8 @@ export default function ProductImage({
   // Chargée tout de suite, sans être préchargée dans le <head> (≠ `priority`) : les copies d'un carrousel en boucle,
   // dont les images « à la demande » arrivaient trop tard et laissaient des cartes blanches (25/11).
   eager?: boolean;
+  // L'image que l'on regarde en premier (le socle de l'accueil) : chargée tout de suite et avant les autres.
+  urgent?: boolean;
 }) {
   if (!src) {
     return <div className="h-full w-full " aria-hidden="true" />;
@@ -27,7 +30,10 @@ export default function ProductImage({
       fill
       sizes={sizes}
       priority={priority}
-      loading={eager ? "eager" : undefined}
+      loading={eager || urgent ? "eager" : undefined}
+      // Les images « eager » sont celles de carrousels plus bas dans la page : elles partent tout de suite, mais passent
+      // après. Sans cela (02/12), elles prenaient la place de l'image principale, qui arrivait en dernier.
+      fetchPriority={urgent ? "high" : eager ? "low" : undefined}
       unoptimized={src.endsWith(".svg")}
       className="object-contain p-4"
     />

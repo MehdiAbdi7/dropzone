@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { isBrowseSwitch } from "@/features/categories/tiles";
-import { isJourneyStep, isSwitchWithinPath } from "./pageTransitionRules";
+import { isSwitchWithinPath, pageMotion } from "./pageTransitionRules";
 import {
   Suspense,
   useEffect,
@@ -46,6 +46,8 @@ export default function ShopPageTransition({ children }: { children: ReactNode }
       const clone = page.cloneNode(true) as HTMLElement;
       clone.setAttribute("aria-hidden", "true");
       clone.inert = true;
+      // La copie ne garde aucun identifiant, le sien compris : pendant l'animation, la page n'a qu'un seul #contenu.
+      clone.removeAttribute("id");
       clone.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
       snapshotRef.current = { content: clone, top: bounds.top, left: bounds.left, width: bounds.width };
     }
@@ -142,8 +144,8 @@ function RouteTransition({
     const layer = layerRef.current;
     const snapshot = snapshotRef.current;
     snapshotRef.current = null;
-    const pathChanged = previousPathRef.current !== pathname;
     const previousPath = previousPathRef.current;
+    const pathChanged = previousPath !== pathname;
     previousPathRef.current = pathname;
     // D'une marque à une autre (refonte du 12/11), la Boutique ne change pas de page : seules les séries
     // changent sur place. Pas de glissement (le cliché de la page, pris au clic, est jeté).
@@ -162,11 +164,8 @@ function RouteTransition({
     document.documentElement.classList.add("page-transitioning");
     document.body.classList.add("page-transitioning");
 
-    // D'une étape du parcours d'achat à l'autre : fondu enchaîné, la nouvelle page commence à apparaître pendant que
-    // l'ancienne s'efface (sinon un vide les sépare : le clignotement). Ailleurs : l'ancienne sort d'abord, puis la nouvelle entre.
-    const crossFade = isJourneyStep(previousPath, pathname);
-    const exitDuration = crossFade ? 260 : 420;
-    const enterDelay = snapshot ? (crossFade ? 90 : 420) : 0;
+    // L'ancienne page s'efface pendant que la nouvelle arrive, sans attente (durées : pageMotion).
+    const { enterMs, exitMs, shiftPx } = pageMotion(pathname);
 
     if (snapshot) {
       Object.assign(snapshot.content.style, {
@@ -178,27 +177,21 @@ function RouteTransition({
       });
       layer.replaceChildren(snapshot.content);
 
-      const exitAnimation = snapshot.content.animate(
-        [
-          { opacity: 1, transform: "translateX(0)" },
-          { opacity: 0, transform: crossFade ? "translateX(-24px)" : "translateX(-48px)" },
-        ],
-        { duration: exitDuration, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
-      );
+      const exitAnimation = snapshot.content.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: exitMs,
+        easing: "ease-out",
+        fill: "forwards",
+      });
       exitAnimation.onfinish = () => layer.replaceChildren();
     }
 
+    // Seulement l'opacité et le déplacement : le navigateur les anime sans recalculer la mise en page.
     const enterAnimation = content.animate(
       [
-        { opacity: 0, transform: "translateX(36px)" },
+        { opacity: 0, transform: `translateX(${shiftPx}px)` },
         { opacity: 1, transform: "translateX(0)" },
       ],
-      {
-        duration: crossFade ? 460 : 620,
-        delay: enterDelay,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        fill: "backwards",
-      },
+      { duration: enterMs, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
     );
     enterAnimation.onfinish = () => {
       layer.replaceChildren();

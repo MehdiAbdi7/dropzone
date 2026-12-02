@@ -1,145 +1,157 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { canDrift, isUserScroll } from "./driftRules";
+import { CAROUSEL_SCROLL_QUIET_MS, driftDelay, isUserScroll, loopStart, recenterDelay } from "./driftRules";
 
-// Repris du carrousel de Niwa Food (11/11), sans les flèches : sur DropZone, il défile seul et
-// se saisit au doigt ou à la molette.
+// Repris du carrousel de Niwa Food (11/11) : sur DropZone, il défile seul et se saisit au doigt ou à la molette.
 
 const SETTLE_DELAY_MS = 140;
-const AUTOPLAY_SPEED_PX_S = 38;
+const AUTOPLAY_SPEED_PX_S = 42;
 const RESUME_DELAY_MS = 2500;
 
 // Défilement horizontal en boucle, avec dérive automatique.
 //
-// La liste est rendue trois fois par l'appelant ; le hook maintient le défilement dans la copie
-// centrale. Aucun index n'est stocké : le navigateur reste seul maître de `scrollLeft`, on ne fait
-// que le recentrer et l'avancer.
+// Deux éléments : le conteneur qui défile (`scrollerRef`) et, dedans, la piste (`trackRef`) qui porte les cartes. La
+// liste est rendue trois fois par l'appelant. Deux mouvements s'additionnent :
+//  - les gestes de la personne, par le défilement natif du conteneur (`scrollLeft`) ;
+//  - la dérive, une animation `transform` de la piste sur la longueur d'une copie, en boucle. Le navigateur la joue
+//    seul, au sous-pixel, même quand JavaScript est occupé (voir driftRules).
+// Les copies étant identiques, le retour au début de l'animation ne se voit pas.
 //
-// DEUX CONTRAINTES sur le conteneur, sous peine d'immobilité :
-//  - pas de scroll-snap (`snap-mandatory` ramènerait à l'ancre à chaque image) ;
-//  - pas de `scroll-behavior: smooth` en CSS : écrire `scrollLeft` le respecte, donc chaque image
-//    lancerait une animation fluide qui annulerait la précédente. Safari l'applique strictement :
-//    le carrousel resterait figé sur iPhone alors qu'il avance sur Chrome.
-export function useInfiniteCarousel(
-  itemCount: number,
-  autoplaySpeed = AUTOPLAY_SPEED_PX_S,
-) {
+// Pas de scroll-snap sur le conteneur : il ramènerait à l'ancre après chaque écriture.
+export function useInfiniteCarousel(itemCount: number, autoplaySpeed = AUTOPLAY_SPEED_PX_S) {
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  // Des refs et non du state : ces valeurs changent à chaque geste, le state provoquerait un rendu à chaque fois.
+  const drift = useRef<Animation | null>(null);
+  const period = useRef(0);
+  const isPaused = useRef(false);
+  const isVisible = useRef(true);
+  const isTouching = useRef(false);
+  const holdUntil = useRef(0);
+  const lastPageScroll = useRef(-Infinity);
+  // La dernière position que NOUS avons écrite, pour ne pas prendre nos propres écritures pour des gestes.
+  const lastWrittenLeft = useRef(0);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Des refs et non du state : ces valeurs changent à chaque image ou à chaque geste, le state
-  // provoquerait un rendu par mouvement de souris.
-  const isPaused = useRef(false);
-  const isVisible = useRef(false);
-  // Un doigt est posé sur l'écran (n'importe où), et le dernier mouvement du carrousel qui ne vient pas de lui : le
-  // doigt, la molette, l'élan d'un grand coup, une flèche (voir driftRules). `lastWrittenLeft` : la dernière position
-  // que NOUS avons écrite, pour ne pas prendre nos propres écritures pour des gestes.
-  const isTouching = useRef(false);
-  const lastCarouselScroll = useRef(-Infinity);
-  const lastWrittenLeft = useRef(0);
+  // Lance, suspend ou programme la dérive selon la situation.
+  const update = useCallback(function refresh() {
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    const animation = drift.current;
+    if (!animation) return;
+    const delay = driftDelay({
+      paused: isPaused.current,
+      visible: isVisible.current,
+      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      now: performance.now(),
+      holdUntil: holdUntil.current,
+    });
+    if (delay === 0) {
+      animation.play();
+      return;
+    }
+    animation.pause();
+    if (delay !== null) resumeTimer.current = setTimeout(refresh, delay);
+  }, []);
 
-  // Le reste fractionnaire de la dérive. `scrollLeft` arrondit sur certains navigateurs : sans
-  // accumulateur, une avance de 0,4 px par image serait arrondie à 0 et rien ne bougerait.
-  const remainder = useRef(0);
+  // Retient la dérive pendant un moment. Toujours avec une échéance : sur téléphone, un `touchend` peut ne jamais
+  // arriver (le doigt quitte l'écran ailleurs), une pause sans fin figerait le carrousel.
+  const hold = useCallback(
+    (duration: number) => {
+      holdUntil.current = Math.max(holdUntil.current, performance.now() + duration);
+      update();
+    },
+    [update],
+  );
 
-  // Écrit `scrollLeft` en forçant un déplacement instantané (voir la deuxième contrainte).
   const setScrollLeft = useCallback((el: HTMLDivElement, left: number) => {
-    const previous = el.style.scrollBehavior;
-    el.style.scrollBehavior = "auto";
     el.scrollLeft = left;
-    el.style.scrollBehavior = previous;
     // Lue après l'écriture : le navigateur arrondit, c'est la position réellement obtenue qui compte.
     lastWrittenLeft.current = el.scrollLeft;
   }, []);
 
-  const jumpTo = useCallback(
-    (left: number) => {
+  // Le déplacement actuel de la piste, en pixels.
+  const driftOffset = useCallback(() => {
+    const time = Number(drift.current?.currentTime ?? 0);
+    return ((time / 1000) * autoplaySpeed) % (period.current || 1);
+  }, [autoplaySpeed]);
+
+  // Replace la boucle au milieu sans que l'image bouge (voir loopStart).
+  const place = useCallback(
+    (position: number) => {
       const el = scrollerRef.current;
-      if (!el) return;
+      if (!el || !period.current) return;
+      const { left, offset } = loopStart(position, period.current);
       setScrollLeft(el, left);
-      remainder.current = 0;
+      if (drift.current) {
+        drift.current.currentTime = (offset / autoplaySpeed) * 1000;
+      } else {
+        // Sans dérive (mouvements réduits) : tout passe par le défilement.
+        setScrollLeft(el, left + offset);
+      }
     },
-    [setScrollLeft],
+    [autoplaySpeed, setScrollLeft],
   );
-
-  // Ramène le défilement dans la copie centrale s'il s'en est trop éloigné.
-  const normalize = useCallback(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
-
-    const copyWidth = el.scrollWidth / 3;
-
-    // Pas encore mesurable, ou trop peu de contenu pour déborder : une simple rangée, sans boucle.
-    if (copyWidth === 0 || el.scrollWidth <= el.clientWidth) return;
-
-    if (el.scrollLeft < copyWidth * 0.5) {
-      jumpTo(el.scrollLeft + copyWidth);
-    } else if (el.scrollLeft > copyWidth * 1.5) {
-      jumpTo(el.scrollLeft - copyWidth);
-    }
-  }, [jumpTo]);
-
-  // Le centrage initial : on se place sur le début de la copie du milieu.
-  useEffect(() => {
-    if (itemCount === 0) return;
-    const frame = requestAnimationFrame(() => {
-      const el = scrollerRef.current;
-      if (el) jumpTo(el.scrollWidth / 3);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [itemCount, jumpTo]);
-
-  // ---------- Pause et reprise ----------
-
-  const resume = useCallback(() => {
-    if (resumeTimer.current) clearTimeout(resumeTimer.current);
-    isPaused.current = false;
-  }, []);
-
-  // Suspend, puis reprend seul après RESUME_DELAY_MS. Toute pause tactile passe par ici : sur
-  // téléphone, un `touchend` peut ne jamais arriver (le doigt quitte l'écran ailleurs, ou le geste
-  // devient un défilement vertical de la page). Une pause sans échéance figerait le carrousel.
-  const pauseTemporarily = useCallback(() => {
-    isPaused.current = true;
-    if (resumeTimer.current) clearTimeout(resumeTimer.current);
-    resumeTimer.current = setTimeout(() => {
-      isPaused.current = false;
-    }, RESUME_DELAY_MS);
-  }, []);
-
-  // Une pause franche, sans reprise programmée : réservée au survol de la souris.
-  const pauseWhileHovering = useCallback(() => {
-    isPaused.current = true;
-    if (resumeTimer.current) clearTimeout(resumeTimer.current);
-  }, []);
 
   // ---------- La dérive ----------
 
   useEffect(() => {
-    if (itemCount === 0) return;
     const el = scrollerRef.current;
-    if (!el) return;
+    const track = trackRef.current;
+    if (itemCount === 0 || !el || !track) return;
 
-    // Écouté en continu et non testé une fois : sur iPhone, « Réduire les animations » peut être
-    // basculé pendant que la page est ouverte.
+    // Écouté et non testé une fois : « Réduire les animations » peut être basculé pendant que la page est ouverte.
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    // Pas d'animation hors écran : du calcul perdu, et de la batterie. `isVisible` démarre à
-    // true : si l'observateur n'émettait rien, le carrousel tournerait plutôt que de rester bloqué.
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        isVisible.current = entry.isIntersecting;
-      },
-      { threshold: 0 },
-    );
-    observer.observe(el);
+    // (Re)construit l'animation : au départ, et quand la taille des cartes change.
+    function build() {
+      const scroller = scrollerRef.current;
+      const rail = trackRef.current;
+      if (!scroller || !rail) return;
+      // La longueur d'une copie, mesurée entre une carte et la même carte de la copie suivante.
+      const first = rail.children[0];
+      const twin = rail.children[itemCount];
+      if (!first || !twin) return;
+      const length = twin.getBoundingClientRect().left - first.getBoundingClientRect().left;
+      const previous = period.current;
+      const upToDate = Math.abs(length - previous) < 0.5 && (drift.current !== null) === !motionQuery.matches;
+      if (length <= 0 || upToDate) return;
+      // La position vue, rapportée à la nouvelle longueur ; au départ, le début de la copie du milieu.
+      const position = previous ? ((scroller.scrollLeft + driftOffset()) / previous) * length : length;
+      drift.current?.cancel();
+      drift.current = null;
+      period.current = length;
+      // Trop peu de contenu pour déborder : une simple rangée, sans boucle.
+      if (length * 3 <= scroller.clientWidth) {
+        period.current = 0;
+        return;
+      }
+      if (!motionQuery.matches) {
+        drift.current = rail.animate([{ transform: "translate3d(0, 0, 0)" }, { transform: `translate3d(${-length}px, 0, 0)` }], {
+          duration: (length / autoplaySpeed) * 1000,
+          iterations: Infinity,
+          easing: "linear",
+        });
+        drift.current.pause();
+      }
+      place(position);
+      update();
+    }
 
-    // Ce que fait la page pendant que le carrousel dérive (25/11) : un doigt posé n'importe où, ou la page qui défile
-    // encore par élan. Écouté sur `window`, en passif (aucun risque pour le défilement) ; le doigt est dans une ref
-    // (lue aussi par le recentrage), le défilement de la page reste local à cet effet.
-    let lastPageScroll = -Infinity;
+    // Pas d'animation hors écran : du calcul perdu, et de la batterie.
+    const visibility = new IntersectionObserver(([entry]) => {
+      isVisible.current = entry.isIntersecting;
+      update();
+    });
+    visibility.observe(el);
+
+    const resize = new ResizeObserver(build);
+    resize.observe(el);
+    if (track.children[0]) resize.observe(track.children[0]);
+
+    // Écoutés sur `window`, en passif (aucun risque pour le défilement) : ils servent à n'écrire `scrollLeft` que
+    // quand la page est calme (recenterDelay). La dérive, elle, continue pendant que la page défile.
     const onTouchStart = () => {
       isTouching.current = true;
     };
@@ -147,133 +159,93 @@ export function useInfiniteCarousel(
       isTouching.current = false;
     };
     const onPageScroll = () => {
-      lastPageScroll = performance.now();
+      lastPageScroll.current = performance.now();
     };
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("scroll", onPageScroll, { passive: true });
+    motionQuery.addEventListener("change", build);
 
-    let frameId = 0;
-    let lastTime = 0;
-
-    const tick = (time: number) => {
-      frameId = requestAnimationFrame(tick);
-
-      // Premier passage, ou retour sur l'onglet après une longue absence : on repart de zéro
-      // plutôt que d'appliquer un écart de plusieurs secondes.
-      if (!lastTime || time - lastTime > 250) {
-        lastTime = time;
-        return;
-      }
-
-      const deltaSeconds = (time - lastTime) / 1000;
-      lastTime = time;
-
-      const allowed = canDrift({
-        paused: isPaused.current,
-        visible: isVisible.current,
-        reducedMotion: motionQuery.matches,
-        touching: isTouching.current,
-        msSincePageScroll: time - lastPageScroll,
-        msSinceCarouselScroll: time - lastCarouselScroll.current,
-      });
-      if (!allowed) return;
-      if (el.scrollWidth <= el.clientWidth) return;
-
-      const advance = autoplaySpeed * deltaSeconds + remainder.current;
-      const whole = Math.floor(advance);
-      remainder.current = advance - whole;
-
-      if (whole > 0) {
-        setScrollLeft(el, el.scrollLeft + whole);
-        // Recentré à chaque image : le délai du geste manuel (handleScroll) ne se déclencherait
-        // jamais ici, les événements de défilement ne s'arrêtant pas.
-        normalize();
-      }
-    };
-
-    frameId = requestAnimationFrame(tick);
+    build();
 
     return () => {
-      cancelAnimationFrame(frameId);
-      observer.disconnect();
+      visibility.disconnect();
+      resize.disconnect();
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("scroll", onPageScroll);
-    };
-  }, [autoplaySpeed, itemCount, normalize, setScrollLeft]);
-
-  useEffect(() => {
-    return () => {
+      motionQuery.removeEventListener("change", build);
+      drift.current?.cancel();
+      drift.current = null;
+      period.current = 0;
       if (settleTimer.current) clearTimeout(settleTimer.current);
       if (resumeTimer.current) clearTimeout(resumeTimer.current);
     };
-  }, []);
+  }, [autoplaySpeed, itemCount, driftOffset, place, update]);
 
   // ---------- Les gestes ----------
 
-  // Utile seulement quand la dérive est en pause : sinon la boucle ci-dessus a déjà recentré.
   const handleScroll = useCallback(() => {
     const el = scrollerRef.current;
-    // Un mouvement qui ne vient pas de nos écritures est un geste (ou son élan) : la dérive se tait jusqu'à 1,2 s
-    // après lui, au lieu de repartir par-dessus l'élan (25/11).
-    if (el && isUserScroll(el.scrollLeft, lastWrittenLeft.current)) {
-      lastCarouselScroll.current = performance.now();
-    }
+    if (!el || !isUserScroll(el.scrollLeft, lastWrittenLeft.current)) return;
+    // Un geste ou son élan : la dérive se tait, et une fois le calme revenu la boucle est replacée au milieu.
+    hold(CAROUSEL_SCROLL_QUIET_MS);
     if (settleTimer.current) clearTimeout(settleTimer.current);
     const settle = () => {
-      // Un doigt encore posé (immobile : aucun événement de défilement) : pas de saut sous lui, on rattend.
-      if (isTouching.current) {
-        settleTimer.current = setTimeout(settle, SETTLE_DELAY_MS);
+      const wait = recenterDelay({ touching: isTouching.current, msSincePageScroll: performance.now() - lastPageScroll.current });
+      if (wait > 0) {
+        settleTimer.current = setTimeout(settle, wait);
         return;
       }
-      normalize();
+      const current = scrollerRef.current;
+      if (current) place(current.scrollLeft + driftOffset());
     };
     settleTimer.current = setTimeout(settle, SETTLE_DELAY_MS);
-  }, [normalize]);
+  }, [driftOffset, hold, place]);
 
   const scrollManually = useCallback(
     (direction: -1 | 1) => {
       const el = scrollerRef.current;
       if (!el) return;
 
-      pauseTemporarily();
-      const firstItem = el.firstElementChild;
-      const itemWidth =
-        firstItem instanceof HTMLElement
-          ? firstItem.getBoundingClientRect().width
-          : el.clientWidth * 0.75;
-      const gap = Number.parseFloat(getComputedStyle(el).columnGap) || 0;
-      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth";
+      hold(RESUME_DELAY_MS);
+      const firstItem = trackRef.current?.firstElementChild;
+      const itemWidth = firstItem instanceof HTMLElement ? firstItem.getBoundingClientRect().width : el.clientWidth * 0.75;
+      const gap = trackRef.current ? Number.parseFloat(getComputedStyle(trackRef.current).columnGap) || 0 : 0;
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
-      el.scrollTo({
-        left: el.scrollLeft + direction * (itemWidth + gap),
-        behavior,
-      });
+      el.scrollTo({ left: el.scrollLeft + direction * (itemWidth + gap), behavior });
     },
-    [pauseTemporarily],
+    [hold],
   );
 
-  // Filtré sur le type de pointeur : sur téléphone, un toucher émet un `pointerenter` SANS
-  // `pointerleave` (le pointeur tactile cesse d'exister au lieu de sortir). Le tactile passe donc
-  // uniquement par les pauses à échéance.
+  // Une pause franche, sans échéance : la souris dessus ou le clavier. Elle s'arrête quand ils s'en vont.
+  const setPaused = useCallback(
+    (paused: boolean) => {
+      isPaused.current = paused;
+      if (!paused) holdUntil.current = 0;
+      update();
+    },
+    [update],
+  );
+
+  // Filtré sur le type de pointeur : sur téléphone, un toucher émet un `pointerenter` SANS `pointerleave` (le pointeur
+  // tactile cesse d'exister au lieu de sortir). Le tactile passe donc uniquement par les pauses à échéance.
   const scrollerHandlers = {
     onPointerEnter: (event: React.PointerEvent) => {
-      if (event.pointerType === "mouse") pauseWhileHovering();
+      if (event.pointerType === "mouse") setPaused(true);
     },
     onPointerLeave: (event: React.PointerEvent) => {
-      if (event.pointerType === "mouse") resume();
+      if (event.pointerType === "mouse") setPaused(false);
     },
-    onFocus: pauseWhileHovering,
-    onBlur: resume,
-    onTouchStart: pauseTemporarily,
-    onTouchEnd: pauseTemporarily,
-    onWheel: pauseTemporarily,
+    onFocus: () => setPaused(true),
+    onBlur: () => setPaused(false),
+    onTouchStart: () => hold(RESUME_DELAY_MS),
+    onTouchEnd: () => hold(RESUME_DELAY_MS),
+    onWheel: () => hold(RESUME_DELAY_MS),
   };
 
-  return { scrollerRef, handleScroll, scrollerHandlers, scrollManually };
+  return { scrollerRef, trackRef, handleScroll, scrollerHandlers, scrollManually };
 }

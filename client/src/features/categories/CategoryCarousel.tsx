@@ -13,7 +13,7 @@ import CategoryArt from "./CategoryArt";
 // ou quatre catégories seulement, une fenêtre plus large montrerait déjà la première de nouveau à
 // côté de la dernière. Les bords s'effacent en fondu au lieu de s'arrêter net.
 export default function CategoryCarousel({ categories }: { categories: Category[] }) {
-  const { scrollerRef, handleScroll, scrollerHandlers } = useInfiniteCarousel(categories.length);
+  const { scrollerRef, trackRef, handleScroll, scrollerHandlers } = useInfiniteCarousel(categories.length);
 
   return (
     // dir="ltr" même en arabe : la boucle calcule ses positions avec scrollLeft, qui devient
@@ -33,32 +33,35 @@ export default function CategoryCarousel({ categories }: { categories: Category[
         // léger soulèvement des cartes au survol ; on rend l'espace sans décaler la page.
         // `overflow-y-hidden` (25/11) : sans lui la piste défile aussi à la verticale de quelques pixels, et sur
         // iPhone un doigt posé dessus pour faire défiler la page restait accroché à la piste.
-        className="scrollbar-hide -mx-4 -my-4 flex gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 py-4 sm:mx-0 sm:gap-4 sm:px-1 sm:[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
+        className="scrollbar-hide -mx-4 -my-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 py-4 sm:mx-0 sm:px-1 sm:[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
       >
-        {/* Trois copies : c'est ce qui donne la boucle. Les deux latérales sont cachées aux
-            lecteurs d'écran et hors parcours clavier : la liste ne doit être lue qu'une fois. */}
-        {[0, 1, 2].map((copy) =>
-          categories.map((category) => (
-            <Link
-              key={`${copy}-${category.slug}`}
-              href={`/boutique/${category.slug}`}
-              aria-hidden={copy !== 1}
-              tabIndex={copy !== 1 ? -1 : undefined}
-              className="card group block shrink-0 basis-[32%] transition-[border-color,transform] sm:basis-[250px] sm:hover:-translate-y-0.5"
-            >
-              {/* overflow-hidden : le cadre de CategoryArt dépasse un peu sous la vignette, ce qui
-                  ferait défiler le carrousel à la verticale (voir plus haut, overflow-x). */}
-              <span className="relative block h-20 overflow-hidden sm:h-48">
-                <CategoryArt
-                  category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
-                  className="absolute inset-x-2 top-3 bottom-0 sm:inset-x-3 sm:top-4"
-                  sizes="250px"
-                />
-              </span>
-              <span className="block px-1 pt-1 pb-2 text-center font-display text-[0.7rem] font-bold sm:px-3 sm:pb-4 sm:text-lg">{category.name}</span>
-            </Link>
-          )),
-        )}
+        {/* La piste : le conteneur défile sous le doigt, elle glisse toute seule (useInfiniteCarousel). */}
+        <div ref={trackRef} className="flex w-full gap-3 sm:gap-4">
+          {/* Trois copies : c'est ce qui donne la boucle. Les deux latérales sont cachées aux
+              lecteurs d'écran et hors parcours clavier : la liste ne doit être lue qu'une fois. */}
+          {[0, 1, 2].map((copy) =>
+            categories.map((category) => (
+              <Link
+                key={`${copy}-${category.slug}`}
+                href={`/boutique/${category.slug}`}
+                aria-hidden={copy !== 1}
+                tabIndex={copy !== 1 ? -1 : undefined}
+                className="card group block shrink-0 basis-[32%] transition-[border-color,transform] sm:basis-[250px] sm:hover:-translate-y-0.5"
+              >
+                {/* overflow-hidden : le cadre de CategoryArt dépasse un peu sous la vignette, ce qui
+                    ferait défiler le carrousel à la verticale (voir plus haut, overflow-x). */}
+                <span className="relative block h-20 overflow-hidden sm:h-48">
+                  <CategoryArt
+                    category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
+                    className="absolute inset-x-2 top-3 bottom-0 sm:inset-x-3 sm:top-4"
+                    sizes="250px"
+                  />
+                </span>
+                <span className="block px-1 pt-1 pb-2 text-center font-display text-[0.7rem] font-bold sm:px-3 sm:pb-4 sm:text-lg">{category.name}</span>
+              </Link>
+            )),
+          )}
+        </div>
       </div>
     </div>
   );

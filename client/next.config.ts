@@ -18,6 +18,12 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   // Un dossier autonome pour l'image Docker (client/Dockerfile). Sans effet sur Vercel.
   output: "standalone",
+  experimental: {
+    // Une page déjà visitée est gardée 30 s dans le navigateur (02/12) : y revenir est immédiat. Un prix ou un stock peut
+    // donc avoir 30 s de retard sur un retour ; un rechargement montre la valeur fraîche, et le panier comme la commande
+    // revérifient prix et stock dans l'API.
+    staleTimes: { dynamic: 30 },
+  },
   async rewrites() {
     return [
       {

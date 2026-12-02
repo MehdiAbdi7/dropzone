@@ -5,6 +5,7 @@ import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import { formatPrice } from "@/lib/format";
 import type { PosterModel } from "@/types/api";
+import { modelHref } from "./colors";
 import { uniformPhoto } from "./photos";
 import { glowColor, posterStatus, specIcon } from "./series";
 
@@ -126,7 +127,7 @@ export default function PosterColumn({
   }
   return (
     <div className={`${className} poster-column-linked`}>
-      <Link href={`/produits/${slug}`} className="poster-link" aria-label={model.name} />
+      <Link href={modelHref(slug, model.colors)} className="poster-link" aria-label={model.name} />
       {body}
     </div>
   );

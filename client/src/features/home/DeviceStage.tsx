@@ -18,16 +18,19 @@ export default function DeviceStage({
   devices,
   id,
   className = "",
+  urgent = false,
 }: {
   devices: StageDevice[];
   id: string;
   className?: string;
+  // Le socle en haut de l'accueil : ses photos se chargent avant le reste.
+  urgent?: boolean;
 }) {
   return (
     <div className={`stage ${className}`} aria-hidden="true">
       <StageDecor id={id} />
       {devices.map((device) => (
-        <StageItem key={device.slot} device={device} />
+        <StageItem key={device.slot} device={device} urgent={urgent} />
       ))}
     </div>
   );
@@ -59,13 +62,13 @@ export function StageDecor({ id }: { id: string }) {
 
 // `object-bottom` : la photo se cale en bas de sa case carrée, donc l'objet pose sur le socle
 // au lieu de flotter. Une photo (adresse https) n'a pas la marge intérieure des dessins.
-export function StageItem({ device }: { device: StageDevice }) {
+export function StageItem({ device, urgent = false }: { device: StageDevice; urgent?: boolean }) {
   return (
     <div
       className={`stage-item [&_img]:object-bottom ${device.src.startsWith("http") ? "[&_img]:p-0" : ""}`}
       style={boxStyle(device.box)}
     >
-      <ProductImage src={device.src} alt="" sizes="(min-width: 1024px) 400px, 50vw" />
+      <ProductImage src={device.src} alt="" sizes="(min-width: 1024px) 400px, 50vw" urgent={urgent} />
     </div>
   );
 }

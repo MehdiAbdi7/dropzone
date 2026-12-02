@@ -35,6 +35,7 @@ export async function HeroStage() {
   return (
     <DeviceStage
       id="hero"
+      urgent
       devices={heroDevices(stage)}
       className={HERO_STAGE}
     />

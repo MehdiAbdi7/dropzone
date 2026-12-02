@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isJourneyStep, isSwitchWithinPath } from "./pageTransitionRules";
+import { isSwitchWithinPath, pageMotion } from "./pageTransitionRules";
 
 const url = (path: string) => new URL(path, "https://dropzone.test");
 
@@ -36,15 +36,25 @@ describe("isSwitchWithinPath : un changement d'adresse qui compte comme un chang
   });
 });
 
-describe("isJourneyStep", () => {
-  it("vrai d'une étape de la boutique à une autre, fiches produit comprises", () => {
-    expect(isJourneyStep("/boutique", "/boutique/smartphones")).toBe(true);
-    expect(isJourneyStep("/boutique/smartphones/iphone/iphone-17", "/produits/iphone-air/couleurs")).toBe(true);
+describe("pageMotion : la durée et le mouvement d'un passage de page", () => {
+  it("reste sous 250 ms partout, et l'ancienne page s'efface plus vite que la nouvelle n'arrive", () => {
+    for (const path of ["/", "/boutique/smartphones", "/panier", "/admin/vente"]) {
+      const motion = pageMotion(path);
+      expect(motion.enterMs).toBeLessThanOrEqual(250);
+      expect(motion.exitMs).toBeLessThan(motion.enterMs);
+    }
   });
 
-  it("faux hors de la boutique ou sans changement de chemin", () => {
-    expect(isJourneyStep("/", "/boutique")).toBe(false);
-    expect(isJourneyStep("/boutique", "/panier")).toBe(false);
-    expect(isJourneyStep("/boutique", "/boutique")).toBe(false);
+  it("dans la boutique, la nouvelle page glisse un peu", () => {
+    expect(pageMotion("/boutique/smartphones").shiftPx).toBeGreaterThan(0);
+  });
+
+  it("dans le back-office, un fondu seul, plus court", () => {
+    expect(pageMotion("/admin").shiftPx).toBe(0);
+    expect(pageMotion("/admin/vente").enterMs).toBeLessThan(pageMotion("/boutique").enterMs);
+  });
+
+  it("une adresse qui commence seulement par les mêmes lettres n'est pas le back-office", () => {
+    expect(pageMotion("/administration").shiftPx).toBeGreaterThan(0);
   });
 });
