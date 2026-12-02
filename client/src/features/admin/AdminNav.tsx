@@ -7,6 +7,7 @@ import { CloseIcon, DotsIcon } from "@/components/ui/icons";
 import NotchNav, { type NotchEntry } from "@/components/layout/NotchNav";
 import PendingBadge from "./alerts/PendingBadge";
 import { usePendingDeliveries, useReservedPickups } from "./alerts/usePendingDeliveries";
+import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
 import { NAV_SECTIONS, activeBottomKey, bottomBarFor, isVisibleTo, sectionFor } from "./navConfig";
 
@@ -20,6 +21,7 @@ function useActiveKey() {
 // les Réglages, le thème et la déconnexion sont dans la barre du haut (AdminTopbar).
 export default function AdminNav() {
   const activeKey = useActiveKey();
+  const hrefFor = useAdminHref(activeKey);
   const role = useAdminRole();
   // Les livraisons à confirmer : la pastille rouge de « Commandes », comme sur Niwa Food.
   // Livraisons à confirmer + réservations qui attendent le magasin : une seule pastille sur Commandes.
@@ -30,7 +32,7 @@ export default function AdminNav() {
       <ul className="flex flex-col gap-1">
         {NAV_SECTIONS.filter(isVisibleTo(role)).map(({ key, href, label, icon: SectionIcon }) => (
           <li key={key}>
-            <Link href={href} aria-current={activeKey === key ? "page" : undefined} className="admin-nav-link">
+            <Link href={hrefFor({ key, href })} aria-current={activeKey === key ? "page" : undefined} className="admin-nav-link">
               <SectionIcon size={20} />
               {label}
               {key === "commandes" ? <PendingBadge count={pending} className="ml-auto" /> : null}
@@ -50,6 +52,7 @@ export default function AdminNav() {
 // ce dont ils se servent toute la journée.
 export function AdminBottomNav() {
   const activeKey = activeBottomKey(usePathname());
+  const hrefFor = useAdminHref(activeKey);
   const role = useAdminRole();
   // Livraisons à confirmer + réservations qui attendent le magasin : une seule pastille sur Commandes.
   const pending = usePendingDeliveries().count + useReservedPickups().todo.length;
@@ -62,7 +65,8 @@ export function AdminBottomNav() {
       key,
       label,
       icon,
-      href,
+      // La dernière page vue de la section (adminMemory.ts), sauf si c'est celle qui est affichée.
+      href: hrefFor({ key, href }),
       active: activeKey === key,
       // La pastille rouge : des livraisons attendent d'être confirmées par téléphone. Seulement sur Commandes (et
       // seulement pour ceux qui ont cette page).
@@ -100,7 +104,7 @@ export function AdminBottomNav() {
           {more.map(({ key, href, label, short, icon: SectionIcon }) => (
             <Link
               key={key}
-              href={href}
+              href={hrefFor({ key, href })}
               onClick={() => setMoreOpen(false)}
               aria-current={activeKey === key ? "page" : undefined}
               className={`flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-xs font-semibold ${

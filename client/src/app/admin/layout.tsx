@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { canAccess, isBackOffice } from "@/features/admin/access";
 import AdminGuard from "@/features/admin/AdminGuard";
+import AdminMemoryTracker from "@/features/admin/AdminMemoryTracker";
 import { AdminRoleProvider } from "@/features/admin/AdminRoleContext";
 import NewOrderAlert from "@/features/admin/alerts/NewOrderAlert";
 import { AdminBottomNav } from "@/features/admin/AdminNav";
@@ -51,6 +52,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             {/* useSearchParams exige un Suspense : les onglets se lisent côté navigateur. */}
             <Suspense>
               <AdminSubNav />
+              {/* Note la page en cours comme la dernière de sa section, pour les liens de la navigation (adminMemory.ts). */}
+              <AdminMemoryTracker />
             </Suspense>
             {/* Une page qui n'est pas pour ce rôle renvoie sur sa première page (lot 7). */}
             <AdminGuard>{children}</AdminGuard>
