@@ -19,7 +19,8 @@ import { useCartPreview } from "./useCartPreview";
 // (nombre d'articles et vignettes) : elle n'attend plus le réveil du serveur. Seul le total
 // vient du serveur, jamais du navigateur : une roue le remplace tant qu'il n'est pas arrivé.
 //
-// Depuis le 02/12 (demande de Mehdi), elle est fine (48 px) et ne gêne plus la lecture : elle se cache quand on fait défiler vers
+// Depuis le 02/12 (demande de Mehdi), elle est fine (48 px) sur téléphone, où la place manque, et garde sa grande taille
+// (64 px) sur ordinateur ; dans les deux cas elle ne gêne plus la lecture : elle se cache quand on fait défiler vers
 // le bas et revient en remontant, se cache tout en bas de la page (elle ne recouvre jamais le pied de page, donc plus aucune
 // place réservée sous lui), et se montre quelques secondes à chaque ajout d'article. Les règles sont dans cartBarVisibility.ts.
 export default function CartBar() {
@@ -96,13 +97,13 @@ export default function CartBar() {
         tabIndex={shown ? undefined : -1}
         aria-hidden={shown ? undefined : true}
         aria-label={`Voir mon panier, ${itemsLabel}${total !== null ? `, ${formatPrice(total)}` : ""}`}
-        className="mx-auto flex h-12 w-full max-w-sm items-center gap-2.5 rounded-full bg-blue ps-2 pe-4 text-on-brand shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)] transition-transform hover:scale-[1.02] active:scale-[0.99]"
+        className="mx-auto flex h-12 w-full max-w-sm items-center gap-2.5 rounded-full bg-blue ps-2 pe-4 text-on-brand shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)] transition-transform hover:scale-[1.02] active:scale-[0.99] lg:h-16 lg:max-w-md lg:gap-3 lg:ps-2.5 lg:shadow-[0_14px_38px_-10px_rgba(0,0,0,0.65)]"
       >
         <span aria-hidden="true" className="flex shrink-0 items-center">
           {thumbs.map((src, index) => (
             <span
               key={`${src}-${index}`}
-              className={`flex size-8 items-center justify-center overflow-hidden rounded-full border-2 border-blue bg-white ${index > 0 ? "-ms-3" : ""}`}
+              className={`flex size-8 items-center justify-center overflow-hidden rounded-full border-2 border-blue bg-white lg:size-11 ${index > 0 ? "-ms-3 lg:-ms-4" : ""}`}
               style={{ zIndex: thumbs.length - index }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -110,19 +111,19 @@ export default function CartBar() {
             </span>
           ))}
           {hidden > 0 ? (
-            <span className="-ms-3 flex size-8 items-center justify-center rounded-full border-2 border-blue bg-white/25 text-[11px] font-bold tabular-nums">
+            <span className="-ms-3 flex size-8 items-center justify-center rounded-full border-2 border-blue bg-white/25 text-[11px] font-bold tabular-nums lg:-ms-4 lg:size-11 lg:text-xs">
               +{hidden}
             </span>
           ) : null}
         </span>
         <span className="flex min-w-0 flex-1 flex-col text-start leading-tight">
-          <span className="truncate font-display text-sm font-bold">Voir mon panier</span>
-          <span className="text-[11px] font-semibold tabular-nums opacity-80">{itemsLabel}</span>
+          <span className="truncate font-display text-sm font-bold lg:text-base">Voir mon panier</span>
+          <span className="text-[11px] font-semibold tabular-nums opacity-80 lg:text-xs">{itemsLabel}</span>
         </span>
-        <span className="shrink-0 font-display text-sm font-bold tabular-nums">
-          {total !== null ? formatPrice(total) : <Spinner className="size-4" />}
+        <span className="shrink-0 font-display text-sm font-bold tabular-nums lg:text-base">
+          {total !== null ? formatPrice(total) : <Spinner className="size-4 lg:size-5" />}
         </span>
-        <span aria-hidden="true" className="shrink-0">
+        <span aria-hidden="true" className="shrink-0 lg:text-lg">
           →
         </span>
       </Link>
