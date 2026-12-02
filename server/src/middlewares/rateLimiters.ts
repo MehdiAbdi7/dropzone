@@ -13,7 +13,11 @@ const common = {
 };
 
 export const loginLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 5 });
-export const registerLimiter = rateLimit({ ...common, windowMs: 60 * 60 * 1000, limit: 5 });
+// L'inscription et le code envoyé par email (02/12). Ces limites par adresse s'ajoutent à celles par email, gardées en
+// base (registration.service.ts).
+export const registerLimiter = rateLimit({ ...common, windowMs: 60 * 60 * 1000, limit: 10 });
+export const resendCodeLimiter = rateLimit({ ...common, windowMs: 60 * 60 * 1000, limit: 10 });
+export const verifyCodeLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 20 });
 export const orderLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 10 });
 export const trackLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 20 });
 // Changer son email ou son mot de passe redonne le mot de passe actuel : on limite les essais, comme au login.

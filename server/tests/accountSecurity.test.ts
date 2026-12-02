@@ -84,6 +84,13 @@ describe("PATCH /auth/email", () => {
     expect(same.body.error.message).toMatch(/déjà/i);
   });
 
+  it("est refusé à un client : son email vérifié ne se remplace pas sans code", async () => {
+    const { agent, user } = await loginAs("customer", "client@test.dz");
+    const response = await agent.patch("/auth/email").send({ currentPassword: PASSWORD, email: "autre@mail.com" });
+    expect(response.status).toBe(403);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).email).toBe("client@test.dz");
+  });
+
   it("demande d'être connecté", async () => {
     expect((await request(app).patch("/auth/email").send({ currentPassword: PASSWORD, email: "nouveau@mail.com" })).status).toBe(401);
   });

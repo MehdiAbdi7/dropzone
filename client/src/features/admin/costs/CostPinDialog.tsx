@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import PasswordInput from "@/components/ui/PasswordInput";
 import { errorMessage } from "@/lib/errors";
 import EditDialog from "../products/EditDialog";
 import { COST_PIN_LENGTH, digitsOnly, isCompletePin } from "./costVisibility";
@@ -66,11 +67,14 @@ function PinForm({ onSubmit }: { onSubmit: (pin: string) => Promise<void> }) {
         Tape le code à {COST_PIN_LENGTH} chiffres pour voir ce prix. Les autres restent cachés. Il se recache d&apos;un toucher, tout seul après
         30 secondes, ou quand tu quittes la page.
       </p>
-      <label className="block">
-        <span className="label">Code</span>
-        <input
+      <div>
+        <label htmlFor="cost-pin" className="label">
+          Code
+        </label>
+        <PasswordInput
+          id="cost-pin"
+          what="le code"
           ref={input}
-          type="password"
           inputMode="numeric"
           autoComplete="off"
           maxLength={COST_PIN_LENGTH}
@@ -78,9 +82,10 @@ function PinForm({ onSubmit }: { onSubmit: (pin: string) => Promise<void> }) {
           value={pin}
           onChange={(event) => change(event.target.value)}
           aria-describedby="cost-pin-error"
-          className="input text-center font-mono text-2xl tracking-[0.6em]"
+          // Autant de place à gauche que pour l'œil à droite : les chiffres restent centrés.
+          className="input pl-12 text-center font-mono text-2xl tracking-[0.6em]"
         />
-      </label>
+      </div>
       <p id="cost-pin-error" role="alert" className="field-error min-h-5">
         {error}
       </p>

@@ -163,6 +163,13 @@ export const EyeIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const EyeOffIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.7 3.6M6.4 6.4C3.6 8.3 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5.2-1.4" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
+  </Icon>
+);
+
 // Les icônes des caractéristiques sur l'affiche d'une série (voir specIcon).
 const SPEC_PATHS: Record<string, ReactNode> = {
   screen: <rect x="7" y="2" width="10" height="20" rx="2" />,

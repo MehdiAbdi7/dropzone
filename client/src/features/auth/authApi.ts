@@ -25,8 +25,17 @@ const authApi = api.injectEndpoints({
       transformResponse: (body: { data: User }) => body.data,
       invalidatesTags: ["Me", "MyOrders"],
     }),
-    register: build.mutation<User, RegisterInput>({
+    // L'inscription en deux temps (02/12) : la demande envoie un code, le compte naît à sa vérification.
+    register: build.mutation<{ registrationId: string; resendIn: number }, RegisterInput>({
       query: (body) => ({ url: "/auth/register", method: "POST", body }),
+      transformResponse: (body: { data: { registrationId: string; resendIn: number } }) => body.data,
+    }),
+    resendCode: build.mutation<{ resendIn: number }, { registrationId: string }>({
+      query: (body) => ({ url: "/auth/register/resend", method: "POST", body }),
+      transformResponse: (body: { data: { resendIn: number } }) => body.data,
+    }),
+    verifyRegistration: build.mutation<User, { registrationId: string; code: string }>({
+      query: (body) => ({ url: "/auth/register/verify", method: "POST", body }),
       transformResponse: (body: { data: User }) => body.data,
       invalidatesTags: ["Me", "MyOrders"],
     }),
@@ -65,6 +74,8 @@ export const {
   useMeQuery,
   useLoginMutation,
   useRegisterMutation,
+  useResendCodeMutation,
+  useVerifyRegistrationMutation,
   useLogoutMutation,
   useUpdateMeMutation,
   useChangePasswordMutation,

@@ -51,6 +51,8 @@ ssh deploy@IP "chmod 600 /opt/dropzone/.env && nano /opt/dropzone/.env"
 Remplis : `DOMAIN`, `ACME_EMAIL`, `POSTGRES_PASSWORD`, `JWT_SECRET` (génère-les avec `openssl rand -hex 48` sur le serveur), les trois valeurs
 `CLOUDINARY_*` (les mêmes que sur Vercel). **Garde `JWT_SECRET` dans ton gestionnaire de mots de passe.**
 
+Pour que les clients puissent créer un compte, ajoute aussi les valeurs d'envoi d'email : voir [GMAIL.md](GMAIL.md).
+
 ### 6. Les secrets GitHub
 Dépôt GitHub > Settings > Secrets and variables > Actions :
 - **Secrets :** `VPS_HOST` (l'adresse IP), `VPS_USER` (`deploy`), `VPS_SSH_KEY` (le contenu **complet** du fichier `dropzone_deploy`, avec les lignes BEGIN et END), et `VPS_KNOWN_HOSTS` (l'identité du serveur, voir ci-dessous).

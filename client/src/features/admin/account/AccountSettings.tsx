@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Field from "@/components/ui/Field";
+import PasswordInput from "@/components/ui/PasswordInput";
 import EditDialog from "@/features/admin/products/EditDialog";
 import {
   useChangeEmailMutation,
@@ -133,7 +134,7 @@ function EmailForm({ me }: { me: User }) {
           <input id="account-email" className="input" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
         </Field>
         <Field id="account-email-password" label="Mot de passe actuel">
-          <input id="account-email-password" className="input" type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
+          <PasswordInput id="account-email-password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
         </Field>
       </div>
       {problem && (email !== "" || current !== "") ? <p className="text-sm text-ink-muted">{problem}</p> : null}
@@ -171,14 +172,14 @@ function PasswordForm() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="account-current" label="Mot de passe actuel">
-          <input id="account-current" className="input" type="password" autoComplete="current-password" value={values.current} onChange={(event) => setValues({ ...values, current: event.target.value })} />
+          <PasswordInput id="account-current" autoComplete="current-password" value={values.current} onChange={(event) => setValues({ ...values, current: event.target.value })} />
         </Field>
         <div className="hidden sm:block" aria-hidden="true" />
         <Field id="account-new" label="Nouveau mot de passe">
-          <input id="account-new" className="input" type="password" autoComplete="new-password" value={values.next} onChange={(event) => setValues({ ...values, next: event.target.value })} />
+          <PasswordInput id="account-new" autoComplete="new-password" value={values.next} onChange={(event) => setValues({ ...values, next: event.target.value })} />
         </Field>
         <Field id="account-confirm" label="Nouveau mot de passe, encore une fois">
-          <input id="account-confirm" className="input" type="password" autoComplete="new-password" value={values.confirm} onChange={(event) => setValues({ ...values, confirm: event.target.value })} />
+          <PasswordInput id="account-confirm" autoComplete="new-password" value={values.confirm} onChange={(event) => setValues({ ...values, confirm: event.target.value })} />
         </Field>
       </div>
       {problem && touched ? <p className="text-sm text-ink-muted">{problem}</p> : null}

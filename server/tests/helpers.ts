@@ -7,13 +7,34 @@ import { drainSoldMediaPurges } from "../src/middlewares/purgeSoldMedia.js";
 
 export const PASSWORD = "motdepasse123";
 
+export const newUser = {
+  firstName: "Sara",
+  lastName: "Benali",
+  email: "Sara@Mail.com",
+  password: "unmotdepasse",
+  phone: "0770 11 22 33",
+};
+
+// Le code à 6 chiffres du dernier email « envoyé » (le transport est un faux dans les tests).
+export function lastCode(mails: { text: string }[]) {
+  return /\b\d{6}\b/.exec(mails.at(-1)?.text ?? "")?.[0] ?? "";
+}
+
+// L'inscription complète, comme le fait le front : la demande, puis le code reçu par email.
+export async function registerAccount(mails: () => { text: string }[], body: object = newUser) {
+  const started = await request(app).post("/auth/register").send(body).expect(202);
+  return request(app)
+    .post("/auth/register/verify")
+    .send({ registrationId: started.body.data.registrationId, code: lastCode(mails()) });
+}
+
 // Vide toutes les tables avant chaque test. RESTART IDENTITY remet aussi les
 // séquences à leur départ : la première commande de chaque test porte le numéro 1001.
 export async function resetDb() {
   // D'abord, la fin des suppressions de médias parties après la dernière réponse du test d'avant : sinon elles lisent les
   // tables pendant qu'on les vide et les deux se bloquent (« deadlock detected »).
   await drainSoldMediaPurges();
-  await prisma.$executeRaw`TRUNCATE order_items, orders, users, variant_gifts, product_images,
+  await prisma.$executeRaw`TRUNCATE pending_registrations, email_sends, order_items, orders, users, variant_gifts, product_images,
     product_variants, "_ProductCompatibleModels", "_VariantCompatibleModels", products, accessory_makers, series, brands, choices, device_models, categories, import_records,
     daily_counters, cash_days, cash_reopenings, money_movements, order_events, invoice_counters, part_categories, parts, part_movements, repairs, repair_parts, repair_events, media_orphans
     RESTART IDENTITY CASCADE`;
