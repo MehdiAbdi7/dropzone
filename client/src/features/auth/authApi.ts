@@ -34,6 +34,20 @@ const authApi = api.injectEndpoints({
       query: (body) => ({ url: "/auth/register/resend", method: "POST", body }),
       transformResponse: (body: { data: { resendIn: number } }) => body.data,
     }),
+    // Mot de passe oublié : la demande, le renvoi, puis le code avec le nouveau mot de passe.
+    forgotPassword: build.mutation<{ resetId: string; resendIn: number }, { email: string }>({
+      query: (body) => ({ url: "/auth/password/forgot", method: "POST", body }),
+      transformResponse: (body: { data: { resetId: string; resendIn: number } }) => body.data,
+    }),
+    resendResetCode: build.mutation<{ resendIn: number }, { resetId: string }>({
+      query: (body) => ({ url: "/auth/password/forgot/resend", method: "POST", body }),
+      transformResponse: (body: { data: { resendIn: number } }) => body.data,
+    }),
+    resetPassword: build.mutation<User, { resetId: string; code: string; newPassword: string }>({
+      query: (body) => ({ url: "/auth/password/reset", method: "POST", body }),
+      transformResponse: (body: { data: User }) => body.data,
+      invalidatesTags: ["Me", "MyOrders"],
+    }),
     verifyRegistration: build.mutation<User, { registrationId: string; code: string }>({
       query: (body) => ({ url: "/auth/register/verify", method: "POST", body }),
       transformResponse: (body: { data: User }) => body.data,
@@ -76,6 +90,9 @@ export const {
   useRegisterMutation,
   useResendCodeMutation,
   useVerifyRegistrationMutation,
+  useForgotPasswordMutation,
+  useResendResetCodeMutation,
+  useResetPasswordMutation,
   useLogoutMutation,
   useUpdateMeMutation,
   useChangePasswordMutation,
