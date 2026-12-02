@@ -8,6 +8,11 @@ import { loginAs, resetDb } from "./helpers.js";
 // Le code à 4 chiffres des prix d'achat (27/11, demande de Mehdi). L'admin le règle, les employés le tapent pour voir les
 // prix d'achat. Le code est gardé chiffré, jamais renvoyé, et seul l'admin peut le régler ou le retirer.
 
+// La forme d'une empreinte rangée : le sel (32 caractères hexadécimaux), « : », puis l'empreinte (64). On vérifie la forme
+// et non l'absence de « 4821 » : sel et empreinte sont au hasard, ces quatre chiffres s'y trouvent parfois (CI du 02/12).
+// Un code rangé en clair n'aurait pas cette forme.
+const STORED_SHAPE = /^[0-9a-f]{32}:[0-9a-f]{64}$/;
+
 describe("hashPin et pinMatches", () => {
   it("reconnaît le bon code et refuse un autre", () => {
     const stored = hashPin("4821");
@@ -19,7 +24,7 @@ describe("hashPin et pinMatches", () => {
   it("ne garde jamais le code en clair, et deux fois le même code ne donnent pas le même texte (sel)", () => {
     const first = hashPin("4821");
     const second = hashPin("4821");
-    expect(first).not.toContain("4821");
+    expect(first).toMatch(STORED_SHAPE);
     expect(first).not.toBe(second);
     expect(pinMatches("4821", second)).toBe(true);
   });
@@ -60,8 +65,7 @@ describe("Le code des prix d'achat, de bout en bout", () => {
     expect(JSON.stringify(status.body)).not.toContain("4821");
 
     const row = await prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 } });
-    expect(row.costPinHash).not.toBeNull();
-    expect(row.costPinHash).not.toContain("4821");
+    expect(row.costPinHash).toMatch(STORED_SHAPE);
   });
 
   it("refuse un code qui n'est pas de 4 chiffres (400)", async () => {
