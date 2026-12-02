@@ -52,6 +52,16 @@ export function requireStaff(_req: Request, res: Response, next: NextFunction) {
   next();
 }
 
+// Changer soi-même son mot de passe : le client et l'administrateur. Celui du personnel est donné et changé par
+// l'admin seul, depuis la page Comptes.
+export function requireOwnPassword(_req: Request, res: Response, next: NextFunction) {
+  const role = res.locals.user?.role;
+  if (role !== "customer" && role !== "admin") {
+    throw new AppError(403, "Seul l'administrateur peut changer ce mot de passe");
+  }
+  next();
+}
+
 export function requireRole(role: Role) {
   return (_req: Request, res: Response, next: NextFunction) => {
     if (res.locals.user?.role !== role) {

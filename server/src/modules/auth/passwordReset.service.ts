@@ -6,36 +6,40 @@ import { AppError } from "../../utils/AppError.js";
 import { SALT_ROUNDS } from "./auth.service.js";
 import { CODE_TTL_MINUTES, codeMatches, generateCode, hashCode } from "./emailCode.js";
 import { RESEND_DELAY_SECONDS, forgetOldSends, sendLimited } from "./emailQuota.js";
-import { noAccountMail, passwordChangedMail, resetCodeMail, resetRefusedMail } from "./passwordResetMails.js";
+import { passwordChangedMail, resetCodeMail } from "./passwordResetMails.js";
 
-// Mot de passe oublié (02/12). Comme à l'inscription : qu'un email ait un compte ou non, qu'il ait le droit ou
-// non, les réponses et les limites sont les mêmes, et un email part toujours. Seul son contenu change.
+// Mot de passe oublié (02/12). Contrairement à l'inscription, on dit tout de suite à l'écran qu'une adresse n'a pas
+// de compte (décision du magasin) : le client qui s'est trompé le voit, et aucun email ne part vers une adresse
+// inventée. Le prix : on peut savoir si une adresse a un compte ; la limite par IP (rateLimiters.ts) freine les essais.
 
 const MAX_ATTEMPTS = 5;
 const DAY = 24 * 60 * 60 * 1000;
 const WRONG_CODE = "Code incorrect ou expiré. Vérifiez-le ou demandez un nouveau code.";
 
-// Ni les administrateurs (sans double authentification, voler leur boîte mail donnerait toute la boutique), ni les
-// comptes désactivés. Écrit une fois : sert à choisir l'email, puis à revérifier au moment de changer.
-const ALLOWED = { disabled: false, role: { not: "admin" } } as const;
+// Les clients seulement. Le personnel est exclu : les adresses de ses comptes sont choisies par l'admin, parfois
+// inventées, et leur vrai propriétaire pourrait prendre le compte. Les comptes désactivés aussi. La même condition
+// est revérifiée au moment de changer.
+const ALLOWED = { disabled: false, role: "customer" } as const;
 
 const expiry = () => new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000);
 
-// Envoie ce qui convient à cette adresse et dit si un code est parti.
-async function sendFor(email: string, code: string) {
-  const user = await prisma.user.findUnique({ where: { email }, select: { role: true, disabled: true } });
-  const allowed = user !== null && !user.disabled && user.role !== "admin";
-  await sendLimited(email, allowed ? resetCodeMail(email, code) : user ? resetRefusedMail(email) : noAccountMail(email));
-  return allowed;
+// Une seule réponse pour une adresse inconnue, un compte du personnel et un compte désactivé : la distinguer
+// désignerait les comptes du back-office à qui essaie des adresses.
+async function requireResettable(email: string) {
+  const found = await prisma.user.count({ where: { email, ...ALLOWED } });
+  if (found === 0) {
+    throw new AppError(404, "Aucun compte client n'est lié à cet email sur notre site.");
+  }
 }
 
 export async function startPasswordReset(email: string) {
   await prisma.passwordReset.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - DAY) } } });
   await forgetOldSends();
+  await requireResettable(email);
   const id = randomUUID();
   const code = generateCode();
-  const allowed = await sendFor(email, code);
-  await prisma.passwordReset.create({ data: { id, email, codeHash: allowed ? hashCode(id, code) : null, expiresAt: expiry() } });
+  await sendLimited(email, resetCodeMail(email, code));
+  await prisma.passwordReset.create({ data: { id, email, codeHash: hashCode(id, code), expiresAt: expiry() } });
   return { resetId: id, resendIn: RESEND_DELAY_SECONDS };
 }
 
@@ -44,13 +48,11 @@ export async function resendResetCode(id: string) {
   if (!request) {
     throw new AppError(400, "Demande expirée, recommencez.");
   }
+  await requireResettable(request.email);
   const code = generateCode();
-  const allowed = await sendFor(request.email, code);
+  await sendLimited(request.email, resetCodeMail(request.email, code));
   // Le nouveau code n'est enregistré qu'une fois parti : un envoi en échec laisse l'ancien valable.
-  await prisma.passwordReset.updateMany({
-    where: { id },
-    data: { codeHash: allowed ? hashCode(id, code) : null, expiresAt: expiry(), attempts: 0 },
-  });
+  await prisma.passwordReset.updateMany({ where: { id }, data: { codeHash: hashCode(id, code), expiresAt: expiry(), attempts: 0 } });
   return { resendIn: RESEND_DELAY_SECONDS };
 }
 

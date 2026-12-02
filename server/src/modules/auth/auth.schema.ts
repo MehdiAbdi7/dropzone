@@ -45,7 +45,11 @@ export const updateMeSchema = z.object({
   addressWilaya: z.enum(WILAYAS).nullable().optional(),
   addressCommune: z.string().trim().min(2).max(60).nullable().optional(),
   addressLine: z.string().trim().min(5).max(200).nullable().optional(),
+  theme: z.enum(["light", "dark"]).optional(),
 });
+
+// Supprimer son compte (02/12) : le mot de passe, encore une fois.
+export const deleteMeSchema = z.object({ password: z.string().min(1, { error: "Saisissez votre mot de passe" }).max(72) });
 
 // Mon compte (15/11) : l'email et le mot de passe se changent à part du profil, et TOUJOURS en redonnant le mot
 // de passe actuel. Même règle de force qu'à l'inscription (8 caractères, 72 au plus : bcrypt ignore la fin).

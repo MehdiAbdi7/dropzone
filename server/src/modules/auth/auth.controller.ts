@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { changeEmail, changePassword, getProfile, login, updateProfile } from "./auth.service.js";
+import { changeEmail, changePassword, deleteAccount, getProfile, login, updateProfile } from "./auth.service.js";
 import { resendResetCode, resetPassword, startPasswordReset } from "./passwordReset.service.js";
 import { resendRegistrationCode, startRegistration, verifyRegistration } from "./registration.service.js";
 import { clearTokenCookie, setTokenCookie } from "./token.js";
@@ -52,6 +52,12 @@ export async function getMe(_req: Request, res: Response) {
 
 export async function patchMe(req: Request, res: Response) {
   res.json({ data: await updateProfile(res.locals.user!.id, req.body) });
+}
+
+export async function deleteMe(req: Request, res: Response) {
+  await deleteAccount(res.locals.user!.id, req.body.password);
+  clearTokenCookie(res);
+  res.status(204).end();
 }
 
 // Mon compte : le mot de passe et l'email, avec le mot de passe actuel. Pas de nouveau cookie : la session

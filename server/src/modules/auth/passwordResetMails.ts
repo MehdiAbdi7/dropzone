@@ -21,37 +21,6 @@ export function resetCodeMail(to: string, code: string): Mail {
   };
 }
 
-export function noAccountMail(to: string): Mail {
-  return {
-    to,
-    subject: "Mot de passe DropZone",
-    text: [
-      "Bonjour,",
-      "",
-      "Un nouveau mot de passe vient d'être demandé pour cette adresse, mais il n'y a aucun compte DropZone avec elle.",
-      "",
-      `Pour créer un compte : ${siteUrl()}/inscription`,
-      "",
-      "Vous n'avez rien demandé ? Ignorez ce message.",
-    ].join("\n"),
-  };
-}
-
-export function resetRefusedMail(to: string): Mail {
-  return {
-    to,
-    subject: "Mot de passe DropZone",
-    text: [
-      "Bonjour,",
-      "",
-      "Un nouveau mot de passe vient d'être demandé pour votre compte, mais il ne peut pas être réinitialisé par email.",
-      "Adressez-vous à l'administrateur de la boutique.",
-      "",
-      IGNORE,
-    ].join("\n"),
-  };
-}
-
 export function passwordChangedMail(to: string): Mail {
   return {
     to,
