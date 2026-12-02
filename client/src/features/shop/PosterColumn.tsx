@@ -46,7 +46,7 @@ export default function PosterColumn({
           priority={priority}
         />
       </div>
-      <h2 className={`text-lg font-bold text-ink ${status ? "line-through" : ""}`}>{model.name}</h2>
+      <h2 className={`poster-name text-lg font-bold text-ink ${status ? "line-through" : ""}`}>{model.name}</h2>
 
       {model.specs.length > 0 ? (
         <ul className="poster-specs w-full max-w-[16rem] text-left text-xs text-ink-muted">
@@ -102,13 +102,13 @@ export default function PosterColumn({
         {model.newFrom !== null ? (
           <p>
             {CONDITION_LABELS.new} dès{" "}
-            <span className="font-display text-base font-extrabold whitespace-nowrap text-ink">{formatPrice(model.newFrom)}</span>
+            <span className="poster-price font-display text-base font-extrabold whitespace-nowrap text-ink">{formatPrice(model.newFrom)}</span>
           </p>
         ) : null}
         {model.dealFrom !== null ? (
           <p>
             {CONDITION_LABELS.refurbished} dès{" "}
-            <span className="font-display text-base font-extrabold whitespace-nowrap text-ink">{formatPrice(model.dealFrom)}</span>
+            <span className="poster-price font-display text-base font-extrabold whitespace-nowrap text-ink">{formatPrice(model.dealFrom)}</span>
           </p>
         ) : null}
         {status ? <p className="font-semibold text-ink">{status}</p> : null}
