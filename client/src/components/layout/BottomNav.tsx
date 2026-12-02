@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import { CartIcon, HomeIcon, RouteIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
 import { useAppSelector } from "@/lib/hooks";
 import { useHydrated } from "@/lib/useHydrated";
+import { useBoutiqueHref } from "@/features/shop/useBoutiqueHref";
 import { BOTTOM_NAV, type BottomNavKey, activeBottomKey } from "./navigation";
 import NotchNav, { type NotchEntry } from "./NotchNav";
 
@@ -26,6 +27,7 @@ export default function BottomNav() {
   const hydrated = useHydrated() && loaded;
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const active = activeBottomKey(pathname);
+  const boutiqueHref = useBoutiqueHref();
 
   if (pathname.startsWith("/commande")) {
     return null;
@@ -35,7 +37,8 @@ export default function BottomNav() {
     key: item.key,
     label: item.label,
     icon: ICONS[item.key],
-    href: item.href,
+    // « Boutique » ramène à la dernière page de la boutique vue (shopMemory.ts).
+    href: item.key === "boutique" ? boutiqueHref : item.href,
     active: item.key === active,
     ...(item.key === "panier"
       ? {

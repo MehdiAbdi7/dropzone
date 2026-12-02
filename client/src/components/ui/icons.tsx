@@ -307,3 +307,11 @@ export const UnlockIcon = (props: IconProps) => (
     <path d="M8 11V7a4 4 0 0 1 7.5-2" />
   </Icon>
 );
+
+// La flèche qui revient en arrière en rond (« Recommencer » du parcours d'achat).
+export const RestartIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+  </Icon>
+);

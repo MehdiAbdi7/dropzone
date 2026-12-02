@@ -644,6 +644,35 @@
     border-color: var(--blue-ink);
     color: var(--blue-ink);
   }
+  /* « Recommencer » (02/12) : efface la mémoire de la boutique (shopMemory.ts) et repart de la première étape. Une simple
+     icône ronde, comme le bouton retour : sur ordinateur à droite de la ligne des étapes, sur téléphone dans la feuille
+     « Ton parcours ». */
+  .journey-restart {
+    display: none;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .journey-restart:hover {
+    border-color: var(--blue-ink);
+    color: var(--blue-ink);
+  }
+  .journey-restart--sheet {
+    display: inline-grid;
+    margin-left: auto;
+    margin-right: 8px;
+  }
+  @media (min-width: 1024px) {
+    .journey-row > .journey-restart {
+      display: inline-grid;
+    }
+  }
   .journey-steps {
     display: none;
     min-width: 0;
