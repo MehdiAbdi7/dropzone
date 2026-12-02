@@ -318,8 +318,7 @@
       max-width: min(36.25rem, calc((var(--hero-h) - 4rem) * 1.25));
     }
   }
-  /* Survol (02/12, demande de Mehdi) : le nom du modèle et ses prix passent au bleu, en fondu. Bleu clair fixe,
-     car l'affiche est sombre dans les deux thèmes (le bleu du thème y serait trop foncé). Souris seulement :
+  /* Survol (02/12, demande de Mehdi) : le nom du modèle et ses prix passent au bleu, en fondu. Le bleu des boutons (`--blue`, demande de Mehdi). Souris seulement :
      sur téléphone, `:hover` reste collé après un toucher. Placé ici (couche `utilities`) et non dans series-posters.css
      (couche `components`) : la classe Tailwind `text-ink` du nom et du prix l'emporterait sinon. */
   .poster-name,
@@ -329,7 +328,7 @@
   @media (hover: hover) {
     .poster-column-linked:hover .poster-name,
     .poster-column-linked:hover .poster-price {
-      color: #8c97ff;
+      color: var(--blue);
     }
   }
   .stage-halo {
