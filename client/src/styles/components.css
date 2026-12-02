@@ -372,6 +372,24 @@
   .bottom-nav__item[data-on="true"] .bottom-nav__icon {
     transform: translateY(-1.5rem);
   }
+  /* Avec les noms (la barre du site, 02/12) : l'icône au repos remonte un peu, le nom se pose en bas du bouton. L'icône
+     choisie monte dans le disque comme avant (centre à 10 px) ; son nom reste en bas, sous l'encoche. */
+  .bottom-nav--labels .bottom-nav__item[data-on="false"] .bottom-nav__icon {
+    transform: translateY(-0.45rem);
+  }
+  .bottom-nav__label {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0.5rem;
+    color: var(--ink-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+  }
+  .bottom-nav__item[data-on="true"] .bottom-nav__label {
+    color: var(--ink);
+  }
   .bottom-nav__item:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: -4px;
@@ -383,6 +401,64 @@
     }
     .bottom-nav__orb {
       animation: none;
+    }
+  }
+
+  /* Le bouton d'achat d'une fiche, sur téléphone et tablette (02/12) : il était à plus d'un écran de défilement. Il reste
+     collé juste au-dessus de la barre du bas (68 px, plus le disque qui dépasse) tant que la fiche est à l'écran, puis
+     reprend sa place en bas de la carte. `sticky` : la carte doit être une colonne flex, et aucun parent ne doit être en
+     `overflow: hidden` (la visionneuse est en `clip`). */
+  @media (max-width: 1023px) {
+    .buy-dock {
+      position: sticky;
+      bottom: calc(6rem + env(safe-area-inset-bottom));
+      z-index: 10;
+      margin-inline: -0.5rem;
+      padding: 0.5rem;
+      border-radius: var(--radius-card);
+      background: var(--color-surface);
+      box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.45);
+    }
+    /* Marges réduites : « Ajouter au panier · 395 000 DA » tient sur une ligne à 375 px. */
+    .buy-dock .btn-primary {
+      padding-inline: 0.5rem;
+    }
+  }
+
+  /* Le décor de néon des conteneurs (02/12, demande de Mehdi, téléphone compris), dans l'esprit des traits du hero mais
+     mesuré (entre une première version qui gênait la lecture et une deuxième trop effacée) : quelques traits rouges en haut à gauche et bleus en bas à droite, qui
+     s'éteignent vite vers le centre, une lueur douce et le bord légèrement allumé. Tout est sur `::after`, glissé SOUS le contenu
+     (`z-index: -1` dans le contexte créé par `isolation`) : le texte reste devant et rien ne gêne le clic. La taille suit
+     celle du conteneur (`min`). Pas sur un conteneur qui ouvre une liste déroulante : `isolation` l'enfermerait sous le
+     bloc suivant. */
+  .neon-deco {
+    position: relative;
+    isolation: isolate;
+  }
+  .neon-deco::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.72;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='f' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='138'%3E%3Cstop offset='.2' stop-color='%23ff2e4d'/%3E%3Cstop offset='1' stop-color='%23ff2e4d' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='200' height='200'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='none' stroke='url%28%23f%29' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url%28%23g%29' stroke-width='4' opacity='.7'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg stroke-width='1.8'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") left top / min(65%, 7.75rem) auto no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='f' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='138'%3E%3Cstop offset='.2' stop-color='%233d4bff'/%3E%3Cstop offset='1' stop-color='%233d4bff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='200' height='200'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3C/defs%3E%3Cg transform='rotate%28180 80 80%29' fill='none' stroke='url%28%23f%29' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url%28%23g%29' stroke-width='4' opacity='.7'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg stroke-width='1.8'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") right bottom / min(65%, 7.75rem) auto no-repeat,
+      radial-gradient(12.5rem 9.5rem at 0 0, rgb(255 46 77 / 0.17), transparent 70%),
+      radial-gradient(12.5rem 9.5rem at 100% 100%, rgb(61 75 255 / 0.22), transparent 70%);
+    box-shadow:
+      inset 10px 0 18px -16px #ff2e4d,
+      inset -10px 0 18px -16px #3d4bff;
+  }
+  @media (min-width: 640px) {
+    .neon-deco::after {
+      background-size:
+        min(65%, 11.25rem) auto,
+        min(65%, 11.25rem) auto,
+        auto,
+        auto;
     }
   }
 
@@ -768,7 +844,7 @@
     color: var(--red);
   }
   .journey-v {
-    max-width: 110px;
+    max-width: clamp(110px, 12vw, 170px);
     overflow: hidden;
     color: var(--ink);
     font-size: 0.84rem;
@@ -826,12 +902,11 @@
     letter-spacing: 0.06em;
   }
   .journey-title {
-    overflow: hidden;
     font-family: var(--font-display, inherit);
     font-size: 1rem;
     font-weight: 800;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.25;
+    text-wrap: balance;
   }
   .journey-bars {
     display: grid;

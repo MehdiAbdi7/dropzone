@@ -51,7 +51,7 @@ export default function RegisterForm() {
   ] as const;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card max-w-md space-y-4 p-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco max-w-md space-y-4 p-6">
       {fields.map((field) => {
         const message = errors[field.name]?.message ?? serverErrors[field.name]?.[0];
         return (

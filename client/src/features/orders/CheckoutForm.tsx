@@ -383,7 +383,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
       </div>
 
       <div className="space-y-4">
-        <section aria-labelledby="recap" className="card space-y-3 p-5">
+        <section aria-labelledby="recap" className="card neon-deco space-y-3 p-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="recap" className="text-xl">
               Récapitulatif

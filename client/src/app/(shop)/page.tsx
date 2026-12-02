@@ -256,7 +256,7 @@ export default function HomePage() {
       {/* 7. Les garanties du bas. */}
       <Reveal>
         <section aria-label="DropZone en bref" className="container-page">
-          <div className="rounded-[var(--radius-block)] border border-line bg-surface px-6 py-7 shadow-[var(--shadow)] sm:px-8">
+          <div className="neon-deco rounded-[var(--radius-block)] border border-line bg-surface px-6 py-7 shadow-[var(--shadow)] sm:px-8">
             <Guarantees items={BOTTOM_GUARANTEES} />
           </div>
         </section>

@@ -49,7 +49,7 @@ export default function CartPageView() {
       {!hydrated ? <p className="text-ink-muted">Chargement du panier…</p> : null}
 
       {empty ? (
-        <section className="card mx-auto flex max-w-xl flex-col items-center gap-4 p-10 text-center">
+        <section className="card neon-deco mx-auto flex max-w-xl flex-col items-center gap-4 p-10 text-center">
           <span className="grid size-16 place-items-center rounded-full bg-blue-soft text-blue-ink">
             <CartIcon size={30} />
           </span>
@@ -129,7 +129,7 @@ export default function CartPageView() {
               </CartSummary>
             </div>
           ) : (
-            <aside className="card flex items-center justify-between gap-3 p-5 lg:sticky lg:top-24" aria-label="Total">
+            <aside className="card neon-deco flex items-center justify-between gap-3 p-5 lg:sticky lg:top-24" aria-label="Total">
               <span className="font-semibold">Total</span>
               <Spinner label="Calcul du total…" className="size-6" />
               {/* Render endormi : la première réponse peut prendre jusqu'à une minute. */}
@@ -156,7 +156,7 @@ function CartLineCard({ line }: { line: WindowLine }) {
   const price =
     line.lineTotal !== null ? formatPrice(line.lineTotal) : <Spinner label={`Prix de ${name} en cours de calcul`} className="size-5" />;
   return (
-    <li className="card space-y-3 p-4 sm:p-5">
+    <li className="card neon-deco space-y-3 p-4 sm:p-5">
       <div className="flex items-start gap-4">
         <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-surface-2 sm:size-28">
           {snapshot ? <ProductImage src={snapshot.image} alt="" sizes="112px" /> : null}

@@ -5,10 +5,10 @@
 
 @layer components {
   .viewer {
-    /* Téléphone (02/12, remarque de Mehdi : le bas du conteneur était caché par la barre du bas) : on retire 42 rem de la
-       fenêtre, dont environ 10 rem pour la barre du bas (68 px + son rond qui dépasse) et ce qui l'entoure, pour que le bouton
-       « Voir les offres » reste au-dessus d'elle à l'arrivée. Plancher 11 rem (petit écran : la page défile), plafond 16 rem. */
-    --viewer-photo-h: clamp(11rem, calc(100svh - 42rem), 16rem);
+    /* Téléphone : une taille FIXE, la moyenne entre l'ancien minimum et l'ancien maximum (02/12, remarque de Mehdi : la
+       photo naissait petite puis grossissait au premier défilement, quand la barre d'adresse se replie). Pas d'unité de
+       hauteur d'écran sur téléphone. */
+    --viewer-photo-h: 13rem;
     --viewer-dir: 1;
     /* Mode clair (25/11, demande de Mehdi) : `.card` (offres) lit `--color-surface`, calculée sur `:root`
        donc claire, alors que le texte, lui, suit `.brand-dark` (clair sur sombre) : prix blanc sur carte
@@ -16,7 +16,8 @@
     --color-surface: var(--surface);
     --color-surface-2: var(--surface-2);
     position: relative;
-    overflow: hidden;
+    /* `clip` et non `hidden` : même découpe, sans créer de zone de défilement qui bloquerait le bouton d'achat collé. */
+    overflow: clip;
     isolation: isolate;
     padding: 16px 14px 14px;
     border: 1px solid transparent;
@@ -26,15 +27,11 @@
     box-shadow: var(--panel-shadow);
     color: var(--ink);
   }
-  /* Téléphone pas très haut (moins de 900 px de haut, 02/12, « tout genre de téléphone ») : la version complète ne tient
-     plus au-dessus de la barre du bas. Mode compact : le mot DropZone, la ligne « Toutes les couleurs » et le « 1 / 4 »
-     (décoratifs : le nom du modèle et les pastilles disent déjà tout) sont cachés, et les écarts resserrés, ce qui gagne
-     environ 100 px pour garder la photo la plus grande possible : fenêtre - 35,5 rem, entre 9 et 16 rem. Sous environ
-     700 px de haut, rien ne peut tenir : la page défile. `.viewer .x` : passe devant les règles de base écrites plus bas. */
+  /* Téléphone pas très haut (moins de 900 px de haut, 02/12, « tout genre de téléphone ») : mode compact. Le mot DropZone,
+     la ligne « Toutes les couleurs » et le « 1 / 4 » (décoratifs : le nom du modèle et les pastilles disent déjà tout) sont
+     cachés, et les écarts resserrés, ce qui gagne environ 100 px. `.viewer .x` : passe devant les règles de base écrites
+     plus bas. */
   @media (max-width: 767px) and (max-height: 899px) {
-    .viewer {
-      --viewer-photo-h: clamp(9rem, calc(100svh - 35.5rem), 16rem);
-    }
     .viewer-brand,
     .viewer-sub,
     .viewer-count {

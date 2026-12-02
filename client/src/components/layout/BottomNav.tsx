@@ -52,7 +52,7 @@ export default function BottomNav() {
     <>
       {/* La place de la barre sous le contenu : elle ne cache jamais le pied de page. */}
       <div aria-hidden="true" className="h-[calc(6.25rem+env(safe-area-inset-bottom))] lg:hidden" />
-      <NotchNav entries={entries} ariaLabel="Navigation mobile" />
+      <NotchNav entries={entries} ariaLabel="Navigation mobile" labels />
     </>
   );
 }

@@ -17,7 +17,7 @@ export default function CartSummary({
 }) {
   const pickup = fulfillment === "pickup";
   return (
-    <aside className="card h-fit space-y-4 p-5 lg:sticky lg:top-6" aria-label="Total">
+    <aside className="card neon-deco h-fit space-y-4 p-5 lg:sticky lg:top-6" aria-label="Total">
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between gap-3">
           <dt className="text-ink-muted">Articles</dt>

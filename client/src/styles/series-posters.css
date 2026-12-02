@@ -554,8 +554,9 @@
      naissaient petits sous la barre d'adresse, puis grandissaient d'un coup au premier défilement (25/11, demande de
      Mehdi : les voir directement grands). `lvh` ne change jamais : même taille à l'arrivée et après le défilement.
      Ni `dvh`, qui change en direct et faisait bouger toute la page sous le doigt. */
+  /* Téléphone (02/12) : taille fixe, une moyenne ; une unité de hauteur d'écran faisait encore varier la photo chez lui. */
   :root {
-    --photo-h: clamp(4.5rem, calc(100lvh - 44rem), 9rem);
+    --photo-h: 7rem;
   }
   /* Ordinateur et tablette : les colonnes sont côte à côte, la photo peut être plus grande. */
   @media (min-width: 768px) {

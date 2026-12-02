@@ -40,7 +40,7 @@ export default function ConfirmationView({ number }: { number: string | undefine
   }, [orderNumber, orderPhone, track]);
 
   return (
-    <div className="card max-w-2xl space-y-5 p-6 sm:p-8">
+    <div className="card neon-deco max-w-2xl space-y-5 p-6 sm:p-8">
       <p className="font-display text-sm font-bold text-blue-ink">{pickup ? "Appareil réservé" : "Commande enregistrée"}</p>
       <h1 className="text-3xl">Merci, votre commande n° {number ?? "?"} est reçue.</h1>
       {pickup ? (
