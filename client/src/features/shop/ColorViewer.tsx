@@ -52,7 +52,7 @@ export default function ColorViewer({
   params: ViewerParams;
   // Prévenu quand les offres s'ouvrent ou se ferment (et au départ) : la page cache alors son tableau de caractéristiques, déjà
   // fondu dans la carte de l'appareil (ColorsExplorer).
-  onOffersChange?: (offers: JourneyCondition | null) => void;
+  onOffersChange?: (offers: JourneyCondition | null, color: string | null) => void;
 }) {
   const colors = useMemo(() => viewerColors(product), [product]);
   // Neuf scellé ou Occasion : celui de l'adresse, sinon le premier qui a du stock.
@@ -78,9 +78,9 @@ export default function ColorViewer({
   // L'état dont on voit les offres ; null = le mode couleurs.
   const [offers, setOffers] = useState<JourneyCondition | null>(start.offers);
   useEffect(() => {
-    onOffersChange?.(offers);
+    onOffersChange?.(offers, offers === null ? null : (colors[index]?.name ?? null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offers]);
+  }, [offers, index]);
   // La variante dont les photos et la vidéo sont montrées sous le téléphone (26/11) : celle choisie dans les offres, ou
   // celle d'un lien de story (`?variante=`). Aucune au mode couleurs : les médias suivent la variante, jamais la couleur.
   const [shownSku, setShownSku] = useState<string | null>(() => requestedVariant(product, colors, condition, params));

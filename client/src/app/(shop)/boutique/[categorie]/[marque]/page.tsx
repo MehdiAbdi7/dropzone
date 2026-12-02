@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DEVICE_KINDS } from "@/config/catalog";
 import DevicePage from "@/features/categories/DevicePage";
+import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { accessoryRedirect } from "@/lib/legacyRedirect";
 import { publicFetch } from "@/lib/publicFetch";
 import type { Category } from "@/types/api";
@@ -53,7 +54,11 @@ export default async function ShopBrandPage({
   // Une marque d'appareils inconnue ou sans produit en vente (un lien partagé avant qu'elle ne
   // s'épuise) ouvre la première marque de la catégorie, plutôt qu'une page introuvable.
   if (DEVICE_KINDS.includes(category.kind)) {
-    return <DevicePage category={category} />;
+    return (
+      <ShopBackdrop contentMax={1200}>
+        <DevicePage category={category} />
+      </ShopBackdrop>
+    );
   }
   if (!brand) {
     notFound();

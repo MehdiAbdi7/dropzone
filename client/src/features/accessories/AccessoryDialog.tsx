@@ -130,9 +130,9 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
                 <input
                   type="search"
                   autoComplete="off"
-                  aria-label="Cherche ton téléphone"
+                  aria-label="Cherchez votre téléphone"
                   className="input w-full"
-                  placeholder={`Cherche ton téléphone (ex. ${values[0]})`}
+                  placeholder={`Cherchez votre téléphone (ex. ${values[0]})`}
                   value={modelQuery}
                   onChange={(event) => setModelQuery(event.target.value)}
                 />
@@ -180,7 +180,7 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
                 {formatPrice(Math.min(...prices))}
               </p>
               <button type="button" className="btn btn-secondary w-full" disabled>
-                Choisis : {missing ? missing[0].toLowerCase() : "une option"}
+                Choisissez : {missing ? missing[0].toLowerCase() : "une option"}
               </button>
             </>
           )}

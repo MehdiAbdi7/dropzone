@@ -5,7 +5,7 @@ import {
   journeyBackHref,
   journeyProgress,
   journeySteps,
-  journeyTitle,
+  journeyTitle, withChoice,
   productJourney,
   seriesJourney,
 } from "./journey";
@@ -121,10 +121,10 @@ describe("journeyBackHref", () => {
 
 describe("journeyTitle", () => {
   it("dit ce qu'il faut faire à chaque étape", () => {
-    expect(journeyTitle("category")).toBe("Choisis ta catégorie");
-    expect(journeyTitle("brand")).toBe("Choisis ta marque");
-    expect(journeyTitle("series")).toBe("Choisis ta série");
-    expect(journeyTitle("model")).toBe("Choisis ton modèle");
+    expect(journeyTitle("category")).toBe("Choisissez votre catégorie");
+    expect(journeyTitle("brand")).toBe("Choisissez votre marque");
+    expect(journeyTitle("series")).toBe("Choisissez votre série");
+    expect(journeyTitle("model")).toBe("Choisissez votre modèle");
     expect(journeyTitle("condition")).toBe("Neuf scellé ou occasion ?");
     expect(journeyTitle("color")).toBe("Neuf ou occasion, couleur, offre");
     expect(journeyTitle("end")).toBe("Prêt à commander");
@@ -183,5 +183,22 @@ describe("seriesJourney", () => {
       color: null,
       current: "model",
     });
+  });
+});
+
+describe("withChoice", () => {
+  const steps = journeySteps(productJourney(product({}), "color", null, null));
+
+  it("marque l'étape en cours comme choisie quand une offre est affichée", () => {
+    const last = withChoice(steps, "Noir").at(-1);
+    expect(last).toMatchObject({ status: "current", chosen: true, value: "Noir" });
+  });
+
+  it("ne change rien sans choix", () => {
+    expect(withChoice(steps, null)).toEqual(steps);
+  });
+
+  it("ne touche pas aux autres étapes", () => {
+    expect(withChoice(steps, "Noir").slice(0, -1)).toEqual(steps.slice(0, -1));
   });
 });

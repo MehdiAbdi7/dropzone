@@ -92,18 +92,18 @@ function describe(row: DeviceRow, kind: string, specs: Record<string, string>): 
     if (specs.Écran) parts.push(`Écran ${specs.Écran.replace(/^(\d+(?:,\d+)?)(?! ?pouce)/, "$1 pouces")}.`);
     if (specs.Processeur) parts.push(`Processeur ${specs.Processeur}.`);
     if (specs["Carte graphique"]) parts.push(`Carte graphique ${specs["Carte graphique"]}.`);
-    if (specs.Système) parts.push(`${specs.Système}.`);
+    if (specs.Système) parts.push(`Système : ${specs.Système}.`);
     if (specs.Usage) parts.push(`Usage : ${specs.Usage.toLowerCase()}.`);
   } else {
     const bits = [
       specs.Écran && `écran ${specs.Écran}`,
       specs.Puce && `puce ${specs.Puce}`,
       specs["Appareil photo"] && `appareil photo ${specs["Appareil photo"]}`,
-      specs.Batterie && `batterie ${specs.Batterie}`,
+      specs.Batterie && `batterie ${specs.Batterie.replace(/^Jusqu/, "jusqu")}`,
       specs.Connecteur && `connecteur ${specs.Connecteur}`,
     ].filter(Boolean);
     if (bits.length > 0) parts.push(`${bits.join(", ").replace(/^./, (c) => c.toUpperCase())}.`);
-    if (specs.Système) parts.push(`${specs.Système}.`);
+    if (specs.Système) parts.push(`Système : ${specs.Système}.`);
   }
   if (row.stock > 0) parts.push(`Disponible en neuf scellé, garantie ${NEW_WARRANTY_MONTHS} mois.`);
   return [row.blurb, ...parts].join(" ");

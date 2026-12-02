@@ -50,4 +50,10 @@ describe("showCartBar", () => {
     expect(showCartBar("/panier")).toBe(false);
     expect(showCartBar("/commande/confirmation")).toBe(false);
   });
+
+  it("laisse libres les pages où l'on lit ou saisit", () => {
+    expect(showCartBar("/conditions-generales-de-vente")).toBe(false);
+    expect(showCartBar("/mentions-legales")).toBe(false);
+    expect(showCartBar("/suivi")).toBe(false);
+  });
 });

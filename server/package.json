@@ -21,6 +21,7 @@
     "colors:variants": "tsx src/scripts/variantColors.ts",
     "accessories:clear": "tsx src/scripts/accessoriesClear.ts",
     "accessories:refonte": "tsx src/scripts/accessoriesRefonte.ts",
+    "descriptions:tidy": "tsx src/scripts/tidyDescriptions.ts",
     "orders:reset": "tsx src/scripts/ordersReset.ts"
   },
   "type": "module",

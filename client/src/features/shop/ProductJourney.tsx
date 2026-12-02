@@ -1,5 +1,5 @@
 import type { ProductDetail, SeriesPoster } from "@/types/api";
-import { type JourneyCondition, type JourneyStepKey, journeySteps, productJourney, seriesJourney } from "./journey";
+import { type JourneyCondition, type JourneyStepKey, journeySteps, productJourney, seriesJourney, withChoice } from "./journey";
 import JourneyBar from "./JourneyBar";
 import { colorChoices, conditionChoices } from "./journeyChoices";
 
@@ -11,13 +11,16 @@ export function ProductJourney({
   current,
   condition,
   color,
+  choice = null,
 }: {
   product: ProductDetail;
   current: JourneyStepKey | "end";
   condition: JourneyCondition | null;
   color: string | null;
+  // Le choix déjà fait sur l'étape en cours (la couleur de l'offre affichée).
+  choice?: string | null;
 }) {
-  const steps = journeySteps(productJourney(product, current, condition, color));
+  const steps = withChoice(journeySteps(productJourney(product, current, condition, color)), choice);
   return (
     <JourneyBar
       steps={steps}

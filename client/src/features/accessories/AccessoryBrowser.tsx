@@ -38,7 +38,7 @@ export default function AccessoryBrowser({ catalog }: { catalog: AccessoryCatalo
       <Breadcrumb items={[{ label: "Boutique", href: "/boutique" }, { label: catalog.category.name }]} />
       <header className="space-y-1">
         <h1 className="text-3xl">{catalog.category.name}</h1>
-        <p className="text-ink-muted">Filtre, puis choisis ton accessoire.</p>
+        <p className="text-ink-muted">Filtrez, puis choisissez votre accessoire.</p>
       </header>
 
       {/* La capsule (25/11, demande de Mehdi) : la recherche et deux listes, collées sous l'en-tête
