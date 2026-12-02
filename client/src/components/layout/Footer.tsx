@@ -76,7 +76,7 @@ export default function Footer() {
         </div>
         <div className="space-y-3">
           <h2 className="text-base">Commander</h2>
-          <p className="text-ink-muted">Paiement à la livraison, dans les 58 wilayas.</p>
+          <p className="text-ink-muted">Paiement à la livraison, dans les 69 wilayas.</p>
           <ul className="space-y-2">
             <li>
               <Link href="/suivi" className="hover:text-blue-ink hover:underline">

@@ -31,7 +31,7 @@ export default function OpengraphImage() {
           Neuf scellé ou d&apos;occasion.
         </div>
         <div style={{ fontSize: 30, marginTop: 48, color: "#a3a3a3" }}>
-          Livraison dans les 58 wilayas · Paiement à la livraison
+          Livraison dans les 69 wilayas · Paiement à la livraison
         </div>
       </div>
     ),

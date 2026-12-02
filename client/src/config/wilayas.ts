@@ -1,4 +1,4 @@
-// Les 58 wilayas, la même liste que server/src/config/wilayas.ts.
+// Les 69 wilayas (les 11 dernières, codes 59 à 69, créées en 2025), la même liste que server/src/config/wilayas.ts.
 export const WILAYAS = [
   "Adrar", "Chlef", "Laghouat", "Oum El Bouaghi", "Batna", "Béjaïa", "Biskra",
   "Béchar", "Blida", "Bouira", "Tamanrasset", "Tébessa", "Tlemcen", "Tiaret",
@@ -10,4 +10,7 @@ export const WILAYAS = [
   "Aïn Témouchent", "Ghardaïa", "Relizane", "Timimoun", "Bordj Badji Mokhtar",
   "Ouled Djellal", "Béni Abbès", "In Salah", "In Guezzam", "Touggourt", "Djanet",
   "El M'Ghair", "El Meniaa",
+  "Aflou", "Barika", "Ksar Chellala", "Messaad", "Aïn Oussara", "Bou Saâda",
+  "El Abiodh Sidi Cheikh", "El Kantara", "Bir El Ater", "Ksar El Boukhari",
+  "El Aricha",
 ] as const;

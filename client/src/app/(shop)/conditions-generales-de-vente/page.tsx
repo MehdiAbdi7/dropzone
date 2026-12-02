@@ -41,7 +41,7 @@ export default function TermsPage() {
       <section className="space-y-2">
         <h2 className="text-xl">Livraison et paiement</h2>
         <p>
-          Livraison dans les 58 wilayas, délai de {STORE_INFO.deliveryDelay}. {FREE_SHIPPING_LABEL} Le paiement se fait
+          Livraison dans les 69 wilayas, délai de {STORE_INFO.deliveryDelay}. {FREE_SHIPPING_LABEL} Le paiement se fait
           en espèces à la livraison.
         </p>
       </section>
