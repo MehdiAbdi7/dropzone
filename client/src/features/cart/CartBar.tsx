@@ -32,10 +32,14 @@ export default function CartBar() {
 
   return (
     <>
-      {/* La place de la barre sous le contenu : elle ne cache jamais le bas de la page. */}
-      <div aria-hidden="true" className="h-[calc(6rem+env(safe-area-inset-bottom))]" />
-      {/* Sur téléphone elle se pose au-dessus de la barre de navigation (BottomNav, disque du milieu compris). */}
-      <div className="fixed inset-x-0 bottom-[calc(7.25rem+env(safe-area-inset-bottom))] z-30 px-4 lg:bottom-[max(1rem,env(safe-area-inset-bottom))]">
+      {/* La place de la barre sous le contenu, seulement là où il y a la barre du bas (sous lg, 02/12, demande de Mehdi) : elle
+          ne cache jamais le bas de la page, et il n'y a aucun vide sous le pied de page sur ordinateur. 5 rem et non 6 : la
+          zone sûre de l'écran est déjà comptée dans la place de la barre du bas (BottomNav), qui vient juste après. */}
+      <div aria-hidden="true" className="h-20 lg:hidden" />
+      {/* Elle se pose au-dessus de la barre de navigation (BottomNav, disque du milieu compris). Sur ordinateur, il n'y a pas de
+          barre du bas et l'en-tête a déjà le panier avec son nombre d'articles : elle y est cachée, sinon elle recouvrirait le
+          pied de page. */}
+      <div className="fixed inset-x-0 bottom-[calc(7.25rem+env(safe-area-inset-bottom))] z-30 px-4 lg:hidden">
         <Link
           href="/panier"
           aria-label={`Voir mon panier, ${itemsLabel}${total !== null ? `, ${formatPrice(total)}` : ""}`}
