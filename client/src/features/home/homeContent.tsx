@@ -86,5 +86,5 @@ export const FAMILIES = [
 // La largeur des socles du hero et du bandeau des affaires.
 // Sur ordinateur, `hero-stage` (utilities.css) borne aussi la largeur par la hauteur du hero.
 export const HERO_STAGE =
-  "hero-stage mx-auto w-full max-w-[360px] sm:max-w-[460px] lg:max-w-[580px]";
+  "hero-stage mx-auto w-full max-w-[360px] sm:max-w-[460px] lg:max-w-[580px] lg:self-end";
 export const DEALS_STAGE = "mx-auto w-full max-w-[300px] md:max-w-[380px]";

@@ -42,23 +42,27 @@ const LATEST_SIDE_DECORATION_WIDTH = "max(0px, calc((100vw - 1260px) / 2))";
 export default function HomePage() {
   return (
     <>
+      <div className="lg:flex lg:min-h-[calc(100svh-65px)] lg:flex-col">
       {/* 1. Le hero : il suit le thème (noir en sombre, gris clair en clair), avec le même décor. */}
       <section
         aria-labelledby="hero-title"
-        // Sur ordinateur (02/12), la hauteur du hero suit la fenêtre : on retire de la fenêtre l'en-tête
-        // (environ 65 px) et la bande des garanties (environ 111 px), soit 12 rem avec une petite marge,
-        // pour que le hero et la bande tiennent ensemble à l'arrivée. Borné à 28 rem (petite fenêtre : on
-        // laisse défiler plutôt que d'écraser l'image) et à 40 rem (grande fenêtre : pas de grand vide
-        // autour de l'image). `svh` est sûr ici : sur ordinateur la barre d'adresse ne se replie pas.
-        // Sur téléphone, aucune unité de hauteur d'écran (elles faisaient grandir les affiches au défilement).
-        className="hero-glow relative overflow-hidden lg:flex lg:min-h-[var(--hero-h)] lg:items-center lg:[--hero-h:clamp(28rem,calc(100svh_-_12rem),40rem)]"
+        // Sur ordinateur (02/12), le hero et la bande des garanties remplissent exactement la fenêtre : le
+        // `div` qui les entoure fait au moins la hauteur de la fenêtre moins l'en-tête (65 px), et le hero
+        // prend toute la place que la bande ne prend pas (`flex-1`). C'est le navigateur qui répartit : aucun
+        // chiffre à deviner pour la bande, même si son texte passe sur deux ou trois lignes. `--hero-h` n'est
+        // qu'une estimation de la hauteur du hero (fenêtre - 13 rem pour l'en-tête et la bande), bornée à 28 rem
+        // (petite fenêtre : on laisse défiler) et 70 rem ; elle sert à dimensionner le socle (voir `.hero-stage`
+        // et `.hero-container`, utilities.css), posé en bas du hero pour qu'on s'arrête dessus sans vide dessous.
+        // `svh` est sûr ici : sur ordinateur la barre d'adresse ne se replie pas. Sur téléphone, aucune unité
+        // de hauteur d'écran (elles faisaient grandir les affiches au défilement).
+        className="hero-glow relative overflow-hidden lg:flex lg:min-h-[28rem] lg:flex-1 lg:[--hero-h:clamp(28rem,calc(100svh_-_13rem),70rem)]"
       >
         {/* Sur mobile (11/11), le hero est resserré pour que « Voir la boutique » reste visible
             sans défiler, même sur un petit écran : espacements, titre et texte plus courts.
             Il est centré, comme l'image du dessous, avec une seule barre de recherche (la loupe
             dedans). Les écarts suivent les groupes : serrés dans un groupe (surtitre et titre,
             bouton et recherche), larges entre deux. À partir de sm, la mise en page d'origine. */}
-        <div className="container-page grid items-center gap-10 py-10 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:w-full lg:gap-10 lg:py-8">
+        <div className="container-page hero-container grid items-center gap-10 py-10 sm:gap-8 lg:w-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:pt-8 lg:pb-3">
           <div className="space-y-8 text-center sm:space-y-6 sm:text-left">
             <p className="text-sm font-bold tracking-[0.14em] text-red uppercase max-sm:mb-4">
               Sélectionnés d&apos;Europe
@@ -114,6 +118,7 @@ export default function HomePage() {
           </div>
         </section>
       </Reveal>
+      </div>
 
       {/* 3. Les catégories. La section prend toute la largeur pour que les traits de néon
           (rouges à gauche, bleus à droite, comme derrière le socle) touchent les bords de
