@@ -105,7 +105,12 @@ export default function ShopPageTransition({ children }: { children: ReactNode }
         <RouteTransition contentRef={contentRef} layerRef={layerRef} snapshotRef={snapshotRef} />
       </Suspense>
       <div ref={layerRef} className="shop-transition-layer" aria-hidden="true" />
-      <div ref={contentRef}>{children}</div>
+      {/* flex-1 flex-col (02/12) : ce conteneur est le seul entre le <body> (flex colonne) et les pages, dont le <main> fait
+          flex-1 pour pousser le pied de page en bas de l'écran. Sans cela, `flex-1` ne servait à rien : sur une page courte,
+          le pied de page remontait et laissait un vide dessous (visible sur ordinateur). */}
+      <div ref={contentRef} className="flex flex-1 flex-col">
+        {children}
+      </div>
     </>
   );
 }

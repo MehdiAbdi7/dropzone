@@ -184,7 +184,22 @@ export default function NotchNav({
         {/* Le fond de la barre, percé de l'encoche : le tracé est posé par l'effet ci-dessus. */}
         <li aria-hidden="true" className="contents">
           <svg className="bottom-nav__bg" viewBox={`0 0 ${size?.width ?? 0} ${size?.height ?? 0}`}>
-            <path ref={pathRef} />
+            <defs>
+              {/* Le fond : exactement celui des conteneurs du site (--panel-bg, colors.css), un dégradé en diagonale. */}
+              <linearGradient id="notch-nav-fill" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" style={{ stopColor: "var(--panel-1)" }} />
+                <stop offset="0.58" style={{ stopColor: "var(--panel-2)" }} />
+                <stop offset="1" style={{ stopColor: "var(--panel-3)" }} />
+              </linearGradient>
+              {/* Le liseré : le cadre des conteneurs (.card, components.css), du bleu à gauche au rouge à droite. */}
+              <linearGradient id="notch-nav-edge" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" style={{ stopColor: "var(--brand-blue)", stopOpacity: 0.75 }} />
+                <stop offset="0.32" style={{ stopColor: "var(--brand-blue)", stopOpacity: 0.75 }} />
+                <stop offset="0.68" style={{ stopColor: "var(--brand-red)", stopOpacity: 0.76 }} />
+                <stop offset="1" style={{ stopColor: "var(--brand-red)", stopOpacity: 0.76 }} />
+              </linearGradient>
+            </defs>
+            <path ref={pathRef} className="bottom-nav__fill" />
             <path ref={outlineRef} className="bottom-nav__outline" />
           </svg>
         </li>

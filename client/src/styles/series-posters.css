@@ -278,7 +278,9 @@
   }
 
   /* La piste à glisser (06/11 : le modèle affiché est toujours au centre). Un modèle par
-     écran sur téléphone, les voisins qui dépassent des deux côtés, grisés.
+     écran sur téléphone. Depuis le 02/12 les voisins ne dépassent plus (demande de Mehdi) : ils étaient grisés sur les bords,
+     c'est maintenant une flèche discrète (.poster-hint) qui dit qu'il y en a un autre. Le modèle laisse 16 px de chaque côté
+     et l'écart (24 px) est plus grand que cette marge : le voisin commence hors du cadre.
      Les largeurs sont en cqw, des centièmes de la largeur du cadre (.poster-frame) : un %
      dans la piste se calculerait sur sa largeur moins ses marges, et le compte ne
      tomberait plus juste. --side : la marge de chaque côté qui permet de centrer le
@@ -287,8 +289,8 @@
     container-type: inline-size;
   }
   .poster-track {
-    --slide: 78cqw;
-    --gap: 12px;
+    --slide: calc(100cqw - 32px);
+    --gap: 24px;
     --side: calc((100cqw - var(--slide)) / 2);
     position: relative;
     display: flex;
@@ -351,18 +353,48 @@
     }
   }
 
-  /* La petite poussée de l'arrivée : la piste part un peu à gauche et revient, deux fois. */
-  .poster-nudge {
-    animation: poster-nudge 1.4s ease-in-out 0.8s 2;
+  /* Les flèches timides (téléphone) : un petit bouton rond au milieu de la hauteur de chaque bord, aux couleurs de l'affiche
+     (--on-panel, qui suit le thème). Un fond de verre et un liseré fin le rendent net sans voler la vedette à la photo : le
+     premier essai, un chevron presque transparent, ne se voyait pas. 32 px de large, mais la zone du doigt est agrandie à
+     48 px par ::after (le bouton ne grossit pas pour autant). */
+  .poster-hint {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    transform: translateY(-50%);
+    border: 1px solid rgb(var(--on-panel) / 0.32);
+    border-radius: 999px;
+    background: rgb(var(--on-panel) / 0.14);
+    color: rgb(var(--on-panel));
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.22);
+    backdrop-filter: blur(8px);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 0.2s,
+      transform 0.2s;
   }
-  @keyframes poster-nudge {
-    0%,
-    100% {
-      transform: translateX(0);
-    }
-    35% {
-      transform: translateX(-46px);
-    }
+  .poster-hint::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  .poster-hint:active {
+    background: rgb(var(--on-panel) / 0.28);
+    transform: translateY(-50%) scale(0.92);
+  }
+  .poster-hint:focus-visible {
+    outline: 2px solid #3d4bff;
+    outline-offset: 2px;
+  }
+  .poster-hint-left {
+    left: 4px;
+  }
+  .poster-hint-right {
+    right: 4px;
   }
 
   .poster-column[data-unavailable="true"] .poster-glow {
@@ -507,9 +539,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .poster-nudge {
-      animation: none;
-    }
     .poster-track {
       scroll-behavior: auto;
     }
@@ -585,29 +614,58 @@
      et grandissaient au premier défilement (certains navigateurs mobiles recalculent ces unités quand la
      barre se replie). Ces valeurs sont celles qu'un iPhone de 844 px de haut donnait après le défilement ;
      elles écrasent les `clamp` ci-dessus. Ordinateur et tablette : inchangés (aucune barre qui se replie). */
+  /* Ajusté à CHAQUE téléphone (02/12) : la barre du bas (68 px) cachait le bas de l'affiche, qui n'était réglée que pour un
+     iPhone de 844 px. Les tailles varient maintenant avec --screen-fit (ScreenFitScript), un nombre de 0 (petit écran) à 1
+     (grand écran) posé UNE fois au chargement d'après la taille physique de l'écran : toujours pas d'unité de hauteur, donc
+     rien ne grandit au défilement. `var(--screen-fit, 1)` : sans le script, les tailles d'un grand écran. */
   @media (max-width: 767px) {
     :root {
-      --photo-h: 8.75rem;
+      /* La photo prend une partie de la place que chaque écran offre en plus (le sélecteur de modèles est retiré sur
+         téléphone, 02/12) : environ 105 px sur un iPhone 15, 145 px sur un Pro Max. Le reste va aux espacements, qui
+         donnent à l'affiche un rythme (ci-dessous) au lieu de tout coller. Réglé par mesure : le bas de l'affiche s'arrête
+         au moins 12 px au-dessus de la barre sur chaque téléphone, jusqu'à l'iPhone mini. */
+      --photo-h: calc(1rem + 8rem * var(--screen-fit, 1));
+      /* Le rythme vertical, en trois niveaux qui grandissent avec l'écran :
+         - l'air de chaque bord et entre les grands blocs (en-tête, photo, caractéristiques, prix) ;
+         - l'écart entre deux éléments qui vont ensemble (nom, caractéristiques, pastilles de couleur) ;
+         - le petit écart du titre à son sous-titre. */
+      --poster-air: calc(0.55rem + 0.55rem * var(--screen-fit, 1));
+      --poster-tie: calc(0.4rem + 0.2rem * var(--screen-fit, 1));
+      --poster-tight: calc(0.15rem + 0.15rem * var(--screen-fit, 1));
     }
     .poster-header {
-      gap: 0.4rem;
-      padding-top: 1.25rem;
+      gap: var(--poster-tight);
+      padding-top: var(--poster-air);
     }
     .poster-body {
-      padding-top: 0.4rem;
-      padding-bottom: 0.5rem;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+    /* La photo ne touche plus le titre : de l'air au-dessus de chaque colonne, et entre la photo, le nom et ce qui suit. */
+    .poster-column {
+      padding-top: var(--poster-air);
+      padding-bottom: var(--poster-air);
     }
     .poster-headline {
-      font-size: 2.6rem;
+      font-size: calc(1.9rem + 0.75rem * var(--screen-fit, 1));
     }
     .poster-stack {
-      gap: 0.4rem;
+      gap: var(--poster-tie);
+    }
+    .poster-photo {
+      margin-bottom: calc(var(--poster-tie) * 0.4);
     }
     .poster-specs {
-      gap: 0.45rem;
+      margin-bottom: calc(var(--poster-tie) * 0.5);
+      gap: calc(0.1rem + 0.2rem * var(--screen-fit, 1));
+      /* Caractéristiques plus grandes sur un grand écran (12 px au plus petit, 13,4 px au plus grand), à interligne serré :
+         certaines lignes passent sur deux lignes à 390 px. `!important` : l'utilitaire text-xs (couche plus tardive) fixe
+         sinon la taille et l'interligne. */
+      font-size: calc(0.75rem + 0.09rem * var(--screen-fit, 1)) !important;
+      line-height: 1.3 !important;
     }
     .choice-card {
-      min-height: 380px;
+      min-height: calc(300px + 40px * var(--screen-fit, 1));
     }
   }
 }
