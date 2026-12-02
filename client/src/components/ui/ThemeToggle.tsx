@@ -1,20 +1,15 @@
 "use client";
 
+import { useChooseTheme } from "@/features/auth/useChooseTheme";
+import { currentTheme } from "@/lib/theme";
 import { MoonIcon } from "./icons";
 
 // Bascule entre le thème clair et le thème sombre (par défaut). Les blocs de
 // marque (en-tête, hero, pied de page) restent sombres dans les deux cas.
-// Le choix est gardé dans localStorage et relu par ThemeScript au prochain chargement.
+// Le choix est gardé dans le navigateur (relu par ThemeScript au prochain chargement) et sur le compte connecté.
 export default function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {
-  function toggle() {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("theme", next);
-    } catch {
-      // Stockage indisponible : le thème change seulement pour cette page.
-    }
-  }
+  const [choose] = useChooseTheme();
+  const toggle = () => choose(currentTheme() === "dark" ? "light" : "dark");
 
   if (withLabel) {
     return (

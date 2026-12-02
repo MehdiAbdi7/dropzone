@@ -10,7 +10,7 @@ import { ROLE_LABELS, STAFF_ROLES, validateAccount, type AccountInput } from "./
 const EMPTY: AccountInput = { firstName: "", lastName: "", email: "", phone: "", role: "seller", password: "" };
 
 // Créer un compte du personnel (lot 7). L'admin choisit le rôle et un mot de passe provisoire (ou le fait
-// proposer) et le donne à la personne, qui le changera ensuite dans « Mon compte ». Le mot de passe est en clair :
+// proposer) et le donne à la personne. Lui seul peut le changer ensuite. Le mot de passe est en clair :
 // il faut pouvoir le lire à la personne ; après la création il reste affiché une fois, puis disparaît.
 export default function AccountForm() {
   const [open, setOpen] = useState(false);
@@ -57,7 +57,7 @@ export default function AccountForm() {
           <span className="block">Email : {created.email}</span>
           <span className="block">Mot de passe : {created.password}</span>
         </p>
-        <p className="text-ink-muted">Elle pourra changer son mot de passe dans « Mon compte ». Notez-le maintenant : il ne sera plus affiché.</p>
+        <p className="text-ink-muted">Vous seul pourrez le changer ensuite, depuis cette page. Notez-le maintenant : il ne sera plus affiché.</p>
         <button type="button" className="btn btn-secondary" onClick={close}>
           Fermer
         </button>
@@ -98,7 +98,7 @@ export default function AccountForm() {
           </select>
         </label>
         <label className="block text-sm font-semibold">
-          <span className="label">Mot de passe provisoire</span>
+          <span className="label">Mot de passe</span>
           <input className="input" autoComplete="off" value={values.password} onChange={(event) => set("password", event.target.value)} aria-invalid={!!errors.password} />
           {errors.password ? <span className="field-error">{errors.password}</span> : null}
         </label>

@@ -121,7 +121,7 @@ export function AdminBottomNav() {
       {/* La barre elle-même, toujours visible en bas de l'écran : la même que celle du site (NotchNav, 01/12), avec les mêmes
           boutons dans le même ordre. Le disque bleu se place sous la page affichée (« Plus » quand elle est dans le panneau).
           z-30 : sous le fond du panneau « Plus » (z-40). */}
-      <NotchNav entries={entries} ariaLabel="Back-office" className="z-30" />
+      <NotchNav entries={entries} ariaLabel="Back-office" className="z-30 bottom-nav--tight" labels />
     </>
   );
 }
