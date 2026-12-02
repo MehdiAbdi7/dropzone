@@ -8,7 +8,7 @@
     /* Téléphone : une taille FIXE, la moyenne entre l'ancien minimum et l'ancien maximum (02/12, remarque de Mehdi : la
        photo naissait petite puis grossissait au premier défilement, quand la barre d'adresse se replie). Pas d'unité de
        hauteur d'écran sur téléphone. */
-    --viewer-photo-h: 13rem;
+    --viewer-photo-h: 14rem;
     --viewer-dir: 1;
     /* Mode clair (25/11, demande de Mehdi) : `.card` (offres) lit `--color-surface`, calculée sur `:root`
        donc claire, alors que le texte, lui, suit `.brand-dark` (clair sur sombre) : prix blanc sur carte
@@ -36,6 +36,12 @@
     .viewer-sub,
     .viewer-count {
       display: none;
+    }
+    /* Sans la ligne « Toutes les couleurs », le choix Neuf / Occasion touchait le nom du modèle (02/12). La marge du bas
+       diminue d'autant que possible, pour que « Voir les offres » reste au-dessus de la barre du bas. */
+    .viewer .viewer-switch {
+      margin-top: 12px;
+      margin-bottom: 6px;
     }
     .viewer .viewer-avail {
       padding-top: 6px;
