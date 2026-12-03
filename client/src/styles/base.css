@@ -99,3 +99,11 @@
     }
   }
 }
+
+/* Le fondu du changement de thème (voir switchTheme dans lib/theme.ts). La classe limite ces
+   réglages à cette transition : une autre transition de vue garderait les siens. */
+.theme-fade::view-transition-old(root),
+.theme-fade::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: ease-in-out;
+}

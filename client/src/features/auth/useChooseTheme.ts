@@ -1,6 +1,6 @@
 "use client";
 
-import { applyTheme, type Theme } from "@/lib/theme";
+import { switchTheme, type Theme } from "@/lib/theme";
 import { hasAccountHere } from "./accountMemory";
 import { useUpdateMeMutation } from "./authApi";
 
@@ -8,7 +8,7 @@ import { useUpdateMeMutation } from "./authApi";
 export function useChooseTheme() {
   const [updateMe, state] = useUpdateMeMutation();
   function choose(theme: Theme) {
-    applyTheme(theme);
+    switchTheme(theme);
     // Un échec n'est pas grave : le choix reste sur ce navigateur.
     if (hasAccountHere()) void updateMe({ theme });
   }

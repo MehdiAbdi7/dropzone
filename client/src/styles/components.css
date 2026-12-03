@@ -431,6 +431,32 @@
     }
   }
 
+  /* L'icône du changement de thème : soleil et lune superposés, un seul visible, qui tourne en
+     laissant la place à l'autre. On lit `data-theme` sur la racine, pas la variante `dark:` : celle-ci
+     vaut aussi dans les blocs .brand-dark (l'en-tête), où l'icône ne changerait jamais. */
+  .theme-icons {
+    display: grid;
+  }
+  .theme-icons > svg {
+    grid-area: 1 / 1;
+  }
+  .theme-icon-moon,
+  :root[data-theme="light"] .theme-icon-sun {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.4);
+  }
+  :root[data-theme="light"] .theme-icon-moon {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .theme-icons > svg {
+      transition:
+        opacity 0.25s ease,
+        transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  }
+
   /* Le décor de néon des conteneurs (02/12, demande de Mehdi, téléphone compris), dans l'esprit des traits du hero mais
      mesuré (entre une première version qui gênait la lecture et une deuxième trop effacée) : quelques traits rouges en haut à gauche et bleus en bas à droite, qui
      s'éteignent vite vers le centre, une lueur douce et le bord légèrement allumé. Tout est sur `::after`, glissé SOUS le contenu
