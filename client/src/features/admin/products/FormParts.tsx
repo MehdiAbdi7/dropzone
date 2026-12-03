@@ -58,7 +58,7 @@ export function SheetTile({
     >
       <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2 text-blue-ink">{preview}</span>
       <span className="min-w-0 flex-1 space-y-1">
-        <span className="block font-display text-sm font-bold">{title}</span>
+        <span className="admin-title block font-display text-sm font-bold">{title}</span>
         <span className="block text-xs text-ink-muted">{description}</span>
         <span className="flex items-start gap-1.5 text-xs font-semibold">
           <span aria-hidden="true" className={`mt-1 size-2 shrink-0 rounded-full ${dot}`} />

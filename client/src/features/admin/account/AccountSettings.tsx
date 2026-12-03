@@ -43,7 +43,7 @@ function AccountButtons({ me }: { me: User }) {
             onClick={() => setOpen(item.key)}
             className="card space-y-1 p-4 text-left transition-[border-color] hover:border-blue-ink"
           >
-            <span className="block font-display font-bold">{item.title}</span>
+            <span className="admin-title block font-display font-bold">{item.title}</span>
             <span className="block truncate text-sm text-ink-muted">{item.text}</span>
           </button>
         ))}

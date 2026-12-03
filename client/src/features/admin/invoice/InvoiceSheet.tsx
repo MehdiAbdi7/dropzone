@@ -15,7 +15,7 @@ function Sheet({ invoice }: { invoice: Invoice }) {
   const hasDiscount = invoice.lines.some((line) => !line.isGift && line.listPrice !== line.unitPrice);
 
   return (
-    <article aria-label={`Facture ${invoice.number}`} className="mx-auto w-full max-w-[210mm] space-y-6 bg-white p-6 text-sm text-black sm:p-10">
+    <article aria-label={`Facture ${invoice.number}`} className="invoice-paper mx-auto w-full max-w-[210mm] space-y-6 bg-white p-6 text-sm text-black sm:p-10">
       <header className="flex flex-wrap items-start justify-between gap-6 border-b border-neutral-300 pb-5">
         <div className="space-y-0.5">
           <h1 className="text-2xl font-extrabold">{shop.name}</h1>

@@ -102,7 +102,7 @@ function SettingButton({ title, text, disabled, onClick }: { title: string; text
       onClick={onClick}
       className="card space-y-1 p-5 text-left transition-[border-color] enabled:hover:border-blue-ink disabled:opacity-50"
     >
-      <span className="block font-display text-lg font-bold">{title}</span>
+      <span className="admin-title block font-display text-lg font-bold">{title}</span>
       <span className="block text-sm text-ink-muted">{text}</span>
     </button>
   );

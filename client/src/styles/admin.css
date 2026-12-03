@@ -56,10 +56,12 @@
     box-shadow: var(--admin-shadow-hover);
   }
 
-  /* La barre latérale (ordinateur) : le logo en haut, les sections, puis qui est connecté. */
+  /* La barre latérale (ordinateur) : le logo en haut, qui est connecté, puis les sections. À la marque comme la barre
+     du haut (03/12) : un filet en dégradé sur son bord et le décor néon (`neon-deco`). */
   .admin-sidebar {
-    border-right: 1px solid var(--admin-line);
-    background: var(--surface);
+    background:
+      linear-gradient(180deg, var(--brand-blue), var(--brand-violet), var(--brand-pink), var(--brand-red)) right / 2px 100% no-repeat,
+      var(--surface);
   }
   /* Téléphone étroit (02/12) : avec « Voir la boutique » dans la barre, le retour et le logo ne tiennent plus ensemble
      (mesuré : 24 px de recouvrement à 360 px). Quand il y a le retour, le logo lui laisse la place. */
@@ -68,14 +70,26 @@
       display: none;
     }
   }
-  /* Le titre d'un groupe de liens (barre latérale et menu de l'avatar, 02/12). */
+  /* Le titre d'un groupe de liens (barre latérale et menu de l'avatar, 02/12), en bleu avec un filet qui s'éteint
+     (03/12) : les groupes se repèrent d'un coup d'œil. */
   .admin-nav-title {
-    padding: 0.75rem 0.75rem 0.35rem;
-    color: var(--ink-muted);
-    font-size: 11px;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 0.75rem 0.4rem;
+    color: var(--blue-ink);
+    font-size: 11.5px;
+    font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
+  }
+  .admin-nav-title::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--blue), transparent);
+    opacity: 0.6;
   }
   .admin-nav-link {
     position: relative;
@@ -287,4 +301,24 @@
     box-shadow: 0 0 0 3px var(--blue-soft);
     outline: none;
   }
+}
+
+/* ---------- Les titres en bleu (03/12, demande de Mehdi : « qu'on se retrouve facilement ») ----------
+   Titres de page et de bloc, titres des champs de formulaire, en-têtes des tableaux, et `.admin-title` pour un titre
+   qui n'est pas une balise de titre. Écrit hors de `@layer` : il passe devant les classes de couleur posées sur ces
+   titres. Exceptions : le nom d'une série sur son affiche (blanc) et la facture (une feuille de papier, en noir). */
+.admin-skin :is(h1, h2, h3, legend, .label, .admin-title):not(.series-title, .invoice-paper *),
+.admin-skin label:has(.input),
+.admin-skin .admin-table thead th {
+  color: var(--blue-ink);
+}
+/* Le titre de la page porte en plus un court filet au dégradé de la marque. */
+.admin-skin main h1:not(.invoice-paper *)::after {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 3px;
+  margin-top: 0.4rem;
+  border-radius: 3px;
+  background: var(--gradient-brand);
 }
