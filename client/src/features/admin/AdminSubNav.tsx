@@ -26,7 +26,7 @@ export default function AdminSubNav() {
   return (
     // Sur téléphone, une seule rangée qui défile sur le côté (les onglets ne s'empilent plus sur deux lignes) ; dès
     // 768 px, ils passent à la ligne comme avant.
-    <nav aria-label={section.label} className="mb-6 flex items-center gap-2 overflow-x-auto border-b border-line pb-3 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
+    <nav data-restart aria-label={section.label} className="mb-6 flex items-center gap-2 overflow-x-auto border-b border-line pb-3 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
       <span className="mr-2 hidden shrink-0 whitespace-nowrap admin-title font-display text-sm font-bold md:inline">{section.label}</span>
       {tabs.map((tab) => (
         <Link

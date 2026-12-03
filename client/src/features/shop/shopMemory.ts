@@ -60,6 +60,12 @@ export function readBoutiqueHref(): string {
   }
 }
 
+// Déjà dans la boutique (ou sur une fiche produit), le lien « Boutique » ne ramène pas à la mémoire, qui est la page
+// affichée : il repart du début (03/12, demande de Mehdi).
+export function boutiqueLinkHref(pathname: string, remembered: string): string {
+  return isRememberable(pathname) ? BOUTIQUE_HOME : remembered;
+}
+
 export function subscribeBoutiqueMemory(onChange: () => void): () => void {
   window.addEventListener(CHANGE_EVENT, onChange);
   window.addEventListener("storage", onChange);

@@ -93,6 +93,7 @@ export function AdminBottomNav() {
         }`}
       />
       <div
+        data-restart
         role="dialog"
         aria-modal="true"
         aria-label="Plus"

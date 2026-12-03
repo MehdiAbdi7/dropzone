@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import PageRestart from "@/components/layout/PageRestart";
 import { canAccess, isBackOffice } from "@/features/admin/access";
 import AdminGuard from "@/features/admin/AdminGuard";
 import AdminMemoryTracker from "@/features/admin/AdminMemoryTracker";
@@ -59,7 +60,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
               <AdminMemoryTracker />
             </Suspense>
             {/* Une page qui n'est pas pour ce rôle renvoie sur sa première page (lot 7). */}
-            <AdminGuard>{children}</AdminGuard>
+            <PageRestart>
+              <AdminGuard>{children}</AdminGuard>
+            </PageRestart>
           </main>
           <AdminBottomNav />
         </div>
