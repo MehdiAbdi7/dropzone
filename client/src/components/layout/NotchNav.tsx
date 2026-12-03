@@ -173,6 +173,7 @@ export default function NotchNav({
 
   return (
     <nav
+      data-restart
       aria-label={ariaLabel}
       className={`bottom-nav lg:hidden ${labels ? "bottom-nav--labels" : ""} ${className}`}
       // Peu de boutons (3 pour le responsable) : la barre se resserre au lieu de s'étirer sur tout l'écran.

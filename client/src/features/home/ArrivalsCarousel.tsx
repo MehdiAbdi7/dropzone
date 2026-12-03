@@ -72,7 +72,7 @@ export default function ArrivalsCarousel({ products }: { products: ProductCardDa
               >
                 {/* eager : les trois copies partagent les mêmes images (un seul téléchargement chacune) ; « à la demande », celles
                   des copies latérales arrivaient après un grand coup de doigt et laissaient des cartes blanches. */}
-                <ProductCard product={product} sizes="(min-width: 640px) 230px, 35vw" tabIndex={tabIndex} eager />
+                <ProductCard product={product} sizes="(min-width: 640px) 230px, 35vw" tabIndex={tabIndex} eager deco />
               </div>
             ));
           })}

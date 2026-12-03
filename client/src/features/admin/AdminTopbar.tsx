@@ -63,7 +63,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   }
 
   return (
-    <header className="admin-topbar neon-deco sticky top-0 z-40 flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+    <header data-restart className="admin-topbar neon-deco sticky top-0 z-40 flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
       {/* Sur ordinateur, la barre latérale porte le logo : ici, un bonjour et la date du jour (la page affiche déjà son
           propre titre). La date se pose après l'affichage : le serveur et le navigateur n'ont pas la même heure. */}
       <div className="flex min-w-0 items-center gap-3">

@@ -78,6 +78,8 @@ export type ProductCard = {
   // Le SKU de cet exemplaire (30/11) : pour retrouver l'appareil exact dans la fiche du produit.
   arrivalSku?: string;
   arrivalColor?: string | null;
+  arrivalOptions?: Options;
+  arrivalBattery?: number | null;
   name: string;
   slug: string;
   minPrice: number;

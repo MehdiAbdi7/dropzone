@@ -19,7 +19,7 @@ export default function Header() {
     // sticky : l'en-tête reste visible en haut pendant le défilement (demande de Mehdi du 05/11). Sa hauteur,
     // `header` (theme.css), est aussi celle que le hero de l'accueil laisse sous elle. La capsule est positionnée (neon-deco) : la
     // fenêtre de la recherche se place juste dessous.
-    <header className="sticky top-0 z-30 h-header pt-2">
+    <header data-restart className="sticky top-0 z-30 h-header pt-2">
       {/* Plus large que le contenu (container-page, 1200 px) : l'en-tête dépasse la capsule des garanties (03/12). */}
       <div className="mx-auto h-full w-full max-w-[90rem] px-2 sm:px-4 lg:px-6">
         <div className="card card-edge neon-deco site-nav flex h-full items-center gap-2 px-4 lg:gap-6 lg:px-8">

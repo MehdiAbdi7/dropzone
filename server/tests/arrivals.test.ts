@@ -107,6 +107,26 @@ describe("Derniers arrivages", () => {
     expect(response.body.data.filter((product: { id: number }) => product.id === galaxy.id)).toHaveLength(2);
   });
 
+  it("renvoie les options de l'article arrivé, et la batterie d'une occasion seulement", async () => {
+    await prisma.productVariant.create({
+      data: {
+        productId: galaxy.id,
+        sku: "S24U-OCC",
+        price: 120000,
+        stock: 1,
+        condition: "refurbished",
+        batteryHealth: 87,
+        warrantyMonths: 3,
+        options: { Couleur: "Noir", Stockage: "256 Go", RAM: "12 Go" },
+      },
+    });
+
+    const { data } = (await request(app).get("/products?sort=arrivages&appareils=1&enstock=1&limit=12")).body;
+
+    expect(data[0]).toMatchObject({ arrivalOptions: { Couleur: "Noir", Stockage: "256 Go", RAM: "12 Go" }, arrivalBattery: 87 });
+    expect(data.find((product: { arrivalSku: string }) => product.arrivalSku === "S24U-NEW").arrivalBattery).toBeNull();
+  });
+
   it("un stock qui augmente fait remonter le produit", async () => {
     await setArrival(catalog.phone.id, new Date("2026-03-01T00:00:00Z"));
     await admin.patch(`/admin/products/${galaxy.id}`).send(galaxyBody({ stock: 5 })).expect(200);

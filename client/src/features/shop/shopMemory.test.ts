@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRememberable, safeResumeHref } from "./shopMemory";
+import { boutiqueLinkHref, isRememberable, safeResumeHref } from "./shopMemory";
 
 describe("isRememberable", () => {
   it("retient la boutique, ses pages et les fiches produit", () => {
@@ -32,5 +32,20 @@ describe("safeResumeHref", () => {
     expect(safeResumeHref("/panier")).toBeNull();
     expect(safeResumeHref("/boutique/x y")).toBeNull();
     expect(safeResumeHref("/\autre-site.com")).toBeNull();
+  });
+});
+
+describe("boutiqueLinkHref", () => {
+  const remembered = "/boutique/smartphones/iphone";
+
+  it("depuis le reste du site, ramène à la dernière page vue de la boutique", () => {
+    expect(boutiqueLinkHref("/panier", remembered)).toBe(remembered);
+    expect(boutiqueLinkHref("/", remembered)).toBe(remembered);
+  });
+
+  it("depuis la boutique ou une fiche produit, ramène à son début", () => {
+    expect(boutiqueLinkHref("/boutique/smartphones/iphone", remembered)).toBe("/boutique");
+    expect(boutiqueLinkHref("/produits/iphone-air/couleurs", remembered)).toBe("/boutique");
+    expect(boutiqueLinkHref("/boutique", remembered)).toBe("/boutique");
   });
 });
