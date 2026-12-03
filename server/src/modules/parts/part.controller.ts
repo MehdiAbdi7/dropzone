@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import type { PartSearchQuery } from "./part.schema.js";
 import { addArrival, correctStock, createPart, listMovements, listParts, updatePart } from "./part.service.js";
+import { listPartDevices } from "./partDevices.service.js";
 import { createCategory, deleteCategory, listCategories, renameCategory } from "./partCategory.service.js";
 
 // L'auteur d'un mouvement : le compte connecté (la route est derrière requireAuth).
@@ -20,6 +21,10 @@ export async function patchPartCategory(req: Request, res: Response) {
 
 export async function deletePartCategory(req: Request, res: Response) {
   res.json({ data: await deleteCategory(Number(req.params.id)) });
+}
+
+export async function getPartDevices(_req: Request, res: Response) {
+  res.json({ data: await listPartDevices() });
 }
 
 export async function getParts(_req: Request, res: Response) {

@@ -66,7 +66,7 @@ export const ACCESS_RULES: AccessRule[] = [
 
   // L'atelier (étape 5, cahier §11 et §14). Le technicien, le vendeur et le responsable voient les réparations et
   // choisissent leurs pièces ; QUEL passage d'étape et QUEL champ de la fiche sont permis à chacun se décide dans
-  // le service (repairAccess.ts), la route étant la même. Supprimer une fiche, modifier une pièce, corriger un
+  // le service (repairAccess.ts), la route étant la même. Supprimer une fiche, corriger un
   // stock : absents de la table, donc pour l'admin.
   // Créer une fiche et chercher la garantie de l'appareil : le technicien aussi (décision de Mehdi, 19/11). Il ne fixe
   // pas ce que le client paiera à la création : le contrôleur refuse la main-d'œuvre et « hors garantie forcé ».
@@ -84,12 +84,15 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "PATCH", path: "/repairs/:id/parts/:lineId", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
   { method: "DELETE", path: "/repairs/:id/parts/:lineId", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
   // Les pièces : le vendeur et le responsable voient la liste (nom, prix de vente, stock) pour établir un devis,
-  // sans le prix d'achat ; le technicien le voit, crée une pièce et enregistre un arrivage.
+  // sans le prix d'achat ; le technicien le voit, crée et modifie une pièce (03/12) et enregistre un arrivage.
   { method: "GET", path: "/parts", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
   // Les catégories de pièces (21/11) : ceux qui lisent les pièces lisent les catégories ; créer, renommer et supprimer
   // une catégorie est admin seul (aucune règle).
   { method: "GET", path: "/part-categories", roles: ["technician", "seller", "order_manager"] },
+  // L'arbre marque, série, modèle des pièces (03/12) : les mêmes lecteurs.
+  { method: "GET", path: "/part-devices", roles: ["technician", "seller", "order_manager"] },
   { method: "POST", path: "/parts", roles: ["technician"], costFor: ["technician"] },
+  { method: "PATCH", path: "/parts/:id", roles: ["technician"], costFor: ["technician"] },
   { method: "POST", path: "/parts/:id/arrivals", roles: ["technician"], costFor: ["technician"] },
   { method: "GET", path: "/parts/:id/movements", roles: ["technician"], costFor: ["technician"] },
 ];

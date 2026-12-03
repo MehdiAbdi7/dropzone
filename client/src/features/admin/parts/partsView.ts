@@ -30,17 +30,20 @@ export function partEditProblem(draft: { name: string; purchasePrice: number; sa
 // recalcule ; l'envoyer à chaque enregistrement écraserait un arrivage fait pendant que la fenêtre était ouverte,
 // sans aucune trace dans le journal. `{}` : rien n'a changé. La catégorie (21/11) change une pièce de rayon.
 export function partPatchBody(
-  part: { name: string; purchasePrice: number; salePrice: number; categoryId?: number },
-  draft: { name: string; purchasePrice: number; salePrice: number; categoryId?: number },
-): { name?: string; purchasePrice?: number; salePrice?: number; categoryId?: number } {
+  part: { name: string; purchasePrice: number; salePrice: number; categoryId?: number; modelIds?: number[] },
+  draft: { name: string; purchasePrice: number; salePrice: number; categoryId?: number; modelIds?: number[] },
+): { name?: string; purchasePrice?: number; salePrice?: number; categoryId?: number; modelIds?: number[] } {
   const name = draft.name.trim();
   return {
     ...(name !== part.name ? { name } : {}),
     ...(draft.categoryId !== undefined && draft.categoryId !== part.categoryId ? { categoryId: draft.categoryId } : {}),
     ...(draft.purchasePrice !== part.purchasePrice ? { purchasePrice: draft.purchasePrice } : {}),
     ...(draft.salePrice !== part.salePrice ? { salePrice: draft.salePrice } : {}),
+    ...(draft.modelIds !== undefined && !sameIds(draft.modelIds, part.modelIds ?? []) ? { modelIds: draft.modelIds } : {}),
   };
 }
+
+const sameIds = (a: number[], b: number[]) => a.length === b.length && a.every((id) => b.includes(id));
 
 // Les catégories de pièces (21/11) : Batterie, Afficheur… Les bornes sont celles de l'API (part.schema.ts).
 export type PartCategoryRow = { id: number; name: string; partsCount: number };
@@ -73,6 +76,37 @@ export function visibleParts<T extends { name: string; categoryId: number }>(par
   const needle = normalize(search.trim());
   if (needle) return parts.filter((part) => normalize(part.name).includes(needle));
   return parts.filter((part) => part.categoryId === categoryId);
+}
+
+// Les pièces rangées par téléphone (03/12) : l'arbre marque, série, modèle donné par l'API.
+export type PartDeviceBrand = {
+  id: number;
+  name: string;
+  category: string;
+  series: { id: number; name: string; models: { id: number; name: string }[] }[];
+};
+
+export type ModelOption = { id: number; label: string; brandId: number; seriesId: number };
+
+// Chaque modèle à plat, écrit « Marque Modèle » sans répéter la marque (« iPhone 13 », « Samsung Galaxy S24 »).
+export function modelOptions(brands: PartDeviceBrand[]): ModelOption[] {
+  return brands.flatMap((brand) =>
+    brand.series.flatMap((series) =>
+      series.models.map((model) => ({
+        id: model.id,
+        label: normalize(model.name).startsWith(normalize(brand.name)) ? model.name : `${brand.name} ${model.name}`,
+        brandId: brand.id,
+        seriesId: series.id,
+      })),
+    ),
+  );
+}
+
+// Les propositions sous la recherche : chaque mot tapé doit être dans le libellé ; 12 au plus.
+export function modelSuggestions(options: ModelOption[], search: string, chosen: number[]): ModelOption[] {
+  const words = normalize(search).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return options.filter((option) => !chosen.includes(option.id) && words.every((word) => normalize(option.label).includes(word))).slice(0, 12);
 }
 
 export function arrivalProblem(draft: { quantity: number; unitCost: number }): string | null {
@@ -115,4 +149,27 @@ export function averageAfterArrival(
   if (arrivalProblem(arrival) !== null) return null;
   if (part.stock === 0) return arrival.unitCost;
   return Math.round((part.stock * part.purchasePrice + arrival.quantity * arrival.unitCost) / (part.stock + arrival.quantity));
+}
+
+type Linked = { modelIds?: number[] };
+
+export const partsOfModel = <T extends Linked>(parts: T[], modelId: number): T[] => parts.filter((part) => part.modelIds?.includes(modelId));
+
+// Les pièces qu'aucun appareil du parcours ne mène à voir : sans lien, ou liées à des modèles sortis de leur série.
+export const partsWithoutModel = <T extends Linked>(parts: T[], listed: number[]): T[] => parts.filter((part) => !part.modelIds?.some((id) => listed.includes(id)));
+
+// Des pièces rangées par catégorie, dans l'ordre des catégories ; une catégorie sans pièce n'apparaît pas.
+export function byCategory<T extends { categoryId: number }>(parts: T[], categories: { id: number; name: string }[]) {
+  return categories
+    .map(({ id, name }) => ({ id, name, parts: parts.filter((part) => part.categoryId === id) }))
+    .filter((group) => group.parts.length > 0);
+}
+
+// L'étape du parcours dite par l'adresse (`?marque=3&serie=8&modele=21`) : un numéro inconnu, ou rangé ailleurs, ramène
+// à l'étape précédente.
+export function deviceStep(brands: PartDeviceBrand[], params: { get(key: string): string | null }) {
+  const brand = brands.find((item) => item.id === Number(params.get("marque")));
+  const series = brand?.series.find((item) => item.id === Number(params.get("serie")));
+  const model = series?.models.find((item) => item.id === Number(params.get("modele")));
+  return { brand, series, model };
 }

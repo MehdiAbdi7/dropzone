@@ -5,6 +5,7 @@ import { useCreatePartMutation, usePartCategoriesQuery, useUpdatePartMutation, t
 import { CostInput } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
+import ModelPicker from "./ModelPicker";
 import { categoryChoiceProblem, partDraftProblem, partEditProblem, partPatchBody } from "./partsView";
 
 // Un nombre vide reste vide (NaN) : on ne l'envoie jamais comme 0.
@@ -12,7 +13,7 @@ const toNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(tex
 const digits = (text: string) => text.replace(/\D/g, "");
 
 // La fenêtre « Modifier » d'une pièce (la création passe par « Ajout et personnalisation », qui reprend le même
-// formulaire) : le nom, la catégorie et les prix. Le stock ne change pas ici : il bouge par un arrivage ou une
+// formulaire) : le nom, la catégorie, les prix et les appareils. Le stock ne change pas ici : il bouge par un arrivage ou une
 // correction, qui laissent une trace dans le journal.
 export default function PartFormDialog({ open, part, onClose }: { open: boolean; part: PartRow; onClose: () => void }) {
   return (
@@ -27,21 +28,22 @@ export default function PartFormDialog({ open, part, onClose }: { open: boolean;
 // À la création, un stock de départ s'écrit comme un premier arrivage.
 export function PartForm({
   part,
-  initialCategoryId = null,
+  initialModelIds = [],
   onDone,
 }: {
   part?: PartRow | null;
-  // La catégorie déjà choisie à l'ouverture (celle ouverte sur la page).
-  initialCategoryId?: number | null;
+  // L'appareil déjà coché à la création (« Nouvelle pièce pour ce modèle »).
+  initialModelIds?: number[];
   // Appelé une fois la pièce enregistrée, avec son nom (la fenêtre de création le cite dans sa confirmation).
   onDone: (name: string) => void;
 }) {
   const edited = part ?? null;
   const [name, setName] = useState(edited?.name ?? "");
-  const [categoryId, setCategoryId] = useState<number | null>(edited?.categoryId ?? initialCategoryId);
+  const [categoryId, setCategoryId] = useState<number | null>(edited?.categoryId ?? null);
   const [purchase, setPurchase] = useState(edited ? String(edited.purchasePrice) : "");
   const [sale, setSale] = useState(edited ? String(edited.salePrice) : "");
   const [stock, setStock] = useState("0");
+  const [modelIds, setModelIds] = useState(edited?.modelIds ?? initialModelIds);
   const { data: categories } = usePartCategoriesQuery();
   const [create, creating] = useCreatePartMutation();
   const [update, updating] = useUpdatePartMutation();
@@ -49,7 +51,7 @@ export function PartForm({
 
   const draft = { name, purchasePrice: toNumber(purchase), salePrice: toNumber(sale), stock: toNumber(stock) };
   // En modification, on n'envoie que ce qui a changé (partPatchBody) : rien n'a changé, rien à enregistrer.
-  const patch = edited ? partPatchBody(edited, { ...draft, categoryId: categoryId ?? undefined }) : null;
+  const patch = edited ? partPatchBody(edited, { ...draft, categoryId: categoryId ?? undefined, modelIds }) : null;
   const problem = edited
     ? (partEditProblem(draft) ?? (Object.keys(patch ?? {}).length === 0 ? "Rien n'a changé." : null))
     : (categoryChoiceProblem(categoryId) ?? partDraftProblem(draft));
@@ -61,7 +63,7 @@ export function PartForm({
       if (edited) {
         await update({ id: edited.id, body: patch! }).unwrap();
       } else {
-        await create({ name: name.trim(), categoryId, purchasePrice: draft.purchasePrice, salePrice: draft.salePrice, stock: draft.stock }).unwrap();
+        await create({ name: name.trim(), categoryId, purchasePrice: draft.purchasePrice, salePrice: draft.salePrice, stock: draft.stock, modelIds }).unwrap();
       }
       onDone(name.trim());
     } catch {
@@ -107,6 +109,7 @@ export function PartForm({
           <input className="input w-40" inputMode="numeric" value={stock} onChange={(event) => setStock(digits(event.target.value))} />
         </label>
       )}
+      <ModelPicker value={modelIds} onChange={setModelIds} />
       {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
       {error ? (
         <p role="alert" className="field-error">

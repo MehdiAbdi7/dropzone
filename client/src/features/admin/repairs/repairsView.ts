@@ -206,6 +206,8 @@ export type RepairCapabilities = {
   replacesDevice: boolean;
   createsPart: boolean;
   editsPart: boolean;
+  // Corriger un stock compté et gérer les catégories de pièces : admin seul.
+  managesStock: boolean;
   seesPartCost: boolean;
   seesPartJournal: boolean;
 };
@@ -219,14 +221,15 @@ export function repairCapabilities(role: Role): RepairCapabilities {
     replacesDevice: false,
     createsPart: false,
     editsPart: false,
+    managesStock: false,
     seesPartCost: false,
     seesPartJournal: false,
   };
   if (role === "admin") return Object.fromEntries(Object.keys(none).map((key) => [key, true])) as RepairCapabilities;
   // Le technicien (décision de Mehdi, 21/11 : chaque rôle a toutes les infos de sa page) fait toute la réparation : il
   // crée et modifie la fiche, fixe le prix, voit l'argent du client et le prix d'achat des pièces. Il ne supprime pas
-  // une fiche, ne remplace pas un appareil (la caisse) et ne gère pas le stock (modifier une pièce, corriger).
-  if (role === "technician") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, createsPart: true, seesPartCost: true, seesPartJournal: true };
+  // une fiche, ne remplace pas un appareil (la caisse), ne corrige pas un stock et ne gère pas les catégories.
+  if (role === "technician") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, createsPart: true, editsPart: true, seesPartCost: true, seesPartJournal: true };
   if (role === "seller" || role === "order_manager") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, replacesDevice: true };
   return none;
 }

@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { PartCategoryRow } from "../parts/partsView";
+import type { PartCategoryRow, PartDeviceBrand } from "../parts/partsView";
 import { data } from "./shared";
 
 // Les pièces de l'atelier (18/11, étape 1) : la liste, la création, les arrivages, les corrections de stock et
@@ -14,6 +14,8 @@ export type PartRow = {
   purchasePrice: number;
   salePrice: number;
   stock: number;
+  // Les appareils sur lesquels elle va (03/12). Absent tant que l'API en ligne n'est pas à jour.
+  modelIds?: number[];
   createdAt: string;
   updatedAt: string;
 };
@@ -29,10 +31,10 @@ export type PartMovementRow = {
   userId: number | null;
 };
 
-export type PartBody = { name: string; categoryId: number; purchasePrice: number; salePrice: number; stock?: number };
-export type PartPatchBody = { name?: string; categoryId?: number; purchasePrice?: number; salePrice?: number };
+export type PartBody = { name: string; categoryId: number; purchasePrice: number; salePrice: number; stock?: number; modelIds?: number[] };
+export type PartPatchBody = { name?: string; categoryId?: number; purchasePrice?: number; salePrice?: number; modelIds?: number[] };
 
-export type { PartCategoryRow };
+export type { PartCategoryRow, PartDeviceBrand };
 
 const partsApi = api.injectEndpoints({
   endpoints: (build) => ({
@@ -46,6 +48,12 @@ const partsApi = api.injectEndpoints({
     partCategories: build.query<PartCategoryRow[], void>({
       query: () => "/admin/part-categories",
       transformResponse: data<PartCategoryRow[]>,
+      providesTags: ["Parts"],
+    }),
+    // L'arbre marque, série, modèle (03/12) : les appareils qu'on peut lier à une pièce.
+    partDevices: build.query<PartDeviceBrand[], void>({
+      query: () => "/admin/part-devices",
+      transformResponse: data<PartDeviceBrand[]>,
       providesTags: ["Parts"],
     }),
     createPartCategory: build.mutation<PartCategoryRow, string>({
@@ -95,6 +103,7 @@ const partsApi = api.injectEndpoints({
 export const {
   usePartsQuery,
   usePartCategoriesQuery,
+  usePartDevicesQuery,
   useCreatePartCategoryMutation,
   useRenamePartCategoryMutation,
   useDeletePartCategoryMutation,

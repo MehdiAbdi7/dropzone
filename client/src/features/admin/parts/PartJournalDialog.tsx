@@ -25,7 +25,7 @@ export default function PartJournalDialog({ open, part, onClose }: { open: boole
 // Monté seulement fenêtre ouverte : la liste n'est lue qu'à l'ouverture.
 function Journal({ part }: { part: PartRow }) {
   // Corriger un stock est à l'admin ; le technicien lit le journal.
-  const canCorrect = repairCapabilities(useAdminRole()).editsPart;
+  const canCorrect = repairCapabilities(useAdminRole()).managesStock;
   const { data, isLoading, error } = usePartMovementsQuery(part.id);
   const [counted, setCounted] = useState("");
   const [note, setNote] = useState("");

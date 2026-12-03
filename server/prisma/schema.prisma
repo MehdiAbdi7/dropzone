@@ -243,6 +243,8 @@ model DeviceModel {
   compatibleProducts Product[]         @relation("ProductCompatibleModels")
   // Les variantes d'accessoires qui vont sur ce modèle (une taille de verre, 12/11).
   compatibleVariants ProductVariant[]  @relation("VariantCompatibleModels")
+  // Les pièces de l'atelier qui vont sur ce modèle (03/12).
+  parts              Part[]            @relation("PartModels")
   // Les téléphones repris en échange (lot 5) : un modèle repris ne se supprime pas.
   tradeIns           TradeIn[]
   createdAt          DateTime          @default(now()) @map("created_at")
@@ -910,6 +912,8 @@ model Part {
   updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at")
   movements     PartMovement[]
   repairParts   RepairPart[]
+  // Les appareils sur lesquels elle va (03/12) : une pièce, un stock, pour un ou plusieurs modèles ; aucun est permis.
+  compatibleModels DeviceModel[] @relation("PartModels")
 
   @@map("parts")
 }

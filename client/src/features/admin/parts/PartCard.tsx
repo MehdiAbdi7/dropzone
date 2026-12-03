@@ -18,7 +18,7 @@ export default function PartCard({ part, categoryName }: { part: PartRow; catego
   const [open, setOpen] = useState<"arrival" | "edit" | "journal" | null>(null);
   const close = () => setOpen(null);
   const out = isOutOfStock(part);
-  // Le technicien crée des pièces et enregistre des arrivages ; modifier une pièce (prix) est à l'admin.
+  // L'admin et le technicien créent, modifient et réapprovisionnent les pièces.
   const caps = repairCapabilities(useAdminRole());
 
   return (
