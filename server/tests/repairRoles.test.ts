@@ -203,10 +203,11 @@ describe("les pièces et le technicien", () => {
     expect(movements[0]).toMatchObject({ kind: "arrival", unitCost: 3_000 });
   });
 
-  it("ne modifie pas une pièce, ne corrige pas un stock", async () => {
+  it("modifie le nom et les prix d'une pièce, mais ne corrige pas un stock", async () => {
     const tech = await as("technician");
     const part = await makePart();
-    expect((await tech.patch(`/admin/parts/${part.id}`).send({ salePrice: 1 })).status).toBe(403);
+    const changed = await tech.patch(`/admin/parts/${part.id}`).send({ name: "Batterie iPhone 13 mini", salePrice: 6_500 }).expect(200);
+    expect(changed.body.data).toMatchObject({ name: "Batterie iPhone 13 mini", salePrice: 6_500, purchasePrice: expect.any(Number) });
     expect((await tech.post(`/admin/parts/${part.id}/corrections`).send({ stock: 1 })).status).toBe(403);
   });
 });

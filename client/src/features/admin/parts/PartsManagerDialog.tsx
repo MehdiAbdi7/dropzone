@@ -14,24 +14,24 @@ type Tab = "part" | "categories";
 export default function PartsManagerDialog({
   open,
   onClose,
-  activeCategoryId,
   canEditCategories,
+  modelId,
 }: {
   open: boolean;
   onClose: () => void;
-  // La catégorie ouverte sur la page : la pièce créée y est rangée d'office.
-  activeCategoryId: number | null;
   canEditCategories: boolean;
+  // L'appareil ouvert sur la page : la pièce créée lui est liée d'office.
+  modelId?: number;
 }) {
   return (
     <EditDialog open={open} title="Ajout et personnalisation" size="sm" onClose={onClose}>
-      <Body activeCategoryId={activeCategoryId} canEditCategories={canEditCategories} />
+      <Body canEditCategories={canEditCategories} modelId={modelId} />
     </EditDialog>
   );
 }
 
 // Monté seulement fenêtre ouverte (EditDialog) : chaque ouverture repart sur « Nouvelle pièce ».
-function Body({ activeCategoryId, canEditCategories }: { activeCategoryId: number | null; canEditCategories: boolean }) {
+function Body({ canEditCategories, modelId }: { canEditCategories: boolean; modelId?: number }) {
   const [tab, setTab] = useState<Tab>("part");
   // `created` : le nom de la dernière pièce créée, pour confirmer ; `round` remet le formulaire à zéro pour la suivante.
   const [created, setCreated] = useState<string | null>(null);
@@ -59,7 +59,7 @@ function Body({ activeCategoryId, canEditCategories }: { activeCategoryId: numbe
           ) : null}
           <PartForm
             key={round}
-            initialCategoryId={activeCategoryId}
+            initialModelIds={modelId ? [modelId] : []}
             onDone={(name) => {
               setCreated(name);
               setRound((value) => value + 1);

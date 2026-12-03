@@ -1,12 +1,11 @@
-import { CONDITION_LABELS, STATUS_LABELS } from "@/config/catalog";
-import { warrantyLabel } from "@/config/warranty";
+import { STATUS_LABELS } from "@/config/catalog";
 import type { AdminOrder } from "@/features/admin/api/ordersApi";
 import { exchangeDifference, settledText } from "@/features/admin/exchange/exchange";
-import { reductionText } from "@/features/admin/sales/ticket";
-import { formatOptions, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { ArticlesCard } from "./OrderArticles";
 import { receptionLabel } from "./orderLabels";
 
-// Les infos d'une commande, en trois blocs : le client, les montants, les articles. Ils servent à deux
+// Les infos d'une commande : le client et les montants (les articles : OrderArticles.tsx). Ils servent à deux
 // endroits : l'onglet Détails, et l'étape « À confirmer », où l'admin appelle le client et doit avoir
 // tout sous les yeux (nom, téléphone, adresse, ce qui est commandé, le total).
 
@@ -77,38 +76,6 @@ export function AmountsCard({ order }: { order: AdminOrder }) {
         : {formatPrice(order.total)}
       </p>
       {order.limitationsAccepted ? <p className="mt-2 font-semibold text-red">Le client a accepté les limitations des occasions.</p> : null}
-    </section>
-  );
-}
-
-export function ArticlesCard({ order }: { order: AdminOrder }) {
-  return (
-    <section className="card divide-y divide-line" aria-label="Articles">
-      {order.items.map((item) => (
-        <div key={item.id} className="flex flex-wrap justify-between gap-3 p-4 text-sm">
-          <div>
-            <p className="font-semibold">
-              {item.quantity} × {item.name} <span className="font-normal text-ink-muted">({item.sku})</span>
-            </p>
-            <p className="text-ink-muted">
-              {item.isGift ? "Article offert" : CONDITION_LABELS[item.condition]}
-              {Object.keys(item.options).length ? `, ${formatOptions(item.options)}` : ""}
-            </p>
-            {item.conditionReport ? <p className="mt-1">{item.conditionReport}</p> : null}
-            {warrantyLabel(item.warrantyMonths) ? <p className="mt-1 font-semibold">{warrantyLabel(item.warrantyMonths)}</p> : null}
-          </div>
-          <p className="text-right font-semibold">
-            {item.isGift ? "Offert" : formatPrice(item.unitPrice * item.quantity)}
-            {/* La réduction accordée : prix catalogue → prix accordé, et par qui. */}
-            {!item.isGift && item.listPrice !== null && item.listPrice !== item.unitPrice ? (
-              <span className="block text-xs font-normal text-ink-muted">
-                {reductionText({ listPrice: item.listPrice, unitPrice: item.unitPrice })}
-                {item.grantedByName ? ` · accordée par ${item.grantedByName}` : ""}
-              </span>
-            ) : null}
-          </p>
-        </div>
-      ))}
     </section>
   );
 }

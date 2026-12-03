@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { getCurrentUser } from "@/lib/serverFetch";
 
 // Deuxième couche de protection : le cookie existe (vérifié par proxy.ts), mais
@@ -8,5 +9,10 @@ export default async function AccountAreaLayout({ children }: LayoutProps<"/comp
   if (!user) {
     redirect("/connexion?suite=/compte");
   }
-  return <div className="container-page py-10">{children}</div>;
+  // Le même fond que la boutique (03/12). Le contenu reste en haut : centré, il sauterait d'un onglet à l'autre.
+  return (
+    <ShopBackdrop contentMax={1200} top>
+      <div className="container-page py-8 lg:py-10">{children}</div>
+    </ShopBackdrop>
+  );
 }

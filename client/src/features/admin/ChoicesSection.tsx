@@ -69,7 +69,7 @@ export default function ChoicesSection() {
                 className="card flex h-full w-full flex-col gap-3 p-4 text-left transition-[border-color,box-shadow] hover:border-blue-ink hover:shadow-[var(--shadow)]"
               >
                 <span className="flex w-full items-baseline justify-between gap-2">
-                  <span className="font-display text-lg font-bold">{list.name}</span>
+                  <span className="admin-title font-display text-lg font-bold">{list.name}</span>
                   <span className="text-sm text-ink-muted">{values.length} valeurs</span>
                 </span>
                 <span className="text-sm text-ink-muted">

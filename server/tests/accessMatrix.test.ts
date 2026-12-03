@@ -53,7 +53,6 @@ describe("matrice des droits du back-office", () => {
     ["GET", "/accounts"],
     ["GET", "/products"],
     // L'atelier (étape 5) : fermées par défaut.
-    ["PATCH", "/parts/1"],
     ["POST", "/parts/1/corrections"],
     ["DELETE", "/repairs/1"],
   ])("%s %s est réservée à l'admin", async (method, path) => {

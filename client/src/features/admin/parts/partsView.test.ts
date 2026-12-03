@@ -2,14 +2,20 @@ import { describe, expect, it } from "vitest";
 import {
   activeCategoryId,
   arrivalProblem,
+  byCategory,
   averageAfterArrival,
   categoryChoiceProblem,
   categoryNameProblem,
+  deviceStep,
   isOutOfStock,
+  modelOptions,
+  modelSuggestions,
   movementLabel,
   partDraftProblem,
   partEditProblem,
   partPatchBody,
+  partsOfModel,
+  partsWithoutModel,
   stockProblem,
   visibleParts,
 } from "./partsView";
@@ -203,5 +209,100 @@ describe("partEditProblem", () => {
     expect(partEditProblem({ name: "a", purchasePrice: 1, salePrice: 1 })).toMatch(/nom/i);
     expect(partEditProblem({ name: "Batterie", purchasePrice: Number.NaN, salePrice: 1 })).toMatch(/prix d'achat/i);
     expect(partEditProblem({ name: "Batterie", purchasePrice: 1, salePrice: -1 })).toMatch(/prix de vente/i);
+  });
+});
+
+// Les pièces rangées par téléphone (03/12) : le choix des appareils compatibles.
+const brands = [
+  { id: 3, name: "iPhone", category: "Smartphones", series: [{ id: 8, name: "iPhone 13", models: [{ id: 21, name: "iPhone 13" }, { id: 22, name: "iPhone 13 Pro" }] }] },
+  { id: 4, name: "Samsung", category: "Smartphones", series: [{ id: 9, name: "Galaxy S24", models: [{ id: 30, name: "Galaxy S24" }] }] },
+];
+
+describe("modelOptions", () => {
+  it("écrit la marque devant le modèle, sans la répéter", () => {
+    expect(modelOptions(brands)).toEqual([
+      { id: 21, label: "iPhone 13", brandId: 3, seriesId: 8 },
+      { id: 22, label: "iPhone 13 Pro", brandId: 3, seriesId: 8 },
+      { id: 30, label: "Samsung Galaxy S24", brandId: 4, seriesId: 9 },
+    ]);
+  });
+});
+
+describe("modelSuggestions", () => {
+  const options = modelOptions(brands);
+
+  it("ne propose rien sans recherche", () => {
+    expect(modelSuggestions(options, "  ", [])).toEqual([]);
+  });
+
+  it("trouve chaque mot tapé, dans n'importe quel ordre, sans les appareils déjà choisis", () => {
+    expect(modelSuggestions(options, "pro 13", []).map((option) => option.id)).toEqual([22]);
+    expect(modelSuggestions(options, "iphone", [21]).map((option) => option.id)).toEqual([22]);
+  });
+
+  it("en propose 12 au plus", () => {
+    const many = Array.from({ length: 20 }, (_, id) => ({ id, label: `Galaxy ${id}`, brandId: 1, seriesId: 1 }));
+    expect(modelSuggestions(many, "galaxy", [])).toHaveLength(12);
+  });
+});
+
+describe("partPatchBody et les appareils", () => {
+  const part = { name: "Batterie", purchasePrice: 1, salePrice: 2, modelIds: [21, 22] };
+
+  it("n'envoie rien pour les mêmes appareils dans un autre ordre", () => {
+    expect(partPatchBody(part, { ...part, modelIds: [22, 21] })).toEqual({});
+  });
+
+  it("envoie la nouvelle liste, même vide", () => {
+    expect(partPatchBody(part, { ...part, modelIds: [21, 30] })).toEqual({ modelIds: [21, 30] });
+    expect(partPatchBody(part, { ...part, modelIds: [] })).toEqual({ modelIds: [] });
+  });
+});
+
+// Le parcours marque, série, modèle de la page Pièces (03/12).
+describe("les pièces d'un appareil", () => {
+  const parts = [
+    { id: 1, categoryId: 7, modelIds: [21, 22] },
+    { id: 2, categoryId: 4, modelIds: [22] },
+    { id: 3, categoryId: 7, modelIds: [] },
+    { id: 4, categoryId: 7 },
+  ];
+  const ids = (list: { id: number }[]) => list.map((part) => part.id);
+
+  it("partsOfModel : celles liées à ce modèle", () => {
+    expect(ids(partsOfModel(parts, 22))).toEqual([1, 2]);
+    expect(ids(partsOfModel(parts, 30))).toEqual([]);
+  });
+
+  it("partsWithoutModel : liste vide, ou absente (API pas encore à jour)", () => {
+    expect(ids(partsWithoutModel(parts, [21, 22]))).toEqual([3, 4]);
+  });
+
+  it("partsWithoutModel : aussi celles dont aucun appareil n'est dans le parcours (modèle sorti de sa série)", () => {
+    expect(ids(partsWithoutModel(parts, [21]))).toEqual([2, 3, 4]);
+  });
+
+  it("byCategory : dans l'ordre des catégories, sans les catégories vides", () => {
+    const grouped = byCategory(partsOfModel(parts, 22), [...categories, { id: 9, name: "Vitre", partsCount: 0 }]);
+    expect(grouped.map((group) => [group.name, ids(group.parts)])).toEqual([["Afficheur", [2]], ["Batterie", [1]]]);
+  });
+});
+
+describe("deviceStep", () => {
+  const step = (query: string) => {
+    const found = deviceStep(brands, new URLSearchParams(query));
+    return [found.brand?.id, found.series?.id, found.model?.id];
+  };
+
+  it("descend marque, série, modèle", () => {
+    expect(step("")).toEqual([undefined, undefined, undefined]);
+    expect(step("marque=3")).toEqual([3, undefined, undefined]);
+    expect(step("marque=3&serie=8&modele=22")).toEqual([3, 8, 22]);
+  });
+
+  it("un numéro inconnu, ou rangé ailleurs, ramène à l'étape précédente", () => {
+    expect(step("marque=99&serie=8")).toEqual([undefined, undefined, undefined]);
+    expect(step("marque=4&serie=8&modele=22")).toEqual([4, undefined, undefined]);
+    expect(step("marque=3&serie=8&modele=30")).toEqual([3, 8, undefined]);
   });
 });

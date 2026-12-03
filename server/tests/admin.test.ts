@@ -472,6 +472,26 @@ describe("Commandes", () => {
     expect(await stockOf("CHG-20W")).toBe(5);
   });
 
+  it("donne pour chaque article sa photo, son pays, sa référence et son écran", async () => {
+    const variant = await prisma.productVariant.update({
+      where: { sku: "IP-R-DEAL" },
+      data: { origin: "Europe", reference: "51057" },
+    });
+    await prisma.product.update({
+      where: { id: variant.productId },
+      data: { specs: { Écran: "6,7 pouces" }, images: { create: [{ url: "https://exemple.test/produit.jpg" }] } },
+    });
+    const order = await placeDealOrder();
+    const response = await admin.get(`/admin/orders/${order.id}`);
+    expect(response.body.data.items[0]).toMatchObject({
+      sku: "IP-R-DEAL",
+      image: "https://exemple.test/produit.jpg",
+      origin: "Europe",
+      reference: "51057",
+      screen: "6,7 pouces",
+    });
+  });
+
   it("refuse une transition interdite", async () => {
     const order = await placeDealOrder();
     const response = await admin.patch(`/admin/orders/${order.id}/status`).send({ status: "delivered" });

@@ -6,7 +6,8 @@ import { useDeleteOrderMutation, type AdminOrder } from "@/features/admin/api/or
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import OrderEvents from "./OrderEvents";
-import { AmountsCard, ArticlesCard, ClientCard } from "./OrderInfo";
+import { ArticlesCard } from "./OrderArticles";
+import { AmountsCard, ClientCard } from "./OrderInfo";
 import OrderMoney from "./OrderMoney";
 import OrderTradeIn from "./OrderTradeIn";
 import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";

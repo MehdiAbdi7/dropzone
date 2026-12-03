@@ -26,7 +26,7 @@ export default function PersonalizationCard({
     >
       <span className="relative block aspect-[5/4] w-24 shrink-0 overflow-hidden rounded-lg bg-surface-2 sm:w-28">{preview}</span>
       <span className="min-w-0 flex-1 space-y-1">
-        <span className="block truncate font-display font-bold group-hover:text-blue-ink">{title}</span>
+        <span className="admin-title block truncate font-display font-bold">{title}</span>
         <span className="block text-sm text-ink-muted">{meta}</span>
         {badge ? (
           <span className="inline-block rounded-full bg-blue-soft px-2.5 py-0.5 text-xs font-bold text-blue-ink">{badge}</span>

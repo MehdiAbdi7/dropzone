@@ -102,7 +102,7 @@ export function AdminBottomNav() {
         }`}
       >
         <div className="mb-3 flex items-center justify-between">
-          <p className="font-display text-sm font-bold">Plus</p>
+          <p className="admin-title font-display text-sm font-bold">Plus</p>
           <button type="button" className="icon-btn" aria-label="Fermer" onClick={() => setMoreOpen(false)}>
             <CloseIcon size={18} />
           </button>

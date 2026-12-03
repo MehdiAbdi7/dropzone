@@ -131,7 +131,7 @@ describe("le technicien et les règles à liste de rôles", () => {
   });
 
   it("le stock d'une pièce est au technicien seul (hors admin) : le vendeur n'y touche pas", () => {
-    for (const [method, path] of [["POST", "/parts"], ["POST", "/parts/3/arrivals"], ["GET", "/parts/3/movements"]] as const) {
+    for (const [method, path] of [["POST", "/parts"], ["PATCH", "/parts/3"], ["POST", "/parts/3/arrivals"], ["GET", "/parts/3/movements"]] as const) {
       const found = ruleFor(method, path)!;
       expect(ruleAllows(found, "technician"), `${method} ${path}`).toBe(true);
       expect(ruleAllows(found, "seller"), `${method} ${path}`).toBe(false);
@@ -139,8 +139,7 @@ describe("le technicien et les règles à liste de rôles", () => {
     }
   });
 
-  it("reste fermé par défaut : modifier une pièce, corriger un stock, supprimer une fiche sont pour l'admin", () => {
-    expect(ruleFor("PATCH", "/parts/3")).toBeUndefined();
+  it("reste fermé par défaut : corriger un stock, supprimer une fiche sont pour l'admin", () => {
     expect(ruleFor("POST", "/parts/3/corrections")).toBeUndefined();
     expect(ruleFor("DELETE", "/repairs/3")).toBeUndefined();
   });

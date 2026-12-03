@@ -326,7 +326,7 @@ describe("laborProblem", () => {
 });
 
 describe("repairCapabilities", () => {
-  it("le technicien : toute la réparation, le prix du client et le prix d'achat des pièces ; ni suppression, ni remplacement, ni stock", () => {
+  it("le technicien : toute la réparation, le prix du client et le prix d'achat des pièces ; ni suppression, ni remplacement, ni correction de stock", () => {
     expect(repairCapabilities("technician")).toEqual({
       createsRepair: true,
       editsRepair: true,
@@ -334,7 +334,8 @@ describe("repairCapabilities", () => {
       deletesRepair: false,
       replacesDevice: false,
       createsPart: true,
-      editsPart: false,
+      editsPart: true,
+      managesStock: false,
       seesPartCost: true,
       seesPartJournal: true,
     });
@@ -350,6 +351,7 @@ describe("repairCapabilities", () => {
         replacesDevice: true,
         createsPart: false,
         editsPart: false,
+        managesStock: false,
         seesPartCost: false,
         seesPartJournal: false,
       });

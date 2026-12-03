@@ -17,6 +17,9 @@ export const partCategoryBodySchema = z.object({
   name: z.string().trim().min(1).max(40).transform((text) => text.replace(/\s+/g, " ")),
 });
 
+// Les appareils sur lesquels va la pièce (03/12) : leur existence est vérifiée à l'écriture.
+const modelIds = z.array(z.number().int().positive()).max(60);
+
 export const partBodySchema = z.object({
   name,
   categoryId,
@@ -24,14 +27,18 @@ export const partBodySchema = z.object({
   salePrice: price,
   // Le stock de départ : s'il y en a, il s'écrit comme un arrivage au prix d'achat donné.
   stock: stock.optional(),
+  modelIds: modelIds.optional(),
 });
+export type PartBody = z.infer<typeof partBodySchema>;
 
-// Le nom, la catégorie et les prix seulement : le stock ne change que par un arrivage ou une correction.
+// Le nom, la catégorie, les prix et les appareils : le stock ne change que par un arrivage ou une correction.
+// Sans `modelIds`, les appareils restent ; une liste vide les retire tous.
 export const partPatchSchema = z.object({
   name: name.optional(),
   categoryId: categoryId.optional(),
   purchasePrice: price.optional(),
   salePrice: price.optional(),
+  modelIds: modelIds.optional(),
 });
 export type PartPatch = z.infer<typeof partPatchSchema>;
 

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Montserrat } from "next/font/google";
 import StoreProvider from "./StoreProvider";
+import OldDeviceScript from "@/components/ui/OldDeviceScript";
 import ScreenFitScript from "@/components/ui/ScreenFitScript";
 import ThemeScript from "@/components/ui/ThemeScript";
 import ShopPageTransition from "@/features/shop/ShopPageTransition";
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${manrope.variable} ${montserrat.variable} h-full scroll-pt-20`}
     >
       <head>
+        <OldDeviceScript />
         <ThemeScript />
         <ScreenFitScript />
       </head>

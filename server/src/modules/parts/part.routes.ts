@@ -5,6 +5,7 @@ import {
   deletePartCategory,
   getMovements,
   getPartCategories,
+  getPartDevices,
   getParts,
   patchPart,
   patchPartCategory,
@@ -22,9 +23,9 @@ import {
   partSearchQuerySchema,
 } from "./part.schema.js";
 
-// Monté sous /admin. La table des droits (middlewares/access.ts) ouvre au technicien la liste, la création, les
-// arrivages et le journal (le vendeur et le responsable lisent la liste) ; modifier une pièce et corriger un stock
-// n'y figurent pas : admin seul.
+// Monté sous /admin. La table des droits (middlewares/access.ts) ouvre au technicien la liste, la création, la
+// modification, les arrivages et le journal (le vendeur et le responsable lisent la liste) ; corriger un stock n'y
+// figure pas : admin seul.
 export const partAdminRouter = Router();
 
 // Les catégories (21/11) : la liste est lue par les rôles qui lisent les pièces ; créer, renommer et supprimer
@@ -33,6 +34,9 @@ partAdminRouter.get("/part-categories", getPartCategories);
 partAdminRouter.post("/part-categories", validate({ body: partCategoryBodySchema }), postPartCategory);
 partAdminRouter.patch("/part-categories/:id", validate({ params: idParamsSchema, body: partCategoryBodySchema }), patchPartCategory);
 partAdminRouter.delete("/part-categories/:id", validate({ params: idParamsSchema }), deletePartCategory);
+
+// L'arbre marque, série, modèle (03/12), lu par les rôles qui lisent les pièces.
+partAdminRouter.get("/part-devices", getPartDevices);
 
 partAdminRouter.get("/parts", validate({ query: partSearchQuerySchema }), getParts);
 partAdminRouter.post("/parts", validate({ body: partBodySchema }), postPart);

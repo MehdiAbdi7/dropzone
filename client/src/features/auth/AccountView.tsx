@@ -21,8 +21,8 @@ import { useLogoutMutation, useMeQuery, useMyOrdersQuery, useUpdateMeMutation } 
 // « Mon compte » refait le 23/11 : une carte d'identité en haut, puis deux onglets, « Mes commandes » (des cartes avec
 // le premier article, le statut et une mini-frise) et « Mon profil » (deux blocs). Sur ordinateur, les onglets sont un
 // menu à gauche ; sur téléphone, deux boutons côte à côte sous la carte d'identité.
-// Les cadres sont simples (bordure et ombre légère) : pas la bordure dégradée des cartes de la boutique.
-const PANEL = "rounded-2xl border border-line bg-surface shadow-sm";
+// Les cadres sont ceux des autres pages (03/12) : bordure dégradée et décor néon.
+const PANEL = "card neon-deco";
 
 type Tab = "orders" | "profile";
 
@@ -112,7 +112,7 @@ function TabButton({ selected, onClick, icon, children }: { selected: boolean; o
       aria-pressed={selected}
       onClick={onClick}
       className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 font-display text-sm font-bold whitespace-nowrap transition-colors sm:px-4 lg:justify-start ${
-        selected ? "border-blue bg-blue text-on-brand" : "border-line bg-surface text-ink-muted hover:border-ink-muted hover:text-ink"
+        selected ? "border-blue bg-blue text-on-brand shadow-[0_10px_22px_-10px_var(--blue)]" : "border-line bg-surface text-ink-muted hover:border-blue-ink hover:text-ink"
       }`}
     >
       {icon}
@@ -164,7 +164,7 @@ function OrderCard({ order }: { order: OrderSummary }) {
   return (
     <Link
       href={`/compte/commandes/${order.number}`}
-      className={`${PANEL} flex w-full flex-col gap-4 p-4 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-blue-ink sm:p-5`}
+      className={`${PANEL} flex w-full flex-col gap-4 p-4 transition-transform hover:-translate-y-0.5 sm:p-5`}
     >
       <div className="flex items-start gap-3">
         <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-surface-2">
