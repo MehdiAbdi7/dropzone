@@ -199,7 +199,7 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
       // Le SKU de l'exemplaire (30/11) : le carrousel d'occasions de l'accueil retrouve ainsi l'appareil exact dans la fiche du produit.
       arrivalSku: sku,
       arrivalColor,
-      // Le bas de la carte (03/12) : stockage, RAM, processeur, et la batterie d'un appareil d'occasion.
+      // Le bas de la carte (03/12) : stockage, processeur, et la batterie d'un appareil d'occasion.
       arrivalOptions: options,
       arrivalBattery: condition === "refurbished" ? batteryHealth : null,
       name: product.name,

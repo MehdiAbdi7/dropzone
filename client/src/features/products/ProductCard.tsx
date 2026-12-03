@@ -45,7 +45,7 @@ export default function ProductCard({
       tabIndex={tabIndex}
       className={`card ${deco ? "neon-deco" : ""} group flex w-full flex-col gap-2 p-2 transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]`}
     >
-      <div className={`relative aspect-[1/0.9] overflow-hidden rounded-[10px] sm:aspect-square ${deco ? "bg-surface-2/60" : "bg-surface-2"}`}>
+      <div className={`relative aspect-[4/3] overflow-hidden rounded-[10px] ${deco ? "bg-surface-2/60" : "bg-surface-2"}`}>
         <ProductImage src={product.image} alt="" sizes={sizes} eager={eager} />
         <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
           {!product.inStock ? <span className="badge badge-out">Rupture</span> : null}
@@ -81,7 +81,7 @@ export default function ProductCard({
         <div className="mt-auto pt-1.5 sm:pt-2">
           <div className="border-t border-line pt-1.5 sm:pt-2">
             {product.inStock ? (
-              <p className="flex flex-col leading-tight sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-2 leading-tight">
                 <span className="text-[0.7rem] text-ink-muted sm:text-xs">{product.arrivalVariantId ? "Prix" : "À partir de"}</span>
                 <span className="font-display text-sm font-bold whitespace-nowrap text-blue-ink sm:text-base">{formatPrice(product.minPrice)}</span>
               </p>

@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { arrivalChips } from "./arrivalChips";
 
 describe("arrivalChips", () => {
-  it("range le stockage puis la RAM et la batterie, sans la couleur ni la SIM", () => {
+  it("range le stockage puis la batterie, sans la couleur, la SIM ni la RAM", () => {
     expect(arrivalChips({ arrivalOptions: { RAM: "12 Go", SIM: "Une SIM", Couleur: "Noir", Stockage: "256 Go" }, arrivalBattery: 87 })).toEqual([
       "256 Go",
-      "12 Go RAM",
       "Batterie 87 %",
     ]);
   });
