@@ -144,8 +144,14 @@
   /* Les cartes : une ombre très légère en clair, aucune en sombre. */
   .card {
     border-radius: var(--radius-card);
-    border: 1px solid transparent;
+    border: 1px solid var(--line);
     backdrop-filter: blur(16px);
+    background: var(--color-surface);
+  }
+  /* La bordure en dégradé de la marque, réservée à la barre du haut et au pied de page (03/12, demande de Mehdi : les
+     autres conteneurs ont une bordure simple). */
+  .card.card-edge {
+    border-color: transparent;
     background:
       linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
       linear-gradient(90deg, color-mix(in srgb, var(--brand-blue) 75%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 75%, transparent) 18%, color-mix(in srgb, var(--brand-violet) 75%, transparent) 40%, color-mix(in srgb, var(--brand-pink) 76%, transparent) 62%, color-mix(in srgb, var(--brand-red) 76%, transparent) 82%, color-mix(in srgb, var(--brand-red) 76%, transparent) 100%) border-box;
@@ -746,13 +752,12 @@
     box-shadow: 0 10px 26px -18px rgb(10 11 20 / 0.4);
     backdrop-filter: blur(12px);
   }
-  /* Au-dessus d'une affiche : exactement le fond du conteneur de l'affiche (.poster, series-posters.css),
-     dégradé sombre et liseré indigo, violet, rouge. Pas `overflow: hidden` comme elle : la liste
+  /* Au-dessus d'une affiche : exactement le fond du conteneur de l'affiche (.poster, series-posters.css).
+     Pas `overflow: hidden` comme elle : la liste
      d'une étape doit sortir de la barre. */
   .journey-poster {
-    border-color: transparent;
     border-radius: 22px;
-    background: var(--panel-bg) padding-box, var(--panel-edge) border-box;
+    background: var(--panel-bg);
     box-shadow: var(--panel-shadow);
   }
   .journey-row {

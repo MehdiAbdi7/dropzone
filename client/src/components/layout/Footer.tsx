@@ -19,7 +19,7 @@ export default function Footer() {
   return (
     <footer className="mt-8 lg:mt-16 lg:border-t lg:border-line lg:bg-surface">
       <div className="container-page py-3 lg:hidden">
-        <div className="card neon-deco space-y-3 p-4 text-center text-xs text-ink-muted">
+        <div className="card card-edge neon-deco space-y-3 p-4 text-center text-xs text-ink-muted">
           <div className="flex justify-center">
             <Logo size="h-8" />
           </div>

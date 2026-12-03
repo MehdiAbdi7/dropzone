@@ -55,7 +55,7 @@ export default function RefurbishedCard({
   const modelRows = withoutRows(specs, own);
 
   return (
-    <article className="card neon-deco neon-edge flex flex-col gap-4 p-5 pl-6 lg:gap-3 lg:p-4 lg:pl-5">
+    <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-3 lg:p-4">
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
           La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
           Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}

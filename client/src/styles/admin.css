@@ -1,5 +1,5 @@
 /* L'habillage du back-office (19/11). Tout est sous `.admin-skin` (posé par app/admin/layout.tsx) : la boutique
-   garde ses composants tels quels, notamment les cartes à bordure dégradée de `.card`.
+   garde ses composants tels quels, notamment les cartes translucides de `.card`.
    Le principe : un outil de travail calme. Des surfaces unies, une fine bordure, une ombre douce ; le bleu
    de la marque ne sert qu'à dire « où je suis » et « quoi faire ». */
 
@@ -17,30 +17,12 @@
     --admin-bar: rgb(14 15 26 / 0.78);
   }
 
-  /* Les cartes : plus de bordure dégradée ni de flou, une surface unie, une fine bordure, une ombre douce. */
+  /* Les cartes : pas de flou, une surface unie, une fine bordure, une ombre douce. */
   .admin-skin .card {
     border: 1px solid var(--admin-line);
     background: var(--surface);
     backdrop-filter: none;
     box-shadow: var(--admin-shadow);
-  }
-  /* La déco bleue et rouge sur les conteneurs (30/11, demande de Mehdi : plutôt sur les cartes que sur le fond de la page, qui
-     attirait l'œil avant le contenu) : le même filet en dégradé que les fiches de la boutique (`.neon-edge`), mais flottant, à
-     14 px des coins, pour ne pas dépasser des angles arrondis. Pas sur les cartes qu'on clique (`button`, `a` : lignes de
-     commande, tuiles, il y en a des dizaines par page) ni sur celles qui ont déjà `.neon-edge`. `pointer-events: none` :
-     le filet ne bloque aucun clic. */
-  .admin-skin .card:not(button, a, .neon-edge) {
-    position: relative;
-  }
-  .admin-skin .card:not(button, a, .neon-edge)::before {
-    content: "";
-    position: absolute;
-    inset: 14px auto 14px 0;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue) 18%, var(--brand-violet) 40%, var(--brand-pink) 62%, var(--brand-red) 82%, var(--brand-red) 100%);
-    opacity: 0.8;
-    pointer-events: none;
   }
   /* Une carte qui se clique (ligne de commande, tuile) se soulève un peu et prend un bord bleuté. */
   .admin-skin button.card,

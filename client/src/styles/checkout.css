@@ -10,13 +10,11 @@
     color: transparent;
   }
 
-  /* Le fond et la bordure dégradée (indigo, violet, rouge) des conteneurs « verre » du site. */
+  /* Le fond et la bordure des conteneurs « verre » du site. */
   .glass-panel {
-    border: 1px solid transparent;
+    border: 1px solid var(--line);
     border-radius: var(--radius-card);
-    background:
-      var(--panel-bg) padding-box,
-      var(--panel-edge) border-box;
+    background: var(--panel-bg);
     box-shadow: var(--panel-shadow);
   }
 
