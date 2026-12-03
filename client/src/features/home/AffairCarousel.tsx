@@ -12,8 +12,11 @@ import ProductImage from "@/components/ui/ProductImage";
 import { formatPrice } from "@/lib/format";
 import BatteryGauge from "@/features/products/BatteryGauge";
 import type { Palette } from "@/config/colors";
+import DeviceDiagram from "@/features/shop/DeviceDiagram";
 import RefurbishedCard from "@/features/shop/RefurbishedCard";
 import { colorHref } from "@/features/shop/colors";
+import { diagramKindOf } from "@/features/shop/diagramShapes";
+import { zonesOf } from "@/features/shop/diagramZones";
 import { slideFacts, type SlideFact } from "./showcase";
 import type { ProductKind, Variant } from "@/types/api";
 
@@ -224,20 +227,32 @@ function CompactSlide({
   href: string;
 }): ReactNode {
   const { unit } = slide;
+  const zones = zonesOf(unit, slide.kind);
   return (
     <article className="card neon-deco space-y-3 overflow-hidden p-4">
-      <Link
-        href={href}
-        tabIndex={-1}
-        aria-hidden="true"
-        className="relative block h-44 rounded-xl bg-[radial-gradient(60%_60%_at_50%_55%,rgb(61_75_255/0.2),transparent_70%)]"
-      >
-        <ProductImage
-          src={slide.photo}
-          alt=""
-          sizes="(min-width: 640px) 360px, 80vw"
+      {/* La photo à gauche, le schéma à droite (03/12, idée de Mehdi) : on voit où est le défaut ou la pièce changée sans ouvrir la
+          fiche. La liste plus bas, avec les mêmes repères, lui sert de légende. */}
+      <div className="grid grid-cols-2 items-center gap-3">
+        <Link
+          href={href}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="relative block h-44 rounded-xl bg-[radial-gradient(60%_60%_at_50%_55%,rgb(61_75_255/0.2),transparent_70%)]"
+        >
+          <ProductImage
+            src={slide.photo}
+            alt=""
+            sizes="(min-width: 640px) 360px, 45vw"
+          />
+        </Link>
+        <DeviceDiagram
+          kind={diagramKindOf(slide.kind)}
+          replaced={zones.replaced}
+          defects={zones.defects}
+          replacedDots={zones.replacedDots}
+          defectDots={zones.defectDots}
         />
-      </Link>
+      </div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-display text-base font-bold leading-snug">
