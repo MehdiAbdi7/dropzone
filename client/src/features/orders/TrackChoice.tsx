@@ -12,8 +12,8 @@ type Kind = "order" | "repair";
 export default function TrackChoice({ initialKind, initialNumber }: { initialKind: Kind; initialNumber?: string }) {
   const [kind, setKind] = useState<Kind>(initialKind);
   return (
-    <div className="space-y-6">
-      <div role="group" aria-label="Que voulez-vous suivre ?" className="flex flex-wrap gap-2">
+    <div className="w-full max-w-3xl space-y-6">
+      <div role="group" aria-label="Que voulez-vous suivre ?" className="flex flex-wrap justify-center gap-2">
         <button type="button" className="chip" aria-pressed={kind === "order"} onClick={() => setKind("order")}>
           Commande
         </button>

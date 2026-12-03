@@ -275,9 +275,9 @@
     position: relative;
     aspect-ratio: 5 / 4;
   }
-  /* Le socle du hero sur ordinateur (02/12) : posé en bas du hero (`self-end`) et aussi grand que la
+  /* Le socle du hero sur ordinateur (02/12) : centré en hauteur, comme le texte (03/12 ; descendu de 1 rem, car les appareils sont hauts dans leur cadre), et aussi grand que la
      hauteur le permet : largeur max = (hauteur estimée du hero - 3 rem de marges) x 1,25 (le cadre fait
-     5/4), sans dépasser 44 rem. Le hero finit juste sous le socle, et le socle se voit toujours en
+     5/4), sans dépasser 44 rem. Le socle se voit toujours en
      entier, même sur une fenêtre basse. Écrit ici plutôt qu'en classe Tailwind, qui ne générait pas la
      règle avec ce var() imbriqué. `.stage.hero-stage` passe devant max-w-[460px]. */
   @media (min-width: 64rem) {
@@ -346,7 +346,7 @@
     background:
       radial-gradient(closest-side, var(--plinth-top), var(--plinth-top-edge))
         padding-box,
-      linear-gradient(90deg, var(--brand-red) 0%, var(--brand-red) 32%, var(--brand-blue) 68%, var(--brand-blue) 100%) border-box;
+      linear-gradient(90deg, var(--brand-red) 0%, var(--brand-red) 18%, var(--brand-pink) 38%, var(--brand-violet) 60%, var(--brand-blue) 82%, var(--brand-blue) 100%) border-box;
     box-shadow:
       0 0 28px rgb(61 75 255 / 0.5),
       0 0 60px rgb(255 46 77 / 0.22);
@@ -370,7 +370,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     width: 3px;
-    background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue) 32%, var(--brand-red) 68%, var(--brand-red) 100%);
+    background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue) 18%, var(--brand-violet) 40%, var(--brand-pink) 62%, var(--brand-red) 82%, var(--brand-red) 100%);
   }
 
   /* La diapositive du carrousel d'occasions de l'accueil (30/11) : elle apparaît en fondu, en montant un peu. */

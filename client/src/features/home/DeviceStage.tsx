@@ -29,8 +29,8 @@ export default function DeviceStage({
   return (
     <div className={`stage ${className}`} aria-hidden="true">
       <StageDecor id={id} />
-      {devices.map((device) => (
-        <StageItem key={device.slot} device={device} urgent={urgent} />
+      {devices.map((device, order) => (
+        <StageItem key={device.slot} device={device} urgent={urgent} order={order} />
       ))}
     </div>
   );
@@ -62,11 +62,12 @@ export function StageDecor({ id }: { id: string }) {
 
 // `object-bottom` : la photo se cale en bas de sa case carrée, donc l'objet pose sur le socle
 // au lieu de flotter. Une photo (adresse https) n'a pas la marge intérieure des dessins.
-export function StageItem({ device, urgent = false }: { device: StageDevice; urgent?: boolean }) {
+// `order` : le rang de l'appareil, qui décale sa chute à l'ouverture du hero (hero-intro.css).
+export function StageItem({ device, urgent = false, order = 0 }: { device: StageDevice; urgent?: boolean; order?: number }) {
   return (
     <div
       className={`stage-item [&_img]:object-bottom ${device.src.startsWith("http") ? "[&_img]:p-0" : ""}`}
-      style={boxStyle(device.box)}
+      style={{ ...boxStyle(device.box), "--drop-order": order } as CSSProperties}
     >
       <ProductImage src={device.src} alt="" sizes="(min-width: 1024px) 400px, 50vw" urgent={urgent} />
     </div>

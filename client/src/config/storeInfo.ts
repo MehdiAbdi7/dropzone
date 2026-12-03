@@ -2,6 +2,9 @@
 // valeurs ne sont pas connues : le jour de l'accord avec DropZone, seul ce fichier change.
 const TO_PROVIDE = "Fournie par DropZone après accord";
 
+// Une valeur reprise au milieu d'une phrase : seule sa première lettre passe en minuscule (« DropZone » garde ses majuscules).
+export const inSentence = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
 export const STORE_INFO = {
   name: "DropZone",
   // Ce que DropZone vend vraiment (relevé Instagram du 04/11) : pas d'audiovisuel.
@@ -15,7 +18,7 @@ export const STORE_INFO = {
     laptops: "05 50 61 12 57",
   },
   email: TO_PROVIDE,
-  address: `Kouba, Alger (${TO_PROVIDE.toLowerCase()} : adresse exacte)`,
+  address: `Kouba, Alger (${inSentence(TO_PROVIDE)} : adresse exacte)`,
   nif: TO_PROVIDE,
   commerceRegister: TO_PROVIDE,
   // Ce que disent les annonces : 3 mois sur un PC, 6 mois sur un téléphone d'occasion,

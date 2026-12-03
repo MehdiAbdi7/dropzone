@@ -32,12 +32,10 @@ export default function SeriesSearch() {
       >
         <SearchIcon />
       </button>
-      {/* Le panneau se place sous tout l'en-tête (le <header> est positionné) et en descend avec un déroulé. */}
+      {/* Le panneau se place sous la capsule de l'en-tête (elle est positionnée) et en descend avec un déroulé. */}
       {open ? (
-        <div className="search-drop absolute inset-x-0 top-full z-20 border-b border-line bg-bg py-4">
-          <div className="container-page">
-            <SeriesSearchBox autoFocus onDone={() => setOpen(false)} />
-          </div>
+        <div className="search-drop card absolute inset-x-0 top-full z-20 mt-2 p-3">
+          <SeriesSearchBox autoFocus onDone={() => setOpen(false)} />
         </div>
       ) : null}
     </div>

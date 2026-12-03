@@ -18,7 +18,7 @@ import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
 
-// La barre du haut du back-office (14/11, refaite le 19/11) : translucide, elle porte le titre de la section
+// La barre du haut du back-office (14/11, refaite le 19/11, à la marque le 03/12) : translucide, elle porte le titre de la section
 // affichée (le logo, sur téléphone, où il n'y a pas de barre latérale), « Voir la boutique », le thème, et
 // la Caisse (un bouton qui ouvre une fenêtre, comme le thème : on l'ouvre de n'importe quelle page), et l'avatar de
 // la personne connectée, qui ouvre le menu : les pages hors du travail de tous les jours, les réglages et la
@@ -63,14 +63,14 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   }
 
   return (
-    <header className="admin-topbar sticky top-0 z-40 flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+    <header className="admin-topbar neon-deco sticky top-0 z-40 flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
       {/* Sur ordinateur, la barre latérale porte le logo : ici, un bonjour et la date du jour (la page affiche déjà son
           propre titre). La date se pose après l'affichage : le serveur et le navigateur n'ont pas la même heure. */}
       <div className="flex min-w-0 items-center gap-3">
         {/* Le bouton retour (30/11) : sur toutes les pages sauf la première du rôle. */}
         <AdminBackButton />
         <span className="admin-topbar-logo shrink-0 lg:hidden">
-          <Logo href={homeFor(role)} size="text-xl" />
+          <Logo href={homeFor(role)} size="h-8" />
         </span>
         <div className="hidden min-h-10 min-w-0 lg:block">
           <p className="truncate font-display text-lg leading-tight font-extrabold tracking-tight">Bonjour {firstName}</p>

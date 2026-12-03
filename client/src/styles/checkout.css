@@ -109,7 +109,7 @@
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 0.75rem;
-    background: linear-gradient(135deg, var(--brand-blue), var(--brand-red));
+    background: linear-gradient(135deg, var(--brand-blue), var(--brand-violet), var(--brand-pink), var(--brand-red));
     color: #fff;
     font-size: 1rem;
     box-shadow: 0 8px 20px -8px var(--brand-blue);
@@ -178,7 +178,7 @@
     color: var(--blue-ink);
   }
   .checkout-tile.is-checked .checkout-tile__icon {
-    background: linear-gradient(135deg, var(--brand-blue), var(--brand-red));
+    background: linear-gradient(135deg, var(--brand-blue), var(--brand-violet), var(--brand-pink), var(--brand-red));
     color: #fff;
   }
   /* Sans icône (les jours), le titre laisse la place à la coche. */

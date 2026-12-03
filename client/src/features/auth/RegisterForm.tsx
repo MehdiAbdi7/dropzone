@@ -24,7 +24,7 @@ const schema = z.object({
 });
 type Values = z.input<typeof schema>;
 
-export default function RegisterForm() {
+export default function RegisterForm({ onSwitch }: { onSwitch: () => void }) {
   const [registerUser, { isLoading, error }] = useRegisterMutation();
   const {
     register,
@@ -57,26 +57,35 @@ export default function RegisterForm() {
   ] as const;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco max-w-md space-y-4 p-6">
-      {fields.map((field) => {
-        const message = errors[field.name]?.message ?? serverErrors[field.name]?.[0];
-        return (
-          <Field key={field.name} id={field.name} label={field.label} error={message}>
-            {field.type === "password" ? (
-              <PasswordInput id={field.name} {...register(field.name)} autoComplete={field.autoComplete} aria-invalid={!!message} />
-            ) : (
-              <input
-                id={field.name}
-                {...register(field.name)}
-                className="input"
-                type={field.type}
-                autoComplete={field.autoComplete}
-                aria-invalid={!!message}
-              />
-            )}
-          </Field>
-        );
-      })}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco space-y-4 p-6">
+      <div className="space-y-1 text-center">
+        <h1 className="text-2xl">Créer un compte</h1>
+        <p className="text-sm text-ink-muted">Vos commandes rangées au même endroit. Un code envoyé par email confirme votre adresse.</p>
+      </div>
+      {/* Prénom et nom côte à côte : la carte, haute, tient dans l'écran d'un ordinateur. */}
+      <div className="grid grid-cols-2 gap-4">
+        {fields.map((field) => {
+          const message = errors[field.name]?.message ?? serverErrors[field.name]?.[0];
+          return (
+            <div key={field.name} className={field.name === "firstName" || field.name === "lastName" ? undefined : "col-span-2"}>
+              <Field id={field.name} label={field.label} error={message}>
+                {field.type === "password" ? (
+                  <PasswordInput id={field.name} {...register(field.name)} autoComplete={field.autoComplete} aria-invalid={!!message} />
+                ) : (
+                  <input
+                    id={field.name}
+                    {...register(field.name)}
+                    className="input"
+                    type={field.type}
+                    autoComplete={field.autoComplete}
+                    aria-invalid={!!message}
+                  />
+                )}
+              </Field>
+            </div>
+          );
+        })}
+      </div>
       {error ? (
         <p role="alert" className="field-error">
           {errorMessage(error)}
@@ -87,7 +96,7 @@ export default function RegisterForm() {
       </button>
       <p className="text-sm text-ink-muted">
         Déjà un compte ?{" "}
-        <Link href="/connexion" className="text-blue-ink underline">
+        <Link href="/connexion" scroll={false} onNavigate={onSwitch} className="text-blue-ink underline">
           Se connecter
         </Link>
       </p>

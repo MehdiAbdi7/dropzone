@@ -68,7 +68,8 @@ function Strokes({
   return (
     <g stroke={color} filter={`url(#${glow})`} opacity={opacity}>
       {paths.map((d) => (
-        <path key={d} d={d} />
+        // pathLength : chaque trait « mesure » 1, quelle que soit sa vraie longueur, pour le dessiner à l'ouverture (hero-intro.css).
+        <path key={d} d={d} pathLength={1} />
       ))}
     </g>
   );

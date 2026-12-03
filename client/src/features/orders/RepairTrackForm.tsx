@@ -6,6 +6,15 @@ import { errorMessage } from "@/lib/errors";
 import { useDecideRepairMutation, useTrackRepairMutation } from "./ordersApi";
 import { parseTrackNumber, trackNumberDigits, type RepairTracking } from "./repairTrack";
 import RepairTrackView from "./RepairTrackView";
+import StepsPreview from "./StepsPreview";
+
+const STEPS = [
+  { title: "Reçu", text: "Votre appareil est déposé au magasin." },
+  { title: "Devis", text: "Vous l'acceptez ou le refusez ici." },
+  { title: "En réparation", text: "Le technicien travaille dessus." },
+  { title: "Prêt", text: "Vous pouvez venir le récupérer." },
+  { title: "Rendu", text: "L'appareil est de nouveau chez vous." },
+];
 
 // Le suivi d'une réparation sans compte : le numéro et le téléphone laissé au dépôt, dans le corps d'un POST, jamais
 // dans l'URL. Même limite d'essais que le suivi de commande côté serveur. Depuis le 21/11, « R- » est écrit d'avance
@@ -53,7 +62,7 @@ export default function RepairTrackForm() {
 
   return (
     <div className="space-y-8">
-      <form onSubmit={onSubmit} className="card neon-deco grid max-w-2xl gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <form onSubmit={onSubmit} className="card neon-deco grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field id="repair-number" label="Numéro de réparation">
           <div className="flex">
             {/* Le « R- » n'est pas dans le champ : il ne peut ni s'effacer ni se déplacer. */}
@@ -81,18 +90,22 @@ export default function RepairTrackForm() {
         </button>
       </form>
       {error ? (
-        <p role="alert" className="field-error">
+        <p role="alert" className="field-error text-center">
           {errorMessage(error, "Aucune réparation ne correspond à ce numéro et ce téléphone.")}
         </p>
       ) : null}
       {tracking ? (
-        <RepairTrackView
-          tracking={tracking}
-          onDecide={onDecide}
-          deciding={decision.isLoading}
-          decisionError={decision.error ? errorMessage(decision.error, "La réponse n'a pas pu être enregistrée : appelez le magasin.") : null}
-        />
-      ) : null}
+        <div className="card p-5">
+          <RepairTrackView
+            tracking={tracking}
+            onDecide={onDecide}
+            deciding={decision.isLoading}
+            decisionError={decision.error ? errorMessage(decision.error, "La réponse n'a pas pu être enregistrée : appelez le magasin.") : null}
+          />
+        </div>
+      ) : (
+        <StepsPreview title="Les étapes de votre réparation" steps={STEPS} />
+      )}
     </div>
   );
 }

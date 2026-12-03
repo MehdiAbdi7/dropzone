@@ -38,7 +38,7 @@
     inset: 14px auto 14px 0;
     width: 3px;
     border-radius: 0 3px 3px 0;
-    background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue) 32%, var(--brand-red) 68%, var(--brand-red) 100%);
+    background: linear-gradient(180deg, var(--brand-blue) 0%, var(--brand-blue) 18%, var(--brand-violet) 40%, var(--brand-pink) 62%, var(--brand-red) 82%, var(--brand-red) 100%);
     opacity: 0.8;
     pointer-events: none;
   }
@@ -105,10 +105,12 @@
     box-shadow: 0 12px 22px -12px var(--blue);
   }
 
-  /* La barre du haut : translucide, elle laisse deviner la page qui défile dessous. */
+  /* La barre du haut : translucide, elle laisse deviner la page qui défile dessous. Bord à bord et sans arrondi
+     (un outil de travail), à la marque par un filet en dégradé dessous et le décor néon (`neon-deco`, 03/12). */
   .admin-topbar {
-    border-bottom: 1px solid var(--admin-line);
-    background: var(--admin-bar);
+    background:
+      var(--gradient-brand) bottom / 100% 2px no-repeat,
+      var(--admin-bar);
     backdrop-filter: blur(14px) saturate(1.4);
   }
 

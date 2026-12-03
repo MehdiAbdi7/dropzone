@@ -16,7 +16,9 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}>
         <ShopMemoryTracker />
       </Suspense>
-      <main id="contenu" className="flex-1 hero-glow">
+      {/* `-mt-header pt-header` : le fond passe derrière la capsule de l'en-tête, sans bande noire ; sur ordinateur la page remplit
+          l'écran, le pied de page n'apparaît qu'en défilant (03/12). */}
+      <main id="contenu" className="hero-glow -mt-header flex-1 pt-header lg:min-h-svh">
         {children}
       </main>
       <Footer />

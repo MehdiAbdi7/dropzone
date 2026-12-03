@@ -27,29 +27,31 @@
      titres et le logo (proche du logo des bannières de DropZone), Manrope pour le texte. */
   --font-sans: var(--font-manrope), system-ui, sans-serif;
   --font-display: var(--font-montserrat), var(--font-manrope), sans-serif;
-  --font-logo: var(--font-montserrat), sans-serif;
 }
 
 @theme {
+  /* La hauteur de l'en-tête (h-header, pt-header…) : le hero et les éléments collés dessous la lisent. */
+  --spacing-header: 4.75rem;
+
   /* Des rayons qui suivent la hiérarchie : champs et boutons, cartes, grands blocs. */
   --radius-field: 10px;
   --radius-card: 16px;
   --radius-block: 20px;
 
-  /* Le dégradé du logo : le bleu électrique d'un côté, le rouge de l'autre, une courte transition au milieu (pas de violet). */
+  /* Le dégradé du logo : bleu, violet, rose puis rouge, comme les lettres de l'enseigne. */
   --gradient-brand: linear-gradient(
     90deg,
-    var(--brand-blue) 0%,
-    var(--brand-blue) 28%,
-    var(--brand-red) 56%,
-    var(--brand-red) 100%
+    var(--brand-blue) 8%,
+    var(--brand-violet) 38%,
+    var(--brand-pink) 66%,
+    var(--brand-red) 94%
   );
   /* Le même, assombri pour porter du texte blanc : 5,3:1 au moins sur toute la bande. */
   --gradient-deep: linear-gradient(
     90deg,
-    #2b37e0 0%,
-    #2b37e0 28%,
-    #d4143a 56%,
-    #d4143a 100%
+    #1437d8 8%,
+    #7d1cc0 38%,
+    #b81078 66%,
+    #d40a2a 94%
   );
 }
