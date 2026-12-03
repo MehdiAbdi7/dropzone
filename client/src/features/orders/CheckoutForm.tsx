@@ -3,23 +3,26 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import Field from "@/components/ui/Field";
-import { CONDITION_LABELS } from "@/config/catalog";
+import { StoreIcon, TruckIcon } from "@/components/ui/icons";
 import { clearCart, setFulfillment } from "@/features/cart/cartSlice";
 import CartSummary from "@/features/cart/CartSummary";
 import { WILAYAS } from "@/config/wilayas";
 import { algiersDate, describePickupDay, pickupDays, pickupSlots } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
-import { formatOptions, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { useHydrated } from "@/lib/useHydrated";
 import { useNow } from "@/lib/useNow";
 import type { User } from "@/types/api";
 import { useCartPreview } from "@/features/cart/useCartPreview";
 import { checkoutBody } from "./checkoutBody";
+import CheckoutDock from "./CheckoutDock";
+import { CheckoutBlock, ChoiceTile } from "./CheckoutLayout";
+import CheckoutRecap from "./CheckoutRecap";
 import { useCreateOrderMutation, useReservationOfferQuery, useStoreHoursQuery } from "./ordersApi";
 
 // Les mêmes règles que le serveur (createOrderSchema), pour prévenir avant l'envoi.
@@ -70,6 +73,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
   const { data: offer } = useReservationOfferQuery();
   const unlimitedAdvance = offer?.unlimitedAdvance ?? null;
   const now = useNow();
+  const validation = useRef<HTMLElement>(null);
 
   // Loi 18-05, art. 12 : aucune case cochée d'avance, aucune wilaya choisie d'avance.
   // Un client connecté retrouve seulement ses propres informations.
@@ -140,7 +144,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
   }
   if (items.length === 0) {
     return (
-      <div className="card space-y-4 p-8 text-center">
+      <div className="card neon-deco space-y-4 p-8 text-center">
         <p className="text-lg font-semibold">Votre panier est vide.</p>
         <Link href="/boutique" className="btn btn-primary">
           Aller à la Boutique
@@ -199,38 +203,35 @@ export default function CheckoutForm({ user }: { user: User | null }) {
     "aria-describedby": errors[name] ? `${name}-error` : undefined,
   });
 
-  const choiceClass = (checked: boolean, disabled = false) =>
-    `flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${
-      checked ? "border-blue-ink bg-surface-2" : "border-line"
-    } ${disabled ? "cursor-not-allowed opacity-50" : ""}`;
-
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="space-y-8">
-        <fieldset className="space-y-3">
-          <legend className="mb-3 font-display text-xl font-bold">Comment recevoir votre commande ?</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className={choiceClass(fulfillment === "delivery")}>
-              <input type="radio" value="delivery" {...register("fulfillment")} className="mt-1 size-5 accent-[var(--blue)]" />
-              <span>
-                <span className="block font-semibold">Livraison</span>
-                <span className="text-sm text-ink-muted">Payée à la réception.</span>
-              </span>
-            </label>
-            <label className={choiceClass(fulfillment === "pickup")}>
-              <input type="radio" value="pickup" {...register("fulfillment")} className="mt-1 size-5 accent-[var(--blue)]" />
-              <span>
-                <span className="block font-semibold">Réservation au magasin</span>
-                <span className="text-sm text-ink-muted">Sans frais, payé au magasin.</span>
-              </span>
-            </label>
-          </div>
-        </fieldset>
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8"
+    >
+      {/* Sur téléphone : le résumé replié, les trois blocs, puis le total. `order` les range ; sur ordinateur, les blocs
+          sont à gauche et le récapitulatif avec le total restent collés à droite. */}
+      <div className="order-2 min-w-0 space-y-4 lg:order-none lg:space-y-6">
+        <CheckoutBlock number={1} id="reception" title="Réception">
+          <fieldset>
+            <legend className="mb-3 text-sm text-ink-muted">Comment recevoir votre commande ?</legend>
+            <div className="grid grid-cols-2 gap-3">
+              <ChoiceTile checked={fulfillment === "delivery"} title="Livraison" text="Payée à la réception." icon={<TruckIcon size={24} />}>
+                <input type="radio" value="delivery" {...register("fulfillment")} />
+              </ChoiceTile>
+              <ChoiceTile
+                checked={fulfillment === "pickup"}
+                title="Réservation au magasin"
+                text="Sans frais, payé au magasin."
+                icon={<StoreIcon size={24} />}
+              >
+                <input type="radio" value="pickup" {...register("fulfillment")} />
+              </ChoiceTile>
+            </div>
+          </fieldset>
+        </CheckoutBlock>
 
-        <section aria-labelledby="contact" className="space-y-4">
-          <h2 id="contact" className="text-xl">
-            {fulfillment === "delivery" ? "Livraison" : "Vos coordonnées"}
-          </h2>
+        <CheckoutBlock number={2} id="contact" title="Vos coordonnées">
           <Field id="fullName" label="Nom et prénom" error={errors.fullName?.message}>
             <input {...register("fullName")} {...fieldProps("fullName")} className="input" autoComplete="name" />
           </Field>
@@ -271,23 +272,17 @@ export default function CheckoutForm({ user }: { user: User | null }) {
               {unlimitedAdvance !== null ? (
                 <fieldset>
                   <legend className="mb-2 text-sm font-semibold">Comment réserver ?</legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className={choiceClass(!unlimited, false)}>
-                      <input type="radio" value="two_days" {...register("reservationMode")} className="mt-1 size-5 accent-[var(--blue)]" />
-                      <span>
-                        <span className="block font-semibold">Réservation de 2 jours</span>
-                        <span className="text-sm text-ink-muted">Sans avance : vous passez le jour choisi.</span>
-                      </span>
-                    </label>
-                    <label className={choiceClass(unlimited, false)}>
-                      <input type="radio" value="unlimited" {...register("reservationMode")} className="mt-1 size-5 accent-[var(--blue)]" />
-                      <span>
-                        <span className="block font-semibold">Réservation illimitée</span>
-                        <span className="text-sm text-ink-muted">
-                          Avance BaridiMob de {formatPrice(unlimitedAdvance)}, sans date limite.
-                        </span>
-                      </span>
-                    </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <ChoiceTile checked={!unlimited} title="Réservation de 2 jours" text="Sans avance : vous passez le jour choisi.">
+                      <input type="radio" value="two_days" {...register("reservationMode")} />
+                    </ChoiceTile>
+                    <ChoiceTile
+                      checked={unlimited}
+                      title="Réservation illimitée"
+                      text={`Avance BaridiMob de ${formatPrice(unlimitedAdvance)}, sans date limite.`}
+                    >
+                      <input type="radio" value="unlimited" {...register("reservationMode")} />
+                    </ChoiceTile>
                   </div>
                 </fieldset>
               ) : null}
@@ -316,20 +311,14 @@ export default function CheckoutForm({ user }: { user: User | null }) {
                       {days.map((day) => {
                         const label = describePickupDay(day, today);
                         return (
-                          <label key={day} className={choiceClass(chosenDate === day, false)}>
-                            <input
-                              type="radio"
-                              value={day}
-                              {...register("pickupDate")}
-                              className="mt-1 size-5 accent-[var(--blue)]"
-                            />
-                            <span>
-                              <span className="block font-semibold">{label.weekday}</span>
-                              <span className="text-sm text-ink-muted">
-                                {label.relative ? `${label.relative} · ${label.date}` : label.date}
-                              </span>
-                            </span>
-                          </label>
+                          <ChoiceTile
+                            key={day}
+                            checked={chosenDate === day}
+                            title={label.weekday}
+                            text={label.relative ? `${label.relative} · ${label.date}` : label.date}
+                          >
+                            <input type="radio" value={day} {...register("pickupDate")} />
+                          </ChoiceTile>
                         );
                       })}
                     </div>
@@ -351,7 +340,9 @@ export default function CheckoutForm({ user }: { user: User | null }) {
               )}
             </div>
           )}
+        </CheckoutBlock>
 
+        <CheckoutBlock number={3} id="validation" title="Validation" ref={validation}>
           <Field
             id="note"
             label={fulfillment === "delivery" ? "Remarque pour le livreur (facultatif)" : "Remarque pour le magasin (facultatif)"}
@@ -359,80 +350,58 @@ export default function CheckoutForm({ user }: { user: User | null }) {
           >
             <textarea {...register("note")} id="note" className="input min-h-20" rows={3} />
           </Field>
-        </section>
 
-        {needsLimitations ? (
-          <section aria-labelledby="limits" className="space-y-3 rounded-lg border border-red bg-red-soft p-4">
-            <h2 id="limits" className="text-lg text-red">
-              Limitations des occasions
-            </h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm">
-              {preview.limitations.map((item) => (
-                <li key={item.sku}>
-                  <strong>{item.name}</strong> : {item.limitations.join(", ")}
-                </li>
-              ))}
-            </ul>
-            <label className="flex items-start gap-3 text-sm font-semibold">
-              <input type="checkbox" {...register("acceptLimitations")} className="mt-1 size-5 accent-[var(--red)]" />
-              J&apos;ai compris les limitations des occasions de ma commande.
-            </label>
-            {errors.acceptLimitations ? <p className="field-error">{errors.acceptLimitations.message}</p> : null}
-          </section>
-        ) : null}
-      </div>
-
-      <div className="space-y-4">
-        <section aria-labelledby="recap" className="card neon-deco space-y-3 p-5">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="recap" className="text-xl">
-              Récapitulatif
-            </h2>
-            <Link href="/panier" className="text-sm text-blue-ink underline">
-              Modifier le panier
-            </Link>
-          </div>
-          <ul className="space-y-2 text-sm">
-            {preview.lines.map((line) => (
-              <li key={line.sku} className="flex justify-between gap-3">
-                <span>
-                  {line.quantity} × {line.name}
-                  <span className="text-ink-muted">
-                    {line.isGift
-                      ? " (offert)"
-                      : ` (${CONDITION_LABELS[line.condition].toLowerCase()}${
-                          Object.keys(line.options).length ? `, ${formatOptions(line.options)}` : ""
-                        })`}
-                  </span>
-                </span>
-                <span className="whitespace-nowrap">{line.isGift ? "0 DA" : formatPrice(line.lineTotal)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <CartSummary preview={preview} fulfillment={fulfillment}>
-          <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" {...register("acceptTerms")} className="mt-1 size-5 accent-[var(--blue)]" />
-            <span>
-              J&apos;ai lu et j&apos;accepte les{" "}
-              <Link href="/conditions-generales-de-vente" target="_blank" className="text-blue-ink underline">
-                conditions générales de vente
-              </Link>
-              .
-            </span>
-          </label>
-          {errors.acceptTerms ? <p className="field-error">{errors.acceptTerms.message}</p> : null}
-          {error ? (
-            <p role="alert" className="field-error">
-              {errorMessage(error)}
-            </p>
+          {needsLimitations ? (
+            <section aria-labelledby="limits" className="space-y-3 rounded-lg border border-red bg-red-soft p-4">
+              <h2 id="limits" className="text-lg text-red">
+                Limitations des occasions
+              </h2>
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {preview.limitations.map((item) => (
+                  <li key={item.sku}>
+                    <strong>{item.name}</strong> : {item.limitations.join(", ")}
+                  </li>
+                ))}
+              </ul>
+              <label className="flex items-start gap-3 text-sm font-semibold">
+                <input type="checkbox" {...register("acceptLimitations")} className="mt-1 size-5 accent-[var(--red)]" />
+                J&apos;ai compris les limitations des occasions de ma commande.
+              </label>
+              {errors.acceptLimitations ? <p className="field-error">{errors.acceptLimitations.message}</p> : null}
+            </section>
           ) : null}
-          <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
-            {isLoading ? "Envoi…" : fulfillment === "delivery" ? "Confirmer la commande" : "Réserver mon appareil"}
-          </button>
-        </CartSummary>
+        </CheckoutBlock>
       </div>
+
+      <div className="contents lg:sticky lg:top-22 lg:block lg:space-y-4">
+        <CheckoutRecap preview={preview} />
+
+        <div className="order-3 lg:order-none">
+          <CartSummary preview={preview} fulfillment={fulfillment}>
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" {...register("acceptTerms")} className="mt-1 size-5 accent-[var(--blue)]" />
+              <span>
+                J&apos;ai lu et j&apos;accepte les{" "}
+                <Link href="/conditions-generales-de-vente" target="_blank" className="text-blue-ink underline">
+                  conditions générales de vente
+                </Link>
+                .
+              </span>
+            </label>
+            {errors.acceptTerms ? <p className="field-error">{errors.acceptTerms.message}</p> : null}
+            {error ? (
+              <p role="alert" className="field-error">
+                {errorMessage(error)}
+              </p>
+            ) : null}
+            <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
+              {isLoading ? "Envoi…" : fulfillment === "delivery" ? "Confirmer la commande" : "Réserver mon appareil"}
+            </button>
+          </CartSummary>
+        </div>
+      </div>
+
+      <CheckoutDock total={preview.total} target={validation} />
     </form>
   );
 }

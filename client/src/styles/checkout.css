@@ -1,0 +1,232 @@
+/* La page Commander (03/12) : fil des étapes, blocs « verre » numérotés, tuiles de choix et barre du bas sur téléphone.
+   Tailles en rem, aucune unité de hauteur d'écran (voir le défilement sur téléphone, 25/11). */
+
+@layer components {
+  .checkout-title {
+    width: fit-content;
+    background: var(--panel-title);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Le fond et la bordure dégradée (indigo, violet, rouge) des conteneurs « verre » du site. */
+  .glass-panel {
+    border: 1px solid transparent;
+    border-radius: var(--radius-card);
+    background:
+      var(--panel-bg) padding-box,
+      var(--panel-edge) border-box;
+    box-shadow: var(--panel-shadow);
+  }
+
+  /* Le fil des étapes : fait = bleu, en cours = rouge, à venir = gris, comme le parcours d'achat. */
+  .checkout-steps {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .checkout-steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .checkout-steps li + li {
+    flex: 1;
+  }
+  .checkout-steps li + li::before {
+    content: "";
+    flex: 1;
+    min-width: 0.75rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .checkout-steps li.is-current::before {
+    background: linear-gradient(90deg, var(--blue), var(--red));
+  }
+  .checkout-steps a {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+  }
+  .checkout-steps__dot {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 0.75rem;
+  }
+  .checkout-steps .is-done {
+    color: var(--ink);
+  }
+  .checkout-steps .is-done .checkout-steps__dot {
+    border-color: transparent;
+    background: var(--blue);
+    color: var(--on-brand);
+  }
+  .checkout-steps .is-current {
+    color: var(--ink);
+  }
+  .checkout-steps .is-current .checkout-steps__dot {
+    border-color: transparent;
+    background: var(--red);
+    color: var(--on-red);
+  }
+  @media (min-width: 640px) {
+    .checkout-steps {
+      max-width: 34rem;
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (max-width: 22.4375rem) {
+    .checkout-steps,
+    .checkout-steps li {
+      gap: 0.25rem;
+      font-size: 0.75rem;
+    }
+    .checkout-steps__dot {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+    .checkout-steps li + li::before {
+      min-width: 0.5rem;
+    }
+  }
+
+  .checkout-number {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, var(--brand-blue), var(--brand-red));
+    color: #fff;
+    font-size: 1rem;
+    box-shadow: 0 8px 20px -8px var(--brand-blue);
+  }
+
+  .checkout-tile {
+    position: relative;
+    display: block;
+    min-width: 0;
+    cursor: pointer;
+    padding: 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    overflow-wrap: break-word;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .checkout-tile:hover {
+    border-color: var(--blue-ink);
+  }
+  .checkout-tile.is-checked {
+    border-color: var(--blue-ink);
+    background: var(--blue-soft);
+    box-shadow:
+      inset 0 0 0 1px var(--blue-ink),
+      0 12px 28px -18px var(--blue);
+  }
+  .checkout-tile:has(input:focus-visible) {
+    outline: 2px solid var(--blue-ink);
+    outline-offset: 2px;
+  }
+  /* Transparent mais présent : il garde le clavier, le focus et son nom pour un lecteur d'écran. */
+  .checkout-tile > input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .checkout-tile__check {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: transparent;
+  }
+  .checkout-tile.is-checked .checkout-tile__check {
+    border-color: transparent;
+    background: var(--blue);
+    color: var(--on-brand);
+  }
+  .checkout-tile__icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.625rem;
+    border-radius: 0.875rem;
+    background: var(--blue-soft);
+    color: var(--blue-ink);
+  }
+  .checkout-tile.is-checked .checkout-tile__icon {
+    background: linear-gradient(135deg, var(--brand-blue), var(--brand-red));
+    color: #fff;
+  }
+  /* Sans icône (les jours), le titre laisse la place à la coche. */
+  .checkout-tile__check + span:not(.checkout-tile__icon) {
+    padding-right: 1.5rem;
+  }
+  /* Les téléphones étroits : sans cela, « Réservation » était coupé au milieu à 320 px. */
+  @media (max-width: 22.4375rem) {
+    .checkout-tile {
+      padding: 0.625rem;
+      font-size: 0.875rem;
+    }
+  }
+
+  .checkout-thumb {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: var(--surface-2);
+    color: var(--ink-muted);
+  }
+
+  .checkout-dock {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    padding-block: 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid transparent;
+    background:
+      var(--panel-bg) padding-box,
+      var(--panel-edge) border-box;
+    box-shadow: var(--panel-shadow);
+    transition:
+      transform 0.25s ease,
+      visibility 0.25s;
+  }
+  .checkout-dock.is-hidden {
+    visibility: hidden;
+    transform: translateY(100%);
+  }
+}
+
+/* Hors des couches : la marge intérieure de ProductImage (p-4) ne laisserait rien d'une vignette. */
+.checkout-thumb img {
+  padding: 0.25rem;
+}
