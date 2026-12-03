@@ -17,7 +17,7 @@ export default function AdminSidebar({ firstName, lastName }: { firstName: strin
   return (
     <aside className="admin-sidebar hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:self-start">
       <div className="flex h-16 shrink-0 items-center px-5">
-        <Logo href={homeFor(role)} size="text-xl" />
+        <Logo href={homeFor(role)} size="h-10" />
       </div>
       <Link
         href={ACCOUNT_HREF}

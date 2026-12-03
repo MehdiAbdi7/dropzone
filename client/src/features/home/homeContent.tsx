@@ -23,23 +23,23 @@ import type { Guarantee } from "./Guarantees";
 export const TOP_GUARANTEES: Guarantee[] = [
   {
     icon: <GlobeIcon />,
-    title: "Sélectionnés d'Europe",
-    text: "Smartphones, PC et tablettes",
+    title: "Sélection d'Europe",
+    text: "PC, mobiles, tablettes",
   },
   {
     icon: <TruckIcon />,
-    title: "Livraison dans les 69 wilayas",
+    title: "Livraison 69 wilayas",
     text: `Offerte dès ${formatPrice(FREE_SHIPPING_FROM)}`,
   },
   {
     icon: <CashIcon />,
-    title: "Paiement à la livraison",
-    text: "Vous payez en recevant",
+    title: "Paiement",
+    text: "à la livraison",
   },
   {
     icon: <ClipboardCheckIcon />,
-    title: "Occasions décrites",
-    text: "Note, batterie, pièces et défauts",
+    title: "Occasions",
+    text: "décrites en détail",
   },
 ];
 
@@ -86,5 +86,5 @@ export const FAMILIES = [
 // La largeur des socles du hero et du bandeau des affaires.
 // Sur ordinateur, `hero-stage` (utilities.css) borne aussi la largeur par la hauteur du hero.
 export const HERO_STAGE =
-  "hero-stage mx-auto w-full max-w-[360px] sm:max-w-[460px] lg:max-w-[580px] lg:self-end";
+  "hero-stage mx-auto w-full max-w-[360px] sm:max-w-[460px] lg:max-w-[580px] lg:translate-y-4";
 export const DEALS_STAGE = "mx-auto w-full max-w-[300px] md:max-w-[380px]";

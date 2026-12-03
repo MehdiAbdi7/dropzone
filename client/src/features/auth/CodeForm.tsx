@@ -60,9 +60,9 @@ export default function CodeForm({ pending }: { pending: PendingCode }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="card neon-deco max-w-md space-y-4 p-6">
+    <form onSubmit={onSubmit} noValidate className="card neon-deco w-full max-w-md space-y-4 p-6">
       <div className="space-y-1">
-        <h2 className="text-xl">Vérifiez votre email</h2>
+        <h1 className="text-center text-2xl">Vérifiez votre email</h1>
         <p className="text-sm text-ink-muted">
           Entrez le code à {CODE_LENGTH} chiffres envoyé à <strong className="wrap-anywhere text-ink">{pending.email}</strong>. Il est valable
           10 minutes. Rien reçu ? Regardez dans les courriers indésirables.

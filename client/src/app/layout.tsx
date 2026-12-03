@@ -8,7 +8,7 @@ import { SITE_INDEXABLE, SITE_URL } from "@/config/site";
 import { STORE_INFO } from "@/config/storeInfo";
 import "./globals.css";
 
-// Manrope pour le texte, Montserrat pour les titres et le logo.
+// Manrope pour le texte, Montserrat pour les titres.
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 const montserrat = Montserrat({
   variable: "--font-montserrat",

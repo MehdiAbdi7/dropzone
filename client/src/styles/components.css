@@ -148,7 +148,7 @@
     backdrop-filter: blur(16px);
     background:
       linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-      linear-gradient(90deg, color-mix(in srgb, var(--brand-blue) 75%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 75%, transparent) 32%, color-mix(in srgb, var(--brand-red) 76%, transparent) 68%, color-mix(in srgb, var(--brand-red) 76%, transparent) 100%) border-box;
+      linear-gradient(90deg, color-mix(in srgb, var(--brand-blue) 75%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 75%, transparent) 18%, color-mix(in srgb, var(--brand-violet) 75%, transparent) 40%, color-mix(in srgb, var(--brand-pink) 76%, transparent) 62%, color-mix(in srgb, var(--brand-red) 76%, transparent) 82%, color-mix(in srgb, var(--brand-red) 76%, transparent) 100%) border-box;
   }
   @media (hover: none) {
     .card {
@@ -401,6 +401,21 @@
     outline-offset: -4px;
     border-radius: 999px;
   }
+  /* Le décor néon du fond de la barre du bas, site et back-office (03/12). */
+  .bottom-nav__decor path {
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+  .bottom-nav__neon-red {
+    stroke: var(--brand-red);
+    filter: drop-shadow(0 0 4px var(--brand-red));
+  }
+  .bottom-nav__neon-blue {
+    stroke: var(--brand-blue);
+    filter: drop-shadow(0 0 4px var(--brand-blue));
+  }
   @media (prefers-reduced-motion: reduce) {
     .bottom-nav__icon {
       transition: none;
@@ -492,6 +507,19 @@
         auto,
         auto;
     }
+  }
+
+  /* Dans les barres du haut (capsule du site, barre du back-office), le décor est plus léger : le logo et le
+     titre passent devant. */
+  .site-nav.neon-deco::after,
+  .admin-topbar.neon-deco::after {
+    opacity: 0.45;
+  }
+
+  /* Après une page à décor (NeonStage, ShopBackdrop), le pied de page suit sans bande de fond uni. */
+  main:has(> .page-backdrop) + footer {
+    /* `!important` : le pied de page porte une classe utilitaire (`lg:mt-16`), qui passe devant sinon. */
+    margin-top: 0 !important;
   }
 
   /* La fenêtre d'une commande : au centre sur ordinateur, une feuille collée en bas sur téléphone
@@ -706,7 +734,7 @@
      voir capsule.ts). En dessous de l'en-tête (z-index 20 contre 30), au-dessus de la page. */
   .journey {
     position: sticky;
-    top: calc(4rem + 1px + 8px);
+    top: calc(var(--spacing-header) + 8px);
     z-index: 20;
     margin-bottom: 18px;
     padding: 12px;

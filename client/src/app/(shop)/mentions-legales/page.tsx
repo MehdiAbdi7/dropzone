@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { STORE_INFO } from "@/config/storeInfo";
+import NeonStage from "@/features/home/NeonStage";
 
 export const metadata: Metadata = { title: "Mentions légales" };
 
@@ -15,20 +16,19 @@ export default function LegalPage() {
     ["Registre du commerce", STORE_INFO.commerceRegister],
   ];
   return (
-    <div className="container-page max-w-3xl space-y-6 py-10">
-      <h1 className="text-3xl">Mentions légales</h1>
-      <p className="rounded-lg border border-amber bg-amber-soft p-4 text-sm">
+    <NeonStage title="Mentions légales">
+      <p className="w-full max-w-3xl rounded-lg border border-amber bg-amber-soft p-4 text-center text-sm">
         Site de démonstration non officiel. Les informations marquées « fournie par DropZone après accord » seront
         complétées par le magasin.
       </p>
-      <dl className="card divide-y divide-line">
+      <dl className="card neon-deco w-full max-w-3xl divide-y divide-line px-2">
         {rows.map(([label, value]) => (
           <div key={label} className="grid gap-1 p-4 sm:grid-cols-[14rem_1fr]">
             <dt className="text-ink-muted">{label}</dt>
-            <dd className="font-semibold">{value}</dd>
+            <dd className="font-semibold wrap-anywhere">{value}</dd>
           </div>
         ))}
       </dl>
-    </div>
+    </NeonStage>
   );
 }

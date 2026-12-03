@@ -38,7 +38,7 @@ export default function ForgotPasswordFlow() {
   if (pending) return <ResetPasswordForm pending={pending} />;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco max-w-md space-y-4 p-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco w-full max-w-md space-y-4 p-6">
       <Field id="email" label="Email de votre compte" error={errors.email?.message}>
         <input id="email" {...register("email")} className="input" type="email" autoComplete="email" aria-invalid={!!errors.email} />
       </Field>

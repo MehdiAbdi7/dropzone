@@ -45,14 +45,16 @@
   /* Les conteneurs « verre » (visionneuse, affiches, barre du parcours) : en clair, un blanc glacé aux reflets bleutés ;
      la bordure dégradée indigo, violet, rouge reste la signature. `--on-panel` : les canaux RVB du texte et des filets posés
      dessus (sombre en clair, blanc en sombre), pour écrire rgb(var(--on-panel) / 0.6). */
-  --brand-blue: #2530cc;
-  --brand-red: #c8112f;
+  --brand-blue: #1437d8;
+  --brand-violet: #7d1cc0;
+  --brand-pink: #c4127f;
+  --brand-red: #d40a1f;
   /* Les trois teintes du fond des conteneurs, séparées pour que la barre du bas (SVG) les réutilise. */
   --panel-1: #ffffff;
   --panel-2: #f5f8ff;
   --panel-3: #ecf1fd;
   --panel-bg: linear-gradient(145deg, var(--panel-1), var(--panel-2) 58%, var(--panel-3));
-  --panel-edge: linear-gradient(135deg, color-mix(in srgb, var(--brand-blue) 90%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 90%, transparent) 34%, color-mix(in srgb, var(--brand-red) 70%, transparent) 66%, color-mix(in srgb, var(--brand-red) 70%, transparent) 100%);
+  --panel-edge: linear-gradient(135deg, color-mix(in srgb, var(--brand-blue) 90%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 90%, transparent) 18%, color-mix(in srgb, var(--brand-violet) 90%, transparent) 40%, color-mix(in srgb, var(--brand-pink) 70%, transparent) 62%, color-mix(in srgb, var(--brand-red) 70%, transparent) 82%, color-mix(in srgb, var(--brand-red) 70%, transparent) 100%);
   --panel-shadow: 0 22px 48px -22px rgb(43 55 224 / 0.38), 0 2px 8px rgb(10 11 20 / 0.08), inset 0 1px 0 #ffffff;
   --panel-title: linear-gradient(90deg, #2b37e0, #0a0b14 50%, #d4143a);
   --on-panel: 10 11 20;
@@ -109,13 +111,15 @@
   --plinth-side: #161931;
   --plinth-side-end: #05060c;
   --plinth-shadow: rgb(0 0 0 / 0.9);
-  --brand-blue: #3340e6;
-  --brand-red: #e8213f;
+  --brand-blue: #3358ff;
+  --brand-violet: #9d3ae8;
+  --brand-pink: #f0259c;
+  --brand-red: #ff1f2d;
   --panel-1: #0d0e12;
   --panel-2: #08090d;
   --panel-3: #0c0b10;
   --panel-bg: linear-gradient(145deg, var(--panel-1), var(--panel-2) 58%, var(--panel-3));
-  --panel-edge: linear-gradient(135deg, color-mix(in srgb, var(--brand-blue) 75%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 75%, transparent) 34%, color-mix(in srgb, var(--brand-red) 55%, transparent) 66%, color-mix(in srgb, var(--brand-red) 55%, transparent) 100%);
+  --panel-edge: linear-gradient(135deg, color-mix(in srgb, var(--brand-blue) 75%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 75%, transparent) 18%, color-mix(in srgb, var(--brand-violet) 75%, transparent) 40%, color-mix(in srgb, var(--brand-pink) 55%, transparent) 62%, color-mix(in srgb, var(--brand-red) 55%, transparent) 82%, color-mix(in srgb, var(--brand-red) 55%, transparent) 100%);
   --panel-shadow: 0 24px 64px -42px rgb(61 75 255 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
   --panel-title: linear-gradient(90deg, #cfe3ee 0%, #ffffff 50%, #f0a3b3 100%);
   --on-panel: 255 255 255;

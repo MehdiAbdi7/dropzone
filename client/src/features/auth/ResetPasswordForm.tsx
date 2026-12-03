@@ -55,7 +55,7 @@ export default function ResetPasswordForm({ pending }: { pending: PendingCode })
   }
 
   return (
-    <form onSubmit={submit} noValidate className="card neon-deco max-w-md space-y-4 p-6">
+    <form onSubmit={submit} noValidate className="card neon-deco w-full max-w-md space-y-4 p-6">
       <div className="space-y-1">
         <h2 className="text-xl">Vérifiez votre email</h2>
         <p className="text-sm text-ink-muted">

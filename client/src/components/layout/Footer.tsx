@@ -56,7 +56,7 @@ export default function Footer() {
 
       <div className="container-page hidden gap-8 py-12 text-sm sm:grid-cols-2 lg:grid lg:grid-cols-[1.4fr_1fr_1fr]">
         <div className="space-y-4">
-          <Logo size="text-2xl" />
+          <Logo size="h-11" />
           <p className="max-w-xs text-ink-muted">{STORE_INFO.tagline}.</p>
           <a
             href={STORE_INFO.instagram}

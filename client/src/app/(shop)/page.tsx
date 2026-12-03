@@ -7,6 +7,7 @@ import { NeonSides, fadeToward } from "@/features/home/NeonLines";
 import { StageLoading } from "@/features/home/DeviceStage";
 import Guarantees from "@/features/home/Guarantees";
 import Reveal from "@/features/home/Reveal";
+import TypedText from "@/features/home/TypedText";
 import {
   AffairSheet,
   AffairShowcase,
@@ -22,6 +23,7 @@ import {
   HERO_STAGE,
   TOP_GUARANTEES,
 } from "@/features/home/homeContent";
+import { STORE_INFO } from "@/config/storeInfo";
 
 // Les traits de néon ne vivent que dans la marge, à l'extérieur du carrousel (25/11, remarque de
 // Mehdi : ils passaient sous les cartes, et le fondu des bords du carrousel les laissait voir à
@@ -39,43 +41,52 @@ const LATEST_SIDE_DECORATION_WIDTH = "max(0px, calc((100vw - 1260px) / 2))";
 // prête (le « streaming »). La page elle-même n'attend rien, donc loading.tsx ne s'affiche
 // plus ici. Les parties qui lisent l'API sont dans features/home/HomeSections.tsx, les
 // textes dans features/home/homeContent.tsx.
+// Le titre du hero, en deux parties : la seconde en dégradé.
+const TITLE = "Le bon appareil.";
+const TITLE_ACCENT = "Neuf scellé ou d'occasion.";
+
 export default function HomePage() {
   return (
     <>
-      <div className="lg:flex lg:min-h-[calc(100svh-65px)] lg:flex-col">
       {/* 1. Le hero : il suit le thème (noir en sombre, gris clair en clair), avec le même décor. */}
       <section
         aria-labelledby="hero-title"
-        // Sur ordinateur (02/12), le hero et la bande des garanties remplissent exactement la fenêtre : le
-        // `div` qui les entoure fait au moins la hauteur de la fenêtre moins l'en-tête (65 px), et le hero
-        // prend toute la place que la bande ne prend pas (`flex-1`). C'est le navigateur qui répartit : aucun
-        // chiffre à deviner pour la bande, même si son texte passe sur deux ou trois lignes. `--hero-h` n'est
-        // qu'une estimation de la hauteur du hero (fenêtre - 13 rem pour l'en-tête et la bande), bornée à 28 rem
-        // (petite fenêtre : on laisse défiler) et 70 rem ; elle sert à dimensionner le socle (voir `.hero-stage`
-        // et `.hero-container`, utilities.css), posé en bas du hero pour qu'on s'arrête dessus sans vide dessous.
+        // Le fond du hero passe DERRIÈRE l'en-tête (-mt puis pt de sa hauteur) : la capsule flotte dessus, sans bande unie.
+        // Sur ordinateur (02/12, revu le 03/12), le hero remplit exactement la fenêtre, en-tête compris, et
+        // contient la capsule des garanties : tout se voit sans défiler. Le conteneur prend la place que la capsule
+        // ne prend pas (`flex-1`) : le navigateur répartit. `--hero-h` n'est qu'une estimation de la hauteur de ce
+        // conteneur (fenêtre - 14 rem pour l'en-tête et la capsule), bornée à 28 rem (petite fenêtre : on laisse
+        // défiler) et 70 rem ; elle sert à dimensionner le socle (`.hero-stage` et `.hero-container`,
+        // utilities.css). Le texte et le socle sont centrés entre l'en-tête et la capsule.
         // `svh` est sûr ici : sur ordinateur la barre d'adresse ne se replie pas. Sur téléphone, aucune unité
         // de hauteur d'écran (elles faisaient grandir les affiches au défilement).
-        className="hero-glow relative overflow-hidden lg:flex lg:min-h-[28rem] lg:flex-1 lg:[--hero-h:clamp(28rem,calc(100svh_-_13rem),70rem)]"
+        className="hero-glow relative -mt-header overflow-hidden pt-header lg:flex lg:min-h-svh lg:flex-col lg:[--hero-h:clamp(28rem,calc(100svh_-_14rem),70rem)]"
       >
         {/* Sur mobile (11/11), le hero est resserré pour que « Voir la boutique » reste visible
             sans défiler, même sur un petit écran : espacements, titre et texte plus courts.
             Il est centré, comme l'image du dessous, avec une seule barre de recherche (la loupe
             dedans). Les écarts suivent les groupes : serrés dans un groupe (surtitre et titre,
             bouton et recherche), larges entre deux. À partir de sm, la mise en page d'origine. */}
-        <div className="container-page hero-container grid items-center gap-10 py-10 sm:gap-8 lg:w-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:pt-8 lg:pb-3">
+        <div className="container-page hero-container grid items-center gap-10 py-10 sm:gap-8 lg:w-full lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:pt-6 lg:pb-5">
           <div className="space-y-8 text-center sm:space-y-6 sm:text-left">
-            <p className="text-sm font-bold tracking-[0.14em] text-red uppercase max-sm:mb-4">
-              Sélectionnés d&apos;Europe
+            {/* Où est le magasin, dès la première ligne. Sur téléphone, un peu plus petit ; si la ligne ne tient pas,
+                elle se coupe entre les deux morceaux, jamais au milieu. */}
+            <p className="text-sm font-bold tracking-[0.14em] text-red uppercase max-sm:mb-4 max-sm:text-xs max-sm:tracking-[0.1em]">
+              <span className="whitespace-nowrap">Sélectionnés d&apos;Europe</span>{" "}
+              <span className="whitespace-nowrap">
+                · {STORE_INFO.town}, {STORE_INFO.city}
+              </span>
             </p>
             <h1
               id="hero-title"
+              aria-label={`${TITLE} ${TITLE_ACCENT}`}
               // Sur mobile, la taille suit la largeur de l'écran : 32 px sur un petit
               // téléphone, environ 39 px sur un grand, pour tenir face à l'image.
               className="text-[clamp(2rem,9vw,2.5rem)] leading-[1.1] text-balance font-extrabold sm:text-wrap tracking-tight max-sm:mb-5 sm:text-5xl lg:text-[3.5rem]"
             >
-              Le bon appareil.
+              <TypedText text={TITLE} />
               <span className="text-gradient mx-auto block w-fit pb-1 sm:mx-0">
-                Neuf scellé ou d&apos;occasion.
+                <TypedText text={TITLE_ACCENT} from={TITLE.length} />
               </span>
             </h1>
             <p className="mx-auto max-w-lg text-base text-ink-muted sm:mx-0 sm:text-lg">
@@ -105,20 +116,15 @@ export default function HomePage() {
             <HeroStage />
           </Suspense>
         </div>
-      </section>
 
-      {/* 2. Les garanties, collées sous le hero. */}
-      <Reveal>
-        <section
-          aria-label="Nos garanties"
-          className="border-t border-line bg-surface"
-        >
-          <div className="container-page py-6">
-            <Guarantees items={TOP_GUARANTEES} />
+        {/* 2. Les garanties, en capsule au bas du hero (03/12), avec le cadre et le décor néon des cartes du site
+            (rouge en haut à gauche, bleu en bas à droite). Pas de Reveal : elle est dans le premier écran. */}
+        <div role="group" aria-label="Nos garanties" className="container-page relative pb-4">
+          <div className="card neon-deco px-3 py-4 sm:px-6">
+            <Guarantees items={TOP_GUARANTEES} compact />
           </div>
-        </section>
-      </Reveal>
-      </div>
+        </div>
+      </section>
 
       {/* 3. Les catégories. La section prend toute la largeur pour que les traits de néon
           (rouges à gauche, bleus à droite, comme derrière le socle) touchent les bords de

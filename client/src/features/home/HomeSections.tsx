@@ -37,7 +37,7 @@ export async function HeroStage() {
       id="hero"
       urgent
       devices={heroDevices(stage)}
-      className={HERO_STAGE}
+      className={`${HERO_STAGE} stage-intro`}
     />
   );
 }

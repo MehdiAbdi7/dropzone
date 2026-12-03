@@ -1,0 +1,38 @@
+/* La carte de connexion qui se retourne (03/12). Les deux faces sont empilées dans la même case : la case a la hauteur
+   de la plus grande, rien ne se redimensionne pendant le mouvement, le navigateur ne fait que tourner deux images
+   (`transform` seul), c'est ce qui le rend fluide. Chaque face tourne sur elle-même et se cache de dos : à l'arrêt, la
+   face visible n'est pas déformée, son texte reste net. */
+@layer components {
+  .flip {
+    display: grid;
+  }
+  .flip__face {
+    grid-area: 1 / 1;
+    align-self: center;
+    min-width: 0;
+    backface-visibility: hidden;
+    transform: perspective(1600px) rotateY(0deg);
+  }
+  .flip__face[data-active="false"] {
+    visibility: hidden;
+  }
+  .flip__face--front[data-active="false"] {
+    transform: perspective(1600px) rotateY(-180deg);
+  }
+  .flip__face--back[data-active="false"] {
+    transform: perspective(1600px) rotateY(180deg);
+  }
+  /* Qui demande moins d'animations change de face d'un coup. La face qui part ne disparaît qu'à la fin. */
+  @media (prefers-reduced-motion: no-preference) {
+    .flip__face {
+      transition:
+        transform 0.7s cubic-bezier(0.45, 0.05, 0.15, 1),
+        visibility 0s;
+    }
+    .flip__face[data-active="false"] {
+      transition:
+        transform 0.7s cubic-bezier(0.45, 0.05, 0.15, 1),
+        visibility 0s 0.7s;
+    }
+  }
+}
