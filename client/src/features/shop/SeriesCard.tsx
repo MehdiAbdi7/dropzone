@@ -59,7 +59,7 @@ export default function SeriesCard({
       {/* Même bandeau que SeriesTile du Catalogue (tailles comprises) : le nom au dégradé,
           puis une pastille avec le nombre de modèles. Ni prix ni bouton « Voir » (choix de
           Mehdi) : toute l'affiche est le lien. */}
-      <div className="absolute inset-x-0 bottom-0 z-10 space-y-1.5 bg-linear-to-t from-black/90 via-black/50 to-transparent p-2 pt-4 sm:space-y-2 sm:p-3 sm:pt-12">
+      <div className="absolute inset-x-0 bottom-0 z-10 space-y-1.5 p-2 sm:space-y-2 sm:p-3">
         <h2 className="series-title w-fit max-w-full truncate text-base leading-tight font-extrabold sm:text-xl">
           {series.name}
         </h2>

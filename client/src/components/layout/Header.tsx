@@ -22,7 +22,7 @@ export default function Header() {
     <header className="sticky top-0 z-30 h-header pt-2">
       {/* Plus large que le contenu (container-page, 1200 px) : l'en-tête dépasse la capsule des garanties (03/12). */}
       <div className="mx-auto h-full w-full max-w-[90rem] px-2 sm:px-4 lg:px-6">
-        <div className="card neon-deco site-nav flex h-full items-center gap-2 px-4 lg:gap-6 lg:px-8">
+        <div className="card card-edge neon-deco site-nav flex h-full items-center gap-2 px-4 lg:gap-6 lg:px-8">
           <Logo />
 
           <nav aria-label="Navigation principale" className="mx-auto hidden lg:block">

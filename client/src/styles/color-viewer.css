@@ -20,10 +20,10 @@
     overflow: clip;
     isolation: isolate;
     padding: 16px 14px 14px;
-    border: 1px solid transparent;
+    border: 1px solid var(--line);
     border-radius: 22px;
     text-align: center;
-    background: var(--panel-bg) padding-box, var(--panel-edge) border-box;
+    background: var(--panel-bg);
     box-shadow: var(--panel-shadow);
     color: var(--ink);
   }

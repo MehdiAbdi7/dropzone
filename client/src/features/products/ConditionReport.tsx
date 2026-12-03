@@ -9,7 +9,7 @@ import GiftList from "./GiftList";
 // Les limitations passent en premier et en rouge : c'est ce qui empêche un usage.
 export default function ConditionReport({ variant, action }: { variant: Variant; action?: ReactNode }) {
   return (
-    <article className="card neon-edge grid gap-4 p-5 pl-6">
+    <article className="card grid gap-4 p-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-5">
           {/* Une annonce importée sans note : on le dit, on n'invente pas de chiffre. */}

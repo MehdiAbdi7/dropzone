@@ -69,10 +69,10 @@
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    border: 1px solid transparent;
+    border: 1px solid var(--line);
     border-radius: 22px;
     backdrop-filter: blur(16px);
-    background: var(--panel-bg) padding-box, var(--panel-edge) border-box;
+    background: var(--panel-bg);
     box-shadow: var(--panel-shadow);
   }
   .poster-backdrop {
