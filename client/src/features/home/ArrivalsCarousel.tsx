@@ -68,11 +68,11 @@ export default function ArrivalsCarousel({ products }: { products: ProductCardDa
               <div
                 key={`${copy}-${product.id}-${product.arrivalVariantId ?? "product"}`}
                 aria-hidden={hidden}
-                className="flex min-w-[128px] shrink-0 basis-[35vw] sm:min-w-0 sm:basis-[230px]"
+                className="flex min-w-[150px] shrink-0 basis-[46vw] sm:min-w-0 sm:basis-[270px]"
               >
                 {/* eager : les trois copies partagent les mêmes images (un seul téléchargement chacune) ; « à la demande », celles
                   des copies latérales arrivaient après un grand coup de doigt et laissaient des cartes blanches. */}
-                <ProductCard product={product} sizes="(min-width: 640px) 230px, 35vw" tabIndex={tabIndex} eager deco />
+                <ProductCard product={product} sizes="(min-width: 640px) 270px, 46vw" tabIndex={tabIndex} eager deco />
               </div>
             ));
           })}
