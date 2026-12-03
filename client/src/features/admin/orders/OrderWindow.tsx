@@ -7,6 +7,7 @@ import { ORDER_TYPE_LABELS, STATUS_LABELS } from "@/config/catalog";
 import { useAdminOrderQuery, type AdminOrder } from "@/features/admin/api/ordersApi";
 import { acknowledge } from "@/features/admin/alerts/acknowledged";
 import { invoiceAvailable } from "@/features/admin/invoice/invoiceRules";
+import { isOwnCloseEvent } from "@/features/admin/products/dialogEvents";
 import { formatDate } from "@/lib/format";
 import EditOrderForm from "./EditOrderForm";
 import OrderDetails from "./OrderDetails";
@@ -32,7 +33,15 @@ export default function OrderWindow({ id, onClose }: { id: number | null; onClos
   }, [open]);
 
   return (
-    <dialog ref={dialog} onClose={onClose} aria-label="Commande" className="order-window border border-line bg-surface p-0 text-ink backdrop:bg-black/70">
+    <dialog
+      ref={dialog}
+      // Seulement sa propre fermeture : celle d'une fenêtre ouverte dedans (la fiche d'un article) remonte jusqu'ici.
+      onClose={(event) => {
+        if (isOwnCloseEvent(event)) onClose();
+      }}
+      aria-label="Commande"
+      className="order-window border border-line bg-surface p-0 text-ink backdrop:bg-black/70"
+    >
       {/* Le contenu n'est monté que fenêtre ouverte : chaque ouverture repart de la commande telle qu'elle est. */}
       {id !== null ? <OrderWindowBody id={id} onClose={onClose} /> : null}
     </dialog>

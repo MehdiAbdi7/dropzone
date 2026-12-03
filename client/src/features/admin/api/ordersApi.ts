@@ -77,6 +77,12 @@ export type AdminOrder = OrderReception & {
     grantedByName: string | null;
     quantity: number;
     isGift: boolean;
+    // La fiche de l'article (03/12) : photo, pays d'origine, référence du magasin, écran. Absents d'une API pas encore
+    // déployée.
+    image?: string | null;
+    origin?: string | null;
+    reference?: string | null;
+    screen?: string | null;
   }[];
   // La réduction totale de la commande (lot 3), 0 sans prix catalogue connu.
   discount: number;

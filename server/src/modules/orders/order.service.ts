@@ -540,6 +540,38 @@ export async function listAdminOrders(query: AdminOrderListQuery) {
   return { data: orders, pagination: paginationMeta(query.page, query.limit, total) };
 }
 
+// La fiche de chaque article, pour l'appel de confirmation (03/12) : la photo (celle de l'exemplaire, sinon celle de sa
+// couleur, sinon la première du produit), le pays d'origine, la référence du magasin et l'écran. Lue sur le produit
+// d'aujourd'hui : une ligne dont la variante a été supprimée garde ce que la commande a recopié, le reste est null.
+async function withSheets<Item extends { sku: string; productId: number | null; options: unknown }>(items: Item[]) {
+  const [variants, products] = await Promise.all([
+    prisma.productVariant.findMany({
+      where: { sku: { in: items.map((item) => item.sku) } },
+      select: { sku: true, origin: true, reference: true, media: { where: { kind: "photo" }, orderBy: { position: "asc" }, take: 1, select: { url: true } } },
+    }),
+    prisma.product.findMany({
+      where: { id: { in: items.map((item) => item.productId).filter((value): value is number => value !== null) } },
+      select: {
+        id: true,
+        specs: true,
+        images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+        deviceModel: { select: { colorPhotos: { select: { color: true, url: true } } } },
+      },
+    }),
+  ]);
+  return items.map((item) => {
+    const variant = variants.find((candidate) => candidate.sku === item.sku);
+    const product = products.find((candidate) => candidate.id === item.productId);
+    return {
+      ...item,
+      image: variant?.media[0]?.url ?? (product ? (colorPhotoOf({ options: item.options, product }) ?? product.images[0]?.url ?? null) : null),
+      origin: variant?.origin ?? null,
+      reference: variant?.reference ?? null,
+      screen: (product?.specs as Record<string, string> | undefined)?.["Écran"] ?? null,
+    };
+  });
+}
+
 export async function getAdminOrder(id: number) {
   const order = await prisma.order.findUnique({
     where: { id },
@@ -573,7 +605,7 @@ export async function getAdminOrder(id: number) {
   return {
     ...rest,
     takenByName: takenBy ? `${takenBy.firstName} ${takenBy.lastName}` : null,
-    items: order.items.map((item) => ({ ...item, grantedByName: grantorName(item.grantedById) })),
+    items: await withSheets(order.items.map((item) => ({ ...item, grantedByName: grantorName(item.grantedById) }))),
     allowedTransitions: TRANSITIONS[order.status],
     payments,
     paid: payments.reduce((sum, movement) => sum + movement.amount, 0),
