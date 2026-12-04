@@ -11,10 +11,6 @@ const SELLER_ROUTES = [
   "POST /exchanges",
   // Une commande reçue par téléphone (19/11) : le vendeur la saisit, la page Commandes reste au responsable.
   "POST /orders",
-  "GET /variants",
-  // Le formulaire du téléphone repris (échange) lit les modèles et les listes de valeurs.
-  "GET /models",
-  "GET /choices",
   "GET /invoice-settings",
   "PUT /invoice-settings",
   "PUT /store/hours",
@@ -23,16 +19,37 @@ const SELLER_ROUTES = [
   "POST /repairs/:id/replace",
 ];
 const MANAGER_ROUTES = [
-  "GET /orders",
-  "GET /orders/:id",
   "PATCH /orders/:id/status",
   "POST /orders/:id/pickup",
   "POST /orders/:id/baridi-number",
   "POST /orders/:id/advance-received",
   "POST /orders/:id/collect",
   "POST /orders/:id/return",
-  "GET /deliveries/summary",
 ];
+// La consultation (04/12) : ces lectures sont à tout le personnel, pour qu'aucun compte n'ait un back-office vide.
+const STAFF_READS = [
+  "/variants",
+  "/models",
+  "/models/screen-sizes",
+  "/models/:id/colors",
+  "/models/:id/colors/:color",
+  "/choices",
+  "/brands",
+  "/accessory-makers",
+  "/gift-options",
+  "/catalog",
+  "/catalog/categories/:id",
+  "/catalog/brands/:id",
+  "/catalog/series/:id",
+  "/products",
+  "/products/:id",
+  "/trade-ins",
+  "/orders",
+  "/orders/:id",
+  "/deliveries/summary",
+];
+// Le comptoir (vendeur et responsable) : les clients, et créer un modèle ou une valeur manquante pendant une reprise.
+const COUNTER_ROUTES = ["GET /customers", "POST /models", "POST /choices"];
 const routesFor = (min: string) => ACCESS_RULES.filter((rule) => rule.min === min).map((rule) => `${rule.method} ${rule.path}`);
 
 describe("le contenu de la table", () => {
@@ -42,6 +59,30 @@ describe("le contenu de la table", () => {
 
   it("donne au responsable commande exactement la page Commandes en plus", () => {
     expect(routesFor("order_manager")).toEqual(MANAGER_ROUTES);
+  });
+
+  it.each(STAFF_READS)("ouvre GET %s à tout le personnel, pas à un client", (path) => {
+    const rule = ACCESS_RULES.find((candidate) => candidate.method === "GET" && candidate.path === path)!;
+    for (const role of ["technician", "seller", "order_manager"] as const) expect(ruleAllows(rule, role), role).toBe(true);
+    expect(ruleAllows(rule, "customer")).toBe(false);
+  });
+
+  it.each(COUNTER_ROUTES)("ouvre %s au vendeur et au responsable, pas au technicien", (key) => {
+    const rule = ACCESS_RULES.find((candidate) => `${candidate.method} ${candidate.path}` === key)!;
+    expect(ruleAllows(rule, "seller")).toBe(true);
+    expect(ruleAllows(rule, "order_manager")).toBe(true);
+    expect(ruleAllows(rule, "technician")).toBe(false);
+  });
+
+  it("laisse passer une couleur écrite en toutes lettres, pas un mot à la place d'un numéro", () => {
+    expect(roleCanCall("technician", "GET", "/models/3/colors/Noir%20Titane")).toBe(true);
+    expect(roleCanCall("technician", "GET", "/orders/abc")).toBe(false);
+  });
+
+  it.each(["seller", "order_manager"] as const)("le %s crée un modèle, sans le modifier ni le supprimer", (role) => {
+    expect(roleCanCall(role, "POST", "/models")).toBe(true);
+    expect(roleCanCall(role, "PATCH", "/models/1")).toBe(false);
+    expect(roleCanCall(role, "DELETE", "/choices/1")).toBe(false);
   });
 
   it("ne donne jamais une route à l'admin dans la table : c'est le défaut", () => {
@@ -73,11 +114,11 @@ describe("minRoleFor", () => {
     expect(minRoleFor("PATCH", "/orders/12/status")).toBe("order_manager");
     expect(minRoleFor("POST", "/sales")).toBe("seller");
     expect(minRoleFor("PUT", "/store/hours")).toBe("seller");
-    expect(minRoleFor("GET", "/orders")).toBe("order_manager");
+    expect(minRoleFor("POST", "/orders/12/collect")).toBe("order_manager");
   });
 
   it("distingue deux routes de même adresse selon la méthode", () => {
-    expect(minRoleFor("GET", "/orders/12")).toBe("order_manager");
+    expect(roleCanCall("seller", "GET", "/orders/12")).toBe(true);
     expect(minRoleFor("PATCH", "/orders/12")).toBe("admin");
     expect(minRoleFor("DELETE", "/orders/12")).toBe("admin");
   });

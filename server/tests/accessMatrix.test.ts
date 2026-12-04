@@ -2,8 +2,9 @@ import request from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
 import app, { adminRouter } from "../src/app.js";
 import { ACCESS_RULES, ruleAllows } from "../src/middlewares/access.js";
+import { prisma } from "../src/config/db.js";
 import type { Role } from "../src/generated/prisma/client.js";
-import { loginAs, resetDb } from "./helpers.js";
+import { createCatalog, loginAs, resetDb } from "./helpers.js";
 
 // Lot 7 : la matrice des droits, essayée sur l'application réelle. Pour chaque règle de la table, un rôle
 // plus bas reçoit 403, un rôle égal ou plus haut passe la porte (la réponse peut être 400 ou 404 : seul
@@ -44,14 +45,13 @@ describe("matrice des droits du back-office", () => {
     ["GET", "/history"],
     ["GET", "/stats"],
     ["GET", "/stats/overview"],
-    ["GET", "/customers"],
+    ["GET", "/variants/1/arrivals"],
+    ["PATCH", "/products/1"],
     ["PATCH", "/orders/1"],
     ["DELETE", "/orders/1"],
     ["POST", "/cash/reopen"],
-    ["GET", "/trade-ins"],
     ["PATCH", "/trade-ins/1"],
     ["GET", "/accounts"],
-    ["GET", "/products"],
     // L'atelier (étape 5) : fermées par défaut.
     ["POST", "/parts/1/corrections"],
     ["DELETE", "/repairs/1"],
@@ -67,6 +67,64 @@ describe("matrice des droits du back-office", () => {
       const verb = rule.method.toLowerCase() as "get" | "post" | "put" | "patch" | "delete";
       expect((await request(app)[verb](url).send({})).status, `${rule.method} ${rule.path}`).toBe(401);
     }
+  });
+});
+
+// La consultation (04/12) : ouvrir une lecture à un rôle de plus ne doit jamais lui montrer un coût.
+describe("aucun coût dans les pages en consultation", () => {
+  const ids = { product: 0, exchange: 0 };
+  const COSTS = /"(unitCost|purchasePrice|partsCost|repairCost|profit|margin)":/;
+
+  beforeAll(async () => {
+    const catalog = await createCatalog();
+    ids.product = catalog.phone.id;
+    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+    await agents.admin.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);
+    const exchanged = await agents.admin
+      .post("/admin/exchanges")
+      .send({
+        fullName: "Amine Test",
+        phone: "0555 12 34 56",
+        method: "cash",
+        lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+        tradeIns: [{
+          deviceModelId: catalog.iphone.id,
+          color: "Titane naturel",
+          price: 150_000,
+          options: { Stockage: "256 Go" },
+          grade: 8,
+          batteryHealth: 88,
+          replacedParts: [],
+          compatibleParts: [],
+          defects: [],
+          limitations: [],
+          withBox: false,
+          details: "",
+          warrantyMonths: 3,
+          origin: "Europe",
+        }],
+      })
+      .expect(201);
+    ids.exchange = exchanged.body.data.id;
+  });
+
+  const read = async (role: Role, path: string) => {
+    const url = `/admin${path.replace(":product", String(ids.product)).replace(":exchange", String(ids.exchange))}`;
+    return JSON.stringify((await agents[role].get(url).expect(200)).body);
+  };
+
+  it.each(["/variants", "/orders/:exchange", "/products/:product", "/trade-ins"])("l'admin, lui, voit un coût dans %s", async (path) => {
+    expect(await read("admin", path)).toMatch(COSTS);
+  });
+
+  const READS = ["/orders", "/orders/:exchange", "/products", "/products/:product", "/trade-ins"];
+
+  it.each([...READS, "/variants"])("le technicien lit %s sans aucun coût", async (path) => {
+    expect(await read("technician", path)).not.toMatch(COSTS);
+  });
+
+  it.each(READS)("le vendeur lit %s sans aucun coût", async (path) => {
+    expect(await read("seller", path)).not.toMatch(COSTS);
   });
 });
 

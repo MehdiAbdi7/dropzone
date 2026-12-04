@@ -1,7 +1,8 @@
 // Ce que la marchandise a coûté au magasin et ce qu'il gagne dessus : jamais montré au vendeur ni au
 // responsable commande (lot 7). On retire ces clés, à n'importe quelle profondeur d'une réponse.
-// `partsCost` : ce que les pièces d'une réparation ont coûté (atelier, étape 3).
-const COST_KEYS = new Set(["unitCost", "purchasePrice", "profit", "margin", "partsCost"]);
+// `partsCost` : ce que les pièces d'une réparation ont coûté (atelier, étape 3). `repairCost` : la remise en état d'un
+// téléphone repris (04/12, les reprises sont consultables).
+const COST_KEYS = new Set(["unitCost", "purchasePrice", "profit", "margin", "partsCost", "repairCost"]);
 
 // Ce que le technicien garde (atelier, étape 5) : le prix d'achat des pièces, jamais le bénéfice ni la marge. Depuis le
 // 21/11 il voit aussi l'argent du client (main-d'œuvre, prix, total) : ce n'est pas un coût, rien n'est retiré.
