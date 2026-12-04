@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { loginAs, resetDb } from "./helpers.js";
 
-// Le technicien (atelier, étape 5) n'a AUCUNE route de l'escalier : ni la vente, ni la caisse, ni les commandes,
-// ni l'historique, ni les comptes, ni les reprises. Fermé par défaut, essayé sur l'application réelle.
+// Le technicien n'agit que sur l'atelier : ni vente, ni caisse, ni modification des commandes, des produits ou des
+// reprises, ni historique, ni comptes. Depuis le 04/12 il CONSULTE ces pages. Fermé par défaut, essayé sur l'application réelle.
 beforeEach(resetDb);
 
 const FORBIDDEN: [string, string][] = [
@@ -10,19 +10,15 @@ const FORBIDDEN: [string, string][] = [
   ["POST", "/cash/open"],
   ["POST", "/sales"],
   ["POST", "/exchanges"],
-  ["GET", "/variants"],
   ["GET", "/invoice-settings"],
   ["PUT", "/store/hours"],
-  ["GET", "/orders"],
-  ["GET", "/orders/1"],
   ["PATCH", "/orders/1/status"],
-  ["GET", "/deliveries/summary"],
   ["GET", "/history"],
   ["GET", "/stats"],
   ["GET", "/customers"],
   ["GET", "/accounts"],
-  ["GET", "/trade-ins"],
-  ["GET", "/products"],
+  ["PATCH", "/products/1"],
+  ["POST", "/trade-ins/1/publish"],
   ["GET", "/brands/1"],
 ];
 
@@ -31,6 +27,11 @@ describe("le technicien", () => {
     const { agent } = await loginAs("technician", "tech@test.dz");
     const verb = method.toLowerCase() as "get" | "post" | "put" | "patch";
     expect((await agent[verb](`/admin${path}`).send({})).status).toBe(403);
+  });
+
+  it.each(["/variants", "/orders", "/deliveries/summary", "/trade-ins", "/products"])("GET %s : consultable", async (path) => {
+    const { agent } = await loginAs("technician", "tech5@test.dz");
+    expect((await agent.get(`/admin${path}`)).status).toBe(200);
   });
 
   it("peut se connecter au back-office et lire son compte", async () => {

@@ -87,11 +87,13 @@ describe("PATCH /admin/accounts/:id", () => {
   it("change le rôle : le droit suit à la requête suivante", async () => {
     const seller = await loginAs("seller", "vendeur@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
-    expect((await seller.agent.get("/admin/orders")).status).toBe(403);
+    // Encaisser un colis : le geste du responsable commande, refusé au vendeur (qui, lui, consulte les commandes).
+    const collect = () => seller.agent.post("/admin/orders/999/collect").send({ method: "cash" });
+    expect((await collect()).status).toBe(403);
     const response = await agent.patch(`/admin/accounts/${seller.user.id}`).send({ role: "order_manager" });
     expect(response.status).toBe(200);
     expect(response.body.data.role).toBe("order_manager");
-    expect((await seller.agent.get("/admin/orders")).status).toBe(200);
+    expect((await collect()).status).toBe(404);
   });
 
   it("désactive un vendeur connecté (refusé tout de suite), puis le réactive", async () => {
