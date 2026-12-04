@@ -11,6 +11,7 @@ import CatalogTile from "@/features/admin/catalog/CatalogTile";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { errorMessage } from "@/lib/errors";
+import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 
 // Une catégorie du Catalogue : ses marques (avec leur stock) et, en dessous, l'éditeur
 // des marques (nom, logo, ordre) et le renommage de la catégorie.
@@ -31,6 +32,7 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
   const { category, brands } = data;
   const isDevice = DEVICE_KINDS.includes(category.kind);
   const router = useRouter();
+  const canEdit = useCanEdit();
   const [update, updateState] = useUpdateCategoryMutation();
   const [remove, removeState] = useDeleteCategoryMutation();
   const [name, setName] = useState(category.name);
@@ -55,7 +57,9 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
           {KIND_LABELS[category.kind]}.{" "}
           {isDevice
             ? "Choisis une marque pour voir ses séries."
-            : "Choisis un type pour voir, créer, modifier ou supprimer ses accessoires. Les types se créent en bas de la page."}
+            : canEdit
+              ? "Choisis un type pour voir, créer, modifier ou supprimer ses accessoires. Les types se créent en bas de la page."
+              : "Choisis un type pour voir ses accessoires."}
         </p>
       </div>
 
@@ -80,14 +84,16 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
       </ul>
 
       {/* Modifier les marques et la catégorie : deux boutons, deux fenêtres (refonte du 18/11). */}
-      <div id="marques" role="group" aria-label="Modifier" className="flex scroll-mt-6 flex-wrap gap-3">
-        <button type="button" className="btn btn-secondary" onClick={() => setOpen("brands")}>
-          {isDevice ? "Modifier les marques" : "Créer et modifier les types"}
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={() => setOpen("category")}>
-          Modifier la catégorie
-        </button>
-      </div>
+      <CanEdit>
+        <div id="marques" role="group" aria-label="Modifier" className="flex scroll-mt-6 flex-wrap gap-3">
+          <button type="button" className="btn btn-secondary" onClick={() => setOpen("brands")}>
+            {isDevice ? "Modifier les marques" : "Créer et modifier les types"}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setOpen("category")}>
+            Modifier la catégorie
+          </button>
+        </div>
+      </CanEdit>
 
       <EditDialog open={open === "brands"} title={isDevice ? "Modifier les marques" : "Créer et modifier les types"} onClose={() => setOpen(null)}>
         <BrandsEditor categoryId={category.id} isDevice={isDevice} />

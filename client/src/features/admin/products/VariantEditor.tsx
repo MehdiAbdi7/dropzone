@@ -17,6 +17,7 @@ import VariantMediaPanel from "./VariantMediaPanel";
 import VariantPhones from "./VariantPhones";
 import { type VariantDraft, withCondition } from "./productDraft";
 import { marginPercent, variantTabs, type VariantTabId } from "./variantTabs";
+import { useCanEdit } from "@/features/admin/ReadOnly";
 
 type Props = {
   variant: VariantDraft;
@@ -66,6 +67,8 @@ export default function VariantEditor({
 }: Props) {
   const [chosenTab, setChosenTab] = useState<VariantTabId>("features");
   const [arrivalOpen, setArrivalOpen] = useState(false);
+  // En consultation : les onglets restent utilisables, leur contenu est neutralisé.
+  const canEdit = useCanEdit();
   const set = (patch: Partial<VariantDraft>) => onChange({ ...variant, ...patch });
   const id = (name: string) => `${variant.key}-${name}`;
   const refurbished = variant.condition === "refurbished";
@@ -127,7 +130,7 @@ export default function VariantEditor({
       <legend className="sr-only">Variante {index + 1}</legend>
 
       {/* Le titre de la fenêtre dit déjà « Occasion n° 2 » : plus de bandeau coloré. Une seule ligne fine : l'état et le retrait. */}
-      {canBeRefurbished || onRemove ? (
+      {canEdit && (canBeRefurbished || onRemove) ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 sm:px-5">
           {canBeRefurbished ? (
             <div role="group" aria-label="État" className="flex gap-1.5">
@@ -196,7 +199,7 @@ export default function VariantEditor({
         })}
       </div>
 
-      <div className="p-4 sm:p-5">
+      <fieldset disabled={!canEdit} className="min-w-0 p-4 sm:p-5">
         <div role="tabpanel" id={id("panel-features")} aria-labelledby={id("tab-features")} hidden={tab !== "features"} className="space-y-5">
           {/* Une ligne par option, séparées par un trait : le nom à gauche, toujours au même endroit, ses valeurs à droite.
               Sur téléphone le nom passe au-dessus. */}
@@ -255,14 +258,17 @@ export default function VariantEditor({
                 onChange={(event) => set({ price: event.target.value.replace(/\D/g, "") })}
               />
             </Field>
-            <Field
-              id={id("purchase")}
-              label="Prix d'achat (DA)"
-              hint="Facultatif. Visible par l'admin seulement : sert au calcul du bénéfice."
-            >
-              {/* Caché sans le code, mais la valeur du formulaire reste : rien n'est effacé. */}
-              <CostInput id={id("purchase")} revealKey={costKey} value={variant.purchasePrice} onChange={(purchasePrice) => set({ purchasePrice })} />
-            </Field>
+            {/* Un compte en consultation ne reçoit pas le prix d'achat : le champ vide tromperait. */}
+            {canEdit ? (
+              <Field
+                id={id("purchase")}
+                label="Prix d'achat (DA)"
+                hint="Facultatif. Visible par l'admin seulement : sert au calcul du bénéfice."
+              >
+                {/* Caché sans le code, mais la valeur du formulaire reste : rien n'est effacé. */}
+                <CostInput id={id("purchase")} revealKey={costKey} value={variant.purchasePrice} onChange={(purchasePrice) => set({ purchasePrice })} />
+              </Field>
+            ) : null}
             <Field id={id("stock")} label={refurbished ? "Stock de cette occasion" : "Stock"}>
               <input
                 id={id("stock")}
@@ -365,7 +371,7 @@ export default function VariantEditor({
             <VariantMediaPanel variant={variant} productId={productId} />
           </div>
         )}
-      </div>
+      </fieldset>
     </fieldset>
   );
 }

@@ -434,3 +434,15 @@ describe("statut des variantes", () => {
     expect(bodyFromDraft({ ...emptyDraft(), status: "draft" }).status).toBe("published");
   });
 });
+
+// La fiche en consultation (04/12) : l'API retire le prix d'achat à un compte sans coûts, la clé n'existe pas.
+describe("draftFromProduct sans les coûts", () => {
+  it("laisse le prix d'achat vide quand la réponse ne le porte pas", () => {
+    const product = {
+      compatibleModels: [],
+      specs: {},
+      variants: [{ id: 1, sku: "A", options: {}, price: 100, stock: 1, condition: "new", grade: null, batteryHealth: null, replacedParts: [], compatibleParts: [], defects: [], limitations: [], gifts: [], warrantyMonths: null, withBox: true, marks: [] }],
+    } as unknown as AdminProduct;
+    expect(draftFromProduct(product).variants[0]!.purchasePrice).toBe("");
+  });
+});

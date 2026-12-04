@@ -18,7 +18,7 @@ export default function PartCard({ part, categoryName }: { part: PartRow; catego
   const [open, setOpen] = useState<"arrival" | "edit" | "journal" | null>(null);
   const close = () => setOpen(null);
   const out = isOutOfStock(part);
-  // L'admin et le technicien créent, modifient et réapprovisionnent les pièces.
+  // L'admin et le technicien créent, modifient et réapprovisionnent les pièces ; le vendeur et le responsable les lisent.
   const caps = repairCapabilities(useAdminRole());
 
   return (
@@ -35,20 +35,30 @@ export default function PartCard({ part, categoryName }: { part: PartRow; catego
         )}
       </div>
       <p className="text-sm text-ink-muted tabular-nums">
-        Achat <Cost>{formatPrice(part.purchasePrice)}</Cost> · Vente {formatPrice(part.salePrice)}
+        {/* Le prix d'achat n'arrive qu'à l'admin et au technicien. */}
+        {caps.seesPartCost ? (
+          <>
+            Achat <Cost>{formatPrice(part.purchasePrice)}</Cost> ·{" "}
+          </>
+        ) : null}
+        Vente {formatPrice(part.salePrice)}
       </p>
       <div className="mt-auto flex flex-wrap gap-1.5">
-        <button type="button" className="btn btn-primary btn-small" onClick={() => setOpen("arrival")}>
-          + Arrivage
-        </button>
+        {caps.editsPart ? (
+          <button type="button" className="btn btn-primary btn-small" onClick={() => setOpen("arrival")}>
+            + Arrivage
+          </button>
+        ) : null}
         {caps.editsPart ? (
           <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen("edit")}>
             Modifier
           </button>
         ) : null}
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen("journal")}>
-          Journal
-        </button>
+        {caps.seesPartJournal ? (
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen("journal")}>
+            Journal
+          </button>
+        ) : null}
       </div>
       <ArrivalDialog open={open === "arrival"} part={part} onClose={close} />
       <PartFormDialog open={open === "edit"} part={part} onClose={close} />

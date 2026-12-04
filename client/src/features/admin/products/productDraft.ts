@@ -242,7 +242,8 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       condition: variant.condition,
       options: variant.options,
       price: String(variant.price),
-      purchasePrice: variant.purchasePrice === null ? "" : String(variant.purchasePrice),
+      // `== null` : un compte sans coûts reçoit la fiche sans cette clé.
+      purchasePrice: variant.purchasePrice == null ? "" : String(variant.purchasePrice),
       stock: String(variant.stock),
       grade: variant.grade === null ? "" : String(variant.grade),
       batteryHealth: variant.batteryHealth === null ? "" : String(variant.batteryHealth),

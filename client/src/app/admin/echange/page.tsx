@@ -8,6 +8,7 @@ import TradeInsForm from "@/features/admin/exchange/TradeInsForm";
 import SaleTicket from "@/features/admin/sales/SaleTicket";
 import ShopPicker from "@/features/admin/sales/ShopPicker";
 import { addToTicket, removeFromTicket, ticketQuantities, type TicketLine } from "@/features/admin/sales/ticket";
+import { useCanEdit } from "@/features/admin/ReadOnly";
 
 // L'échange (lot 5, 15/11) : le client rend un ou plusieurs téléphones (30/11) et en prend un autre. Le vendeur choisit ce que le
 // magasin donne (comme un ticket de vente, prix négociable), puis saisit le téléphone du client, au
@@ -19,6 +20,7 @@ export default function ExchangePage() {
   const [done, setDone] = useState<Done | null>(null);
   // Un compteur pour repartir d'un formulaire vierge après chaque échange (nom, téléphone, moyen…).
   const [round, setRound] = useState(0);
+  const canEdit = useCanEdit();
 
   function finish(exchange: Done) {
     setDone(exchange);
@@ -28,6 +30,16 @@ export default function ExchangePage() {
     setDone(null);
     setTradeIns([emptyTradeIn()]);
     setRound((current) => current + 1);
+  }
+
+  // En consultation : chercher un appareil, son prix et son stock, sans ticket ni encaissement.
+  if (!canEdit) {
+    return (
+      <div className="max-w-3xl space-y-4">
+        <h1 className="text-2xl sm:text-3xl">Échange</h1>
+        <ShopPicker />
+      </div>
+    );
   }
 
   return (

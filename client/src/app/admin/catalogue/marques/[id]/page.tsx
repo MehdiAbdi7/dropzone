@@ -9,6 +9,7 @@ import SeriesTile from "@/features/admin/catalog/SeriesTile";
 import { usePalette } from "@/features/admin/usePalette";
 import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { errorMessage } from "@/lib/errors";
+import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 
 // Écran 2 du Catalogue : les séries d'une marque en affiches, comme dans la Boutique,
 // et l'alerte des modèles en vente rangés dans aucune série (invisibles dans la Boutique).
@@ -57,14 +58,16 @@ function BrandView({ data }: { data: AdminCatalogBrandPage }) {
           <h1 className="text-2xl sm:text-3xl">{brand.name}</h1>
           <p className="text-ink-muted">Les séries, de la plus récente à la plus ancienne, comme dans la Boutique.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-primary btn-small" onClick={() => setCreating(true)}>
-            Nouvelle série
-          </button>
-          <Link href={`/admin/catalogue/${brand.category.id}#marques`} className="btn btn-secondary btn-small">
-            Modifier la marque
-          </Link>
-        </div>
+        <CanEdit>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-primary btn-small" onClick={() => setCreating(true)}>
+              Nouvelle série
+            </button>
+            <Link href={`/admin/catalogue/${brand.category.id}#marques`} className="btn btn-secondary btn-small">
+              Modifier la marque
+            </Link>
+          </div>
+        </CanEdit>
       </div>
 
       {unassigned.length > 0 ? <UnassignedAlert data={data} /> : null}
@@ -104,6 +107,7 @@ function BrandView({ data }: { data: AdminCatalogBrandPage }) {
 function UnassignedAlert({ data }: { data: AdminCatalogBrandPage }) {
   const { series, unassigned } = data;
   const [setModels, state] = useSetSeriesModelsMutation();
+  const canEdit = useCanEdit();
   const [choice, setChoice] = useState<Record<number, number>>({});
 
   return (
@@ -121,7 +125,7 @@ function UnassignedAlert({ data }: { data: AdminCatalogBrandPage }) {
           return (
             <li key={item.deviceModelId} className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{item.name}</span>
-              {series.length > 0 ? (
+              {!canEdit ? null : series.length > 0 ? (
                 <>
                   <label className="sr-only" htmlFor={`range-${item.deviceModelId}`}>
                     Série pour {item.name}

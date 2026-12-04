@@ -14,6 +14,7 @@ export default function EditDialog({
   toolbar,
   closeLabel = "Terminé",
   size = "lg",
+  locked = false,
   children,
 }: {
   open: boolean;
@@ -26,6 +27,9 @@ export default function EditDialog({
   // « sm » : un petit formulaire (client) ; « md » : un peu plus large (limitations, pièces et défauts de la fiche d'état,
   // 01/12) ; « lg » : une liste ou une fiche large (recherche, reprise).
   size?: "sm" | "md" | "lg";
+  // En consultation (04/12) : la fenêtre s'ouvre pour regarder, ses champs et ses boutons sont neutralisés d'un coup.
+  // « Terminé » reste actif.
+  locked?: boolean;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -65,7 +69,15 @@ export default function EditDialog({
         {open && toolbar ? <div className="space-y-2 px-5 pb-3">{toolbar}</div> : null}
       </div>
       {/* Le contenu n'est monté que fenêtre ouverte : la page reste légère. */}
-      <div className="space-y-4 bg-surface-2/40 p-4 sm:p-5">{open ? children : null}</div>
+      <div className="space-y-4 bg-surface-2/40 p-4 sm:p-5">
+        {!open ? null : locked ? (
+          <fieldset disabled className="min-w-0 space-y-4">
+            {children}
+          </fieldset>
+        ) : (
+          children
+        )}
+      </div>
     </dialog>
   );
 }

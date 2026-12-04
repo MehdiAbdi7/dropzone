@@ -67,6 +67,8 @@ export default function ShopPicker({
     setAdded({ sku: hit.sku, name: `${hit.productName}${hit.condition === "new" ? "" : " (occasion)"}` });
   }
   const onRemoveCard = onRemove ? remove : undefined;
+  // Sans `onPick` (consultation), les cartes montrent le prix, le stock et le détail, sans bouton d'ajout.
+  const onPickCard = onPick ? pick : undefined;
 
   // Revenir à une étape plus haute efface celles qui la suivent.
   const toCategories = () => {
@@ -108,7 +110,7 @@ export default function ShopPicker({
       </div>
 
       {tab === "search" ? (
-        <VariantPicker grid onPick={pick} onRemove={onRemoveCard} quantities={quantities} disabledSkus={disabledSkus} />
+        <VariantPicker grid onPick={onPickCard} onRemove={onRemoveCard} quantities={quantities} disabledSkus={disabledSkus} />
       ) : (
         <>
           {crumbs.length > 0 ? (
@@ -134,7 +136,7 @@ export default function ShopPicker({
             <VariantPicker
               grid
               initialCategory={category.slug}
-              onPick={pick}
+              onPick={onPickCard}
               onRemove={onRemoveCard}
               quantities={quantities}
               disabledSkus={disabledSkus}
@@ -145,7 +147,7 @@ export default function ShopPicker({
             <Variants
               category={category}
               model={model}
-              onPick={pick}
+              onPick={onPickCard}
               onRemove={onRemoveCard}
               quantities={quantities}
               disabledSkus={disabledSkus}
@@ -352,7 +354,7 @@ function Variants({
 }: {
   category: Category;
   model: PosterModel;
-  onPick: (hit: VariantHit) => void;
+  onPick?: (hit: VariantHit) => void;
   onRemove?: (hit: VariantHit) => void;
   quantities?: Record<string, OnTicket>;
   disabledSkus?: string[];

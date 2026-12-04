@@ -192,6 +192,17 @@
     cursor: not-allowed;
     text-decoration: line-through;
   }
+  /* En consultation (04/12), tout le panneau est neutralisé : barrer chaque valeur la ferait croire indisponible.
+     La valeur choisie reste bien lisible. */
+  fieldset:disabled .chip:disabled {
+    text-decoration: none;
+    opacity: 0.6;
+    cursor: default;
+  }
+  fieldset:disabled .chip:disabled[aria-pressed="true"],
+  fieldset:disabled .chip:disabled[aria-checked="true"] {
+    opacity: 1;
+  }
   /* Un groupe de choix courts et fixes (origine / compatible, avec / sans boîte, moyen de paiement, sorte d'appareil) : toujours
      sur UNE ligne, quelle que soit la largeur de l'écran ou de la fenêtre (règle du back-office, 01/12). Peu de puces : elles
      se partagent la ligne à parts égales. Trop pour la largeur : la ligne défile de côté au lieu de passer à la ligne. */

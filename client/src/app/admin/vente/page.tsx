@@ -10,6 +10,7 @@ import SaleDone from "@/features/admin/sales/SaleDone";
 import SaleTicket from "@/features/admin/sales/SaleTicket";
 import ShopPicker from "@/features/admin/sales/ShopPicker";
 import { addToTicket, removeFromTicket, ticketQuantities, type TicketLine } from "@/features/admin/sales/ticket";
+import { useCanEdit } from "@/features/admin/ReadOnly";
 
 // Ce que le vendeur saisit : une vente au comptoir (encaissée tout de suite), ou une commande reçue par
 // téléphone (19/11), livraison ou réservation, qui démarre « À confirmer » (ou « Réservée »).
@@ -35,6 +36,7 @@ export default function StoreSalePage() {
   const [phoneDone, setPhoneDone] = useState<PhoneDone | null>(null);
   // Un compteur pour repartir d'un formulaire vierge après chaque vente (nom, téléphone, moyen…).
   const [round, setRound] = useState(0);
+  const canEdit = useCanEdit();
 
   function finish(sale: Done) {
     setDone(sale);
@@ -49,6 +51,16 @@ export default function StoreSalePage() {
     setPhoneDone(null);
     setDrafts({ delivery: emptyPhoneDraft("delivery"), pickup: emptyPhoneDraft("pickup") });
     setRound((current) => current + 1);
+  }
+
+  // En consultation : chercher un appareil, son prix et son stock, sans ticket ni encaissement.
+  if (!canEdit) {
+    return (
+      <div className="max-w-3xl space-y-4">
+        <h1 className="text-2xl sm:text-3xl">Vente au magasin</h1>
+        <ShopPicker />
+      </div>
+    );
   }
 
   const picker = (

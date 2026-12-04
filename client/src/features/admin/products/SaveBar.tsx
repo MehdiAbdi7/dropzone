@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { WARRANTY_MAX } from "./productDraft";
+import { useCanEdit } from "@/features/admin/ReadOnly";
 
 // Ce qui bloque l'envoi (trois contrôles faits par le formulaire), sinon l'erreur de l'API.
 function Problems({
@@ -59,6 +60,7 @@ export default function SaveBar({
   submitLabel,
   ...problems
 }: ProblemProps & { isLoading: boolean; canSubmit: boolean; submitLabel: string }) {
+  if (!useCanEdit()) return null;
   return (
     <div className="card sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 space-y-3 p-4 lg:bottom-0">
       <Problems {...problems} />
@@ -82,6 +84,8 @@ export function WindowFooter({
   children,
   ...problems
 }: ProblemProps & { isLoading: boolean; canSave: boolean; onCancel: () => void; onSave: () => void; children?: ReactNode }) {
+  // En consultation, rien à enregistrer : pas de pied du tout.
+  if (!useCanEdit()) return null;
   return (
     <div className="sticky bottom-0 z-10 -mx-4 -mb-4 space-y-2 border-t border-line bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
       <Problems {...problems} />
