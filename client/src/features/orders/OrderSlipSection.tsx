@@ -13,7 +13,8 @@ import { slipRows } from "./slipRows";
 //    application), on appuie longuement dessus pour l'enregistrer.
 //  - « Imprimer ou PDF » : la fenêtre d'impression du navigateur (ordinateur), où « Enregistrer en PDF »
 //    le télécharge.
-export default function OrderSlipSection({ order }: { order: OrderDetail }) {
+// `compact` : à côté du détail de la commande, où la place compte (titre et conseil plus courts).
+export default function OrderSlipSection({ order, compact = false }: { order: OrderDetail; compact?: boolean }) {
   const [image, setImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,10 +29,10 @@ export default function OrderSlipSection({ order }: { order: OrderDetail }) {
 
   return (
     <section aria-labelledby={`slip-title-${order.number}`} className="space-y-3">
-      <h2 id={`slip-title-${order.number}`} className="text-xl">
+      <h2 id={`slip-title-${order.number}`} className={compact ? "text-lg" : "text-xl"}>
         Votre bon de commande
       </h2>
-      <p className="no-print rounded-lg border border-line bg-surface-2 p-4 text-sm">
+      <p className={`no-print text-sm ${compact ? "text-ink-muted" : "rounded-lg border border-line bg-surface-2 p-4"}`}>
         <strong>Gardez ce bon.</strong> Téléchargez-le avec le bouton ci-dessous, ou faites-en une capture d&apos;écran avec votre
         téléphone : il suffit pour retrouver votre commande.
       </p>

@@ -6,6 +6,7 @@ import { warrantyLabel } from "@/config/warranty";
 import { formatDate, formatOptions, formatPrice } from "@/lib/format";
 import { reservationWhere } from "@/lib/pickupLabel";
 import type { OrderDetail } from "@/types/api";
+import { slipPayNote } from "./slipRows";
 
 // Le bon de commande du site (lot 6, 15/11) : ce que le client garde après avoir commandé en livraison ou en
 // retrait. Il l'enregistre en image (le téléphone), l'imprime ou l'enregistre en PDF (l'ordinateur), ou le
@@ -68,7 +69,7 @@ function Slip({ order, innerRef }: { order: OrderDetail; innerRef?: Ref<HTMLElem
           <span>Total</span>
           <span className="text-right tabular-nums whitespace-nowrap">{formatPrice(order.total)}</span>
         </p>
-        <p className="text-xs text-neutral-700">{order.type === "pickup" ? `À payer au magasin${order.reservationMode === "unlimited" ? " (avance BaridiMob déduite)" : ""}` : "À payer à la livraison"}</p>
+        <p className="text-xs text-neutral-700">{slipPayNote(order)}</p>
       </div>
 
       <p className="border-t border-neutral-300 pt-3 text-xs text-neutral-700">

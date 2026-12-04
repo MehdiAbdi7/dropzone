@@ -48,6 +48,38 @@ describe("slipRows", () => {
     expect(rows.payNote).toBe("À payer au magasin");
   });
 
+  it("une commande terminée ne dit plus « à payer » mais « payé »", () => {
+    expect(slipRows(order({ status: "delivered" })).payNote).toBe("Payé à la livraison");
+    expect(slipRows(order({ status: "collected" })).payNote).toBe("Payé à la livraison");
+    expect(slipRows(order({ type: "pickup", status: "picked_up" })).payNote).toBe("Payé au magasin");
+  });
+
+  const unlimited = (over: Partial<OrderDetail> = {}) =>
+    order({ type: "pickup", status: "reserved", reservationMode: "unlimited", total: 159_000, advanceAmount: 20_000, ...over });
+
+  it("réservation illimitée : l'avance par BaridiMob, puis le reste au magasin le jour de la venue", () => {
+    expect(slipRows(unlimited()).payNote).toBe(
+      `Avance à envoyer par BaridiMob : ${formatPrice(20_000)}. Reste à payer au magasin le jour de votre venue : ${formatPrice(139_000)}.`,
+    );
+    expect(slipRows(unlimited({ advancePaidAt: "2026-11-16T10:00:00.000Z" })).payNote).toBe(
+      `Avance reçue par BaridiMob : ${formatPrice(20_000)}. Reste à payer au magasin le jour de votre venue : ${formatPrice(139_000)}.`,
+    );
+  });
+
+  it("réservation illimitée récupérée : l'avance et le reste sont payés", () => {
+    expect(slipRows(unlimited({ status: "picked_up", advancePaidAt: "2026-11-16T10:00:00.000Z" })).payNote).toBe(
+      `Avance payée par BaridiMob : ${formatPrice(20_000)}. Reste payé au magasin : ${formatPrice(139_000)}.`,
+    );
+  });
+
+  it("réservation illimitée récupérée sans avance reçue : tout a été payé au magasin", () => {
+    expect(slipRows(unlimited({ status: "picked_up" })).payNote).toBe("Payé au magasin");
+  });
+
+  it("une réservation limitée se paye au magasin, sans avance", () => {
+    expect(slipRows(order({ type: "pickup", status: "reserved", reservationMode: "two_days" })).payNote).toBe("À payer au magasin");
+  });
+
   it("un article offert s'écrit « Offert »", () => {
     const rows = slipRows(order({ items: [{ ...order().items[0], isGift: true, unitPrice: 0 }] }));
     expect(rows.items[0].price).toBe("Offert");

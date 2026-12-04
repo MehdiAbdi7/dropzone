@@ -4,6 +4,7 @@ import { warrantyLabel } from "@/config/warranty";
 import { formatDate, formatOptions, formatPrice } from "@/lib/format";
 import { reservationWhere } from "@/lib/pickupLabel";
 import type { OrderDetail } from "@/types/api";
+import { advanceSplit, isFinished } from "./orderProgress";
 
 // Ce que dit le bon de commande du site (lot 6), sans React ni dessin : testé à part. Le même texte sert à
 // l'image que le client enregistre sur son téléphone (slipImage.ts).
@@ -45,11 +46,17 @@ export function slipRows(order: OrderDetail): SlipRows {
     })),
     shipping: order.type === "delivery" ? (order.shippingFee === 0 ? "Offerte" : formatPrice(order.shippingFee)) : null,
     total: formatPrice(order.total),
-    payNote:
-      order.type === "pickup" ? `À payer au magasin${order.reservationMode === "unlimited" ? " (avance BaridiMob déduite)" : ""}` : "À payer à la livraison",
+    payNote: slipPayNote(order),
     footer:
       "Ce bon n'est pas une facture : la facture est remise par le magasin. Pour suivre la commande, indiquez ce numéro et votre téléphone sur la page « Suivi ».",
   };
+}
+
+// Sous le total : ce qui reste à payer, ou, commande terminée, que c'est payé (04/12, demande de Mehdi).
+export function slipPayNote(order: OrderDetail): string {
+  const split = advanceSplit(order);
+  if (split) return `${split.advanceLabel} : ${formatPrice(split.advance)}. ${split.restLabel} : ${formatPrice(split.rest)}.`;
+  return `${isFinished(order.status) ? "Payé" : "À payer"} ${order.type === "pickup" ? "au magasin" : "à la livraison"}`;
 }
 
 // Quand le bon existe (lot 6) : pour une commande du site, en livraison ou en retrait, tant qu'elle n'est pas
