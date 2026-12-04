@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import EdgeHint from "@/components/ui/EdgeHint";
 import ModelPicker from "./ModelPicker";
 
 // Les modèles d'une affiche, qu'on fait glisser de gauche à droite sur téléphone (et sur
@@ -82,23 +83,11 @@ export default function PosterSlider({
             sur le dernier). Un toucher y mène aussi. */}
         {many ? (
           <>
-            {index > 0 ? <PosterHint side="left" onClick={() => goTo(index - 1)} label={`Modèle précédent : ${names[index - 1]}`} /> : null}
-            {index < count - 1 ? <PosterHint side="right" onClick={() => goTo(index + 1)} label={`Modèle suivant : ${names[index + 1]}`} /> : null}
+            {index > 0 ? <EdgeHint side="left" onClick={() => goTo(index - 1)} label={`Modèle précédent : ${names[index - 1]}`} className="md:hidden" /> : null}
+            {index < count - 1 ? <EdgeHint side="right" onClick={() => goTo(index + 1)} label={`Modèle suivant : ${names[index + 1]}`} className="md:hidden" /> : null}
           </>
         ) : null}
       </div>
     </div>
-  );
-}
-
-// La flèche timide d'un bord : un chevron sans fond, discret, au milieu de la hauteur. Seulement sur téléphone (md:hidden) :
-// sur ordinateur, les modèles sont en colonnes ou le sélecteur est là.
-function PosterHint({ side, onClick, label }: { side: "left" | "right"; onClick: () => void; label: string }) {
-  return (
-    <button type="button" aria-label={label} onClick={onClick} className={`poster-hint poster-hint-${side} md:hidden`}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d={side === "right" ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"} />
-      </svg>
-    </button>
   );
 }
