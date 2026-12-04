@@ -15,7 +15,7 @@ export default function NavLinks({
   boutiqueHref?: string;
 }) {
   return (
-    <ul className={layout === "bar" ? "flex items-center gap-1" : "grid gap-1"}>
+    <ul className={layout === "bar" ? "flex items-center xl:gap-1" : "grid gap-1"}>
       {NAV_LINKS.map((link) => {
         const current = link.key === active;
         // Un lien vers une section de page (« /#categories ») défile même au deuxième clic.
@@ -28,9 +28,9 @@ export default function NavLinks({
               aria-current={current ? "page" : undefined}
               className={
                 layout === "bar"
-                  ? `relative block px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors hover:text-ink ${
+                  ? `relative block px-2 py-2 xl:px-3 text-sm font-semibold whitespace-nowrap transition-colors hover:text-ink ${
                       current
-                        ? "text-ink after:absolute after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-blue after:shadow-[0_0_8px_var(--blue)]"
+                        ? "text-ink after:absolute after:inset-x-2 xl:after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-blue after:shadow-[0_0_8px_var(--blue)]"
                         : "text-ink-muted"
                     }`
                   : `block rounded-[10px] px-3 py-3 text-base font-semibold ${
