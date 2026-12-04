@@ -1,0 +1,21 @@
+import type { FetchArgs } from "@reduxjs/toolkit/query";
+
+// Les règles du cache de l'Accueil et de la Boutique (04/12). Les deux pages sont préparées d'avance et refaites après
+// chaque écriture du back-office, sinon au plus toutes les 60 s (voir cachedFetch.ts).
+export const SHOP_TAG = "boutique";
+export const SHOP_REVALIDATE_SECONDS = 60;
+
+// Une lecture a échoué : faut-il rendre « rien » (la page affiche son message) ou échouer ? Pendant un rafraîchissement,
+// échouer garde la dernière bonne page : un réveil de Render ne la remplace jamais par « La boutique ne répond pas ».
+// À la construction du site (`building`), rien n'est encore gardé et l'API peut être absente (image Docker) : on continue.
+export function failedReadIsEmpty(outcome: { status: number } | { error: unknown }, building: boolean): boolean {
+  return building || ("status" in outcome && outcome.status === 404);
+}
+
+// Une requête du navigateur qui peut changer ce que montre la boutique : toute écriture du back-office. Les commandes
+// des clients ne sont pas concernées : le renouvellement des 60 s les couvre, et la commande revérifie prix et stock.
+export function changesShop(args: string | FetchArgs): boolean {
+  if (typeof args === "string") return false;
+  const method = (args.method ?? "GET").toUpperCase();
+  return method !== "GET" && args.url.startsWith("/admin");
+}

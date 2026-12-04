@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import CategoryGrid from "@/features/categories/CategoryGrid";
 import ShopSearch from "@/features/categories/ShopSearch";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
-import { publicFetch } from "@/lib/publicFetch";
+import { cachedFetch } from "@/lib/cachedFetch";
 import type { Category } from "@/types/api";
 
 export const metadata: Metadata = { title: "Boutique" };
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Boutique" };
 // 30/11 : plus de fil d'Ariane (il répétait « Boutique » juste au-dessus du titre), la consigne parle au client en « vous » comme le
 // reste du site, et le fond reprend les traits de néon des pages du parcours (ShopBackdrop), discrets, dans les marges.
 export default async function ShopPage() {
-  const categories = await publicFetch<Category[]>("/categories");
+  const categories = await cachedFetch<Category[]>("/categories");
 
   return (
     <ShopBackdrop contentMax={1200}>
