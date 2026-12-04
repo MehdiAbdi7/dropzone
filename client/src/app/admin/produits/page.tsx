@@ -7,6 +7,7 @@ import { useAdminProductsQuery } from "@/features/admin/api/productsApi";
 import { useBrandsQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { formatPrice } from "@/lib/format";
+import { CanEdit } from "@/features/admin/ReadOnly";
 
 const SORT_OPTIONS = [
   ["recent", "Plus récents"],
@@ -44,9 +45,11 @@ export default function AdminProductsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl sm:text-3xl">Produits</h1>
-        <Link href="/admin/produits/nouveau" className="btn btn-primary">
-          Nouveau produit
-        </Link>
+        <CanEdit>
+          <Link href="/admin/produits/nouveau" className="btn btn-primary">
+            Nouveau produit
+          </Link>
+        </CanEdit>
       </div>
 
       {/* Un champ de recherche et un bouton « Filtres » : tout le reste est dans une fenêtre (refonte du 18/11). */}

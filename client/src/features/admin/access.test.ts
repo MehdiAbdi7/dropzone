@@ -1,48 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { canAccess, homeFor, isBackOffice } from "./access";
+import { canAccess, canEdit, homeFor, isBackOffice } from "./access";
 
-// Ce que chaque rôle peut ouvrir dans le back-office (lot 7). Reflet de la table de l'API : ici on ne fait
-// que choisir quoi afficher, c'est l'API qui protège vraiment.
-const SELLER_PAGES = ["/admin/vente", "/admin/echange", "/admin/caisse", "/admin/reglages", "/admin/facture/12", "/admin/compte"];
-const MANAGER_ONLY_PAGES = ["/admin/livraisons", "/admin/commandes", "/admin/commandes/12"];
-const ADMIN_ONLY_PAGES = [
-  "/admin",
-  "/admin/historique",
-  "/admin/clients",
-  "/admin/comptes",
-  "/admin/reprises",
-  "/admin/catalogue",
-  "/admin/catalogue/modeles/3",
-  "/admin/produits/nouveau",
-  "/admin/accueil",
-  "/admin/listes",
-  "/admin/categories",
-  "/admin/modeles",
+// Les droits à l'écran (04/12) : tout le personnel regarde presque tout, chacun modifie les pages de son métier.
+// Reflet de la table de l'API : ici on ne fait que choisir quoi afficher, c'est l'API qui protège vraiment.
+const STAFF = ["seller", "order_manager", "technician"] as const;
+type Right = "E" | "V" | "";
+// E : modifie. V : regarde seulement. Vide : fermé. Colonnes : vendeur, responsable commande, technicien.
+const PAGES: [string, Right, Right, Right][] = [
+  ["/admin", "E", "E", "E"],
+  ["/admin/compte", "E", "E", "E"],
+  ["/admin/reparations/3", "E", "E", "E"],
+  ["/admin/vente", "E", "E", "V"],
+  ["/admin/echange", "E", "E", "V"],
+  ["/admin/reglages", "E", "E", ""],
+  ["/admin/facture/12", "E", "E", ""],
+  ["/admin/caisse", "E", "E", ""],
+  ["/admin/livraisons", "V", "E", "V"],
+  ["/admin/commandes/12", "V", "E", "V"],
+  ["/admin/catalogue/modeles/3", "V", "V", "V"],
+  ["/admin/produits", "V", "V", "V"],
+  ["/admin/produits/7", "V", "V", "V"],
+  ["/admin/reprises", "V", "V", "V"],
+  ["/admin/pieces", "V", "V", "E"],
+  ["/admin/clients", "V", "V", ""],
+  ["/admin/produits/nouveau", "", "", ""],
+  ["/admin/historique", "", "", ""],
+  ["/admin/comptes", "", "", ""],
+  ["/admin/accueil", "", "", ""],
+  ["/admin/listes", "", "", ""],
+  ["/admin/categories", "", "", ""],
+  ["/admin/modeles", "", "", ""],
 ];
 
-describe("canAccess", () => {
-  it.each(SELLER_PAGES)("le vendeur ouvre %s", (path) => {
-    expect(canAccess("seller", path)).toBe(true);
+const cases = PAGES.flatMap(([path, ...rights]) => STAFF.map((role, index) => [role, path, rights[index]!] as const));
+
+describe("voir et modifier", () => {
+  it.each(cases)("%s sur %s : « %s »", (role, path, right) => {
+    expect(canAccess(role, path)).toBe(right !== "");
+    expect(canEdit(role, path)).toBe(right === "E");
   });
 
-  it.each([...MANAGER_ONLY_PAGES, ...ADMIN_ONLY_PAGES])("le vendeur n'ouvre pas %s", (path) => {
-    expect(canAccess("seller", path)).toBe(false);
-  });
-
-  it.each([...SELLER_PAGES, ...MANAGER_ONLY_PAGES])("le responsable commande ouvre %s", (path) => {
-    expect(canAccess("order_manager", path)).toBe(true);
-  });
-
-  it.each(ADMIN_ONLY_PAGES)("le responsable commande n'ouvre pas %s", (path) => {
-    expect(canAccess("order_manager", path)).toBe(false);
-  });
-
-  it.each([...SELLER_PAGES, ...MANAGER_ONLY_PAGES, ...ADMIN_ONLY_PAGES])("l'admin ouvre %s", (path) => {
+  it.each(PAGES.map(([path]) => path))("l'admin ouvre et modifie %s", (path) => {
     expect(canAccess("admin", path)).toBe(true);
+    expect(canEdit("admin", path)).toBe(true);
   });
 
   it("un client n'ouvre rien du back-office", () => {
-    for (const path of [...SELLER_PAGES, ...ADMIN_ONLY_PAGES]) expect(canAccess("customer", path), path).toBe(false);
+    for (const [path] of PAGES) {
+      expect(canAccess("customer", path), path).toBe(false);
+      expect(canEdit("customer", path), path).toBe(false);
+    }
   });
 
   it("compare des segments entiers : /admin/vente-x n'est pas /admin/vente", () => {
@@ -53,50 +60,18 @@ describe("canAccess", () => {
 });
 
 describe("homeFor", () => {
-  it("envoie chaque rôle sur sa première page", () => {
-    expect(homeFor("seller")).toBe("/admin/vente");
-    expect(homeFor("order_manager")).toBe("/admin/livraisons");
-    expect(homeFor("admin")).toBe("/admin");
+  it("envoie tout le personnel sur le tableau de bord, qui lui est ouvert", () => {
+    for (const role of [...STAFF, "admin"] as const) {
+      expect(homeFor(role), role).toBe("/admin");
+      expect(canAccess(role, homeFor(role)), role).toBe(true);
+    }
     expect(homeFor("customer")).toBe("/compte");
-  });
-
-  it("la première page de chaque rôle lui est ouverte", () => {
-    for (const role of ["seller", "order_manager", "admin"] as const) expect(canAccess(role, homeFor(role)), role).toBe(true);
   });
 });
 
 describe("isBackOffice", () => {
   it("vrai pour le personnel, faux pour un client", () => {
-    expect(isBackOffice("seller")).toBe(true);
-    expect(isBackOffice("order_manager")).toBe(true);
-    expect(isBackOffice("admin")).toBe(true);
+    for (const role of [...STAFF, "admin"] as const) expect(isBackOffice(role), role).toBe(true);
     expect(isBackOffice("customer")).toBe(false);
-  });
-});
-
-// L'atelier (étape 5) : le technicien n'ouvre que Réparations, Pièces et son compte ; le vendeur et le responsable
-// ouvrent les réparations (devis, Rendu) mais pas la page Pièces (stock).
-describe("l'atelier", () => {
-  it.each(["/admin/reparations", "/admin/reparations/3", "/admin/pieces", "/admin/compte"])("le technicien ouvre %s", (path) => {
-    expect(canAccess("technician", path)).toBe(true);
-  });
-
-  it.each([...SELLER_PAGES.filter((path) => path !== "/admin/compte"), ...MANAGER_ONLY_PAGES, ...ADMIN_ONLY_PAGES])("le technicien n'ouvre pas %s", (path) => {
-    expect(canAccess("technician", path)).toBe(false);
-  });
-
-  it.each(["seller", "order_manager"] as const)("le %s ouvre les réparations, pas la page Pièces", (role) => {
-    expect(canAccess(role, "/admin/reparations")).toBe(true);
-    expect(canAccess(role, "/admin/pieces")).toBe(false);
-  });
-
-  it("l'admin ouvre tout l'atelier, un client rien", () => {
-    expect(canAccess("admin", "/admin/pieces")).toBe(true);
-    expect(canAccess("customer", "/admin/reparations")).toBe(false);
-  });
-
-  it("le technicien arrive sur les réparations, et c'est un compte du back-office", () => {
-    expect(homeFor("technician")).toBe("/admin/reparations");
-    expect(isBackOffice("technician")).toBe(true);
   });
 });

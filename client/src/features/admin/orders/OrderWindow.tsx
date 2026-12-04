@@ -16,6 +16,8 @@ import OrderStepper from "./OrderStepper";
 import StepActions from "./StepActions";
 import { dailyLabel, takenByLabel } from "./orderLabels";
 import { initialStep, orderSteps, type OrderStep } from "./orderSteps";
+import { canAccess, canEdit } from "@/features/admin/access";
+import { useAdminRole } from "@/features/admin/AdminRoleContext";
 
 // La fenêtre d'une commande, ouverte au clic sur une ligne du tableau. Au centre sur ordinateur, une
 // feuille qui monte du bas sur téléphone (`.order-window`). Elle s'ouvre sur l'étape où en est la
@@ -71,6 +73,10 @@ function OrderWindowBody({ id, onClose }: { id: number; onClose: () => void }) {
 type View = "steps" | "details" | "edit";
 
 function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => void }) {
+  const role = useAdminRole();
+  // Qui ne traite pas les commandes ne reçoit que les factures du comptoir (le serveur le vérifie).
+  const counterSale = order.type === "in_store" || order.type === "exchange";
+  const seesInvoice = canEdit(role, "/admin/commandes") || (counterSale && canAccess(role, "/admin/facture"));
   const steps = orderSteps(order.type, order.status);
   const [selected, setSelected] = useState(() => initialStep(steps));
   // Sans étapes (une vente au magasin), seul « Détails » existe.
@@ -102,7 +108,7 @@ function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => vo
       <div className="space-y-5 p-5">
         {/* La facture (lot 6) : livraison à partir de « En préparation », retrait une fois récupéré, vente et
             échange tout de suite. Préremplie avec toutes les infos de la commande. */}
-        {invoiceAvailable(order) ? (
+        {seesInvoice && invoiceAvailable(order) ? (
           <Link href={`/admin/facture/${order.id}`} target="_blank" className="btn btn-secondary btn-small">
             Facture : imprimer ou PDF
           </Link>
@@ -156,7 +162,12 @@ const FINISHED_TEXT: Partial<Record<AdminOrder["status"], string>> = {
 };
 
 function StepPanel({ order, step, steps }: { order: AdminOrder; step: OrderStep; steps: OrderStep[] }) {
+  const canAct = canEdit(useAdminRole(), "/admin/commandes");
   if (step.state === "current") {
+    // En consultation : la fiche du client quand il y en a une, jamais les boutons.
+    if (!canAct) {
+      return order.status === "pending" || order.status === "reserved" ? <CallSheet order={order} /> : <p className="text-ink-muted">Étape en cours : {step.label}.</p>;
+    }
     // « À confirmer » (le client attend un appel) et « Réservée » (il vient au magasin) : la fiche du
     // client passe avant les boutons.
     return order.status === "pending" || order.status === "reserved" ? (

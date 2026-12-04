@@ -12,6 +12,7 @@ import { productParent, productTrail } from "@/features/admin/products/productTr
 import ProductForm from "@/features/admin/products/ProductForm";
 import { draftFromProduct } from "@/features/admin/products/productDraft";
 import { errorMessage } from "@/lib/errors";
+import { CanEdit } from "@/features/admin/ReadOnly";
 
 export default function EditProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -50,23 +51,25 @@ export default function EditProductPage() {
               Voir sur la boutique
             </Link>
           ) : null}
-          <ConfirmDialog
-            trigger="Supprimer"
-            triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
-            title={`Supprimer « ${product.name} » ?`}
-            confirmLabel="Supprimer"
-            onConfirm={async () => {
-              try {
-                await deleteProduct(product.id).unwrap();
-                router.push("/admin/produits");
-              } catch {
-                // Affiché sous l'en-tête.
-              }
-            }}
-          >
-            Ses variantes et ses photos seront supprimées. Les commandes passées restent intactes : elles ont recopié le nom, la
-            référence et le prix. Cette action ne se défait pas.
-          </ConfirmDialog>
+          <CanEdit>
+            <ConfirmDialog
+              trigger="Supprimer"
+              triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
+              title={`Supprimer « ${product.name} » ?`}
+              confirmLabel="Supprimer"
+              onConfirm={async () => {
+                try {
+                  await deleteProduct(product.id).unwrap();
+                  router.push("/admin/produits");
+                } catch {
+                  // Affiché sous l'en-tête.
+                }
+              }}
+            >
+              Ses variantes et ses photos seront supprimées. Les commandes passées restent intactes : elles ont recopié le nom, la
+              référence et le prix. Cette action ne se défait pas.
+            </ConfirmDialog>
+          </CanEdit>
         </div>
       </div>
       {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}

@@ -35,7 +35,8 @@ export default function VariantPicker({
   quantities,
   onRemove,
 }: {
-  onPick: (hit: VariantHit) => void;
+  // Absent en consultation (04/12) : on cherche et on lit, sans rien ajouter.
+  onPick?: (hit: VariantHit) => void;
   // Retirer un exemplaire du ticket, depuis la carte (le « − »).
   onRemove?: (hit: VariantHit) => void;
   // Ce qui est déjà dans le ticket, par SKU : chaque carte l'affiche (le clic ne doit pas passer inaperçu).
@@ -149,8 +150,8 @@ export default function VariantPicker({
                 <button
                   type="button"
                   className="card flex w-full items-center justify-between gap-3 p-3 text-left disabled:opacity-50"
-                  disabled={disabled}
-                  onClick={() => onPick(hit)}
+                  disabled={disabled || !onPick}
+                  onClick={() => onPick?.(hit)}
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{hit.productName}</span>
@@ -221,7 +222,8 @@ export function VariantCard({
   disabled?: boolean;
   // Déjà dans le ticket (19/11) : la carte le dit et se cadre, pour qu'on voie que l'ajout a marché.
   onTicket?: OnTicket;
-  onPick: (hit: VariantHit) => void;
+  // Absent en consultation : la carte n'a que « Détail ».
+  onPick?: (hit: VariantHit) => void;
   // Retirer un exemplaire du ticket ; absent, la carte n'offre que le « + ».
   onRemove?: (hit: VariantHit) => void;
   onDetail?: (hit: VariantHit) => void;
@@ -267,7 +269,7 @@ export function VariantCard({
         ) : (
           <span />
         )}
-        {onTicket && onRemove ? (
+        {!onPick ? null : onTicket && onRemove ? (
           // Dans le ticket : « − 2 + ». Le « − » retire un exemplaire (le dernier retire la ligne), le « + » s'arrête au stock.
           <div role="group" aria-label={`${name} dans le ticket`} className="flex items-center gap-1">
             <button type="button" className={stepButton} aria-label={`Retirer un ${name} du ticket`} onClick={() => onRemove(hit)}>

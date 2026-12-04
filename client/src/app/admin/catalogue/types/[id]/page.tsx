@@ -14,6 +14,7 @@ import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { kindIcon } from "@/features/shop/colors";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
+import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 
 // Un type d'accessoires du Catalogue (06/11) : Catalogue › Accessoires › Coques. Ses produits
 // rangés par marque (12/11 : Apple, Samsung, Anker…), avec leur photo, leur prix et leur stock,
@@ -30,6 +31,7 @@ export default function CatalogAccessoryTypePage() {
   const [remove, removeState] = useDeleteProductMutation();
   const [removedName, setRemovedName] = useState<string | null>(null);
   const [makersOpen, setMakersOpen] = useState(false);
+  const canEdit = useCanEdit();
 
   const type = brands?.find((brand) => brand.id === id);
   const category = categories?.find((item) => item.id === type?.categoryId);
@@ -81,16 +83,18 @@ export default function CatalogAccessoryTypePage() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {category ? (
-            <Link href={`/admin/catalogue/${category.id}#marques`} className="btn btn-secondary btn-small">
-              Renommer ou supprimer le type
+        <CanEdit>
+          <div className="flex flex-wrap gap-2">
+            {category ? (
+              <Link href={`/admin/catalogue/${category.id}#marques`} className="btn btn-secondary btn-small">
+                Renommer ou supprimer le type
+              </Link>
+            ) : null}
+            <Link href={newHref()} className="btn btn-primary btn-small">
+              + Nouvel accessoire
             </Link>
-          ) : null}
-          <Link href={newHref()} className="btn btn-primary btn-small">
-            + Nouvel accessoire
-          </Link>
-        </div>
+          </div>
+        </CanEdit>
       </div>
 
       {removedName ? (
@@ -103,9 +107,11 @@ export default function CatalogAccessoryTypePage() {
       {products.length === 0 && makers.length === 0 ? (
         <div className="card space-y-3 p-6 text-center">
           <p className="font-semibold">Aucun accessoire dans ce type pour l&apos;instant.</p>
-          <Link href={newHref()} className="btn btn-primary">
-            Créer le premier
-          </Link>
+          <CanEdit>
+            <Link href={newHref()} className="btn btn-primary">
+              Créer le premier
+            </Link>
+          </CanEdit>
         </div>
       ) : (
         <div className="space-y-8">
@@ -123,9 +129,11 @@ export default function CatalogAccessoryTypePage() {
                     {group.items.length} produit{group.items.length > 1 ? "s" : ""}
                   </span>
                 </h2>
-                <Link href={newHref(group.makerId)} className="btn btn-secondary btn-small">
-                  + Nouvel accessoire {group.makerId ? `${group.title}` : ""}
-                </Link>
+                <CanEdit>
+                  <Link href={newHref(group.makerId)} className="btn btn-secondary btn-small">
+                    + Nouvel accessoire {group.makerId ? `${group.title}` : ""}
+                  </Link>
+                </CanEdit>
               </div>
               {group.items.length === 0 ? (
                 <p className="text-sm text-ink-muted">Aucun produit pour cette marque : elle n&apos;apparaît pas encore dans la Boutique.</p>
@@ -149,24 +157,26 @@ export default function CatalogAccessoryTypePage() {
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <Link href={`/admin/produits/${product.id}`} className="btn btn-secondary btn-small">
-                          Modifier
+                          {canEdit ? "Modifier" : "Voir"}
                         </Link>
-                        <ConfirmDialog
-                          trigger="Supprimer"
-                          title={`Supprimer « ${product.name} » ?`}
-                          confirmLabel="Supprimer"
-                          onConfirm={async () => {
-                            try {
-                              await remove(product.id).unwrap();
-                              setRemovedName(product.name);
-                            } catch {
-                              // Affiché au-dessus de la liste.
-                            }
-                          }}
-                        >
-                          Le produit, ses photos et ses variantes disparaissent. Les commandes passées gardent leurs lignes.
-                          S&apos;il était offert avec une occasion, il n&apos;y est plus offert.
-                        </ConfirmDialog>
+                        <CanEdit>
+                          <ConfirmDialog
+                            trigger="Supprimer"
+                            title={`Supprimer « ${product.name} » ?`}
+                            confirmLabel="Supprimer"
+                            onConfirm={async () => {
+                              try {
+                                await remove(product.id).unwrap();
+                                setRemovedName(product.name);
+                              } catch {
+                                // Affiché au-dessus de la liste.
+                              }
+                            }}
+                          >
+                            Le produit, ses photos et ses variantes disparaissent. Les commandes passées gardent leurs lignes.
+                            S&apos;il était offert avec une occasion, il n&apos;y est plus offert.
+                          </ConfirmDialog>
+                        </CanEdit>
                       </div>
                     </li>
                   ))}
@@ -178,11 +188,13 @@ export default function CatalogAccessoryTypePage() {
       )}
 
       {/* Créer et modifier les marques du type : un bouton, une fenêtre (refonte du 18/11). */}
-      <div id="marques" className="scroll-mt-6">
-        <button type="button" className="btn btn-secondary" onClick={() => setMakersOpen(true)}>
-          Créer et modifier les marques
-        </button>
-      </div>
+      <CanEdit>
+        <div id="marques" className="scroll-mt-6">
+          <button type="button" className="btn btn-secondary" onClick={() => setMakersOpen(true)}>
+            Créer et modifier les marques
+          </button>
+        </div>
+      </CanEdit>
       <EditDialog open={makersOpen} title="Créer et modifier les marques" onClose={() => setMakersOpen(false)}>
         <p className="text-sm text-ink-muted">
           La Boutique montre d&apos;abord les marques du type (Apple, Samsung, Anker…), puis les affiches de leurs produits. Une marque

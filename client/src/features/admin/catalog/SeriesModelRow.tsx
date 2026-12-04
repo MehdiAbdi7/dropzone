@@ -10,6 +10,7 @@ import { useUpdateModelMutation, type AdminSeriesModel } from "@/features/admin/
 import EditDialog from "../products/EditDialog";
 import { usePalette } from "../usePalette";
 import { effectiveGlow, modelCounts } from "./modelCard";
+import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 
 // La carte d'un modèle dans une série (refaite le 24/11, demande de Mehdi : la page était trop chargée). Toute la carte
 // est un lien vers la fiche produit (lien étiré sur le nom : les boutons de la carte passent au-dessus, `z-10`).
@@ -37,11 +38,13 @@ export default function SeriesModelRow({
 }) {
   const [update, updateState] = useUpdateModelMutation();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const canEdit = useCanEdit();
   const [year, setYear] = useState(model.releaseYear ? String(model.releaseYear) : "");
   const product = model.product;
   const palette = usePalette();
   // Une seule destination (24/11) : la fiche du produit, ou son formulaire de création quand le modèle n'en a pas.
-  const ficheHref = product ? `/admin/produits/${product.id}` : newProductHref;
+  // En consultation, un modèle sans fiche ne mène nulle part : la création est fermée.
+  const ficheHref = product ? `/admin/produits/${product.id}` : canEdit ? newProductHref : null;
   const counts = modelCounts(product);
   const glow = effectiveGlow(model.colors, model.posterColor);
 
@@ -53,7 +56,7 @@ export default function SeriesModelRow({
 
   return (
     <li
-      draggable
+      draggable={canEdit}
       onDragStart={onDragStart}
       onDragOver={(event) => event.preventDefault()}
       onDrop={onDrop}
@@ -73,20 +76,26 @@ export default function SeriesModelRow({
               </p>
               <h3 className="truncate text-base font-bold sm:text-lg">
                 {/* Le lien étiré : son ::after couvre toute la carte, les éléments `z-10` restent cliquables. */}
-                <Link href={ficheHref} className="after:absolute after:inset-0 after:content-[''] hover:text-blue-ink">
-                  {model.name}
-                </Link>
+                {ficheHref ? (
+                  <Link href={ficheHref} className="after:absolute after:inset-0 after:content-[''] hover:text-blue-ink">
+                    {model.name}
+                  </Link>
+                ) : (
+                  model.name
+                )}
               </h3>
             </div>
-            <button
-              type="button"
-              className="icon-btn relative z-10 !h-9 !w-9 shrink-0"
-              aria-label={`Réglages de ${model.name} (année, ordre, retrait)`}
-              title="Année, ordre, retrait de la série"
-              onClick={() => setSettingsOpen(true)}
-            >
-              ⋯
-            </button>
+            <CanEdit>
+              <button
+                type="button"
+                className="icon-btn relative z-10 !h-9 !w-9 shrink-0"
+                aria-label={`Réglages de ${model.name} (année, ordre, retrait)`}
+                title="Année, ordre, retrait de la série"
+                onClick={() => setSettingsOpen(true)}
+              >
+                ⋯
+              </button>
+            </CanEdit>
           </div>
 
           <div className="grid grid-cols-2 gap-2" aria-label={`Stock de ${model.name}`}>
@@ -107,7 +116,7 @@ export default function SeriesModelRow({
             <p className="text-xs text-ink-muted">Épuisé : {product.soldOutColors.join(", ")}</p>
           ) : null}
 
-          <fieldset className="flex flex-wrap items-center gap-1.5">
+          <fieldset disabled={!canEdit} className="flex flex-wrap items-center gap-1.5">
             <legend className="sr-only">Reflet de l&apos;affiche</legend>
             <span aria-hidden="true" className="mr-1 text-xs font-semibold text-ink-muted">
               Reflet
@@ -157,9 +166,13 @@ export default function SeriesModelRow({
         <span aria-hidden="true" className="text-xs text-ink-muted">
           Couleurs, photos et stock dans la fiche
         </span>
-        <Link href={ficheHref} className="btn btn-secondary btn-small relative z-10 min-h-10 justify-center">
-          {product ? "Modifier la fiche" : "Créer la fiche"}
-        </Link>
+        {ficheHref ? (
+          <Link href={ficheHref} className="btn btn-secondary btn-small relative z-10 min-h-10 justify-center">
+            {!product ? "Créer la fiche" : canEdit ? "Modifier la fiche" : "Voir la fiche"}
+          </Link>
+        ) : (
+          <span className="text-xs font-semibold text-ink-muted">Pas encore de fiche</span>
+        )}
       </div>
 
       <EditDialog open={settingsOpen} title={`Réglages · ${model.name}`} size="sm" onClose={() => setSettingsOpen(false)}>

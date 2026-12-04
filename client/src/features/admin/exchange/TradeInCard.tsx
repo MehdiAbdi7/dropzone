@@ -11,6 +11,7 @@ import { tradeInProblem, type TradeInDraft } from "./exchange";
 import TradeInForm from "./TradeInForm";
 import { DismantleDialog, UsePartDialog } from "./TradeInPartsDialogs";
 import { buildTradeInUpdateBody, marginText, repairCostOf, resaleProblem, resalePrice, sheetSummary, tradeInToDraft } from "./tradeInView";
+import { useCanEdit } from "@/features/admin/ReadOnly";
 
 const dayLabel = (iso: string) => {
   const [year, month, day] = iso.split("-");
@@ -23,6 +24,8 @@ const dayLabel = (iso: string) => {
 export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeInRow; onPublished: (name: string) => void }) {
   const [open, setOpen] = useState<"edit" | "publish" | "usePart" | "dismantle" | null>(null);
   const pending = tradeIn.listedAt === null;
+  // En consultation, la reprise se lit : ses gestes sont ceux de l'admin.
+  const canEdit = useCanEdit();
   const options = { ...tradeIn.sheet.options, Couleur: tradeIn.color };
   const name = `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`;
   const close = () => setOpen(null);
@@ -50,7 +53,9 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
         Échange n° {tradeIn.dailyNumber} du {dayLabel(tradeIn.businessDate)} · {tradeIn.customerName} · {tradeIn.customerPhone}
       </p>
 
-      {pending ? (
+      {pending && !canEdit ? (
+        <p className="border-t border-line pt-3 text-sm font-semibold">En attente de mise en vente.</p>
+      ) : pending ? (
         <div className="flex flex-wrap gap-2 border-t border-line pt-3">
           <button type="button" className="btn btn-secondary" onClick={() => setOpen("edit")}>
             Modifier la fiche

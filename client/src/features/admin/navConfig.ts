@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
 import {
-  ClipboardCheckIcon,
   DocumentIcon,
   GridIcon,
   HomeIcon,
@@ -97,8 +96,7 @@ export const SECTIONS: NavSection[] = [
       { label: "Reprises", href: "/admin/reprises", match: (path) => under(path, "/admin/reprises") },
     ],
   },
-  // L'atelier (18/11) : les appareils confiés au magasin (étape 2) et le stock de pièces (étape 1). Admin seulement
-  // pour l'instant (aucune route dans la table des droits) : le technicien viendra à l'étape 5.
+  // L'atelier (18/11) : les appareils confiés au magasin et le stock de pièces.
   {
     key: "atelier",
     group: "stock",
@@ -138,40 +136,33 @@ export const SETTINGS_HREF = "/admin/reglages";
 export const ACCOUNT_HREF = "/admin/compte";
 
 // Qui s'affiche où : le menu ☰ (Personnalisation, Comptes), la barre latérale (tout le reste), la barre
-// du bas du téléphone (Accueil, Ventes, Commandes au milieu, Catalogue) et son panneau « Plus » (ce qui
-// reste : Historique, Clients).
+// du bas du téléphone et son panneau « Plus » (BOTTOM_PRIMARY et BOTTOM_MORE : ceux de l'admin).
 export const MENU_SECTIONS = SECTIONS.filter((section) => section.inMenu);
 export const NAV_SECTIONS = SECTIONS.filter((section) => !section.inMenu);
 export const BOTTOM_PRIMARY = NAV_SECTIONS.filter((section) => section.primary);
 export const BOTTOM_MORE = NAV_SECTIONS.filter((section) => !section.primary);
 
-// La barre du bas du téléphone (lot 7) est propre à chaque rôle. Avec les seules sections permises, le vendeur
-// n'aurait eu qu'un bouton et le responsable deux : une barre presque vide, la Caisse et les Réglages cachés
-// dans le menu ☰ tout en haut. Chacun a donc trois entrées, celles qu'il utilise toute la journée, avec son
-// geste principal au milieu, en relief : le vendeur vend, le responsable suit les commandes.
+// La barre du bas du téléphone : quatre entrées pour tous, avec le geste principal du rôle au milieu, en relief
+// (le vendeur vend, le responsable suit les commandes, le technicien répare), puis « Plus » pour les autres sections.
 export type BottomItem = { key: string; label: string; href: string; icon: NavSection["icon"] };
 
-const itemOf = (key: string): BottomItem => {
-  const section = SECTIONS.find((candidate) => candidate.key === key);
-  if (!section) throw new Error(`Section inconnue : ${key}`);
-  return { key, label: section.short ?? section.label, href: section.href, icon: section.icon };
+const BOTTOM_BARS: Record<Role, { keys: string[]; featured: string }> = {
+  admin: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "commandes" },
+  order_manager: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "commandes" },
+  seller: { keys: ["accueil", "commandes", "vente", "catalogue"], featured: "vente" },
+  technician: { keys: ["accueil", "vente", "atelier", "catalogue"], featured: "atelier" },
+  customer: { keys: [], featured: "" },
 };
-// Les Réglages ne sont pas une section (ils vivent dans le menu ☰) : une entrée à part, pour le vendeur.
-const SETTINGS_ITEM: BottomItem = { key: "reglages", label: "Réglages", href: SETTINGS_HREF, icon: ClipboardCheckIcon };
 
 export function bottomBarFor(role: Role): { items: BottomItem[]; featured: string; more: NavSection[] } {
-  // L'atelier (étape 5) : le vendeur et le responsable y créent et rendent les réparations, sur téléphone aussi.
-  if (role === "seller") return { items: [itemOf("atelier"), itemOf("vente"), SETTINGS_ITEM], featured: "vente", more: [] };
-  if (role === "order_manager") return { items: [itemOf("vente"), itemOf("commandes"), itemOf("atelier")], featured: "commandes", more: [] };
-  // Le technicien (étape 5) ne voit que l'atelier : une seule entrée, qui s'ouvre sur les réparations.
-  if (role === "technician") return { items: [itemOf("atelier")], featured: "atelier", more: [] };
-  // L'admin garde la barre d'avant : quatre entrées, « Plus » pour le reste.
-  return { items: BOTTOM_PRIMARY.map((section) => itemOf(section.key)), featured: "commandes", more: BOTTOM_MORE };
-}
-
-// L'entrée de la barre du bas à allumer pour la page affichée : sa section, ou Réglages.
-export function activeBottomKey(path: string): string | undefined {
-  return sectionFor(path)?.key ?? (under(path, SETTINGS_HREF) ? "reglages" : undefined);
+  const { keys, featured } = BOTTOM_BARS[role];
+  const allowed = NAV_SECTIONS.filter(isVisibleTo(role));
+  const items = keys.flatMap((key) => allowed.filter((section) => section.key === key));
+  return {
+    items: items.map((section) => ({ key: section.key, label: section.short ?? section.label, href: section.href, icon: section.icon })),
+    featured,
+    more: allowed.filter((section) => !keys.includes(section.key)),
+  };
 }
 
 // La barre latérale rangée par titres (02/12, demande de Mehdi). Un titre sans section permise au rôle disparaît.

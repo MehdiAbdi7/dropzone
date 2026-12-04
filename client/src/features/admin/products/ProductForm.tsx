@@ -41,6 +41,7 @@ import { selectionTrail } from "./productTrail";
 import VariantEditor from "./VariantEditor";
 import VariantGroupPanel from "./VariantList";
 import { groupState, groupStatus, variantGroups } from "./variantGroups";
+import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 
 // Le formulaire produit, rempli dans l'ordre où le vendeur pense :
 // la catégorie, le modèle, les caractéristiques, puis chaque variante.
@@ -75,6 +76,8 @@ export default function ProductForm({
   onSaved?: () => void;
 }) {
   const router = useRouter();
+  // En consultation, la fiche se lit : les listes s'ouvrent, le contenu des autres fenêtres est neutralisé.
+  const canEdit = useCanEdit();
   const [draft, setDraft] = useState(initial);
   // Un produit existant s'enregistre fenêtre par fenêtre (23/11) : `saved` est ce que l'API a reçu. Fermer une
   // fenêtre sans enregistrer y revient ; « Enregistrer » envoie la fiche telle qu'elle est, puis ferme.
@@ -335,9 +338,11 @@ export default function ProductForm({
             })
           }
         />
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => (isEdit ? setOpen("category") : setStarted(false))}>
-          {isEdit ? (isDevice ? "Changer le modèle" : "Changer la catégorie ou le type") : "Modifier le choix"}
-        </button>
+        <CanEdit>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => (isEdit ? setOpen("category") : setStarted(false))}>
+            {isEdit ? (isDevice ? "Changer le modèle" : "Changer la catégorie ou le type") : "Modifier le choix"}
+          </button>
+        </CanEdit>
       </div>
 
       <SheetSection title="Présentation dans la boutique" description="Ce que le client voit sur la page du produit : son nom, son texte et ses photos.">
@@ -451,9 +456,11 @@ export default function ProductForm({
         title="Neuf scellé"
         onClose={() => setListOpen(null)}
         toolbar={
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => addVariant("new")}>
-            + Neuf scellé
-          </button>
+          canEdit ? (
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => addVariant("new")}>
+              + Neuf scellé
+            </button>
+          ) : undefined
         }
       >
         <VariantGroupPanel
@@ -469,9 +476,11 @@ export default function ProductForm({
         title="Occasion"
         onClose={() => setListOpen(null)}
         toolbar={
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => addVariant("refurbished")}>
-            + Occasion
-          </button>
+          canEdit ? (
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => addVariant("refurbished")}>
+              + Occasion
+            </button>
+          ) : undefined
         }
       >
         <VariantGroupPanel
@@ -482,7 +491,7 @@ export default function ProductForm({
         />
       </EditDialog>
 
-      <EditDialog open={open === "photos"} title="Photos du produit" onClose={() => setOpen(null)}>
+      <EditDialog open={open === "photos"} title="Photos du produit" locked={!canEdit} onClose={() => setOpen(null)}>
         {photos ? (
           photos.panel
         ) : (
@@ -500,12 +509,13 @@ export default function ProductForm({
         )}
       </EditDialog>
 
-      <EditDialog open={listOpen === "colors"} title="Couleurs et photos" onClose={() => setListOpen(null)}>
+      <EditDialog open={listOpen === "colors"} title="Couleurs et photos" locked={!canEdit} onClose={() => setListOpen(null)}>
         {colorModelId ? <ModelColorsPanel modelId={colorModelId} onAddVariant={(color, condition) => addVariant(condition, color)} /> : null}
       </EditDialog>
 
       <EditDialog
         open={open === "category"}
+        locked={!canEdit}
         title={isEdit ? "Changer la catégorie ou le modèle" : "Catégorie et modèle"}
         onClose={closeWindow}
         closeLabel={isEdit ? "Annuler" : "Terminé"}
@@ -530,12 +540,12 @@ export default function ProductForm({
         {footer()}
       </EditDialog>
 
-      <EditDialog open={open === "info"} title="Fiche du produit" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"}>
+      <EditDialog open={open === "info"} locked={!canEdit} title="Fiche du produit" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"}>
         <InfoFields draft={draft} set={set} />
         {footer()}
       </EditDialog>
 
-      <EditDialog open={open === "specs"} title="Caractéristiques du modèle" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"}>
+      <EditDialog open={open === "specs"} locked={!canEdit} title="Caractéristiques du modèle" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"}>
         <SpecsFields draft={draft} set={set} />
         {footer()}
       </EditDialog>

@@ -20,16 +20,16 @@ describe("safeNext", () => {
     expect(safeNext(undefined, "/admin", ORIGIN)).toBe("/admin");
   });
 
-  // Lot 7 : sans page demandée, chaque rôle arrive sur sa première page (le repli est donné par l'appelant).
-  it("sans page demandée, envoie chaque rôle sur sa première page", () => {
-    expect(safeNext(undefined, homeFor("seller"), ORIGIN)).toBe("/admin/vente");
-    expect(safeNext(undefined, homeFor("order_manager"), ORIGIN)).toBe("/admin/livraisons");
-    expect(safeNext(undefined, homeFor("admin"), ORIGIN)).toBe("/admin");
+  // Le repli est donné par l'appelant : tout le personnel arrive sur son tableau de bord (04/12).
+  it("sans page demandée, envoie le personnel sur /admin et le client sur /compte", () => {
+    for (const role of ["seller", "order_manager", "technician", "admin"] as const) {
+      expect(safeNext(undefined, homeFor(role), ORIGIN), role).toBe("/admin");
+    }
     expect(safeNext(undefined, homeFor("customer"), ORIGIN)).toBe("/compte");
   });
 
   it("une adresse refusée ramène aussi sur la première page du rôle, jamais sur un autre site", () => {
-    expect(safeNext("https://pirate.example", homeFor("seller"), ORIGIN)).toBe("/admin/vente");
+    expect(safeNext("https://pirate.example", homeFor("seller"), ORIGIN)).toBe("/admin");
   });
 
   // Une « redirection ouverte » : un lien de connexion piégé qui, une fois connecté,

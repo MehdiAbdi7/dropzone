@@ -33,7 +33,39 @@ export type AccessRule = {
   showsCost?: true;
 };
 
+// La consultation (04/12) : aucun compte du personnel ne doit avoir un back-office vide.
+const STAFF: Role[] = ["technician", "seller", "order_manager"];
+// Le comptoir : le vendeur et le responsable commande.
+const COUNTER: Role[] = ["seller", "order_manager"];
+
+// Les pages que tout le personnel peut REGARDER. Que des `GET` : écrire reste à ceux dont c'est le métier. Les coûts
+// sont retirés plus bas. `/variants` garde le prix d'achat pour le vendeur (voir `showsCost`).
+const CONSULTATION: AccessRule[] = [
+  { method: "GET", path: "/variants", roles: STAFF, showsCost: true },
+  ...[
+    "/models",
+    "/models/screen-sizes",
+    "/models/:id/colors",
+    "/models/:id/colors/:color",
+    "/choices",
+    "/brands",
+    "/accessory-makers",
+    "/gift-options",
+    "/catalog",
+    "/catalog/categories/:id",
+    "/catalog/brands/:id",
+    "/catalog/series/:id",
+    "/products",
+    "/products/:id",
+    "/trade-ins",
+    "/orders",
+    "/orders/:id",
+    "/deliveries/summary",
+  ].map((path): AccessRule => ({ method: "GET", path, roles: STAFF })),
+];
+
 export const ACCESS_RULES: AccessRule[] = [
+  ...CONSULTATION,
   // Vendeur : le comptoir (vente, échange, caisse), les réglages du magasin et la facture d'une vente.
   { method: "GET", path: "/cash/today", min: "seller" },
   { method: "POST", path: "/cash/open", min: "seller" },
@@ -42,11 +74,11 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "POST", path: "/exchanges", min: "seller" },
   // Une commande reçue par téléphone (19/11) : le vendeur la saisit, la page Commandes reste au responsable.
   { method: "POST", path: "/orders", min: "seller" },
-  { method: "GET", path: "/variants", min: "seller", showsCost: true },
-  // Le téléphone repris en échange (04/12) : le vendeur choisit son modèle, sa couleur et ses options. Lecture
-  // seulement : créer, renommer et supprimer restent à l'admin.
-  { method: "GET", path: "/models", min: "seller" },
-  { method: "GET", path: "/choices", min: "seller" },
+  // Les clients, et le téléphone repris en échange (04/12) : ajouter un modèle ou une valeur qui manque. Les renommer
+  // et les supprimer restent à l'admin.
+  { method: "GET", path: "/customers", roles: COUNTER },
+  { method: "POST", path: "/models", roles: COUNTER },
+  { method: "POST", path: "/choices", roles: COUNTER },
   // Le code des prix d'achat (27/11) : tout le back-office sait si un code existe et peut le taper, y compris le technicien
   // (qui voit le prix des pièces). Le régler ou le retirer reste à l'admin : ces routes ne sont pas dans la table.
   { method: "GET", path: "/cost-pin", roles: ["technician", "seller", "order_manager"] },
@@ -58,15 +90,12 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "POST", path: "/orders/:id/invoice", min: "seller" },
   // Responsable commande : tout le vendeur, plus la page Commandes. Modifier et supprimer une commande
   // restent à l'admin (elles ne sont pas dans la table).
-  { method: "GET", path: "/orders", min: "order_manager" },
-  { method: "GET", path: "/orders/:id", min: "order_manager" },
   { method: "PATCH", path: "/orders/:id/status", min: "order_manager" },
   { method: "POST", path: "/orders/:id/pickup", min: "order_manager" },
   { method: "POST", path: "/orders/:id/baridi-number", min: "order_manager" },
   { method: "POST", path: "/orders/:id/advance-received", min: "order_manager" },
   { method: "POST", path: "/orders/:id/collect", min: "order_manager" },
   { method: "POST", path: "/orders/:id/return", min: "order_manager" },
-  { method: "GET", path: "/deliveries/summary", min: "order_manager" },
 
   // L'atelier (étape 5, cahier §11 et §14). Le technicien, le vendeur et le responsable voient les réparations et
   // choisissent leurs pièces ; QUEL passage d'étape et QUEL champ de la fiche sont permis à chacun se décide dans
@@ -112,9 +141,10 @@ export function ruleAllows(rule: AccessRule, role: Role): boolean {
 // fiche), une barre finale est tolérée, la casse est ignorée comme dans le routeur d'Express, et l'adresse doit
 // correspondre en entier (« /orders/12/status » n'est pas « /orders/:id »). Sans ces deux précisions, « /repairs/WARRANTY »
 // tombait sur la règle `/repairs/:id` (ouverte au technicien) pendant qu'Express exécutait la recherche de garantie.
+// Seule exception : `:color`, le nom d'une couleur, vaut un mot.
 const COMPILED = ACCESS_RULES.map((rule) => ({
   rule,
-  pattern: new RegExp(`^${rule.path.replace(/:[^/]+/g, "\\d+")}/?$`, "i"),
+  pattern: new RegExp(`^${rule.path.replace(/:color/g, "[^/]+").replace(/:[^/]+/g, "\\d+")}/?$`, "i"),
 }));
 
 // La règle de la table qui couvre cette route, ou rien (alors la route est pour l'admin).
@@ -147,12 +177,11 @@ export function adminAccess(req: Request, res: Response, next: NextFunction) {
   // voit l'argent du client de l'atelier (main-d'œuvre, prix, total) : il fixe le prix de son travail (21/11).
   if (role !== "admin") {
     const rule = ruleFor(req.method, req.path);
-    const keepsCosts = rule?.showsCost === true || (rule?.costFor?.includes(role) ?? false);
+    // `showsCost` : pour la vente seulement (rang du vendeur et au-dessus), pas pour le technicien qui consulte.
+    const showsAll = rule?.showsCost === true && ROLE_RANK[role] >= ROLE_RANK.seller;
+    const keepsPartCosts = rule?.costFor?.includes(role) ?? false;
     const send = res.json.bind(res);
-    res.json = (body) => {
-      const clean = keepsCosts ? (rule?.showsCost ? body : withoutCosts(body, TECHNICIAN_COST_KEYS)) : withoutCosts(body);
-      return send(clean);
-    };
+    res.json = (body) => send(showsAll ? body : withoutCosts(body, keepsPartCosts ? TECHNICIAN_COST_KEYS : undefined));
   }
   next();
 }

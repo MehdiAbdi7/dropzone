@@ -9,6 +9,7 @@ import CatalogTile from "@/features/admin/catalog/CatalogTile";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
+import { CanEdit } from "@/features/admin/ReadOnly";
 
 const KINDS = Object.keys(KIND_LABELS) as ProductKind[];
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
@@ -41,9 +42,11 @@ export default function CatalogPage() {
           <p className="text-ink-muted">Choisis une catégorie. Le stock est compté à chaque étape, brouillons compris.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => setCreating(true)}>
-            Nouvelle catégorie
-          </button>
+          <CanEdit>
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => setCreating(true)}>
+              Nouvelle catégorie
+            </button>
+          </CanEdit>
           <Link href="/admin/catalogue/modeles" className="btn btn-secondary btn-small">
             Tous les modèles
           </Link>

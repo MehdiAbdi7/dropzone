@@ -6,6 +6,7 @@ import { DEVICE_KINDS, KIND_LABELS } from "@/config/catalog";
 import { useCreateModelMutation, useDeleteModelMutation, useModelsQuery, useUpdateModelMutation, type DeviceModel } from "@/features/admin/api/catalogApi";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
+import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 
 // ---------- Les modèles d'appareils ----------
 
@@ -14,6 +15,7 @@ import type { ProductKind } from "@/types/api";
 function YearField({ model }: { model: DeviceModel }) {
   const [updateModel, { isLoading, error }] = useUpdateModelMutation();
   const [year, setYear] = useState(model.releaseYear ? String(model.releaseYear) : "");
+  const canEdit = useCanEdit();
 
   function save() {
     if (/^\d{4}$/.test(year) && Number(year) !== model.releaseYear) {
@@ -29,7 +31,7 @@ function YearField({ model }: { model: DeviceModel }) {
         inputMode="numeric"
         aria-label={`Année de sortie de ${model.brand} ${model.name}`}
         value={year}
-        disabled={isLoading}
+        disabled={isLoading || !canEdit}
         aria-invalid={error ? true : undefined}
         onChange={(event) => setYear(event.target.value.trim())}
         onBlur={save}
@@ -99,41 +101,45 @@ export default function ModelsSection() {
                 utilisé par {model.usage} produit{model.usage > 1 ? "s" : ""}
               </span>
             ) : (
-              <button type="button" className="text-xs text-red underline" onClick={() => deleteModel(model.id)}>
-                Supprimer
-              </button>
+              <CanEdit>
+                <button type="button" className="text-xs text-red underline" onClick={() => deleteModel(model.id)}>
+                  Supprimer
+                </button>
+              </CanEdit>
             )}
           </li>
         ))}
       </ul>
       {deleteState.error ? <p className="field-error">{errorMessage(deleteState.error)}</p> : null}
 
-      <form onSubmit={onCreate} className="card grid gap-4 p-5 sm:grid-cols-[1fr_2fr_7rem_auto] sm:items-end">
-        <Field id="model-brand" label="Marque">
-          <input id="model-brand" className="input" value={brand} onChange={(event) => setBrand(event.target.value)} />
-        </Field>
-        <Field id="model-name" label={`Nouveau modèle (${KIND_LABELS[kind].toLowerCase()})`}>
-          <input id="model-name" className="input" value={name} onChange={(event) => setName(event.target.value)} />
-        </Field>
-        <Field id="model-year" label="Année de sortie">
-          <input
-            id="model-year"
-            className="input"
-            inputMode="numeric"
-            placeholder="2026"
-            value={year}
-            onChange={(event) => setYear(event.target.value.trim())}
-          />
-        </Field>
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={createState.isLoading || !brand.trim() || !name.trim() || !/^\d{4}$/.test(year)}
-        >
-          Ajouter
-        </button>
-        {createState.error ? <p className="field-error sm:col-span-4">{errorMessage(createState.error)}</p> : null}
-      </form>
+      <CanEdit>
+        <form onSubmit={onCreate} className="card grid gap-4 p-5 sm:grid-cols-[1fr_2fr_7rem_auto] sm:items-end">
+          <Field id="model-brand" label="Marque">
+            <input id="model-brand" className="input" value={brand} onChange={(event) => setBrand(event.target.value)} />
+          </Field>
+          <Field id="model-name" label={`Nouveau modèle (${KIND_LABELS[kind].toLowerCase()})`}>
+            <input id="model-name" className="input" value={name} onChange={(event) => setName(event.target.value)} />
+          </Field>
+          <Field id="model-year" label="Année de sortie">
+            <input
+              id="model-year"
+              className="input"
+              inputMode="numeric"
+              placeholder="2026"
+              value={year}
+              onChange={(event) => setYear(event.target.value.trim())}
+            />
+          </Field>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={createState.isLoading || !brand.trim() || !name.trim() || !/^\d{4}$/.test(year)}
+          >
+            Ajouter
+          </button>
+          {createState.error ? <p className="field-error sm:col-span-4">{errorMessage(createState.error)}</p> : null}
+        </form>
+      </CanEdit>
     </section>
   );
 }

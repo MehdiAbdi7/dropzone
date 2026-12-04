@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { canAccess } from "@/features/admin/access";
+import { canAccess, canEdit } from "@/features/admin/access";
 import type { ExchangeDone as Done } from "@/features/admin/api/exchangeApi";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { differenceText } from "./exchange";
@@ -18,7 +18,7 @@ export default function ExchangeDone({ exchange, onNew }: { exchange: Done; onNe
         {exchange.difference === 0 ? "." : ", enregistré dans le journal du jour."}
       </p>
       <p className="text-ink-muted">
-        {canAccess(role, "/admin/reprises")
+        {canEdit(role, "/admin/reprises")
           ? "Le téléphone du client attend dans « Reprises à mettre en vente » : il n'est pas sur le site tant que tu n'as pas fixé son prix de revente."
           : "Le téléphone du client est mis de côté : il n'est pas sur le site tant que le gérant n'a pas fixé son prix de revente."}
       </p>
@@ -37,8 +37,8 @@ export default function ExchangeDone({ exchange, onNew }: { exchange: Done; onNe
         <Link href={`/admin/facture/${exchange.id}`} target="_blank" className="btn btn-secondary">
           Imprimer la facture
         </Link>
-        {/* Les reprises et la page Commandes ne sont pas pour le vendeur (lot 7). */}
-        {canAccess(role, "/admin/reprises") ? (
+        {/* Le prix d'une reprise se fixe par l'admin ; la commande se consulte. */}
+        {canEdit(role, "/admin/reprises") ? (
           <Link href="/admin/reprises" className="btn btn-secondary">
             Fixer le prix de la reprise
           </Link>

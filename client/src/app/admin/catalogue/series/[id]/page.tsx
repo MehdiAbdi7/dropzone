@@ -13,6 +13,7 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { glowColor } from "@/features/shop/series";
 import { errorMessage } from "@/lib/errors";
+import { CanEdit } from "@/features/admin/ReadOnly";
 
 // Écran 3 du Catalogue : une série. Son image, son nom, puis ses modèles dans l'ordre de
 // l'affiche, avec leur lueur, leur stock et les raccourcis vers le formulaire produit.
@@ -114,55 +115,57 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
             </div>
           </div>
         </div>
-        <details className="mt-4 border-t border-line pt-3">
-          <summary className="cursor-pointer text-sm font-semibold text-ink-muted">Paramètres de la série</summary>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <div className="space-y-3">
-              <label className="btn btn-secondary btn-small min-h-10 w-full cursor-pointer justify-center sm:w-auto">
-                {uploadState.isLoading ? "Envoi de l’image…" : "Changer la couverture"}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) upload({ id: series.id, file });
-                  }}
-                />
-              </label>
-              <form
-                className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  rename({ id: series.id, name });
-                }}
-              >
-                <label className="min-w-0">
-                  <span className="label">Nom de la série</span>
-                  <input className="input" value={name} onChange={(event) => setName(event.target.value)} />
+        <CanEdit>
+          <details className="mt-4 border-t border-line pt-3">
+            <summary className="cursor-pointer text-sm font-semibold text-ink-muted">Paramètres de la série</summary>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div className="space-y-3">
+                <label className="btn btn-secondary btn-small min-h-10 w-full cursor-pointer justify-center sm:w-auto">
+                  {uploadState.isLoading ? "Envoi de l’image…" : "Changer la couverture"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) upload({ id: series.id, file });
+                    }}
+                  />
                 </label>
-                <button type="submit" className="btn btn-secondary min-h-10" disabled={name.trim() === "" || name === series.name}>
-                  Renommer
-                </button>
-              </form>
+                <form
+                  className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    rename({ id: series.id, name });
+                  }}
+                >
+                  <label className="min-w-0">
+                    <span className="label">Nom de la série</span>
+                    <input className="input" value={name} onChange={(event) => setName(event.target.value)} />
+                  </label>
+                  <button type="submit" className="btn btn-secondary min-h-10" disabled={name.trim() === "" || name === series.name}>
+                    Renommer
+                  </button>
+                </form>
+              </div>
+              <div className="flex items-end sm:justify-end">
+                <ConfirmDialog
+                  trigger="Supprimer la série"
+                  triggerClassName="btn btn-danger min-h-10 w-full justify-center sm:w-auto"
+                  title={`Supprimer « ${series.name} » ?`}
+                  confirmLabel="Supprimer"
+                  onConfirm={onDelete}
+                >
+                  {models.length === 0
+                    ? "Elle n'a aucun modèle."
+                    : models.length === 1
+                      ? "Son modèle redeviendra sans série."
+                      : `Ses ${models.length} modèles redeviendront sans série.`}
+                </ConfirmDialog>
+              </div>
             </div>
-            <div className="flex items-end sm:justify-end">
-              <ConfirmDialog
-                trigger="Supprimer la série"
-                triggerClassName="btn btn-danger min-h-10 w-full justify-center sm:w-auto"
-                title={`Supprimer « ${series.name} » ?`}
-                confirmLabel="Supprimer"
-                onConfirm={onDelete}
-              >
-                {models.length === 0
-                  ? "Elle n'a aucun modèle."
-                  : models.length === 1
-                    ? "Son modèle redeviendra sans série."
-                    : `Ses ${models.length} modèles redeviendront sans série.`}
-              </ConfirmDialog>
-            </div>
-          </div>
-        </details>
+          </details>
+        </CanEdit>
         {error ? <p className="field-error w-full">{errorMessage(error)}</p> : null}
       </section>
 
@@ -170,7 +173,9 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 id="models-title" className="text-xl">Modèles de la série</h2>
-            <p className="mt-1 text-sm text-ink-muted">Fais glisser une carte pour réorganiser l&apos;affiche (ou ouvre « ⋯ » sur téléphone).</p>
+            <CanEdit>
+              <p className="mt-1 text-sm text-ink-muted">Fais glisser une carte pour réorganiser l&apos;affiche (ou ouvre « ⋯ » sur téléphone).</p>
+            </CanEdit>
           </div>
           <span className="badge bg-surface-2 text-ink">{models.length} modèle{models.length === 1 ? "" : "s"}</span>
         </div>
@@ -196,7 +201,9 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
             />
           ))}
         </ol>
-        <AddModel data={data} onAdd={(modelId) => save([...ids, modelId])} candidates={candidates} />
+        <CanEdit>
+          <AddModel data={data} onAdd={(modelId) => save([...ids, modelId])} candidates={candidates} />
+        </CanEdit>
       </section>
     </div>
   );
