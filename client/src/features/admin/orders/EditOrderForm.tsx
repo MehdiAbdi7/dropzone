@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useEditOrderMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
-import VariantPicker from "@/features/admin/sales/VariantPicker";
+import EditDialog from "@/features/admin/products/EditDialog";
+import ShopPicker from "@/features/admin/sales/ShopPicker";
 import type { VariantHit } from "@/features/admin/sales/ticket";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
@@ -27,6 +28,7 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
   const [fullName, setFullName] = useState(order.fullName);
   const [phone, setPhone] = useState(order.phone);
   const [note, setNote] = useState(order.note ?? "");
+  const [picking, setPicking] = useState(false);
   const problem = draftProblem(lines);
   const total = draftTotal(lines, order.shippingFee);
   const difference = total - order.total;
@@ -59,128 +61,137 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
   }
 
   return (
-    // Entrée dans un champ ne doit pas enregistrer : une touche de trop modifierait la commande (comme avant, dans l'ancienne fenêtre).
-    <form
-      onSubmit={submit}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
-      }}
-      className="space-y-5"
-    >
-      <fieldset className="space-y-3">
-        <legend className="mb-1 text-lg">Articles</legend>
-        {lines.map((line) => (
-          <div key={line.key} className="card grid gap-3 p-3 sm:grid-cols-[1fr_6rem_9rem_auto] sm:items-end">
-            <p className="font-semibold">
-              {line.name}
-              {line.sku ? <span className="block text-xs font-normal text-ink-muted">Nouvel article ({line.sku})</span> : null}
+    <>
+      {/* Entrée dans un champ ne doit pas enregistrer : une touche de trop modifierait la commande. */}
+      <form
+        onSubmit={submit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+        }}
+        className="space-y-5"
+      >
+        <fieldset className="space-y-3">
+          <legend className="mb-1 text-lg">Articles</legend>
+          {lines.map((line) => (
+            <div key={line.key} className="card grid gap-3 p-3 sm:grid-cols-[1fr_6rem_9rem_auto] sm:items-end">
+              <p className="font-semibold">
+                {line.name}
+                {line.sku ? <span className="block text-xs font-normal text-ink-muted">Nouvel article ({line.sku})</span> : null}
+              </p>
+              <label className="block text-sm font-semibold">
+                <span className="label">Quantité</span>
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  value={Number.isNaN(line.quantity) ? "" : line.quantity}
+                  onChange={(event) => patch(line.key, { quantity: toNumber(event.target.value.replace(/\D/g, "")) })}
+                />
+              </label>
+              <label className="block text-sm font-semibold">
+                <span className="label">Prix accordé (DA)</span>
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  value={Number.isNaN(line.unitPrice) ? "" : line.unitPrice}
+                  onChange={(event) => patch(line.key, { unitPrice: toNumber(event.target.value.replace(/\D/g, "")) })}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn-secondary btn-small"
+                onClick={() => setLines((current) => current.filter((candidate) => candidate.key !== line.key))}
+              >
+                Retirer
+              </button>
+            </div>
+          ))}
+          {gifts.length > 0 ? (
+            <p className="rounded-md bg-surface-2 p-3 text-sm">
+              Cette commande contient des cadeaux ({gifts.map((gift) => gift.name).join(", ")}). Ils restent tels quels, donc ses
+              articles et leurs quantités ne changent pas : seuls le prix, le moyen de paiement et les coordonnées se modifient.
+              Pour changer les articles, supprimez la commande et refaites-la.
             </p>
-            <label className="block text-sm font-semibold">
-              <span className="label">Quantité</span>
-              <input
-                className="input"
-                inputMode="numeric"
-                value={Number.isNaN(line.quantity) ? "" : line.quantity}
-                onChange={(event) => patch(line.key, { quantity: toNumber(event.target.value.replace(/\D/g, "")) })}
-              />
-            </label>
-            <label className="block text-sm font-semibold">
-              <span className="label">Prix accordé (DA)</span>
-              <input
-                className="input"
-                inputMode="numeric"
-                value={Number.isNaN(line.unitPrice) ? "" : line.unitPrice}
-                onChange={(event) => patch(line.key, { unitPrice: toNumber(event.target.value.replace(/\D/g, "")) })}
-              />
-            </label>
-            <button
-              type="button"
-              className="btn btn-secondary btn-small"
-              onClick={() => setLines((current) => current.filter((candidate) => candidate.key !== line.key))}
-            >
-              Retirer
+          ) : (
+            <button type="button" className="btn btn-secondary w-full sm:w-auto" onClick={() => setPicking(true)}>
+              + Ajouter un article
             </button>
-          </div>
-        ))}
-        {gifts.length > 0 ? (
-          <p className="rounded-md bg-surface-2 p-3 text-sm">
-            Cette commande contient des cadeaux ({gifts.map((gift) => gift.name).join(", ")}). Ils restent tels quels, donc ses
-            articles et leurs quantités ne changent pas : seuls le prix, le moyen de paiement et les coordonnées se modifient.
-            Pour changer les articles, supprimez la commande et refaites-la.
+          )}
+        </fieldset>
+
+        {paid ? (
+          <label className="block max-w-xs text-sm font-semibold">
+            <span className="label">Moyen de paiement</span>
+            <select className="input" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>
+              {METHODS.map((value) => (
+                <option key={value} value={value}>
+                  {PAYMENT_METHOD_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-semibold">
+            <span className="label">Nom et prénom</span>
+            <input className="input" value={fullName} onChange={(event) => setFullName(event.target.value)} />
+          </label>
+          <label className="block text-sm font-semibold">
+            <span className="label">Téléphone</span>
+            <input className="input" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+          </label>
+        </div>
+        <label className="block text-sm font-semibold">
+          <span className="label">Remarque</span>
+          <textarea className="input min-h-20" rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
+        </label>
+
+        <div className="card space-y-1 p-4 text-sm" aria-live="polite">
+          <p>
+            Nouveau total :{" "}
+            <strong className="font-display text-lg tabular-nums">{Number.isNaN(total) ? "—" : formatPrice(total)}</strong>
+            {order.shippingFee > 0 ? <span className="text-ink-muted"> (livraison {formatPrice(order.shippingFee)} comprise)</span> : null}
           </p>
-        ) : (
-          <VariantPicker label="Ajouter un article" onPick={addArticle} disabledSkus={takenSkus} />
-        )}
-      </fieldset>
+          {!Number.isNaN(difference) && difference !== 0 ? (
+            <p className="text-ink-muted">
+              {difference > 0 ? "+" : ""}
+              {formatPrice(difference)} par rapport à la commande actuelle.
+              {paid
+                ? " L'argent déjà encaissé est corrigé dans la caisse d'aujourd'hui : la journée de caisse doit être ouverte."
+                : ""}
+            </p>
+          ) : null}
+          <p className="text-ink-muted">Le stock suit. Une trace de la modification est gardée.</p>
+        </div>
 
-      {paid ? (
-        <label className="block max-w-xs text-sm font-semibold">
-          <span className="label">Moyen de paiement</span>
-          <select className="input" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>
-            {METHODS.map((value) => (
-              <option key={value} value={value}>
-                {PAYMENT_METHOD_LABELS[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-semibold">
-          <span className="label">Nom et prénom</span>
-          <input className="input" value={fullName} onChange={(event) => setFullName(event.target.value)} />
-        </label>
-        <label className="block text-sm font-semibold">
-          <span className="label">Téléphone</span>
-          <input className="input" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
-        </label>
-      </div>
-      <label className="block text-sm font-semibold">
-        <span className="label">Remarque</span>
-        <textarea className="input min-h-20" rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
-      </label>
-
-      <div className="card space-y-1 p-4 text-sm" aria-live="polite">
-        <p>
-          Nouveau total :{" "}
-          <strong className="font-display text-lg tabular-nums">{Number.isNaN(total) ? "—" : formatPrice(total)}</strong>
-          {order.shippingFee > 0 ? <span className="text-ink-muted"> (livraison {formatPrice(order.shippingFee)} comprise)</span> : null}
-        </p>
-        {!Number.isNaN(difference) && difference !== 0 ? (
-          <p className="text-ink-muted">
-            {difference > 0 ? "+" : ""}
-            {formatPrice(difference)} par rapport à la commande actuelle.
-            {paid
-              ? " L'argent déjà encaissé est corrigé dans la caisse d'aujourd'hui : la journée de caisse doit être ouverte."
-              : ""}
+        {problem ? (
+          <p role="alert" className="field-error">
+            {problem}
           </p>
         ) : null}
-        <p className="text-ink-muted">Le stock suit. Une trace de la modification est gardée.</p>
-      </div>
+        {error ? (
+          <p role="alert" className="field-error">
+            {errorMessage(error)}
+            {errorMessage(error).includes("journée de caisse") ? (
+              <>
+                {" "}
+                <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
+              </>
+            ) : null}
+          </p>
+        ) : null}
 
-      {problem ? (
-        <p role="alert" className="field-error">
-          {problem}
-        </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-          {errorMessage(error).includes("journée de caisse") ? (
-            <>
-              {" "}
-              <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-
-      <div className="flex justify-end">
-        <button type="submit" className="btn btn-primary" disabled={isLoading || problem !== null}>
-          Enregistrer la modification
-        </button>
-      </div>
-    </form>
+        <div className="flex justify-end">
+          <button type="submit" className="btn btn-primary" disabled={isLoading || problem !== null}>
+            Enregistrer la modification
+          </button>
+        </div>
+      </form>
+      {/* Le même parcours que la vente (04/12) : catégories, marques, séries, modèles. La fenêtre est HORS du
+          formulaire : aucun de ses boutons ne peut enregistrer la commande. */}
+      <EditDialog open={picking} title="Ajouter un article" onClose={() => setPicking(false)}>
+        <ShopPicker onPick={addArticle} disabledSkus={takenSkus} addedLabel="Ajouté à la commande" />
+      </EditDialog>
+    </>
   );
 }

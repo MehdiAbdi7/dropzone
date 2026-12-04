@@ -15,7 +15,7 @@ import VariantDetailDialog from "./VariantDetailDialog";
 // de trois façons qui se combinent. Taper des mots (« coque iphone », « samsung 256 », un SKU : tous
 // les mots doivent se retrouver, dans n'importe quel ordre, dans le nom, la marque, la catégorie ou
 // les options). Filtrer par catégorie et par état. Ou ne rien taper et parcourir la liste. N'offre
-// que ce qui est publié et en stock. Sert la page Vente et la fenêtre « Modifier » d'une commande.
+// que ce qui est publié et en stock. Sert la fenêtre de recherche de produit (ShopPicker) : vente, échange, modifier une commande.
 const PAGE = 50;
 const MAX = 200;
 
