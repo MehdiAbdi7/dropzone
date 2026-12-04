@@ -59,7 +59,7 @@ export default async function ShopCategoryPage({
   }
   // Suspense : les filtres se lisent dans l'adresse (useSearchParams), côté navigateur.
   return (
-    <ShopBackdrop contentMax={1200}>
+    <ShopBackdrop contentMax={1080} top>
       <Suspense>
         <AccessoryBrowser catalog={catalog} />
       </Suspense>

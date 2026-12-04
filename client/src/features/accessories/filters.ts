@@ -31,6 +31,31 @@ export function visibleProducts(catalog: AccessoryCatalog, filters: AccessoryFil
   );
 }
 
+// La recherche de la barre (04/12) : chaque mot tapé doit se retrouver dans le nom ou la marque,
+// sans tenir compte des accents ni des majuscules (« ecouteurs » trouve « Écouteurs »).
+const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+export function searchProducts(products: AccessoryItem[], query: string): AccessoryItem[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  return products.filter((product) => {
+    const text = plain(`${product.name} ${product.maker?.name ?? ""}`);
+    return words.every((word) => text.includes(word));
+  });
+}
+
+export const SORT_OPTIONS = [
+  { value: null, label: "Notre ordre", detail: "", logoUrl: null },
+  { value: "prix-croissant", label: "Prix croissant", detail: "", logoUrl: null },
+  { value: "prix-decroissant", label: "Prix décroissant", detail: "", logoUrl: null },
+];
+
+// `sort` null : l'ordre du catalogue. `toSorted` rend une copie, la liste reçue ne bouge pas.
+export function sortProducts(products: AccessoryItem[], sort: string | null): AccessoryItem[] {
+  if (!sort) return products;
+  const direction = sort === "prix-decroissant" ? -1 : 1;
+  return products.toSorted((a, b) => (a.minPrice - b.minPrice) * direction);
+}
+
 // Les marques du filtre « Marque » : celles du type choisi. Aucune sur « Tous », ni pour un type
 // sans marque (les verres incassables) : la rangée n'est alors pas affichée.
 export function makersOf(catalog: AccessoryCatalog, type: string | null) {

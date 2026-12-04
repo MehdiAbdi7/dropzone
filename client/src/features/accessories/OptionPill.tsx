@@ -26,8 +26,8 @@ export default function OptionPill({
       onClick={onClick}
       className={`border font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         small ? "rounded-full px-3 py-1 text-xs" : "rounded-[var(--radius-field)] px-3 py-2 text-sm"
-      } ${chosen ? "border-blue bg-blue-soft" : "border-line enabled:hover:border-blue-ink"} ${
-        !possible || soldOut ? "text-ink-muted line-through" : ""
+      } ${chosen ? "border-blue bg-blue text-on-brand shadow-[0_6px_16px_-8px_var(--blue)]" : "border-line bg-surface/80 enabled:hover:border-blue-ink"} ${
+        !possible || soldOut ? `line-through ${chosen ? "" : "text-ink-muted"}` : ""
       }`}
     >
       {label}
