@@ -12,6 +12,9 @@ const SELLER_ROUTES = [
   // Une commande reçue par téléphone (19/11) : le vendeur la saisit, la page Commandes reste au responsable.
   "POST /orders",
   "GET /variants",
+  // Le formulaire du téléphone repris (échange) lit les modèles et les listes de valeurs.
+  "GET /models",
+  "GET /choices",
   "GET /invoice-settings",
   "PUT /invoice-settings",
   "PUT /store/hours",

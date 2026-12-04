@@ -36,11 +36,17 @@ export default function ShopPicker({
   onPickColor,
   onRemove,
   quantities,
+  disabledSkus,
+  addedLabel,
 }: {
   onPick?: (hit: VariantHit) => void;
   onPickColor?: (modelName: string, color: string) => void;
   onRemove?: (hit: VariantHit) => void;
   quantities?: Record<string, OnTicket>;
+  // Les SKU qu'on ne peut pas (re)choisir (modifier une commande, 04/12) : leur carte est grisée « déjà ajouté ».
+  disabledSkus?: string[];
+  // Le début du message après un ajout, quand ce n'est pas un ticket (« Ajouté à la commande »).
+  addedLabel?: string;
 }) {
   const [tab, setTab] = useState<"browse" | "search">("browse");
   const [category, setCategory] = useState<Category | null>(null);
@@ -96,13 +102,13 @@ export default function ShopPicker({
         )}
         {added ? (
           <p role="status" className="ml-auto rounded-full bg-blue-soft px-3 py-1 text-sm font-semibold">
-            {pickedMessage(added.name, added.sku, quantities)}
+            {addedLabel ? `${addedLabel} : ${added.name}` : pickedMessage(added.name, added.sku, quantities)}
           </p>
         ) : null}
       </div>
 
       {tab === "search" ? (
-        <VariantPicker grid onPick={pick} onRemove={onRemoveCard} quantities={quantities} />
+        <VariantPicker grid onPick={pick} onRemove={onRemoveCard} quantities={quantities} disabledSkus={disabledSkus} />
       ) : (
         <>
           {crumbs.length > 0 ? (
@@ -125,11 +131,25 @@ export default function ShopPicker({
             <Categories onPick={setCategory} devicesOnly={onPickColor !== undefined} />
           ) : !DEVICE_KINDS.includes(category.kind) ? (
             // Les accessoires n'ont pas de séries : la même liste filtrée sur la catégorie.
-            <VariantPicker grid initialCategory={category.slug} onPick={pick} onRemove={onRemoveCard} quantities={quantities} />
+            <VariantPicker
+              grid
+              initialCategory={category.slug}
+              onPick={pick}
+              onRemove={onRemoveCard}
+              quantities={quantities}
+              disabledSkus={disabledSkus}
+            />
           ) : model && series && onPickColor ? (
             <ModelColors model={model} onPick={(color) => onPickColor(model.name, color)} />
           ) : model && series ? (
-            <Variants category={category} model={model} onPick={pick} onRemove={onRemoveCard} quantities={quantities} />
+            <Variants
+              category={category}
+              model={model}
+              onPick={pick}
+              onRemove={onRemoveCard}
+              quantities={quantities}
+              disabledSkus={disabledSkus}
+            />
           ) : series && brand ? (
             <Models category={category} brand={brand} series={series.slug} onPick={setModel} />
           ) : (
@@ -328,12 +348,14 @@ function Variants({
   onPick,
   onRemove,
   quantities,
+  disabledSkus = [],
 }: {
   category: Category;
   model: PosterModel;
   onPick: (hit: VariantHit) => void;
   onRemove?: (hit: VariantHit) => void;
   quantities?: Record<string, OnTicket>;
+  disabledSkus?: string[];
 }) {
   const [condition, setCondition] = useState<Condition>(undefined);
   // L'appareil dont on regarde la fiche (bouton « Détail » des cartes).
@@ -371,7 +393,14 @@ function Variants({
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" aria-busy={isFetching}>
           {hits.map((hit) => (
             <li key={hit.sku}>
-              <VariantCard hit={hit} onTicket={quantities?.[hit.sku]} onPick={onPick} onRemove={onRemove} onDetail={setDetail} />
+              <VariantCard
+                hit={hit}
+                disabled={disabledSkus.includes(hit.sku)}
+                onTicket={quantities?.[hit.sku]}
+                onPick={onPick}
+                onRemove={onRemove}
+                onDetail={setDetail}
+              />
             </li>
           ))}
         </ul>

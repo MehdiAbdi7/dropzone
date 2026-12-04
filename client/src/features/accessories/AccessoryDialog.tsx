@@ -38,27 +38,31 @@ export default function AccessoryDialog({ slug, onClose }: { slug: string | null
         if (event.target === event.currentTarget) onClose();
       }}
       aria-labelledby="accessory-dialog-title"
-      className="mx-auto mt-auto mb-0 max-h-[94dvh] w-full max-w-3xl overflow-hidden rounded-t-3xl border border-line bg-surface p-0 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-[2px] sm:my-auto sm:max-h-[90dvh] sm:rounded-3xl"
+      className="accessory-window mx-auto mt-auto mb-0 max-h-[94dvh] w-full max-w-3xl overflow-hidden rounded-t-3xl p-0 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-[2px] sm:my-auto sm:max-h-[90dvh] sm:rounded-3xl"
     >
-      <div className="relative max-h-[inherit] overflow-y-auto">
-        <button type="button" className="icon-btn absolute top-3 right-3 z-10" aria-label="Fermer" onClick={onClose}>
-          <span aria-hidden="true" className="text-xl leading-none">
-            ×
-          </span>
-        </button>
-        {isError ? (
-          <div role="alert" className="space-y-3 p-6">
-            <p>Cet accessoire n&apos;a pas pu être chargé.</p>
-            <button type="button" className="btn btn-secondary btn-small" onClick={() => refetch()}>
-              Réessayer
-            </button>
-          </div>
-        ) : !product || product.slug !== slug ? (
-          <p className="p-6 text-ink-muted">Chargement…</p>
-        ) : (
-          // `key` : changer d'accessoire repart de choix vides.
-          <AccessoryChoices key={product.slug} product={product} onAdded={onClose} />
-        )}
+      {/* Le décor néon des cartes (04/12) sur un cadre à part : posé sur le <dialog>, `neon-deco` remplacerait sa
+          position fixe ; posé sur la zone qui défile, les traits partiraient avec le contenu. */}
+      <div className="neon-deco max-h-[inherit] rounded-[inherit]">
+        <div className="max-h-[inherit] overflow-y-auto">
+          <button type="button" className="icon-btn absolute top-3 right-3 z-10" aria-label="Fermer" onClick={onClose}>
+            <span aria-hidden="true" className="text-xl leading-none">
+              ×
+            </span>
+          </button>
+          {isError ? (
+            <div role="alert" className="space-y-3 p-6">
+              <p>Cet accessoire n&apos;a pas pu être chargé.</p>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => refetch()}>
+                Réessayer
+              </button>
+            </div>
+          ) : !product || product.slug !== slug ? (
+            <p className="p-6 text-ink-muted">Chargement…</p>
+          ) : (
+            // `key` : changer d'accessoire repart de choix vides.
+            <AccessoryChoices key={product.slug} product={product} onAdded={onClose} />
+          )}
+        </div>
       </div>
     </dialog>
   );
@@ -101,7 +105,8 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
 
   return (
     <div className="grid sm:grid-cols-[240px_1fr]">
-      <div className="relative h-36 bg-surface-2 sm:h-auto sm:min-h-80">
+      {/* La photo encadrée, comme sur les cartes. */}
+      <div className="relative m-3 mb-0 h-40 overflow-hidden rounded-2xl border border-line bg-surface-2/60 sm:mb-3 sm:h-auto sm:min-h-80">
         <ProductImage src={product.images[0]?.url ?? null} alt="" sizes="240px" />
       </div>
       <div className="space-y-4 p-5 sm:p-6">
@@ -111,17 +116,18 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
               {product.maker.name}
             </span>
           ) : null}
-          <h2 id="accessory-dialog-title" className="text-xl leading-tight">
+          <h2 id="accessory-dialog-title" className="text-xl leading-tight sm:text-2xl">
             {product.name}
           </h2>
+          <span className="rule-gradient block w-12 -scale-x-100" aria-hidden="true" />
           <p className="text-sm text-ink-muted">{product.description}</p>
         </div>
 
         {options.map(([key, values]) => (
           <fieldset key={key} className="space-y-2">
-            <legend className="flex gap-2 text-xs font-bold text-ink-muted">
+            <legend className="flex gap-2 text-xs font-bold tracking-wide text-blue-ink uppercase">
               {key}
-              {chosen[key] ? <span className="font-semibold text-ink">{chosen[key]}</span> : null}
+              {chosen[key] ? <span className="font-semibold tracking-normal text-ink normal-case">{chosen[key]}</span> : null}
             </legend>
             {key === SIZE ? (
               <SizePicker variants={variants} values={values} chosen={chosen} onChoose={(size) => choose(SIZE, size)} />
@@ -175,7 +181,7 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
             <AddToCartButton variant={variant} onAdded={onAdded} />
           ) : (
             <>
-              <p className="font-display text-xl font-bold tabular-nums">
+              <p className="font-display text-2xl font-bold text-blue-ink tabular-nums">
                 {new Set(prices).size > 1 ? <span className="text-sm font-medium text-ink-muted">dès </span> : null}
                 {formatPrice(Math.min(...prices))}
               </p>

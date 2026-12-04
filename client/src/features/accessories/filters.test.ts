@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
-import { accessoryHint, filtersHref, makersOf, readFilters, visibleProducts } from "./filters";
+import { accessoryHint, filtersHref, makersOf, readFilters, searchProducts, sortProducts, visibleProducts } from "./filters";
 
 const item = (over: Partial<AccessoryItem>): AccessoryItem => ({
   name: "Produit",
@@ -111,5 +111,37 @@ describe("accessoryHint", () => {
   it("écrit la seule valeur, ou rien", () => {
     expect(accessoryHint(item({ options: { Longueur: ["1 m"] } }))).toBe("1 m");
     expect(accessoryHint(item({ options: {} }))).toBe("");
+  });
+});
+
+describe("searchProducts", () => {
+  const list = [
+    item({ name: "Écouteurs sans fil", maker: { name: "Anker", slug: "anker" } }),
+    item({ name: "Câble USB-C", maker: { name: "Apple", slug: "apple" } }),
+  ];
+  const names = (query: string) => searchProducts(list, query).map((product) => product.name);
+
+  it("cherche chaque mot dans le nom et la marque, sans accents ni majuscules", () => {
+    expect(names("ecouteurs ANKER")).toEqual(["Écouteurs sans fil"]);
+    expect(names("cable")).toEqual(["Câble USB-C"]);
+    expect(names("cable anker")).toEqual([]);
+  });
+
+  it("garde tout quand rien n'est tapé", () => {
+    expect(names("   ")).toHaveLength(2);
+  });
+});
+
+describe("sortProducts", () => {
+  const list = [item({ name: "B", minPrice: 2000 }), item({ name: "A", minPrice: 1000 }), item({ name: "C", minPrice: 3000 })];
+  const names = (sort: string | null) => sortProducts(list, sort).map((product) => product.name);
+
+  it("trie par prix dans les deux sens", () => {
+    expect(names("prix-croissant")).toEqual(["A", "B", "C"]);
+    expect(names("prix-decroissant")).toEqual(["C", "B", "A"]);
+  });
+
+  it("garde l'ordre du catalogue sans tri, et ne modifie pas la liste reçue", () => {
+    expect(names(null)).toEqual(["B", "A", "C"]);
   });
 });
