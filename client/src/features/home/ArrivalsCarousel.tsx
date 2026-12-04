@@ -1,5 +1,6 @@
 "use client";
 
+import EdgeHint from "@/components/ui/EdgeHint";
 import { COPIES, copyAccess } from "@/features/carousel/copies";
 import { useInfiniteCarousel } from "@/features/carousel/useInfiniteCarousel";
 import ProductCard from "@/features/products/ProductCard";
@@ -20,7 +21,13 @@ export default function ArrivalsCarousel({ products }: { products: ProductCardDa
     // couloir, et dès `xl` la sélection déborde de 40 px de chaque côté du conteneur : elle reste plus large que les
     // catégories (voir CategoryCarousel, plafonnées à 1100 px).
     <div dir="ltr" className="relative sm:px-3 lg:px-11 xl:-mx-10">
-      {/* Les flèches n'existent que dès `sm` : sur téléphone, le carrousel se glisse au doigt (25/11, demande de Mehdi). */}
+      {/* Sur téléphone (05/12, demande de Mehdi), les mêmes flèches que sur les affiches d'une série : on voit qu'on peut
+          glisser à gauche ou à droite. Les deux sont toujours là, la sélection tourne en boucle. Au milieu de la hauteur
+          des cartes et collées aux bords de l'écran : -14 px rattrapent la marge de 16 px de la page, il en reste 2. La zone
+          du doigt (::after) s'arrête au bord, sinon la page défilait de quelques pixels sur le côté. */}
+      <EdgeHint side="left" onClick={() => scrollManually(-1)} label="Produits précédents" className="-left-3.5 after:-left-0.5 sm:hidden" />
+      <EdgeHint side="right" onClick={() => scrollManually(1)} label="Produits suivants" className="-right-3.5 after:-right-0.5 sm:hidden" />
+      {/* Dès `sm`, les flèches plus grandes, dans leur couloir. */}
       <div
         className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between max-sm:hidden"
         role="group"
