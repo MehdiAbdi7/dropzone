@@ -9,15 +9,19 @@ export default function MyOrderPage() {
   const { number } = useParams<{ number: string }>();
   const { data, isError } = useMyOrderQuery(Number(number));
 
+  const back = (
+    <Link href="/compte" className="btn btn-secondary">
+      Mes commandes
+    </Link>
+  );
+
   return (
-    <div className="space-y-6">
-      <Link href="/compte" className="text-sm text-blue-ink underline">
-        Mes commandes
-      </Link>
+    <div className="space-y-4">
+      {data ? null : back}
       {isError ? (
         <p role="alert">Cette commande est introuvable dans votre compte.</p>
       ) : data ? (
-        <OrderDetailView order={data} />
+        <OrderDetailView order={data} action={back} />
       ) : (
         <p className="text-ink-muted">Chargement…</p>
       )}

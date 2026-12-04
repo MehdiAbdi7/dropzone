@@ -6,6 +6,7 @@ import {
   EyeIcon,
   GlobeIcon,
   PackageIcon,
+  ShieldIcon,
   StoreIcon,
   SwapIcon,
   TruckIcon,
@@ -48,6 +49,12 @@ export const BOTTOM_GUARANTEES: Guarantee[] = [
     icon: <StoreIcon />,
     title: `Magasin à ${STORE_INFO.town}`,
     text: STORE_INFO.city,
+  },
+  // La durée exacte dépend de l'appareil (STORE_INFO.warranty).
+  {
+    icon: <ShieldIcon />,
+    title: "Garantie incluse",
+    text: "De 3 à 12 mois selon l'appareil",
   },
   {
     icon: <PackageIcon />,

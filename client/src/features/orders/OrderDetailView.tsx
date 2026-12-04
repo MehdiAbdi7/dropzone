@@ -1,104 +1,132 @@
-import { CONDITION_LABELS, STATUS_LABELS, STATUS_STEPS } from "@/config/catalog";
+import type { ReactNode } from "react";
+import { CONDITION_LABELS } from "@/config/catalog";
 import { warrantyLabel } from "@/config/warranty";
 import { formatDate, formatOptions, formatPrice } from "@/lib/format";
 import { pickupLabel } from "@/lib/pickupLabel";
 import type { OrderDetail } from "@/types/api";
+import { advanceSplit, orderProgress, totalLabel, type OrderProgress } from "./orderProgress";
 import OrderSlipSection from "./OrderSlipSection";
-import { pickupSteps } from "./pickupSteps";
+import OrderSnake from "./OrderSnake";
 import { slipAvailable } from "./slipRows";
 
 // Le détail d'une commande, partagé par le suivi invité et l'espace client.
 // Depuis le 14/11, une commande peut être une réservation au magasin : ses propres étapes
 // (réservée, récupérée), son créneau, et un message clair si la réservation a expiré.
-export default function OrderDetailView({ order }: { order: OrderDetail }) {
+// Depuis le 04/12 (demande de Mehdi), tout tient à l'écran sur ordinateur : l'avancement et les articles à gauche,
+// le bon à droite ; sur téléphone, l'un sous l'autre. `action` : le lien ou le bouton pour en sortir.
+export default function OrderDetailView({ order, action }: { order: OrderDetail; action?: ReactNode }) {
   const pickup = order.type === "pickup";
-  // Le texte de la réservation dépend de son mode : une réservation illimitée n'a pas de jour choisi ni de délai.
-  const steps = pickup ? pickupSteps(order.reservationMode) : STATUS_STEPS;
-  const reached = steps.findIndex((step) => step.status === order.status);
+  const progress = orderProgress(order);
+  const slip = slipAvailable(order);
+  const split = advanceSplit(order);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-2xl">Commande n° {order.number}</h2>
-        <p className="text-sm text-ink-muted">Passée le {formatDate(order.createdAt)}</p>
+    <div className={`mx-auto w-full space-y-4 ${slip ? "max-w-6xl" : "max-w-3xl"}`}>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 className="text-2xl">Commande n° {order.number}</h2>
+          <p className="text-sm text-ink-muted">Passée le {formatDate(order.createdAt)}</p>
+        </div>
+        {action}
       </header>
 
-      {pickup && order.pickupDate && order.pickupTime ? (
-        <p className="rounded-lg border border-line bg-surface-2 p-4">
-          Réservation au magasin <strong>{pickupLabel(order.pickupDate, order.pickupTime)}</strong>.
-        </p>
-      ) : null}
+      <div className={`grid items-start gap-4 ${slip ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]" : ""}`}>
+        <div className="space-y-4">
+          <ProgressCard progress={progress} />
 
-      {order.type === "pickup" && order.reservationMode === "unlimited" && order.status === "reserved" ? (
-        <BaridiBlock order={order} />
-      ) : null}
+          {pickup && order.pickupDate && order.pickupTime ? (
+            <p className="rounded-lg border border-line bg-surface-2 p-4">
+              Réservation au magasin <strong>{pickupLabel(order.pickupDate, order.pickupTime)}</strong>.
+            </p>
+          ) : null}
 
-      {order.status === "cancelled" ? (
-        <p className="rounded-lg border border-red bg-red-soft p-4 font-semibold text-red">Cette commande a été annulée.</p>
-      ) : order.status === "expired" ? (
-        <p className="rounded-lg border border-red bg-red-soft p-4 font-semibold text-red">
-          Réservation expirée : l&apos;appareil a été remis en vente.
-        </p>
-      ) : (
-        // Une vraie suite d'étapes : la numérotation a un sens ici.
-        <ol className={`grid gap-3 ${pickup ? "sm:grid-cols-2" : "sm:grid-cols-4"}`}>
-          {steps.map((step, index) => {
-            const done = index <= reached;
-            return (
-              <li
-                key={step.status}
-                aria-current={index === reached ? "step" : undefined}
-                className={`rounded-lg border p-3 text-sm ${done ? "border-blue-ink bg-blue-soft" : "border-line text-ink-muted"}`}
-              >
-                <p className="font-display font-bold">
-                  {index + 1}. {STATUS_LABELS[step.status]}
-                </p>
-                <p className="mt-1">{step.text}</p>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+          {order.type === "pickup" && order.reservationMode === "unlimited" && order.status === "reserved" ? (
+            <BaridiBlock order={order} />
+          ) : null}
 
-      <section aria-label="Articles" className="card divide-y divide-line">
-        {order.items.map((item) => (
-          <div key={item.sku} className="flex flex-wrap justify-between gap-3 p-4 text-sm">
-            <div>
-              <p className="font-semibold">
-                {item.quantity} × {item.name}
-              </p>
-              <p className="text-ink-muted">
-                {item.isGift ? "Offert" : CONDITION_LABELS[item.condition]}
-                {Object.keys(item.options).length ? `, ${formatOptions(item.options)}` : ""}
-              </p>
-              {item.conditionReport ? <p className="mt-1">{item.conditionReport}</p> : null}
-              {warrantyLabel(item.warrantyMonths) ? (
-                <p className="mt-1 font-semibold">{warrantyLabel(item.warrantyMonths)}</p>
+          <section aria-label="Articles" className="card neon-deco divide-y divide-line">
+            {order.items.map((item) => (
+              <div key={item.sku} className="flex flex-wrap justify-between gap-3 p-4 text-sm">
+                <div>
+                  <p className="font-semibold">
+                    {item.quantity} × {item.name}
+                  </p>
+                  <p className="text-ink-muted">
+                    {item.isGift ? "Offert" : CONDITION_LABELS[item.condition]}
+                    {Object.keys(item.options).length ? `, ${formatOptions(item.options)}` : ""}
+                  </p>
+                  {item.conditionReport ? <p className="mt-1">{item.conditionReport}</p> : null}
+                  {warrantyLabel(item.warrantyMonths) ? (
+                    <p className="mt-1 font-semibold">{warrantyLabel(item.warrantyMonths)}</p>
+                  ) : null}
+                </div>
+                <p className="font-semibold">{item.isGift ? "Offert" : formatPrice(item.unitPrice * item.quantity)}</p>
+              </div>
+            ))}
+            <dl className="space-y-1 p-4 text-sm">
+              {pickup ? null : (
+                <div className="flex justify-between">
+                  <dt className="text-ink-muted">Livraison ({order.wilaya})</dt>
+                  <dd>{order.shippingFee === 0 ? "Offerte" : formatPrice(order.shippingFee)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between text-base">
+                <dt className="font-semibold">{totalLabel(order)}</dt>
+                <dd className="font-display font-bold">{formatPrice(order.total)}</dd>
+              </div>
+              {split ? (
+                <>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-ink-muted">{split.advanceLabel}</dt>
+                    <dd className="whitespace-nowrap">{formatPrice(split.advance)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3 font-semibold">
+                    <dt>{split.restLabel}</dt>
+                    <dd className="whitespace-nowrap">{formatPrice(split.rest)}</dd>
+                  </div>
+                </>
               ) : null}
-            </div>
-            <p className="font-semibold">{item.isGift ? "Offert" : formatPrice(item.unitPrice * item.quantity)}</p>
-          </div>
-        ))}
-        <dl className="space-y-1 p-4 text-sm">
-          {pickup ? null : (
-            <div className="flex justify-between">
-              <dt className="text-ink-muted">Livraison ({order.wilaya})</dt>
-              <dd>{order.shippingFee === 0 ? "Offerte" : formatPrice(order.shippingFee)}</dd>
-            </div>
-          )}
-          <div className="flex justify-between text-base">
-            <dt className="font-semibold">
-              {pickup ? (order.status === "picked_up" ? "Total payé au magasin" : "Total à payer au magasin") : "Total payé à la livraison"}
-            </dt>
-            <dd className="font-display font-bold">{formatPrice(order.total)}</dd>
-          </div>
-        </dl>
-      </section>
+            </dl>
+          </section>
+        </div>
 
-      {/* Le bon de commande (lot 6), à retélécharger quand on veut : image sur téléphone, impression ou PDF
-          sur ordinateur. Pas pour une commande annulée, expirée ou retournée. */}
-      {slipAvailable(order) ? <OrderSlipSection order={order} /> : null}
+        {/* Le bon de commande (lot 6), à retélécharger quand on veut : image sur téléphone, impression ou PDF
+            sur ordinateur. Pas pour une commande annulée, expirée ou retournée. */}
+        {slip ? (
+          <div className="card neon-deco p-4">
+            <OrderSlipSection order={order} compact />
+          </div>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+// L'avancement : le serpent des étapes ; terminée, un grand bandeau vert qui le dit ; arrêtée, un message rouge.
+function ProgressCard({ progress }: { progress: OrderProgress }) {
+  if (progress.kind === "stopped") {
+    return <p className="rounded-lg border border-red bg-red-soft p-4 font-semibold text-red">{progress.message}</p>;
+  }
+  const finished = progress.kind === "finished";
+  const current = progress.steps.find((step) => step.state === "current");
+  return (
+    <section aria-label="Avancement de la commande" className={`card neon-deco space-y-3 p-4 ${finished ? "!border-green" : ""}`}>
+      {finished ? (
+        <div className="flex items-center gap-3 rounded-lg border border-green bg-green/15 p-3">
+          <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-green text-2xl font-bold text-black">
+            ✓
+          </span>
+          <div>
+            <p className="font-display text-lg font-bold">{progress.title}</p>
+            <p className="text-sm text-ink-muted">Il n&apos;y a plus rien à faire. Merci pour votre confiance !</p>
+          </div>
+        </div>
+      ) : null}
+      <OrderSnake steps={progress.steps} finished={finished} />
+      {current ? (
+        <p className="rounded-lg border border-red bg-red-soft p-3 text-center text-sm font-semibold">{current.text}</p>
+      ) : null}
+    </section>
   );
 }
 
