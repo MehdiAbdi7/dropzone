@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import Spinner from "@/components/ui/Spinner";
 import ProductGrid from "@/features/products/ProductGrid";
 import ArrivalsCarousel from "./ArrivalsCarousel";
-import { cachedFetch, cachedFetchPage } from "@/lib/cachedFetch";
+import { publicFetch, publicFetchPage } from "@/lib/publicFetch";
 import type { ProductCard, ProductDetail } from "@/types/api";
 import DeviceStage from "./DeviceStage";
 import { DEALS_STAGE, FAMILIES, HERO_STAGE } from "./homeContent";
@@ -17,7 +17,7 @@ import { dealDevices, heroDevices, type StagePhotos } from "./stageLayout";
 // Chacune est un Server Component async : tant que son `await` attend l'API, React montre
 // à sa place le `fallback` de son <Suspense> (voir app/(shop)/page.tsx). Le hero et le bandeau
 // demandent tous deux /stage : dans un même rendu, Next ne fait qu'un appel par adresse
-// (voir cachedFetch.ts).
+// (voir publicFetch.ts).
 
 // La roue à la place d'une partie qui attend l'API. min-h : la place réservée limite le
 // saut de la page quand le contenu arrive.
@@ -31,7 +31,7 @@ export function SectionLoading({ label }: { label: string }) {
 
 // Les photos des deux socles, choisies dans le back-office (06/11) ; null : les dessins.
 export async function HeroStage() {
-  const stage = await cachedFetch<StagePhotos>("/stage");
+  const stage = await publicFetch<StagePhotos>("/stage");
   return (
     <DeviceStage
       id="hero"
@@ -44,8 +44,8 @@ export async function HeroStage() {
 
 export async function Deals() {
   const [deals, stage] = await Promise.all([
-    cachedFetchPage<ProductCard>("/products?condition=affaire&limit=1"),
-    cachedFetch<StagePhotos>("/stage"),
+    publicFetchPage<ProductCard>("/products?condition=affaire&limit=1"),
+    publicFetch<StagePhotos>("/stage"),
   ]);
   // Le bandeau des affaires n'apparaît que s'il y a vraiment des affaires en stock.
   if ((deals?.pagination.total ?? 0) === 0) {
@@ -100,7 +100,7 @@ export function DealsBanner({ stage }: { stage: ReactNode }) {
 // Les 12 derniers arrivages (12/11) : les variantes d'appareils en stock, de l'article ajouté ou
 // réapprovisionné le plus récemment au plus ancien. Les accessoires n'y sont pas.
 export async function LatestProducts() {
-  const latest = await cachedFetchPage<ProductCard>(
+  const latest = await publicFetchPage<ProductCard>(
     "/products?sort=arrivages&appareils=1&enstock=1&limit=12",
   );
   if (!latest) {
@@ -127,16 +127,16 @@ const CAROUSEL_SLIDES = 6;
 
 export async function AffairShowcase() {
   const [arrivals, palette] = await Promise.all([
-    cachedFetchPage<ProductCard>(
+    publicFetchPage<ProductCard>(
       `/products?sort=arrivages&condition=affaire&appareils=1&enstock=1&limit=${CAROUSEL_SLIDES + 4}`,
     ),
-    getPalette(cachedFetch),
+    getPalette(),
   ]);
   const cards = arrivals?.data ?? [];
   // Une fiche par produit, même si plusieurs de ses occasions sont dans la liste (Next ne refait pas le même appel dans un rendu).
   const slugs = [...new Set(cards.map((card) => card.slug))];
   const fetched = await Promise.all(
-    slugs.map((slug) => cachedFetch<ProductDetail>(`/products/${slug}`)),
+    slugs.map((slug) => publicFetch<ProductDetail>(`/products/${slug}`)),
   );
   const details = Object.fromEntries(
     slugs.map((slug, index) => [slug, fetched[index]]),

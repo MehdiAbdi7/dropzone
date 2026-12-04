@@ -4,7 +4,7 @@ import { DEVICE_KINDS } from "@/config/catalog";
 import ProductGrid from "@/features/products/ProductGrid";
 import ChoicePoster from "@/features/shop/ChoicePoster";
 import { conditionColumns } from "@/features/shop/choiceColumns";
-import NewPicker from "@/features/shop/NewPicker";
+import NewPickerFromAddress from "@/features/shop/NewPickerFromAddress";
 import ProductFacts from "@/features/shop/ProductFacts";
 import { modelSpecs } from "@/features/shop/specRows";
 import ProductHeader from "@/features/shop/ProductHeader";
@@ -17,6 +17,11 @@ import { getPalette } from "@/lib/palette";
 import { getProduct } from "@/lib/products";
 import { publicFetch, publicFetchPage } from "@/lib/publicFetch";
 import type { ProductCard } from "@/types/api";
+
+// Aucune page préparée à la construction : chacune l'est à sa première visite, puis gardée (publicFetch.ts).
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: PageProps<"/produits/[slug]">): Promise<Metadata> {
   const product = await getProduct((await params).slug);
@@ -47,7 +52,7 @@ export async function generateMetadata({ params }: PageProps<"/produits/[slug]">
 // Appareil sans couleurs : l'affiche de choix (05/11), Neuf scellé ou Occasion, avec la photo du modèle, au style de
 // l'affiche de la série, avec les caractéristiques dessous. Accessoire (vendu neuf) : le choix des options et l'achat,
 // directement.
-export default async function ProductPage({ params, searchParams }: PageProps<"/produits/[slug]">) {
+export default async function ProductPage({ params }: PageProps<"/produits/[slug]">) {
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) {
@@ -70,11 +75,6 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
     notFound();
   }
   const isDevice = DEVICE_KINDS.includes(product.category.kind);
-  const search = await searchParams;
-  // Les options d'une colonne d'affiche d'accessoire (« ?Puissance=45%20W »), choisies d'avance.
-  const requested = Object.fromEntries(
-    Object.entries(search).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
-  );
 
   // Sous un appareil : les accessoires compatibles avec son modèle. La palette : les lueurs
   // de l'affiche et les pastilles des couleurs d'un accessoire (NewPicker).
@@ -101,7 +101,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
     return (
       <div className="container-page py-8">
         <ProductHeader product={product}>
-          <NewPicker variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} requested={requested} specs={modelSpecs(product)} />
+          <NewPickerFromAddress variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} specs={modelSpecs(product)} />
           {/* Les caractéristiques sont dans la fiche du produit choisi : la description et les modèles compatibles restent ici. */}
           <ProductFacts product={product} specsDesktopOnly />
         </ProductHeader>
@@ -111,10 +111,9 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   }
 
   // Un appareil à couleurs (29/11, demande de Mehdi) : plus d'étape Neuf / Occasion à part, le choix rapide est dans la
-  // visionneuse de la page des couleurs. Un ancien lien `?couleur=Glacier` y montre cette couleur.
+  // visionneuse de la page des couleurs. Un ancien lien `?couleur=Glacier` y montre cette couleur (proxy.ts).
   if (product.colors.length > 0) {
-    const old = typeof search.couleur === "string" ? `?apercu=${encodeURIComponent(search.couleur)}` : "";
-    redirect(`/produits/${slug}/couleurs${old}`);
+    redirect(`/produits/${slug}/couleurs`);
   }
   return (
     <ShopBackdrop contentMax={1200}>

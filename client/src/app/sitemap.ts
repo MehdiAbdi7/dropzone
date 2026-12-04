@@ -5,8 +5,8 @@ import { publicFetch, publicFetchPage } from "@/lib/publicFetch";
 import type { Category, ProductCard } from "@/types/api";
 
 // sitemap.xml : les pages fixes, les catégories (avec les marques des appareils), et chaque produit publié.
-// Lu à chaque demande (les lectures de l'API sont en `no-store`) : un produit publié dans
-// le back-office y entre tout de suite. Si l'API ne répond pas, seules les pages fixes restent.
+// Gardé comme la boutique (publicFetch.ts) : un produit publié dans le back-office y entre
+// dès le rafraîchissement. Si l'API ne répond pas, seules les pages fixes restent.
 const STATIC_PAGES = [
   "",
   "/boutique",

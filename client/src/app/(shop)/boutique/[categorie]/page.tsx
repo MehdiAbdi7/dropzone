@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { DEVICE_KINDS } from "@/config/catalog";
-import AccessoryBrowser from "@/features/accessories/AccessoryBrowser";
+import AccessoryFromAddress from "@/features/accessories/AccessoryFromAddress";
 import DevicePage from "@/features/categories/DevicePage";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { publicFetch } from "@/lib/publicFetch";
@@ -15,6 +14,11 @@ async function getCategory(slug: string) {
     categories,
     category: categories?.find((item) => item.slug === slug),
   };
+}
+
+// Aucune page préparée à la construction : chacune l'est à sa première visite, puis gardée (publicFetch.ts).
+export function generateStaticParams() {
+  return [];
 }
 
 export async function generateMetadata({
@@ -57,12 +61,9 @@ export default async function ShopCategoryPage({
   if (!catalog) {
     return UNAVAILABLE;
   }
-  // Suspense : les filtres se lisent dans l'adresse (useSearchParams), côté navigateur.
   return (
     <ShopBackdrop contentMax={1080} top>
-      <Suspense>
-        <AccessoryBrowser catalog={catalog} />
-      </Suspense>
+      <AccessoryFromAddress catalog={catalog} />
     </ShopBackdrop>
   );
 }

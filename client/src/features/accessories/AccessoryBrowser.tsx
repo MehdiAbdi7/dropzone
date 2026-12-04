@@ -1,6 +1,5 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { CloseIcon, SearchIcon } from "@/components/ui/icons";
 import { NeonSides } from "@/features/home/NeonLines";
@@ -16,10 +15,10 @@ import { type AccessoryFilters, filtersHref, readFilters, searchProducts, SORT_O
 // La page d'une catégorie d'accessoires (refonte du 12/11, décision de Mehdi) : une seule page,
 // deux filtres (le type, puis la marque quand le type en a), et une fenêtre d'achat par carte.
 // Les filtres sont dans l'adresse (`?type=coques&marque=samsung`) : un lien copié rouvre le même
-// filtre. Un clic change l'adresse par `history.pushState`, sans recharger ; `useSearchParams`
-// suit, donc le bouton « précédent » ramène au filtre d'avant.
-export default function AccessoryBrowser({ catalog }: { catalog: AccessoryCatalog }) {
-  const filters = readFilters(useSearchParams(), catalog);
+// filtre. Un clic change l'adresse par `history.pushState`, sans recharger ; les paramètres reçus
+// (AccessoryFromAddress) suivent, donc le bouton « précédent » ramène au filtre d'avant.
+export default function AccessoryBrowser({ catalog, search }: { catalog: AccessoryCatalog; search: Parameters<typeof readFilters>[0] }) {
+  const filters = readFilters(search, catalog);
   const [open, setOpen] = useState<string | null>(null);
   const makerOptions = accessoryMakerOptions(catalog, filters.type);
   // La recherche et le tri ne vont pas dans l'adresse : ils servent le temps de la visite.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessoryRedirect, catalogRedirect, legacyCatalogRedirect, retiredProductRedirect } from "./legacyRedirect";
+import { accessoryRedirect, catalogRedirect, legacyCatalogRedirect, productQueryRedirect, retiredProductRedirect } from "./legacyRedirect";
 
 const from = (query: string) => legacyCatalogRedirect(new URLSearchParams(query));
 const page = (query: string) => catalogRedirect(new URLSearchParams(query));
@@ -73,5 +73,29 @@ describe("retiredProductRedirect", () => {
 
   it("ne dit rien d'un autre produit", () => {
     expect(retiredProductRedirect("iphone-17-pro-max", true)).toBeNull();
+  });
+});
+
+// Les pages produit sont gardées en cache (05/12) : elles ne lisent plus l'adresse côté serveur. Les liens avec des
+// paramètres sont donc aiguillés avant la page (proxy.ts).
+describe("productQueryRedirect", () => {
+  const to = (path: string, query: string) => productQueryRedirect(path, new URLSearchParams(query));
+
+  it("un ancien lien de couleur d'une fiche montre cette couleur sur la page des couleurs", () => {
+    expect(to("/produits/iphone-15", "couleur=Glacier")).toBe("/produits/iphone-15/couleurs?apercu=Glacier");
+  });
+
+  it("un lien de story vers le neuf ou l'occasion garde couleur et exemplaire", () => {
+    expect(to("/produits/iphone-15/occasion", "couleur=Noir&variante=SKU-1")).toBe(
+      "/produits/iphone-15/couleurs?etat=occasion&couleur=Noir&variante=SKU-1",
+    );
+    expect(to("/produits/iphone-15/neuf", "apercu=Bleu+nuit")).toBe("/produits/iphone-15/couleurs?etat=neuf&apercu=Bleu+nuit");
+  });
+
+  it("sans ces paramètres, ou sur une autre page, rien ne change", () => {
+    expect(to("/produits/iphone-15", "utm_source=instagram")).toBeNull();
+    expect(to("/produits/iphone-15/occasion", "")).toBeNull();
+    expect(to("/produits/iphone-15/couleurs", "couleur=Noir")).toBeNull();
+    expect(to("/boutique", "couleur=Noir")).toBeNull();
   });
 });
