@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import type { Page } from "@/types/api";
 import { describeFailure } from "./fetchFailure";
 
+// Exception depuis le 04/12 : l'Accueil et `/boutique` gardent leurs lectures (cachedFetch.ts).
 // Les lectures publiques des Server Components : appel direct de l'API (API_URL), à chaque
 // visite (`cache: "no-store"`, décision de Mehdi du 05/11). Avant, chaque réponse était
 // gardée 60 s (300 s pour les catégories) : un produit publié dans le back-office pouvait

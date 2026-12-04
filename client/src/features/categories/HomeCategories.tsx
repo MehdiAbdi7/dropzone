@@ -1,4 +1,4 @@
-import { publicFetch } from "@/lib/publicFetch";
+import { cachedFetch } from "@/lib/cachedFetch";
 import type { Category } from "@/types/api";
 import CategoryCarousel from "./CategoryCarousel";
 import { homeCategories } from "./tiles";
@@ -7,7 +7,7 @@ import { homeCategories } from "./tiles";
 // dans le back-office y apparaît toute seule, avec la composition de photos réglée dans
 // Personnalisation ; une catégorie sans produit publié n'y figure pas.
 export default async function HomeCategories() {
-  const categories = await publicFetch<Category[]>("/categories");
+  const categories = await cachedFetch<Category[]>("/categories");
   if (!categories) {
     return (
       <p role="alert" className="card p-6">
