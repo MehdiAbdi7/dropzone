@@ -44,3 +44,25 @@ export function retiredProductRedirect(slug: string, apiAnswers: boolean): strin
   if (slug.startsWith("coque-")) return "/boutique/accessoires?type=coques";
   return null;
 }
+
+// Les pages produit sont gardées en cache (05/12) : elles ne lisent plus l'adresse côté serveur. Un lien avec des
+// paramètres de couleur (ancienne fiche, story Instagram vers le neuf ou l'occasion) part vers la page des couleurs.
+// null : rien à faire. Un modèle sans couleurs qui arrive là est renvoyé à sa fiche par la page des couleurs.
+export function productQueryRedirect(pathname: string, params: URLSearchParams): string | null {
+  const [, root, slug, step, ...rest] = pathname.split("/");
+  if (root !== "produits" || !slug || rest.length > 0) return null;
+  const query = new URLSearchParams();
+  if (step === undefined) {
+    const color = params.get("couleur");
+    if (color) query.set("apercu", color);
+  } else if (step === "neuf" || step === "occasion") {
+    for (const key of ["couleur", "apercu", "variante"]) {
+      const value = params.get(key);
+      if (value) query.set(key, value);
+    }
+    if (query.size > 0) {
+      return `/produits/${slug}/couleurs?${new URLSearchParams([["etat", step], ...query])}`;
+    }
+  }
+  return query.size > 0 ? `/produits/${slug}/couleurs?${query}` : null;
+}

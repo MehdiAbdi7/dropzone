@@ -4,7 +4,7 @@ import { changesShop } from "./shopCache";
 
 const send = fetchBaseQuery({ baseUrl: "/api", credentials: "include" });
 
-// Après une écriture réussie du back-office, l'Accueil et la Boutique sont refaits (04/12). Sans attendre : l'écran du
+// Après une écriture réussie du back-office, les pages de la boutique sont refaites (04/12). Sans attendre : l'écran du
 // personnel ne ralentit pas, et si l'appel échoue, le renouvellement des 60 s prend le relais.
 const baseQuery: typeof send = async (args, store, extra) => {
   const result = await send(args, store, extra);

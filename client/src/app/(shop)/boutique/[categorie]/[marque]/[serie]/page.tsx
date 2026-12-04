@@ -21,6 +21,11 @@ async function getPage(categorie: string, marque: string, serie: string) {
   return { categories, accessory, poster };
 }
 
+// Aucune page préparée à la construction : chacune l'est à sa première visite, puis gardée (publicFetch.ts).
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<"/boutique/[categorie]/[marque]/[serie]">): Promise<Metadata> {

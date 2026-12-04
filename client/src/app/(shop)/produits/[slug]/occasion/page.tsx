@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CONDITION_LABELS, DEVICE_KINDS } from "@/config/catalog";
-import { ofColor } from "@/features/shop/colors";
 import ProductFacts from "@/features/shop/ProductFacts";
 import ProductHeader from "@/features/shop/ProductHeader";
 import { ProductJourney } from "@/features/shop/ProductJourney";
@@ -12,6 +11,11 @@ import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { getPalette } from "@/lib/palette";
 import { getProduct } from "@/lib/products";
 
+// Aucune page préparée à la construction : chacune l'est à sa première visite, puis gardée (publicFetch.ts).
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/produits/[slug]/occasion">): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   return { title: product ? `${product.name} d'occasion` : "Produit introuvable" };
@@ -21,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/produits/[slug]/o
 // « Occasion » de la page du modèle. Un appareil à couleurs passe d'abord par l'étape Couleur ; avec `?couleur=`, les
 // occasions de cette couleur, une radiographie par appareil. Les anciennes adresses `/affaire` et `/reconditionne` y
 // renvoient (next.config.ts).
-export default async function UsedProductPage({ params, searchParams }: PageProps<"/produits/[slug]/occasion">) {
+export default async function UsedProductPage({ params }: PageProps<"/produits/[slug]/occasion">) {
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) {
@@ -34,18 +38,10 @@ export default async function UsedProductPage({ params, searchParams }: PageProp
     redirect(`/produits/${slug}`);
   }
   const palette = await getPalette();
-  const search = await searchParams;
   // Un appareil à couleurs (29/11, Neuf / Occasion fusionné dans la visionneuse) : la page des couleurs, dans cet état. Les
-  // liens de story (`couleur`, `variante`) suivent. Seul un modèle sans couleurs garde la fiche ci-dessous.
+  // liens de story (`couleur`, `variante`) sont aiguillés avant la page (proxy.ts). Seul un modèle sans couleurs garde la fiche ci-dessous.
   if (product.colors.length > 0) {
-    const query = new URLSearchParams({ etat: "occasion" });
-    for (const key of ["couleur", "apercu", "variante"] as const) {
-      const value = search[key];
-      if (typeof value === "string") {
-        query.set(key, value);
-      }
-    }
-    redirect(`/produits/${slug}/couleurs?${query}`);
+    redirect(`/produits/${slug}/couleurs?etat=occasion`);
   }
   const ofThisColor = used;
 

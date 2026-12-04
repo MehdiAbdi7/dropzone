@@ -1,7 +1,7 @@
 import type { FetchArgs } from "@reduxjs/toolkit/query";
 
-// Les règles du cache de l'Accueil et de la Boutique (04/12). Les deux pages sont préparées d'avance et refaites après
-// chaque écriture du back-office, sinon au plus toutes les 60 s (voir cachedFetch.ts).
+// Les règles du cache des pages de la boutique (04/12, étendu le 05/12). Elles sont préparées d'avance et refaites après
+// chaque écriture du back-office, sinon au plus toutes les 60 s (voir publicFetch.ts).
 export const SHOP_TAG = "boutique";
 export const SHOP_REVALIDATE_SECONDS = 60;
 
