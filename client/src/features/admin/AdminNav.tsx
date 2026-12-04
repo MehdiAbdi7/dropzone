@@ -9,7 +9,7 @@ import PendingBadge from "./alerts/PendingBadge";
 import { usePendingDeliveries, useReservedPickups } from "./alerts/usePendingDeliveries";
 import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
-import { activeBottomKey, bottomBarFor, navGroups, sectionFor } from "./navConfig";
+import { bottomBarFor, navGroups, sectionFor } from "./navConfig";
 
 // La section de la page affichée : la barre latérale et la barre du bas l'allument.
 function useActiveKey() {
@@ -51,14 +51,11 @@ export default function AdminNav() {
   );
 }
 
-// La barre du bas, sur téléphone et tablette (sous lg), comme une application (même affichage que celle du site). Elle dépend du rôle
-// (bottomBarFor, navConfig.ts) : l'admin a Accueil, Ventes, Commandes au milieu (en relief), Catalogue, puis
-// « Plus » avec Historique et Clients ; le responsable a Ventes, Commandes au milieu, Réparations ; le vendeur a
-// Réparations, Ventes au milieu, Réglages. La Caisse est le bouton de la barre du haut, pour tous. Pour l'admin, la
-// Personnalisation et les Réglages restent dans le menu ☰ de la barre du haut ; pour les deux autres rôles, la barre porte déjà
-// ce dont ils se servent toute la journée.
+// La barre du bas, sur téléphone et tablette (sous lg), comme une application (même affichage que celle du site). Elle
+// dépend du rôle (bottomBarFor, navConfig.ts) : quatre entrées avec le geste principal au milieu, puis « Plus » pour les
+// autres sections. La Caisse, la Personnalisation et les Réglages sont dans la barre du haut.
 export function AdminBottomNav() {
-  const activeKey = activeBottomKey(usePathname());
+  const activeKey = useActiveKey();
   const hrefFor = useAdminHref(activeKey);
   const role = useAdminRole();
   // Livraisons à confirmer + réservations qui attendent le magasin : une seule pastille sur Commandes.

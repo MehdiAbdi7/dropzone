@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { canAccess } from "@/features/admin/access";
+import { canEdit } from "@/features/admin/access";
 import { needsAttention } from "@/features/admin/orders/reservationStage";
 import { useAcknowledged } from "./acknowledged";
 import { useAdminOrdersQuery, type AdminOrderRow } from "@/features/admin/api/ordersApi";
@@ -18,9 +18,9 @@ const NO_ORDERS: AdminOrderRow[] = [];
 // du menu et que l'alerte répète jusqu'à ce qu'elle soit vue.
 // Partagé par la barre latérale, la barre du bas, les sous-onglets et l'alerte : mêmes arguments, donc
 // RTK Query n'envoie qu'une seule requête pour tous.
-// Un vendeur n'a pas la page Commandes (lot 7) : on ne lit rien pour lui, l'API refuserait (403) à chaque tour.
+// Qui ne traite pas les commandes ne reçoit ni pastille ni alerte : on ne lit rien pour lui.
 export function usePendingDeliveries() {
-  const skip = !canAccess(useAdminRole(), "/admin/livraisons");
+  const skip = !canEdit(useAdminRole(), "/admin/livraisons");
   const { data, isSuccess } = useAdminOrdersQuery(
     { type: "delivery", status: "pending", page: 1 },
     { pollingInterval: POLL_INTERVAL_MS, skip },
@@ -32,7 +32,7 @@ export function usePendingDeliveries() {
 // sont elles que compte la pastille de Commandes et de l'onglet Réservations, et que l'alerte fait sonner.
 // Mêmes arguments partout, donc une seule requête pour tous.
 export function useReservedPickups() {
-  const skip = !canAccess(useAdminRole(), "/admin/commandes");
+  const skip = !canEdit(useAdminRole(), "/admin/commandes");
   const acknowledged = useAcknowledged();
   const { data, isSuccess } = useAdminOrdersQuery(
     { type: "pickup", status: "reserved", page: 1 },

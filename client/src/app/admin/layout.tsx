@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import PageRestart from "@/components/layout/PageRestart";
-import { canAccess, isBackOffice } from "@/features/admin/access";
+import { canEdit, isBackOffice } from "@/features/admin/access";
 import AdminGuard from "@/features/admin/AdminGuard";
 import AdminMemoryTracker from "@/features/admin/AdminMemoryTracker";
 import { AdminRoleProvider } from "@/features/admin/AdminRoleContext";
@@ -14,6 +14,7 @@ import AdminSubNav from "@/features/admin/AdminSubNav";
 import AdminTopbar from "@/features/admin/AdminTopbar";
 import { CashDialogProvider } from "@/features/admin/cash/CashDialogContext";
 import { CostGuardProvider } from "@/features/admin/costs/CostGuard";
+import { ReadOnlyBanner } from "@/features/admin/ReadOnly";
 import { getCurrentUser } from "@/lib/serverFetch";
 
 export const metadata: Metadata = {
@@ -51,15 +52,17 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             {/* L'alerte des nouvelles commandes (son et bannière), sur toutes les pages du back-office. Dans
                 le contenu, collée sous la barre du haut quand on défile : à l'ouverture de la page, la
                 barre du haut est plus bas que 0 (le bandeau « démo » est au-dessus), donc une alerte
-                fixée en pixels passait dessous. Réservée à ceux qui ont la page Commandes (lot 7). */}
-            {canAccess(user.role, "/admin/commandes") ? <NewOrderAlert /> : null}
+                fixée en pixels passait dessous. Réservée à ceux qui traitent les commandes. */}
+            {canEdit(user.role, "/admin/commandes") ? <NewOrderAlert /> : null}
             {/* useSearchParams exige un Suspense : les onglets se lisent côté navigateur. */}
             <Suspense>
               <AdminSubNav />
               {/* Note la page en cours comme la dernière de sa section, pour les liens de la navigation (adminMemory.ts). */}
               <AdminMemoryTracker />
             </Suspense>
-            {/* Une page qui n'est pas pour ce rôle renvoie sur sa première page (lot 7). */}
+            {/* Sur une page que ce rôle regarde sans la modifier, un bandeau le dit. */}
+            <ReadOnlyBanner />
+            {/* Une page fermée à ce rôle renvoie sur le tableau de bord. */}
             <PageRestart>
               <AdminGuard>{children}</AdminGuard>
             </PageRestart>

@@ -10,7 +10,7 @@ import { forgetAccount } from "@/features/auth/accountMemory";
 import { useLogoutMutation } from "@/features/auth/authApi";
 import { playTestChime } from "@/lib/orderAlertSound";
 import { useHydrated } from "@/lib/useHydrated";
-import { canAccess, homeFor } from "./access";
+import { canAccess, canEdit, homeFor } from "./access";
 import { useCashDialog } from "./cash/CashDialogContext";
 import { initialsOf, roleLabel, todayLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
@@ -137,19 +137,23 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   {label}
                 </Link>
               ))}
-              <p className="admin-nav-title">Réglages</p>
-              <Link
-                role="menuitem"
-                href={SETTINGS_HREF}
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2"
-              >
-                <ClipboardCheckIcon size={18} />
-                Réglages (horaires, facture)
-              </Link>
+              {canAccess(role, SETTINGS_HREF) ? (
+                <>
+                <p className="admin-nav-title">Réglages</p>
+                <Link
+                  role="menuitem"
+                  href={SETTINGS_HREF}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2"
+                >
+                  <ClipboardCheckIcon size={18} />
+                  Réglages (horaires, facture)
+                </Link>
+                </>
+              ) : null}
               {/* Le navigateur n'autorise le son qu'après un geste : ce bouton le débloque et le fait entendre.
-                  Les alertes sont celles des commandes : le vendeur n'en reçoit pas. */}
-              {canAccess(role, "/admin/commandes") ? (
+                  Les alertes sont celles des commandes : seuls ceux qui les traitent en reçoivent. */}
+              {canEdit(role, "/admin/commandes") ? (
                 <button
                   type="button"
                   role="menuitem"

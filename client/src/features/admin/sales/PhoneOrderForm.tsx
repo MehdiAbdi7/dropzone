@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { WILAYAS } from "@/config/wilayas";
-import { canAccess } from "@/features/admin/access";
+import { canEdit } from "@/features/admin/access";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { useReservationOfferQuery, useStoreHoursQuery } from "@/features/orders/ordersApi";
 import { algiersDate, describePickupDay, pickupDays, pickupSlots } from "@/lib/algiersTime";
@@ -117,7 +117,7 @@ function ReservationFields({ draft, onChange }: Pick<Props, "draft" | "onChange"
 
       {draft.reservationMode === "unlimited" ? (
         <p className="rounded-lg border border-line bg-surface-2 p-3 text-sm">
-          {unlimitedReservationNote(canAccess(role, "/admin/commandes"), unlimitedAdvance ?? 0)}
+          {unlimitedReservationNote(canEdit(role, "/admin/commandes"), unlimitedAdvance ?? 0)}
         </p>
       ) : !hours ? (
         <p className="text-sm text-ink-muted">Chargement des horaires du magasin…</p>
