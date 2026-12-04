@@ -22,10 +22,14 @@ export const BOTTOM_NAV = [
 
 export type BottomNavKey = (typeof BOTTOM_NAV)[number]["key"];
 
+// L'accueil. Sur Vercel, quand sa page gardée en cache est refaite, le serveur donne « /index » comme adresse et le navigateur
+// « / » (04/12). React ne corrige pas un attribut différent à l'hydratation : le disque de la barre du bas restait caché.
+const isHome = (pathname: string) => pathname === "/" || pathname === "/index";
+
 // Le bouton de la barre du bas à allumer. Les fiches produit et la page de recherche (/produits) font partie de la
 // Boutique, comme pour le menu du haut.
 export function activeBottomKey(pathname: string): BottomNavKey | null {
-  if (pathname === "/") {
+  if (isHome(pathname)) {
     return "accueil";
   }
   if (pathname.startsWith("/panier")) {
@@ -45,7 +49,7 @@ export function activeBottomKey(pathname: string): BottomNavKey | null {
 
 // Le lien de la page en cours.
 export function activeNavKey(pathname: string): NavKey | null {
-  if (pathname === "/") {
+  if (isHome(pathname)) {
     return "accueil";
   }
   // Le parcours guidé et les fiches produit font partie de la Boutique.

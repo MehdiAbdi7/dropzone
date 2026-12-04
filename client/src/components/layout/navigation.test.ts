@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeBottomKey } from "./navigation";
+import { activeBottomKey, activeNavKey } from "./navigation";
 
 describe("activeBottomKey", () => {
   it("allume le bon bouton de la barre du bas", () => {
@@ -9,6 +9,12 @@ describe("activeBottomKey", () => {
     expect(activeBottomKey("/compte/commandes/12")).toBe("compte");
     expect(activeBottomKey("/connexion")).toBe("compte");
     expect(activeBottomKey("/panier")).toBe("panier");
+  });
+
+  // Sur Vercel, quand l'accueil gardé en cache est refait, le serveur donne « /index » comme adresse.
+  it("reconnaît l'accueil sous l'adresse « /index » du serveur", () => {
+    expect(activeBottomKey("/index")).toBe("accueil");
+    expect(activeNavKey("/index")).toBe("accueil");
   });
 
   it("compte une fiche produit dans la Boutique", () => {
