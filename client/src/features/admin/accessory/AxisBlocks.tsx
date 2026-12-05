@@ -11,8 +11,6 @@ import { modelGroups } from "./modelGroups";
 // retirées ; la page en fait des versions.
 export type AxisChange = (added: string[], removed: string[]) => void;
 
-export const MODEL_AXIS = "Modèle";
-
 // Un choix tiré d'une liste du formulaire (ou des couleurs).
 export function ListAxis({ axis, values, onChange }: { axis: string; values: string[]; onChange: AxisChange }) {
   const { data: choices } = useChoicesQuery();

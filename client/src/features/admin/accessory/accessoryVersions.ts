@@ -35,14 +35,14 @@ const without = (v: VariantDraft, key: string): VariantDraft => ({
 // Deux versions qui ne diffèrent que par `key` ont la même signature.
 const signature = (v: VariantDraft, key: string) => JSON.stringify(Object.entries(without(v, key).options).sort());
 
-// Une version neuve, avec les prix, le stock et la garantie de son modèle, mais ni référence ni identifiant.
+// Une version neuve, avec les prix et la garantie de son modèle, mais ni référence, ni identifiant, ni stock : recopier
+// le stock d'une voisine mettrait en vente des articles que le magasin n'a pas. Il se tape (ou « pour toutes »).
 function derive(model: VariantDraft, key: string, value: string): VariantDraft {
   return withOption(
     {
       ...emptyVariant("new", "accessory"),
       options: model.options,
       price: model.price,
-      stock: model.stock,
       purchasePrice: model.purchasePrice,
       warrantyMonths: model.warrantyMonths,
       compatibleModelIds: key === SCREEN_AXIS ? [] : [...model.compatibleModelIds],

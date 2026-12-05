@@ -42,6 +42,7 @@ import { withSkus } from "./sku";
 import AccessorySheet from "../accessory/AccessorySheet";
 import { accessoryProblems, versionLabel } from "../accessory/accessoryRules";
 import { axesOf } from "../accessory/accessoryVersions";
+import { withoutLostModels } from "../accessory/modelGroups";
 import VariantEditor from "./VariantEditor";
 import VariantGroupPanel from "./VariantList";
 import { groupState, groupStatus, variantGroups } from "./variantGroups";
@@ -226,6 +227,14 @@ export default function ProductForm({
     });
     setDraft(update);
     setSaved(update);
+  }
+
+  // Retirer une version d'un accessoire depuis sa fenêtre : sur le brouillon seul, et la compatibilité suit.
+  function removeAccessoryVersion(key: string) {
+    const variants = draft.variants.filter((variant) => variant.key !== key);
+    set({ variants, compatibleModelIds: withoutLostModels(draft.compatibleModelIds, models, draft.variants, variants) });
+    setRemoving(false);
+    setOpen(null);
   }
 
   // Fermer une fenêtre sans enregistrer : en modification, on revient à ce que l'API a reçu. Pas pour un accessoire :
@@ -614,8 +623,9 @@ export default function ProductForm({
             onChange={(next) => set({ variants: draft.variants.map((v) => (v.key === editedVariant.key ? next : v)) })}
             onRemove={accessory && draft.variants.length === 1 ? undefined : () => {
               // Un accessoire : le retrait agit sur le brouillon, après la même confirmation que dans la liste.
-              if (accessory && editedVariant.id) {
-                setRemoving(true);
+              if (accessory) {
+                if (editedVariant.id) setRemoving(true);
+                else removeAccessoryVersion(editedVariant.key);
                 return;
               }
               // Une variante pas encore enregistrée disparaît simplement ; une variante enregistrée demande confirmation,
@@ -669,9 +679,7 @@ export default function ProductForm({
                           save({ ...draft, variants: saved.variants.filter((v) => v.key !== editedVariant.key) });
                           return;
                         }
-                        set({ variants: draft.variants.filter((v) => v.key !== editedVariant.key) });
-                        setRemoving(false);
-                        setOpen(null);
+                        removeAccessoryVersion(editedVariant.key);
                       }}
                     >
                       Oui, retirer

@@ -10,8 +10,8 @@ import type { ProductDraft } from "../products/productDraft";
 import { InfoFields, SpecsFields } from "../products/ProductFormDialogs";
 import { TEMPLATES, templateFor, type TemplateId } from "./accessoryRules";
 import { addValue, applyAll, axesOf, fillEmpty, removeValue, SCREEN_AXIS, valuesOf, withPhones, type Bulk } from "./accessoryVersions";
-import { ListAxis, MODEL_AXIS, ModelAxis } from "./AxisBlocks";
-import { compatibleAfter } from "./modelGroups";
+import { ListAxis, ModelAxis } from "./AxisBlocks";
+import { compatibleAfter, MODEL_AXIS, withoutLostModels } from "./modelGroups";
 import VersionList from "./VersionList";
 
 const unique = (list: string[]) => [...new Set(list)];
@@ -180,7 +180,9 @@ export default function AccessorySheet({
         variants={draft.variants}
         bulk={bulk}
         onBulk={setBulk}
-        onChange={(variants) => set({ variants })}
+        onChange={(variants) =>
+          set({ variants, compatibleModelIds: withoutLostModels(draft.compatibleModelIds, models, draft.variants, variants) })
+        }
         onOpen={onOpenVariant}
       />
 

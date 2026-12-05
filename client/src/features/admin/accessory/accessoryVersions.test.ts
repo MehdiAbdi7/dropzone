@@ -38,8 +38,12 @@ describe("addValue", () => {
     const saved = savedVariant();
     const next = addValue([saved], "Modèle", "iPhone 16");
     expect(next[0]).toEqual(saved);
-    expect(next[1]).toMatchObject({ sku: "", price: "4500", stock: "3", options: { Modèle: "iPhone 16" } });
+    expect(next[1]).toMatchObject({ sku: "", price: "4500", options: { Modèle: "iPhone 16" } });
     expect(next[1].id).toBeUndefined();
+  });
+
+  it("n'invente jamais de stock : une version neuve a le sien à saisir", () => {
+    expect(addValue([savedVariant()], "Modèle", "iPhone 16")[1].stock).toBe("");
   });
 
   it("ne recrée pas une combinaison retirée à la main", () => {

@@ -1,4 +1,9 @@
 import type { DeviceModel } from "../api/catalogApi";
+import type { VariantDraft } from "../products/productDraft";
+import { valuesOf } from "./accessoryVersions";
+
+// Le choix dont les valeurs sont les téléphones du catalogue.
+export const MODEL_AXIS = "Modèle";
 
 // Les téléphones et tablettes proposés pour un accessoire, rangés par série pour en cocher une entière.
 export function modelGroups(models: DeviceModel[]): { title: string; models: DeviceModel[] }[] {
@@ -29,4 +34,18 @@ export function compatibleAfter(
   const others = compatibleIds.filter((id) => id !== model.id);
   if (!added) return others;
   return compatibleIds.includes(model.id) ? compatibleIds : [...others, model.id];
+}
+
+// Des versions retirées : un modèle qui n'en a plus aucune sort de la compatibilité, sinon la boutique proposerait le
+// produit sur ce téléphone sans rien à lui vendre.
+export function withoutLostModels(
+  compatibleIds: number[],
+  models: DeviceModel[],
+  before: VariantDraft[],
+  after: VariantDraft[],
+): number[] {
+  const left = valuesOf(after, MODEL_AXIS);
+  return valuesOf(before, MODEL_AXIS)
+    .filter((name) => !left.includes(name))
+    .reduce((ids, name) => compatibleAfter(ids, models, name, false), compatibleIds);
 }
