@@ -69,7 +69,7 @@ export default function SaveBar({
 }) {
   if (!useCanEdit()) return null;
   return (
-    <div className="card sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 space-y-3 p-4 lg:bottom-0">
+    <div className="card sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 space-y-2 p-3 sm:ml-auto sm:flex sm:w-fit sm:max-w-full sm:items-center sm:gap-3 sm:space-y-0 sm:p-2 lg:bottom-4 [&>div:empty]:hidden">
       <Problems {...problems} />
       {todo.length > 0 ? <p className="text-sm font-semibold">À compléter : {todo.join(", ")}.</p> : null}
       <div className="flex justify-end">

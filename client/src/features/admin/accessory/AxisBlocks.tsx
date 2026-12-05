@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { useModelsQuery, type DeviceModel } from "@/features/admin/api/catalogApi";
 import { useChoicesQuery } from "@/features/admin/api/choicesApi";
+import { useCanEdit } from "@/features/admin/ReadOnly";
 import ChoicePicker from "../products/ChoicePicker";
 import { modelGroups } from "./modelGroups";
+import { modelSections } from "./versionGroups";
 
-// Le bloc d'un choix (Couleur, Puissance, Modèle…) : ses valeurs cochées. `onChange` dit les valeurs ajoutées et
+// La fenêtre d'un choix (Couleur, Puissance, Modèle…) : ses valeurs cochées. `onChange` dit les valeurs ajoutées et
 // retirées ; la page en fait des versions.
 export type AxisChange = (added: string[], removed: string[]) => void;
 
@@ -44,27 +46,24 @@ export function ListAxis({ axis, values, onChange }: { axis: string; values: str
   );
 }
 
-// Les téléphones et tablettes du catalogue, rangés par série.
+// Les téléphones et tablettes du catalogue : on cherche, ou on ouvre une série pour voir ses cases. Rien d'autre n'est
+// étalé d'avance.
 export function ModelAxis({ values, onChange }: { values: string[]; onChange: AxisChange }) {
+  const canEdit = useCanEdit();
   const { data: models = [], isLoading } = useModelsQuery();
   const [search, setSearch] = useState("");
+  const [serie, setSerie] = useState<string | null>(null);
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (model: DeviceModel) => words.every((word) => `${model.brand} ${model.name}`.toLowerCase().includes(word));
-  const groups = modelGroups(words.length ? models.filter(matches) : models);
+  const sections = modelSections(models, values);
+  const opened = sections.find((section) => section.title === serie);
+  const found = words.length ? modelGroups(models.filter(matches)).flatMap((group) => group.models.map((model) => model.name)) : null;
+  const names = found ?? opened?.names ?? null;
+  const missing = names?.filter((name) => !values.includes(name)) ?? [];
   const toggle = (name: string) => (values.includes(name) ? onChange([], [name]) : onChange([name], []));
 
   return (
-    <fieldset className="space-y-3">
-      <legend className="label">Modèle</legend>
-      {/* Ce qui est coché, y compris une ancienne valeur qui n'est plus dans le catalogue. */}
-      <div className="flex flex-wrap gap-2">
-        {values.length === 0 ? <p className="text-sm text-ink-muted">Aucun modèle coché.</p> : null}
-        {values.map((name) => (
-          <button key={name} type="button" className="chip" aria-pressed aria-label={`Retirer ${name}`} onClick={() => toggle(name)}>
-            {name} <span aria-hidden="true">×</span>
-          </button>
-        ))}
-      </div>
+    <div className="space-y-3">
       <input
         type="search"
         aria-label="Chercher un téléphone"
@@ -74,36 +73,50 @@ export function ModelAxis({ values, onChange }: { values: string[]; onChange: Ax
         onChange={(event) => setSearch(event.target.value)}
       />
       {isLoading ? <p className="text-sm text-ink-muted">Chargement…</p> : null}
-      {words.length && groups.length === 0 ? <p className="text-sm text-ink-muted">Aucun téléphone trouvé.</p> : null}
-      <div className="max-h-96 space-y-2 overflow-y-auto">
-        {groups.map((group) => {
-          const names = group.models.map((model) => model.name);
-          const missing = names.filter((name) => !values.includes(name));
-          return (
-            // La clé change avec la recherche : les séries trouvées s'ouvrent.
-            <details key={`${group.title}:${words.length > 0}`} open={words.length > 0} className="rounded-lg border border-line">
-              <summary className="cursor-pointer px-3 py-2 font-semibold">
-                {group.title}{" "}
-                <span className="font-normal text-ink-muted">
-                  ({names.length - missing.length}/{names.length})
+      {names ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            {found ? null : (
+              <>
+                <button type="button" className="btn btn-secondary btn-small" onClick={() => setSerie(null)}>
+                  ‹ Séries
+                </button>
+                <h3 className="font-semibold">{serie}</h3>
+              </>
+            )}
+            {canEdit && missing.length > 1 ? (
+              <button type="button" className="btn btn-secondary btn-small ml-auto" onClick={() => onChange(missing, [])}>
+                {found ? "Cocher les résultats" : "Toute la série"}
+              </button>
+            ) : null}
+          </div>
+          {names.length === 0 ? <p className="text-sm text-ink-muted">Aucun téléphone trouvé.</p> : null}
+          <fieldset disabled={!canEdit} className="grid min-w-0 gap-x-4 sm:grid-cols-2">
+            {names.map((name) => (
+              <label key={name} className="flex min-h-11 items-center gap-3 border-b border-line">
+                <input type="checkbox" className="size-5" checked={values.includes(name)} onChange={() => toggle(name)} />
+                {name}
+              </label>
+            ))}
+          </fieldset>
+        </>
+      ) : (
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          {sections.map((section) => (
+            <li key={section.title}>
+              <button type="button" className="flex min-h-11 w-full items-center gap-3 px-3 text-left" onClick={() => setSerie(section.title)}>
+                <span className="flex-1 font-semibold">{section.title}</span>
+                <span className={`text-sm ${section.checked ? "font-semibold text-blue-ink" : "text-ink-muted"}`}>
+                  {section.checked ? `${section.checked} coché${section.checked > 1 ? "s" : ""}` : "aucun"}
                 </span>
-              </summary>
-              <div className="flex flex-wrap gap-2 border-t border-line p-3">
-                {missing.length > 1 ? (
-                  <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange(missing, [])}>
-                    {words.length ? "Cocher les résultats" : "Toute la série"}
-                  </button>
-                ) : null}
-                {names.map((name) => (
-                  <button key={name} type="button" className="chip" aria-pressed={values.includes(name)} onClick={() => toggle(name)}>
-                    {name}
-                  </button>
-                ))}
-              </div>
-            </details>
-          );
-        })}
-      </div>
-    </fieldset>
+                <span aria-hidden="true" className="text-ink-muted">
+                  ›
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

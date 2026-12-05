@@ -79,3 +79,18 @@ Libellés exacts, découpage des fichiers, présentation des lignes sur ordinate
 
 1. Neuf des smartphones et tablettes : le même générateur (couleur, stockage).
 2. Occasions (téléphones, tablettes, PC) : saisie sur une page et « Dupliquer ».
+
+## Révision du 05/12 : des lignes et des fenêtres
+
+La page unique est rejetée après essai : interminable avec beaucoup de versions, et trop de pastilles affichées d'un coup.
+Approuvé sur maquette, sur téléphone comme sur ordinateur :
+
+- La fiche ne montre que des lignes compactes, toutes visibles à l'arrivée. Un clic ouvre une fenêtre. Les fiches des
+  appareils prennent les mêmes lignes, sans titres de groupes ni phrases d'explication.
+- Accessoire : Photos, Nom et description, Type et marque, Choix, Prix et stock, Plus (garantie, compatibilité,
+  caractéristiques).
+- « Choix » : le modèle de formulaire et l'ajout d'un choix dans des listes déroulantes, puis une ligne par choix. Les
+  modèles se prennent par série : une recherche et les séries, puis les cases de la série ouverte.
+- « Prix et stock » : les champs communs, puis les versions groupées par leur premier choix quand deux choix ont plusieurs
+  valeurs ; sinon la liste directe. Un groupe a ses propres champs communs.
+- La génération des versions, les confirmations de retrait et le « Enregistrer » unique ne changent pas.

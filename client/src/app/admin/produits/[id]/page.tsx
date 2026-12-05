@@ -34,18 +34,18 @@ export default function EditProductPage() {
     return <p className="text-ink-muted">Chargement…</p>;
   }
 
-  // Un accessoire n'a pas de tuiles : ses photos sont dans la première partie de sa page.
-  const photoPlace = product.category.kind === "accessory" ? "plus bas, sous le type et la marque" : "depuis la tuile Photos";
-
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="max-w-5xl space-y-4 sm:space-y-6">
       {/* L'en-tête porte aussi la suppression (23/11) : un petit bouton rouge plutôt qu'une grande carte en bas. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* La photo du produit à côté du titre, modifiable d'un clic (24/11). */}
         <div className="flex min-w-0 items-center gap-4">
-          <ProductPhoto productId={product.id} image={product.images[0]?.url ?? null} name={product.name} />
+          {/* Sur téléphone, la ligne « Photos » de la fiche suffit : la place va aux lignes (05/12). */}
+            <div className="hidden sm:block">
+              <ProductPhoto productId={product.id} image={product.images[0]?.url ?? null} name={product.name} />
+            </div>
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl">{product.name}</h1>
+            <h1 className="text-xl sm:text-3xl">{product.name}</h1>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -78,7 +78,7 @@ export default function EditProductPage() {
       {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}
       {created ? (
         <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 font-semibold">
-          Produit créé. {photoError ? `La photo n’a pas pu être envoyée ; réessayez ${photoPlace}.` : `Vous pouvez compléter ses photos ${photoPlace}.`}
+          Produit créé. {photoError ? "La photo n’a pas pu être envoyée ; réessayez depuis la tuile Photos." : "Vous pouvez compléter ses photos depuis la tuile Photos."}
         </p>
       ) : null}
 

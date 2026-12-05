@@ -22,11 +22,11 @@ function NewProductForm() {
 
 export default function NewProductPage() {
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="max-w-5xl space-y-4 sm:space-y-6">
       <Link href="/admin/produits" className="text-sm text-blue-ink underline">
         Produits
       </Link>
-      <h1 className="text-3xl">Nouveau produit</h1>
+      <h1 className="text-xl sm:text-3xl">Nouveau produit</h1>
       <Suspense fallback={<p className="text-ink-muted">Chargement…</p>}>
         <NewProductForm />
       </Suspense>
