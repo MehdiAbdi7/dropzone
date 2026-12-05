@@ -2,29 +2,43 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { useHistoryQuery, type HistoryChannelType } from "@/features/admin/api/historyApi";
-import EditDialog from "@/features/admin/products/EditDialog";
+import { Suspense, useEffect, useState } from "react";
+import { PAYMENT_METHOD_LABELS, STATUS_LABELS } from "@/config/catalog";
+import PrintCopy from "@/components/ui/PrintCopy";
+import { useHistoryQuery, useLazyHistoryQuery, type HistoryChannelType, type HistoryOrder } from "@/features/admin/api/historyApi";
+import { useCosts } from "@/features/admin/costs/CostGuard";
+import { ChannelsBreakdown, MethodsBreakdown } from "@/features/admin/history/HistoryBreakdown";
 import HistoryChanges from "@/features/admin/history/HistoryChanges";
-import HistoryChannels, { CHANNEL_LABELS, CHANNEL_ORDER } from "@/features/admin/history/HistoryChannels";
+import { CHANNEL_LABELS, CHANNEL_ORDER } from "@/features/admin/history/HistoryChannels";
+import HistoryChart from "@/features/admin/history/HistoryChart";
 import HistoryDays from "@/features/admin/history/HistoryDays";
-import HistoryOrders from "@/features/admin/history/HistoryOrders";
-import HistoryRepairs from "@/features/admin/history/HistoryRepairs";
-import HistorySummary from "@/features/admin/history/HistorySummary";
+import HistoryKpis, { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
+import HistoryOrdersPanel, { FIRST_LIST, type ListView } from "@/features/admin/history/HistoryOrdersPanel";
+import HistoryPrintDialog from "@/features/admin/history/HistoryPrintDialog";
+import HistoryPrintSheet, { type PrintSection } from "@/features/admin/history/HistoryPrintSheet";
 import PeriodBar from "@/features/admin/history/PeriodBar";
+import { ALL, chartPoints, filterOrders } from "@/features/admin/history/historyStats";
 import { historyHref, parseHistoryView } from "@/features/admin/history/historyView";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
 import { algiersDate } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
-import { periodRange } from "@/lib/period";
+import { periodLabel, periodRange, shiftPeriod, type PeriodKind } from "@/lib/period";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
-// Les 4 onglets (17/11, lot 4) : le Total, puis ce que rapporte chaque canal.
+// Les canaux (17/11, lot 4) : le Total, puis ce que rapporte chaque canal. Chaque canal change tous les chiffres de la page.
 const TABS: { type: HistoryChannelType | undefined; label: string }[] = [
   { type: undefined, label: "Total" },
   ...CHANNEL_ORDER.map((type) => ({ type, label: CHANNEL_LABELS[type] })),
 ];
+
+type Detail = "orders" | "days" | "changes";
+
+// « vs novembre 2026 », « vs 2025 », « vs la veille » : la période à laquelle on compare.
+function versusText(kind: PeriodKind, previousAnchor: string): string {
+  if (kind === "day") return "vs la veille";
+  return `vs ${periodLabel(kind, previousAnchor).toLowerCase()}`;
+}
 
 export default function HistoryPage() {
   return (
@@ -34,58 +48,110 @@ export default function HistoryPage() {
   );
 }
 
-// L'historique du magasin (15/11, lot 2) : une période (jour, mois ou année), l'argent encaissé,
-// les ventes et le bénéfice, les caisses, les commandes et les modifications. Réservé à l'admin.
+// L'Historique du magasin, « version patron » (refait le 06/12) : une période (jour, mois ou année) et un canal, puis
+// tout en vue sans ouvrir de fenêtre. Six chiffres clés comparés à la période d'avant, le graphique de l'argent encaissé,
+// d'où vient l'argent (canaux, moyens de paiement), et trois onglets de détail : la liste des commandes (filtres, tri,
+// pages de 20), le jour par jour des caisses, les modifications. « Imprimer » sort une feuille A4 choisie (bilan, liste
+// complète, caisses, modifications). Réservé à l'admin.
 function History() {
   const router = useRouter();
   const params = useSearchParams();
   // Un « aujourd'hui » figé au montage : la page ne doit pas changer de jour sous les yeux.
   const [today] = useState(() => algiersDate(new Date()));
   const view = parseHistoryView(params, today);
-  const [q, setQ] = useState("");
-  // La fenêtre ouverte (refonte du 18/11) : la page montre les chiffres, le reste est derrière un bouton.
-  const [open, setOpen] = useState<Panel | null>(null);
-  const orderWindow = useOrderWindow();
   const { from, to } = periodRange(view.kind, view.anchor);
+  const previousAnchor = shiftPeriod(view.kind, view.anchor, -1);
+  const previousRange = periodRange(view.kind, previousAnchor);
+  const repairTab = view.type === "repair";
+
+  const [q, setQ] = useState("");
   // La recherche attend une pause dans la saisie : chaque touche relancerait tout l'historique.
   const search = useDebouncedValue(q.trim());
   const { data, error, isFetching } = useHistoryQuery({ from, to, type: view.type, q: search || undefined });
+  // La période d'avant, pour les écarts des chiffres clés (la recherche ne change pas les chiffres : elle n'y est pas).
+  const previous = useHistoryQuery({ ...previousRange, type: view.type });
+
+  const [detail, setDetail] = useState<Detail>("orders");
+  // Les filtres et la page de la liste. Ils sont rangés avec la période, le canal et la recherche pour lesquels ils ont été
+  // choisis : si l'un des trois change, la liste repart de la page 1 (les filtres, eux, restent).
+  const listKey = `${from}|${view.type ?? ""}|${search}`;
+  const [listState, setListState] = useState<ListView & { key: string }>({ ...FIRST_LIST, key: listKey });
+  const list: ListView = listState.key === listKey ? listState : { ...listState, page: 1 };
+  const changeList = (change: Partial<ListView>) => setListState({ ...list, page: 1, ...change, key: listKey });
+
+  const orderWindow = useOrderWindow();
+  const { isVisible, reveal } = useCosts();
+  const [printOpen, setPrintOpen] = useState(false);
+  const [printJob, setPrintJob] = useState<{ sections: PrintSection[]; orders: HistoryOrder[] } | null>(null);
+  const [printError, setPrintError] = useState<string | null>(null);
+  const [loadFull, full] = useLazyHistoryQuery();
+
+  // La feuille est posée dans la page (PrintCopy), puis l'impression s'ouvre. Elle s'efface une fois la fenêtre
+  // d'impression refermée.
+  useEffect(() => {
+    if (!printJob) return;
+    const done = () => setPrintJob(null);
+    window.addEventListener("afterprint", done, { once: true });
+    window.print();
+    return () => window.removeEventListener("afterprint", done);
+  }, [printJob]);
 
   const go = (next: Partial<typeof view>) => router.replace(historyHref({ ...view, ...next }));
+  const hrefFor = (type: HistoryChannelType | undefined) => historyHref({ ...view, type });
 
-  const close = () => setOpen(null);
-  const showChannels = view.type === undefined;
-  const buttons: { key: Panel; label: string; count?: string }[] = [
-    // Sous l'onglet Réparations, la liste est celle des fiches rendues, pas des commandes.
-    view.type === "repair"
-      ? { key: "orders" as const, label: "Réparations", count: data ? String(data.repairs.length) : undefined }
-      : { key: "orders" as const, label: "Commandes", count: data ? `${data.orders.length}${data.ordersTruncated ? "+" : ""}` : undefined },
-    { key: "days", label: "Par jour", count: data ? String(data.days.length) : undefined },
-    ...(showChannels ? [{ key: "channels" as const, label: "Par canal" }] : []),
-    { key: "changes", label: "Modifications", count: data ? String(data.changes.length) : undefined },
+  const channelText = view.type ? CHANNEL_LABELS[view.type] : "Tous les canaux";
+  const filterParts = [
+    list.status !== ALL ? `statut ${STATUS_LABELS[list.status]}` : null,
+    list.method !== ALL ? `paiement ${PAYMENT_METHOD_LABELS[list.method]}` : null,
+    search ? `recherche « ${search} »` : null,
+  ].filter((part): part is string => part !== null);
+  const printSummary = [channelText, periodLabel(view.kind, view.anchor), ...filterParts].join(" · ");
+
+  async function print(sections: PrintSection[]) {
+    if (!data) return;
+    setPrintError(null);
+    let orders: HistoryOrder[] = [];
+    // La liste complète, sans la coupe à 500, avec les mêmes filtres que l'écran.
+    if (sections.includes("orders") && !repairTab) {
+      try {
+        const complete = await loadFull({ from, to, type: view.type, q: search || undefined, full: "true" }).unwrap();
+        orders = filterOrders(complete.orders, list);
+      } catch (failure) {
+        setPrintError(errorMessage(failure));
+        return;
+      }
+    }
+    setPrintOpen(false);
+    setPrintJob({ sections, orders });
+  }
+
+  const points = data ? chartPoints(view.kind, from, to, data.days) : [];
+  const details: { key: Detail; label: string; count: number | undefined }[] = [
+    { key: "orders", label: repairTab ? "Réparations" : "Commandes", count: data ? (repairTab ? data.repairs.length : data.orders.length) : undefined },
+    { key: "days", label: "Jour par jour", count: data?.days.length },
+    { key: "changes", label: "Modifications", count: data?.changes.length },
   ];
 
   return (
-    <div className="max-w-5xl space-y-4">
-      <h1 className="text-2xl sm:text-3xl">Historique</h1>
+    <div className="min-w-0 max-w-7xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl sm:text-3xl">Historique</h1>
+        <button type="button" className="btn btn-primary btn-small" disabled={!data} onClick={() => setPrintOpen(true)}>
+          Imprimer
+        </button>
+      </div>
+
       <PeriodBar kind={view.kind} anchor={view.anchor} today={today} onChange={(next) => go(next)} />
 
-      {/* Total, Magasin, Livraisons, Réservations : chaque onglet change tous les chiffres de la page. */}
-      <div role="group" aria-label="Canal de vente" className="flex flex-wrap gap-2">
+      {/* Un lien et non un bouton : l'animation de page se prépare au clic sur un lien (ShopPageTransition). Sur
+          téléphone, le rail passe à la ligne : tous les canaux restent visibles, sans barre de défilement. */}
+      <nav aria-label="Canal de vente" className="admin-seg max-w-full flex-wrap">
         {TABS.map((tab) => (
-          // Un lien et non un bouton : l'animation de page se prépare au clic sur un lien (ShopPageTransition).
-          <Link
-            key={tab.type ?? "total"}
-            replace
-            scroll={false}
-            href={historyHref({ ...view, type: tab.type })}
-            className="chip"
-            aria-current={view.type === tab.type ? "page" : undefined}
-          >
+          <Link key={tab.type ?? "total"} replace scroll={false} href={hrefFor(tab.type)} aria-current={view.type === tab.type ? "page" : undefined}>
             {tab.label}
           </Link>
         ))}
-      </div>
+      </nav>
 
       {error ? (
         <p role="alert" className="field-error">
@@ -93,77 +159,79 @@ function History() {
         </p>
       ) : null}
 
-      <div className={isFetching ? "space-y-4 opacity-70" : "space-y-4"} aria-busy={isFetching}>
-        {/* L'argent, les ventes et le bénéfice restent en vue, avec leur détail (moyens de paiement, frais,
-            corrections) : plus de bouton « Détail de l'argent » qui répétait les mêmes chiffres. */}
-        {data ? (
-          <HistorySummary totals={data.totals} tab={view.type} />
-        ) : (
-          <p className="text-ink-muted">Chargement…</p>
-        )}
-
-        <div role="group" aria-label="Détails de la période" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {buttons.map((button) => (
-            <button
-              key={button.key}
-              type="button"
-              disabled={!data}
-              className="card flex items-center justify-between gap-2 p-4 text-left font-display font-bold transition-[border-color] enabled:hover:border-blue-ink disabled:opacity-50"
-              onClick={() => setOpen(button.key)}
-            >
-              <span>{button.label}</span>
-              {button.count !== undefined ? (
-                <span className="rounded-full bg-blue-soft px-2.5 py-0.5 text-sm tabular-nums">{button.count}</span>
-              ) : (
-                <span aria-hidden="true" className="text-ink-muted">
-                  ›
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {data ? (
-        <>
-          <EditDialog open={open === "orders"} title={view.type === "repair" ? "Réparations de la période" : "Commandes de la période"} onClose={close}>
-            <label className="block max-w-md">
-              <span className="sr-only">{view.type === "repair" ? "Chercher une réparation" : "Chercher une commande"}</span>
-              <input
-                className="input"
-                type="search"
-                placeholder={view.type === "repair" ? "Numéro (R-1001), téléphone ou nom…" : "Numéro, téléphone ou nom…"}
-                value={q}
-                onChange={(event) => setQ(event.target.value)}
-              />
-            </label>
-            {view.type === "repair" ? (
-              <HistoryRepairs repairs={data.repairs} />
-            ) : (
-              <HistoryOrders orders={data.orders} truncated={data.ordersTruncated} onOpen={orderWindow.open} />
-            )}
-          </EditDialog>
-          <EditDialog open={open === "days"} title="Jour par jour" onClose={close}>
-            <HistoryDays days={data.days} tab={view.type} />
-          </EditDialog>
-          <EditDialog open={open === "channels"} title="Ce que rapporte chaque canal" onClose={close}>
-            <HistoryChannels
-              channels={data.channels}
-              onPick={(type) => {
-                close();
-                go({ type });
-              }}
-            />
-          </EditDialog>
-          <EditDialog open={open === "changes"} title="Modifications et suppressions" onClose={close}>
-            {data.changes.length === 0 ? <p className="text-ink-muted">Aucune modification sur cette période.</p> : <HistoryChanges changes={data.changes} />}
-          </EditDialog>
-        </>
+        <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4 transition-opacity"} aria-busy={isFetching}>
+          <HistoryKpis totals={data.totals} previous={previous.data?.totals} tab={view.type} versus={versusText(view.kind, previousAnchor)} />
+
+          {points.length > 0 ? (
+            <div className="grid gap-4 xl:grid-cols-3">
+              <div className="min-w-0 xl:col-span-2">
+                <HistoryChart points={points} title={view.kind === "year" ? "Encaissé mois par mois" : "Encaissé jour par jour"} />
+              </div>
+              <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-1">
+                <ChannelsBreakdown channels={data.channels} current={view.type} hrefFor={hrefFor} />
+                <MethodsBreakdown totals={data.totals} />
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              <ChannelsBreakdown channels={data.channels} current={view.type} hrefFor={hrefFor} />
+              <MethodsBreakdown totals={data.totals} />
+            </div>
+          )}
+
+          <div role="group" aria-label="Détails de la période" className="admin-seg max-w-full flex-wrap">
+            {details.map((item) => (
+              <button key={item.key} type="button" aria-pressed={detail === item.key} onClick={() => setDetail(item.key)}>
+                {item.label}
+                {item.count !== undefined ? <span className="text-xs tabular-nums opacity-80">{item.count}</span> : null}
+              </button>
+            ))}
+          </div>
+
+          {detail === "orders" ? (
+            <HistoryOrdersPanel data={data} repairTab={repairTab} list={list} onList={changeList} q={q} onQ={setQ} onOpen={orderWindow.open} />
+          ) : null}
+          {detail === "days" ? (
+            data.days.length === 0 ? <p className="card p-6 text-ink-muted">Aucun mouvement sur cette période.</p> : <HistoryDays days={data.days} tab={view.type} />
+          ) : null}
+          {detail === "changes" ? (
+            data.changes.length === 0 ? <p className="card p-6 text-ink-muted">Aucune modification sur cette période.</p> : <HistoryChanges changes={data.changes} />
+          ) : null}
+        </div>
+      ) : (
+        <p className="text-ink-muted">Chargement…</p>
+      )}
+
+      <HistoryPrintDialog
+        open={printOpen}
+        onClose={() => setPrintOpen(false)}
+        onPrint={print}
+        busy={full.isFetching}
+        error={printError}
+        profitVisible={isVisible(PROFIT_KEY)}
+        onRevealProfit={() => reveal(PROFIT_KEY)}
+        summary={printSummary}
+      />
+
+      {printJob && data ? (
+        <PrintCopy>
+          <HistoryPrintSheet
+            sections={printJob.sections}
+            title={`Historique · ${channelText}`}
+            subtitle={periodLabel(view.kind, view.anchor)}
+            filters={filterParts.length > 0 ? filterParts.join(", ") : null}
+            data={data}
+            previous={previous.data?.totals}
+            versus={versusText(view.kind, previousAnchor)}
+            tab={view.type}
+            orders={printJob.orders}
+            showProfit={isVisible(PROFIT_KEY)}
+          />
+        </PrintCopy>
       ) : null}
 
       <OrderWindow id={orderWindow.id} onClose={orderWindow.close} />
     </div>
   );
 }
-
-type Panel = "orders" | "days" | "channels" | "changes";

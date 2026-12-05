@@ -73,13 +73,13 @@ describe("l'historique par onglet", () => {
     const data = await history("from=2026-11-09&to=2026-11-12");
     expect(data.totals).toMatchObject({ collected: 600, salesCount: 3, profit: 20 + 40 + 50 });
     expect(data.channels).toEqual({
-      in_store: { collected: 100, salesCount: 1, profit: 20, unknownCostSales: 0, discount: 0, returnFees: 0 },
-      delivery: { collected: 300, salesCount: 1, profit: 50, unknownCostSales: 0, discount: 0, returnFees: 0 },
-      pickup: { collected: 200, salesCount: 1, profit: 40, unknownCostSales: 0, discount: 0, returnFees: 0 },
+      in_store: { collected: 100, salesCount: 1, revenue: 100, profit: 20, unknownCostSales: 0, discount: 0, returnFees: 0 },
+      delivery: { collected: 300, salesCount: 1, revenue: 300, profit: 50, unknownCostSales: 0, discount: 0, returnFees: 0 },
+      pickup: { collected: 200, salesCount: 1, revenue: 200, profit: 40, unknownCostSales: 0, discount: 0, returnFees: 0 },
       // Aucun échange dans cet exemple : le canal existe (lot 5), à zéro.
-      exchange: { collected: 0, salesCount: 0, profit: 0, unknownCostSales: 0, discount: 0, returnFees: 0 },
+      exchange: { collected: 0, salesCount: 0, revenue: 0, profit: 0, unknownCostSales: 0, discount: 0, returnFees: 0 },
       // Aucune réparation non plus (atelier, étape 3) : le canal existe, à zéro.
-      repair: { collected: 0, salesCount: 0, profit: 0, unknownCostSales: 0, discount: 0, returnFees: 0 },
+      repair: { collected: 0, salesCount: 0, revenue: 0, profit: 0, unknownCostSales: 0, discount: 0, returnFees: 0 },
     });
   });
 

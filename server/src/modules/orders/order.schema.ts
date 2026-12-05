@@ -109,6 +109,8 @@ export const adminOrderListQuerySchema = z.object({
   // confirmée, expédiée ou livrée (l'argent n'est pas encore arrivé).
   stage: z.enum(["new", "ongoing"]).optional(),
   q: z.string().trim().min(1).max(80).optional(),
+  // Le sens du tri par date (06/12) : les plus récentes d'abord, comme avant, ou les plus anciennes d'abord.
+  sort: z.enum(["newest", "oldest"]).default("newest"),
   ...paginationQuery,
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });

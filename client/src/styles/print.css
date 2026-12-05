@@ -26,6 +26,23 @@
   .no-print {
     display: none !important;
   }
+  /* La feuille de l'Historique (06/12) : sa propre page nommée, avec son numéro en bas à droite (les factures n'en ont pas). */
+  .history-sheet {
+    page: history;
+  }
+  @page history {
+    size: A4;
+    margin: 12mm 10mm 14mm;
+    @bottom-right {
+      content: "Page " counter(page) " sur " counter(pages);
+      font-size: 8pt;
+      color: #555;
+    }
+  }
+  /* L'en-tête des colonnes se répète en haut de chaque feuille d'un long tableau. */
+  .history-sheet thead {
+    display: table-header-group;
+  }
   /* Une ligne de tableau ou de totaux ne se coupe pas entre deux feuilles. */
   .print-only tr,
   .print-only li,

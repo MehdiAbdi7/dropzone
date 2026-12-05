@@ -53,11 +53,15 @@ export type HistoryOrder = {
   profit: number | null;
   // La réduction accordée sur la commande (lot 3) : 0 sans prix catalogue connu.
   discount: number;
+  // Les moyens de paiement utilisés, une fois chacun (06/12) ; vide tant que rien n'est payé.
+  methods: PaymentMethod[];
 };
 
 export type HistoryChannel = {
   collected: number;
   salesCount: number;
+  // Le chiffre d'affaires des ventes, frais de livraison exclus (06/12).
+  revenue: number;
   profit: number;
   unknownCostSales: number;
   discount: number;
@@ -73,6 +77,7 @@ export type History = {
     byMethod: Record<PaymentMethod, number>;
     byKind: Record<MovementKind, number>;
     salesCount: number;
+    revenue: number;
     profit: number;
     unknownCostSales: number;
     // Les réductions accordées sur les ventes de la période (lot 3).
@@ -99,7 +104,8 @@ export type History = {
   }[];
 };
 
-export type HistoryParams = { from: string; to: string; type?: HistoryChannelType; q?: string };
+// `full` : toute la liste, sans la coupe à 500 (la feuille imprimée, 06/12).
+export type HistoryParams = { from: string; to: string; type?: HistoryChannelType; q?: string; full?: "true" };
 
 const historyApi = api.injectEndpoints({
   endpoints: (build) => ({
@@ -111,4 +117,4 @@ const historyApi = api.injectEndpoints({
   }),
 });
 
-export const { useHistoryQuery } = historyApi;
+export const { useHistoryQuery, useLazyHistoryQuery } = historyApi;

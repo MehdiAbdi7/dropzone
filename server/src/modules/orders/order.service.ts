@@ -515,11 +515,14 @@ export async function listAdminOrders(query: AdminOrderListQuery) {
     });
   }
   const where: Prisma.OrderWhereInput = { AND: filters };
+  const direction: Prisma.SortOrder = query.sort === "oldest" ? "asc" : "desc";
   const [total, orders] = await prisma.$transaction([
     prisma.order.count({ where }),
     prisma.order.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      // L'`id` départage deux commandes de la même date : sans lui, PostgreSQL ne garantit pas leur ordre,
+      // et une commande pourrait apparaître sur deux pages et une autre sur aucune.
+      orderBy: [{ createdAt: direction }, { id: direction }],
       ...paginate(query.page, query.limit),
       select: {
         id: true,

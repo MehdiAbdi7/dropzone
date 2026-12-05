@@ -43,10 +43,12 @@ function channelOf(row: { order_type: OrderType | null; kind: MovementKind; is_r
   return "in_store";
 }
 
-type SaleRow = { order_id: number; type: OrderType; profit: bigint | null; discount: bigint };
+type SaleRow = { order_id: number; type: OrderType; profit: bigint | null; discount: bigint; revenue: bigint };
 // `returnFees` : ce que DropZone a payé pour des colis retournés (positif), déjà retranché de
 // `collected` (le mouvement est négatif) et de `profit`.
-const emptyChannel = () => ({ collected: 0, salesCount: 0, profit: 0, unknownCostSales: 0, discount: 0, returnFees: 0 });
+// `revenue` (06/12) : le chiffre d'affaires des ventes, Σ prix accordé × quantité, frais de livraison exclus (comme le
+// bénéfice) ; pour les réparations, ce que les clients ont payé.
+const emptyChannel = () => ({ collected: 0, salesCount: 0, revenue: 0, profit: 0, unknownCostSales: 0, discount: 0, returnFees: 0 });
 
 // La recherche d'une réparation rendue : « R-1001 » ou « 1001 », un morceau du nom ou du téléphone.
 function matchesRepair(repair: { number: number; fullName: string; phone: string }, q: string | undefined): boolean {
@@ -110,7 +112,8 @@ export async function getHistory(query: HistoryQuery) {
     SELECT s.order_id, o.type,
            CASE WHEN bool_or(i.unit_cost IS NULL) THEN NULL
                 ELSE SUM((i.unit_price - i.unit_cost) * i.quantity) END AS profit,
-           SUM(CASE WHEN i.list_price IS NULL THEN 0 ELSE (i.list_price - i.unit_price) * i.quantity END) AS discount
+           SUM(CASE WHEN i.list_price IS NULL THEN 0 ELSE (i.list_price - i.unit_price) * i.quantity END) AS discount,
+           SUM(i.unit_price * i.quantity) AS revenue
     FROM sales s
     JOIN orders o ON o.id = s.order_id
     JOIN order_items i ON i.order_id = o.id
@@ -124,6 +127,7 @@ export async function getHistory(query: HistoryQuery) {
     if (sale.profit === null) channel.unknownCostSales += 1;
     else channel.profit += Number(sale.profit);
     channel.discount += Number(sale.discount);
+    channel.revenue += Number(sale.revenue);
   }
   // Les réparations rendues de la période (atelier, étape 3), à la date de leur Rendu : leur argent est dans les
   // mouvements ci-dessus, leur nombre et leur bénéfice (prix payé moins coût des pièces, figés au Rendu) viennent
@@ -162,6 +166,7 @@ export async function getHistory(query: HistoryQuery) {
   }));
   channels.repair.salesCount = repairRows.length;
   channels.repair.profit = repairRows.reduce((sum, repair) => sum + repair.profit, 0);
+  channels.repair.revenue = repairRows.reduce((sum, repair) => sum + repair.paidAmount, 0);
 
   // Un retour est une perte : les frais payés se retranchent du bénéfice de leur canal.
   for (const channel of CHANNELS) channels[channel].profit -= channels[channel].returnFees;
@@ -216,14 +221,15 @@ export async function getHistory(query: HistoryQuery) {
   const found = query.type === "repair" ? [] : await prisma.order.findMany({
     where: { AND: filters },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: MAX_ORDERS + 1,
+    // La feuille imprimée demande tout (`full`) ; l'écran s'arrête à 500 et le dit.
+    ...(query.full ? {} : { take: MAX_ORDERS + 1 }),
     include: { items: { select: { unitPrice: true, unitCost: true, listPrice: true, quantity: true } } },
   });
-  const ordersTruncated = found.length > MAX_ORDERS;
-  const rows = found.slice(0, MAX_ORDERS);
+  const ordersTruncated = !query.full && found.length > MAX_ORDERS;
+  const rows = query.full ? found : found.slice(0, MAX_ORDERS);
   const orderMovements = await prisma.moneyMovement.findMany({
     where: { orderId: { in: rows.map((order) => order.id) } },
-    select: { orderId: true, amount: true, kind: true, businessDate: true },
+    select: { orderId: true, amount: true, kind: true, businessDate: true, method: true },
   });
   const orders = rows.map((order) => {
     const own = orderMovements.filter((movement) => movement.orderId === order.id);
@@ -242,6 +248,8 @@ export async function getHistory(query: HistoryQuery) {
       phone: order.phone,
       total: order.total,
       paid: own.reduce((sum, movement) => sum + movement.amount, 0),
+      // Les moyens de paiement utilisés (06/12), une fois chacun : « Espèces + BaridiMob » pour un paiement en deux fois.
+      methods: [...new Set(own.map((movement) => movement.method))],
       cashedOn: [...new Set(saleDates)],
       saleDate: saleDates[0] ?? null,
       // Le bénéfice n'a de sens que pour une vente faite : une réservation n'en a pas encore.
@@ -292,6 +300,7 @@ export async function getHistory(query: HistoryQuery) {
       byKind,
       // Sous l'onglet Réparations, « ventes » = les réparations rendues (leur propre canal) ; ailleurs, les commandes.
       salesCount: query.type === "repair" ? channels.repair.salesCount : sales.length,
+      revenue: sales.reduce((sum, sale) => sum + Number(sale.revenue), 0) + (inTab("repair") ? channels.repair.revenue : 0),
       profit: known.reduce((sum, sale) => sum + Number(sale.profit), 0) - tabReturnFees + (inTab("repair") ? channels.repair.profit : 0),
       returnFees: tabReturnFees,
       unknownCostSales: sales.length - known.length,

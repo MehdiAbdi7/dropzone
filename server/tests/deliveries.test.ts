@@ -403,3 +403,51 @@ describe("GET /admin/orders?stage=", () => {
     expect((await agent.get("/admin/orders?stage=autre")).status).toBe(400);
   });
 });
+
+// Le tri par date des listes (06/12) : « plus récentes d'abord » (par défaut) ou « plus anciennes d'abord ».
+// Le serveur trie AVANT de découper en pages, sinon on ne trierait que la page affichée.
+describe("GET /admin/orders?sort=", () => {
+  // Trois commandes dont l'ordre des dates n'est pas celui des numéros : seule la date doit compter.
+  async function threeOrders() {
+    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { stock: 20 } });
+    const orders = [];
+    for (const day of ["12", "10", "11"]) {
+      const order = await placeDelivery();
+      orders.push(await prisma.order.update({ where: { id: order.id }, data: { createdAt: at(`2026-11-${day}T10:00`) } }));
+    }
+    const [latest, oldest, middle] = orders.map((order) => order.id);
+    return { latest, oldest, middle };
+  }
+
+  const idsOf = async (agent: Awaited<ReturnType<typeof loginAs>>["agent"], query: string) =>
+    ((await agent.get(`/admin/orders?${query}`).expect(200)).body.data as { id: number }[]).map((order) => order.id);
+
+  it("trie par date dans les deux sens, les plus récentes d'abord sans précision", async () => {
+    const { agent } = await loginAs("admin");
+    const { latest, oldest, middle } = await threeOrders();
+
+    expect(await idsOf(agent, "type=delivery&stage=new")).toEqual([latest, middle, oldest]);
+    expect(await idsOf(agent, "type=delivery&stage=new&sort=newest")).toEqual([latest, middle, oldest]);
+    expect(await idsOf(agent, "type=delivery&stage=new&sort=oldest")).toEqual([oldest, middle, latest]);
+    expect((await agent.get("/admin/orders?sort=autre")).status).toBe(400);
+  });
+
+  it("trie toute la liste avant de la découper en pages, dans l'onglet demandé", async () => {
+    const { agent } = await loginAs("admin");
+    const { latest, oldest, middle } = await threeOrders();
+    for (const id of [latest, oldest, middle]) await advance(agent, id, ["confirmed"]);
+
+    expect(await idsOf(agent, "type=delivery&stage=ongoing&sort=oldest&limit=2&page=1")).toEqual([oldest, middle]);
+    expect(await idsOf(agent, "type=delivery&stage=ongoing&sort=oldest&limit=2&page=2")).toEqual([latest]);
+  });
+
+  it("départage deux commandes de la même seconde par leur numéro, dans le même sens", async () => {
+    const { agent } = await loginAs("admin");
+    const { latest, oldest, middle } = await threeOrders();
+    await prisma.order.updateMany({ data: { createdAt: at("2026-11-10T10:00") } });
+    const byId = [latest, oldest, middle].sort((a, b) => a - b);
+
+    expect(await idsOf(agent, "sort=oldest")).toEqual(byId);
+    expect(await idsOf(agent, "sort=newest")).toEqual([...byId].reverse());
+  });
+});
