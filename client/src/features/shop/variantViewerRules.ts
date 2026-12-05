@@ -1,0 +1,78 @@
+// La visionneuse des variantes (05/12, demande de Mehdi), sans React. Sur un PC ou une tablette la couleur compte peu : on
+// glisse entre nos variantes en stock, neuves ou d'occasion, et tout suit la variante affichée (la couleur n'en est qu'une
+// information). Les smartphones gardent la visionneuse de couleurs (colorViewerRules.ts).
+import { DEVICE_KINDS, OPTION_ORDER_BY_KIND } from "@/config/catalog";
+import { orderedEntries } from "@/lib/format";
+import type { ProductDetail, ProductKind, Variant } from "@/types/api";
+import type { ViewerParams } from "./colorViewerRules";
+import { kindIcon } from "./colors";
+import type { JourneyCondition } from "./journey";
+
+const BY_VARIANT: ProductKind[] = ["laptop", "tablet"];
+
+export function usesVariantViewer(kind: ProductKind | undefined): boolean {
+  return kind !== undefined && BY_VARIANT.includes(kind);
+}
+
+// Un appareil qui a une visionneuse (page `/couleurs`) : par variantes, ou par couleurs quand son modèle en a. Les autres
+// gardent l'affiche Neuf scellé / Occasion.
+export function hasViewer(product: ProductDetail): boolean {
+  return usesVariantViewer(product.category.kind) || (DEVICE_KINDS.includes(product.category.kind) && product.colors.length > 0);
+}
+
+// Les variantes qu'on fait défiler dans un état : en stock, de la moins chère à la plus chère.
+export function deckOf(variants: Variant[], condition: JourneyCondition): Variant[] {
+  return variants
+    .filter((variant) => variant.condition === condition && variant.stock > 0)
+    .sort((a, b) => a.price - b.price || a.sku.localeCompare(b.sku));
+}
+
+const first = (param: string | string[] | undefined) => (Array.isArray(param) ? param[0] : param);
+
+// Où l'on démarre : la variante de l'adresse (lien d'une story), sinon l'état de l'adresse ou le premier qui a du stock
+// (le neuf d'abord), puis la première variante de la couleur demandée. Un lien périmé n'ouvre jamais une page vide.
+export function startDeck(variants: Variant[], params: ViewerParams): { condition: JourneyCondition; index: number } {
+  const sku = first(params.variante);
+  const asked = variants.find((variant) => variant.sku === sku && variant.stock > 0);
+  const etat = first(params.etat);
+  const condition: JourneyCondition =
+    asked?.condition ??
+    (etat === "neuf" ? "new" : etat === "occasion" ? "refurbished" : null) ??
+    (deckOf(variants, "new").length > 0 || deckOf(variants, "refurbished").length === 0 ? "new" : "refurbished");
+  const deck = deckOf(variants, condition);
+  const color = first(params.couleur) ?? first(params.preview);
+  const found = deck.findIndex((variant) => (asked ? variant.sku === asked.sku : variant.options.Couleur === color));
+  return { condition, index: Math.max(found, 0) };
+}
+
+export function variantTitle(condition: JourneyCondition, index: number, count: number): string {
+  const name = condition === "new" ? "Neuf scellé" : "Occasion";
+  return count > 1 ? `${name} ${index + 1} sur ${count}` : name;
+}
+
+// La configuration en une ligne (« Core i5 · 16 Go · 512 Go ») ; la couleur a sa ligne à part, avec sa pastille.
+export function variantLine(variant: Variant, kind: ProductKind): string {
+  const others = Object.fromEntries(Object.entries(variant.options).filter(([label]) => label !== "Couleur"));
+  return orderedEntries(others, OPTION_ORDER_BY_KIND[kind])
+    .map(([, value]) => value)
+    .join(" · ");
+}
+
+// La grande photo : la principale du produit, la même d'une variante à l'autre (les photos de l'exemplaire sont dessous).
+export function mainPhoto(product: ProductDetail, variant: Variant | undefined): string {
+  const color = product.colors.find((one) => one.name === variant?.options.Couleur);
+  return product.images[0]?.url ?? color?.photoUrl ?? kindIcon(product.category.kind);
+}
+
+// La requête de l'adresse après un changement : l'état et la variante affichée (un lien copié ramène dessus).
+export function variantSearch(current: string, condition: JourneyCondition, sku: string | null): string {
+  const query = new URLSearchParams(current);
+  for (const key of ["apercu", "couleur", "etat", "variante"]) {
+    query.delete(key);
+  }
+  query.set("etat", condition === "new" ? "neuf" : "occasion");
+  if (sku) {
+    query.set("variante", sku);
+  }
+  return query.toString();
+}

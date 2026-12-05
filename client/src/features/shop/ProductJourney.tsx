@@ -1,4 +1,4 @@
-import type { ProductDetail, SeriesPoster } from "@/types/api";
+import type { ProductDetail, ProductKind, SeriesPoster } from "@/types/api";
 import { type JourneyCondition, type JourneyStepKey, journeySteps, productJourney, seriesJourney, withChoice } from "./journey";
 import JourneyBar from "./JourneyBar";
 import { colorChoices, conditionChoices } from "./journeyChoices";
@@ -40,10 +40,10 @@ export function ProductJourney({
 }
 
 // Le parcours de la page d'une série : on y choisit le modèle.
-export function SeriesJourney({ poster }: { poster: SeriesPoster }) {
+export function SeriesJourney({ poster, kind }: { poster: SeriesPoster; kind?: ProductKind }) {
   return (
     <JourneyBar
-      steps={journeySteps(seriesJourney(poster))}
+      steps={journeySteps(seriesJourney(poster, kind))}
       current="model"
       context={{ category: poster.category.slug, brand: poster.brand.slug, series: poster.slug, product: null }}
       staticChoices={{}}

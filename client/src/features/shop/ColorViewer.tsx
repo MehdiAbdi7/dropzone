@@ -22,6 +22,7 @@ import { kindIcon } from "./colors";
 import type { JourneyCondition } from "./journey";
 import { uniformPhoto } from "./photos";
 import { colorVariants } from "./variantChoice";
+import { useSwipe } from "./useSwipe";
 import { shownMedia } from "./variantMediaRules";
 import VariantMediaStrip from "./VariantMediaStrip";
 import ViewerOffers from "./ViewerOffers";
@@ -35,8 +36,6 @@ import ViewerOffers from "./ViewerOffers";
 // La logique (couleurs, texte, indices) est dans colorViewerRules.ts ; ici, le geste et le fondu.
 // Deux modes à droite du téléphone (25/11, demande de Mehdi) : « couleurs » (nom, pastilles, disponibilité) et
 // « offres » (le choix d'achat de la couleur, voir ViewerOffers). Le téléphone ne bouge pas de l'un à l'autre.
-
-const SWIPE = 40;
 
 // `index` : la couleur que porte la couche, pour assombrir la photo selon l'état choisi (qui change sans refaire le fondu).
 type Layer = { src: string; alt: string; index: number };
@@ -99,7 +98,6 @@ export default function ColorViewer({
   const pending = useRef<{ layer: 0 | 1; src: string } | null>(null);
   const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const dragStart = useRef<number | null>(null);
 
   // Précharger toutes les photos : le premier fondu ne doit pas attendre une image.
   useEffect(() => {
@@ -224,29 +222,7 @@ export default function ColorViewer({
     dotRefs.current[next]?.focus();
   }
 
-  // Glisser (doigt ou souris) : plus de 40 px d'écart change de couleur. L'écouteur est sur la fenêtre :
-  // le geste peut finir hors du cadre.
-  // `pointercancel` : un défilement vertical commencé sur la photo (`touch-action: pan-y`) envoie
-  // `pointercancel` et jamais `pointerup`. Sans l'effacer, le départ restait mémorisé et un toucher
-  // ailleurs, plus tard, changeait de couleur (et le bouton « Voir les offres » menait à une autre).
-  useEffect(() => {
-    function onUp(event: PointerEvent) {
-      if (dragStart.current === null) return;
-      const dx = event.clientX - dragStart.current;
-      dragStart.current = null;
-      if (Math.abs(dx) > SWIPE) go(dx < 0 ? 1 : -1);
-    }
-    function onCancel() {
-      dragStart.current = null;
-    }
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
-    return () => {
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, colors.length, offers]);
+  const startSwipe = useSwipe(go);
 
   if (colors.length === 0) {
     return null;
@@ -294,10 +270,7 @@ export default function ColorViewer({
           aria-roledescription="carrousel"
           aria-label="Photo du téléphone, flèches gauche et droite pour changer de couleur"
           onKeyDown={onFrameKey}
-          onPointerDown={(event) => {
-            // Un toucher sur une flèche n'est pas le début d'un glissement (on avançait de deux couleurs).
-            dragStart.current = (event.target as HTMLElement).closest(".viewer-arrow") ? null : event.clientX;
-          }}
+          onPointerDown={startSwipe}
         >
           <div className="viewer-glow" style={{ "--glow-c": swatch(color.name) } as CSSProperties} data-dim={unavailable ? "" : undefined} />
           {([0, 1] as const).map((layer) => (

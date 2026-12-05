@@ -11,6 +11,7 @@ import ProductHeader from "@/features/shop/ProductHeader";
 import { ProductJourney } from "@/features/shop/ProductJourney";
 import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
+import { hasViewer } from "@/features/shop/variantViewerRules";
 import { formatPrice } from "@/lib/format";
 import { retiredProductRedirect } from "@/lib/legacyRedirect";
 import { getPalette } from "@/lib/palette";
@@ -112,7 +113,8 @@ export default async function ProductPage({ params }: PageProps<"/produits/[slug
 
   // Un appareil à couleurs (29/11, demande de Mehdi) : plus d'étape Neuf / Occasion à part, le choix rapide est dans la
   // visionneuse de la page des couleurs. Un ancien lien `?couleur=Glacier` y montre cette couleur (proxy.ts).
-  if (product.colors.length > 0) {
+  // Un PC ou une tablette y va toujours (05/12) : on y parcourt ses variantes.
+  if (hasViewer(product)) {
     redirect(`/produits/${slug}/couleurs`);
   }
   return (

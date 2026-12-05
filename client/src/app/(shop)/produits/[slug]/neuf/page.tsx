@@ -8,6 +8,7 @@ import ProductHeader from "@/features/shop/ProductHeader";
 import { ProductJourney } from "@/features/shop/ProductJourney";
 import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
+import { hasViewer } from "@/features/shop/variantViewerRules";
 import { getPalette } from "@/lib/palette";
 import { getProduct } from "@/lib/products";
 
@@ -38,7 +39,8 @@ export default async function NewProductPage({ params }: PageProps<"/produits/[s
   const palette = await getPalette();
   // Un appareil à couleurs (29/11, Neuf / Occasion fusionné dans la visionneuse) : la page des couleurs, dans cet état. Les
   // liens de story (`couleur`, `variante`) sont aiguillés avant la page (proxy.ts). Seul un modèle sans couleurs garde la fiche ci-dessous.
-  if (product.colors.length > 0) {
+  // De même un PC ou une tablette (05/12).
+  if (hasViewer(product)) {
     redirect(`/produits/${slug}/couleurs?etat=neuf`);
   }
   const ofThisColor = fresh;
