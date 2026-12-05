@@ -297,6 +297,8 @@ type OrderItem = {
   quantity: number;
   isGift: boolean;
   product?: { slug: string } | null;
+  // La photo de l'article (05/12) : absente d'une API pas encore déployée.
+  image?: string | null;
 };
 
 export type OrderDetail = {

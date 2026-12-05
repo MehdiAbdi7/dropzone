@@ -3,6 +3,7 @@
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { formatDate } from "@/lib/format";
 import RepairSlipSection from "./RepairSlipSection";
+import SlipDialog from "./SlipDialog";
 import {
   canDecide,
   quoteRows,
@@ -140,7 +141,11 @@ export default function RepairTrackView({
         </ul>
       </section>
 
-      {repairSlipAvailable(tracking) ? <RepairSlipSection tracking={tracking} /> : null}
+      {repairSlipAvailable(tracking) ? (
+        <SlipDialog label="Votre bon de réparation" buttonLabel="Mon bon de réparation">
+          <RepairSlipSection tracking={tracking} />
+        </SlipDialog>
+      ) : null}
     </div>
   );
 }

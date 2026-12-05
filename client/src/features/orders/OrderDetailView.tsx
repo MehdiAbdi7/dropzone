@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
-import { CONDITION_LABELS } from "@/config/catalog";
-import { warrantyLabel } from "@/config/warranty";
-import { formatDate, formatOptions, formatPrice } from "@/lib/format";
+import { formatDate, formatPrice } from "@/lib/format";
 import { pickupLabel } from "@/lib/pickupLabel";
 import type { OrderDetail } from "@/types/api";
 import { advanceSplit, orderProgress, totalLabel, type OrderProgress } from "./orderProgress";
+import OrderLine from "./OrderLine";
 import OrderSlipSection from "./OrderSlipSection";
 import OrderSnake from "./OrderSnake";
+import SlipDialog from "./SlipDialog";
 import { slipAvailable } from "./slipRows";
 
 // Le détail d'une commande, partagé par le suivi invité et l'espace client.
 // Depuis le 14/11, une commande peut être une réservation au magasin : ses propres étapes
 // (réservée, récupérée), son créneau, et un message clair si la réservation a expiré.
-// Depuis le 04/12 (demande de Mehdi), tout tient à l'écran sur ordinateur : l'avancement et les articles à gauche,
-// le bon à droite ; sur téléphone, l'un sous l'autre. `action` : le lien ou le bouton pour en sortir.
+// Depuis le 05/12 (demande de Mehdi), le bon n'est plus affiché d'office : un bouton en tête l'ouvre dans une fenêtre,
+// l'avancement et les articles se voient à l'arrivée. `action` : le lien ou le bouton pour en sortir.
 export default function OrderDetailView({ order, action }: { order: OrderDetail; action?: ReactNode }) {
   const pickup = order.type === "pickup";
   const progress = orderProgress(order);
@@ -21,82 +21,66 @@ export default function OrderDetailView({ order, action }: { order: OrderDetail;
   const split = advanceSplit(order);
 
   return (
-    <div className={`mx-auto w-full space-y-4 ${slip ? "max-w-6xl" : "max-w-3xl"}`}>
+    <div className="mx-auto w-full max-w-3xl space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h2 className="text-2xl">Commande n° {order.number}</h2>
           <p className="text-sm text-ink-muted">Passée le {formatDate(order.createdAt)}</p>
         </div>
-        {action}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Le bon de commande (lot 6), à retélécharger quand on veut : image sur téléphone, impression ou PDF sur
+              ordinateur. Pas pour une commande annulée, expirée ou retournée. */}
+          {slip ? (
+            <SlipDialog label="Votre bon de commande" buttonLabel="Mon bon">
+              <OrderSlipSection order={order} compact />
+            </SlipDialog>
+          ) : null}
+          {action}
+        </div>
       </header>
 
-      <div className={`grid items-start gap-4 ${slip ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]" : ""}`}>
-        <div className="space-y-4">
-          <ProgressCard progress={progress} />
+      <div className="space-y-4">
+        <ProgressCard progress={progress} />
 
-          {pickup && order.pickupDate && order.pickupTime ? (
-            <p className="rounded-lg border border-line bg-surface-2 p-4">
-              Réservation au magasin <strong>{pickupLabel(order.pickupDate, order.pickupTime)}</strong>.
-            </p>
-          ) : null}
-
-          {order.type === "pickup" && order.reservationMode === "unlimited" && order.status === "reserved" ? (
-            <BaridiBlock order={order} />
-          ) : null}
-
-          <section aria-label="Articles" className="card neon-deco divide-y divide-line">
-            {order.items.map((item) => (
-              <div key={item.sku} className="flex flex-wrap justify-between gap-3 p-4 text-sm">
-                <div>
-                  <p className="font-semibold">
-                    {item.quantity} × {item.name}
-                  </p>
-                  <p className="text-ink-muted">
-                    {item.isGift ? "Offert" : CONDITION_LABELS[item.condition]}
-                    {Object.keys(item.options).length ? `, ${formatOptions(item.options)}` : ""}
-                  </p>
-                  {item.conditionReport ? <p className="mt-1">{item.conditionReport}</p> : null}
-                  {warrantyLabel(item.warrantyMonths) ? (
-                    <p className="mt-1 font-semibold">{warrantyLabel(item.warrantyMonths)}</p>
-                  ) : null}
-                </div>
-                <p className="font-semibold">{item.isGift ? "Offert" : formatPrice(item.unitPrice * item.quantity)}</p>
-              </div>
-            ))}
-            <dl className="space-y-1 p-4 text-sm">
-              {pickup ? null : (
-                <div className="flex justify-between">
-                  <dt className="text-ink-muted">Livraison ({order.wilaya})</dt>
-                  <dd>{order.shippingFee === 0 ? "Offerte" : formatPrice(order.shippingFee)}</dd>
-                </div>
-              )}
-              <div className="flex justify-between text-base">
-                <dt className="font-semibold">{totalLabel(order)}</dt>
-                <dd className="font-display font-bold">{formatPrice(order.total)}</dd>
-              </div>
-              {split ? (
-                <>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-ink-muted">{split.advanceLabel}</dt>
-                    <dd className="whitespace-nowrap">{formatPrice(split.advance)}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3 font-semibold">
-                    <dt>{split.restLabel}</dt>
-                    <dd className="whitespace-nowrap">{formatPrice(split.rest)}</dd>
-                  </div>
-                </>
-              ) : null}
-            </dl>
-          </section>
-        </div>
-
-        {/* Le bon de commande (lot 6), à retélécharger quand on veut : image sur téléphone, impression ou PDF
-            sur ordinateur. Pas pour une commande annulée, expirée ou retournée. */}
-        {slip ? (
-          <div className="card neon-deco p-4">
-            <OrderSlipSection order={order} compact />
-          </div>
+        {pickup && order.pickupDate && order.pickupTime ? (
+          <p className="rounded-lg border border-line bg-surface-2 p-4">
+            Réservation au magasin <strong>{pickupLabel(order.pickupDate, order.pickupTime)}</strong>.
+          </p>
         ) : null}
+
+        {order.type === "pickup" && order.reservationMode === "unlimited" && order.status === "reserved" ? (
+          <BaridiBlock order={order} />
+        ) : null}
+
+        <section aria-label="Articles" className="card neon-deco divide-y divide-line">
+          {order.items.map((item) => (
+            <OrderLine key={item.sku} item={item} total={order.total} />
+          ))}
+          <dl className="space-y-1 p-4 text-sm">
+            {pickup ? null : (
+              <div className="flex justify-between">
+                <dt className="text-ink-muted">Livraison ({order.wilaya})</dt>
+                <dd>{order.shippingFee === 0 ? "Offerte" : formatPrice(order.shippingFee)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between text-base">
+              <dt className="font-semibold">{totalLabel(order)}</dt>
+              <dd className="font-display font-bold">{formatPrice(order.total)}</dd>
+            </div>
+            {split ? (
+              <>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-muted">{split.advanceLabel}</dt>
+                  <dd className="whitespace-nowrap">{formatPrice(split.advance)}</dd>
+                </div>
+                <div className="flex justify-between gap-3 font-semibold">
+                  <dt>{split.restLabel}</dt>
+                  <dd className="whitespace-nowrap">{formatPrice(split.rest)}</dd>
+                </div>
+              </>
+            ) : null}
+          </dl>
+        </section>
       </div>
     </div>
   );

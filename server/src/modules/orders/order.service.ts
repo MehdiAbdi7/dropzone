@@ -390,10 +390,18 @@ const orderDetailSelect = {
       unitPrice: true,
       quantity: true,
       isGift: true,
+      productId: true,
       product: { select: { slug: true } },
     },
   },
 } satisfies Prisma.OrderSelect;
+
+// Ce que le client reçoit : chaque article avec sa photo (05/12). Le reste de la fiche (référence du magasin,
+// origine, écran) et l'identifiant du produit ne sortent pas d'ici.
+async function toCustomerOrder<Order extends Prisma.OrderGetPayload<{ select: typeof orderDetailSelect }>>(order: Order) {
+  const items = (await withSheets(order.items)).map(({ productId, origin, reference, screen, ...item }) => item);
+  return withPickupDay({ ...order, items });
+}
 
 // Même réponse que le numéro soit faux ou le téléphone : on ne dit pas lequel.
 // Le suivi est pour ce que le client attend de recevoir ou de retirer plus tard : une livraison ou une réservation.
@@ -407,7 +415,7 @@ export async function trackOrder(number: number, phone: string) {
   if (!order) {
     throw new AppError(404, "Aucune commande ne correspond à ce numéro et ce téléphone");
   }
-  return withPickupDay(order);
+  return toCustomerOrder(order);
 }
 
 // La liste de « Mon compte » (cartes du 23/11) : le type et le premier article payant (nom et photo de sa couleur,
@@ -457,7 +465,7 @@ export async function getMyOrder(userId: number, number: number) {
   if (!order) {
     throw new AppError(404, "Commande introuvable");
   }
-  return withPickupDay(order);
+  return toCustomerOrder(order);
 }
 
 // ---------- Admin ----------

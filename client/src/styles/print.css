@@ -9,6 +9,10 @@
 }
 
 @media print {
+  /* Un bon s'imprime depuis sa fenêtre : le blocage du défilement de la page ne doit pas couper le papier. */
+  html:has(dialog[open]) {
+    overflow: visible;
+  }
   @page {
     size: A4;
     margin: 12mm;
