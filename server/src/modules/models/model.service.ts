@@ -27,11 +27,14 @@ export async function listModels(query: ModelListQuery) {
       kind: true,
       releaseYear: true,
       colors: true,
+      // Le formulaire d'un accessoire coche une série entière d'un coup (05/12).
+      series: { select: { name: true } },
       _count: { select: { products: true, compatibleProducts: true } },
     },
   });
-  return models.map(({ _count, ...model }) => ({
+  return models.map(({ _count, series, ...model }) => ({
     ...model,
+    series: series?.name ?? null,
     usage: _count.products + _count.compatibleProducts,
   }));
 }

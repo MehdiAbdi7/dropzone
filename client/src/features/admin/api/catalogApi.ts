@@ -39,6 +39,8 @@ export type DeviceModel = {
   usage: number;
   // Les couleurs officielles du modèle (pastilles de l'affiche, choix de la Couleur d'une variante).
   colors: string[];
+  // Le nom de sa série (05/12) ; absent tant que l'API en ligne est plus ancienne que le site.
+  series?: string | null;
 };
 
 type Stock = { newStock: number; dealCount: number };

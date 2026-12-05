@@ -8,6 +8,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ProductImage from "@/components/ui/ProductImage";
 import { useAdminProductsQuery, useDeleteProductMutation } from "@/features/admin/api/productsApi";
 import { useBrandsQuery, useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
+import AccessoryRows from "@/features/admin/accessory/AccessoryRows";
 import MakersEditor from "@/features/admin/MakersEditor";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
@@ -21,6 +22,7 @@ import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 // et tout ce qu'il faut pour les gérer : « Nouvel accessoire » (formulaire produit déjà rangé
 // dans la catégorie, le type et la marque), « Modifier », « Supprimer », et en bas l'éditeur des
 // marques du type. Un type est une ligne de `brands` d'une catégorie d'accessoires.
+// Sur téléphone (05/12), les cartes laissent la place à une liste compacte (`AccessoryRows`).
 export default function CatalogAccessoryTypePage() {
   const id = Number(useParams<{ id: string }>().id);
   const { data: brands, isLoading: brandsLoading } = useBrandsQuery();
@@ -114,7 +116,9 @@ export default function CatalogAccessoryTypePage() {
           </CanEdit>
         </div>
       ) : (
-        <div className="space-y-8">
+        <>
+        <AccessoryRows products={products} />
+        <div className="hidden space-y-8 sm:block">
           {groups.map((group) => (
             <section key={group.key} aria-labelledby={`maker-${group.key}`} className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -185,6 +189,7 @@ export default function CatalogAccessoryTypePage() {
             </section>
           ))}
         </div>
+        </>
       )}
 
       {/* Créer et modifier les marques du type : un bouton, une fenêtre (refonte du 18/11). */}

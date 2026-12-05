@@ -29,6 +29,9 @@ export function modelHref(slug: string, colors: readonly string[]): string {
 }
 
 // L'icône de la catégorie, quand une couleur n'a pas encore sa photo (décision de Mehdi).
+// Les sortes sans dessin à leur nom en empruntent un : sans cela, l'image de remplacement était cassée.
+const BORROWED: Partial<Record<ProductKind, string>> = { accessory: "case", audiovisual: "camera" };
+
 export function kindIcon(kind: ProductKind): string {
-  return `/products/${kind}.svg`;
+  return `/products/${BORROWED[kind] ?? kind}.svg`;
 }

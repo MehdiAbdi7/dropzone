@@ -58,14 +58,22 @@ export default function SaveBar({
   isLoading,
   canSubmit,
   submitLabel,
+  todo = [],
   ...problems
-}: ProblemProps & { isLoading: boolean; canSubmit: boolean; submitLabel: string }) {
+}: ProblemProps & {
+  isLoading: boolean;
+  canSubmit: boolean;
+  submitLabel: string;
+  // Ce qui manque à la fiche d'un accessoire (05/12) : tant qu'il en reste, le bouton est inactif.
+  todo?: string[];
+}) {
   if (!useCanEdit()) return null;
   return (
     <div className="card sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 space-y-3 p-4 lg:bottom-0">
       <Problems {...problems} />
+      {todo.length > 0 ? <p className="text-sm font-semibold">À compléter : {todo.join(", ")}.</p> : null}
       <div className="flex justify-end">
-        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || !canSubmit}>
+        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || !canSubmit || todo.length > 0}>
           {isLoading ? "Enregistrement…" : submitLabel}
         </button>
       </div>

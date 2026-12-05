@@ -4,7 +4,7 @@ import { data, imageForm, mediaForm } from "./shared";
 
 // Les produits du back-office : la liste, la fiche, les photos et les articles offerts.
 
-type AdminProductRow = {
+export type AdminProductRow = {
   id: number;
   name: string;
   slug: string;

@@ -38,6 +38,11 @@ import ModelColorsPanel from "./ModelColorsPanel";
 import SaveBar, { WindowFooter } from "./SaveBar";
 import VariantStatusPicker from "./VariantStatusPicker";
 import { selectionTrail } from "./productTrail";
+import { withSkus } from "./sku";
+import AccessorySheet from "../accessory/AccessorySheet";
+import { accessoryProblems, versionLabel } from "../accessory/accessoryRules";
+import { axesOf } from "../accessory/accessoryVersions";
+import { withoutLostModels } from "../accessory/modelGroups";
 import VariantEditor from "./VariantEditor";
 import VariantGroupPanel from "./VariantList";
 import { groupState, groupStatus, variantGroups } from "./variantGroups";
@@ -51,6 +56,7 @@ import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 // chacune leur fenêtre, puis le neuf scellé et l'occasion dans deux listes séparées.
 // Ce fichier garde l'état et l'envoi ; l'affichage est découpé : FormParts (tuiles),
 // ProductFormDialogs (champs des fenêtres), VariantList, VariantEditor et SaveBar.
+// Un accessoire a sa propre page (05/12, ../accessory/AccessorySheet) : pas de tuiles, un seul « Enregistrer » en bas.
 export default function ProductForm({
   productId,
   initial,
@@ -121,6 +127,7 @@ export default function ProductForm({
   const category = categories.find((item) => item.id === draft.categoryId);
   const kind = category?.kind;
   const isDevice = isDeviceKind(kind);
+  const accessory = kind === "accessory";
   const brands = allBrands.filter((brand) => brand.categoryId === draft.categoryId);
   // Les marques du type choisi (accessoires) : Anker dans Chargeurs.
   const makers = allMakers.filter((maker) => maker.typeId === draft.brandId);
@@ -180,9 +187,15 @@ export default function ProductForm({
     return missing.length > 0 || boxes.length > 0 || warranties.length > 0;
   }
 
-  // Modification : la fiche part entière (la route n'a qu'une forme), mais seule la fenêtre ouverte a changé.
-  async function save(next: ProductDraft) {
+  // Ce qui part à l'API : les versions d'un accessoire sans référence en reçoivent une, sur une copie. Le brouillon
+  // garde ses champs vides tant que l'API n'a pas accepté.
+  const toSend = (next: ProductDraft): ProductDraft =>
+    accessory ? { ...next, variants: withSkus(next.variants, next.name) } : next;
+
+  // Modification : la fiche part entière (la route n'a qu'une forme). Pour un appareil, seule la fenêtre ouverte a changé.
+  async function save(edited: ProductDraft) {
     setSendError(null);
+    const next = toSend(edited);
     if (!productId || blocked(next)) return;
     try {
       await updateProduct({ id: productId, body: bodyFromDraft(next) }).unwrap();
@@ -216,9 +229,18 @@ export default function ProductForm({
     setSaved(update);
   }
 
-  // Fermer une fenêtre sans enregistrer : en modification, on revient à ce que l'API a reçu.
+  // Retirer une version d'un accessoire depuis sa fenêtre : sur le brouillon seul, et la compatibilité suit.
+  function removeAccessoryVersion(key: string) {
+    const variants = draft.variants.filter((variant) => variant.key !== key);
+    set({ variants, compatibleModelIds: withoutLostModels(draft.compatibleModelIds, models, draft.variants, variants) });
+    setRemoving(false);
+    setOpen(null);
+  }
+
+  // Fermer une fenêtre sans enregistrer : en modification, on revient à ce que l'API a reçu. Pas pour un accessoire :
+  // ses fenêtres ne s'enregistrent pas seules, y revenir effacerait tout le tableau des versions.
   function closeWindow() {
-    if (isEdit) {
+    if (isEdit && !accessory) {
       setDraft(saved);
       setMissingOrigins([]);
       setMissingBoxes([]);
@@ -232,9 +254,15 @@ export default function ProductForm({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (isEdit || blocked(draft)) return;
+    if (accessory && (!canEdit || accessoryProblems(draft).length > 0)) return;
+    if (isEdit) {
+      if (accessory && dirty) await save(draft);
+      return;
+    }
+    const sent = toSend(draft);
+    if (blocked(sent)) return;
     try {
-      const created = await createProduct(bodyFromDraft(draft)).unwrap();
+      const created = await createProduct(bodyFromDraft(sent)).unwrap();
       if (coverPhoto) {
         try {
           await uploadImage({ id: created.id, file: coverPhoto }).unwrap();
@@ -251,7 +279,7 @@ export default function ProductForm({
 
   // Le pied de chaque fenêtre en modification : ce qui bloque, l'erreur de l'API, Annuler et Enregistrer.
   const footer = (extra?: ReactNode) =>
-    isEdit ? (
+    isEdit && !accessory ? (
       <WindowFooter
         missingOrigins={missingOrigins}
         missingBoxes={missingBoxes}
@@ -264,7 +292,7 @@ export default function ProductForm({
       >
         {extra}
       </WindowFooter>
-    ) : extra ? (
+    ) : extra && canEdit ? (
       <div className="border-t border-line pt-4">{extra}</div>
     ) : null;
 
@@ -295,6 +323,21 @@ export default function ProductForm({
     set({ variants: [...draft.variants, variant] });
     setOpen(`variant:${variant.key}`);
   }
+
+  // La photo principale d'un produit pas encore créé : envoyée juste après la création.
+  const coverField = (
+    <label className="block rounded-lg border border-dashed border-line bg-surface p-4">
+      <span className="label">Photo principale (JPEG, PNG ou WebP, 5 Mo maximum)</span>
+      <span className="mb-2 block text-sm text-ink-muted">Elle sera envoyée à la création. Les autres photos s&apos;ajoutent ensuite.</span>
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="mt-2 block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-blue file:px-3 file:py-2 file:font-semibold file:text-on-brand"
+        onChange={(event) => setCoverPhoto(event.target.files?.[0] ?? null)}
+      />
+      {coverPhoto ? <span className="mt-2 block truncate text-sm font-semibold">{coverPhoto.name}</span> : null}
+    </label>
+  );
 
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
@@ -338,12 +381,27 @@ export default function ProductForm({
             })
           }
         />
-        <CanEdit>
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => (isEdit ? setOpen("category") : setStarted(false))}>
-            {isEdit ? (isDevice ? "Changer le modèle" : "Changer la catégorie ou le type") : "Modifier le choix"}
-          </button>
-        </CanEdit>
+        {accessory ? null : (
+          <CanEdit>
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => (isEdit ? setOpen("category") : setStarted(false))}>
+              {isEdit ? (isDevice ? "Changer le modèle" : "Changer la catégorie ou le type") : "Modifier le choix"}
+            </button>
+          </CanEdit>
+        )}
       </div>
+
+      {accessory ? (
+        <AccessorySheet
+          draft={draft}
+          set={set}
+          typeName={brandName}
+          makerName={makerName}
+          photo={photos ? photos.panel : coverField}
+          onChangeType={() => setOpen("category")}
+          onOpenVariant={(key) => setOpen(`variant:${key}`)}
+        />
+      ) : (
+        <>
 
       <SheetSection title="Présentation dans la boutique" description="Ce que le client voit sur la page du produit : son nom, son texte et ses photos.">
         <SheetTile
@@ -450,9 +508,11 @@ export default function ProductForm({
       ) : null}
         </>
       )}
+        </>
+      )}
 
       <EditDialog
-        open={listOpen === "new"}
+        open={!accessory && listOpen === "new"}
         title="Neuf scellé"
         onClose={() => setListOpen(null)}
         toolbar={
@@ -492,21 +552,7 @@ export default function ProductForm({
       </EditDialog>
 
       <EditDialog open={open === "photos"} title="Photos du produit" locked={!canEdit} onClose={() => setOpen(null)}>
-        {photos ? (
-          photos.panel
-        ) : (
-          <label className="block rounded-lg border border-dashed border-line bg-surface p-4">
-            <span className="label">Photo principale (JPEG, PNG ou WebP, 5 Mo maximum)</span>
-            <span className="mb-2 block text-sm text-ink-muted">Elle sera envoyée à la création. Les autres photos s&apos;ajoutent ensuite.</span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="mt-2 block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-blue file:px-3 file:py-2 file:font-semibold file:text-on-brand"
-              onChange={(event) => setCoverPhoto(event.target.files?.[0] ?? null)}
-            />
-            {coverPhoto ? <span className="mt-2 block truncate text-sm font-semibold">{coverPhoto.name}</span> : null}
-          </label>
-        )}
+        {photos ? photos.panel : coverField}
       </EditDialog>
 
       <EditDialog open={listOpen === "colors"} title="Couleurs et photos" locked={!canEdit} onClose={() => setListOpen(null)}>
@@ -518,7 +564,7 @@ export default function ProductForm({
         locked={!canEdit}
         title={isEdit ? "Changer la catégorie ou le modèle" : "Catégorie et modèle"}
         onClose={closeWindow}
-        closeLabel={isEdit ? "Annuler" : "Terminé"}
+        closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}
       >
         {isEdit ? (
           <p role="note" className="rounded-lg border border-line bg-amber-soft p-3 text-sm text-ink">
@@ -554,11 +600,13 @@ export default function ProductForm({
         open={Boolean(editedVariant)}
         title={
           editedVariant
-            ? `${CONDITION_LABELS[editedVariant.condition]} n° ${groupIndex + 1}${editedVariant.status === "draft" ? " · brouillon" : ""}`
+            ? accessory
+              ? `${versionLabel(editedVariant.options)}${editedVariant.status === "draft" ? " · brouillon" : ""}`
+              : `${CONDITION_LABELS[editedVariant.condition]} n° ${groupIndex + 1}${editedVariant.status === "draft" ? " · brouillon" : ""}`
             : "Variante"
         }
         onClose={closeWindow}
-        closeLabel={isEdit ? "Annuler" : "Terminé"}
+        closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}
       >
         {editedVariant && kind ? (
           <VariantEditor
@@ -570,9 +618,16 @@ export default function ProductForm({
             modelColors={models.find((model) => model.id === draft.deviceModelId)?.colors ?? []}
             modelId={isDevice ? draft.deviceModelId : null}
             productId={productId}
+            optionKeys={accessory ? axesOf(draft.variants) : undefined}
             onArrived={(result) => applyArrival(editedVariant.key, result)}
             onChange={(next) => set({ variants: draft.variants.map((v) => (v.key === editedVariant.key ? next : v)) })}
-            onRemove={() => {
+            onRemove={accessory && draft.variants.length === 1 ? undefined : () => {
+              // Un accessoire : le retrait agit sur le brouillon, après la même confirmation que dans la liste.
+              if (accessory) {
+                if (editedVariant.id) setRemoving(true);
+                else removeAccessoryVersion(editedVariant.key);
+                return;
+              }
               // Une variante pas encore enregistrée disparaît simplement ; une variante enregistrée demande confirmation,
               // puis elle est retirée de l'API tout de suite (les commandes passées gardent leur copie).
               if (isEdit && editedVariant.id) {
@@ -585,7 +640,17 @@ export default function ProductForm({
             onSuggestSku={() =>
               set({
                 variants: draft.variants.map((v) =>
-                  v.key === editedVariant.key ? { ...v, sku: suggestSku(draft.name, v, editedIndex) } : v,
+                  v.key === editedVariant.key
+                    ? {
+                        ...v,
+                        sku: suggestSku(
+                          draft.name,
+                          v,
+                          editedIndex,
+                          draft.variants.filter((other) => other.key !== v.key).map((other) => other.sku),
+                        ),
+                      }
+                    : v,
                 ),
               })
             }
@@ -600,12 +665,22 @@ export default function ProductForm({
                 />
                 {removing ? (
                   <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-red bg-red-soft p-3 text-sm">
-                    <span className="font-semibold text-red">Retirer définitivement cette variante de la fiche ?</span>
+                    <span className="font-semibold text-red">
+                      {accessory
+                        ? "Retirer cette version enregistrée ? Elle disparaîtra à l'enregistrement."
+                        : "Retirer définitivement cette variante de la fiche ?"}
+                    </span>
                     <button
                       type="button"
                       className="btn btn-danger btn-small"
                       disabled={updateState.isLoading}
-                      onClick={() => save({ ...draft, variants: saved.variants.filter((v) => v.key !== editedVariant.key) })}
+                      onClick={() => {
+                        if (!accessory) {
+                          save({ ...draft, variants: saved.variants.filter((v) => v.key !== editedVariant.key) });
+                          return;
+                        }
+                        removeAccessoryVersion(editedVariant.key);
+                      }}
                     >
                       Oui, retirer
                     </button>
@@ -619,16 +694,17 @@ export default function ProductForm({
           : null}
       </EditDialog>
 
-      {/* Création : un seul envoi, en bas. Un produit existant s'enregistre dans chaque fenêtre. */}
-      {!isEdit && started ? (
+      {/* Création : un seul envoi, en bas. Un appareil existant s'enregistre dans chaque fenêtre, un accessoire ici. */}
+      {started && (!isEdit || accessory) ? (
         <SaveBar
           missingOrigins={missingOrigins}
           missingBoxes={missingBoxes}
           badWarranties={badWarranties}
-          error={error}
+          error={sendError ? { data: { error: { message: sendError } } } : error}
           isLoading={isLoading}
-          canSubmit={Boolean(kind)}
-          submitLabel="Créer le produit"
+          canSubmit={Boolean(kind) && (!isEdit || dirty)}
+          todo={accessory ? accessoryProblems(draft) : undefined}
+          submitLabel={accessory ? (isEdit ? "Enregistrer" : "Créer l'accessoire") : "Créer le produit"}
         />
       ) : null}
     </form>

@@ -31,6 +31,8 @@ type Props = {
   modelId?: number | null;
   // Le produit enregistré (26/11) : l'onglet « Photos et vidéo » relit sa fiche. Absent à la création d'un produit.
   productId?: number;
+  // Un accessoire (05/12) : seuls les choix qui distinguent les versions de sa fiche s'affichent.
+  optionKeys?: string[];
   // La couleur imposée (page d'une couleur du Catalogue) : affichée, pas modifiable.
   lockedColor?: string;
   onChange: (variant: VariantDraft) => void;
@@ -59,6 +61,7 @@ export default function VariantEditor({
   modelColors = [],
   modelId = null,
   productId,
+  optionKeys,
   lockedColor,
   onChange,
   onRemove,
@@ -73,7 +76,10 @@ export default function VariantEditor({
   const id = (name: string) => `${variant.key}-${name}`;
   const refurbished = variant.condition === "refurbished";
   const { data: choiceData } = useChoicesQuery();
-  const customLists = choiceData?.lists.filter((list) => list.group === null && list.kinds.includes(kind)) ?? [];
+  const shown = (key: string) => !optionKeys || optionKeys.includes(key);
+  const fields = OPTION_FIELDS[kind].filter((field) => shown(field.key));
+  const customLists =
+    choiceData?.lists.filter((list) => list.group === null && list.kinds.includes(kind) && shown(list.name)) ?? [];
 
   const tabs = variantTabs(variant, { lockedColor: Boolean(lockedColor) });
   // Une affaire repassée en neuf n'a plus d'onglet État : on retombe sur le premier onglet.
@@ -204,7 +210,7 @@ export default function VariantEditor({
           {/* Une ligne par option, séparées par un trait : le nom à gauche, toujours au même endroit, ses valeurs à droite.
               Sur téléphone le nom passe au-dessus. */}
           <div className="divide-y divide-line">
-            {OPTION_FIELDS[kind].map((field) => (
+            {fields.map((field) => (
               <div key={field.key} className="py-3 first:pt-0 last:pb-0">
                 {field.group === "color" && lockedColor ? (
                   <div className="gap-2 md:grid md:grid-cols-[9rem_minmax(0,1fr)] md:gap-x-4">

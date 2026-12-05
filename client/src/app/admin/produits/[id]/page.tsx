@@ -34,6 +34,9 @@ export default function EditProductPage() {
     return <p className="text-ink-muted">Chargement…</p>;
   }
 
+  // Un accessoire n'a pas de tuiles : ses photos sont dans la première partie de sa page.
+  const photoPlace = product.category.kind === "accessory" ? "plus bas, sous le type et la marque" : "depuis la tuile Photos";
+
   return (
     <div className="max-w-5xl space-y-6">
       {/* L'en-tête porte aussi la suppression (23/11) : un petit bouton rouge plutôt qu'une grande carte en bas. */}
@@ -75,7 +78,7 @@ export default function EditProductPage() {
       {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}
       {created ? (
         <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 font-semibold">
-          Produit créé. {photoError ? "La photo n’a pas pu être envoyée ; réessayez depuis la tuile Photos." : "Vous pouvez compléter ses photos depuis la tuile Photos."}
+          Produit créé. {photoError ? `La photo n’a pas pu être envoyée ; réessayez ${photoPlace}.` : `Vous pouvez compléter ses photos ${photoPlace}.`}
         </p>
       ) : null}
 
