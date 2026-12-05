@@ -585,7 +585,17 @@ export default function ProductForm({
             onSuggestSku={() =>
               set({
                 variants: draft.variants.map((v) =>
-                  v.key === editedVariant.key ? { ...v, sku: suggestSku(draft.name, v, editedIndex) } : v,
+                  v.key === editedVariant.key
+                    ? {
+                        ...v,
+                        sku: suggestSku(
+                          draft.name,
+                          v,
+                          editedIndex,
+                          draft.variants.filter((other) => other.key !== v.key).map((other) => other.sku),
+                        ),
+                      }
+                    : v,
                 ),
               })
             }

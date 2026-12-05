@@ -2,6 +2,7 @@ import { DEVICE_KINDS } from "@/config/catalog";
 import { defaultWarrantyMonths } from "@/config/warranty";
 import type { Condition, DiagramMarks, DiagramPoint, Options, ProductKind, ProductStatus } from "@/types/api";
 import type { AdminProduct, ProductBody } from "@/features/admin/api/productsApi";
+import { skuPiece, uniqueSku } from "./sku";
 
 // L'état du formulaire produit. Les nombres restent en texte tant qu'on tape
 // (un champ vide n'est pas 0) et sont convertis à l'envoi.
@@ -332,20 +333,15 @@ export function unitDraft(kind: ProductKind, condition: Condition, color: string
   return { ...emptyVariant(condition, kind), options: { Couleur: color } };
 }
 
-// Une référence proposée : le modèle en majuscules, les options, puis un numéro
-// pour un reconditionné. « iPhone 15 Pro Max », 256 Go, Noir → IPHONE15PROMAX-256GO-NOIR-R-1
-export function suggestSku(base: string, variant: VariantDraft, index: number): string {
-  const clean = (text: string) =>
-    text
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .toUpperCase()
-      .replace(/[^A-Z0-9]+/g, "");
-  const parts = [clean(base).slice(0, 16), ...Object.values(variant.options).map((value) => clean(value).slice(0, 8))];
+// Une référence proposée : le modèle en majuscules, les options entières (05/12 : coupées à 8 caractères, « iPhone 16 » et
+// « iPhone 16 Pro » se confondaient), puis un numéro pour un reconditionné ; `taken` : les références déjà sur la fiche.
+// « iPhone 15 Pro Max », 256 Go, Noir → IPHONE15PROMAX-256GO-NOIR-R-1
+export function suggestSku(base: string, variant: VariantDraft, index: number, taken: string[] = []): string {
+  const parts = [skuPiece(base).slice(0, 16), ...Object.values(variant.options).map(skuPiece)];
   if (variant.condition === "refurbished") {
     parts.push(`R${index + 1}`);
   }
-  return parts.filter(Boolean).join("-").slice(0, 40);
+  return uniqueSku(parts, taken);
 }
 
 export const isDeviceKind = (kind: ProductKind | undefined) => kind !== undefined && DEVICE_KINDS.includes(kind);
