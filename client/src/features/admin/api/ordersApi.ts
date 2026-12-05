@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { OrdersSort } from "@/features/admin/orders/ordersView";
 import type { Condition, Options, OrderStatus, OrderType, Page, PaymentMethod } from "@/types/api";
 import { data } from "./shared";
 
@@ -141,7 +142,7 @@ const ordersApi = api.injectEndpoints({
       transformResponse: data<Stats>,
       providesTags: ["Stats"],
     }),
-    adminOrders: build.query<Page<AdminOrderRow>, { status?: OrderStatus; type?: OrderType; stage?: "new" | "ongoing"; q?: string; page: number; limit?: number }>({
+    adminOrders: build.query<Page<AdminOrderRow>, { status?: OrderStatus; type?: OrderType; stage?: "new" | "ongoing"; q?: string; sort?: OrdersSort; page: number; limit?: number }>({
       query: (params) => ({ url: "/admin/orders", params }),
       providesTags: ["Orders"],
     }),

@@ -7,8 +7,8 @@ import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import { ordersHref } from "@/features/admin/navConfig";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import OrdersTable from "@/features/admin/orders/OrdersTable";
-import { type OrdersTab } from "@/features/admin/orders/OrdersTabs";
 import OrdersToolbar from "@/features/admin/orders/OrdersToolbar";
+import { changeView, FIRST_VIEW, type OrdersView } from "@/features/admin/orders/ordersView";
 import { isOngoingReservation } from "@/features/admin/orders/reservationStage";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
 import type { OrderType } from "@/types/api";
@@ -36,12 +36,14 @@ function OrdersList() {
   // Seuls les retraits passent par cette page ; les livraisons ont la leur, les ventes au magasin
   // l'Historique.
   const type: OrderType | undefined = rawType === "pickup" ? "pickup" : undefined;
-  const [q, setQ] = useState("");
-  const [tab, setTab] = useState<OrdersTab>("new");
+  // Pas de pagination ici : seuls l'onglet, la recherche et le tri servent.
+  const [view, setView] = useState(FIRST_VIEW);
+  const change = (next: Partial<OrdersView>) => setView((current) => changeView(current, next));
+  const { tab, q, sort } = view;
   const orderWindow = useOrderWindow();
   const acknowledged = useAcknowledged();
   const { data, isFetching } = useAdminOrdersQuery(
-    { status: "reserved", type, q: q || undefined, page: 1, limit: 50 },
+    { status: "reserved", type, q: q || undefined, sort, page: 1, limit: 50 },
     { pollingInterval: 30_000, skip: !type },
   );
 
@@ -63,11 +65,13 @@ function OrdersList() {
       <h1 className="text-2xl sm:text-3xl">Réservations au magasin</h1>
       <OrdersToolbar
         tab={tab}
-        onTab={setTab}
+        onTab={(tab) => change({ tab })}
         newCount={fresh?.length}
         ongoingCount={ongoing?.length}
         q={q}
-        onQ={setQ}
+        onQ={(q) => change({ q })}
+        sort={sort}
+        onSort={(sort) => change({ sort })}
         searchLabel="Chercher une réservation"
       />
 

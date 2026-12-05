@@ -7,8 +7,8 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import OrdersTable from "@/features/admin/orders/OrdersTable";
 import OrdersPagination from "@/features/admin/orders/OrdersPagination";
-import { type OrdersTab } from "@/features/admin/orders/OrdersTabs";
 import OrdersToolbar from "@/features/admin/orders/OrdersToolbar";
+import { changeView, FIRST_VIEW, type OrdersView } from "@/features/admin/orders/ordersView";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
@@ -38,13 +38,13 @@ export default function DeliveriesPage() {
 }
 
 function Deliveries() {
-  const [q, setQ] = useState("");
-  const [page, setPage] = useState(1);
+  // L'onglet, la recherche, le tri et la page. Les nouvelles s'ouvrent d'abord : c'est ce qui attend un appel.
+  const [view, setView] = useState(FIRST_VIEW);
+  const change = (next: Partial<OrdersView>) => setView((current) => changeView(current, next));
+  const { tab, q, sort, page } = view;
   const orderWindow = useOrderWindow();
   const summary = useDeliverySummaryQuery();
-  // Les nouvelles s'ouvrent d'abord : c'est ce qui attend un appel.
-  const [tab, setTab] = useState<OrdersTab>("new");
-  const orders = useAdminOrdersQuery({ type: "delivery", stage: tab, q: q.trim() || undefined, page }, { pollingInterval: 30_000 });
+  const orders = useAdminOrdersQuery({ type: "delivery", stage: tab, q: q.trim() || undefined, sort, page }, { pollingInterval: 30_000 });
   // Le nombre de chaque onglet : une page d'une seule ligne suffit, la réponse porte le total.
   const newCount = useAdminOrdersQuery({ type: "delivery", stage: "new", limit: 1, page: 1 }, { pollingInterval: 30_000 });
   const ongoingCount = useAdminOrdersQuery({ type: "delivery", stage: "ongoing", limit: 1, page: 1 }, { pollingInterval: 30_000 });
@@ -87,17 +87,13 @@ function Deliveries() {
       <section aria-label="Les livraisons" className="space-y-3">
         <OrdersToolbar
           tab={tab}
-          onTab={(next) => {
-            setTab(next);
-            setPage(1);
-          }}
+          onTab={(tab) => change({ tab })}
           newCount={newCount.data?.pagination.total}
           ongoingCount={ongoingCount.data?.pagination.total}
           q={q}
-          onQ={(value) => {
-            setQ(value);
-            setPage(1);
-          }}
+          onQ={(q) => change({ q })}
+          sort={sort}
+          onSort={(sort) => change({ sort })}
           searchLabel="Chercher une livraison"
         />
         {orders.isError ? (
@@ -112,7 +108,7 @@ function Deliveries() {
             onOpen={orderWindow.open}
           />
         )}
-        {orders.data ? <OrdersPagination page={orders.data.pagination.page} pages={orders.data.pagination.pages} onChange={setPage} /> : null}
+        {orders.data ? <OrdersPagination page={orders.data.pagination.page} pages={orders.data.pagination.pages} onChange={(page) => change({ page })} /> : null}
       </section>
 
       {data ? (
