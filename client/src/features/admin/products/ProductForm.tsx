@@ -283,7 +283,7 @@ export default function ProductForm({
       >
         {extra}
       </WindowFooter>
-    ) : extra ? (
+    ) : extra && canEdit ? (
       <div className="border-t border-line pt-4">{extra}</div>
     ) : null;
 
