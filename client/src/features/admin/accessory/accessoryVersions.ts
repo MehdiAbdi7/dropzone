@@ -97,3 +97,10 @@ export function fillEmpty(variants: VariantDraft[], patch: Bulk): VariantDraft[]
 export function applyAll(variants: VariantDraft[], patch: Bulk): VariantDraft[] {
   return write(variants, patch, () => true);
 }
+
+// Un verre : les versions d'une taille qui n'ont pas encore de téléphones reçoivent ceux de cette taille.
+export function withPhones(variants: VariantDraft[], size: string, modelIds: number[]): VariantDraft[] {
+  return variants.map((v) =>
+    v.options[SCREEN_AXIS] === size && v.compatibleModelIds.length === 0 ? { ...v, compatibleModelIds: [...modelIds] } : v,
+  );
+}

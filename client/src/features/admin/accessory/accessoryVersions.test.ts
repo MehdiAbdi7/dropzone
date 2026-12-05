@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyVariant } from "../products/productDraft";
-import { addValue, applyAll, axesOf, fillEmpty, isBlank, removeValue, valuesOf } from "./accessoryVersions";
+import { addValue, applyAll, axesOf, fillEmpty, isBlank, removeValue, valuesOf, withPhones } from "./accessoryVersions";
 
 const start = () => [emptyVariant("new", "accessory")];
 // Une version déjà en ligne : elle a son identifiant, sa référence, son prix et son stock.
@@ -58,6 +58,14 @@ describe("addValue et les téléphones d'une version", () => {
     const glass = { ...emptyVariant(), options: { "Taille de l'écran": "6,1\"" }, compatibleModelIds: [1, 2] };
     expect(addValue([{ ...glass, options: { ...glass.options, Couleur: "Noir" } }], "Couleur", "Bleu")[1].compatibleModelIds).toEqual([1, 2]);
     expect(addValue([glass], "Taille de l'écran", "6,7\"")[1].compatibleModelIds).toEqual([]);
+  });
+});
+
+describe("withPhones", () => {
+  it("donne les téléphones d'une taille à ses seules versions qui n'en ont pas", () => {
+    const of = (size: string, ids: number[]) => ({ ...emptyVariant(), options: { "Taille de l'écran": size }, compatibleModelIds: ids });
+    const next = withPhones([of("6,1", []), of("6,1", [9]), of("6,7", [])], "6,1", [1, 2]);
+    expect(next.map((v) => v.compatibleModelIds)).toEqual([[1, 2], [9], []]);
   });
 });
 
