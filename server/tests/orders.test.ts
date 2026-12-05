@@ -300,3 +300,25 @@ describe("POST /orders/preview, la photo de la couleur", () => {
     expect(response.body.data.lines[0].image).toBe(product.images[0]?.url ?? null);
   });
 });
+
+// Le détail d'une commande (05/12) : chaque article avec la photo de sa couleur, sans rien d'interne en plus.
+describe("Le détail d'une commande, la photo de chaque article", () => {
+  it("le suivi et Mon compte donnent la photo, sans l'identifiant du produit", async () => {
+    await prisma.productVariant.update({
+      where: { sku: "IP-NEW-256" },
+      data: { options: { Stockage: "256 Go", Couleur: "Titane bleu" } },
+    });
+    const model = await prisma.deviceModel.findUniqueOrThrow({ where: { slug: "apple-iphone-15-pro-max" } });
+    await prisma.modelColorPhoto.create({ data: { deviceModelId: model.id, color: "Titane bleu", url: "https://x/bleu.webp" } });
+    const { agent } = await loginAs("customer", "amine@test.dz");
+    await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], {}, agent);
+
+    const tracked = await request(app).post("/orders/track").send({ number: 1001, phone: "0555123456" });
+    const mine = await agent.get("/orders/mine/1001");
+    for (const response of [tracked, mine]) {
+      expect(response.body.data.items[0].image).toBe("https://x/bleu.webp");
+      expect(response.body.data.items[0]).not.toHaveProperty("productId");
+      expect(response.body.data.items[0]).not.toHaveProperty("reference");
+    }
+  });
+});

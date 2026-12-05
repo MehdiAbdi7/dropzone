@@ -657,17 +657,51 @@
       padding: 6px 0 14px;
     }
   }
+  /* Ordinateur : la photo est le sujet (05/12, capture de Mehdi : le PC était minuscule). Elle prend toute la largeur de sa
+     colonne, la plus large des deux (une photo de PC est large, un cadre étroit l'écrasait), et le résumé se réduit au titre
+     et au prix sur une ligne : la couleur, la configuration et le stock sont déjà dans la fiche à côté. */
   @media (min-width: 1024px) {
     .viewer-cols[data-variants] {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
       grid-template-areas: "left info";
       grid-template-rows: auto;
     }
     .viewer-left {
       grid-area: left;
     }
-    /* Le résumé prend de la place sous la photo : elle laisse la hauteur de la fenêtre au reste. */
     .viewer:has(.viewer-cols[data-variants]) {
-      --viewer-photo-h: clamp(12rem, calc(100svh - 36rem), 28rem);
+      --viewer-photo-h: clamp(15rem, calc(100svh - 29rem), 32rem);
+    }
+    /* La fiche tient dans la fenêtre à l'arrivée, sous la barre du haut, le parcours et le titre (18 rem) : au besoin ses
+       lignes défilent dans la carte, le bouton d'achat reste visible. */
+    .viewer:has(.viewer-cols[data-variants]) .viewer-offers article.card {
+      max-height: max(22rem, calc(100svh - 19rem));
+    }
+    .viewer:has(.viewer-cols[data-variants]) .viewer-offers .buy-dock {
+      position: sticky;
+      bottom: 0;
+    }
+    .viewer-cols[data-variants] .viewer-frame,
+    .viewer-cols[data-variants] .viewer-media {
+      width: 100%;
+    }
+    .viewer-cols[data-variants] .viewer-layer img {
+      padding: 8px 48px 20px;
+    }
+    .viewer-cols[data-variants] .viewer-unit {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: center;
+      gap: 2px 18px;
+      margin: 8px 0 0;
+    }
+    .viewer-cols[data-variants] .viewer-unit .viewer-unit-color,
+    .viewer-cols[data-variants] .viewer-unit .viewer-text {
+      display: none;
+    }
+    .viewer-cols[data-variants] .viewer-bars {
+      width: 100%;
     }
   }
   @media (prefers-reduced-motion: reduce) {

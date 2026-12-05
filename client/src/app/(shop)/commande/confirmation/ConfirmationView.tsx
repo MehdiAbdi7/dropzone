@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { STORE_INFO } from "@/config/storeInfo";
 import OrderSlipSection from "@/features/orders/OrderSlipSection";
+import SlipDialog from "@/features/orders/SlipDialog";
 import { useTrackOrderMutation, type PlacedOrder } from "@/features/orders/ordersApi";
 import { formatPrice } from "@/lib/format";
 import { pickupLabel } from "@/lib/pickupLabel";
@@ -40,9 +41,9 @@ export default function ConfirmationView({ number }: { number: string | undefine
   }, [orderNumber, orderPhone, track]);
 
   return (
-    <div className="card neon-deco max-w-2xl space-y-5 p-6 sm:p-8">
+    <div className="card neon-deco mx-auto max-w-2xl space-y-3 p-5 sm:space-y-5 sm:p-8">
       <p className="font-display text-sm font-bold text-blue-ink">{pickup ? "Appareil réservé" : "Commande enregistrée"}</p>
-      <h1 className="text-3xl">Merci, votre commande n° {number ?? "?"} est reçue.</h1>
+      <h1 className="text-2xl sm:text-3xl">Merci, votre commande n° {number ?? "?"} est reçue.</h1>
       {pickup ? (
         <>
           {unlimited ? (
@@ -84,7 +85,11 @@ export default function ConfirmationView({ number }: { number: string | undefine
       )}
       <p className="text-ink-muted">Gardez ce numéro : avec votre téléphone, il permet de suivre la commande.</p>
       {/* Le bon (lot 6) : à retélécharger aussi depuis la page « Suivi ». */}
-      {detail ? <OrderSlipSection order={detail} /> : null}
+      {detail ? (
+        <SlipDialog label="Votre bon de commande" buttonLabel="Voir et télécharger mon bon">
+          <OrderSlipSection order={detail} compact />
+        </SlipDialog>
+      ) : null}
       <div className="no-print flex flex-wrap gap-3">
         <Link href={`/suivi?numero=${number ?? ""}`} className="btn btn-primary">
           Suivre ma commande

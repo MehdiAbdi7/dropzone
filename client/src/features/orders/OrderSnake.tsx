@@ -29,41 +29,42 @@ export default function OrderSnake({ steps, finished }: { steps: ProgressStep[];
   ];
 
   return (
-    <div>
+    // Le serpent tient dans les 7rem du haut ; la marge du bas laisse la place aux noms des boules basses.
+    <div className="pb-9">
       <div className="relative h-28">
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" className="absolute inset-0 size-full">
           {body.map((part) => (
             <path key={part.d} d={part.d} className={part.tone} strokeWidth={10} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           ))}
         </svg>
-        {steps.map((step, index) => (
-          <span
-            key={step.status}
-            aria-hidden="true"
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${points[index].x}%`, top: `${points[index].y}%` }}
-          >
-            {step.state === "current" ? <span className="absolute inset-0 rounded-full bg-red opacity-60 motion-safe:animate-ping" /> : null}
-            <span
-              className={`relative grid size-10 place-items-center rounded-full border-2 text-sm font-bold ${finished ? "border-green bg-green text-black" : DOT[step.state]}`}
+        {/* Une étape = sa boule et son nom juste dessous (05/12), placés ensemble sur le serpent. */}
+        <ol className="absolute inset-0">
+          {steps.map((step, index) => (
+            <li
+              key={step.status}
+              aria-current={step.state === "current" ? "step" : undefined}
+              className="absolute flex -translate-x-1/2 flex-col items-center gap-1 text-center"
+              // 1.25rem : la moitié d'une boule, pour que son centre tombe sur le point du serpent.
+              style={{ left: `${points[index].x}%`, top: `calc(${points[index].y}% - 1.25rem)`, width: `${100 / steps.length}%` }}
             >
-              {step.state === "done" ? "✓" : index + 1}
-            </span>
-          </span>
-        ))}
+              <span aria-hidden="true" className="relative">
+                {step.state === "current" ? <span className="absolute inset-0 rounded-full bg-red opacity-60 motion-safe:animate-ping" /> : null}
+                <span
+                  className={`relative grid size-10 place-items-center rounded-full border-2 text-sm font-bold ${finished ? "border-green bg-green text-black" : DOT[step.state]}`}
+                >
+                  {step.state === "done" ? "✓" : index + 1}
+                </span>
+              </span>
+              <span
+                className={`relative rounded bg-surface px-1 font-display text-xs leading-tight font-bold sm:text-sm ${step.state === "current" ? "text-red" : step.state === "upcoming" ? "text-ink-muted" : ""}`}
+              >
+                {step.title}
+                <span className="sr-only">{step.state === "done" ? " : fait" : step.state === "current" ? " : en cours" : " : à venir"}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </div>
-      <ol className="mt-2 grid text-center" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-        {steps.map((step) => (
-          <li
-            key={step.status}
-            aria-current={step.state === "current" ? "step" : undefined}
-            className={`px-1 font-display text-xs font-bold sm:text-sm ${step.state === "current" ? "text-red" : step.state === "upcoming" ? "text-ink-muted" : ""}`}
-          >
-            {step.title}
-            <span className="sr-only">{step.state === "done" ? " : fait" : step.state === "current" ? " : en cours" : " : à venir"}</span>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Commande confirmée" };
 
 export default function ConfirmationPage() {
   return (
-    <div className="container-page py-10">
+    <div className="container-page py-4">
       <ConfirmationFromAddress />
     </div>
   );
