@@ -16,34 +16,21 @@ export function SectionHeading({ number, title, description }: { number: string;
   );
 }
 
-// Un groupe de tuiles de la fiche produit (24/11, demande de Mehdi : « trier les boutons pour que tout soit bien
-// expliqué ») : un titre, une phrase qui dit à quoi servent les tuiles du groupe, puis les tuiles. Les colonnes
-// s'ajustent au nombre de tuiles (une, deux ou trois par rangée) et passent à une seule sur téléphone.
-export function SheetSection({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <div>
-        <h2 className="font-display text-base font-bold">{title}</h2>
-        <p className="text-sm text-ink-muted">{description}</p>
-      </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3">{children}</div>
-    </section>
-  );
+// Les lignes d'une fiche produit (05/12) : toutes visibles à l'arrivée, deux colonnes sur téléphone, trois sur ordinateur.
+export function SheetList({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">{children}</div>;
 }
 
-// Une tuile de la fiche produit (23/11) : un bouton qui dit ce qu'il ouvre (`description`), résume l'état de cette
-// partie (`status`, à la ligne s'il est long : plus rien n'est coupé depuis le 24/11) et ouvre sa fenêtre.
+// Une ligne de la fiche : elle dit ce qu'elle ouvre (`title`), résume son état (`status`) et ouvre sa fenêtre.
 // `state` : « done » rempli (point bleu), « todo » à compléter (point orange), « optional » facultatif (point gris).
 export function SheetTile({
   title,
-  description,
   status,
   state,
   preview,
   onClick,
 }: {
   title: string;
-  description: string;
   status: string;
   state: "done" | "todo" | "optional";
   preview: ReactNode;
@@ -54,18 +41,17 @@ export function SheetTile({
     <button
       type="button"
       onClick={onClick}
-      className="card flex min-w-0 items-start gap-3 p-3 text-left transition-[border-color,transform] hover:-translate-y-0.5 hover:border-blue-ink sm:p-4"
+      className="card flex min-h-14 w-full min-w-0 items-center gap-3 px-3 py-2 text-left transition-colors hover:border-blue-ink"
     >
-      <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2 text-blue-ink">{preview}</span>
-      <span className="min-w-0 flex-1 space-y-1">
-        <span className="admin-title block font-display text-sm font-bold">{title}</span>
-        <span className="block text-xs text-ink-muted">{description}</span>
-        <span className="flex items-start gap-1.5 text-xs font-semibold">
-          <span aria-hidden="true" className={`mt-1 size-2 shrink-0 rounded-full ${dot}`} />
-          <span className="min-w-0 break-words">{status}</span>
+      <span className="relative hidden size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2 text-blue-ink sm:grid">{preview}</span>
+      <span className="min-w-0 flex-1">
+        <span className="admin-title block font-display text-sm leading-tight font-bold">{title}</span>
+        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
+          <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
+          <span className="line-clamp-2 min-w-0 break-words">{status}</span>
         </span>
       </span>
-      <span aria-hidden="true" className="mt-1 text-ink-muted">
+      <span aria-hidden="true" className="hidden text-ink-muted sm:inline">
         ›
       </span>
     </button>

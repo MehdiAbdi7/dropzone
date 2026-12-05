@@ -19,7 +19,7 @@ import { useAnnounceBackStep } from "../BackStepContext";
 import { usePalette } from "../usePalette";
 import EditDialog from "./EditDialog";
 import Breadcrumb, { type Crumb } from "@/features/shop/Breadcrumb";
-import { SheetSection, SheetTile } from "./FormParts";
+import { SheetList, SheetTile } from "./FormParts";
 import { CategoryFields, InfoFields, SpecsFields } from "./ProductFormDialogs";
 import {
   bodyFromDraft,
@@ -52,11 +52,10 @@ import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 // la catégorie, le modèle, les caractéristiques, puis chaque variante.
 // Un état React unique plutôt que React Hook Form : presque tous les champs sont
 // des listes à cocher maison, pas des <input> que RHF sait brancher seul.
-// La page est légère (23/11) : quatre tuiles (Photos, Catégorie et modèle, Fiche, Caractéristiques) qui ouvrent
-// chacune leur fenêtre, puis le neuf scellé et l'occasion dans deux listes séparées.
-// Ce fichier garde l'état et l'envoi ; l'affichage est découpé : FormParts (tuiles),
+// La page tient sur un écran (05/12) : des lignes qui ouvrent chacune leur fenêtre.
+// Ce fichier garde l'état et l'envoi ; l'affichage est découpé : FormParts (lignes),
 // ProductFormDialogs (champs des fenêtres), VariantList, VariantEditor et SaveBar.
-// Un accessoire a sa propre page (05/12, ../accessory/AccessorySheet) : pas de tuiles, un seul « Enregistrer » en bas.
+// Les lignes d'un accessoire sont dans ../accessory/AccessorySheet, avec un seul « Enregistrer » en bas.
 export default function ProductForm({
   productId,
   initial,
@@ -339,8 +338,39 @@ export default function ProductForm({
     </label>
   );
 
+  // Les lignes communes à toutes les fiches.
+  const photosTile = (
+    <SheetTile
+      title="Photos"
+      status={
+        photos ? (photos.count > 0 ? `${photos.count} photo${photos.count > 1 ? "s" : ""}` : "Aucune photo") : (coverPhoto?.name ?? "À choisir")
+      }
+      state={(photos ? photos.count > 0 : coverPhoto) ? "done" : "todo"}
+      preview={photos?.cover ? <ProductImage src={photos.cover} alt="" sizes="40px" /> : <GridIcon size={20} />}
+      onClick={() => setOpen("photos")}
+    />
+  );
+  const infoTile = (
+    <SheetTile
+      title="Nom et description"
+      status={draft.name.trim() ? (draft.description.trim() ? draft.name : `${draft.name} · description à écrire`) : "Nom à écrire"}
+      state={draft.name.trim() && draft.description.trim() ? "done" : "todo"}
+      preview={<DocumentIcon size={20} />}
+      onClick={() => setOpen("info")}
+    />
+  );
+  const typeTile = (
+    <SheetTile
+      title="Type et marque"
+      status={category ? [brandName, makerName].filter(Boolean).join(" · ") || category.name : "À choisir"}
+      state={category ? "done" : "todo"}
+      preview={<ClipboardCheckIcon size={20} />}
+      onClick={() => setOpen("category")}
+    />
+  );
+
   return (
-    <form onSubmit={onSubmit} className="space-y-6" noValidate>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       {!started ? (
         <section className="space-y-4">
           <div>
@@ -395,118 +425,65 @@ export default function ProductForm({
           draft={draft}
           set={set}
           typeName={brandName}
-          makerName={makerName}
-          photo={photos ? photos.panel : coverField}
-          onChangeType={() => setOpen("category")}
           onOpenVariant={(key) => setOpen(`variant:${key}`)}
+          tiles={
+            <>
+              {photosTile}
+              {infoTile}
+              {typeTile}
+            </>
+          }
         />
       ) : (
-        <>
-
-      <SheetSection title="Présentation dans la boutique" description="Ce que le client voit sur la page du produit : son nom, son texte et ses photos.">
-        <SheetTile
-          title="Photos du produit"
-          description={photos ? "La photo principale est celle à côté du titre. Ajoute les autres ici." : "La photo principale, envoyée à la création du produit."}
-          status={
-            photos
-              ? photos.count > 0
-                ? `${photos.count} photo${photos.count > 1 ? "s" : ""}`
-                : "Aucune photo"
-              : (coverPhoto?.name ?? "Photo principale à choisir")
-          }
-          state={(photos ? photos.count > 0 : coverPhoto) ? "done" : "todo"}
-          preview={photos?.cover ? <ProductImage src={photos.cover} alt="" sizes="48px" /> : <GridIcon size={20} />}
-          onClick={() => setOpen("photos")}
-        />
-        {kind ? (
-          <>
-            <SheetTile
-              title="Fiche du produit"
-              description="Le nom et le texte de présentation."
-              status={draft.name.trim() ? (draft.description.trim() ? draft.name : `${draft.name} · description à écrire`) : "Nom à écrire"}
-              state={draft.name.trim() && draft.description.trim() ? "done" : "todo"}
-              preview={<DocumentIcon size={20} />}
-              onClick={() => setOpen("info")}
-            />
-            <SheetTile
-              title="Caractéristiques"
-              description="Écran, batterie, processeur… (facultatif)."
-              status={filledSpecs.length > 0 ? `${filledSpecs.length} renseignée${filledSpecs.length > 1 ? "s" : ""}` : "Aucune pour l'instant"}
-              state={filledSpecs.length > 0 ? "done" : "optional"}
-              preview={<GridIcon size={20} />}
-              onClick={() => setOpen("specs")}
-            />
-          </>
-        ) : null}
-      </SheetSection>
-
-      {kind && (colorModelId || !isDevice) ? (
-        <SheetSection
-          title={isDevice ? "Couleurs et photos" : "Type et compatibilité"}
-          description={
-            isDevice
-              ? "Une photo pour chaque couleur du modèle, et le stock de chacune."
-              : "Le type d'accessoire, sa marque et les téléphones avec lesquels il va."
-          }
-        >
-          {/* Un appareil a choisi sa catégorie et son modèle avant la fiche (chemin en haut) ; pour un accessoire, les
-              téléphones compatibles sont du contenu : ils restent ici. */}
-          {!isDevice ? (
-            <SheetTile
-              title="Type, marque et compatibilité"
-              description="La catégorie, le type, la marque et les téléphones compatibles."
-              status={category ? [category.name, brandName ?? makerName].filter(Boolean).join(" · ") : "À choisir"}
-              state={category ? "done" : "todo"}
-              preview={<ClipboardCheckIcon size={20} />}
-              onClick={() => setOpen("category")}
-            />
+        <SheetList>
+          {photosTile}
+          {kind ? (
+            <>
+              {infoTile}
+              <SheetTile
+                title="Caractéristiques"
+                status={filledSpecs.length > 0 ? `${filledSpecs.length} renseignée${filledSpecs.length > 1 ? "s" : ""}` : "Facultatif"}
+                state={filledSpecs.length > 0 ? "done" : "optional"}
+                preview={<GridIcon size={20} />}
+                onClick={() => setOpen("specs")}
+              />
+              {/* Un appareil a choisi sa catégorie et son modèle avant la fiche (chemin en haut). */}
+              {isDevice ? null : typeTile}
+              {colorModelId ? (
+                <SheetTile
+                  title="Couleurs et photos"
+                  status={modelColors ? colorsInfo.text : "Chargement…"}
+                  state={modelColors ? colorsInfo.state : "optional"}
+                  preview={
+                    modelColors?.colors.find((color) => color.photoUrl)?.photoUrl ? (
+                      <ProductImage src={modelColors.colors.find((color) => color.photoUrl)?.photoUrl ?? null} alt="" sizes="40px" />
+                    ) : (
+                      <GridIcon size={20} />
+                    )
+                  }
+                  onClick={() => setListOpen("colors")}
+                />
+              ) : null}
+              <SheetTile
+                title="Neuf scellé"
+                status={groupStatus(fresh, "new")}
+                state={groupState(fresh)}
+                preview={<span className="font-display text-base font-bold text-blue-ink">{fresh.variants.length}</span>}
+                onClick={() => setListOpen("new")}
+              />
+              {/* Un accessoire ne se vend que neuf, les autres sortes d'appareils aussi en occasion. */}
+              {isDevice ? (
+                <SheetTile
+                  title="Occasion"
+                  status={groupStatus(used, "used")}
+                  state={groupState(used)}
+                  preview={<span className="font-display text-base font-bold text-red">{used.variants.length}</span>}
+                  onClick={() => setListOpen("used")}
+                />
+              ) : null}
+            </>
           ) : null}
-          {colorModelId ? (
-            <SheetTile
-              title="Couleurs et photos"
-              description="Une photo pour chaque couleur, et le stock de chacune."
-              status={modelColors ? colorsInfo.text : "Chargement…"}
-              state={modelColors ? colorsInfo.state : "optional"}
-              preview={
-                modelColors?.colors.find((color) => color.photoUrl)?.photoUrl ? (
-                  <ProductImage src={modelColors.colors.find((color) => color.photoUrl)?.photoUrl ?? null} alt="" sizes="48px" />
-                ) : (
-                  <GridIcon size={20} />
-                )
-              }
-              onClick={() => setListOpen("colors")}
-            />
-          ) : null}
-        </SheetSection>
-      ) : null}
-
-      {kind ? (
-        <SheetSection
-          title="Stock et prix"
-          description="Ce qui est en vente : un prix et un stock par variante. Une variante en brouillon n'est vendue nulle part."
-        >
-          <SheetTile
-            title="Neuf scellé"
-            description={isDevice ? "Les appareils neufs, dans leur boîte scellée." : "Les variantes de l'accessoire (taille, couleur…)."}
-            status={groupStatus(fresh, "new")}
-            state={groupState(fresh)}
-            preview={<span className="font-display text-lg font-bold text-blue-ink">{fresh.variants.length}</span>}
-            onClick={() => setListOpen("new")}
-          />
-          {/* Un accessoire ne se vend que neuf : pas de tuile Occasion. */}
-          {isDevice ? (
-            <SheetTile
-              title="Occasion"
-              description="Les appareils testés, chacun avec sa fiche d'état."
-              status={groupStatus(used, "used")}
-              state={groupState(used)}
-              preview={<span className="font-display text-lg font-bold text-red">{used.variants.length}</span>}
-              onClick={() => setListOpen("used")}
-            />
-          ) : null}
-        </SheetSection>
-      ) : null}
-        </>
+        </SheetList>
       )}
         </>
       )}
@@ -551,7 +528,7 @@ export default function ProductForm({
         />
       </EditDialog>
 
-      <EditDialog open={open === "photos"} title="Photos du produit" locked={!canEdit} onClose={() => setOpen(null)}>
+      <EditDialog open={open === "photos"} title="Photos" locked={!canEdit} onClose={() => setOpen(null)}>
         {photos ? photos.panel : coverField}
       </EditDialog>
 
@@ -586,7 +563,7 @@ export default function ProductForm({
         {footer()}
       </EditDialog>
 
-      <EditDialog open={open === "info"} locked={!canEdit} title="Fiche du produit" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"}>
+      <EditDialog open={open === "info"} locked={!canEdit} title="Nom et description" onClose={closeWindow} closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}>
         <InfoFields draft={draft} set={set} />
         {footer()}
       </EditDialog>
@@ -695,7 +672,7 @@ export default function ProductForm({
       </EditDialog>
 
       {/* Création : un seul envoi, en bas. Un appareil existant s'enregistre dans chaque fenêtre, un accessoire ici. */}
-      {started && (!isEdit || accessory) ? (
+      {started && (!isEdit || (accessory && (dirty || sendError || error))) ? (
         <SaveBar
           missingOrigins={missingOrigins}
           missingBoxes={missingBoxes}
