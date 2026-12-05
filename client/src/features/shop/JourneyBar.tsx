@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type CSSProperties, type KeyboardEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, RestartIcon, RouteIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, RestartIcon } from "@/components/ui/icons";
 import { type JourneyStep, type JourneyStepKey, journeyBackHref, journeyProgress, journeyTitle } from "./journey";
 import JourneyChoiceList, { type JourneyContext, type StaticChoices } from "./JourneyChoiceList";
 import { forgetShopPage } from "./shopMemory";
@@ -123,7 +123,7 @@ export default function JourneyBar({
     // affiche (série, état, couleur), qui est sombre dans les deux thèmes : le même fond que
     // l'affiche (`journey-poster`), et `brand-dark` pour que tout ce qu'elle contient suive. Sur la
     // fiche finale, le bloc produit suit le thème : la barre aussi.
-    <nav aria-label="Parcours d'achat" className={`journey ${onPoster ? "journey-poster" : ""}`}>
+    <nav aria-label="Parcours d'achat" className={`journey neon-deco ${onPoster ? "journey-poster" : ""}`}>
       <div className="journey-row">
         {back ? (
           <Link href={back} className="journey-back" aria-label={`Retour : ${backStep?.label ?? "page précédente"}`}>
@@ -155,8 +155,9 @@ export default function JourneyBar({
           <p className="journey-kicker">{progress.kicker}</p>
           <p className="journey-title">{journeyTitle(current, steps)}</p>
         </div>
-        <button ref={routeRef} type="button" aria-label="Voir tout le parcours" onClick={() => setSheet(true)} className="journey-route">
-          <RouteIcon size={20} />
+        <button ref={routeRef} type="button" aria-label="Voir tout le parcours" onClick={() => setSheet(true)} className="journey-route neon-deco">
+          {/* Un chevron (05/12, remarque de Mehdi) : l'icône du parcours était la même que « Suivi » dans la barre du bas. */}
+          <ChevronDownIcon size={20} />
         </button>
       </div>
 
@@ -176,7 +177,7 @@ export default function JourneyBar({
         ? createPortal(
             <div className="picker-layer" onKeyDown={onSheetKeyDown}>
               <button type="button" aria-label="Fermer le parcours" tabIndex={-1} onClick={closeSheet} className="picker-backdrop" />
-              <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="picker-panel is-themed">
+              <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="picker-panel is-themed neon-deco">
                 <div className="picker-head">
                   <h2 id={titleId} className="text-base font-extrabold">
                     Votre parcours

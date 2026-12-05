@@ -85,7 +85,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
         </div>
 
         <div className="viewer-cols" data-variants="">
-          <div className="viewer-left">
+          <div className="viewer-left neon-deco">
             <div
               className="viewer-frame"
               tabIndex={0}
@@ -172,7 +172,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
           </div>
         </div>
       </section>
-      <ProductFacts product={product} withFixedOptions={condition === "new"} specsDesktopOnly={current !== undefined} />
+      <ProductFacts product={product} withFixedOptions={condition === "new"} withSpecs={current === undefined} />
     </>
   );
 }

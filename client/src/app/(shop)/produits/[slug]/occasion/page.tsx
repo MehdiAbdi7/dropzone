@@ -60,7 +60,7 @@ export default async function UsedProductPage({ params }: PageProps<"/produits/[
         >
           <RefurbishedList variants={ofThisColor} kind={product.category.kind} palette={palette} specs={modelSpecs(product, false)} />
           {/* Les caractéristiques sont dans la carte de l'appareil : la description seule reste ici. */}
-          <ProductFacts product={product} withFixedOptions={false} specsDesktopOnly />
+          <ProductFacts product={product} withSpecs={false} />
         </ProductHeader>
         <SeriesOffers product={product} />
       </div>

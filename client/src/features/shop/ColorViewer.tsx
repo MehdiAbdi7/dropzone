@@ -263,60 +263,63 @@ export default function ColorViewer({
       </div>
 
       <div className="viewer-cols">
-        <div
-          className="viewer-frame"
-          tabIndex={0}
-          role="group"
-          aria-roledescription="carrousel"
-          aria-label="Photo du téléphone, flèches gauche et droite pour changer de couleur"
-          onKeyDown={onFrameKey}
-          onPointerDown={startSwipe}
-        >
-          <div className="viewer-glow" style={{ "--glow-c": swatch(color.name) } as CSSProperties} data-dim={unavailable ? "" : undefined} />
-          {([0, 1] as const).map((layer) => (
-            <div
-              key={layer}
-              ref={(element) => {
-                layerRefs.current[layer] = element;
-              }}
-              className="viewer-layer"
-              data-front={front === layer ? "" : undefined}
-              data-wait={waiting === layer ? "" : undefined}
-              data-dim={isDim(layers[layer]) ? "" : undefined}
-              aria-hidden={front === layer ? undefined : true}
-            >
-              {/* `key` = l'adresse de la photo : chaque photo a son propre élément. `next/image` ignore un
-                  `load` quand l'élément retrouve l'adresse qu'il avait déjà chargée (revenir à la couleur
-                  d'avant pendant un chargement) : la photo ne passait jamais devant, le nom changeait mais
-                  pas le téléphone. Un élément neuf appelle toujours `onLoad`, même depuis le cache. */}
-              <Image
-                key={layers[layer].src}
-                src={layers[layer].src}
-                alt={front === layer ? layers[layer].alt : ""}
-                fill
-                unoptimized
-                loading="eager"
-                draggable={false}
-                sizes="(min-width: 768px) 340px, 90vw"
-                onLoad={(event) => loaded(layer, event.currentTarget)}
-                onError={(event) => loaded(layer, event.currentTarget)}
-              />
-            </div>
-          ))}
-          {colors.length > 1 && offers === null ? (
-            <>
-              <button type="button" className="viewer-arrow" data-side="left" aria-label="Couleur précédente" onClick={() => go(-1)}>
-                ‹
-              </button>
-              <button type="button" className="viewer-arrow" data-side="right" aria-label="Couleur suivante" onClick={() => go(1)}>
-                ›
-              </button>
-            </>
-          ) : null}
-        </div>
+        {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
+        <div className="viewer-left neon-deco">
+          <div
+            className="viewer-frame"
+            tabIndex={0}
+            role="group"
+            aria-roledescription="carrousel"
+            aria-label="Photo du téléphone, flèches gauche et droite pour changer de couleur"
+            onKeyDown={onFrameKey}
+            onPointerDown={startSwipe}
+          >
+            <div className="viewer-glow" style={{ "--glow-c": swatch(color.name) } as CSSProperties} data-dim={unavailable ? "" : undefined} />
+            {([0, 1] as const).map((layer) => (
+              <div
+                key={layer}
+                ref={(element) => {
+                  layerRefs.current[layer] = element;
+                }}
+                className="viewer-layer"
+                data-front={front === layer ? "" : undefined}
+                data-wait={waiting === layer ? "" : undefined}
+                data-dim={isDim(layers[layer]) ? "" : undefined}
+                aria-hidden={front === layer ? undefined : true}
+              >
+                {/* `key` = l'adresse de la photo : chaque photo a son propre élément. `next/image` ignore un
+                    `load` quand l'élément retrouve l'adresse qu'il avait déjà chargée (revenir à la couleur
+                    d'avant pendant un chargement) : la photo ne passait jamais devant, le nom changeait mais
+                    pas le téléphone. Un élément neuf appelle toujours `onLoad`, même depuis le cache. */}
+                <Image
+                  key={layers[layer].src}
+                  src={layers[layer].src}
+                  alt={front === layer ? layers[layer].alt : ""}
+                  fill
+                  unoptimized
+                  loading="eager"
+                  draggable={false}
+                  sizes="(min-width: 768px) 340px, 90vw"
+                  onLoad={(event) => loaded(layer, event.currentTarget)}
+                  onError={(event) => loaded(layer, event.currentTarget)}
+                />
+              </div>
+            ))}
+            {colors.length > 1 && offers === null ? (
+              <>
+                <button type="button" className="viewer-arrow" data-side="left" aria-label="Couleur précédente" onClick={() => go(-1)}>
+                  ‹
+                </button>
+                <button type="button" className="viewer-arrow" data-side="right" aria-label="Couleur suivante" onClick={() => go(1)}>
+                  ›
+                </button>
+              </>
+            ) : null}
+          </div>
 
-        {/* Sous le téléphone : les photos et la vidéo de la variante choisie (rien sans variante choisie ni sans médias). */}
-        <VariantMediaStrip media={shownMedia(product.variants, mediaSku)} label={`${product.name}, ${color.name}`} />
+          {/* Sous le téléphone : les photos et la vidéo de la variante choisie (rien sans variante choisie ni sans médias). */}
+          <VariantMediaStrip media={shownMedia(product.variants, mediaSku)} label={`${product.name}, ${color.name}`} />
+        </div>
 
         <div className="viewer-info">
           {offers ? (
@@ -405,7 +408,7 @@ export default function ColorViewer({
               <p className="viewer-desc">{product.description}</p>
               {/* Ordinateur seulement (02/12, remarque de Mehdi : la dernière étape paraissait vide, sans répéter ce que la
                   page dit déjà) : deux assurances d'achat qui ne figurent nulle part ailleurs sur cette page (les
-                  caractéristiques, elles, sont dans le tableau dessous). */}
+                  caractéristiques, elles, sont dans le tableau dessous ou dans la carte). */}
               <ul className="viewer-assure">
                 <li>Livraison partout en Algérie</li>
                 <li>Paiement à la livraison</li>

@@ -4,63 +4,59 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { VariantMedia } from "@/types/api";
-import { isInstagramLink } from "./variantMediaRules";
+import { isInstagramLink, mediaSummary } from "./variantMediaRules";
 
-// Les photos et la vidéo de la variante choisie, en miniatures sous le téléphone (26/11, demande de Mehdi : la vidéo de
-// la story Instagram d'un téléphone, à revoir, et d'autres photos du même exemplaire). Un clic sur une photo l'ouvre en
-// grand. La vidéo est la story Instagram (27/11, décision de Mehdi : le lecteur d'Instagram ne lit pas la vidéo dans la
-// page sur téléphone, et héberger la vidéo chez nous coûtait trop de crédits) : sa tuile « Story » est un lien qui ouvre la
-// story sur Instagram, dans un nouvel onglet, donc le client retrouve le site en revenant. Sans médias, rien n'est rendu.
+// Les photos et la vidéo de la variante choisie, sous le téléphone (26/11, demande de Mehdi : la story Instagram d'un
+// téléphone, à revoir, et d'autres photos du même exemplaire). Depuis le 05/12 (« les blocs sont trop grands ») : deux
+// pastilles basses au lieu d'une rangée de tuiles. La première montre des aperçus superposés et ouvre les photos en grand.
+// La vidéo est la story Instagram (27/11 : le lecteur d'Instagram ne lit pas la vidéo dans la page sur téléphone) : sa
+// pastille est un lien qui l'ouvre dans un nouvel onglet. Sans médias, rien n'est rendu.
+const PREVIEWS = 3;
+
 export default function VariantMediaStrip({ media, label }: { media: VariantMedia[]; label: string }) {
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
   if (media.length === 0) {
     return null;
   }
-  // Ce qui s'ouvre dans la fenêtre : tout sauf la story (un lien). `position` donne, pour chaque média, sa place dans cette
-  // liste : la fenêtre passe de l'un à l'autre sans jamais tomber sur la story.
+  // Ce qui s'ouvre dans la fenêtre : tout sauf la story (un lien).
   const viewable = media.filter((item) => !isInstagramLink(item.url));
-  const position = new Map(viewable.map((item, index) => [item.url, index]));
+  const stories = media.filter((item) => isInstagramLink(item.url));
   return (
     <>
       <ul className="viewer-media" aria-label={`Photos et vidéo : ${label}`}>
-        {media.map((item) => {
-          if (isInstagramLink(item.url)) {
-            return (
-              <li key={item.url}>
-                <a className="viewer-thumb viewer-thumb-story" href={item.url} target="_blank" rel="noopener noreferrer" aria-label="Voir la story sur Instagram (nouvel onglet)">
-                  Story
-                </a>
-              </li>
-            );
-          }
-          const place = position.get(item.url) ?? 0;
-          return (
-            <li key={item.url}>
-              <button
-                type="button"
-                className="viewer-thumb"
-                aria-label={item.kind === "video" ? "Voir la vidéo" : `Agrandir la photo ${place + 1}`}
-                onClick={() => setOpen(place)}
-              >
-                <Image src={item.posterUrl ?? item.url} alt="" fill unoptimized sizes="64px" />
-                {item.kind === "video" ? (
-                  <span className="viewer-thumb-play" aria-hidden="true">
-                    ▶
+        {viewable.length > 0 ? (
+          <li>
+            <button type="button" className="viewer-chip" onClick={() => setOpen(true)}>
+              <span className="viewer-chip-stack" aria-hidden="true">
+                {viewable.slice(0, PREVIEWS).map((item) => (
+                  <span key={item.url}>
+                    <Image src={item.posterUrl ?? item.url} alt="" fill unoptimized sizes="32px" />
                   </span>
-                ) : null}
-              </button>
-            </li>
-          );
-        })}
+                ))}
+              </span>
+              Voir {mediaSummary(viewable)}
+            </button>
+          </li>
+        ) : null}
+        {stories.map((item) => (
+          <li key={item.url}>
+            <a className="viewer-chip" href={item.url} target="_blank" rel="noopener noreferrer" aria-label="Voir la story sur Instagram (nouvel onglet)">
+              <span className="viewer-chip-ring" aria-hidden="true">
+                ▶
+              </span>
+              Story
+            </a>
+          </li>
+        ))}
       </ul>
-      {open !== null ? <MediaLightbox media={viewable} start={open} label={label} onClose={() => setOpen(null)} /> : null}
+      {open ? <MediaLightbox media={viewable} label={label} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
 
 // Le média en grand, avec ‹ › pour passer au suivant. Échap, la croix ou un clic à côté referment.
-function MediaLightbox({ media, start, label, onClose }: { media: VariantMedia[]; start: number; label: string; onClose: () => void }) {
-  const [index, setIndex] = useState(start);
+function MediaLightbox({ media, label, onClose }: { media: VariantMedia[]; label: string; onClose: () => void }) {
+  const [index, setIndex] = useState(0);
   const closeRef = useRef<HTMLButtonElement>(null);
   // La dernière fonction de fermeture : le parent en recrée une à chaque rendu, la mettre dans les dépendances de
   // l'effet remettrait le focus sur la croix à chaque rendu.
@@ -73,7 +69,7 @@ function MediaLightbox({ media, start, label, onClose }: { media: VariantMedia[]
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Ce qui avait le focus (la miniature cliquée) le retrouve à la fermeture ; la page ne défile plus derrière.
+    // Ce qui avait le focus (la pastille cliquée) le retrouve à la fermeture ; la page ne défile plus derrière.
     const opener = document.activeElement as HTMLElement | null;
     const scroll = document.body.style.overflow;
     document.body.style.overflow = "hidden";
