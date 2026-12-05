@@ -202,3 +202,25 @@ describe("withChoice", () => {
     expect(withChoice(steps, "Noir").slice(0, -1)).toEqual(steps.slice(0, -1));
   });
 });
+
+describe("un PC ou une tablette (visionneuse des variantes, 05/12)", () => {
+  const laptop: JourneyInput = { ...base, hasColors: false, byVariant: true, current: "color" };
+
+  it("finit par une seule étape « État et offres », avec ou sans couleurs", () => {
+    for (const input of [laptop, { ...laptop, hasColors: true }]) {
+      expect(journeySteps(input).map((step) => step.label)).toEqual(["Catégorie", "Marque", "Série", "Modèle", "État et offres"]);
+      expect(journeySteps(input).at(-1)?.href).toBe("/produits/p30-pro/couleurs");
+    }
+  });
+
+  it("a un titre qui ne parle pas de couleur", () => {
+    expect(journeyTitle("color", journeySteps(laptop))).toBe("Neuf ou occasion, votre appareil");
+    expect(journeyTitle("color", journeySteps({ ...base, current: "color" }))).toBe("Neuf ou occasion, couleur, offre");
+  });
+
+  it("le dit dès la page de la série d'une tablette", () => {
+    const poster = { name: "iPad", slug: "ipad", category: { name: "Tablettes", slug: "tablettes" }, brand: { name: "Apple", slug: "apple" }, models: [] };
+    expect(journeySteps(seriesJourney(poster, "tablet")).at(-1)?.label).toBe("État et offres");
+    expect(journeySteps(seriesJourney(poster, "phone")).at(-1)?.label).toBe("État, couleur et offres");
+  });
+});

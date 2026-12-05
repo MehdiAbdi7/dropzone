@@ -153,7 +153,7 @@ export default function JourneyBar({
 
         <div className="journey-info">
           <p className="journey-kicker">{progress.kicker}</p>
-          <p className="journey-title">{journeyTitle(current)}</p>
+          <p className="journey-title">{journeyTitle(current, steps)}</p>
         </div>
         <button ref={routeRef} type="button" aria-label="Voir tout le parcours" onClick={() => setSheet(true)} className="journey-route">
           <RouteIcon size={20} />

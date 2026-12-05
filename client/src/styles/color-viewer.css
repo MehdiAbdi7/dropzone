@@ -584,3 +584,95 @@
     }
   }
 }
+
+/* La visionneuse des variantes (05/12, PC et tablettes) : la même que celle des couleurs ; à gauche la photo, les médias de
+   la variante et son résumé, à droite sa fiche. */
+@layer components {
+  .viewer-left {
+    min-width: 0;
+    text-align: center;
+  }
+  .viewer-slide {
+    animation: viewer-slide-in 0.26s ease;
+  }
+  @keyframes viewer-slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(calc(var(--viewer-dir) * 22px)) scale(0.985);
+    }
+  }
+  .viewer-unit {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .viewer-unit-color {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .viewer-unit-color span {
+    width: 15px;
+    height: 15px;
+    border: 1.5px solid rgb(var(--on-panel) / 0.35);
+    border-radius: 50%;
+  }
+  .viewer-unit-price {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Les traits : un par variante. La zone à toucher (28 px de haut) est plus grande que le trait. */
+  .viewer-bars {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  .viewer-bars button {
+    width: 30px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: linear-gradient(rgb(var(--on-panel) / 0.22), rgb(var(--on-panel) / 0.22)) center / 24px 5px no-repeat;
+    cursor: pointer;
+  }
+  .viewer-bars button[aria-current] {
+    background-image: linear-gradient(var(--brand-blue), var(--brand-blue));
+  }
+  .viewer-bars button:focus-visible {
+    outline: 2px solid var(--on-panel-solid);
+  }
+  /* Téléphone : la photo laisse la place au titre et au prix de la variante, qui changent quand on glisse (tailles fixes, pas
+     d'unité de hauteur d'écran sur mobile). */
+  @media (max-width: 767px) {
+    .viewer:has(.viewer-cols[data-variants]) {
+      --viewer-photo-h: 11rem;
+    }
+    .viewer-cols[data-variants] .viewer-layer img {
+      padding: 6px 0 14px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .viewer-cols[data-variants] {
+      grid-template-areas: "left info";
+      grid-template-rows: auto;
+    }
+    .viewer-left {
+      grid-area: left;
+    }
+    /* Le résumé prend de la place sous la photo : elle laisse la hauteur de la fenêtre au reste. */
+    .viewer:has(.viewer-cols[data-variants]) {
+      --viewer-photo-h: clamp(12rem, calc(100svh - 36rem), 28rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .viewer-slide {
+      animation: none;
+    }
+  }
+}

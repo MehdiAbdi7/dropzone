@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { DEVICE_KINDS } from "@/config/catalog";
 import ColorsFromAddress from "@/features/shop/ColorsFromAddress";
 import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
+import { hasViewer, usesVariantViewer } from "@/features/shop/variantViewerRules";
 import { getPalette } from "@/lib/palette";
 import { getProduct } from "@/lib/products";
 
@@ -14,10 +14,13 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/produits/[slug]/couleurs">): Promise<Metadata> {
   const product = await getProduct((await params).slug);
-  return { title: product ? `${product.name}, toutes les couleurs` : "Produit introuvable" };
+  if (!product) {
+    return { title: "Produit introuvable" };
+  }
+  return { title: `${product.name}, ${usesVariantViewer(product.category.kind) ? "neuf et occasion" : "toutes les couleurs"}` };
 }
 
-// La page d'un appareil à couleurs (29/11, demande de Mehdi : l'étape Neuf / Occasion est fusionnée ici). La visionneuse
+// La visionneuse d'un appareil. Un PC ou une tablette (05/12) : on y parcourt ses variantes. Un autre appareil à couleurs (29/11, demande de Mehdi : l'étape Neuf / Occasion est fusionnée ici). La visionneuse
 // montre toutes les couleurs avec, en haut, un choix rapide Neuf scellé / Occasion : au clic, la disponibilité de chaque
 // couleur suit l'état choisi. On y arrive de la page du modèle et des pastilles de couleur de l'affiche de la série
 // (`?apercu=` : la couleur à montrer ; `?etat=` : l'état ; `?couleur=` : les offres de cette couleur). Un accessoire, ou
@@ -28,7 +31,7 @@ export default async function ColorsPage({ params }: PageProps<"/produits/[slug]
   if (!product) {
     notFound();
   }
-  if (!DEVICE_KINDS.includes(product.category.kind) || product.colors.length === 0) {
+  if (!hasViewer(product)) {
     redirect(`/produits/${slug}`);
   }
   const palette = await getPalette();

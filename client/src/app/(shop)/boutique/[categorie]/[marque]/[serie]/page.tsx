@@ -74,7 +74,7 @@ export default async function ShopSeriesPage({
           besoin de la grande marge (`py-12`) du temps du fil d'Ariane. Tout doit tenir d'un coup. */}
       <div className="container-page space-y-4 py-4">
         {/* Le parcours d'achat (25/11) : on choisit ici le modèle (étape 4). */}
-        <SeriesJourney poster={poster} />
+        <SeriesJourney poster={poster} kind={categories?.find((item) => item.slug === categorie)?.kind} />
         <SeriesPoster poster={poster} palette={palette} />
       </div>
     </ShopBackdrop>

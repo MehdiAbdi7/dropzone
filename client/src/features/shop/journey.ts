@@ -2,7 +2,8 @@
 // étapes (Catégorie, Marque, Série, Modèle, État, Couleur), laquelle est en cours, où mène le bouton
 // retour et les textes. Séparé du composant pour être testé seul.
 import { CONDITION_LABELS } from "@/config/catalog";
-import type { ProductDetail, SeriesPoster } from "@/types/api";
+import type { ProductDetail, ProductKind, SeriesPoster } from "@/types/api";
+import { usesVariantViewer } from "./variantViewerRules";
 
 export type JourneyStepKey = "category" | "brand" | "series" | "model" | "condition" | "color";
 
@@ -17,6 +18,8 @@ export type JourneyStep = {
   status: "done" | "current" | "todo";
   // L'étape de la page, quand le choix y est déjà fait (une offre affichée) : cochée, mais toujours « en cours ».
   chosen?: boolean;
+  // Le titre de la page pour cette étape, quand il diffère de celui des autres produits.
+  title?: string;
 };
 
 export type JourneyCondition = "new" | "refurbished";
@@ -31,6 +34,8 @@ export type JourneyInput = {
   model: { name: string; slug: string } | null;
   // Un modèle sans couleurs n'a pas d'étape Couleur, mais garde l'étape État ; un modèle à couleurs, l'inverse.
   hasColors: boolean;
+  // Un PC ou une tablette (05/12) : une seule étape finale, où l'on parcourt les variantes, avec ou sans couleurs.
+  byVariant?: boolean;
   condition: JourneyCondition | null;
   color: string | null;
   // L'étape de la page affichée ; « end » sur la fiche finale, où tout est choisi.
@@ -59,16 +64,19 @@ const TITLES: Record<JourneyStepKey | "end", string> = {
 
 const ORDER: JourneyStepKey[] = ["category", "brand", "series", "model", "condition", "color"];
 
-export function journeyTitle(current: JourneyStepKey | "end"): string {
-  return TITLES[current];
+const BY_VARIANT = { label: "État et offres", title: "Neuf ou occasion, votre appareil" };
+
+export function journeyTitle(current: JourneyStepKey | "end", steps: JourneyStep[] = []): string {
+  return steps.find((step) => step.key === current)?.title ?? TITLES[current];
 }
 
 // Les étapes d'un produit, dans l'ordre, sans celles qui n'existent pas pour lui.
 export function journeySteps(input: JourneyInput): JourneyStep[] {
   // Un modèle à couleurs n'a pas d'étape État (29/11, demande de Mehdi) : Neuf / Occasion se choisit dans l'étape Couleur.
+  // La dernière étape est la visionneuse (page `/couleurs`) : celle des couleurs, ou celle des variantes (PC, tablettes).
+  const viewer = input.hasColors || input.byVariant === true;
   const keys = ORDER.filter(
-    (key) =>
-      (key !== "series" || input.series) && (key !== "color" || input.hasColors) && (key !== "condition" || !input.hasColors),
+    (key) => (key !== "series" || input.series) && (key !== "color" || viewer) && (key !== "condition" || !viewer),
   );
   // Sur la fiche finale, l'indice dépasse la dernière étape : aucune n'est en cours, toutes sont faites.
   const currentIndex = input.current === "end" ? keys.length : keys.indexOf(input.current);
@@ -102,6 +110,7 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
     return {
       key,
       label: LABELS[key],
+      ...(key === "color" && input.byVariant ? BY_VARIANT : {}),
       value: status === "done" ? done : status === "current" ? "À choisir" : null,
       href: hrefs[key],
       status,
@@ -149,6 +158,7 @@ export function productJourney(
     series: product.series,
     model: { name: product.name, slug: product.slug },
     hasColors: product.colors.length > 0,
+    ...(usesVariantViewer(product.category.kind) ? { byVariant: true } : {}),
     condition,
     color,
     current,
@@ -157,13 +167,14 @@ export function productJourney(
 
 // Le parcours de la page d'une série : on y choisit le modèle. On ne sait pas encore lequel, donc
 // on ne sait pas s'il a des couleurs : l'étape Couleur est montrée, à venir.
-export function seriesJourney(poster: SeriesPoster): JourneyInput {
+export function seriesJourney(poster: SeriesPoster, kind?: ProductKind): JourneyInput {
   return {
     category: poster.category,
     brand: poster.brand,
     series: { name: poster.name, slug: poster.slug },
     model: null,
     hasColors: true,
+    ...(usesVariantViewer(kind) ? { byVariant: true } : {}),
     condition: null,
     color: null,
     current: "model",
