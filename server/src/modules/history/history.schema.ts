@@ -22,6 +22,8 @@ export const historyQuerySchema = z
     // `repair` (atelier, étape 3) : l'onglet des réparations rendues, qui n'est pas un type de commande.
     type: z.enum(["delivery", "pickup", "in_store", "exchange", "repair"]).optional(),
     q: z.string().trim().min(1).max(80).optional(),
+    // La feuille imprimée (06/12) : toute la liste, sans la coupe à 500. La période d'un an au plus la borne déjà.
+    full: z.enum(["true"]).optional(),
   })
   .superRefine((value, ctx) => {
     const span = (Date.parse(`${value.to}T00:00:00Z`) - Date.parse(`${value.from}T00:00:00Z`)) / DAY;

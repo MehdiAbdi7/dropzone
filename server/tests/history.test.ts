@@ -286,3 +286,58 @@ describe("après la relecture", () => {
     expect(await summaries("2026-11-15")).toEqual(["après minuit"]);
   });
 });
+
+// L'Historique « version patron » (06/12) : le chiffre d'affaires, les moyens de paiement de chaque commande et la liste
+// complète pour la feuille imprimée.
+describe("version patron (06/12)", () => {
+  it("donne le chiffre d'affaires des ventes, frais de livraison exclus, au total et par canal", async () => {
+    const { agent } = await loginAs("admin");
+    const delivery = await makeOrder({ date: "2026-11-10", type: "delivery", lines: [{ unitPrice: 100, unitCost: 80, quantity: 2 }], shippingFee: 600 });
+    const shop = await makeOrder({ date: "2026-11-10", type: "in_store", lines: [{ unitPrice: 300, unitCost: null }] });
+    // Réservée mais pas payée : pas encore une vente, pas de chiffre d'affaires.
+    await makeOrder({ date: "2026-11-10", status: "reserved" });
+    await pay(delivery.id, "2026-11-10", 800, "ccp", "delivery");
+    await pay(shop.id, "2026-11-10", 300, "cash", "sale");
+
+    const data = (await history(agent, "2026-11-10", "2026-11-10")).body.data;
+    expect(data.totals.revenue).toBe(500);
+    expect(data.channels.delivery.revenue).toBe(200);
+    expect(data.channels.in_store.revenue).toBe(300);
+    expect(data.channels.pickup.revenue).toBe(0);
+    expect((await history(agent, "2026-11-10", "2026-11-10", "&type=delivery")).body.data.totals.revenue).toBe(200);
+  });
+
+  it("dit par quels moyens chaque commande a été payée, sans doublon", async () => {
+    const { agent } = await loginAs("admin");
+    const order = await makeOrder({ date: "2026-11-10" });
+    const unpaid = await makeOrder({ date: "2026-11-10", status: "reserved" });
+    await pay(order.id, "2026-11-10", 60, "cash");
+    await pay(order.id, "2026-11-10", 20, "cash");
+    await pay(order.id, "2026-11-10", 20, "baridimob");
+
+    const orders = (await history(agent, "2026-11-10", "2026-11-10")).body.data.orders as { id: number; methods: string[] }[];
+    expect(orders.find((o) => o.id === order.id)?.methods.sort()).toEqual(["baridimob", "cash"]);
+    expect(orders.find((o) => o.id === unpaid.id)?.methods).toEqual([]);
+  });
+
+  it("donne toute la liste avec full=true, pour l'impression", async () => {
+    const { agent } = await loginAs("admin");
+    await prisma.order.createMany({
+      data: Array.from({ length: 501 }, (_, index) => ({
+        fullName: "Client Masse",
+        phone: "0555123456",
+        type: "in_store" as const,
+        dailyNumber: index + 1,
+        businessDate: day("2026-11-10"),
+        createdAt: at("2026-11-10T10:00"),
+        subtotal: 100,
+        shippingFee: 0,
+        total: 100,
+      })),
+    });
+    const data = (await history(agent, "2026-11-10", "2026-11-10", "&full=true")).body.data;
+    expect(data.orders).toHaveLength(501);
+    expect(data.ordersTruncated).toBe(false);
+    expect((await history(agent, "2026-11-10", "2026-11-10", "&full=autre")).status).toBe(400);
+  });
+});
