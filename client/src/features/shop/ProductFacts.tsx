@@ -12,7 +12,6 @@ export default function ProductFacts({
   descriptionMobileOnly = false,
   withFixedOptions = true,
   withSpecs = true,
-  specsDesktopOnly = false,
 }: {
   product: ProductDetail;
   withDescription?: boolean;
@@ -20,12 +19,9 @@ export default function ProductFacts({
   // Les options sans choix du neuf (RAM unique, SIM unique…) rejoignent les caractéristiques (29/11). Pas sur la page des
   // occasions : leurs options sont celles de chaque exemplaire, pas du modèle.
   withFixedOptions?: boolean;
-  // Faux quand rien ne doit montrer le tableau (voir specsDesktopOnly pour la carte d'appareil).
+  // Faux quand la carte d'un appareil est affichée : elle contient déjà toutes les caractéristiques (05/12, demande de
+  // Mehdi : sur ordinateur elles étaient écrites deux fois).
   withSpecs?: boolean;
-  // Quand la carte d'un appareil est ouverte (29/11) : sur téléphone, elle contient déjà les caractéristiques du modèle (le
-  // tableau d'ici est caché) ; sur ordinateur, sa colonne est trop étroite, donc ce tableau pleine largeur, sur deux colonnes,
-  // les montre dessous et la carte ne garde que les lignes de l'appareil.
-  specsDesktopOnly?: boolean;
 }) {
   const specs = withSpecs ? modelSpecs(product, withFixedOptions) : [];
   return (
@@ -43,7 +39,7 @@ export default function ProductFacts({
       ) : null}
 
       {specs.length > 0 ? (
-        <section aria-labelledby="specs" className={`space-y-3${specsDesktopOnly ? " max-lg:hidden" : ""}`}>
+        <section aria-labelledby="specs" className="space-y-3">
           <h2 id="specs" className="text-xl">
             Caractéristiques
           </h2>

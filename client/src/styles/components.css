@@ -776,6 +776,10 @@
   }
   /* La feuille du bas du téléphone prend les couleurs du thème (celle du sélecteur de modèles
      est toujours sombre, posée sur une affiche). */
+  /* Avec le décor néon (05/12), la feuille reste ancrée en bas : `.neon-deco` la repasserait en `relative`. */
+  .picker-panel.neon-deco {
+    position: absolute;
+  }
   .picker-panel.is-themed {
     border-color: var(--line);
     background: var(--surface);

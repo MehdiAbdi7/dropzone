@@ -122,25 +122,24 @@
     .viewer-cols {
       display: grid;
       grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-      /* Le téléphone et, dessous, la rangée de photos et vidéo de la variante (26/11) ; les infos à droite sur les quatre
-         rangées. Les rangées du haut et du bas (1fr) absorbent la hauteur en trop quand les offres allongent la colonne de
-         droite : le téléphone et ses miniatures restent collés et centrés ensemble. Pas d'espace entre les rangées : sans
-         médias, la rangée « media » est vide et ne doit rien ajouter. */
-      grid-template-areas:
-        ". info"
-        "frame info"
-        "media info"
-        ". info";
-      grid-template-rows: 0.45fr auto auto 1.55fr;
+      grid-template-areas: "left info";
       align-items: center;
       column-gap: 28px;
       text-align: left;
     }
-    .viewer-frame {
-      grid-area: frame;
-    }
-    .viewer-media {
-      grid-area: media;
+    /* La photo, ses médias (et le résumé d'une variante) : un conteneur comme la carte de droite, de même hauteur
+       (05/12, demande de Mehdi). */
+    .viewer-left {
+      grid-area: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-self: stretch;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      background: var(--color-surface);
+      text-align: center;
     }
     .viewer-info {
       grid-area: info;
@@ -501,8 +500,8 @@
     .viewer:has(.viewer-offers) .viewer-sub {
       display: none;
     }
-    /* Et la visionneuse remplit l'écran (barre du haut 5rem + barre du parcours ~7rem = 12rem) : le tableau « Caractéristiques »
-       en dessous n'apparaît qu'en défilant (30/11, remarque de Mehdi : son titre dépassait en bas de l'écran). */
+    /* Et la visionneuse remplit l'écran (barre du haut 5rem + barre du parcours ~7rem = 12rem) : ce qui la suit
+       n'apparaît qu'en défilant (30/11, remarque de Mehdi : un titre dépassait en bas de l'écran). */
     .viewer:has(.viewer-offers) {
       min-height: calc(100svh - 11rem);
       /* Offres ouvertes (02/12, « vérifie aussi après voir les offres ») : la photo suit elle aussi la hauteur de la fenêtre
@@ -518,7 +517,7 @@
        600 px). Le contenu est centré dans la hauteur restante. Pas de changement avec les offres : leur carte
        occupe déjà la hauteur. */
     .viewer:not(:has(.viewer-offers)) {
-      --viewer-photo-h: clamp(18rem, calc(100svh - 23rem), 38rem);
+      --viewer-photo-h: clamp(18rem, calc(100svh - 25rem), 38rem);
       min-height: calc(100svh - 11rem);
       display: flex;
       flex-direction: column;
@@ -528,11 +527,51 @@
       margin-top: 8px;
       margin-bottom: 4px;
     }
+    /* La carte porte toutes les caractéristiques (05/12, demande de Mehdi) : sa colonne devient la plus large, et le bloc
+       reste entier à l'arrivée. Sur une fenêtre basse, les lignes défilent dans la carte et le bouton d'achat reste visible
+       (23.5rem : tout ce qu'il y a au-dessus et au-dessous de la carte). */
+    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    }
+    .viewer:has(.viewer-offers) .viewer-offers {
+      gap: 6px;
+    }
+    .viewer-offers .viewer-back {
+      min-height: 32px;
+    }
     .viewer-offers article.card {
-      max-height: calc(100svh - 5rem - 58px - 1.5rem);
+      max-height: max(15rem, calc(100svh - 23.5rem));
       overflow-y: auto;
       overscroll-behavior: contain;
-      scrollbar-width: thin;
+    }
+    .viewer-offers .buy-dock {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      background: var(--color-surface);
+    }
+  }
+  /* Ordinateur à fenêtre basse (05/12, « sur tout type d'écran ») : le titre, le choix Neuf / Occasion et leurs marges se
+     resserrent, et la carte gagne la place rendue. */
+  @media (min-width: 1024px) and (max-height: 819px) {
+    .viewer:has(.viewer-offers) {
+      padding-block: 10px;
+    }
+    .viewer:has(.viewer-offers) .viewer-title {
+      font-size: 1.3rem;
+      margin-top: 0;
+    }
+    .viewer:has(.viewer-offers) .viewer-switch {
+      margin-block: 4px 2px;
+    }
+    .viewer:has(.viewer-offers) .viewer-switch-btn {
+      min-height: 32px;
+    }
+    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
+      max-height: max(15rem, calc(100svh - 20rem));
+    }
+    .viewer:has(.viewer-cols[data-variants]) .viewer-cols .viewer-offers article.card {
+      max-height: max(15rem, calc(100svh - 17rem));
     }
   }
   .viewer-back {
@@ -591,6 +630,12 @@
   .viewer-left {
     min-width: 0;
     text-align: center;
+  }
+  /* Téléphone et tablette : le bloc de gauche n'a ni cadre ni décor. */
+  @media (max-width: 1023px) {
+    .viewer-left.neon-deco::after {
+      display: none;
+    }
   }
   .viewer-slide {
     animation: viewer-slide-in 0.26s ease;
@@ -662,24 +707,14 @@
      et au prix sur une ligne : la couleur, la configuration et le stock sont déjà dans la fiche à côté. */
   @media (min-width: 1024px) {
     .viewer-cols[data-variants] {
-      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-      grid-template-areas: "left info";
-      grid-template-rows: auto;
-    }
-    .viewer-left {
-      grid-area: left;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
     .viewer:has(.viewer-cols[data-variants]) {
       --viewer-photo-h: clamp(15rem, calc(100svh - 29rem), 32rem);
     }
-    /* La fiche tient dans la fenêtre à l'arrivée, sous la barre du haut, le parcours et le titre (18 rem) : au besoin ses
-       lignes défilent dans la carte, le bouton d'achat reste visible. */
+    /* Ici pas de « Changer de couleur » au-dessus de la carte : elle peut être plus haute. */
     .viewer:has(.viewer-cols[data-variants]) .viewer-offers article.card {
-      max-height: max(22rem, calc(100svh - 19rem));
-    }
-    .viewer:has(.viewer-cols[data-variants]) .viewer-offers .buy-dock {
-      position: sticky;
-      bottom: 0;
+      max-height: max(15rem, calc(100svh - 19rem));
     }
     .viewer-cols[data-variants] .viewer-frame,
     .viewer-cols[data-variants] .viewer-media {
@@ -702,6 +737,12 @@
     }
     .viewer-cols[data-variants] .viewer-bars {
       width: 100%;
+    }
+  }
+  /* Fenêtre basse : la photo cède un peu de hauteur pour que le bloc reste entier (après la règle générale ci-dessus). */
+  @media (min-width: 1024px) and (max-height: 699px) {
+    .viewer:has(.viewer-cols[data-variants]) {
+      --viewer-photo-h: 13rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {

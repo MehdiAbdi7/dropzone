@@ -58,7 +58,7 @@ export default async function NewProductPage({ params }: PageProps<"/produits/[s
         >
           <NewPicker variants={ofThisColor} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen={false} specs={modelSpecs(product)} />
           {/* Les caractéristiques sont dans la fiche du neuf choisi : la description seule reste ici. */}
-          <ProductFacts product={product} specsDesktopOnly />
+          <ProductFacts product={product} withSpecs={false} />
         </ProductHeader>
         <SeriesOffers product={product} />
       </div>

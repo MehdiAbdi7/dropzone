@@ -49,13 +49,12 @@ export default function RefurbishedCard({
         ],
       ]
     : [];
-  // Les lignes de l'appareil (couleur, stockage, boîte, garantie…), toujours là ; celles du modèle (écran, puce…) suivent sur
-  // téléphone, mais sur ordinateur elles passent dans le tableau pleine largeur sous la visionneuse (voir ProductFacts).
+  // Un seul tableau, sur tous les écrans (05/12) : les lignes de l'appareil, puis celles du modèle qu'elles ne disent pas déjà.
   const ownRows: [string, ReactNode][] = [...colorRow, ...own];
   const modelRows = withoutRows(specs, own);
 
   return (
-    <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-3 lg:p-4">
+    <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-4 lg:py-3">
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
           La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
           Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}
@@ -87,7 +86,7 @@ export default function RefurbishedCard({
         </div>
       ) : null}
 
-      <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)]">
+      <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]">
         <DeviceDiagram
           kind={diagramKind}
           replaced={zones.replaced}
@@ -124,16 +123,9 @@ export default function RefurbishedCard({
       </div>
 
       {ownRows.length + modelRows.length > 0 ? (
-        <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3">
+        <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3 lg:pt-1.5">
           <h3 className="mb-1 font-display text-lg font-bold">Caractéristiques</h3>
-          {/* Téléphone et tablette : un seul tableau (deux colonnes dès la tablette). Ordinateur : seulement les lignes de l'appareil,
-              celles du modèle sont dans le tableau pleine largeur sous la visionneuse (ProductFacts). */}
-          <div className="lg:hidden">
-            <SpecList rows={[...ownRows, ...modelRows]} wide />
-          </div>
-          <div className="max-lg:hidden">
-            <SpecList rows={ownRows} compact />
-          </div>
+          <SpecList rows={[...ownRows, ...modelRows]} compact />
         </section>
       ) : null}
 

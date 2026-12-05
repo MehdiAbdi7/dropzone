@@ -27,7 +27,7 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
-    margin-top: 10px;
+    margin-top: 8px;
   }
   @media (min-width: 768px) {
     /* Aligné sur la largeur du cadre du téléphone. */
@@ -36,50 +36,59 @@
       margin-inline: auto;
     }
   }
-  .viewer-thumb {
-    position: relative;
-    /* 72 px : à 56 px les miniatures étaient trop petites pour reconnaître une photo (27/11, remarque de Mehdi). */
-    width: 72px;
-    height: 72px;
-    overflow: hidden;
-    border: 1.5px solid rgb(var(--on-panel) / 0.28);
-    border-radius: 10px;
-    background: var(--surface-2);
+  /* Les pastilles (05/12) : 44 px de haut, la taille d'un doigt, au lieu de tuiles de 72 px. */
+  .viewer-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 4px 16px 4px 6px;
+    border: 1px solid rgb(var(--on-panel) / 0.22);
+    border-radius: 999px;
+    background: rgb(var(--on-panel) / 0.06);
+    color: var(--on-panel-solid);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
     cursor: pointer;
     transition: border-color 0.15s;
   }
-  .viewer-thumb:hover {
+  .viewer-chip:hover {
     border-color: var(--on-panel-solid);
   }
-  .viewer-thumb:focus-visible {
+  .viewer-chip:focus-visible {
     outline: 2px solid var(--on-panel-solid);
     outline-offset: 2px;
   }
-  .viewer-thumb img {
+  /* Les aperçus des photos, en ronds qui se chevauchent. */
+  .viewer-chip-stack {
+    display: flex;
+  }
+  .viewer-chip-stack > span {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    background: var(--surface-2);
+  }
+  .viewer-chip-stack > span + span {
+    margin-left: -12px;
+  }
+  .viewer-chip-stack img {
     object-fit: cover;
   }
-  .viewer-thumb-play {
-    position: absolute;
-    inset: 0;
+  /* La story : un rond aux couleurs d'Instagram. */
+  .viewer-chip-ring {
     display: grid;
+    width: 32px;
+    height: 32px;
     place-items: center;
-    background: rgb(0 0 0 / 0.38);
-    color: #fff;
-    font-size: 1rem;
-  }
-
-  /* La tuile « Story » (27/11) : un lien vers la story sur Instagram, donc pas d'image à nous. Elle prend la taille et le
-     contour d'une miniature (`viewer-thumb`), avec un fond aux couleurs d'Instagram et le mot « Story » centré. */
-  .viewer-thumb-story {
-    display: grid;
-    place-items: center;
+    border-radius: 50%;
     background: linear-gradient(145deg, #3d4bff, #8a3dff 55%, #ff3d8a);
     color: #fff;
     font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    text-decoration: none;
   }
 
   /* Le média en grand. */

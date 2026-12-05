@@ -26,13 +26,12 @@ export default function NewCard({ variant, palette, specs = [] }: { variant: Var
         ],
       ]
     : [];
-  // Comme la carte d'une occasion : les lignes de l'appareil toujours là, celles du modèle sur téléphone seulement (sur
-  // ordinateur, elles sont dans le tableau pleine largeur sous la visionneuse, voir ProductFacts).
+  // Un seul tableau, sur tous les écrans (05/12) : les lignes de l'appareil, puis celles du modèle qu'elles ne disent pas déjà.
   const ownRows: [string, ReactNode][] = [...colorRow, ...own];
   const modelRows = withoutRows(specs, own);
 
   return (
-    <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-3 lg:p-4">
+    <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-4 lg:py-3">
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est en clair sur le bouton d'ajout au panier. */}
       <header className="flex items-baseline justify-between gap-3">
         <p className="min-w-0 break-words font-semibold">{variant.details}</p>
@@ -42,16 +41,9 @@ export default function NewCard({ variant, palette, specs = [] }: { variant: Var
       </header>
 
       {ownRows.length + modelRows.length > 0 ? (
-        <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3">
+        <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3 lg:pt-1.5">
           <h3 className="mb-1 font-display text-lg font-bold">Caractéristiques</h3>
-          {/* Téléphone et tablette : un seul tableau (deux colonnes dès la tablette). Ordinateur : seulement les lignes de l'appareil,
-              celles du modèle sont dans le tableau pleine largeur sous la visionneuse (ProductFacts). */}
-          <div className="lg:hidden">
-            <SpecList rows={[...ownRows, ...modelRows]} wide />
-          </div>
-          <div className="max-lg:hidden">
-            <SpecList rows={ownRows} compact />
-          </div>
+          <SpecList rows={[...ownRows, ...modelRows]} compact />
         </section>
       ) : null}
 

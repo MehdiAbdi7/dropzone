@@ -37,6 +37,16 @@ export function unitRows(variant: Variant): SpecRow[] {
   return rows;
 }
 
+// Une valeur trop longue pour une demi-largeur de carte. Un morceau d'interface (la pastille de couleur) est court.
+export function isLongValue(value: unknown): boolean {
+  return typeof value === "string" && value.length > 32;
+}
+
+// Les lignes longues à la fin (elles prennent toute la largeur) : les courtes se suivent deux par deux sans trou.
+export function longLast<Row extends [string, unknown]>(rows: Row[]): Row[] {
+  return [...rows.filter(([, value]) => !isLongValue(value)), ...rows.filter(([, value]) => isLongValue(value))];
+}
+
 // Les caractéristiques du modèle sans celles que l'appareil dit déjà (son stockage, sa RAM) : une ligne, une seule fois.
 export function withoutRows(specs: SpecRow[], rows: SpecRow[]): SpecRow[] {
   const taken = new Set(rows.map(([label]) => label));

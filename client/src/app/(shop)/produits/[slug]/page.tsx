@@ -104,7 +104,7 @@ export default async function ProductPage({ params }: PageProps<"/produits/[slug
         <ProductHeader product={product}>
           <NewPickerFromAddress variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} specs={modelSpecs(product)} />
           {/* Les caractéristiques sont dans la fiche du produit choisi : la description et les modèles compatibles restent ici. */}
-          <ProductFacts product={product} specsDesktopOnly />
+          <ProductFacts product={product} withSpecs={false} />
         </ProductHeader>
         {accessoriesSection}
       </div>
