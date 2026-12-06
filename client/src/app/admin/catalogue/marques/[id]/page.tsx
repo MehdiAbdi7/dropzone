@@ -54,8 +54,8 @@ function BrandView({ data }: { data: AdminCatalogBrandPage }) {
           { label: brand.name },
         ]}
       />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
           <h1 className="text-2xl sm:text-3xl">{brand.name}</h1>
           <p className="text-ink-muted">Les séries, de la plus récente à la plus ancienne, comme dans la Boutique.</p>
         </div>
