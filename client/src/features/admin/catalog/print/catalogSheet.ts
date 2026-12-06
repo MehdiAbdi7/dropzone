@@ -108,11 +108,11 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
   });
 
   // Le total général : une ligne par catégorie, puis le total.
-  const totalHead = ["Catégorie", "Produits", "Variantes", "Stock", "Valeur de vente", ...(showPurchase ? ["Valeur d'achat", "Marge"] : [])];
+  const totalHead = ["Catégorie", "Variantes", "Stock", "Valeur de vente", ...(showPurchase ? ["Valeur d'achat", "Marge"] : [])];
   const line = (label: string, items: SheetProduct[]) => {
     const variants = items.flatMap((item) => item.variants);
     const totals = totalsOf(variants);
-    return [label, String(items.length), String(variants.length), String(totals.stock), formatPrice(totals.sale), ...(showPurchase ? [formatPrice(totals.cost), formatPrice(totals.margin)] : [])];
+    return [label, String(variants.length), String(totals.stock), formatPrice(totals.sale), ...(showPurchase ? [formatPrice(totals.cost), formatPrice(totals.margin)] : [])];
   };
   const allVariants = products.flatMap((product) => product.variants);
   const unknown = totalsOf(allVariants).unknown;
