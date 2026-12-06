@@ -27,6 +27,7 @@ import { cashAdminRouter } from "./modules/cash/cash.routes.js";
 import { costPinAdminRouter } from "./modules/costPin/costPin.routes.js";
 import { deliveriesAdminRouter } from "./modules/deliveries/deliveries.routes.js";
 import { exchangeAdminRouter } from "./modules/exchanges/exchange.routes.js";
+import { expensesAdminRouter } from "./modules/expenses/expenses.routes.js";
 import { historyAdminRouter } from "./modules/history/history.routes.js";
 import { invoiceAdminRouter } from "./modules/invoices/invoice.routes.js";
 import { partAdminRouter } from "./modules/parts/part.routes.js";
@@ -89,6 +90,7 @@ adminRouter.use(
   costPinAdminRouter,
   cashAdminRouter,
   historyAdminRouter,
+  expensesAdminRouter,
   deliveriesAdminRouter,
   exchangeAdminRouter,
   invoiceAdminRouter,
