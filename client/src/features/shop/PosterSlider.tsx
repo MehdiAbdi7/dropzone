@@ -3,6 +3,7 @@
 import { Children, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import EdgeHint from "@/components/ui/EdgeHint";
 import ModelPicker from "./ModelPicker";
+import { usePosterFit } from "./usePosterFit";
 
 // Les modèles d'une affiche, qu'on fait glisser de gauche à droite sur téléphone (et sur
 // ordinateur à partir de 5 modèles). Pour qu'on ne rate pas qu'il y en a d'autres, trois
@@ -24,6 +25,8 @@ export default function PosterSlider({
   children: ReactNode;
 }) {
   const trackRef = useRef<HTMLUListElement>(null);
+  // Toute l'affiche dans la fenêtre sur ordinateur : la photo s'ajuste à la place qui reste (usePosterFit).
+  usePosterFit(trackRef);
   const [index, setIndex] = useState(0);
   const items = Children.toArray(children);
   const count = items.length;

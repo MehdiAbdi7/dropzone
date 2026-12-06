@@ -30,8 +30,9 @@ export default function SeriesPoster({
       />
       {/* Tout voir d'un coup (25/11) : les marges et le titre suivent la hauteur de l'écran (series-posters.css). */}
       <header className="poster-header relative px-4 text-center">
-        {/* Sur téléphone, le logo de l'en-tête de la page est juste au-dessus : le répéter ici coûtait ~40 px (02/12). */}
-        <div className="hidden md:block">
+        {/* Sur téléphone, le logo de l'en-tête de la page est juste au-dessus : le répéter ici coûtait ~40 px (02/12). Caché
+            aussi sur un écran d'ordinateur peu haut (`poster-logo`, 06/12). */}
+        <div className="poster-logo hidden md:block">
           <Logo />
         </div>
         <h1 id="poster-title" className="poster-title poster-headline">
