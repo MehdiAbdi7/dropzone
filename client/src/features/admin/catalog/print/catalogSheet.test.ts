@@ -21,33 +21,40 @@ const phones = [
 describe("catalogSheet", () => {
   const sheet = catalogSheet({ ...options, products: phones });
 
-  it("un bloc par catégorie, un tableau par marque et série, puis le total général", () => {
+  it("un bloc par catégorie, puis le total général", () => {
     expect(sheet.blocks.map((block) => block.title)).toEqual(["Accessoires", "Smartphones", "Total général"]);
-    const smartphones = sheet.blocks[1];
-    expect(smartphones.tables).toHaveLength(1);
-    expect(smartphones.tables[0].title).toBe("iPhone · iPhone 15");
-    expect(sheet.blocks[0].tables[0].title).toBe("Chargeurs · Anker");
+    expect(sheet.blocks[0].tables[0].title).toBe("Chargeurs · Anker · Neufs");
   });
 
-  it("une ligne par variante : modèle une seule fois, variante, état, garantie, référence, stock, prix et valeur", () => {
-    const table = sheet.blocks[1].tables[0];
-    expect(table.head).toEqual(["Modèle", "Variante", "État", "Garantie", "Réf.", "Stock", "Prix", "Valeur"]);
-    expect(table.rows[0]).toEqual(["iPhone 15 Pro", "128 Go, Noir", "Neuf", "12 mois", "51001", "3", money(180000), money(540000)]);
-    expect(table.rows[1][0]).toBe("");
-    expect(table.rows[1][2]).toBe("Occasion, grade 2, batterie 89 %\navec boîte\nDéfauts : Rayure légère");
+  it("neuf et occasion ne se mélangent jamais : pour chaque série, un tableau des neufs puis un tableau des occasions", () => {
+    const titles = sheet.blocks[1].tables.map((table) => table.title);
+    expect(titles).toEqual(["iPhone · iPhone 15 · Neufs", "iPhone · iPhone 15 · Occasions"]);
+    for (const row of sheet.blocks[1].tables[0].rows) expect(row[2]).toMatch(/^Neuf/);
+    for (const row of sheet.blocks[1].tables[1].rows) expect(row[2]).toMatch(/^Occasion/);
   });
 
-  it("le sous-total du tableau additionne le stock et la valeur", () => {
-    const table = sheet.blocks[1].tables[0];
-    expect(table.foot).toEqual(["Sous-total", "", "", "", "", "6", "", money(1060000)]);
+  it("une ligne par variante : modèle, variante, état, garantie, référence, stock, prix et valeur", () => {
+    const [news, used] = sheet.blocks[1].tables;
+    expect(news.head).toEqual(["Modèle", "Variante", "État", "Garantie", "Réf.", "Stock", "Prix", "Valeur"]);
+    expect(news.rows[0]).toEqual(["iPhone 15 Pro", "128 Go, Noir", "Neuf", "12 mois", "51001", "3", money(180000), money(540000)]);
+    expect(news.rows[1][0]).toBe("iPhone 16");
+    expect(used.rows[0][0]).toBe("iPhone 15 Pro");
+    expect(used.rows[0][2]).toBe("Occasion, note 2/10, batterie 89 %\navec boîte\nDéfauts : Rayure légère");
   });
 
-  it("le total général dit, par catégorie puis en tout, les produits, variantes, le stock et la valeur", () => {
+  it("le sous-total de chaque tableau additionne son stock et sa valeur", () => {
+    const [news, used] = sheet.blocks[1].tables;
+    expect(news.foot).toEqual(["Sous-total", "", "", "", "", "4", "", money(660000)]);
+    expect(used.foot).toEqual(["Sous-total", "", "", "", "", "2", "", money(400000)]);
+  });
+
+  it("le total général sépare neuf et occasion pour chaque catégorie, puis donne le total", () => {
     const total = sheet.blocks[2].tables[0];
     expect(total.head).toEqual(["Catégorie", "Produits", "Variantes", "Stock", "Valeur de vente"]);
     expect(total.rows).toEqual([
-      ["Accessoires", "1", "1", "10", money(25000)],
-      ["Smartphones", "2", "3", "6", money(1060000)],
+      ["Accessoires · Neufs", "1", "1", "10", money(25000)],
+      ["Smartphones · Neufs", "2", "2", "4", money(660000)],
+      ["Smartphones · Occasions", "1", "1", "2", money(400000)],
     ]);
     expect(total.foot).toEqual(["Total", "3", "4", "16", money(1085000)]);
   });
@@ -90,5 +97,37 @@ describe("avec le prix d'achat", () => {
   it("sans le prix d'achat demandé, aucune colonne ni mot de coût n'est écrit", () => {
     const plain = catalogSheet({ products: withCost, subtitle: "x", showPurchase: false });
     expect(JSON.stringify(plain.blocks)).not.toMatch(/Achat|achat|Marge/);
+  });
+});
+
+describe("catalogSheet, plusieurs séries", () => {
+  it("une série après l'autre, et pour chacune ses neufs puis ses occasions", () => {
+    const products = [
+      product({ id: 1, name: "iPhone 15", variants: [variant({ id: 1 }), variant({ id: 2, condition: "refurbished", grade: 9 })] }),
+      product({ id: 2, name: "iPhone 14", series: { id: 2, name: "iPhone 14" }, model: { id: 2, name: "iPhone 14" }, variants: [variant({ id: 3, condition: "refurbished", grade: 8 }), variant({ id: 4 })] }),
+    ];
+    const titles = catalogSheet({ ...options, products }).blocks[0].tables.map((table) => table.title);
+    expect(titles).toEqual(["iPhone · iPhone 14 · Neufs", "iPhone · iPhone 14 · Occasions", "iPhone · iPhone 15 · Neufs", "iPhone · iPhone 15 · Occasions"]);
+  });
+
+  it("la note d'une occasion s'écrit « note 9/10 »", () => {
+    const sheet = catalogSheet({ ...options, products: [product({ variants: [variant({ condition: "refurbished", grade: 9, batteryHealth: 85 })] })] });
+    expect(sheet.blocks[0].tables[0].rows[0][2]).toBe("Occasion, note 9/10, batterie 85 %");
+  });
+});
+
+describe("catalogSheet, alignement", () => {
+  it("tous les tableaux de série ont exactement les mêmes largeurs de colonnes, qui font 100 %", () => {
+    const products = [
+      product({ id: 1, variants: [variant({ id: 1 }), variant({ id: 2, condition: "refurbished", grade: 9 })] }),
+      product({ id: 2, name: "iPhone 14", series: { id: 2, name: "iPhone 14" }, model: { id: 2, name: "iPhone 14" }, variants: [variant({ id: 3 })] }),
+    ];
+    for (const showPurchase of [false, true]) {
+      const tables = catalogSheet({ subtitle: "x", products, showPurchase }).blocks[0].tables;
+      const widths = tables[0].widths as number[];
+      expect(widths).toHaveLength(tables[0].head.length);
+      expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
+      for (const table of tables) expect(table.widths).toEqual(widths);
+    }
   });
 });

@@ -12,7 +12,7 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 
 // L'état d'une variante sur plusieurs lignes : « Occasion, grade 2, batterie 89 % », la boîte, puis ce qu'il faut savoir.
 function stateText(variant: SheetVariant): string {
-  const head = variant.condition === "new" ? "Neuf" : ["Occasion", variant.grade !== null ? `grade ${variant.grade}` : null, variant.batteryHealth !== null ? `batterie ${variant.batteryHealth} %` : null].filter(Boolean).join(", ");
+  const head = variant.condition === "new" ? "Neuf" : ["Occasion", variant.grade !== null ? `note ${variant.grade}/10` : null, variant.batteryHealth !== null ? `batterie ${variant.batteryHealth} %` : null].filter(Boolean).join(", ");
   const lines = [
     head,
     variant.withBox === true ? "avec boîte" : variant.withBox === false ? "sans boîte" : null,
@@ -45,6 +45,8 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
 
   const head = ["Modèle", "Variante", "État", "Garantie", "Réf.", "Stock", "Prix", "Valeur", ...(showPurchase ? ["Achat"] : [])];
   const numeric = [5, 6, 7, ...(showPurchase ? [8] : [])];
+  // Les mêmes largeurs pour tous les tableaux (en % de la page), pour qu'ils s'alignent exactement.
+  const widths = showPurchase ? [14, 16, 22, 9, 11, 6, 7, 7.5, 7.5] : [16, 18, 24, 9, 12, 6, 7.5, 7.5];
 
   function tableFor(title: string, items: SheetProduct[]): SheetTable {
     const rows = items.flatMap((item) =>
@@ -69,10 +71,23 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
       rows,
       foot: ["Sous-total", "", "", "", "", String(totals.stock), "", formatPrice(totals.sale), ...(showPurchase ? [formatPrice(totals.cost)] : [])],
       numeric,
+      widths,
     };
   }
 
-  // Les catégories, puis dans chacune les tableaux « marque · série ».
+  // Neuf et occasion ne se mélangent jamais (07/12) : un produit se coupe en deux, ses variantes neuves d'un côté, ses
+  // occasions de l'autre. Un produit sans variante reste dans les neufs, pour qu'il ne disparaisse pas.
+  const KINDS = [
+    { label: "Neufs", keep: (variant: SheetVariant) => variant.condition === "new" },
+    { label: "Occasions", keep: (variant: SheetVariant) => variant.condition !== "new" },
+  ];
+  const ofKind = (items: SheetProduct[], index: number) =>
+    items.flatMap((item) => {
+      const variants = item.variants.filter(KINDS[index].keep);
+      return variants.length > 0 || (index === 0 && item.variants.length === 0) ? [{ ...item, variants }] : [];
+    });
+
+  // Les catégories ; dans chacune, une série après l'autre, et pour chaque série un tableau des neufs puis un tableau des occasions.
   const categories = [...new Set(products.map((product) => product.category.name))].sort(byName);
   const blocks: SheetBlock[] = categories.map((category) => {
     const inCategory = products.filter((product) => product.category.name === category);
@@ -81,7 +96,14 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
       const title = `${secondLevel(product)} · ${thirdLevel(product)}`;
       groups.set(title, [...(groups.get(title) ?? []), product]);
     }
-    const tables = [...groups.entries()].sort(([a], [b]) => byName(a, b)).map(([title, items]) => tableFor(title, [...items].sort((a, b) => byName(a.name, b.name))));
+    const tables = [...groups.entries()]
+      .sort(([x], [y]) => byName(x, y))
+      .flatMap(([title, items]) =>
+        KINDS.flatMap((kind, index) => {
+          const ofThisKind = ofKind(items, index);
+          return ofThisKind.length > 0 ? [tableFor(`${title} · ${kind.label}`, [...ofThisKind].sort((x, y) => byName(x.name, y.name)))] : [];
+        }),
+      );
     return { title: category, tables, notes: [], empty: null };
   });
 
@@ -99,7 +121,11 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
     tables: [
       {
         head: totalHead,
-        rows: categories.map((category) => line(category, products.filter((product) => product.category.name === category))),
+        rows: categories.flatMap((category) =>
+          KINDS.map((kind, index) => [kind.label, ofKind(products.filter((product) => product.category.name === category), index)] as const)
+            .filter(([, items]) => items.length > 0)
+            .map(([label, items]) => line(`${category} · ${label}`, items)),
+        ),
         foot: line("Total", products),
         numeric: totalHead.map((_, index) => index).slice(1),
         bold: [],

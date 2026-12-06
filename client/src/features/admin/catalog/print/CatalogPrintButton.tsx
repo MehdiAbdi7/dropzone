@@ -45,7 +45,7 @@ export default function CatalogPrintButton({ scope = {} }: { scope?: PrintScope 
 
   return (
     <>
-      <button type="button" className="btn btn-secondary btn-small" onClick={openDialog}>
+      <button type="button" className="btn btn-primary shrink-0" onClick={openDialog}>
         Imprimer
       </button>
       {open ? <CatalogPrintDialog scope={scope} onClose={() => setOpen(false)} onPrint={print} onDownload={download} error={error} /> : null}

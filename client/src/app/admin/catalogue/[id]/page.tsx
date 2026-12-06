@@ -52,8 +52,8 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
   return (
     <div className="max-w-5xl space-y-4">
       <AdminBreadcrumb items={[{ label: "Catalogue", href: "/admin/catalogue" }, { label: category.name }]} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
           <h1 className="text-2xl sm:text-3xl">{category.name}</h1>
           <p className="text-ink-muted">
             {KIND_LABELS[category.kind]}.{" "}

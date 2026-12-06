@@ -54,23 +54,23 @@ function BrandView({ data }: { data: AdminCatalogBrandPage }) {
           { label: brand.name },
         ]}
       />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
           <h1 className="text-2xl sm:text-3xl">{brand.name}</h1>
           <p className="text-ink-muted">Les séries, de la plus récente à la plus ancienne, comme dans la Boutique.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <CanEdit>
-            <button type="button" className="btn btn-primary btn-small" onClick={() => setCreating(true)}>
-              Nouvelle série
-            </button>
-            <Link href={`/admin/catalogue/${brand.category.id}#marques`} className="btn btn-secondary btn-small">
-              Modifier la marque
-            </Link>
-          </CanEdit>
-          <CatalogPrintButton scope={{ brandId: brand.id }} />
-        </div>
+        <CatalogPrintButton scope={{ brandId: brand.id }} />
       </div>
+      <CanEdit>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-primary btn-small" onClick={() => setCreating(true)}>
+            Nouvelle série
+          </button>
+          <Link href={`/admin/catalogue/${brand.category.id}#marques`} className="btn btn-secondary btn-small">
+            Modifier la marque
+          </Link>
+        </div>
+      </CanEdit>
 
       {unassigned.length > 0 ? <UnassignedAlert data={data} /> : null}
 
