@@ -21,7 +21,7 @@ export default function CartLink({ className = "" }: { className?: string }) {
     >
       <CartIcon />
       {hydrated && count > 0 ? (
-        <span className="absolute right-0.5 top-0.5 min-w-5 rounded-full bg-red px-1 text-center text-[11px] leading-5 font-bold text-on-red tabular-nums">
+        <span key={count} className="cart-pop absolute right-0.5 top-0.5 min-w-5 rounded-full bg-red px-1 text-center text-[11px] leading-5 font-bold text-on-red tabular-nums">
           {count}
         </span>
       ) : null}

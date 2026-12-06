@@ -43,7 +43,7 @@ export default function BottomNav() {
     ...(item.key === "panier"
       ? {
           srLabel: hydrated ? `Panier, ${count} article${count > 1 ? "s" : ""}` : item.label,
-          badge: hydrated && count > 0 ? <span className="bottom-nav__badge">{count}</span> : null,
+          badge: hydrated && count > 0 ? <span key={count} className="bottom-nav__badge cart-pop">{count}</span> : null,
         }
       : {}),
   }));

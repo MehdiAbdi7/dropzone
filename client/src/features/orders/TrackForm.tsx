@@ -10,7 +10,7 @@ import StepsPreview from "./StepsPreview";
 
 const STEPS = STATUS_STEPS.map(({ status, text }) => ({ title: STATUS_LABELS[status], text }));
 
-// Le suivi sans compte : le numéro seul se devine (1001, 1002…), il faut aussi le
+// Le suivi sans compte : le numéro seul se devine (061226-01, 061226-02…), il faut aussi le
 // téléphone. Les deux partent dans le corps d'une requête POST, jamais dans l'URL.
 export default function TrackForm({ initialNumber, onFound }: { initialNumber?: string; onFound: (order: OrderDetail) => void }) {
   const [track, { error, isLoading }] = useTrackOrderMutation();
@@ -34,6 +34,8 @@ export default function TrackForm({ initialNumber, onFound }: { initialNumber?: 
             id="number"
             className="input"
             required
+            autoComplete="off"
+            placeholder="061226-01"
             value={number}
             onChange={(event) => setNumber(event.target.value)}
           />

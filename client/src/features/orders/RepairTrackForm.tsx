@@ -18,7 +18,7 @@ const STEPS = [
 
 // Le suivi d'une réparation sans compte : le numéro et le téléphone laissé au dépôt, dans le corps d'un POST, jamais
 // dans l'URL. Même limite d'essais que le suivi de commande côté serveur. Depuis le 21/11, « R- » est écrit d'avance
-// devant le champ et ne s'enlève pas (le client tape 1003, pas R-1003), et le client répond lui-même à son devis.
+// devant le champ et ne s'enlève pas (le client tape 061226-01, pas R-061226-01), et le client répond lui-même à son devis.
 export default function RepairTrackForm() {
   const [track, { error, isLoading }] = useTrackRepairMutation();
   const [decide, decision] = useDecideRepairMutation();
@@ -76,8 +76,8 @@ export default function RepairTrackForm() {
               required
               inputMode="numeric"
               autoComplete="off"
-              maxLength={10}
-              placeholder="1003"
+              maxLength={12}
+              placeholder="061226-01"
               value={digits}
               onChange={(event) => setDigits(trackNumberDigits(event.target.value))}
             />
