@@ -40,7 +40,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       {/* La page annonce son étape précédente au bouton retour de la barre du haut. */}
       <BackStepProvider>
       {/* `admin-skin` (styles/admin.css) : l'habillage du back-office, sans toucher à celui de la boutique. */}
-      <div className="admin-skin flex flex-1 flex-col lg:flex-row">
+      {/* min-h-svh : sur une page courte, le fond (admin-glow) et la barre latérale vont jusqu'en bas de l'écran, pas seulement
+          jusqu'à la fin du contenu (sinon un espace noir reste en bas). */}
+      <div className="admin-skin flex min-h-svh flex-1 flex-col lg:flex-row">
         {/* Sur ordinateur, la barre latérale (logo, sections permises au rôle, qui est connecté) reste en place
             pendant le défilement. Sur téléphone et tablette, la navigation est dans la barre du bas. */}
         <AdminSidebar firstName={user.firstName} lastName={user.lastName} />

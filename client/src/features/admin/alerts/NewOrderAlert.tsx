@@ -72,7 +72,9 @@ export default function NewOrderAlert() {
     return () => window.clearInterval(timer);
   }, [deliveries.isSuccess, reservations.isSuccess, unseenKey, audioBlocked]);
 
-  if (!audioBlocked && unseenDeliveries.length === 0 && newReservations.length === 0) return null;
+  // Le message « son bloqué » ne sert qu'à une commande en attente : sans commande, il n'y a rien à entendre.
+  const waiting = unseenDeliveries.length > 0 || newReservations.length > 0;
+  if (!waiting) return null;
 
   const count = unseenDeliveries.length;
   return (
@@ -83,7 +85,7 @@ export default function NewOrderAlert() {
       {audioBlocked ? (
         <div role="status" className="card flex items-center gap-2.5 px-4 py-3 text-sm font-semibold shadow-lg">
           <AlertIcon size={20} className="shrink-0 text-red" />
-          <p>Son bloqué par le navigateur : touchez l&apos;écran pour activer les alertes.</p>
+          <p>Son bloqué par le navigateur : cliquez ou touchez la page pour activer l&apos;alerte sonore.</p>
         </div>
       ) : null}
 
