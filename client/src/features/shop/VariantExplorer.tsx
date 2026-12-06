@@ -120,7 +120,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
             </div>
 
             {/* Sous la photo : les photos et la story de CETTE variante (rien si elle n'en a pas). */}
-            <VariantMediaStrip key={current?.sku ?? ""} media={shownMedia(product.variants, current?.sku ?? null)} label={`${product.name}, ${title ?? ""}`} />
+            <VariantMediaStrip key={current?.sku ?? ""} media={shownMedia(product.variants, current?.sku ?? null)} label={`${product.name}, ${title ?? ""}`} placeholder />
 
             {current ? (
               <div className="viewer-unit">

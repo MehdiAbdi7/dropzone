@@ -13,19 +13,21 @@ import { isInstagramLink, mediaSummary } from "./variantMediaRules";
 // pastille est un lien qui l'ouvre dans un nouvel onglet. Sans médias, rien n'est rendu.
 const PREVIEWS = 3;
 
-export default function VariantMediaStrip({ media, label }: { media: VariantMedia[]; label: string }) {
+export default function VariantMediaStrip({ media, label, placeholder }: { media: VariantMedia[]; label: string; placeholder: boolean }) {
   const [open, setOpen] = useState(false);
   if (media.length === 0) {
-    // Trois emplacements vides montrent que d'autres photos de cet appareil peuvent venir s'y mettre. Décoratif : les
-    // lecteurs d'écran n'ont rien à y lire.
-    return (
+    // Page finale d'un appareil sans média (06/12) : trois cases photo et une case story, vides, montrent que d'autres
+    // photos et la story peuvent venir s'y mettre. Avant (choix des couleurs) : rien. Décoratif : rien à lire pour un
+    // lecteur d'écran.
+    return placeholder ? (
       <div className="viewer-media-empty" aria-hidden="true">
         <span />
         <span />
         <span />
-        <p>Les photos de cet appareil s&apos;afficheront ici</p>
+        <span data-story="" />
+        <p>Les photos et la story de cet appareil s&apos;afficheront ici</p>
       </div>
-    );
+    ) : null;
   }
   // Ce qui s'ouvre dans la fenêtre : tout sauf la story (un lien).
   const viewable = media.filter((item) => !isInstagramLink(item.url));

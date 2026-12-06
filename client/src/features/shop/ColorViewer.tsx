@@ -233,9 +233,11 @@ export default function ColorViewer({
   const lines = availabilityLines(product.slug, color, condition);
   const others = alternatives(colors, condition, index);
   const unavailable = !isAvailable(color, condition);
-  // Les photos et la vidéo sous le téléphone ne s'affichent qu'une fois une variante choisie, donc dans les offres (`shownSku`) :
-  // sur l'écran des couleurs on regarde seulement le téléphone (29/11, remarque de Mehdi).
-  const mediaSku = offers !== null ? shownSku : null;
+  // Les photos et la story sous le téléphone (06/12, remarque de Mehdi : une photo ajoutée n'apparaissait qu'après « Voir les
+  // offres ») : dans les offres, celles de la variante choisie (`shownSku`) ; sur l'écran des couleurs, celles de la variante
+  // sur laquelle « Voir les offres » s'ouvrirait (la moins chère de la couleur dans l'état choisi), pour que rien ne change
+  // en cliquant.
+  const mediaSku = offers !== null ? shownSku : (colorVariants(product, color.name, condition)[0]?.sku ?? null);
 
   return (
     <section
@@ -317,8 +319,8 @@ export default function ColorViewer({
             ) : null}
           </div>
 
-          {/* Sous le téléphone : les photos et la vidéo de la variante choisie (rien sans variante choisie ni sans médias). */}
-          <VariantMediaStrip media={shownMedia(product.variants, mediaSku)} label={`${product.name}, ${color.name}`} />
+          {/* Sous le téléphone : les photos et la story de la variante. Les cases vides (« à venir ») seulement dans les offres. */}
+          <VariantMediaStrip media={shownMedia(product.variants, mediaSku)} label={`${product.name}, ${color.name}`} placeholder={offers !== null} />
         </div>
 
         <div className="viewer-info">
