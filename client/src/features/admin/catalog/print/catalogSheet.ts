@@ -36,6 +36,8 @@ function totalsOf(variants: SheetVariant[]) {
     cost: sum(known.map((variant) => (variant.purchasePrice as number) * variant.stock)),
     margin: sum(known.map((variant) => (variant.price - (variant.purchasePrice as number)) * variant.stock)),
     unknown: variants.length - known.length,
+    // La vente des variantes sans prix d'achat : elle est dans la valeur de vente mais pas dans la marge.
+    unknownSale: sum(variants.filter((variant) => variant.purchasePrice === null).map((variant) => variant.price * variant.stock)),
   };
 }
 
@@ -43,15 +45,15 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
   const sheet = (blocks: SheetBlock[]): Sheet => ({ title: "Catalogue", subtitle, filters: null, printedAt: formatDate(new Date().toISOString()), notes: [], blocks });
   if (products.length === 0) return sheet([{ title: "Catalogue", tables: [], notes: [], empty: "Aucun produit choisi." }]);
 
-  const head = ["Modèle", "Variante", "État", "Garantie", "Réf.", "Stock", "Prix", "Valeur", ...(showPurchase ? ["Achat"] : [])];
-  const numeric = [5, 6, 7, ...(showPurchase ? [8] : [])];
+  const head = ["Modèle", "Variante", "État", "Garantie", "Réf.", "Stock", "Prix", "Valeur", ...(showPurchase ? ["Achat", "Marge"] : [])];
+  const numeric = [5, 6, 7, ...(showPurchase ? [8, 9] : [])];
   // Les mêmes largeurs pour tous les tableaux (en % de la page), pour qu'ils s'alignent exactement.
-  const widths = showPurchase ? [14, 16, 22, 9, 11, 6, 7, 7.5, 7.5] : [16, 18, 24, 9, 12, 6, 7.5, 7.5];
+  const widths = showPurchase ? [13, 15, 20, 8, 10, 5, 7.5, 7.5, 7, 7] : [16, 18, 24, 9, 12, 6, 7.5, 7.5];
 
   function tableFor(title: string, items: SheetProduct[]): SheetTable {
     const rows = items.flatMap((item) =>
       item.variants.length === 0
-        ? [[item.name, "aucune variante", "", "", "", "", "", "", ...(showPurchase ? [""] : [])]]
+        ? [[item.name, "aucune variante", "", "", "", "", "", "", ...(showPurchase ? ["", ""] : [])]]
         : item.variants.map((variant, index) => [
             index === 0 ? item.name : "",
             optionsText(variant),
@@ -61,7 +63,12 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
             String(variant.stock),
             formatPrice(variant.price),
             formatPrice(variant.price * variant.stock),
-            ...(showPurchase ? [variant.purchasePrice === null ? "—" : formatPrice(variant.purchasePrice)] : []),
+            // Achat : le prix d'achat d'UN appareil ; Marge : ce que rapporte tout le stock de la variante.
+            ...(showPurchase
+              ? variant.purchasePrice === null
+                ? ["—", "—"]
+                : [formatPrice(variant.purchasePrice), formatPrice((variant.price - variant.purchasePrice) * variant.stock)]
+              : []),
           ]),
     );
     const totals = totalsOf(items.flatMap((item) => item.variants));
@@ -69,7 +76,7 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
       title,
       head,
       rows,
-      foot: ["Sous-total", "", "", "", "", String(totals.stock), "", formatPrice(totals.sale), ...(showPurchase ? [formatPrice(totals.cost)] : [])],
+      foot: ["Sous-total", "", "", "", "", String(totals.stock), "", formatPrice(totals.sale), ...(showPurchase ? ["", formatPrice(totals.margin) + (totals.unknown > 0 ? " *" : "")] : [])],
       numeric,
       widths,
     };
@@ -112,10 +119,10 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
   const line = (label: string, items: SheetProduct[]) => {
     const variants = items.flatMap((item) => item.variants);
     const totals = totalsOf(variants);
-    return [label, String(variants.length), String(totals.stock), formatPrice(totals.sale), ...(showPurchase ? [formatPrice(totals.cost), formatPrice(totals.margin)] : [])];
+    return [label, String(variants.length), String(totals.stock), formatPrice(totals.sale), ...(showPurchase ? [formatPrice(totals.cost), formatPrice(totals.margin) + (totals.unknown > 0 ? " *" : "")] : [])];
   };
   const allVariants = products.flatMap((product) => product.variants);
-  const unknown = totalsOf(allVariants).unknown;
+  const { unknown, unknownSale } = totalsOf(allVariants);
   blocks.push({
     title: "Total général",
     tables: [
@@ -131,7 +138,7 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
         bold: [],
       },
     ],
-    notes: showPurchase && unknown > 0 ? [`${unknown} variante${unknown > 1 ? "s" : ""} sans prix d'achat : ${unknown > 1 ? "elles n'entrent" : "elle n'entre"} ni dans la valeur d'achat ni dans la marge.`] : [],
+    notes: showPurchase && unknown > 0 ? [`* ${unknown} variante${unknown > 1 ? "s" : ""} sans prix d'achat (${formatPrice(unknownSale)} de valeur de vente) : ${unknown > 1 ? "elles n'entrent" : "elle n'entre"} ni dans la valeur d'achat ni dans la marge. La marge est donc calculée sur le reste seulement.`] : [],
     empty: null,
   });
   return sheet(blocks);
