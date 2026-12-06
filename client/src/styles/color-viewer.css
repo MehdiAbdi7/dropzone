@@ -636,6 +636,34 @@
     .viewer-left.neon-deco::after {
       display: none;
     }
+    /* Le changement de variante est visible dès l'arrivée (06/12, « on ne doit pas scroller pour le trouver ») : les deux
+       blocs se fondent dans la colonne et la barre passe en tête, juste sous le choix Neuf / Occasion. */
+    .viewer-cols[data-variants] {
+      display: flex;
+      flex-direction: column;
+    }
+    .viewer-cols[data-variants] .viewer-left,
+    .viewer-cols[data-variants] .viewer-info {
+      display: contents;
+    }
+    .viewer-cols[data-variants] .viewer-switcher {
+      order: -1;
+    }
+  }
+  .viewer-photo {
+    position: relative;
+  }
+  /* La couleur, en pastille posée à côté du PC. */
+  .viewer-photo-color {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--color-surface);
+    pointer-events: none;
   }
   .viewer-slide {
     animation: viewer-slide-in 0.26s ease;
@@ -660,10 +688,14 @@
     font-weight: 700;
   }
   .viewer-unit-color span {
-    width: 15px;
-    height: 15px;
+    width: 18px;
+    height: 18px;
+    flex: none;
     border: 1.5px solid rgb(var(--on-panel) / 0.35);
     border-radius: 50%;
+  }
+  .viewer-unit-color span[data-unknown] {
+    border-style: dashed;
   }
   /* Le changement de variante (06/12, « les flèches font penser qu'on change de photo », puis « au bon endroit, avec les
      décos ») : une barre au-dessus de la fiche qu'elle change, du cadre des autres cartes et de leur décor néon, avec des
@@ -757,9 +789,12 @@
     .viewer:has(.viewer-cols[data-variants]) .viewer-switch {
       margin-block: 0 18px;
     }
-    .viewer-cols[data-variants] .viewer-unit .viewer-unit-color,
+    .viewer-cols[data-variants] .viewer-photo-color,
     .viewer-cols[data-variants] .viewer-unit .viewer-text {
       display: none;
+    }
+    .viewer-cols[data-variants] .viewer-unit {
+      margin-bottom: 0;
     }
   }
   /* Fenêtre basse : un peu moins d'air entre le nom, le choix et le contenu, pour que le bloc reste entier. */

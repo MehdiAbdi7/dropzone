@@ -83,44 +83,46 @@ export default function VariantExplorer({ product, palette, params }: { product:
 
         <div className="viewer-cols" data-variants="">
           <div className="viewer-left neon-deco">
-            <div
-              className="viewer-frame"
-              tabIndex={0}
-              role="group"
-              aria-roledescription="carrousel"
-              aria-label="Photo du produit, flèches gauche et droite pour changer de variante"
-              onKeyDown={onKey}
-              onPointerDown={startSwipe}
-            >
-              <div className="viewer-glow" style={{ "--glow-c": swatch ?? "#888888" } as CSSProperties} />
-              {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
-              <div key={`${condition}-${current?.sku ?? ""}`} className="viewer-layer viewer-slide" data-front="">
-                <Image
-                  src={uniformPhoto(photo, "model")}
-                  alt={product.name}
-                  fill
-                  unoptimized
-                  loading="eager"
-                  draggable={false}
-                  sizes="(min-width: 768px) 340px, 90vw"
-                />
+            {/* La couleur est posée à côté du PC (06/12, « la couleur à côté du PC ») ; sur ordinateur la fiche la donne déjà. */}
+            <div className="viewer-photo">
+              <div
+                className="viewer-frame"
+                tabIndex={0}
+                role="group"
+                aria-roledescription="carrousel"
+                aria-label="Photo du produit, flèches gauche et droite pour changer de variante"
+                onKeyDown={onKey}
+                onPointerDown={startSwipe}
+              >
+                <div className="viewer-glow" style={{ "--glow-c": swatch ?? "#888888" } as CSSProperties} />
+                {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
+                <div key={`${condition}-${current?.sku ?? ""}`} className="viewer-layer viewer-slide" data-front="">
+                  <Image
+                    src={uniformPhoto(photo, "model")}
+                    alt={product.name}
+                    fill
+                    unoptimized
+                    loading="eager"
+                    draggable={false}
+                    sizes="(min-width: 768px) 340px, 90vw"
+                  />
+                </div>
               </div>
+              {color ? (
+                <p className="viewer-unit-color viewer-photo-color">
+                  {/* Le rond est toujours là ; sans teinte connue (liste « Couleurs » du back-office) il reste vide, en pointillés. */}
+                  <span aria-hidden="true" data-unknown={swatch ? undefined : ""} style={swatch ? { background: swatch } : undefined} />
+                  {color}
+                </p>
+              ) : null}
             </div>
 
-            {/* Sous la photo : les photos et la story de CETTE variante (rien si elle n'en a pas). */}
-            <VariantMediaStrip key={current?.sku ?? ""} media={shownMedia(product.variants, current?.sku ?? null)} label={`${product.name}, ${title ?? ""}`} placeholder />
-
+            {/* Juste sous la photo : la configuration sur une ligne, puis les photos et la story de CETTE variante. */}
             {current ? (
               <div className="viewer-unit">
                 <p className="viewer-name sr-only" aria-live="polite">
                   {title}
                 </p>
-                {color ? (
-                  <p className="viewer-unit-color">
-                    {swatch ? <span aria-hidden="true" style={{ background: swatch }} /> : null}
-                    {color}
-                  </p>
-                ) : null}
                 <p className="viewer-text">{variantLine(current, product.category.kind)}</p>
                 {condition === "new" ? <p className="viewer-text">{current.stock} en stock</p> : null}
               </div>
@@ -129,6 +131,8 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 <span className="viewer-badge">Pas disponible en {CONDITION_LABELS[condition].toLowerCase()} pour le moment</span>
               </div>
             )}
+
+            <VariantMediaStrip key={current?.sku ?? ""} media={shownMedia(product.variants, current?.sku ?? null)} label={`${product.name}, ${title ?? ""}`} placeholder />
           </div>
 
           <div className="viewer-info">
