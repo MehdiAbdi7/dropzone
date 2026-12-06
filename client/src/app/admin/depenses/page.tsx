@@ -11,7 +11,7 @@ import CategoriesDialog from "@/features/admin/expenses/CategoriesDialog";
 import ChargesPanel from "@/features/admin/expenses/ChargesPanel";
 import ExpenseFormDialog from "@/features/admin/expenses/ExpenseFormDialog";
 import { EXPENSE_PRINT_SECTIONS, expensesSheet, type ExpensePrintSection } from "@/features/admin/expenses/expensesSheet";
-import { expensesHref, monthOf, netProfit } from "@/features/admin/expenses/expensesView";
+import { expensesHref, monthOf, netProfit, yearOf } from "@/features/admin/expenses/expensesView";
 import VoidExpenseDialog from "@/features/admin/expenses/VoidExpenseDialog";
 import HistoryPrintDialog from "@/features/admin/history/HistoryPrintDialog";
 import HistoryPrintSheet from "@/features/admin/history/HistoryPrintSheet";
@@ -123,7 +123,9 @@ function Expenses() {
         </p>
       ) : null}
 
-      {view.kind !== "year" ? <ChargesPanel month={monthOf(view.anchor)} monthLabel={periodLabel("month", view.anchor).toLowerCase()} /> : null}
+      {/* Les charges du mois (loyer…) dans les vues Jour et Mois ; celles de l'année (assurance…) dans toutes les vues. */}
+      {view.kind !== "year" ? <ChargesPanel period={monthOf(view.anchor)} label={periodLabel("month", view.anchor).toLowerCase()} /> : null}
+      <ChargesPanel period={yearOf(view.anchor)} label={`l'année ${yearOf(view.anchor)}`} />
 
       {data && totals ? (
         <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4 transition-opacity"} aria-busy={isFetching}>
@@ -261,7 +263,7 @@ function ExpenseRow({ expense, onEdit, onVoid }: { expense: Expense; onEdit: () 
           <p className="text-xs text-ink-muted">
             {fullDate(expense.spentOn)} · {expense.categoryName}
             {expense.isGoods ? " · achat de marchandise" : ""}
-            {expense.chargeMonth ? " · charge fixe" : ""}
+            {expense.chargePeriod ? " · charge fixe" : ""}
           </p>
           {expense.note ? <p className="text-xs text-ink-muted">{expense.note}</p> : null}
         </div>

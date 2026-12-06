@@ -80,7 +80,7 @@ export default function ExpenseFormDialog({
         <Field id="expense-note" label="Note (facultatif)">
           <textarea id="expense-note" className="input" rows={2} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>
-        {expense?.chargeMonth ? <p className="text-xs text-ink-muted">Charge fixe de {expense.chargeMonth} : la corriger garde sa case cochée.</p> : null}
+        {expense?.chargePeriod ? <p className="text-xs text-ink-muted">Charge fixe de {expense.chargePeriod} : la corriger garde sa case cochée.</p> : null}
         {problem ? (
           <p role="alert" className="field-error">
             {problem}
