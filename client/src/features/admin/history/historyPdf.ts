@@ -15,6 +15,8 @@ const GREY = 90;
 const clean = (text: string) => text.replace(/[  ]/g, " ").replace(/−/g, "-");
 
 // La hauteur où le prochain élément commence, après le dernier tableau dessiné.
+// La largeur utile de la feuille A4 paysage, pour traduire les % des colonnes en mm.
+const USABLE_WIDTH = 297 - 2 * MARGIN;
 const lastTableBottom = (doc: jsPDF) => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
 function drawTable(doc: jsPDF, table: SheetTable, startY: number) {
@@ -40,7 +42,8 @@ function drawTable(doc: jsPDF, table: SheetTable, startY: number) {
       table.head.map((_, index) => [
         index,
         {
-          ...(table.numeric.includes(index) ? { halign: "right" as const, cellWidth: "wrap" as const } : {}),
+          ...(table.numeric.includes(index) ? { halign: "right" as const, ...(table.widths ? {} : { cellWidth: "wrap" as const }) } : {}),
+          ...(table.widths ? { cellWidth: (table.widths[index] / 100) * USABLE_WIDTH } : {}),
           ...(table.bold?.includes(index) ? { fontStyle: "bold" as const } : {}),
         },
       ]),

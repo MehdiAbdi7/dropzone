@@ -12,8 +12,15 @@ function Table({ table }: { table: SheetTable }) {
   const pad = table.title ? "px-3 py-2.5" : "py-1";
   const cell = (index: number) => `${table.numeric.includes(index) ? num : ""} ${table.bold?.includes(index) ? "font-bold" : ""}`;
   return (
-    <table className="w-full border-collapse">
+    <table className={`w-full border-collapse ${table.widths ? "table-fixed" : ""}`}>
       {table.title ? <caption className="pb-2 text-left text-[12px] font-bold">{table.title}</caption> : null}
+      {table.widths ? (
+        <colgroup>
+          {table.widths.map((width, index) => (
+            <col key={index} style={{ width: `${width}%` }} />
+          ))}
+        </colgroup>
+      ) : null}
       <thead>
         <tr>
           {table.head.map((label, index) => (

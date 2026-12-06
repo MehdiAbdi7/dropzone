@@ -115,3 +115,19 @@ describe("catalogSheet, plusieurs séries", () => {
     expect(sheet.blocks[0].tables[0].rows[0][2]).toBe("Occasion, note 9/10, batterie 85 %");
   });
 });
+
+describe("catalogSheet, alignement", () => {
+  it("tous les tableaux de série ont exactement les mêmes largeurs de colonnes, qui font 100 %", () => {
+    const products = [
+      product({ id: 1, variants: [variant({ id: 1 }), variant({ id: 2, condition: "refurbished", grade: 9 })] }),
+      product({ id: 2, name: "iPhone 14", series: { id: 2, name: "iPhone 14" }, model: { id: 2, name: "iPhone 14" }, variants: [variant({ id: 3 })] }),
+    ];
+    for (const showPurchase of [false, true]) {
+      const tables = catalogSheet({ subtitle: "x", products, showPurchase }).blocks[0].tables;
+      const widths = tables[0].widths as number[];
+      expect(widths).toHaveLength(tables[0].head.length);
+      expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
+      for (const table of tables) expect(table.widths).toEqual(widths);
+    }
+  });
+});

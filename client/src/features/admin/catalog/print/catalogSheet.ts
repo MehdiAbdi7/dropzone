@@ -45,6 +45,8 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
 
   const head = ["Modèle", "Variante", "État", "Garantie", "Réf.", "Stock", "Prix", "Valeur", ...(showPurchase ? ["Achat"] : [])];
   const numeric = [5, 6, 7, ...(showPurchase ? [8] : [])];
+  // Les mêmes largeurs pour tous les tableaux (en % de la page), pour qu'ils s'alignent exactement.
+  const widths = showPurchase ? [14, 16, 22, 9, 11, 6, 7, 7.5, 7.5] : [16, 18, 24, 9, 12, 6, 7.5, 7.5];
 
   function tableFor(title: string, items: SheetProduct[]): SheetTable {
     const rows = items.flatMap((item) =>
@@ -69,6 +71,7 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
       rows,
       foot: ["Sous-total", "", "", "", "", String(totals.stock), "", formatPrice(totals.sale), ...(showPurchase ? [formatPrice(totals.cost)] : [])],
       numeric,
+      widths,
     };
   }
 
