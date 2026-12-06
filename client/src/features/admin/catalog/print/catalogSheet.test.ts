@@ -23,12 +23,12 @@ describe("catalogSheet", () => {
 
   it("un bloc par catégorie, puis le total général", () => {
     expect(sheet.blocks.map((block) => block.title)).toEqual(["Accessoires", "Smartphones", "Total général"]);
-    expect(sheet.blocks[0].tables[0].title).toBe("Neufs · Chargeurs · Anker");
+    expect(sheet.blocks[0].tables[0].title).toBe("Chargeurs · Anker · Neufs");
   });
 
-  it("neuf et occasion ne se mélangent jamais : les neufs d'abord, puis les occasions, chacun dans son tableau", () => {
+  it("neuf et occasion ne se mélangent jamais : pour chaque série, un tableau des neufs puis un tableau des occasions", () => {
     const titles = sheet.blocks[1].tables.map((table) => table.title);
-    expect(titles).toEqual(["Neufs · iPhone · iPhone 15", "Occasions · iPhone · iPhone 15"]);
+    expect(titles).toEqual(["iPhone · iPhone 15 · Neufs", "iPhone · iPhone 15 · Occasions"]);
     for (const row of sheet.blocks[1].tables[0].rows) expect(row[2]).toMatch(/^Neuf/);
     for (const row of sheet.blocks[1].tables[1].rows) expect(row[2]).toMatch(/^Occasion/);
   });
@@ -39,7 +39,7 @@ describe("catalogSheet", () => {
     expect(news.rows[0]).toEqual(["iPhone 15 Pro", "128 Go, Noir", "Neuf", "12 mois", "51001", "3", money(180000), money(540000)]);
     expect(news.rows[1][0]).toBe("iPhone 16");
     expect(used.rows[0][0]).toBe("iPhone 15 Pro");
-    expect(used.rows[0][2]).toBe("Occasion, grade 2, batterie 89 %\navec boîte\nDéfauts : Rayure légère");
+    expect(used.rows[0][2]).toBe("Occasion, note 2/10, batterie 89 %\navec boîte\nDéfauts : Rayure légère");
   });
 
   it("le sous-total de chaque tableau additionne son stock et sa valeur", () => {
@@ -97,5 +97,21 @@ describe("avec le prix d'achat", () => {
   it("sans le prix d'achat demandé, aucune colonne ni mot de coût n'est écrit", () => {
     const plain = catalogSheet({ products: withCost, subtitle: "x", showPurchase: false });
     expect(JSON.stringify(plain.blocks)).not.toMatch(/Achat|achat|Marge/);
+  });
+});
+
+describe("catalogSheet, plusieurs séries", () => {
+  it("une série après l'autre, et pour chacune ses neufs puis ses occasions", () => {
+    const products = [
+      product({ id: 1, name: "iPhone 15", variants: [variant({ id: 1 }), variant({ id: 2, condition: "refurbished", grade: 9 })] }),
+      product({ id: 2, name: "iPhone 14", series: { id: 2, name: "iPhone 14" }, model: { id: 2, name: "iPhone 14" }, variants: [variant({ id: 3, condition: "refurbished", grade: 8 }), variant({ id: 4 })] }),
+    ];
+    const titles = catalogSheet({ ...options, products }).blocks[0].tables.map((table) => table.title);
+    expect(titles).toEqual(["iPhone · iPhone 14 · Neufs", "iPhone · iPhone 14 · Occasions", "iPhone · iPhone 15 · Neufs", "iPhone · iPhone 15 · Occasions"]);
+  });
+
+  it("la note d'une occasion s'écrit « note 9/10 »", () => {
+    const sheet = catalogSheet({ ...options, products: [product({ variants: [variant({ condition: "refurbished", grade: 9, batteryHealth: 85 })] })] });
+    expect(sheet.blocks[0].tables[0].rows[0][2]).toBe("Occasion, note 9/10, batterie 85 %");
   });
 });

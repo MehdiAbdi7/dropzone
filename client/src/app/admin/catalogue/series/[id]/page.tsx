@@ -76,6 +76,10 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
         ]}
       />
 
+      <div className="flex justify-end">
+        <CatalogPrintButton scope={{ seriesId: series.id }} />
+      </div>
+
       <section aria-labelledby="series-title" className="card overflow-hidden p-3 sm:p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-black sm:h-24 sm:w-40">
@@ -97,7 +101,6 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
                 <h1 id="series-title" className="mt-1 truncate text-2xl sm:text-3xl">{series.name}</h1>
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
-                <CatalogPrintButton scope={{ seriesId: series.id }} />
                 <a href={shopHref} target="_blank" rel="noreferrer" className="btn btn-primary btn-small min-h-10 shrink-0 justify-center">
                   Voir la boutique ↗
                 </a>

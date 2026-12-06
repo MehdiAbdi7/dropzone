@@ -8,10 +8,12 @@ const num = "whitespace-nowrap text-right tabular-nums";
 // Un tableau du modèle (historySheet.ts) : les colonnes de chiffres à droite, la ligne de total en gras. `whitespace-pre-line`
 // : une cellule à deux lignes (« n° 3 - 05/12 » puis « suivi 1042 ») passe à la ligne au « \n ».
 function Table({ table }: { table: SheetTable }) {
+  // Un tableau à titre (le catalogue) a des cellules plus aérées que ceux du Bilan.
+  const pad = table.title ? "py-2" : "py-1";
   const cell = (index: number) => `${table.numeric.includes(index) ? num : ""} ${table.bold?.includes(index) ? "font-bold" : ""}`;
   return (
     <table className="w-full border-collapse">
-      {table.title ? <caption className="pb-0.5 text-left text-[11px] font-bold">{table.title}</caption> : null}
+      {table.title ? <caption className="pb-2 text-left text-[12px] font-bold">{table.title}</caption> : null}
       <thead>
         <tr>
           {table.head.map((label, index) => (
@@ -25,7 +27,7 @@ function Table({ table }: { table: SheetTable }) {
         {table.rows.map((row, rowIndex) => (
           <tr key={rowIndex}>
             {row.map((value, index) => (
-              <td key={index} className={`${td} ${cell(index)}`}>
+              <td key={index} className={`${td} ${pad} ${cell(index)}`}>
                 {value}
               </td>
             ))}
@@ -83,7 +85,11 @@ export default function HistoryPrintSheet({ sheet }: { sheet: Sheet }) {
             ) : (
               <>
                 {first ? <Table table={first} /> : null}
-                {stacked ? others.map((table, index) => <Table key={index} table={table} />) : null}
+                {stacked ? others.map((table, index) => (
+                  <div key={index} className="pb-8">
+                    <Table table={table} />
+                  </div>
+                )) : null}
                 {block.notes.map((note) => (
                   <p key={note} className="text-neutral-700">
                     {note}

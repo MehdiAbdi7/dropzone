@@ -42,17 +42,17 @@ export default function CatalogPage() {
           <h1 className="text-2xl sm:text-3xl">Catalogue</h1>
           <p className="text-ink-muted">Choisis une catégorie. Le stock est compté à chaque étape, brouillons compris.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <CanEdit>
-            <button type="button" className="btn btn-secondary btn-small" onClick={() => setCreating(true)}>
-              Nouvelle catégorie
-            </button>
-          </CanEdit>
-          <Link href="/admin/catalogue/modeles" className="btn btn-secondary btn-small">
-            Tous les modèles
-          </Link>
-          <CatalogPrintButton />
-        </div>
+        <CatalogPrintButton />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CanEdit>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => setCreating(true)}>
+            Nouvelle catégorie
+          </button>
+        </CanEdit>
+        <Link href="/admin/catalogue/modeles" className="btn btn-secondary btn-small">
+          Tous les modèles
+        </Link>
       </div>
 
       {error ? <p className="field-error">{errorMessage(error)}</p> : null}

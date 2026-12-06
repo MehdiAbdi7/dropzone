@@ -12,7 +12,7 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 
 // L'état d'une variante sur plusieurs lignes : « Occasion, grade 2, batterie 89 % », la boîte, puis ce qu'il faut savoir.
 function stateText(variant: SheetVariant): string {
-  const head = variant.condition === "new" ? "Neuf" : ["Occasion", variant.grade !== null ? `grade ${variant.grade}` : null, variant.batteryHealth !== null ? `batterie ${variant.batteryHealth} %` : null].filter(Boolean).join(", ");
+  const head = variant.condition === "new" ? "Neuf" : ["Occasion", variant.grade !== null ? `note ${variant.grade}/10` : null, variant.batteryHealth !== null ? `batterie ${variant.batteryHealth} %` : null].filter(Boolean).join(", ");
   const lines = [
     head,
     variant.withBox === true ? "avec boîte" : variant.withBox === false ? "sans boîte" : null,
@@ -84,18 +84,23 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
       return variants.length > 0 || (index === 0 && item.variants.length === 0) ? [{ ...item, variants }] : [];
     });
 
-  // Les catégories ; dans chacune, d'abord les neufs puis les occasions, et dans chaque partie un tableau « marque · série ».
+  // Les catégories ; dans chacune, une série après l'autre, et pour chaque série un tableau des neufs puis un tableau des occasions.
   const categories = [...new Set(products.map((product) => product.category.name))].sort(byName);
   const blocks: SheetBlock[] = categories.map((category) => {
     const inCategory = products.filter((product) => product.category.name === category);
-    const tables = KINDS.flatMap((kind, index) => {
-      const groups = new Map<string, SheetProduct[]>();
-      for (const product of ofKind(inCategory, index)) {
-        const title = `${kind.label} · ${secondLevel(product)} · ${thirdLevel(product)}`;
-        groups.set(title, [...(groups.get(title) ?? []), product]);
-      }
-      return [...groups.entries()].sort(([x], [y]) => byName(x, y)).map(([title, items]) => tableFor(title, [...items].sort((x, y) => byName(x.name, y.name))));
-    });
+    const groups = new Map<string, SheetProduct[]>();
+    for (const product of inCategory) {
+      const title = `${secondLevel(product)} · ${thirdLevel(product)}`;
+      groups.set(title, [...(groups.get(title) ?? []), product]);
+    }
+    const tables = [...groups.entries()]
+      .sort(([x], [y]) => byName(x, y))
+      .flatMap(([title, items]) =>
+        KINDS.flatMap((kind, index) => {
+          const ofThisKind = ofKind(items, index);
+          return ofThisKind.length > 0 ? [tableFor(`${title} · ${kind.label}`, [...ofThisKind].sort((x, y) => byName(x.name, y.name)))] : [];
+        }),
+      );
     return { title: category, tables, notes: [], empty: null };
   });
 

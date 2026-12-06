@@ -27,7 +27,7 @@ function drawTable(doc: jsPDF, table: SheetTable, startY: number) {
     // La ligne de total seulement à la fin du tableau, pas en bas de chaque feuille.
     showFoot: "lastPage",
     theme: "plain",
-    styles: { font: "helvetica", fontSize: 8, cellPadding: 1.2, textColor: 0, lineColor: 210, lineWidth: { bottom: 0.2 } },
+    styles: { font: "helvetica", fontSize: 8, cellPadding: table.title ? 2.4 : 1.2, textColor: 0, lineColor: 210, lineWidth: { bottom: 0.2 } },
     headStyles: { fillColor: 240, fontStyle: "bold", fontSize: 7 },
     footStyles: { fontStyle: "bold" },
     // L'en-tête et le total ne reçoivent pas les `columnStyles` (ils ne valent que pour le corps) : sans ceci, le titre d'une
@@ -90,8 +90,9 @@ export function buildHistoryPdf(sheet: Sheet): jsPDF {
     }
     for (const [index, table] of block.tables.entries()) {
       // Le titre du tableau (le catalogue : « iPhone · iPhone 15 »), en gras juste au-dessus.
-      if (table.title) line(table.title, 9, true);
-      y = drawTable(doc, table, y) + 3;
+      if (table.title) line(table.title, 10, true);
+      if (table.title) y += 2;
+      y = drawTable(doc, table, y) + (table.title ? 10 : 3);
       // Les notes du Bilan juste sous son premier tableau, comme sur la feuille imprimée.
       if (index === 0) for (const note of block.notes) line(note, 8, false, true);
     }
