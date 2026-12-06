@@ -1,3 +1,4 @@
+import type { Tx } from "../../config/db.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { STATUS_LABELS, type Status } from "./repairRules.js";
@@ -25,7 +26,7 @@ export async function lockRepair(tx: Prisma.TransactionClient, id: number): Prom
 
 export type LockedPart = { id: number; name: string; stock: number; purchasePrice: number; salePrice: number };
 
-export async function lockPartRow(tx: Prisma.TransactionClient, id: number): Promise<LockedPart> {
+export async function lockPartRow(tx: Tx, id: number): Promise<LockedPart> {
   const [row] = await tx.$queryRaw<{ id: number; name: string; stock: number; purchase_price: number; sale_price: number }[]>`
     SELECT id, name, stock, purchase_price, sale_price FROM parts WHERE id = ${id} FOR UPDATE`;
   if (!row) {
@@ -39,8 +40,9 @@ export const insufficientStock = (name: string, stock: number, needed: number) =
 
 // Fait bouger le stock d'une pièce de `delta` (négatif : une sortie) et l'écrit dans le journal. Refuse, en
 // nommant la pièce, un stock qui deviendrait négatif. `needed` est ce que l'appelant voulait sortir en tout.
+// `Tx` (et non Prisma.TransactionClient) : la remise à zéro des commandes l'appelle aussi (scripts/lib/resetOrders.ts).
 export async function moveStock(
-  tx: Prisma.TransactionClient,
+  tx: Tx,
   // `userId` null : le client lui-même (il accepte ou refuse son devis depuis le suivi, sans compte).
   input: { partId: number; delta: number; repair: Pick<LockedRepair, "id" | "number">; userId: number | null },
   needed: number = -input.delta,
