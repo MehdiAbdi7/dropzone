@@ -48,12 +48,27 @@ const SPEC_ORDER = [
   "Ports",
 ];
 
-function posterSpecs(specs: Record<string, string>, count = 4): [string, string][] {
+// Ce qui change d'une variante de PC à l'autre (06/12, demande de Mehdi) : l'affiche d'un MODÈLE de PC ne le montre pas, il
+// est propre à chaque variante et se lit à l'étape d'après, sur la variante du neuf ou de l'occasion. L'affiche garde ce
+// que tout PC de ce modèle a de base (écran, ports, autonomie, clavier…).
+const LAPTOP_VARIANT_SPECS = [
+  "Processeur",
+  "Détail du processeur",
+  "Carte graphique",
+  "Graphique intégré",
+  "Mémoire graphique",
+  "RAM",
+  "Type de mémoire",
+  "Stockage",
+];
+
+export function posterSpecs(specs: Record<string, string>, count = 4, kind?: string): [string, string][] {
   const rank = (key: string) => {
     const index = SPEC_ORDER.indexOf(key);
     return index === -1 ? SPEC_ORDER.length : index;
   };
   return Object.entries(specs)
+    .filter(([key]) => kind !== "laptop" || !LAPTOP_VARIANT_SPECS.includes(key))
     .sort(([a], [b]) => rank(a) - rank(b))
     .slice(0, count);
 }
@@ -137,7 +152,7 @@ function posterModels(series: SeriesRow) {
       releaseYear: model.releaseYear,
       productSlug: product.slug,
       image: product.images[0]?.url ?? null,
-      specs: posterSpecs(product.specs as Record<string, string>, series.brand.category.kind === "phone" ? 5 : 4),
+      specs: posterSpecs(product.specs as Record<string, string>, series.brand.category.kind === "phone" ? 5 : 4, series.brand.category.kind),
       colors,
       newFrom,
       dealFrom,
