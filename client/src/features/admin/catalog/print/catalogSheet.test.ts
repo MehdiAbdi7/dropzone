@@ -86,22 +86,23 @@ describe("avec le prix d'achat", () => {
     expect(table.rows[1].slice(-2)).toEqual(["—", "—"]);
   });
 
-  it("le sous-total du tableau donne la marge, avec une étoile si un prix d'achat manque", () => {
-    expect(sheet.blocks[0].tables[0].foot?.at(-1)).toBe(`${money(60000)} *`);
+  it("le sous-total du tableau donne la marge des variantes qui ont un prix d'achat", () => {
+    expect(sheet.blocks[0].tables[0].foot?.at(-1)).toBe(money(60000));
   });
 
-  it("le total général donne la valeur d'achat et la marge sur ce qui a un prix d'achat, et dit ce qui reste dehors", () => {
+  it("le total général : leur vente moins leur achat donne leur marge, et la note dit ce qui reste dehors", () => {
     const total = sheet.blocks.at(-1)!.tables[0];
-    expect(total.head).toEqual(["Catégorie", "Variantes", "Stock", "Valeur de vente", "Valeur d'achat", "Marge"]);
-    expect(total.foot).toEqual(["Total", "2", "3", money(460000), money(300000), `${money(60000)} *`]);
-    expect(sheet.blocks.at(-1)!.notes[0]).toContain(`* 1 variante sans prix d'achat (${money(100000)} de valeur de vente)`);
+    expect(total.head).toEqual(["Catégorie", "Variantes", "Stock", "Valeur de vente", "Avec prix d'achat", "Leur vente", "Leur achat", "Leur marge"]);
+    // 2 variantes, 3 en stock, 460 000 DA de vente ; une seule a un prix d'achat : 360 000 de vente, 300 000 d'achat, 60 000 de marge.
+    expect(total.foot).toEqual(["Total", "2", "3", money(460000), "1 sur 2", money(360000), money(300000), money(60000)]);
+    expect(360000 - 300000).toBe(60000);
+    expect(sheet.blocks.at(-1)!.notes[0]).toContain(`${money(100000)} de valeur de vente sans marge connue`);
   });
 
-  it("quand tous les prix d'achat sont connus, la marge est exactement la vente moins l'achat, sans étoile ni note", () => {
+  it("quand tous les prix d'achat sont connus : leur vente est toute la vente, aucune note", () => {
     const known = [product({ variants: [variant({ id: 1, price: 180000, purchasePrice: 150000, stock: 2 }), variant({ id: 2, price: 100000, purchasePrice: 70000, stock: 1 })] })];
     const total = catalogSheet({ products: known, subtitle: "x", showPurchase: true }).blocks.at(-1)!;
-    expect(total.tables[0].foot).toEqual(["Total", "2", "3", money(460000), money(370000), money(90000)]);
-    expect(460000 - 370000).toBe(90000);
+    expect(total.tables[0].foot).toEqual(["Total", "2", "3", money(460000), "2 sur 2", money(460000), money(370000), money(90000)]);
     expect(total.notes).toEqual([]);
   });
 

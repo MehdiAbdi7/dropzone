@@ -36,6 +36,9 @@ function totalsOf(variants: SheetVariant[]) {
     cost: sum(known.map((variant) => (variant.purchasePrice as number) * variant.stock)),
     margin: sum(known.map((variant) => (variant.price - (variant.purchasePrice as number)) * variant.stock)),
     unknown: variants.length - known.length,
+    knownCount: known.length,
+    // La vente des variantes qui ont un prix d'achat : la seule base sur laquelle l'achat et la marge sont justes.
+    knownSale: sum(known.map((variant) => variant.price * variant.stock)),
     // La vente des variantes sans prix d'achat : elle est dans la valeur de vente mais pas dans la marge.
     unknownSale: sum(variants.filter((variant) => variant.purchasePrice === null).map((variant) => variant.price * variant.stock)),
   };
@@ -76,7 +79,7 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
       title,
       head,
       rows,
-      foot: ["Sous-total", "", "", "", "", String(totals.stock), "", formatPrice(totals.sale), ...(showPurchase ? ["", formatPrice(totals.margin) + (totals.unknown > 0 ? " *" : "")] : [])],
+      foot: ["Sous-total", "", "", "", "", String(totals.stock), "", formatPrice(totals.sale), ...(showPurchase ? ["", formatPrice(totals.margin)] : [])],
       numeric,
       widths,
     };
@@ -114,15 +117,28 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
     return { title: category, tables, notes: [], empty: null };
   });
 
-  // Le total général : une ligne par catégorie, puis le total.
-  const totalHead = ["Catégorie", "Variantes", "Stock", "Valeur de vente", ...(showPurchase ? ["Valeur d'achat", "Marge"] : [])];
+  // Le total général : une ligne par catégorie et par état, puis le total. Avec le prix d'achat, tout ce qui touche à l'achat est
+  // calculé sur les SEULES variantes qui ont un prix d'achat : trois colonnes (leur vente, leur achat, leur marge) qui se
+  // soustraient exactement, plus le nombre de variantes concernées. Les autres ne sont pas dans ces colonnes, et une note le dit.
+  const totalHead = [
+    "Catégorie",
+    "Variantes",
+    "Stock",
+    "Valeur de vente",
+    ...(showPurchase ? ["Avec prix d'achat", "Leur vente", "Leur achat", "Leur marge"] : []),
+  ];
   const line = (label: string, items: SheetProduct[]) => {
     const variants = items.flatMap((item) => item.variants);
     const totals = totalsOf(variants);
-    return [label, String(variants.length), String(totals.stock), formatPrice(totals.sale), ...(showPurchase ? [formatPrice(totals.cost), formatPrice(totals.margin) + (totals.unknown > 0 ? " *" : "")] : [])];
+    return [
+      label,
+      String(variants.length),
+      String(totals.stock),
+      formatPrice(totals.sale),
+      ...(showPurchase ? [`${totals.knownCount} sur ${variants.length}`, formatPrice(totals.knownSale), formatPrice(totals.cost), formatPrice(totals.margin)] : []),
+    ];
   };
-  const allVariants = products.flatMap((product) => product.variants);
-  const { unknown, unknownSale } = totalsOf(allVariants);
+  const { unknown, unknownSale } = totalsOf(products.flatMap((product) => product.variants));
   blocks.push({
     title: "Total général",
     tables: [
@@ -138,7 +154,12 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
         bold: [],
       },
     ],
-    notes: showPurchase && unknown > 0 ? [`* ${unknown} variante${unknown > 1 ? "s" : ""} sans prix d'achat (${formatPrice(unknownSale)} de valeur de vente) : ${unknown > 1 ? "elles n'entrent" : "elle n'entre"} ni dans la valeur d'achat ni dans la marge. La marge est donc calculée sur le reste seulement.`] : [],
+    notes:
+      showPurchase && unknown > 0
+        ? [
+            `Les colonnes « Leur vente », « Leur achat » et « Leur marge » ne portent que sur les variantes qui ont un prix d'achat (leur vente moins leur achat donne leur marge). ${unknown} variante${unknown > 1 ? "s" : ""} n'en ${unknown > 1 ? "ont" : "a"} pas et ${unknown > 1 ? "sont" : "est"} laissée${unknown > 1 ? "s" : ""} de côté : ${formatPrice(unknownSale)} de valeur de vente sans marge connue.`,
+          ]
+        : [],
     empty: null,
   });
   return sheet(blocks);
