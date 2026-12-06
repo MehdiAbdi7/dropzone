@@ -19,8 +19,6 @@ import { shownMedia } from "./variantMediaRules";
 import { deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
 const CONDITIONS: JourneyCondition[] = ["new", "refurbished"];
-// Au-delà, les traits ne se lisent plus : « Occasion 3 sur 12 » suffit.
-const MAX_BARS = 8;
 
 // La page d'un PC ou d'une tablette (05/12, demande de Mehdi) : la visionneuse de la boutique, mais on glisse entre les
 // VARIANTES en stock et non entre les couleurs. La grande photo est celle du produit ; dessous, les photos et la story de la
@@ -107,16 +105,6 @@ export default function VariantExplorer({ product, palette, params }: { product:
                   sizes="(min-width: 768px) 340px, 90vw"
                 />
               </div>
-              {deck.length > 1 ? (
-                <>
-                  <button type="button" className="viewer-arrow" data-side="left" aria-label="Variante précédente" onClick={() => go(-1)}>
-                    ‹
-                  </button>
-                  <button type="button" className="viewer-arrow" data-side="right" aria-label="Variante suivante" onClick={() => go(1)}>
-                    ›
-                  </button>
-                </>
-              ) : null}
             </div>
 
             {/* Sous la photo : les photos et la story de CETTE variante (rien si elle n'en a pas). */}
@@ -135,17 +123,18 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 ) : null}
                 <p className="viewer-text">{variantLine(current, product.category.kind)}</p>
                 {condition === "new" ? <p className="viewer-text">{current.stock} en stock</p> : null}
-                {deck.length > 1 && deck.length <= MAX_BARS ? (
-                  <div className="viewer-bars">
-                    {deck.map((one, index) => (
-                      <button
-                        key={one.sku}
-                        type="button"
-                        aria-label={variantTitle(condition, index, deck.length)}
-                        aria-current={index === view.index ? "true" : undefined}
-                        onClick={() => (index === view.index ? undefined : show(condition, index, index > view.index ? 1 : -1))}
-                      />
-                    ))}
+                {deck.length > 1 ? (
+                  <div className="viewer-switcher" role="group" aria-label="Changer de variante">
+                    <button type="button" aria-label="Variante précédente" onClick={() => go(-1)}>
+                      ‹
+                    </button>
+                    {/* `key` : le texte repart d'une petite animation à chaque changement, pour qu'on voie que la variante a changé. */}
+                    <span key={view.index} aria-hidden="true">
+                      Variante {view.index + 1} sur {deck.length}
+                    </span>
+                    <button type="button" aria-label="Variante suivante" onClick={() => go(1)}>
+                      ›
+                    </button>
                   </div>
                 ) : null}
               </div>

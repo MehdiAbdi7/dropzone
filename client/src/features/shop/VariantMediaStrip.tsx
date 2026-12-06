@@ -126,6 +126,10 @@ function MediaLightbox({ media, label, onClose }: { media: VariantMedia[]; label
         )}
         {media.length > 1 ? (
           <>
+            {/* Où l'on en est (06/12) : avec 8 photos, on ne sait plus laquelle on regarde. */}
+            <p className="media-count" aria-live="polite">
+              {index + 1} / {media.length}
+            </p>
             <button type="button" className="media-nav" data-side="left" aria-label="Média précédent" onClick={() => setIndex((index - 1 + media.length) % media.length)}>
               ‹
             </button>

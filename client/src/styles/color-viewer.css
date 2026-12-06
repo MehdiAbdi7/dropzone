@@ -665,26 +665,53 @@
     border: 1.5px solid rgb(var(--on-panel) / 0.35);
     border-radius: 50%;
   }
-  /* Les traits : un par variante. La zone à toucher (28 px de haut) est plus grande que le trait. */
-  .viewer-bars {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+  /* Le changement de variante (06/12, « les flèches font penser qu'on change de photo ») : des flèches de part et d'autre du
+     mot « Variante 2 sur 3 », sous la photo et non dessus. Le texte repart d'un petit rebond à chaque changement. */
+  .viewer-switcher {
+    display: inline-flex;
+    align-items: center;
     gap: 4px;
+    padding: 3px;
+    border: 1px solid rgb(var(--on-panel) / 0.18);
+    border-radius: 999px;
+    background: rgb(var(--on-panel) / 0.05);
   }
-  .viewer-bars button {
-    width: 30px;
-    height: 28px;
-    padding: 0;
+  .viewer-switcher button {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
     border: 0;
-    background: linear-gradient(rgb(var(--on-panel) / 0.22), rgb(var(--on-panel) / 0.22)) center / 24px 5px no-repeat;
+    border-radius: 50%;
+    background: rgb(var(--on-panel) / 0.08);
+    color: var(--on-panel-solid);
+    font-size: 1.125rem;
     cursor: pointer;
   }
-  .viewer-bars button[aria-current] {
-    background-image: linear-gradient(var(--brand-blue), var(--brand-blue));
+  .viewer-switcher button:hover {
+    background: var(--brand-blue);
+    color: #fff;
   }
-  .viewer-bars button:focus-visible {
+  .viewer-switcher button:focus-visible {
     outline: 2px solid var(--on-panel-solid);
+  }
+  .viewer-switcher span {
+    min-width: 8.5rem;
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 700;
+    animation: viewer-switcher-pop 0.26s ease;
+  }
+  @keyframes viewer-switcher-pop {
+    from {
+      opacity: 0.3;
+      transform: scale(0.92);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .viewer-switcher span {
+      animation: none;
+    }
   }
   /* Téléphone : la photo laisse la place au titre et au prix de la variante, qui changent quand on glisse (tailles fixes, pas
      d'unité de hauteur d'écran sur mobile). */
@@ -728,9 +755,6 @@
     .viewer-cols[data-variants] .viewer-unit .viewer-unit-color,
     .viewer-cols[data-variants] .viewer-unit .viewer-text {
       display: none;
-    }
-    .viewer-cols[data-variants] .viewer-bars {
-      width: 100%;
     }
   }
   /* Fenêtre basse : un peu moins d'air entre le nom, le choix et le contenu, pour que le bloc reste entier. */
