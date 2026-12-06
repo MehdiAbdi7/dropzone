@@ -560,10 +560,23 @@
   :root {
     --photo-h: 7rem;
   }
-  /* Ordinateur et tablette : les colonnes sont côte à côte, la photo peut être plus grande. */
+  /* Ordinateur et tablette : les colonnes sont côte à côte, la photo peut être plus grande. Ce n'est qu'une première
+     hauteur : usePosterFit mesure ensuite le bas de l'affiche et ajuste la photo pour que tout tienne (06/12). */
   @media (min-width: 768px) {
     :root {
-      --photo-h: clamp(6rem, calc(100lvh - 38rem), 10rem);
+      --photo-h: clamp(4rem, calc(100lvh - 39rem), 10rem);
+    }
+    /* Des caractéristiques plus larges (la colonne fait plus de 16rem) : moins de lignes coupées en deux. */
+    .poster-specs {
+      max-width: 20rem !important;
+    }
+  }
+  /* Écran d'ordinateur peu haut (06/12) : le logo de l'affiche est caché, celui de l'en-tête du site est juste au-dessus.
+     `max-height` n'est sans danger qu'à partir de 768 px de large : sur téléphone, il change quand la barre d'adresse se
+     replie (voir plus bas). `!important` : l'utilitaire md:block (couche plus tardive) l'emporterait. */
+  @media (min-width: 768px) and (max-height: 880px) {
+    .poster-logo {
+      display: none !important;
     }
   }
   .poster-photo {
