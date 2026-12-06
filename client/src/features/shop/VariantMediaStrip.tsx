@@ -20,7 +20,7 @@ export default function VariantMediaStrip({ media, label, placeholder }: { media
     // photos et la story peuvent venir s'y mettre. Avant (choix des couleurs) : rien. Décoratif : rien à lire pour un
     // lecteur d'écran.
     return placeholder ? (
-      <div className="viewer-media-empty" aria-hidden="true">
+      <div className="viewer-media-empty neon-deco" aria-hidden="true">
         <span />
         <span />
         <span />
@@ -34,7 +34,7 @@ export default function VariantMediaStrip({ media, label, placeholder }: { media
   const stories = media.filter((item) => isInstagramLink(item.url));
   return (
     <>
-      <ul className="viewer-media" aria-label={`Photos et vidéo : ${label}`}>
+      <ul className="viewer-media neon-deco" aria-label={`Photos et vidéo : ${label}`}>
         {viewable.length > 0 ? (
           <li>
             <button type="button" className="viewer-chip" onClick={() => setOpen(true)}>

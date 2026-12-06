@@ -123,20 +123,6 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 ) : null}
                 <p className="viewer-text">{variantLine(current, product.category.kind)}</p>
                 {condition === "new" ? <p className="viewer-text">{current.stock} en stock</p> : null}
-                {deck.length > 1 ? (
-                  <div className="viewer-switcher" role="group" aria-label="Changer de variante">
-                    <button type="button" aria-label="Variante précédente" onClick={() => go(-1)}>
-                      ‹
-                    </button>
-                    {/* `key` : le texte repart d'une petite animation à chaque changement, pour qu'on voie que la variante a changé. */}
-                    <span key={view.index} aria-hidden="true">
-                      Variante {view.index + 1} sur {deck.length}
-                    </span>
-                    <button type="button" aria-label="Variante suivante" onClick={() => go(1)}>
-                      ›
-                    </button>
-                  </div>
-                ) : null}
               </div>
             ) : (
               <div className="viewer-unit">
@@ -146,6 +132,22 @@ export default function VariantExplorer({ product, palette, params }: { product:
           </div>
 
           <div className="viewer-info">
+            {/* Le changement de variante est au-dessus de la fiche qu'il change (06/12, « au bon endroit ») : des flèches de
+                part et d'autre de « Variante 2 sur 3 », dans un cadre à décor comme les autres cartes. */}
+            {current && deck.length > 1 ? (
+              <div className="viewer-switcher neon-deco" role="group" aria-label="Changer de variante">
+                <button type="button" aria-label="Variante précédente" onClick={() => go(-1)}>
+                  ‹
+                </button>
+                {/* `key` : le texte repart d'une petite animation à chaque changement, pour qu'on voie que la variante a changé. */}
+                <span key={view.index} aria-hidden="true">
+                  Variante {view.index + 1} sur {deck.length}
+                </span>
+                <button type="button" aria-label="Variante suivante" onClick={() => go(1)}>
+                  ›
+                </button>
+              </div>
+            ) : null}
             {current ? (
               // `key` : changer de variante repart d'une fiche neuve (quantité, défilement).
               <div key={current.sku} className="viewer-offers">
