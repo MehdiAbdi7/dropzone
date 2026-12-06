@@ -13,7 +13,7 @@ const expense = (over: Partial<Expense>): Expense => ({
   amount: 60000,
   spentOn: "2026-12-01",
   note: null,
-  chargeMonth: null,
+  chargePeriod: null,
   createdAt: "2026-12-01T09:00:00Z",
   voidedAt: null,
   voidReason: null,

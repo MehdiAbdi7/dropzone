@@ -23,7 +23,7 @@ async function category(agent: Awaited<ReturnType<typeof admin>>, body: object) 
 describe("catégories", () => {
   it("le patron crée, renomme et archive ses catégories ; deux du même nom sont refusées", async () => {
     const agent = await admin();
-    const loyer = await category(agent, { name: "Loyer", monthlyAmount: 60000 });
+    const loyer = await category(agent, { name: "Loyer", fixedAmount: 60000, fixedPeriod: "month" });
     await agent.post("/admin/expense-categories").send({ name: "Loyer" }).expect(409);
     await agent.patch(`/admin/expense-categories/${loyer.id}`).send({ name: "Loyer magasin" }).expect(200);
     const archived = await agent.patch(`/admin/expense-categories/${loyer.id}`).send({ archived: true }).expect(200);
@@ -32,7 +32,7 @@ describe("catégories", () => {
 
   it("un achat de marchandise n'est pas une charge fixe", async () => {
     const agent = await admin();
-    await agent.post("/admin/expense-categories").send({ name: "Achat PC", isGoods: true, monthlyAmount: 1000 }).expect(400);
+    await agent.post("/admin/expense-categories").send({ name: "Achat PC", isGoods: true, fixedAmount: 1000, fixedPeriod: "month" }).expect(400);
   });
 });
 
@@ -82,33 +82,73 @@ describe("dépenses", () => {
 describe("charges fixes du mois", () => {
   it("se cochent, se décochent, ne se cochent pas deux fois et pas pour un mois à venir", async () => {
     const agent = await admin();
-    const loyer = await category(agent, { name: "Loyer", monthlyAmount: 60000 });
+    const loyer = await category(agent, { name: "Loyer", fixedAmount: 60000, fixedPeriod: "month" });
     await category(agent, { name: "Divers" });
 
-    let charges = (await agent.get("/admin/expenses/charges?month=2026-12").expect(200)).body.data;
+    let charges = (await agent.get("/admin/expenses/charges?period=2026-12").expect(200)).body.data;
     expect(charges).toHaveLength(1);
     expect(charges[0]).toMatchObject({ name: "Loyer", usualAmount: 60000, expense: null });
 
-    const ticked = (await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, month: "2026-12" }).expect(201)).body.data;
-    expect(ticked).toMatchObject({ amount: 60000, chargeMonth: "2026-12" });
-    await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, month: "2026-12" }).expect(409);
-    await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, month: "2027-01" }).expect(400);
+    const ticked = (await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, period: "2026-12" }).expect(201)).body.data;
+    expect(ticked).toMatchObject({ amount: 60000, chargePeriod: "2026-12" });
+    await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, period: "2026-12" }).expect(409);
+    await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, period: "2027-01" }).expect(400);
 
-    charges = (await agent.get("/admin/expenses/charges?month=2026-12").expect(200)).body.data;
+    charges = (await agent.get("/admin/expenses/charges?period=2026-12").expect(200)).body.data;
     expect(charges[0].expense).toMatchObject({ id: ticked.id, amount: 60000 });
 
     await agent.post(`/admin/expenses/${ticked.id}/void`).send({ reason: "Case décochée" }).expect(200);
-    charges = (await agent.get("/admin/expenses/charges?month=2026-12").expect(200)).body.data;
+    charges = (await agent.get("/admin/expenses/charges?period=2026-12").expect(200)).body.data;
     expect(charges[0].expense).toBeNull();
     // Re-cocher après avoir décoché est permis, avec le montant réel du mois.
-    await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, month: "2026-12", amount: 65000 }).expect(201);
+    await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, period: "2026-12", amount: 65000 }).expect(201);
   });
 
   it("un mois passé rattrapé est daté du 1er de ce mois", async () => {
     const agent = await admin();
-    const loyer = await category(agent, { name: "Loyer", monthlyAmount: 60000 });
-    const past = (await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, month: "2026-11" }).expect(201)).body.data;
+    const loyer = await category(agent, { name: "Loyer", fixedAmount: 60000, fixedPeriod: "month" });
+    const past = (await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, period: "2026-11" }).expect(201)).body.data;
     expect(past.spentOn.slice(0, 10)).toBe("2026-11-01");
+  });
+});
+
+describe("charges fixes de l'année", () => {
+  it("un loyer annuel se coche une fois par année, avec sa date exacte, et n'apparaît pas dans les charges du mois", async () => {
+    const agent = await admin();
+    const loyer = await category(agent, { name: "Loyer annuel", fixedAmount: 720000, fixedPeriod: "year" });
+    await category(agent, { name: "Électricité", fixedAmount: 8000, fixedPeriod: "month" });
+
+    const yearly = (await agent.get("/admin/expenses/charges?period=2026").expect(200)).body.data;
+    expect(yearly.map((charge: { name: string }) => charge.name)).toEqual(["Loyer annuel"]);
+    const monthly = (await agent.get("/admin/expenses/charges?period=2026-12").expect(200)).body.data;
+    expect(monthly.map((charge: { name: string }) => charge.name)).toEqual(["Électricité"]);
+
+    const ticked = (await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, period: "2026" }).expect(201)).body.data;
+    expect(ticked).toMatchObject({ amount: 720000, chargePeriod: "2026" });
+    expect(ticked.spentOn.slice(0, 10)).toBe("2026-12-10");
+    await agent.post("/admin/expenses/charges/tick").send({ categoryId: loyer.id, period: "2026" }).expect(409);
+    // La dépense compte à sa date : le mois où elle a été payée, et l'année.
+    const december = (await agent.get("/admin/expenses?from=2026-12-01&to=2026-12-31").expect(200)).body.data;
+    expect(december.totals.operating).toBe(720000);
+    const yearlyCharges = (await agent.get("/admin/expenses/charges?period=2026").expect(200)).body.data;
+    expect(yearlyCharges[0].expense).toMatchObject({ id: ticked.id });
+  });
+
+  it("une année passée rattrapée est datée du 1er janvier ; une année à venir, ou une charge cochée à la mauvaise période, est refusée", async () => {
+    const agent = await admin();
+    const yearly = await category(agent, { name: "Assurance", fixedAmount: 30000, fixedPeriod: "year" });
+    const monthly = await category(agent, { name: "Internet", fixedAmount: 3000, fixedPeriod: "month" });
+    const past = (await agent.post("/admin/expenses/charges/tick").send({ categoryId: yearly.id, period: "2025" }).expect(201)).body.data;
+    expect(past.spentOn.slice(0, 10)).toBe("2025-01-01");
+    await agent.post("/admin/expenses/charges/tick").send({ categoryId: yearly.id, period: "2027" }).expect(400);
+    await agent.post("/admin/expenses/charges/tick").send({ categoryId: yearly.id, period: "2026-12" }).expect(400);
+    await agent.post("/admin/expenses/charges/tick").send({ categoryId: monthly.id, period: "2026" }).expect(400);
+  });
+
+  it("un montant fixe sans périodicité (ou l'inverse) est refusé", async () => {
+    const agent = await admin();
+    await agent.post("/admin/expense-categories").send({ name: "A", fixedAmount: 1000 }).expect(400);
+    await agent.post("/admin/expense-categories").send({ name: "B", fixedPeriod: "year" }).expect(400);
   });
 });
 

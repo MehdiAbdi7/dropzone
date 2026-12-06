@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { MonthlyCharge } from "@/features/admin/api/expensesApi";
-import { chargesProgress, expensesHref, monthOf, netProfit, parseAmount } from "./expensesView";
+import type { FixedCharge } from "@/features/admin/api/expensesApi";
+import { chargesProgress, expensesHref, fixedBody, monthOf, netProfit, parseAmount, periodUnit, yearOf } from "./expensesView";
 
 describe("netProfit", () => {
   it("retranche les charges du bénéfice des ventes", () => {
@@ -30,8 +30,30 @@ describe("monthOf", () => {
   });
 });
 
+describe("yearOf et periodUnit", () => {
+  it("donnent l'année d'un jour et disent si une période est un mois ou une année", () => {
+    expect(yearOf("2026-12-10")).toBe("2026");
+    expect(periodUnit("2026-12")).toBe("month");
+    expect(periodUnit("2026")).toBe("year");
+  });
+});
+
+describe("fixedBody", () => {
+  it("une charge mensuelle ou annuelle envoie son montant ET sa périodicité", () => {
+    expect(fixedBody("monthly", "60 000")).toEqual({ isGoods: false, fixedAmount: 60000, fixedPeriod: "month" });
+    expect(fixedBody("yearly", "720000")).toEqual({ isGoods: false, fixedAmount: 720000, fixedPeriod: "year" });
+  });
+  it("une charge fixe sans montant est refusée avec une phrase", () => {
+    expect(fixedBody("yearly", "")).toEqual(expect.any(String));
+  });
+  it("un achat de marchandise et une charge ordinaire n'ont ni montant ni périodicité", () => {
+    expect(fixedBody("goods", "999")).toEqual({ isGoods: true, fixedAmount: null, fixedPeriod: null });
+    expect(fixedBody("ordinary", "")).toEqual({ isGoods: false, fixedAmount: null, fixedPeriod: null });
+  });
+});
+
 describe("chargesProgress", () => {
-  const charge = (usualAmount: number, paid: number | null): MonthlyCharge => ({
+  const charge = (usualAmount: number, paid: number | null): FixedCharge => ({
     categoryId: usualAmount,
     name: "x",
     usualAmount,

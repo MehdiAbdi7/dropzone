@@ -1,4 +1,4 @@
-import type { MonthlyCharge } from "@/features/admin/api/expensesApi";
+import type { FixedCharge } from "@/features/admin/api/expensesApi";
 
 // Les petits calculs de la page Dépenses (06/12), sans écran. Testés dans expensesView.test.ts.
 
@@ -14,11 +14,28 @@ export function parseAmount(text: string): number | null {
   return value > 0 ? value : null;
 }
 
-// Le mois d'un jour : « 2026-12-10 » → « 2026-12 » (la clé d'une charge fixe).
+// Le mois et l'année d'un jour : « 2026-12-10 » → « 2026-12 » et « 2026 » (les clés d'une charge fixe).
 export const monthOf = (day: string): string => day.slice(0, 7);
+export const yearOf = (day: string): string => day.slice(0, 4);
 
-// Où en sont les charges fixes du mois : combien de cases cochées, et ce qui reste à payer (au montant habituel).
-export function chargesProgress(charges: MonthlyCharge[]): { paid: number; total: number; remaining: number } {
+// « 2026-12 » est un mois, « 2026 » une année.
+export const periodUnit = (period: string): "month" | "year" => (period.length === 4 ? "year" : "month");
+
+// Les sortes de catégories (CategoriesDialog) et ce qu'on envoie à l'API pour chacune. Une charge fixe a besoin de son montant
+// habituel ET de sa périodicité ; un achat de marchandise n'est jamais une charge fixe. Texte : le problème à afficher.
+export type CategoryKind = "ordinary" | "monthly" | "yearly" | "goods";
+export type FixedBody = { isGoods: boolean; fixedAmount: number | null; fixedPeriod: "month" | "year" | null };
+export function fixedBody(kind: CategoryKind, amount: string): FixedBody | string {
+  if (kind === "monthly" || kind === "yearly") {
+    const value = parseAmount(amount);
+    if (value === null) return "Une charge fixe a besoin de son montant habituel (modifiable à chaque période).";
+    return { isGoods: false, fixedAmount: value, fixedPeriod: kind === "monthly" ? "month" : "year" };
+  }
+  return { isGoods: kind === "goods", fixedAmount: null, fixedPeriod: null };
+}
+
+// Où en sont les charges fixes d'une période (un mois ou une année) : combien de cases cochées, et ce qui reste à payer (au montant habituel).
+export function chargesProgress(charges: FixedCharge[]): { paid: number; total: number; remaining: number } {
   const open = charges.filter((charge) => charge.expense === null);
   return {
     paid: charges.length - open.length,

@@ -1,27 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { useMonthlyChargesQuery, useTickChargeMutation, useVoidExpenseMutation, type MonthlyCharge } from "@/features/admin/api/expensesApi";
+import { useFixedChargesQuery, useTickChargeMutation, useVoidExpenseMutation, type FixedCharge } from "@/features/admin/api/expensesApi";
 import { Cost, CostInput } from "@/features/admin/costs/CostGuard";
 import { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import { fullDate } from "@/features/admin/history/historySheet";
-import { chargesProgress, parseAmount } from "./expensesView";
+import { chargesProgress, parseAmount, periodUnit } from "./expensesView";
 
-// Les charges fixes du mois (loyer, abonnements…) : elles sont là chaque mois sans qu'il faille les ressaisir. Cocher une
-// charge enregistre sa dépense du mois (au montant du champ, qui vaut le montant habituel mais se change quand le mois
-// diffère : une facture d'électricité). Décocher annule cette dépense, avec trace. Une dépense occasionnelle n'est pas une
+// Les charges fixes d'une période, un mois (loyer, abonnements…) ou une année (assurance, loyer payé à l'année) : elles sont
+// là à chaque période sans qu'il faille les ressaisir. Cocher une charge enregistre sa dépense, à la date d'aujourd'hui (au
+// montant du champ, qui vaut le montant habituel mais se change quand il diffère : une facture d'électricité). Décocher
+// annule cette dépense, avec trace. Une dépense occasionnelle n'est pas une
 // charge fixe : elle se saisit à part, avec « + Dépense ».
-export default function ChargesPanel({ month, monthLabel }: { month: string; monthLabel: string }) {
-  const { data: charges = [], error } = useMonthlyChargesQuery(month);
+// `period` : « 2026-12 » ou « 2026 ». `label` : ce que le titre dit de la période (« décembre 2026 », « l'année 2026 »).
+export default function ChargesPanel({ period, label }: { period: string; label: string }) {
+  const { data: charges = [], error } = useFixedChargesQuery(period);
   const progress = chargesProgress(charges);
   if (charges.length === 0 && !error) return null;
 
   return (
-    <section aria-label={`Charges fixes de ${monthLabel}`} className="card space-y-3 p-4">
+    <section aria-label={`Charges fixes de ${label}`} className="card space-y-3 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg">Charges de {monthLabel}</h2>
+        <h2 className="text-lg">Charges de {label}</h2>
         <p className="text-sm text-ink-muted">
           {progress.paid} sur {progress.total} payée{progress.paid > 1 ? "s" : ""}
           {progress.remaining > 0 ? (
@@ -41,14 +43,14 @@ export default function ChargesPanel({ month, monthLabel }: { month: string; mon
       ) : null}
       <ul className="divide-y divide-line">
         {charges.map((charge) => (
-          <ChargeRow key={`${charge.categoryId}-${month}`} charge={charge} month={month} />
+          <ChargeRow key={`${charge.categoryId}-${period}`} charge={charge} period={period} />
         ))}
       </ul>
     </section>
   );
 }
 
-function ChargeRow({ charge, month }: { charge: MonthlyCharge; month: string }) {
+function ChargeRow({ charge, period }: { charge: FixedCharge; period: string }) {
   const [tick, tickState] = useTickChargeMutation();
   const [untick, untickState] = useVoidExpenseMutation();
   const [amount, setAmount] = useState(String(charge.usualAmount));
@@ -62,7 +64,7 @@ function ChargeRow({ charge, month }: { charge: MonthlyCharge; month: string }) 
       } else {
         const value = parseAmount(amount);
         if (value === null) return setProblem("Un montant supérieur à 0.");
-        await tick({ categoryId: charge.categoryId, month, amount: value }).unwrap();
+        await tick({ categoryId: charge.categoryId, period, amount: value }).unwrap();
       }
       setProblem(null);
     } catch (failure) {
@@ -77,7 +79,7 @@ function ChargeRow({ charge, month }: { charge: MonthlyCharge; month: string }) 
           <input type="checkbox" className="size-5 accent-[var(--blue)]" checked={paid} disabled={tickState.isLoading || untickState.isLoading} onChange={toggle} />
           <span className="min-w-0">
             <span className={`block truncate font-semibold ${paid ? "" : "text-ink"}`}>{charge.name}</span>
-            <span className="block text-xs text-ink-muted">{charge.expense ? `Payée le ${fullDate(charge.expense.spentOn)}` : "À payer ce mois-ci"}</span>
+            <span className="block text-xs text-ink-muted">{charge.expense ? `Payée le ${fullDate(charge.expense.spentOn)}` : (periodUnit(period) === "year" ? "À payer cette année" : "À payer ce mois-ci")}</span>
           </span>
         </label>
         {charge.expense ? (

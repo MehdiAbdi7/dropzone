@@ -12,15 +12,23 @@ import { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
-import { parseAmount } from "./expensesView";
+import { fixedBody, type CategoryKind } from "./expensesView";
 
 // Les trois sortes de catégories que le patron nomme comme il veut :
 //  - une charge ordinaire (électricité, entretien) : on y ajoute des dépenses à la main ;
-//  - une charge fixe (loyer) : elle revient chaque mois avec une case à cocher, à son montant habituel ;
+//  - une charge fixe (loyer), chaque mois ou chaque année : elle revient à chaque période avec une case à cocher, à son
+//    montant habituel (modifiable) ; la dépense compte à sa date exacte, comme toute dépense ;
 //  - un achat de marchandise (PC, smartphones, pièces) : compté à part, il ne diminue pas le bénéfice net.
-type Kind = "ordinary" | "monthly" | "goods";
-const KIND_LABELS: Record<Kind, string> = { ordinary: "Charge ordinaire", monthly: "Charge fixe chaque mois", goods: "Achat de marchandise" };
-const kindOf = (category: ExpenseCategory): Kind => (category.isGoods ? "goods" : category.monthlyAmount !== null ? "monthly" : "ordinary");
+const KIND_LABELS: Record<CategoryKind, string> = {
+  ordinary: "Charge ordinaire",
+  monthly: "Charge fixe chaque mois",
+  yearly: "Charge fixe chaque année",
+  goods: "Achat de marchandise",
+};
+const KINDS = Object.keys(KIND_LABELS) as CategoryKind[];
+const isFixed = (kind: CategoryKind) => kind === "monthly" || kind === "yearly";
+const kindOf = (category: ExpenseCategory): CategoryKind =>
+  category.isGoods ? "goods" : category.fixedPeriod === "year" ? "yearly" : category.fixedPeriod === "month" ? "monthly" : "ordinary";
 
 export default function CategoriesDialog({ onClose }: { onClose: () => void }) {
   const { data: categories = [], error } = useExpenseCategoriesQuery();
@@ -57,25 +65,16 @@ export default function CategoriesDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-// Le corps envoyé à l'API pour une sorte et un montant mensuel tapé.
-function bodyFor(kind: Kind, amount: string): { isGoods: boolean; monthlyAmount: number | null } | string {
-  if (kind === "monthly") {
-    const value = parseAmount(amount);
-    return value === null ? "Une charge fixe a besoin de son montant habituel (modifiable chaque mois)." : { isGoods: false, monthlyAmount: value };
-  }
-  return { isGoods: kind === "goods", monthlyAmount: null };
-}
-
 function AddCategory() {
   const [create, { isLoading }] = useCreateExpenseCategoryMutation();
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<Kind>("ordinary");
+  const [kind, setKind] = useState<CategoryKind>("ordinary");
   const [amount, setAmount] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
 
   async function submit() {
     if (!name.trim()) return setProblem("Donne un nom à la catégorie.");
-    const body = bodyFor(kind, amount);
+    const body = fixedBody(kind, amount);
     if (typeof body === "string") return setProblem(body);
     try {
       await create({ name: name.trim(), ...body }).unwrap();
@@ -92,17 +91,17 @@ function AddCategory() {
       <p className="text-sm font-semibold">Nouvelle catégorie</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <input className="input" aria-label="Nom de la catégorie" maxLength={60} autoComplete="off" placeholder="Loyer, Électricité, Achat PC…" value={name} onChange={(event) => setName(event.target.value)} />
-        <select className="input" aria-label="Sorte de catégorie" value={kind} onChange={(event) => setKind(event.target.value as Kind)}>
-          {(Object.keys(KIND_LABELS) as Kind[]).map((key) => (
+        <select className="input" aria-label="Sorte de catégorie" value={kind} onChange={(event) => setKind(event.target.value as CategoryKind)}>
+          {KINDS.map((key) => (
             <option key={key} value={key}>
               {KIND_LABELS[key]}
             </option>
           ))}
         </select>
       </div>
-      {kind === "monthly" ? (
+      {isFixed(kind) ? (
         <div>
-          <span className="label">Montant habituel par mois (DA)</span>
+          <span className="label">Montant habituel {kind === "monthly" ? "par mois" : "par an"} (DA)</span>
           <CostInput revealKey={PROFIT_KEY} value={amount} onChange={setAmount} />
         </div>
       ) : null}
@@ -123,14 +122,14 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
   const [update, { isLoading }] = useUpdateExpenseCategoryMutation();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name);
-  const [kind, setKind] = useState<Kind>(kindOf(category));
-  const [amount, setAmount] = useState(category.monthlyAmount ? String(category.monthlyAmount) : "");
+  const [kind, setKind] = useState<CategoryKind>(kindOf(category));
+  const [amount, setAmount] = useState(category.fixedAmount ? String(category.fixedAmount) : "");
   const [problem, setProblem] = useState<string | null>(null);
   const isArchived = category.archivedAt !== null;
 
   async function save() {
     if (!name.trim()) return setProblem("Donne un nom à la catégorie.");
-    const body = bodyFor(kind, amount);
+    const body = fixedBody(kind, amount);
     if (typeof body === "string") return setProblem(body);
     try {
       await update({ id: category.id, name: name.trim(), ...body }).unwrap();
@@ -154,14 +153,14 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
       {editing ? (
         <div className="space-y-2">
           <input className="input" aria-label={`Nouveau nom de ${category.name}`} maxLength={60} value={name} onChange={(event) => setName(event.target.value)} />
-          <select className="input" aria-label="Sorte de catégorie" value={kind} onChange={(event) => setKind(event.target.value as Kind)}>
-            {(Object.keys(KIND_LABELS) as Kind[]).map((key) => (
+          <select className="input" aria-label="Sorte de catégorie" value={kind} onChange={(event) => setKind(event.target.value as CategoryKind)}>
+            {KINDS.map((key) => (
               <option key={key} value={key}>
                 {KIND_LABELS[key]}
               </option>
             ))}
           </select>
-          {kind === "monthly" ? <CostInput revealKey={PROFIT_KEY} value={amount} onChange={setAmount} /> : null}
+          {isFixed(kind) ? <CostInput revealKey={PROFIT_KEY} value={amount} onChange={setAmount} /> : null}
           <div className="flex gap-2">
             <button type="button" className="btn btn-primary btn-small" disabled={isLoading} onClick={save}>
               Enregistrer
@@ -177,13 +176,13 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
             <p className="truncate font-semibold">{category.name}</p>
             <p className="text-xs text-ink-muted">
               {KIND_LABELS[kindOf(category)]}
-              {category.monthlyAmount !== null ? (
+              {category.fixedAmount !== null ? (
                 <>
                   {" · "}
                   <Cost label="Montant habituel" id={PROFIT_KEY}>
-                    {formatPrice(category.monthlyAmount)}
+                    {formatPrice(category.fixedAmount)}
                   </Cost>
-                  {" par mois"}
+                  {" habituel"}
                 </>
               ) : null}
             </p>
