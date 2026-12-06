@@ -649,6 +649,11 @@
     .viewer-cols[data-variants] .viewer-switcher {
       order: -1;
     }
+    /* De l'air entre les photos (ou leurs cases vides) et la fiche qui suit (06/12, « trop collés »). */
+    .viewer-cols[data-variants] .viewer-media,
+    .viewer-cols[data-variants] .viewer-media-empty {
+      margin-bottom: 20px;
+    }
   }
   .viewer-photo {
     position: relative;
