@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { formatPrice } from "@/lib/format";
 import {
   canDecide,
-  parseTrackNumber,
   quoteRows,
   repairSlipAvailable,
   repairSlipRows,
@@ -38,21 +37,19 @@ const accepted: RepairTracking = { ...quoted, status: "in_repair", steps: [...qu
 
 // Le champ du numéro (21/11) : « R- » est écrit d'avance et ne s'enlève pas, le client tape seulement les chiffres.
 describe("trackNumberDigits", () => {
-  it("ne garde que les chiffres : « 1003 », « R-1003 » collé, des espaces", () => {
+  it("garde les chiffres et le tiret : « 061226-01 », « R-061226-01 » collé, des espaces", () => {
+    expect(trackNumberDigits("061226-01")).toBe("061226-01");
+    expect(trackNumberDigits("R-061226-01")).toBe("061226-01");
     expect(trackNumberDigits("1003")).toBe("1003");
     expect(trackNumberDigits("R-1003")).toBe("1003");
     expect(trackNumberDigits(" 10 03 ")).toBe("1003");
     expect(trackNumberDigits("abc")).toBe("");
   });
 
-  it("s'arrête à 10 chiffres (le plus grand entier de la base)", () => {
-    expect(trackNumberDigits("12345678901234")).toBe("1234567890");
+  it("s'arrête à 12 caractères", () => {
+    expect(trackNumberDigits("12345678901234")).toBe("123456789012");
   });
 
-  it("donne un numéro lisible par parseTrackNumber une fois précédé de R-", () => {
-    expect(parseTrackNumber(`R-${trackNumberDigits("1003")}`)).toBe(1003);
-    expect(parseTrackNumber(`R-${trackNumberDigits("")}`)).toBeNaN();
-  });
 });
 
 describe("quoteRows", () => {
@@ -125,23 +122,6 @@ describe("le bon de réparation", () => {
     expect(rows.footer).toContain("07 95 13 19 17");
     expect(rows.footer).toContain("05 50 61 12 57");
     expect(rows.footer).toMatch(/pas une facture/);
-  });
-});
-
-describe("parseTrackNumber", () => {
-  it("lit « R-1001 », « r 1001 » et « 1001 »", () => {
-    expect(parseTrackNumber("R-1001")).toBe(1001);
-    expect(parseTrackNumber("r 1001")).toBe(1001);
-    expect(parseTrackNumber("1001")).toBe(1001);
-    expect(parseTrackNumber("  R-1001  ")).toBe(1001);
-  });
-
-  it("refuse ce qui n'est pas un numéro", () => {
-    expect(parseTrackNumber("abc")).toBeNaN();
-    expect(parseTrackNumber("")).toBeNaN();
-    expect(parseTrackNumber("0")).toBeNaN();
-    expect(parseTrackNumber("R-")).toBeNaN();
-    expect(parseTrackNumber("10x1")).toBeNaN();
   });
 });
 
@@ -242,14 +222,6 @@ describe("trackWarrantyText", () => {
   it("sinon : hors garantie, sans date", () => {
     expect(trackWarrantyText({ underWarranty: false, warrantyEndsAt: null })).toBe("Hors garantie");
     expect(trackWarrantyText({ underWarranty: false, warrantyEndsAt: "2030-01-01" })).toBe("Hors garantie");
-  });
-});
-
-describe("parseTrackNumber au-delà du plafond", () => {
-  it("refuse un numéro plus grand qu'un entier PostgreSQL", () => {
-    expect(parseTrackNumber("2147483647")).toBe(2_147_483_647);
-    expect(parseTrackNumber("2147483648")).toBeNaN();
-    expect(parseTrackNumber("9999999999")).toBeNaN();
   });
 });
 

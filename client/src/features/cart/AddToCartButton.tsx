@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CheckIcon } from "@/components/ui/icons";
 import { formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { useHydrated } from "@/lib/useHydrated";
 import type { Variant } from "@/types/api";
 import { clampQuantity, quantityLimit } from "./cartQuantity";
 import { MAX_PER_LINE, addItem } from "./cartSlice";
+import { flyToCart } from "./flyToCart";
 import QuantityStepper from "./QuantityStepper";
 
 // L'achat d'une variante : la quantité est limitée au stock, avec un maximum de 10 par ligne.
@@ -17,6 +19,11 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
   const inCart = useAppSelector((state) => state.cart.items.find((item) => item.sku === variant.sku))?.quantity ?? 0;
   const hydrated = useHydrated();
   const [added, setAdded] = useState(false);
+  // Le bouton devient vert avec une coche pendant un instant (06/12) : l'ajout se voit, même sans regarder le panier.
+  const [justAdded, setJustAdded] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   const [wanted, setWanted] = useState(1);
 
   // Avant l'hydratation, le serveur ne connaît pas le panier : on compte 0 au panier.
@@ -47,19 +54,31 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <button
+          ref={button}
           type="button"
-          className="btn btn-primary flex-1"
+          className={`btn flex-1 ${justAdded ? "btn-added" : "btn-primary"}`}
           disabled={limit === 0}
           onClick={() => {
             dispatch(addItem({ sku: variant.sku, quantity, max: quantity + (hydrated ? inCart : 0) }));
+            if (button.current) flyToCart(button.current);
+            setJustAdded(true);
+            window.clearTimeout(timer.current);
+            timer.current = window.setTimeout(() => setJustAdded(false), 1800);
             setAdded(true);
             setWanted(1);
             onAdded?.();
           }}
         >
-          {limit === 0
-            ? "Déjà au maximum dans votre panier"
-            : `Ajouter au panier · ${formatPrice(variant.price * quantity)}`}
+          {justAdded ? (
+            <span className="inline-flex items-center gap-2">
+              <CheckIcon className="added-check size-5" />
+              Ajouté au panier
+            </span>
+          ) : limit === 0 ? (
+            "Déjà au maximum dans votre panier"
+          ) : (
+            `Ajouter au panier · ${formatPrice(variant.price * quantity)}`
+          )}
         </button>
         {/* aria-live : un lecteur d'écran annonce l'ajout. */}
         <p aria-live="polite" className="text-sm">

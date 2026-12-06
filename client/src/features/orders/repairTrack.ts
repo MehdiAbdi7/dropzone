@@ -24,17 +24,9 @@ export type RepairTracking = {
   steps: { status: RepairStatus; at: string }[];
 };
 
-// Le champ du numéro (21/11) : « R- » est écrit d'avance et ne s'enlève pas, le client tape seulement les chiffres. Un
-// numéro collé avec son « R- » (ou des espaces) est réduit à ses chiffres ; au plus 10, le plus grand entier de la base.
-export const trackNumberDigits = (text: string): string => text.replace(/\D/g, "").slice(0, 10);
-
-// « R-1001 », « r 1001 » ou « 1001 » donnent 1001 ; tout le reste, `NaN` (on n'envoie rien au serveur).
-export function parseTrackNumber(text: string): number {
-  const match = /^(?:r[-\s]?)?(\d{1,10})$/i.exec(text.trim());
-  const number = match ? Number(match[1]) : Number.NaN;
-  // Au-delà d'un entier PostgreSQL, le serveur refuserait : on le dit avant l'envoi.
-  return number >= 1 && number <= 2_147_483_647 ? number : Number.NaN;
-}
+// Le champ du numéro : « R- » est écrit d'avance et ne s'enlève pas, le client tape le reste (« 061226-01 »). Un numéro collé
+// avec son « R- » est réduit à ce reste ; seuls les chiffres et le tiret sont gardés, au plus 12 caractères.
+export const trackNumberDigits = (text: string): string => text.replace(/^\s*r[-\s]?/i, "").replace(/[^\d-]/g, "").slice(0, 12);
 
 // La phrase qui dit au client ce qu'il doit savoir ; null quand la frise suffit (Reçu, En réparation).
 export function trackStateText(status: RepairStatus): string | null {
