@@ -54,7 +54,7 @@ export function variantTitle(condition: JourneyCondition, index: number, count: 
 export function variantLine(variant: Variant, kind: ProductKind): string {
   const others = Object.fromEntries(Object.entries(variant.options).filter(([label]) => label !== "Couleur"));
   return orderedEntries(others, OPTION_ORDER_BY_KIND[kind])
-    .map(([, value]) => value)
+    .map(([label, value]) => `${label} ${value}`)
     .join(" · ");
 }
 

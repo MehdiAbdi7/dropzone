@@ -16,7 +16,16 @@ const PREVIEWS = 3;
 export default function VariantMediaStrip({ media, label }: { media: VariantMedia[]; label: string }) {
   const [open, setOpen] = useState(false);
   if (media.length === 0) {
-    return null;
+    // Trois emplacements vides montrent que d'autres photos de cet appareil peuvent venir s'y mettre. Décoratif : les
+    // lecteurs d'écran n'ont rien à y lire.
+    return (
+      <div className="viewer-media-empty" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <p>Les photos de cet appareil s&apos;afficheront ici</p>
+      </div>
+    );
   }
   // Ce qui s'ouvre dans la fenêtre : tout sauf la story (un lien).
   const viewable = media.filter((item) => !isInstagramLink(item.url));

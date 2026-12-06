@@ -4,7 +4,6 @@ import Image from "next/image";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
-import { formatPrice } from "@/lib/format";
 import type { ProductDetail } from "@/types/api";
 import { type ViewerParams, wrapIndex } from "./colorViewerRules";
 import type { JourneyCondition } from "./journey";
@@ -125,7 +124,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
 
             {current ? (
               <div className="viewer-unit">
-                <p className="viewer-name" aria-live="polite">
+                <p className="viewer-name sr-only" aria-live="polite">
                   {title}
                 </p>
                 {color ? (
@@ -135,7 +134,6 @@ export default function VariantExplorer({ product, palette, params }: { product:
                   </p>
                 ) : null}
                 <p className="viewer-text">{variantLine(current, product.category.kind)}</p>
-                <p className="viewer-unit-price">{formatPrice(current.price)}</p>
                 {condition === "new" ? <p className="viewer-text">{current.stock} en stock</p> : null}
                 {deck.length > 1 && deck.length <= MAX_BARS ? (
                   <div className="viewer-bars">

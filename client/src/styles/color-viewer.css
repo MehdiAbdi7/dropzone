@@ -665,12 +665,6 @@
     border: 1.5px solid rgb(var(--on-panel) / 0.35);
     border-radius: 50%;
   }
-  .viewer-unit-price {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
   /* Les traits : un par variante. La zone à toucher (28 px de haut) est plus grande que le trait. */
   .viewer-bars {
     display: flex;
@@ -723,13 +717,13 @@
     .viewer-cols[data-variants] .viewer-layer img {
       padding: 8px 48px 20px;
     }
-    .viewer-cols[data-variants] .viewer-unit {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: center;
-      gap: 2px 18px;
-      margin: 8px 0 0;
+    /* De l'air (06/12, « le nom du modèle, le choix Neuf / Occasion et le contenu sont trop collés ») : entre le nom et le
+       choix, puis entre le choix et les deux colonnes. */
+    .viewer:has(.viewer-cols[data-variants]) .viewer-title {
+      margin-bottom: 10px;
+    }
+    .viewer:has(.viewer-cols[data-variants]) .viewer-switch {
+      margin-block: 0 18px;
     }
     .viewer-cols[data-variants] .viewer-unit .viewer-unit-color,
     .viewer-cols[data-variants] .viewer-unit .viewer-text {
@@ -737,6 +731,15 @@
     }
     .viewer-cols[data-variants] .viewer-bars {
       width: 100%;
+    }
+  }
+  /* Fenêtre basse : un peu moins d'air entre le nom, le choix et le contenu, pour que le bloc reste entier. */
+  @media (min-width: 1024px) and (max-height: 719px) {
+    .viewer:has(.viewer-cols[data-variants]) .viewer-title {
+      margin-bottom: 2px;
+    }
+    .viewer:has(.viewer-cols[data-variants]) .viewer-switch {
+      margin-block: 2px 10px;
     }
   }
   /* Fenêtre basse : la photo cède un peu de hauteur pour que le bloc reste entier (après la règle générale ci-dessus). */

@@ -64,7 +64,7 @@ describe("textes", () => {
 
   it("résume les options sans la couleur, dans l'ordre de la boutique", () => {
     const one = variant("a", { options: { Stockage: "512 Go", Couleur: "Gris", Processeur: "Core i5", RAM: "16 Go" } });
-    expect(variantLine(one, "laptop")).toBe("Core i5 · 16 Go · 512 Go");
+    expect(variantLine(one, "laptop")).toBe("Processeur Core i5 · RAM 16 Go · Stockage 512 Go");
   });
 });
 
