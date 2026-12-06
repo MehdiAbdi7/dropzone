@@ -1,5 +1,6 @@
 "use client";
 
+import CatalogPrintButton from "@/features/admin/catalog/print/CatalogPrintButton";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -58,16 +59,17 @@ function BrandView({ data }: { data: AdminCatalogBrandPage }) {
           <h1 className="text-2xl sm:text-3xl">{brand.name}</h1>
           <p className="text-ink-muted">Les séries, de la plus récente à la plus ancienne, comme dans la Boutique.</p>
         </div>
-        <CanEdit>
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
+          <CanEdit>
             <button type="button" className="btn btn-primary btn-small" onClick={() => setCreating(true)}>
               Nouvelle série
             </button>
             <Link href={`/admin/catalogue/${brand.category.id}#marques`} className="btn btn-secondary btn-small">
               Modifier la marque
             </Link>
-          </div>
-        </CanEdit>
+          </CanEdit>
+          <CatalogPrintButton scope={{ brandId: brand.id }} />
+        </div>
       </div>
 
       {unassigned.length > 0 ? <UnassignedAlert data={data} /> : null}

@@ -89,6 +89,8 @@ export function buildHistoryPdf(sheet: Sheet): jsPDF {
       continue;
     }
     for (const [index, table] of block.tables.entries()) {
+      // Le titre du tableau (le catalogue : « iPhone · iPhone 15 »), en gras juste au-dessus.
+      if (table.title) line(table.title, 9, true);
       y = drawTable(doc, table, y) + 3;
       // Les notes du Bilan juste sous son premier tableau, comme sur la feuille imprimée.
       if (index === 0) for (const note of block.notes) line(note, 8, false, true);

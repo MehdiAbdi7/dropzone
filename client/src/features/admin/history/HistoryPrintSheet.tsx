@@ -11,6 +11,7 @@ function Table({ table }: { table: SheetTable }) {
   const cell = (index: number) => `${table.numeric.includes(index) ? num : ""} ${table.bold?.includes(index) ? "font-bold" : ""}`;
   return (
     <table className="w-full border-collapse">
+      {table.title ? <caption className="pb-0.5 text-left text-[11px] font-bold">{table.title}</caption> : null}
       <thead>
         <tr>
           {table.head.map((label, index) => (
@@ -69,21 +70,26 @@ export default function HistoryPrintSheet({ sheet }: { sheet: Sheet }) {
       ))}
 
       {sheet.blocks.map((block) => {
-        const [first, ...others] = block.tables;
+        // Des tableaux qui ont un titre (le catalogue) se suivent, chacun sur toute la largeur ; ceux du Bilan (sans titre) :
+        // le premier en grand, les suivants côte à côte.
+        const stacked = block.tables.some((table) => table.title);
+        const first = stacked ? undefined : block.tables[0];
+        const others = stacked ? block.tables : block.tables.slice(1);
         return (
-          <section key={block.title} className="space-y-1.5">
+          <section key={block.title} data-flow={stacked ? "" : undefined} className="space-y-1.5">
             <h2 className="border-b-2 border-black pb-0.5 text-[13px] font-extrabold">{block.title}</h2>
             {block.empty ? (
               <p>{block.empty}</p>
             ) : (
               <>
                 {first ? <Table table={first} /> : null}
+                {stacked ? others.map((table, index) => <Table key={index} table={table} />) : null}
                 {block.notes.map((note) => (
                   <p key={note} className="text-neutral-700">
                     {note}
                   </p>
                 ))}
-                {others.length > 0 ? (
+                {!stacked && others.length > 0 ? (
                   <div className="grid grid-cols-2 gap-4 pt-1">
                     {others.map((table) => (
                       <Table key={table.head.join("|")} table={table} />
