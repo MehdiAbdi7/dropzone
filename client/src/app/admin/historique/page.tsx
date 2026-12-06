@@ -17,7 +17,7 @@ import HistoryKpis, { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
 import HistoryOrdersPanel, { FIRST_LIST, type ListView } from "@/features/admin/history/HistoryOrdersPanel";
 import HistoryPrintDialog from "@/features/admin/history/HistoryPrintDialog";
 import HistoryPrintSheet from "@/features/admin/history/HistoryPrintSheet";
-import { historySheet, pdfFileName, type PrintSection, type Sheet } from "@/features/admin/history/historySheet";
+import { historySheet, pdfFileName, PRINT_SECTIONS, type PrintSection, type Sheet } from "@/features/admin/history/historySheet";
 import PeriodBar from "@/features/admin/history/PeriodBar";
 import { ALL, chartPoints, filterOrders } from "@/features/admin/history/historyStats";
 import { historyHref, parseHistoryView } from "@/features/admin/history/historyView";
@@ -239,6 +239,8 @@ function History() {
       )}
 
       <HistoryPrintDialog
+        choices={PRINT_SECTIONS}
+        initial={["summary", "orders"]}
         open={printOpen}
         onClose={() => setPrintOpen(false)}
         onPrint={print}

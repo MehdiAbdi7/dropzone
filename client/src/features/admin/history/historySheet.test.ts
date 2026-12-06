@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { History, HistoryOrder } from "@/features/admin/api/historyApi";
+import { formatPrice } from "@/lib/format";
 import { buildHistoryPdf } from "./historyPdf";
 import { historySheet, pdfFileName, type SheetInput } from "./historySheet";
 
@@ -44,6 +45,7 @@ const data: History = {
     unknownCostSales: 0,
     discount: 0,
     returnFees: 0,
+    expenses: { operating: 8_000, stock: 0 },
   },
   channels: { in_store: { ...channel, collected: 100_000, salesCount: 1 }, delivery: channel, pickup: channel, exchange: channel, repair: channel },
   days: [],
@@ -78,6 +80,15 @@ describe("historySheet", () => {
     const text = JSON.stringify(sheet.blocks);
     expect(text).not.toContain("Bénéfice");
     expect(sheet.notes).toEqual(["Bénéfice non imprimé : le code des prix d'achat n'a pas été saisi."]);
+  });
+
+  it("sous Total, le bilan donne les charges et le bénéfice net ; sous un canal, rien (une dépense n'a pas de canal)", () => {
+    const rows = (tab: SheetInput["tab"]) => historySheet(input({ tab })).blocks[0].tables[0].rows.map((row) => row[0]);
+    expect(rows(undefined)).toContain("Charges de fonctionnement");
+    expect(rows(undefined)).toContain("Bénéfice net");
+    expect(rows("delivery")).not.toContain("Bénéfice net");
+    const net = historySheet(input()).blocks[0].tables[0].rows.find((row) => row[0] === "Bénéfice net");
+    expect(net?.[1]).toBe(formatPrice(12_000));
   });
 
   it("le total du bénéfice dit « incomplet » quand un prix d'achat manque", () => {

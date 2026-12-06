@@ -4,6 +4,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import { CHANNEL_LABELS, CHANNEL_ORDER } from "./HistoryChannels";
 import { discountText, profitText, TYPE_SHORT } from "./HistoryOrders";
+import { netProfit } from "@/features/admin/expenses/expensesView";
 import { averageBasket, evolution } from "./historyStats";
 import { summaryWords, type HistoryView } from "./historyView";
 
@@ -96,6 +97,13 @@ function summaryBlock({ data, previous, versus, tab, showProfit }: SheetInput): 
     { label: "Chiffre d'affaires", value: formatPrice(totals.revenue), pick: (t) => t.revenue },
     { label: "Encaissé", value: formatPrice(totals.collected), pick: (t) => t.collected },
     ...(showProfit ? [{ label: "Bénéfice", value: formatPrice(totals.profit), pick: (t: History["totals"]) => t.profit }] : []),
+    // Le bénéfice net (06/12) : seulement sous Total, une dépense n'ayant pas de canal.
+    ...(showProfit && tab === undefined
+      ? [
+          { label: "Charges de fonctionnement", value: formatPrice(totals.expenses.operating), pick: (t: History["totals"]) => t.expenses.operating },
+          { label: "Bénéfice net", value: formatPrice(netProfit(totals.profit, totals.expenses.operating)), pick: (t: History["totals"]) => netProfit(t.profit, t.expenses.operating) },
+        ]
+      : []),
     { label: words.salesTitle, value: String(totals.salesCount), pick: (t) => t.salesCount },
     { label: "Panier moyen", value: formatPrice(averageBasket(totals.revenue, totals.salesCount)), pick: (t) => averageBasket(t.revenue, t.salesCount) },
     { label: "Réductions accordées", value: formatPrice(totals.discount), pick: (t) => t.discount },
@@ -240,8 +248,8 @@ function changesBlock({ data }: SheetInput): SheetBlock {
 }
 
 // Le nom du fichier PDF : « historique-decembre-2026-livraisons.pdf ». Sans accents ni espaces, pour qu'il s'ouvre et
-// se range partout (téléphone, WhatsApp, ordinateur).
-export function pdfFileName(parts: string[]): string {
+// se range partout (téléphone, WhatsApp, ordinateur). `prefix` : « depenses » pour la feuille des Dépenses.
+export function pdfFileName(parts: string[], prefix = "historique"): string {
   const words = parts
     .join(" ")
     .normalize("NFD")
@@ -249,7 +257,7 @@ export function pdfFileName(parts: string[]): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return `historique-${words}.pdf`;
+  return `${prefix}-${words}.pdf`;
 }
 
 // La feuille entière, dans l'ordre fixe des parties (quel que soit l'ordre des cases cochées).

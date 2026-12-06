@@ -22,6 +22,6 @@ export const api = createApi({
   baseQuery,
   // Les étiquettes : une écriture « invalide » une étiquette, et les lectures qui
   // la portent se rechargent toutes seules.
-  tagTypes: ["Me", "MyOrders", "Products", "Categories", "Brands", "Makers", "Models", "Choices", "Orders", "Stats", "Customers", "Series", "Stage", "Cash", "StoreHours", "History", "TradeIns", "InvoiceSettings", "Accounts", "Parts", "Repairs", "CostPin"],
+  tagTypes: ["Me", "MyOrders", "Products", "Categories", "Brands", "Makers", "Models", "Choices", "Orders", "Stats", "Customers", "Series", "Stage", "Cash", "StoreHours", "History", "TradeIns", "InvoiceSettings", "Accounts", "Parts", "Repairs", "CostPin", "Expenses"],
   endpoints: () => ({}),
 });
