@@ -72,16 +72,30 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
     };
   }
 
-  // Les catégories, puis dans chacune les tableaux « marque · série ».
+  // Neuf et occasion ne se mélangent jamais (07/12) : un produit se coupe en deux, ses variantes neuves d'un côté, ses
+  // occasions de l'autre. Un produit sans variante reste dans les neufs, pour qu'il ne disparaisse pas.
+  const KINDS = [
+    { label: "Neufs", keep: (variant: SheetVariant) => variant.condition === "new" },
+    { label: "Occasions", keep: (variant: SheetVariant) => variant.condition !== "new" },
+  ];
+  const ofKind = (items: SheetProduct[], index: number) =>
+    items.flatMap((item) => {
+      const variants = item.variants.filter(KINDS[index].keep);
+      return variants.length > 0 || (index === 0 && item.variants.length === 0) ? [{ ...item, variants }] : [];
+    });
+
+  // Les catégories ; dans chacune, d'abord les neufs puis les occasions, et dans chaque partie un tableau « marque · série ».
   const categories = [...new Set(products.map((product) => product.category.name))].sort(byName);
   const blocks: SheetBlock[] = categories.map((category) => {
     const inCategory = products.filter((product) => product.category.name === category);
-    const groups = new Map<string, SheetProduct[]>();
-    for (const product of inCategory) {
-      const title = `${secondLevel(product)} · ${thirdLevel(product)}`;
-      groups.set(title, [...(groups.get(title) ?? []), product]);
-    }
-    const tables = [...groups.entries()].sort(([a], [b]) => byName(a, b)).map(([title, items]) => tableFor(title, [...items].sort((a, b) => byName(a.name, b.name))));
+    const tables = KINDS.flatMap((kind, index) => {
+      const groups = new Map<string, SheetProduct[]>();
+      for (const product of ofKind(inCategory, index)) {
+        const title = `${kind.label} · ${secondLevel(product)} · ${thirdLevel(product)}`;
+        groups.set(title, [...(groups.get(title) ?? []), product]);
+      }
+      return [...groups.entries()].sort(([x], [y]) => byName(x, y)).map(([title, items]) => tableFor(title, [...items].sort((x, y) => byName(x.name, y.name))));
+    });
     return { title: category, tables, notes: [], empty: null };
   });
 
@@ -99,7 +113,11 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
     tables: [
       {
         head: totalHead,
-        rows: categories.map((category) => line(category, products.filter((product) => product.category.name === category))),
+        rows: categories.flatMap((category) =>
+          KINDS.map((kind, index) => [kind.label, ofKind(products.filter((product) => product.category.name === category), index)] as const)
+            .filter(([, items]) => items.length > 0)
+            .map(([label, items]) => line(`${category} · ${label}`, items)),
+        ),
         foot: line("Total", products),
         numeric: totalHead.map((_, index) => index).slice(1),
         bold: [],
