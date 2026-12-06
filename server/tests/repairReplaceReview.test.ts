@@ -142,6 +142,7 @@ describe("relecture du remplacement", () => {
     await replace(agent, repair.id, "IP-R-DEAL").expect(201);
     expect((await prisma.repair.findUniqueOrThrow({ where: { id: repair.id } })).paidAmount).toBe(-15_000);
     await expect(resetOrders(prisma, { keepStock: true })).resolves.toBeDefined();
-    expect((await prisma.repair.findUniqueOrThrow({ where: { id: repair.id } })).replacementOrderId).toBeNull();
+    // La fiche part avec le reste (06/12) : plus rien ne pointe vers la commande effacée.
+    expect(await prisma.repair.count()).toBe(0);
   });
 });

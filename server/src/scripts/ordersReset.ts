@@ -1,5 +1,6 @@
-// Efface toutes les commandes et tout l'historique : argent, caisses, traces, numéros du jour.
-// À lancer quand les essais sont finis. Le catalogue, les comptes et les réglages ne sont pas touchés.
+// Efface toutes les commandes et tout l'historique : argent, caisses, traces, numéros du jour, fiches de réparation.
+// À lancer quand les essais sont finis. Le catalogue, les pièces, les comptes et les réglages ne sont pas touchés (les
+// pièces sorties par les réparations retournent en stock, sauf avec --garder-le-stock).
 //   npm run orders:reset                          → simulation : tout est fait puis annulé, le rapport s'affiche
 //   npm run orders:reset -- --apply               → écrit, en une seule transaction
 //   npm run orders:reset -- --apply --garder-le-stock   → écrit sans remettre le stock (s'il est déjà corrigé)
@@ -24,7 +25,8 @@ function print(report: ResetReport, written: boolean) {
   console.log(`  ${report.movements} mouvements d'argent supprimés`);
   console.log(`  ${report.events} traces de modification supprimées`);
   console.log(`  ${report.cashDays} journées de caisse supprimées`);
-  console.log(keepStock ? "  stock laissé tel quel" : `  ${report.restockedUnits} appareils remis en stock`);
+  console.log(`  ${report.repairs} fiches de réparation supprimées`);
+  console.log(keepStock ? "  stock laissé tel quel" : `  ${report.restockedUnits} appareils et ${report.restockedParts} pièces remis en stock`);
   if (!written) {
     console.log("Relance avec --apply pour écrire (après une sauvegarde Neon).");
   }

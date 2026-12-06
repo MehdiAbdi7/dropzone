@@ -102,8 +102,10 @@ function History() {
   const printSummary = [channelText, periodLabel(view.kind, view.anchor), ...filterParts].join(" · ");
 
   // Tout se passe dans le clic, sans attente : la feuille est posée dans la page (PrintCopy) avec `flushSync`, qui l'écrit
-  // tout de suite au lieu d'attendre le prochain rendu, puis l'impression s'ouvre. La feuille s'efface une fois la fenêtre
-  // d'impression refermée (`afterprint`).
+  // tout de suite au lieu d'attendre le prochain rendu, puis l'impression s'ouvre. La feuille RESTE ensuite dans la page,
+  // invisible à l'écran (.print-only), jusqu'à la prochaine impression qui la remplace (correctif mobile du 06/12) : sur
+  // téléphone, `window.print()` rend la main tout de suite et prépare l'aperçu après, et `afterprint` part presque aussitôt.
+  // Effacer la feuille à ce moment-là laissait l'aperçu sans rien à imprimer. La facture fait pareil (copie toujours posée).
   const needsList = !repairTab;
   function print(sections: PrintSection[]) {
     if (!data || (needsList && !full.currentData)) return;
@@ -113,7 +115,6 @@ function History() {
       setPrintOpen(false);
       setPrintJob({ sections, orders });
     });
-    window.addEventListener("afterprint", () => setPrintJob(null), { once: true });
     window.print();
   }
 
