@@ -24,7 +24,7 @@ const ITEM = {
   warrantyMonths: true,
   // Étape 6 : un appareil de remplacement garde la fin de garantie de l'ancien, écrite ici.
   warrantyUntil: true,
-  order: { select: { number: true, createdAt: true } },
+  order: { select: { number: true, reference: true, createdAt: true } },
 } as const;
 
 type ItemRow = {
@@ -32,12 +32,13 @@ type ItemRow = {
   name: string;
   warrantyMonths: number | null;
   warrantyUntil: Date | null;
-  order: { number: number; createdAt: Date };
+  order: { number: number; reference: string; createdAt: Date };
 };
 
 export type WarrantyHit = {
   itemId: number;
   orderNumber: number;
+  orderReference: string;
   soldOn: string;
   name: string;
   warrantyMonths: number;
@@ -53,6 +54,7 @@ export function warrantyOf(item: ItemRow, today: string): WarrantyHit {
   return {
     itemId: item.id,
     orderNumber: item.order.number,
+    orderReference: item.order.reference,
     soldOn,
     name: item.name,
     warrantyMonths: months,
@@ -65,7 +67,7 @@ export async function findWarranty(query: WarrantyQuery, now: Date = new Date())
   const today = algiersDate(now);
   const match: Prisma.OrderWhereInput[] = [];
   if (query.phone !== undefined) match.push({ phone: query.phone });
-  if (query.order !== undefined) match.push({ number: query.order });
+  if (query.order !== undefined) match.push(query.order);
   const items = await prisma.orderItem.findMany({
     where: { ...warrantyItemWhere, order: { status: { in: [...HANDED_OVER] }, OR: match } },
     orderBy: [{ order: { createdAt: "desc" } }, { id: "desc" }],

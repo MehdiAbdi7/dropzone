@@ -12,7 +12,6 @@ import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import { givenModelMatches, replaceDifference, replaceProblem, buildReplaceBody, type ReplaceOrigin } from "./replaceRules";
-import { repairNumber } from "./repairsView";
 
 const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
@@ -32,7 +31,7 @@ function WindowButton({ onClick, done, children }: { onClick: () => void; done: 
 // client ne paie rien ; autre modèle : on compare avec le prix PAYÉ à l'origine. Une fois fait, rien ne s'annule.
 export default function RepairReplaceDialog({ open, repair, onClose }: { open: boolean; repair: RepairDetail; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Remplacer l'appareil de ${repairNumber(repair.number)}`} size="lg" onClose={onClose} closeLabel="Annuler">
+    <EditDialog open={open} title={`Remplacer l'appareil de ${repair.reference}`} size="lg" onClose={onClose} closeLabel="Annuler">
       <ReplaceBody repair={repair} onDone={onClose} />
     </EditDialog>
   );
@@ -67,7 +66,7 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">
-        {repairNumber(repair.number)} est irréparable : le magasin donne un autre appareil et garde celui-ci. La garantie du nouvel appareil finit à la même date que
+        {repair.reference} est irréparable : le magasin donne un autre appareil et garde celui-ci. La garantie du nouvel appareil finit à la même date que
         l&apos;ancienne.
       </p>
 

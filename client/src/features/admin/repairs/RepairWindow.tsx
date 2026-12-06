@@ -33,7 +33,6 @@ import {
   paidText,
   quoteReady,
   repairCapabilities,
-  repairNumber,
   repairSteps,
   repairTotal,
   warrantyLabel,
@@ -114,7 +113,7 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
       <header className="sticky top-0 z-20 flex items-start justify-between gap-3 border-b border-line border-l-4 border-l-blue bg-surface px-5 py-3">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-lg font-bold text-blue-ink">{repairNumber(repair.number)}</h2>
+            <h2 className="font-display text-lg font-bold text-blue-ink">{repair.reference}</h2>
             <RepairBadge status={repair.status} underWarranty={repair.underWarranty} />
           </div>
           <p className="font-semibold">{repair.deviceName}</p>
@@ -123,7 +122,7 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
           </p>
           {caps.seesClientMoney && paidText(repair) ? <p className="text-sm font-semibold">{paidText(repair)}</p> : null}
           {repair.replacementOrderNumber !== null ? (
-            <p className="text-sm font-semibold">Appareil remplacé sous garantie (commande {repair.replacementOrderNumber}) : l&apos;appareil en panne est dans les Reprises.</p>
+            <p className="text-sm font-semibold">Appareil remplacé sous garantie (commande {repair.replacementOrderReference}) : l&apos;appareil en panne est dans les Reprises.</p>
           ) : null}
         </div>
         <button type="button" className="icon-btn shrink-0" onClick={onClose} aria-label="Fermer la fiche">
@@ -288,7 +287,7 @@ function Details({ repair, onDeleted }: { repair: RepairDetail; onDeleted: () =>
         <Row label="État à l'arrivée" value={repair.deviceState} />
         <Row label="Panne décrite" value={repair.issue} />
         <Row label="Accessoires" value={repair.accessories} />
-        {repair.originOrderNumber !== null ? <Row label="Vente d'origine" value={`Commande ${repair.originOrderNumber}`} /> : null}
+        {repair.originOrderNumber !== null ? <Row label="Vente d'origine" value={`Commande ${repair.originOrderReference ?? repair.originOrderNumber}`} /> : null}
         {repair.note ? <Row label="Note du technicien" value={repair.note} /> : null}
       </dl>
 
@@ -329,7 +328,7 @@ function Details({ repair, onDeleted }: { repair: RepairDetail; onDeleted: () =>
           <ConfirmDialog
             trigger="Supprimer la fiche"
             triggerClassName="btn btn-danger btn-small"
-            title={`Supprimer ${repairNumber(repair.number)} ?`}
+            title={`Supprimer ${repair.reference} ?`}
             confirmLabel="Supprimer"
             onConfirm={async () => {
               try {

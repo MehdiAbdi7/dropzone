@@ -13,7 +13,7 @@ export default function PhoneOrderDone({ order, onNew }: { order: Done; onNew: (
   return (
     <section role="status" className="card space-y-4 border-blue-ink p-6" aria-labelledby="phone-done-title">
       <h2 id="phone-done-title" className="text-2xl">
-        {isReservation ? "Réservation" : "Livraison"} n° {order.dailyNumber} créée
+        {isReservation ? "Réservation" : "Livraison"} {order.reference} créée
       </h2>
       <p className="text-lg">
         Total : <strong className="font-display tabular-nums">{formatPrice(order.total)}</strong>
@@ -33,7 +33,7 @@ export default function PhoneOrderDone({ order, onNew }: { order: Done; onNew: (
       ) : null}
       {/* Le client suit sa commande avec ce numéro et son téléphone, sur la page Suivi du site. */}
       <p className="rounded-md bg-surface-2 p-3">
-        À donner au client : numéro de suivi <strong className="font-display tabular-nums">{order.number}</strong>. Il le saisit avec
+        À donner au client : numéro de suivi <strong className="font-display tabular-nums">{order.reference}</strong>. Il le saisit avec
         son téléphone sur la page Suivi du site.
       </p>
       <p className="text-sm text-ink-muted">

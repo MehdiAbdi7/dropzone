@@ -20,7 +20,7 @@ describe("POST /repairs/track", () => {
     const response = await track({ number: repair.number, phone: "05 50 12 34 56" });
     expect(response.status).toBe(200);
     expect(Object.keys(response.body.data).sort()).toEqual(
-      ["deviceColor", "deviceName", "number", "price", "quote", "refused", "returnedOn", "status", "steps", "underWarranty", "warrantyEndsAt"].sort(),
+      ["deviceColor", "deviceName", "number", "reference", "price", "quote", "refused", "returnedOn", "status", "steps", "underWarranty", "warrantyEndsAt"].sort(),
     );
     expect(response.body.data).toMatchObject({ number: 1001, deviceName: "iPhone 13", deviceColor: "Bleu", status: "received", refused: false, underWarranty: false });
   });

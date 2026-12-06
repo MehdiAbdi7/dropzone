@@ -3,6 +3,8 @@ import type { PaymentMethod, Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
 import { normalizeText } from "../../utils/normalizeText.js";
+import { matchesRepairNumber } from "../../utils/reference.js";
+import { issueRepairDailyNumber } from "../orders/dailyNumber.js";
 import type { RepairInput, RepairListQuery, RepairPatch } from "./repair.schema.js";
 import { nextStatuses, quoteTotal, repairAmount, type Status } from "./repairRules.js";
 import { storageOf } from "./replacementRules.js";
@@ -16,6 +18,7 @@ const LIST_LIMIT = 200;
 const ROW_SELECT = {
   id: true,
   number: true,
+  reference: true,
   status: true,
   fullName: true,
   phone: true,
@@ -38,7 +41,8 @@ export const DETAIL_SELECT = {
   warrantyEndsAt: true,
   warrantyForcedOff: true,
   originOrderNumber: true,
-  replacementOrder: { select: { number: true } },
+  originOrderReference: true,
+  replacementOrder: { select: { number: true, reference: true } },
   // L'article d'origine : le dialogue du remplacement calcule la différence avant d'envoyer (le prix payé de l'article,
   // retiré pour le technicien avec `unitPrice`).
   originItem: { select: { unitPrice: true, productId: true, options: true } },
@@ -55,6 +59,7 @@ const day = (date: Date | null) => (date ? date.toISOString().slice(0, 10) : nul
 type RowSource = {
   id: number;
   number: number;
+  reference: string;
   status: Status;
   fullName: string;
   phone: string;
@@ -73,6 +78,7 @@ function toRow(repair: RowSource) {
   return {
     id: repair.id,
     number: repair.number,
+    reference: repair.reference,
     status: repair.status,
     fullName: repair.fullName,
     phone: repair.phone,
@@ -94,7 +100,8 @@ type DetailSource = RowSource & {
   warrantyEndsAt: Date | null;
   warrantyForcedOff: boolean;
   originOrderNumber: number | null;
-  replacementOrder: { number: number } | null;
+  originOrderReference: string | null;
+  replacementOrder: { number: number; reference: string } | null;
   originItem: { unitPrice: number; productId: number | null; options: unknown } | null;
   returnedOn: Date | null;
   paidAmount: number | null;
@@ -116,8 +123,10 @@ function toDetail(repair: DetailSource) {
     warrantyEndsAt: day(repair.warrantyEndsAt),
     warrantyForcedOff: repair.warrantyForcedOff,
     originOrderNumber: repair.originOrderNumber,
+    originOrderReference: repair.originOrderReference,
     // Étape 6 : le numéro de la commande de remplacement (null : la fiche n'a pas été remplacée).
     replacementOrderNumber: repair.replacementOrder?.number ?? null,
+    replacementOrderReference: repair.replacementOrder?.reference ?? null,
     origin: repair.originItem ? { unitPrice: repair.originItem.unitPrice, productId: repair.originItem.productId, storage: storageOf(repair.originItem.options) } : null,
     // Ce que le client doit encore au Rendu (0 une fois rendu) ; après le Rendu, ce qu'il a payé, avec quel moyen,
     // le jour, et ce que les pièces ont coûté (admin seulement : `partsCost` est retiré pour les autres rôles).
@@ -145,25 +154,27 @@ export async function createRepair(input: RepairInput, userId: number, now: Date
   const { originItemId, forceOutOfWarranty = false, ...device } = input;
 
   // La garantie est un calcul du serveur : le client dit seulement quel article, et s'il faut l'ignorer.
-  let origin: { orderNumber: number; endsAt: string; underWarranty: boolean; itemId: number } | null = null;
+  let origin: { orderNumber: number; orderReference: string; endsAt: string; underWarranty: boolean; itemId: number } | null = null;
   if (originItemId !== undefined) {
     const item = await findWarrantyItem(originItemId);
     if (!item) {
       throw new AppError(400, "Cet article n'ouvre pas de garantie");
     }
     const hit = warrantyOf(item, algiersDate(now));
-    origin = { orderNumber: hit.orderNumber, endsAt: hit.warrantyEndsAt, underWarranty: hit.underWarranty, itemId: hit.itemId };
+    origin = { orderNumber: hit.orderNumber, orderReference: hit.orderReference, endsAt: hit.warrantyEndsAt, underWarranty: hit.underWarranty, itemId: hit.itemId };
   }
 
   const repair = await prisma.$transaction(async (tx) => {
     const created = await tx.repair.create({
       data: {
         ...device,
+        ...(await issueRepairDailyNumber(tx, now)),
         underWarranty: origin !== null && origin.underWarranty && !forceOutOfWarranty,
         warrantyForcedOff: origin !== null && forceOutOfWarranty,
         warrantyEndsAt: origin ? new Date(`${origin.endsAt}T00:00:00Z`) : null,
         originItemId: origin?.itemId ?? null,
         originOrderNumber: origin?.orderNumber ?? null,
+        originOrderReference: origin?.orderReference ?? null,
         createdById: userId,
       },
       select: { id: true },
@@ -173,9 +184,6 @@ export async function createRepair(input: RepairInput, userId: number, now: Date
   });
   return getRepair(repair.id);
 }
-
-// « R-1001 », « r 1001 » ou « 1001 » : le numéro d'une fiche.
-const asNumber = (text: string) => /^(?:r[-\s]?)?(\d+)$/i.exec(text.trim())?.[1];
 
 // Les étapes qui regroupent plusieurs états ; toute autre étape est un état.
 function stageWhere(stage: RepairListQuery["stage"]): Prisma.RepairWhereInput {
@@ -192,11 +200,10 @@ export async function listRepairs(query: RepairListQuery) {
     select: ROW_SELECT,
   });
   const needle = normalizeText(query.q.trim());
-  const number = asNumber(query.q);
   const found = needle
     ? repairs.filter(
         (repair) =>
-          (number !== undefined && repair.number === Number(number)) ||
+          matchesRepairNumber(repair, query.q) ||
           repair.phone.includes(needle) ||
           normalizeText(repair.fullName).includes(needle),
       )

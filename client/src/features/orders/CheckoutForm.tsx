@@ -190,7 +190,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
         // Sans stockage, la confirmation affiche quand même le numéro (dans l'URL).
       }
       dispatch(clearCart());
-      router.push(`/commande/confirmation?numero=${order.number}`);
+      router.push(`/commande/confirmation?numero=${order.reference}`);
     } catch {
       // Le panier a changé (prix, stock, cadeau) : on recalcule le récapitulatif.
       refetch();

@@ -3,7 +3,7 @@ import { nameInitials } from "@/features/admin/adminIdentity";
 import type { AdminOrderRow } from "@/features/admin/api/ordersApi";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { OrderStatus, OrderType } from "@/types/api";
-import { dailyLabel, receptionLabel, takenByLabel } from "./orderLabels";
+import { receptionLabel, takenByLabel } from "./orderLabels";
 import { stepBadge } from "./orderSteps";
 import { unlimitedStage, unlimitedStageLabel } from "./reservationStage";
 
@@ -64,7 +64,7 @@ export default function OrdersTable({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{order.fullName}</span>
-                <span className="block font-display text-sm font-bold text-blue-ink">{dailyLabel(order.dailyNumber, order.businessDate)}</span>
+                <span className="block font-display text-sm font-bold text-blue-ink">{order.reference}</span>
                 <span className="block truncate text-xs text-ink-muted">{receptionLabel(order)}</span>
                 {takenByLabel(order) ? <span className="block truncate text-xs text-ink-muted">{takenByLabel(order)}</span> : null}
               </span>
@@ -103,9 +103,7 @@ export default function OrdersTable({
               // La ligne entière se clique à la souris ; le bouton « Voir » sert au clavier.
               <tr key={order.id} onClick={() => onOpen(order.id)}>
                 <td>
-                  <span className="font-display font-bold text-blue-ink">{dailyLabel(order.dailyNumber, order.businessDate)}</span>
-                  <br />
-                  <span className="text-xs text-ink-muted">suivi {order.number}</span>
+                  <span className="font-display font-bold text-blue-ink">{order.reference}</span>
                 </td>
                 <td>
                   <span className="flex items-center gap-3">
@@ -136,7 +134,7 @@ export default function OrdersTable({
                   <button
                     type="button"
                     className="btn btn-secondary btn-small gap-1.5"
-                    aria-label={`Voir la commande ${dailyLabel(order.dailyNumber, order.businessDate)}`}
+                    aria-label={`Voir la commande ${order.reference}`}
                     onClick={(event) => {
                       event.stopPropagation();
                       onOpen(order.id);

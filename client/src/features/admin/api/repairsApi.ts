@@ -12,6 +12,7 @@ export type { RepairStatus };
 export type RepairRow = {
   id: number;
   number: number;
+  reference: string;
   status: RepairStatus;
   fullName: string;
   phone: string;
@@ -46,8 +47,10 @@ export type RepairDetail = RepairRow & {
   warrantyEndsAt: string | null;
   warrantyForcedOff: boolean;
   originOrderNumber: number | null;
+  originOrderReference: string | null;
   // Étape 6 : le numéro de la commande de remplacement (null : la fiche n'a pas été remplacée).
   replacementOrderNumber: number | null;
+  replacementOrderReference: string | null;
   // L'article d'origine, pour annoncer la différence d'un remplacement ; `unitPrice` (le prix payé) manque pour le technicien.
   origin: { unitPrice?: number; productId: number | null; storage: string | null } | null;
   // Ce que le client doit encore au Rendu (0 une fois rendu, ou sous garantie).
@@ -69,6 +72,7 @@ export type ReplaceDone = {
   difference: number;
   costKnown: boolean;
   orderNumber: number;
+  orderReference: string;
   tradeInId: number;
   notices: string[];
 };
@@ -78,6 +82,7 @@ export type RepairCounts = Record<"open" | "new" | "ongoing" | RepairStatus, num
 export type WarrantyHit = {
   itemId: number;
   orderNumber: number;
+  orderReference: string;
   soldOn: string;
   name: string;
   warrantyMonths: number;

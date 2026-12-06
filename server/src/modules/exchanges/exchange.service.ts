@@ -72,7 +72,7 @@ export async function createExchange(input: ExchangeInput, userId: number, now: 
           create: input.tradeIns.map(({ deviceModelId, color, price, ...sheet }) => ({ deviceModelId, color, price, sheet })),
         },
       },
-      select: { id: true, number: true, dailyNumber: true, total: true, status: true, tradeIns: { select: { id: true }, orderBy: { id: "asc" } } },
+      select: { id: true, number: true, reference: true, dailyNumber: true, total: true, status: true, tradeIns: { select: { id: true }, orderBy: { id: "asc" } } },
     });
 
     // Un mouvement même à 0 DA : c'est lui qui dit « payé » (voir editOrder).
@@ -102,16 +102,18 @@ export async function listTradeIns(status: "pending" | "listed") {
     include: {
       deviceModel: { select: { id: true, brand: true, name: true, kind: true } },
       // `replacementOf` : la réparation d'où vient une reprise à 0 DA (remplacement sous garantie, atelier étape 6).
-      order: { select: { number: true, dailyNumber: true, fullName: true, phone: true, businessDate: true, replacementOf: { select: { number: true } } } },
+      order: { select: { number: true, reference: true, dailyNumber: true, fullName: true, phone: true, businessDate: true, replacementOf: { select: { number: true, reference: true } } } },
     },
   });
   return rows.map((row) => ({
     id: row.id,
     repairNumber: row.order.replacementOf?.number ?? null,
+    repairReference: row.order.replacementOf?.reference ?? null,
     // Se démonte pour pièces : à 0 DA, sans remise en état commencée, pas encore en vente.
     dismantlable: row.order.replacementOf !== null && row.price === 0 && row.repairCost === 0 && row.listedAt === null,
     orderId: row.orderId,
     orderNumber: row.order.number,
+    orderReference: row.order.reference,
     dailyNumber: row.order.dailyNumber,
     businessDate: row.order.businessDate.toISOString().slice(0, 10),
     customerName: row.order.fullName,

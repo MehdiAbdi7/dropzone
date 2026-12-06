@@ -97,9 +97,9 @@ export async function getOverview(days: OverviewDays, now: Date = new Date()) {
       GROUP BY s.type`,
     // Les derniers produits vendus, quelle que soit la période : les plus récents d'abord, sans les cadeaux.
     prisma.$queryRaw<
-      { order_id: number; daily_number: number; type: string; sold_on: string; name: string; options: unknown; quantity: number; unit_price: number; image: string | null }[]
+      { order_id: number; daily_number: number; reference: string; type: string; sold_on: string; name: string; options: unknown; quantity: number; unit_price: number; image: string | null }[]
     >`
-      SELECT s.id AS order_id, o.daily_number, s.type, s.sale_date::text AS sold_on,
+      SELECT s.id AS order_id, o.daily_number, o.reference, s.type, s.sale_date::text AS sold_on,
              i.name, i.options, i.quantity, i.unit_price,
              (SELECT pi.url FROM product_images pi WHERE pi.product_id = i.product_id ORDER BY pi.position LIMIT 1) AS image
       FROM (${validSales}) s
@@ -135,6 +135,7 @@ export async function getOverview(days: OverviewDays, now: Date = new Date()) {
     recent: recentRows.map((row) => ({
       orderId: row.order_id,
       dailyNumber: row.daily_number,
+      reference: row.reference,
       type: row.type,
       soldOn: row.sold_on,
       name: row.name,

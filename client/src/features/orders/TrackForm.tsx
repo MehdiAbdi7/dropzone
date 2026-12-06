@@ -20,7 +20,7 @@ export default function TrackForm({ initialNumber, onFound }: { initialNumber?: 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     try {
-      onFound(await track({ number: Number(number), phone: phone.replace(/[\s.-]/g, "") }).unwrap());
+      onFound(await track({ number: number.trim(), phone: phone.replace(/[\s.-]/g, "") }).unwrap());
     } catch {
       // L'erreur est affichée sous le formulaire.
     }
@@ -33,7 +33,6 @@ export default function TrackForm({ initialNumber, onFound }: { initialNumber?: 
           <input
             id="number"
             className="input"
-            inputMode="numeric"
             required
             value={number}
             onChange={(event) => setNumber(event.target.value)}

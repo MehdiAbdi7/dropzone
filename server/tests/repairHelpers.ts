@@ -16,6 +16,7 @@ export const device = {
 export type RepairBody = {
   id: number;
   number: number;
+  reference: string;
   status: string;
   underWarranty: boolean;
   laborPrice: number | null;

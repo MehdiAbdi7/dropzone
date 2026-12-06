@@ -27,7 +27,7 @@ export default function PickupsList() {
           <Link href={`/admin/commandes/${order.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-blue-ink">
             <span>
               <span className="font-display font-bold tabular-nums">{order.pickupTime?.replace(":", "h")}</span> {order.fullName}{" "}
-              <span className="text-ink-muted">· n° {order.dailyNumber}</span>
+              <span className="text-ink-muted">· {order.reference}</span>
             </span>
             <span className="font-semibold tabular-nums">{formatPrice(order.total)}</span>
           </Link>

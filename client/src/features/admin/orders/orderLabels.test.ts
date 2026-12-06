@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { dailyLabel, receptionLabel, takenByLabel } from "./orderLabels";
+import { receptionLabel, takenByLabel } from "./orderLabels";
 
 // Les libellés de la page Commandes du back-office (14/11).
-describe("dailyLabel", () => {
-  it("donne le numéro du jour et sa date courte", () => {
-    expect(dailyLabel(3, "2026-11-13T00:00:00.000Z")).toBe("n° 3 · 13/11");
-  });
-});
-
 describe("receptionLabel", () => {
   it("une livraison dit sa wilaya", () => {
     expect(receptionLabel({ type: "delivery", wilaya: "Alger", pickupDate: null, pickupTime: null })).toBe("Livraison · Alger");

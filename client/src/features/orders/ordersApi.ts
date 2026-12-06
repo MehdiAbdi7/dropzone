@@ -24,6 +24,7 @@ type CheckoutInput =
 export type PlacedOrder = {
   number: number;
   dailyNumber: number;
+  reference: string;
   total: number;
   phone: string;
   type: OrderType;
@@ -49,19 +50,19 @@ const ordersApi = api.injectEndpoints({
       transformResponse: (body: { data: PlacedOrder }) => body.data,
       invalidatesTags: ["MyOrders"],
     }),
-    trackOrder: build.mutation<OrderDetail, { number: number; phone: string }>({
+    trackOrder: build.mutation<OrderDetail, { number: string | number; phone: string }>({
       query: (body) => ({ url: "/orders/track", method: "POST", body }),
       transformResponse: (body: { data: OrderDetail }) => body.data,
     }),
     // Le suivi d'une réparation (atelier, étape 4) : le numéro et le téléphone dans le corps, sans connexion.
-    trackRepair: build.mutation<RepairTracking, { number: number; phone: string }>({
+    trackRepair: build.mutation<RepairTracking, { number: string | number; phone: string }>({
       query: (body) => ({ url: "/repairs/track", method: "POST", body }),
       transformResponse: (body: { data: RepairTracking }) => body.data,
     }),
     // La réponse du client à son devis (21/11) : accepter ou refuser, avec le numéro et le téléphone, sans connexion.
     // Rend le suivi à jour.
     // `total` : le total du devis que le client a lu, obligatoire pour accepter (le magasin a pu corriger le prix).
-    decideRepair: build.mutation<RepairTracking, { number: number; phone: string; decision: "accept" | "refuse"; total?: number }>({
+    decideRepair: build.mutation<RepairTracking, { number: string | number; phone: string; decision: "accept" | "refuse"; total?: number }>({
       query: (body) => ({ url: "/repairs/track/decision", method: "POST", body }),
       transformResponse: (body: { data: RepairTracking }) => body.data,
     }),

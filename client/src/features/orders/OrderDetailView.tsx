@@ -24,7 +24,7 @@ export default function OrderDetailView({ order, action }: { order: OrderDetail;
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 className="text-2xl">Commande n° {order.number}</h2>
+          <h2 className="text-2xl">Commande {order.reference}</h2>
           <p className="text-sm text-ink-muted">Passée le {formatDate(order.createdAt)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

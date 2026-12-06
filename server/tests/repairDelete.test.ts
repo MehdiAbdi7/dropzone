@@ -42,7 +42,7 @@ describe("DELETE /admin/repairs/:id", () => {
       ["repair", -2, 3],
       ["repair_return", 2, 5],
     ]);
-    expect(movements.every((movement) => movement.repairId === repair.id && movement.note === "R-1001")).toBe(true);
+    expect(movements.every((movement) => movement.repairId === repair.id && movement.note === repair.reference)).toBe(true);
   });
 
   it("404 sur une fiche inconnue", async () => {

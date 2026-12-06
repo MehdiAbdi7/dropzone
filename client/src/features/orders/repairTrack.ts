@@ -7,6 +7,7 @@ import type { SlipRows } from "./slipRows";
 // coût, une note du technicien, ni son nom ou son téléphone (voir server/src/modules/repairs/repairTrack.service.ts).
 export type RepairTracking = {
   number: number;
+  reference: string;
   deviceName: string;
   deviceColor: string | null;
   status: RepairStatus;
@@ -122,7 +123,7 @@ export function repairSlipRows(tracking: RepairTracking): SlipRows {
     shop: STORE_INFO.name,
     city: STORE_INFO.city,
     title: "BON DE RÉPARATION",
-    number: `R-${tracking.number}`,
+    number: tracking.reference,
     date: agreed ? formatDate(agreed.at) : "",
     where: `${tracking.deviceName}${tracking.deviceColor ? ` · ${tracking.deviceColor}` : ""}`,
     items: [

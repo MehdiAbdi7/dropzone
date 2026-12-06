@@ -10,6 +10,7 @@ export type PhoneOrderDone = {
   id: number;
   number: number;
   dailyNumber: number;
+  reference: string;
   total: number;
   type: OrderType;
   status: OrderStatus;

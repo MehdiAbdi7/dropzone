@@ -10,6 +10,7 @@ import { data } from "./shared";
 type OrderReception = {
   type: OrderType;
   dailyNumber: number;
+  reference: string;
   businessDate: string;
   pickupDate: string | null;
   pickupTime: string | null;
@@ -117,7 +118,7 @@ export type Stats = {
   ordersToday: number;
   ordersByStatus: Partial<Record<OrderStatus, number>>;
   // Les retraits attendus aujourd'hui, par heure (14/11).
-  pickupsToday: { id: number; dailyNumber: number; fullName: string; phone: string; pickupTime: string; total: number }[];
+  pickupsToday: { id: number; reference: string; dailyNumber: number; fullName: string; phone: string; pickupTime: string; total: number }[];
   // La journée de caisse ; cashedToday : tout ce qui est encaissé aujourd'hui, tous moyens.
   cash: { open: boolean; closed: boolean; expectedCash: number | null; cashedToday: number };
   refurbishedAvailable: number;

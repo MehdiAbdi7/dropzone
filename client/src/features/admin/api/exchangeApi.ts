@@ -13,6 +13,7 @@ export type ExchangeDone = {
   id: number;
   number: number;
   dailyNumber: number;
+  reference: string;
   total: number;
   status: OrderStatus;
   difference: number;
@@ -26,9 +27,11 @@ export type TradeInRow = {
   id: number;
   // Étape 6 : la réparation d'où vient une reprise à 0 DA (remplacement sous garantie), et si elle se démonte pour pièces.
   repairNumber: number | null;
+  repairReference: string | null;
   dismantlable: boolean;
   orderId: number;
   orderNumber: number;
+  orderReference: string;
   dailyNumber: number;
   businessDate: string;
   customerName: string;

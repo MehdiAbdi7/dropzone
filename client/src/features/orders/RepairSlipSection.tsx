@@ -59,7 +59,7 @@ export default function RepairSlipSection({ tracking }: { tracking: RepairTracki
   async function download() {
     setError(null);
     try {
-      setImage(await saveSlip(drawSlip(rows), `bon-de-reparation-R-${tracking.number}.png`));
+      setImage(await saveSlip(drawSlip(rows), `bon-de-reparation-${tracking.reference}.png`));
     } catch {
       setError("L'image n'a pas pu être créée : faites plutôt une capture d'écran du bon.");
     }

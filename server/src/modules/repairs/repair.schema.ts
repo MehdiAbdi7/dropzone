@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { replacementTradeInSchema } from "../exchanges/exchange.schema.js";
 import { paymentMethodSchema, phoneSchema } from "../orders/order.schema.js";
+import { orderNumberInput, repairNumberInput } from "../../utils/reference.js";
 
 // Les fiches de réparation (18/11, étape 2). Tous les textes sont bornés : la fiche est saisie au comptoir, mais
 // un texte énorme ne doit jamais atteindre la base. Aucun champ pour un code de déverrouillage : Zod ignore ce
@@ -84,7 +85,7 @@ export type RepairListQuery = z.infer<typeof repairListQuerySchema>;
 export const warrantyQuerySchema = z
   .object({
     phone: phoneSchema.optional(),
-    order: z.coerce.number().int().positive().optional(),
+    order: orderNumberInput.optional(),
   })
   .refine((query) => query.phone !== undefined || query.order !== undefined, {
     error: "Indiquez le téléphone du client ou le numéro de la commande",
@@ -92,9 +93,9 @@ export const warrantyQuerySchema = z
 export type WarrantyQuery = z.infer<typeof warrantyQuerySchema>;
 
 // Le suivi public : le numéro et le téléphone dans le corps d'un POST, jamais dans l'URL (qui finit dans les logs).
-// Un numéro plus grand qu'un entier PostgreSQL ferait une erreur 500 : il est refusé ici.
+// Le numéro est relu par utils/reference.ts (« R-061226-01 », ou un ancien numéro).
 export const repairTrackSchema = z.object({
-  number: z.coerce.number().int().min(1).max(2_147_483_647),
+  number: repairNumberInput,
   phone: phoneSchema,
 });
 

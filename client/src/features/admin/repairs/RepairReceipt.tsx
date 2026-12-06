@@ -3,7 +3,7 @@
 import PrintCopy from "@/components/ui/PrintCopy";
 import type { RepairDetail } from "@/features/admin/api/repairsApi";
 import { formatDate } from "@/lib/format";
-import { repairNumber, warrantyLabel } from "./repairsView";
+import { warrantyLabel } from "./repairsView";
 
 // Le bon de dépôt (18/11, étape 2) : le papier remis au client quand il laisse son appareil. Numéro, client,
 // téléphone, appareil, panne, accessoires laissés, garantie, et la place de la signature. Aucun prix. Il est posé
@@ -28,7 +28,7 @@ function Sheet({ repair }: { repair: RepairDetail }) {
           <p>Bon de dépôt</p>
         </div>
         <div className="text-right">
-          <p className="text-2xl font-bold">{repairNumber(repair.number)}</p>
+          <p className="text-2xl font-bold">{repair.reference}</p>
           <p>{formatDate(received)}</p>
         </div>
       </header>

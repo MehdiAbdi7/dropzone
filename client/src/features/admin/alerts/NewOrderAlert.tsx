@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { AlertIcon } from "@/components/ui/icons";
-import { dailyLabel } from "@/features/admin/orders/orderLabels";
 import { isAudioBlocked, playNewOrderChime, subscribeAudioState, unlockAudio } from "@/lib/orderAlertSound";
 import { acknowledge, keepOnly, useAcknowledged } from "./acknowledged";
 import { pruneAcknowledged, shouldRingNow, unseenIds } from "./alertLogic";
@@ -96,7 +95,7 @@ export default function NewOrderAlert() {
               {count} nouvelle{count > 1 ? "s" : ""} commande{count > 1 ? "s" : ""} à confirmer
             </p>
             <p className="truncate text-xs text-ink-muted">
-              {unseenDeliveries.map((order) => dailyLabel(order.dailyNumber, order.businessDate)).join(" · ")}
+              {unseenDeliveries.map((order) => order.reference).join(" · ")}
             </p>
           </div>
           <Link href="/admin/livraisons?status=pending" className="btn btn-secondary btn-small">
@@ -115,7 +114,7 @@ export default function NewOrderAlert() {
               {newReservations.length} nouvelle{newReservations.length > 1 ? "s" : ""} réservation{newReservations.length > 1 ? "s" : ""}
             </p>
             <p className="truncate text-xs text-ink-muted">
-              {newReservations.map((order) => `${order.fullName} · ${dailyLabel(order.dailyNumber, order.businessDate)}`).join(" · ")}
+              {newReservations.map((order) => `${order.fullName} · ${order.reference}`).join(" · ")}
             </p>
           </div>
           <Link href="/admin/commandes?type=pickup&status=reserved" className="btn btn-secondary btn-small">

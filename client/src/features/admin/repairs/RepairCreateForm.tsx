@@ -93,7 +93,7 @@ function CreateBody({ onCreated }: { onCreated: (id: number) => void }) {
         <dd>
           {origin ? (
             <>
-              {origin.name} (commande {origin.orderNumber}) ·{" "}
+              {origin.name} (commande {origin.orderReference}) ·{" "}
               {forceOut ? "Hors garantie (forcée)" : warrantyLabel({ underWarranty: origin.underWarranty, warrantyEndsAt: origin.warrantyEndsAt, warrantyForcedOff: false })}
             </>
           ) : (
@@ -236,7 +236,7 @@ function WarrantyWindow({
             >
               <span className="block font-semibold">{hit.name}</span>
               <span className="block text-sm text-ink-muted">
-                Vendu le {dayMonthYear(hit.soldOn)} (commande {hit.orderNumber}) ·{" "}
+                Vendu le {dayMonthYear(hit.soldOn)} (commande {hit.orderReference}) ·{" "}
                 {hit.underWarranty ? `sous garantie jusqu'au ${dayMonthYear(hit.warrantyEndsAt)}` : `garantie finie le ${dayMonthYear(hit.warrantyEndsAt)}`}
               </span>
             </button>

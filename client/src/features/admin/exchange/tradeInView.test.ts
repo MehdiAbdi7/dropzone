@@ -49,9 +49,11 @@ describe("sheetSummary", () => {
 const row = {
   id: 7,
   repairNumber: null,
+  repairReference: null,
   dismantlable: false,
   orderId: 1,
   orderNumber: 1,
+  orderReference: "181126-01",
   dailyNumber: 1,
   businessDate: "2026-11-18",
   customerName: "Amine",

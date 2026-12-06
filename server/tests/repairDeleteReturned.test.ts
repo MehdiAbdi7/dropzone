@@ -24,7 +24,7 @@ describe("DELETE /admin/repairs/:id sur une fiche rendue", () => {
       ["repair", 8_000, "cash"],
       ["correction", -8_000, "cash"],
     ]);
-    expect(rows[1]).toMatchObject({ repairId: repair.id, orderType: null, note: "Suppression de la réparation R-1001" });
+    expect(rows[1]).toMatchObject({ repairId: repair.id, orderType: null, note: `Suppression de la réparation ${repair.reference}` });
     expect(rows[1].businessDate).toEqual(new Date(`${algiersDate(new Date())}T00:00:00Z`));
     const summary = (await agent.get("/admin/cash/today").expect(200)).body.data.summary;
     expect(summary.cashIn).toBe(0);

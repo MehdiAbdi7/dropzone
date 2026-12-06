@@ -1,6 +1,6 @@
 import type { HistoryRepair } from "@/features/admin/api/historyApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
-import { historyAmountText, repairNumber } from "@/features/admin/repairs/repairsView";
+import { historyAmountText } from "@/features/admin/repairs/repairsView";
 import { formatPrice } from "@/lib/format";
 
 const dayLabel = (iso: string) => iso.split("-").reverse().join("/");
@@ -23,7 +23,7 @@ export default function HistoryRepairs({ repairs }: { repairs: HistoryRepair[] }
           {repairs.map((repair) => (
             <li key={repair.id} className="flex flex-wrap items-start justify-between gap-3 p-3 text-sm">
               <span className="min-w-0">
-                <span className="font-display font-bold text-blue-ink">{repairNumber(repair.number)}</span>
+                <span className="font-display font-bold text-blue-ink">{repair.reference}</span>
                 <span className="block truncate font-semibold">
                   {repair.deviceName} · {repair.fullName}
                 </span>

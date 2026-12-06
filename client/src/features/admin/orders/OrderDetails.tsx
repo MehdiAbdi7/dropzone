@@ -44,7 +44,7 @@ export default function OrderDetails({ order, onEdit, onDeleted }: { order: Admi
           ) : null}
           <ConfirmDialog
             trigger="Supprimer"
-            title={`Supprimer la commande suivi ${order.number} ?`}
+            title={`Supprimer la commande ${order.reference} ?`}
             confirmLabel="Supprimer la commande"
             onConfirm={remove}
           >

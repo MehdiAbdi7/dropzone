@@ -342,7 +342,7 @@ describe("une fiche remplacée", () => {
     const repair = await warrantyRepair(agent, sale.itemId);
     await replace(agent, repair.id, body("IP-R-DEAL")).expect(201);
     const fiche = await prisma.repair.findUniqueOrThrow({ where: { id: repair.id } });
-    return { agent, repairId: repair.id, number: fiche.number, orderId: fiche.replacementOrderId! };
+    return { agent, repairId: repair.id, number: fiche.number, reference: fiche.reference, orderId: fiche.replacementOrderId! };
   }
   const history = (agent: Agent, type?: string) =>
     agent.get("/admin/history").query({ from: "2026-11-16", to: "2026-11-16", ...(type ? { type } : {}) }).expect(200).then((response) => response.body.data);
@@ -375,13 +375,13 @@ describe("une fiche remplacée", () => {
   });
 
   it("la commande ne se modifie, ne se supprime ni ne se facture depuis les commandes", async () => {
-    const { agent, orderId, number } = await replacedRepair();
+    const { agent, orderId, reference } = await replacedRepair();
     const edit = await agent.patch(`/admin/orders/${orderId}`).send({ lines: [{ sku: "IP-R-DEAL", quantity: 1, unitPrice: 185_000 }] });
     expect(edit.status).toBe(409);
-    expect(edit.body.error.message).toContain(`R-${number}`);
+    expect(edit.body.error.message).toContain(reference);
     const del = await agent.delete(`/admin/orders/${orderId}`);
     expect(del.status).toBe(409);
-    expect(del.body.error.message).toContain(`R-${number}`);
+    expect(del.body.error.message).toContain(reference);
     expect((await agent.post(`/admin/orders/${orderId}/invoice`)).status).toBe(409);
     expect(await prisma.order.findUnique({ where: { id: orderId } })).not.toBeNull();
   });

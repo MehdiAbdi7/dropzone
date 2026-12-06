@@ -22,7 +22,7 @@ function Slip({ order, innerRef }: { order: OrderDetail; innerRef?: Ref<HTMLElem
   return (
     <article
       ref={innerRef}
-      aria-label={`Bon de commande ${order.number}`}
+      aria-label={`Bon de commande ${order.reference}`}
       className="mx-auto w-full max-w-[148mm] space-y-4 rounded-lg border border-neutral-300 bg-white p-5 text-sm text-black"
     >
       <header className="grid grid-cols-[1fr_auto] items-start gap-4 border-b border-neutral-300 pb-3">
@@ -32,7 +32,7 @@ function Slip({ order, innerRef }: { order: OrderDetail; innerRef?: Ref<HTMLElem
         </div>
         <div className="text-right">
           <p className="text-lg font-extrabold tracking-wide">BON DE COMMANDE</p>
-          <p className="text-base font-bold">n° {order.number}</p>
+          <p className="text-base font-bold">{order.reference}</p>
           <p className="text-neutral-700">{formatDate(order.createdAt)}</p>
         </div>
       </header>

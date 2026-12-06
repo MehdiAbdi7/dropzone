@@ -79,7 +79,6 @@ export function clientDecision(events: RepairEventLike[]): { decision: "accept" 
   return { decision: last.status === "in_repair" ? "accept" : "refuse", at: last.createdAt };
 }
 
-export const repairNumber = (number: number): string => `R-${number}`;
 
 // « R-1001 », « r 1001 » ou « 1001 » : on envoie le numéro seul ; tout autre texte part tel quel (nom, téléphone).
 export function parseRepairSearch(text: string): string {

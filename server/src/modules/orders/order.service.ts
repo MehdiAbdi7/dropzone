@@ -4,6 +4,7 @@ import { computeShippingFee } from "../../config/shipping.js";
 import type { Condition, OrderStatus, PaymentMethod, Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { paginate, paginationMeta } from "../../utils/pagination.js";
+import { numberFilters, type WantedNumber } from "../../utils/reference.js";
 import { buildConditionReport, refreshMinPrice } from "../products/product.service.js";
 import { sameColor } from "../models/modelColors.js";
 import { algiersClosingTime, algiersDate, pickupDays, pickupSlots } from "../../utils/algiersTime.js";
@@ -334,6 +335,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
       },
       select: {
         number: true,
+        reference: true,
         dailyNumber: true,
         total: true,
         phone: true,
@@ -360,6 +362,7 @@ export function withPickupDay<T extends { pickupDate: Date | null }>(order: T) {
 // Ce que voit le client (suivi, espace compte) : pas l'id interne, pas l'adresse.
 const orderDetailSelect = {
   number: true,
+  reference: true,
   status: true,
   createdAt: true,
   type: true,
@@ -407,9 +410,9 @@ async function toCustomerOrder<Order extends Prisma.OrderGetPayload<{ select: ty
 // Le suivi est pour ce que le client attend de recevoir ou de retirer plus tard : une livraison ou une réservation.
 // Une vente au magasin ou un échange (23/11) se terminent au comptoir, le client repart avec son bon : rien à suivre,
 // et la réponse est la même qu'un numéro inconnu.
-export async function trackOrder(number: number, phone: string) {
+export async function trackOrder(wanted: WantedNumber, phone: string) {
   const order = await prisma.order.findFirst({
-    where: { number, phone, type: { in: ["delivery", "pickup"] } },
+    where: { ...wanted, phone, type: { in: ["delivery", "pickup"] } },
     select: orderDetailSelect,
   });
   if (!order) {
@@ -427,6 +430,7 @@ export async function listMyOrders(userId: number) {
     orderBy: { createdAt: "desc" },
     select: {
       number: true,
+      reference: true,
       status: true,
       type: true,
       createdAt: true,
@@ -505,10 +509,9 @@ export async function listAdminOrders(query: AdminOrderListQuery) {
     filters.push({ type: query.type });
   }
   if (query.q) {
-    const number = Number(query.q);
     filters.push({
       OR: [
-        ...(Number.isInteger(number) ? [{ number }] : []),
+        ...numberFilters(query.q),
         { phone: { contains: query.q.replace(/\s/g, "") } },
         { fullName: { contains: query.q, mode: "insensitive" } },
       ],
@@ -527,6 +530,7 @@ export async function listAdminOrders(query: AdminOrderListQuery) {
       select: {
         id: true,
         number: true,
+        reference: true,
         type: true,
         dailyNumber: true,
         businessDate: true,
@@ -765,7 +769,7 @@ export async function returnDelivery(id: number, fee: number, method: PaymentMet
           orderType: "delivery",
           orderId: id,
           userId,
-          note: `Frais de retour de la commande n° ${order.number}`,
+          note: `Frais de retour de la commande n° ${order.reference}`,
         },
       });
     }

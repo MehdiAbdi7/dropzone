@@ -3,7 +3,6 @@ import { PAYMENT_METHOD_LABELS, STATUS_LABELS } from "@/config/catalog";
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
 import { invoiceAvailable } from "@/features/admin/invoice/invoiceRules";
-import { dailyLabel } from "@/features/admin/orders/orderLabels";
 import { formatPrice } from "@/lib/format";
 import type { OrderType } from "@/types/api";
 import { PROFIT_KEY } from "./HistoryKpis";
@@ -40,7 +39,7 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
           <li key={order.id} className="card flex flex-col">
             <button type="button" onClick={() => onOpen(order.id)} className="flex w-full flex-1 items-start gap-3 p-3.5 text-left">
               <span className="min-w-0 flex-1">
-                <span className="font-display font-bold text-blue-ink">{dailyLabel(order.dailyNumber, order.businessDate)}</span>
+                <span className="font-display font-bold text-blue-ink">{order.reference}</span>
                 <span className="block truncate text-sm font-semibold">{order.fullName}</span>
                 <span className="block truncate text-xs text-ink-muted">
                   {TYPE_SHORT[order.type]} · {STATUS_LABELS[order.status]}
@@ -104,10 +103,8 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
               <tr key={order.id} onClick={() => onOpen(order.id)}>
                 <td>
                   <button type="button" onClick={() => onOpen(order.id)} className="font-display font-bold text-blue-ink">
-                    {dailyLabel(order.dailyNumber, order.businessDate)}
+                    {order.reference}
                   </button>
-                  <br />
-                  <span className="text-xs text-ink-muted">suivi {order.number}</span>
                 </td>
                 <td>
                   <span className="block max-w-40 truncate font-semibold">{order.fullName}</span>
@@ -129,7 +126,7 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
                     <Link
                       href={`/admin/facture/${order.id}`}
                       target="_blank"
-                      aria-label={`Facture de ${order.fullName}, commande ${dailyLabel(order.dailyNumber, order.businessDate)}`}
+                      aria-label={`Facture de ${order.fullName}, commande ${order.reference}`}
                       className="font-semibold text-blue-ink underline"
                     >
                       Facture

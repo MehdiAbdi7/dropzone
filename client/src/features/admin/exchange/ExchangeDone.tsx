@@ -11,7 +11,7 @@ export default function ExchangeDone({ exchange, onNew }: { exchange: Done; onNe
   return (
     <section role="status" className="card space-y-4 border-blue-ink p-6" aria-labelledby="exchange-done-title">
       <h2 id="exchange-done-title" className="text-2xl">
-        Échange n° {exchange.dailyNumber} enregistré
+        Échange {exchange.reference} enregistré
       </h2>
       <p className="text-lg">
         <strong className="font-display">{differenceText(exchange.difference)}</strong>

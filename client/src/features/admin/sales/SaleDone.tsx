@@ -10,7 +10,7 @@ export default function SaleDone({ sale, onNew }: { sale: Done; onNew: () => voi
   return (
     <section role="status" className="card space-y-4 border-blue-ink p-6" aria-labelledby="sale-done-title">
       <h2 id="sale-done-title" className="text-2xl">
-        Vente n° {sale.dailyNumber} encaissée
+        Vente {sale.reference} encaissée
       </h2>
       <p className="text-lg">
         <strong className="font-display tabular-nums">{formatPrice(sale.total)}</strong> encaissés, enregistrés dans le journal du

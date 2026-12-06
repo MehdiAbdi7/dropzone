@@ -38,7 +38,7 @@ export async function getStats(now: Date = new Date()) {
   const pickupsToday = await prisma.order.findMany({
     where: { type: "pickup", status: "reserved", pickupDate: todayDate },
     orderBy: [{ pickupTime: "asc" }, { id: "asc" }],
-    select: { id: true, dailyNumber: true, fullName: true, phone: true, pickupTime: true, total: true },
+    select: { id: true, reference: true, dailyNumber: true, fullName: true, phone: true, pickupTime: true, total: true },
   });
 
   // La journée de caisse : ouverte, fermée, et ce qui est encaissé aujourd'hui (tous moyens).

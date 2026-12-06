@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { WILAYAS } from "../../config/wilayas.js";
 import { paginationQuery } from "../../utils/pagination.js";
+import { orderNumberInput } from "../../utils/reference.js";
 
 // Le client n'envoie que des SKU et des quantités : jamais de prix.
 const cartItemsSchema = z
@@ -81,8 +82,7 @@ export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
 // Le numéro et le téléphone voyagent dans le corps, jamais dans l'URL (qui finit dans les logs).
 export const trackOrderSchema = z.object({
-  // Un numéro plus grand qu'un entier PostgreSQL ferait une erreur 500 au lieu d'un 404.
-  number: z.coerce.number().int().min(1).max(2_147_483_647),
+  number: orderNumberInput,
   phone: phoneSchema,
 });
 

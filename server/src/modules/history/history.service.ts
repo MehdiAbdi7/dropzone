@@ -2,6 +2,7 @@ import { prisma } from "../../config/db.js";
 import type { MovementKind, OrderType, PaymentMethod, Prisma } from "../../generated/prisma/client.js";
 import { priceReduction } from "../orders/negotiation.js";
 import { normalizeText } from "../../utils/normalizeText.js";
+import { matchesRepairNumber, numberFilters } from "../../utils/reference.js";
 import { orderProfit } from "../orders/orderMath.js";
 import { repairProfit } from "../repairs/repairRules.js";
 import type { HistoryQuery } from "./history.schema.js";
@@ -27,6 +28,13 @@ const KINDS: MovementKind[] = ["sale", "pickup", "delivery", "exchange", "correc
 type Channel = OrderType | "repair";
 const CHANNELS: Channel[] = ["in_store", "delivery", "pickup", "exchange", "repair"];
 const MAX_ORDERS = 500;
+
+// Le net encaissé par moyen de paiement, dans l'ordre où ils sont apparus.
+function paymentsOf(movements: { method: PaymentMethod; amount: number }[]) {
+  const net = new Map<PaymentMethod, number>();
+  for (const movement of movements) net.set(movement.method, (net.get(movement.method) ?? 0) + movement.amount);
+  return [...net].filter(([, amount]) => amount !== 0).map(([method, amount]) => ({ method, amount }));
+}
 const HOUR = 60 * 60 * 1000;
 
 const emptyBy = <K extends string>(keys: K[]) => Object.fromEntries(keys.map((key) => [key, 0])) as Record<K, number>;
@@ -50,12 +58,11 @@ type SaleRow = { order_id: number; type: OrderType; profit: bigint | null; disco
 // bénéfice) ; pour les réparations, ce que les clients ont payé.
 const emptyChannel = () => ({ collected: 0, salesCount: 0, revenue: 0, profit: 0, unknownCostSales: 0, discount: 0, returnFees: 0 });
 
-// La recherche d'une réparation rendue : « R-1001 » ou « 1001 », un morceau du nom ou du téléphone.
-function matchesRepair(repair: { number: number; fullName: string; phone: string }, q: string | undefined): boolean {
+// La recherche d'une réparation rendue : son numéro (« R-061226-01 »), un morceau du nom ou du téléphone.
+function matchesRepair(repair: { number: number; reference: string; fullName: string; phone: string }, q: string | undefined): boolean {
   if (!q) return true;
-  const number = /^(?:r[-\s]?)?(\d+)$/i.exec(q.trim())?.[1];
   return (
-    (number !== undefined && repair.number === Number(number)) ||
+    matchesRepairNumber(repair, q) ||
     repair.phone.includes(q.replace(/\s/g, "")) ||
     normalizeText(repair.fullName).includes(normalizeText(q.trim()))
   );
@@ -138,6 +145,7 @@ export async function getHistory(query: HistoryQuery) {
     select: {
       id: true,
       number: true,
+      reference: true,
       fullName: true,
       phone: true,
       deviceName: true,
@@ -154,6 +162,7 @@ export async function getHistory(query: HistoryQuery) {
     replacement: repair.replacementOrderId !== null,
     id: repair.id,
     number: repair.number,
+    reference: repair.reference,
     fullName: repair.fullName,
     phone: repair.phone,
     deviceName: repair.deviceName,
@@ -208,10 +217,9 @@ export async function getHistory(query: HistoryQuery) {
   const filters: Prisma.OrderWhereInput[] = [{ OR: [{ businessDate: range }, { id: { in: cashedIds } }] }, { replacementOf: { is: null } }];
   if (query.type && query.type !== "repair") filters.push({ type: query.type });
   if (query.q) {
-    const number = Number(query.q);
     filters.push({
       OR: [
-        ...(Number.isInteger(number) ? [{ number }] : []),
+        ...numberFilters(query.q),
         { phone: { contains: query.q.replace(/\s/g, "") } },
         { fullName: { contains: query.q, mode: "insensitive" as const } },
       ],
@@ -223,7 +231,7 @@ export async function getHistory(query: HistoryQuery) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     // La feuille imprimée demande tout (`full`) ; l'écran s'arrête à 500 et le dit.
     ...(query.full ? {} : { take: MAX_ORDERS + 1 }),
-    include: { items: { select: { unitPrice: true, unitCost: true, listPrice: true, quantity: true } } },
+    include: { items: { select: { name: true, options: true, isGift: true, unitPrice: true, unitCost: true, listPrice: true, quantity: true } } },
   });
   const ordersTruncated = !query.full && found.length > MAX_ORDERS;
   const rows = query.full ? found : found.slice(0, MAX_ORDERS);
@@ -240,6 +248,7 @@ export async function getHistory(query: HistoryQuery) {
     return {
       id: order.id,
       number: order.number,
+      reference: order.reference,
       dailyNumber: order.dailyNumber,
       businessDate: isoDay(order.businessDate),
       type: order.type,
@@ -250,6 +259,13 @@ export async function getHistory(query: HistoryQuery) {
       paid: own.reduce((sum, movement) => sum + movement.amount, 0),
       // Les moyens de paiement utilisés (06/12), une fois chacun : « Espèces + BaridiMob » pour un paiement en deux fois.
       methods: [...new Set(own.map((movement) => movement.method))],
+      // Ce que chaque moyen a rapporté (06/12) : « avance BaridiMob 5 000 DA + espèces 95 000 DA ». Les corrections et les
+      // remboursements s'y retranchent ; un moyen revenu à 0 n'apparaît pas.
+      payments: paymentsOf(own),
+      // Ce qui a été vendu (06/12) : la feuille imprimée et le PDF l'écrivent à la place du nom du client.
+      products: order.items.map((item) => ({ name: item.name, options: item.options, quantity: item.quantity, gift: item.isGift })),
+      reservationMode: order.reservationMode,
+      advanceAmount: order.advanceAmount,
       cashedOn: [...new Set(saleDates)],
       saleDate: saleDates[0] ?? null,
       // Le bénéfice n'a de sens que pour une vente faite : une réservation n'en a pas encore.
@@ -284,6 +300,8 @@ export async function getHistory(query: HistoryQuery) {
       orderNumber: event.orderNumber,
       // Une réparation rendue supprimée (étape 3) : son numéro R-…, sans commande.
       repairNumber: event.repairNumber,
+      // Le numéro tel qu'on le lit ; null pour une trace d'avant dont la commande a disparu.
+      reference: event.reference,
       orderId: event.orderId,
       summary: event.summary,
       userName: user ? `${user.firstName} ${user.lastName}` : null,

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Field from "@/components/ui/Field";
 import { errorMessage } from "@/lib/errors";
 import { useDecideRepairMutation, useTrackRepairMutation } from "./ordersApi";
-import { parseTrackNumber, trackNumberDigits, type RepairTracking } from "./repairTrack";
+import { trackNumberDigits, type RepairTracking } from "./repairTrack";
 import RepairTrackView from "./RepairTrackView";
 import StepsPreview from "./StepsPreview";
 
@@ -27,12 +27,13 @@ export default function RepairTrackForm() {
   // Le suivi affiché : celui de la recherche, remplacé par la réponse du serveur quand le client accepte ou refuse.
   const [tracking, setTracking] = useState<RepairTracking | null>(null);
   // Ce qui a servi à trouver la fiche : la réponse au devis les renvoie (le client ne retape rien).
-  const [found, setFound] = useState<{ number: number; phone: string } | null>(null);
-  const parsed = parseTrackNumber(`R-${digits}`);
+  const [found, setFound] = useState<{ number: string; phone: string } | null>(null);
+  // Le serveur relit « R-06122601 » (ou un ancien « R-1003 ») : le client tape seulement les chiffres.
+  const parsed = digits ? `R-${digits}` : "";
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (Number.isNaN(parsed)) return;
+    if (!parsed) return;
     const body = { number: parsed, phone: phone.replace(/[\s.-]/g, "") };
     setTracking(null);
     decision.reset();
@@ -85,7 +86,7 @@ export default function RepairTrackForm() {
         <Field id="repair-phone" label="Téléphone">
           <input id="repair-phone" className="input" type="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} />
         </Field>
-        <button type="submit" className="btn btn-primary" disabled={isLoading || Number.isNaN(parsed)}>
+        <button type="submit" className="btn btn-primary" disabled={isLoading || !parsed}>
           {isLoading ? "Recherche…" : "Suivre"}
         </button>
       </form>

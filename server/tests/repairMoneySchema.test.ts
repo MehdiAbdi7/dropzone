@@ -11,8 +11,8 @@ const addRepair = async (extra: { status?: string; paid?: number | null; returne
   const status = extra.status ?? "received";
   const paid = extra.paid === undefined ? null : extra.paid;
   const returnedOn = extra.returnedOn === undefined ? null : extra.returnedOn;
-  return prisma.$executeRaw`INSERT INTO repairs (full_name, phone, device_name, issue, under_warranty, status, paid_amount, returned_on, updated_at)
-    VALUES ('Karim Benali', '0550123456', 'iPhone 13', 'Écran noir', false, ${status}::"RepairStatus", ${paid}, ${returnedOn}::date, now())`;
+  return prisma.$executeRaw`INSERT INTO repairs (daily_number, business_date, full_name, phone, device_name, issue, under_warranty, status, paid_amount, returned_on, updated_at)
+    VALUES ((SELECT count(*) + 1 FROM repairs), '2026-11-18', 'Karim Benali', '0550123456', 'iPhone 13', 'Écran noir', false, ${status}::"RepairStatus", ${paid}, ${returnedOn}::date, now())`;
 };
 
 describe("les colonnes de l'argent d'une réparation", () => {
@@ -23,8 +23,8 @@ describe("les colonnes de l'argent d'une réparation", () => {
 
   it("refuse un coût de pièces négatif", async () => {
     await expect(
-      prisma.$executeRaw`INSERT INTO repairs (full_name, phone, device_name, issue, under_warranty, parts_cost, updated_at)
-        VALUES ('Karim Benali', '0550123456', 'iPhone 13', 'Écran noir', false, -5, now())`,
+      prisma.$executeRaw`INSERT INTO repairs (daily_number, business_date, full_name, phone, device_name, issue, under_warranty, parts_cost, updated_at)
+        VALUES (1, '2026-11-18', 'Karim Benali', '0550123456', 'iPhone 13', 'Écran noir', false, -5, now())`,
     ).rejects.toThrow();
   });
 
@@ -35,8 +35,8 @@ describe("les colonnes de l'argent d'une réparation", () => {
 
   it("garde le moyen de paiement parmi ceux de la vente", async () => {
     await expect(
-      prisma.$executeRaw`INSERT INTO repairs (full_name, phone, device_name, issue, under_warranty, pay_method, updated_at)
-        VALUES ('Karim Benali', '0550123456', 'iPhone 13', 'Écran noir', false, 'bitcoin', now())`,
+      prisma.$executeRaw`INSERT INTO repairs (daily_number, business_date, full_name, phone, device_name, issue, under_warranty, pay_method, updated_at)
+        VALUES (1, '2026-11-18', 'Karim Benali', '0550123456', 'iPhone 13', 'Écran noir', false, 'bitcoin', now())`,
     ).rejects.toThrow();
   });
 });
@@ -68,8 +68,8 @@ describe("la reprise des fiches déjà rendues", () => {
 
     await prisma.$executeRawUnsafe('ALTER TABLE "repairs" DROP CONSTRAINT "repairs_returned_dated_check"');
     try {
-      const [row] = await prisma.$queryRaw<{ id: number }[]>`INSERT INTO repairs (full_name, phone, device_name, issue, under_warranty, status, updated_at)
-        VALUES ('Karim Benali', '0550123456', 'iPhone 13', 'Écran noir', false, 'returned'::"RepairStatus", now()) RETURNING id`;
+      const [row] = await prisma.$queryRaw<{ id: number }[]>`INSERT INTO repairs (daily_number, business_date, full_name, phone, device_name, issue, under_warranty, status, updated_at)
+        VALUES (1, '2026-11-18', 'Karim Benali', '0550123456', 'iPhone 13', 'Écran noir', false, 'returned'::"RepairStatus", now()) RETURNING id`;
       // 23 h 30 UTC le 17/11 = 00 h 30 le 18/11 à Alger.
       await prisma.$executeRaw`INSERT INTO repair_events (repair_id, status, created_at) VALUES (${row.id}, 'returned'::"RepairStatus", '2026-11-17T23:30:00Z')`;
 

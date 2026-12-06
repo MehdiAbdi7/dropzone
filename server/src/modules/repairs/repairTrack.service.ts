@@ -1,5 +1,6 @@
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
+import type { WantedNumber } from "../../utils/reference.js";
 import type { RepairDecision } from "./repair.schema.js";
 import { hasQuote, quoteTotal, repairAmount, type Status } from "./repairRules.js";
 import { changeStatus, QUOTE_CHANGED } from "./repairStatus.service.js";
@@ -12,8 +13,8 @@ const NOT_FOUND = "Aucune réparation ne correspond à ce numéro et ce téléph
 // le désignent, comme pour le suivi, et l'événement s'écrit sans auteur. Accepter n'est valable que pour le total que le
 // client a lu (`seenTotal`) : si le magasin a corrigé le prix entre-temps, l'accord est refusé et le client relit.
 // Rend le suivi à jour.
-export async function decideQuote(number: number, phone: string, decision: RepairDecision, seenTotal?: number): Promise<RepairTracking> {
-  const repair = await prisma.repair.findFirst({ where: { number, phone }, select: { id: true, status: true } });
+export async function decideQuote(wanted: WantedNumber, phone: string, decision: RepairDecision, seenTotal?: number): Promise<RepairTracking> {
+  const repair = await prisma.repair.findFirst({ where: { ...wanted, phone }, select: { id: true, status: true } });
   // Un numéro inconnu et un mauvais téléphone répondent pareil : on ne confirme pas qu'une fiche existe.
   if (!repair) {
     throw new AppError(404, NOT_FOUND);
@@ -33,7 +34,7 @@ export async function decideQuote(number: number, phone: string, decision: Repai
     }
     throw error;
   }
-  return trackRepair(number, phone);
+  return trackRepair(wanted, phone);
 }
 
 // Le suivi public d'une réparation (18/11, étape 4). Le client voit où en est son appareil, pas la cuisine du
@@ -42,6 +43,7 @@ export async function decideQuote(number: number, phone: string, decision: Repai
 // nom et au téléphone du client (il les connaît, et ils n'ont rien à faire dans une réponse sans connexion).
 export type RepairTracking = {
   number: number;
+  reference: string;
   deviceName: string;
   deviceColor: string | null;
   status: Status;
@@ -61,11 +63,12 @@ export type RepairTracking = {
 
 const day = (date: Date | null) => (date ? date.toISOString().slice(0, 10) : null);
 
-export async function trackRepair(number: number, phone: string): Promise<RepairTracking> {
+export async function trackRepair(wanted: WantedNumber, phone: string): Promise<RepairTracking> {
   const repair = await prisma.repair.findFirst({
-    where: { number, phone },
+    where: { ...wanted, phone },
     select: {
       number: true,
+      reference: true,
       deviceName: true,
       deviceColor: true,
       status: true,
@@ -109,6 +112,7 @@ export async function trackRepair(number: number, phone: string): Promise<Repair
 
   return {
     number: repair.number,
+    reference: repair.reference,
     deviceName: repair.deviceName,
     deviceColor: repair.deviceColor,
     status: repair.status,

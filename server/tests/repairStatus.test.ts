@@ -21,7 +21,7 @@ describe("Reçu → En réparation : la sortie du stock", () => {
     expect(detail.parts[0].consumed).toBe(true);
     expect(await stockOf(part.id)).toBe(3);
     const [movement] = await movementsOf(part.id);
-    expect(movement).toMatchObject({ kind: "repair", delta: -2, stockAfter: 3, repairId: repair.id, note: "R-1001" });
+    expect(movement).toMatchObject({ kind: "repair", delta: -2, stockAfter: 3, repairId: repair.id, note: repair.reference });
     expect(movement.userId).not.toBeNull();
   });
 

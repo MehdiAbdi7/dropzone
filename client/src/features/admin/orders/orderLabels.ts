@@ -4,12 +4,6 @@ import type { OrderType } from "@/types/api";
 
 // Les libellés de la page Commandes du back-office (14/11).
 
-// Le numéro du jour et sa date : « n° 3 · 13/11 ». La date arrive en ISO (colonne DATE).
-export function dailyLabel(dailyNumber: number, businessDate: string): string {
-  const [, month, day] = businessDate.slice(0, 10).split("-");
-  return `n° ${dailyNumber} · ${day}/${month}`;
-}
-
 // La commande a été saisie par un employé quand un client a appelé (19/11) : la liste sait seulement que c'est
 // le cas (`takenById`), le détail donne aussi le nom. Une commande du site n'a pas de mention.
 export function takenByLabel(order: { takenById?: number | null; takenByName?: string | null }): string | null {

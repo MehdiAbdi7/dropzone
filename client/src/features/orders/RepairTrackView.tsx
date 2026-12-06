@@ -47,7 +47,7 @@ export default function RepairTrackView({
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h2 className="text-2xl">Réparation R-{tracking.number}</h2>
+        <h2 className="text-2xl">Réparation {tracking.reference}</h2>
         <p className="font-semibold">
           {tracking.deviceName}
           {tracking.deviceColor ? ` · ${tracking.deviceColor}` : ""}

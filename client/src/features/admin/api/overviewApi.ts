@@ -11,6 +11,7 @@ export type OverviewChannel = { type: OrderType; total: number; count: number };
 export type RecentSale = {
   orderId: number;
   dailyNumber: number;
+  reference: string;
   type: OrderType;
   soldOn: string;
   name: string;

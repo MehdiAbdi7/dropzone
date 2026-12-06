@@ -303,6 +303,7 @@ type OrderItem = {
 
 export type OrderDetail = {
   number: number;
+  reference: string;
   status: OrderStatus;
   createdAt: string;
   // Le type, le numéro du jour et le créneau d'un retrait (14/11).
@@ -332,6 +333,7 @@ export type OrderDetail = {
 
 export type OrderSummary = {
   number: number;
+  reference: string;
   status: OrderStatus;
   // Le type et le premier article (23/11, cartes de Mon compte) : absents d'une API pas encore déployée.
   type?: OrderType;
