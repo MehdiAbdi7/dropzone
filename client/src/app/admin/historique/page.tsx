@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
+import { flushSync } from "react-dom";
 import { PAYMENT_METHOD_LABELS, STATUS_LABELS } from "@/config/catalog";
 import PrintCopy from "@/components/ui/PrintCopy";
-import { useHistoryQuery, useLazyHistoryQuery, type HistoryChannelType, type HistoryOrder } from "@/features/admin/api/historyApi";
+import { useHistoryQuery, type HistoryChannelType, type HistoryOrder } from "@/features/admin/api/historyApi";
 import { useCosts } from "@/features/admin/costs/CostGuard";
 import { ChannelsBreakdown, MethodsBreakdown } from "@/features/admin/history/HistoryBreakdown";
 import HistoryChanges from "@/features/admin/history/HistoryChanges";
@@ -83,18 +84,11 @@ function History() {
   const { isVisible, reveal } = useCosts();
   const [printOpen, setPrintOpen] = useState(false);
   const [printJob, setPrintJob] = useState<{ sections: PrintSection[]; orders: HistoryOrder[] } | null>(null);
-  const [printError, setPrintError] = useState<string | null>(null);
-  const [loadFull, full] = useLazyHistoryQuery();
-
-  // La feuille est posée dans la page (PrintCopy), puis l'impression s'ouvre. Elle s'efface une fois la fenêtre
-  // d'impression refermée.
-  useEffect(() => {
-    if (!printJob) return;
-    const done = () => setPrintJob(null);
-    window.addEventListener("afterprint", done, { once: true });
-    window.print();
-    return () => window.removeEventListener("afterprint", done);
-  }, [printJob]);
+  // La liste complète (sans la coupe à 500) pour la feuille, chargée DÈS l'ouverture de la fenêtre Imprimer (correctif du
+  // 06/12) : au clic, tout est prêt et l'impression part dans le clic lui-même. Avant, elle partait après ce chargement ;
+  // en ligne, l'API met quelques secondes, et le navigateur ignorait alors une impression qui ne suivait plus un clic.
+  // `currentData` : la liste de la période et des filtres affichés, jamais celle d'avant pendant un rechargement.
+  const full = useHistoryQuery({ from, to, type: view.type, q: search || undefined, full: "true" }, { skip: !printOpen || repairTab });
 
   const go = (next: Partial<typeof view>) => router.replace(historyHref({ ...view, ...next }));
   const hrefFor = (type: HistoryChannelType | undefined) => historyHref({ ...view, type });
@@ -107,22 +101,20 @@ function History() {
   ].filter((part): part is string => part !== null);
   const printSummary = [channelText, periodLabel(view.kind, view.anchor), ...filterParts].join(" · ");
 
-  async function print(sections: PrintSection[]) {
-    if (!data) return;
-    setPrintError(null);
-    let orders: HistoryOrder[] = [];
-    // La liste complète, sans la coupe à 500, avec les mêmes filtres que l'écran.
-    if (sections.includes("orders") && !repairTab) {
-      try {
-        const complete = await loadFull({ from, to, type: view.type, q: search || undefined, full: "true" }).unwrap();
-        orders = filterOrders(complete.orders, list);
-      } catch (failure) {
-        setPrintError(errorMessage(failure));
-        return;
-      }
-    }
-    setPrintOpen(false);
-    setPrintJob({ sections, orders });
+  // Tout se passe dans le clic, sans attente : la feuille est posée dans la page (PrintCopy) avec `flushSync`, qui l'écrit
+  // tout de suite au lieu d'attendre le prochain rendu, puis l'impression s'ouvre. La feuille s'efface une fois la fenêtre
+  // d'impression refermée (`afterprint`).
+  const needsList = !repairTab;
+  function print(sections: PrintSection[]) {
+    if (!data || (needsList && !full.currentData)) return;
+    // La liste complète, avec les mêmes filtres que l'écran.
+    const orders = sections.includes("orders") && full.currentData ? filterOrders(full.currentData.orders, list) : [];
+    flushSync(() => {
+      setPrintOpen(false);
+      setPrintJob({ sections, orders });
+    });
+    window.addEventListener("afterprint", () => setPrintJob(null), { once: true });
+    window.print();
   }
 
   const points = data ? chartPoints(view.kind, from, to, data.days) : [];
@@ -207,8 +199,8 @@ function History() {
         open={printOpen}
         onClose={() => setPrintOpen(false)}
         onPrint={print}
-        busy={full.isFetching}
-        error={printError}
+        busy={needsList && !full.currentData && !full.error}
+        error={full.error ? errorMessage(full.error) : null}
         profitVisible={isVisible(PROFIT_KEY)}
         onRevealProfit={() => reveal(PROFIT_KEY)}
         summary={printSummary}
