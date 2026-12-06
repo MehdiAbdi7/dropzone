@@ -1059,3 +1059,66 @@ model RepairEvent {
   @@index([repairId])
   @@map("repair_events")
 }
+
+// ---------- Les dépenses du patron (06/12) ----------
+
+// Une catégorie que le patron nomme comme il veut (« Loyer », « Électricité », « Achat PC »).
+//  - `isGoods` : un achat de marchandise (PC, smartphones, pièces). Le bénéfice des ventes retranche déjà le prix d'achat de
+//    chaque produit vendu : ces dépenses sont comptées à part et ne diminuent PAS le bénéfice net (sinon deux fois).
+//  - `monthlyAmount` : une charge fixe (le loyer). Non null = elle revient chaque mois avec une case à cocher.
+//  - `archivedAt` : on archive au lieu de supprimer, pour que les anciennes dépenses gardent leur catégorie.
+model ExpenseCategory {
+  id            Int       @id @default(autoincrement())
+  name          String    @unique
+  isGoods       Boolean   @default(false) @map("is_goods")
+  monthlyAmount Int?      @map("monthly_amount")
+  archivedAt    DateTime? @map("archived_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  expenses      Expense[]
+
+  @@map("expense_categories")
+}
+
+// Une dépense saisie à la main. Jamais supprimée : une correction écrit une trace (ExpenseChange), une annulation
+// pose `voidedAt` avec son motif, et la ligne reste visible mais n'est plus comptée.
+// `chargeMonth` (« 2026-12 ») : cette dépense est la charge fixe de ce mois, créée en cochant sa case.
+// La migration garantit une seule dépense non annulée par catégorie et par mois de charge.
+model Expense {
+  id          Int             @id @default(autoincrement())
+  categoryId  Int             @map("category_id")
+  category    ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  description String
+  // Des dinars entiers, toujours positifs (CHECK dans la migration).
+  amount      Int
+  spentOn     DateTime        @map("spent_on") @db.Date
+  note        String?
+  chargeMonth String?         @map("charge_month")
+  createdById Int?            @map("created_by_id")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  voidedAt    DateTime?       @map("voided_at")
+  voidedById  Int?            @map("voided_by_id")
+  voidReason  String?         @map("void_reason")
+  changes     ExpenseChange[]
+
+  @@index([spentOn])
+  @@map("expenses")
+}
+
+enum ExpenseChangeKind {
+  edited
+  voided
+}
+
+// La trace d'une correction ou d'une annulation : qui, quand, et ce qui a changé en une phrase.
+model ExpenseChange {
+  id        Int               @id @default(autoincrement())
+  expenseId Int               @map("expense_id")
+  expense   Expense           @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  userId    Int?              @map("user_id")
+  createdAt DateTime          @default(now()) @map("created_at")
+  kind      ExpenseChangeKind
+  summary   String
+
+  @@index([expenseId])
+  @@map("expense_changes")
+}

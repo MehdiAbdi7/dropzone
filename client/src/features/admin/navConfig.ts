@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import {
+  CashIcon,
   DocumentIcon,
   GridIcon,
   HomeIcon,
@@ -113,6 +114,8 @@ export const SECTIONS: NavSection[] = [
     ],
   },
   { key: "historique", group: "follow", label: "Historique", icon: DocumentIcon, href: "/admin/historique", owns: (path) => under(path, "/admin/historique") },
+  // Les dépenses du patron (06/12) : charges du mois, achats de marchandise, bénéfice net. Admin seulement.
+  { key: "depenses", group: "follow", label: "Dépenses", icon: CashIcon, href: "/admin/depenses", owns: (path) => under(path, "/admin/depenses") },
   { key: "clients", group: "follow", label: "Clients", icon: UsersIcon, href: "/admin/clients", owns: (path) => under(path, "/admin/clients") },
   {
     key: "personnalisation",

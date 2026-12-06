@@ -55,6 +55,14 @@ describe("matrice des droits du back-office", () => {
     // L'atelier (étape 5) : fermées par défaut.
     ["POST", "/parts/1/corrections"],
     ["DELETE", "/repairs/1"],
+    // Les dépenses du patron (06/12) : tout est pour l'admin.
+    ["GET", "/expenses"],
+    ["POST", "/expenses"],
+    ["PATCH", "/expenses/1"],
+    ["POST", "/expenses/1/void"],
+    ["GET", "/expense-categories"],
+    ["POST", "/expense-categories"],
+    ["POST", "/expenses/charges/tick"],
   ])("%s %s est réservée à l'admin", async (method, path) => {
     expect((await call(agents.seller, method, path)).status).toBe(403);
     expect((await call(agents.order_manager, method, path)).status).toBe(403);

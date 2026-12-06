@@ -1,0 +1,219 @@
+import { Prisma } from "../../generated/prisma/client.js";
+import { prisma } from "../../config/db.js";
+import { AppError } from "../../utils/AppError.js";
+import { algiersDate } from "../../utils/algiersTime.js";
+import { expenseTotals } from "./expenseTotals.js";
+import type { CreateCategory, CreateExpense, UpdateCategory, UpdateExpense } from "./expenses.schema.js";
+
+const asDate = (value: string) => new Date(`${value}T00:00:00Z`);
+const isoDay = (value: Date) => value.toISOString().slice(0, 10);
+const fr = (iso: string) => iso.split("-").reverse().join("/");
+// « 5 000 DA » : une espace simple, pas celle (insécable étroite) que choisit `toLocaleString`, difficile à relire dans une trace.
+const da = (value: number) => `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} DA`;
+
+// ---------- Les catégories ----------
+
+export const listCategories = () => prisma.expenseCategory.findMany({ orderBy: [{ archivedAt: { sort: "asc", nulls: "first" } }, { name: "asc" }] });
+
+// Deux catégories du même nom : la base refuse (unique), on traduit en phrase. Une charge fixe n'est jamais un achat de marchandise.
+async function saveCategory<T>(action: () => Promise<T>): Promise<T> {
+  try {
+    return await action();
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new AppError(409, "Une catégorie porte déjà ce nom");
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") throw new AppError(404, "Catégorie introuvable");
+    throw error;
+  }
+}
+
+// Un achat de marchandise ne revient pas chaque mois : l'un exclut l'autre (la base le vérifie aussi).
+function assertNotGoodsAndMonthly(isGoods: boolean, monthlyAmount: number | null) {
+  if (isGoods && monthlyAmount !== null) throw new AppError(400, "Un achat de marchandise ne peut pas être une charge fixe");
+}
+
+export const createCategory = (input: CreateCategory) => {
+  assertNotGoodsAndMonthly(input.isGoods, input.monthlyAmount);
+  return saveCategory(() => prisma.expenseCategory.create({ data: { name: input.name, isGoods: input.isGoods, monthlyAmount: input.monthlyAmount } }));
+};
+
+export async function updateCategory(id: number, input: UpdateCategory) {
+  const { archived, ...fields } = input;
+  const current = await prisma.expenseCategory.findUnique({ where: { id } });
+  if (!current) throw new AppError(404, "Catégorie introuvable");
+  assertNotGoodsAndMonthly(fields.isGoods ?? current.isGoods, fields.monthlyAmount === undefined ? current.monthlyAmount : fields.monthlyAmount);
+  return saveCategory(() =>
+    prisma.expenseCategory.update({
+      where: { id },
+      data: { ...fields, ...(archived === undefined ? {} : { archivedAt: archived ? new Date() : null }) },
+    }),
+  );
+}
+
+// ---------- Les dépenses ----------
+
+type ExpenseWithCategory = Prisma.ExpenseGetPayload<{ include: { category: true; changes: true } }>;
+
+function present(expense: ExpenseWithCategory, names: Map<number, string>) {
+  return {
+    id: expense.id,
+    categoryId: expense.categoryId,
+    categoryName: expense.category.name,
+    isGoods: expense.category.isGoods,
+    description: expense.description,
+    amount: expense.amount,
+    spentOn: isoDay(expense.spentOn),
+    note: expense.note,
+    chargeMonth: expense.chargeMonth,
+    createdAt: expense.createdAt,
+    voidedAt: expense.voidedAt,
+    voidReason: expense.voidReason,
+    voidedByName: expense.voidedById ? (names.get(expense.voidedById) ?? null) : null,
+    changes: expense.changes.map((change) => ({
+      id: change.id,
+      createdAt: change.createdAt,
+      kind: change.kind,
+      summary: change.summary,
+      userName: change.userId ? (names.get(change.userId) ?? null) : null,
+    })),
+  };
+}
+
+// Les dépenses d'une période (jours inclus), les annulées comprises (barrées à l'écran), et leurs totaux.
+export async function listExpenses(from: string, to: string) {
+  const expenses = await prisma.expense.findMany({
+    where: { spentOn: { gte: asDate(from), lte: asDate(to) } },
+    include: { category: true, changes: { orderBy: { id: "asc" } } },
+    orderBy: [{ spentOn: "desc" }, { id: "desc" }],
+  });
+  const userIds = [...new Set(expenses.flatMap((e) => [e.voidedById, ...e.changes.map((c) => c.userId)]).filter((id): id is number => id !== null))];
+  const users = await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, firstName: true, lastName: true } });
+  const names = new Map(users.map((user) => [user.id, `${user.firstName} ${user.lastName}`]));
+  return {
+    from,
+    to,
+    expenses: expenses.map((expense) => present(expense, names)),
+    totals: expenseTotals(
+      expenses.map((e) => ({ amount: e.amount, categoryId: e.categoryId, categoryName: e.category.name, isGoods: e.category.isGoods, voided: e.voidedAt !== null })),
+    ),
+  };
+}
+
+// Pas de dépense datée dans le futur : on enregistre ce qui est déjà payé.
+function assertNotFuture(spentOn: string, now: Date) {
+  if (spentOn > algiersDate(now)) throw new AppError(400, "Une dépense ne peut pas être datée dans le futur");
+}
+
+async function assertUsableCategory(categoryId: number) {
+  const category = await prisma.expenseCategory.findUnique({ where: { id: categoryId } });
+  if (!category) throw new AppError(404, "Catégorie introuvable");
+  if (category.archivedAt) throw new AppError(409, "Cette catégorie est archivée");
+  return category;
+}
+
+export async function createExpense(input: CreateExpense, userId: number, now: Date = new Date()) {
+  assertNotFuture(input.spentOn, now);
+  await assertUsableCategory(input.categoryId);
+  return prisma.expense.create({
+    data: { categoryId: input.categoryId, description: input.description, amount: input.amount, spentOn: asDate(input.spentOn), note: input.note, createdById: userId },
+  });
+}
+
+// Corriger : la ligne change, une trace dit quoi (avant → après). Une dépense annulée ne se corrige plus.
+export async function updateExpense(id: number, input: UpdateExpense, userId: number, now: Date = new Date()) {
+  if (input.spentOn) assertNotFuture(input.spentOn, now);
+  return prisma.$transaction(async (tx) => {
+    const before = await tx.expense.findUnique({ where: { id }, include: { category: true } });
+    if (!before) throw new AppError(404, "Dépense introuvable");
+    if (before.voidedAt) throw new AppError(409, "Cette dépense est annulée");
+    const newCategory = input.categoryId !== undefined && input.categoryId !== before.categoryId ? await tx.expenseCategory.findUnique({ where: { id: input.categoryId } }) : null;
+    if (input.categoryId !== undefined && input.categoryId !== before.categoryId && (!newCategory || newCategory.archivedAt)) {
+      throw new AppError(409, "Catégorie introuvable ou archivée");
+    }
+    const parts: string[] = [];
+    if (input.amount !== undefined && input.amount !== before.amount) parts.push(`montant ${da(before.amount)} → ${da(input.amount)}`);
+    if (input.spentOn !== undefined && input.spentOn !== isoDay(before.spentOn)) parts.push(`date ${fr(isoDay(before.spentOn))} → ${fr(input.spentOn)}`);
+    if (input.description !== undefined && input.description !== before.description) parts.push(`description « ${before.description} » → « ${input.description} »`);
+    if (newCategory) parts.push(`catégorie ${before.category.name} → ${newCategory.name}`);
+    if (input.note !== undefined && input.note !== before.note) parts.push("note modifiée");
+    if (parts.length === 0) return before;
+    const updated = await tx.expense.update({
+      where: { id },
+      data: {
+        ...(input.categoryId === undefined ? {} : { categoryId: input.categoryId }),
+        ...(input.description === undefined ? {} : { description: input.description }),
+        ...(input.amount === undefined ? {} : { amount: input.amount }),
+        ...(input.spentOn === undefined ? {} : { spentOn: asDate(input.spentOn) }),
+        ...(input.note === undefined ? {} : { note: input.note }),
+      },
+    });
+    await tx.expenseChange.create({ data: { expenseId: id, userId, kind: "edited", summary: `Corrigée : ${parts.join(", ")}` } });
+    return updated;
+  });
+}
+
+// Annuler : conditionnelle (`voidedAt: null`), comme la fermeture de caisse : seul celui qui fait passer la ligne de
+// « comptée » à « annulée » écrit la trace, un double clic ne l'écrit pas deux fois.
+export async function voidExpense(id: number, reason: string, userId: number) {
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.expense.updateMany({ where: { id, voidedAt: null }, data: { voidedAt: new Date(), voidedById: userId, voidReason: reason } });
+    if (result.count === 0) {
+      const exists = await tx.expense.findUnique({ where: { id }, select: { id: true } });
+      throw exists ? new AppError(409, "Cette dépense est déjà annulée") : new AppError(404, "Dépense introuvable");
+    }
+    await tx.expenseChange.create({ data: { expenseId: id, userId, kind: "voided", summary: `Annulée : ${reason}` } });
+    return tx.expense.findUniqueOrThrow({ where: { id } });
+  });
+}
+
+// ---------- Les charges fixes du mois ----------
+
+// Les charges fixes (catégories avec un montant mensuel, non archivées) d'un mois, chacune avec la dépense qui la
+// coche si elle existe : la case est cochée exactement quand une dépense non annulée porte ce mois.
+export async function listCharges(month: string) {
+  const [categories, paid] = await Promise.all([
+    prisma.expenseCategory.findMany({ where: { monthlyAmount: { not: null }, archivedAt: null }, orderBy: { name: "asc" } }),
+    prisma.expense.findMany({ where: { chargeMonth: month, voidedAt: null } }),
+  ]);
+  const byCategory = new Map(paid.map((expense) => [expense.categoryId, expense]));
+  return categories.map((category) => {
+    const expense = byCategory.get(category.id);
+    return {
+      categoryId: category.id,
+      name: category.name,
+      usualAmount: category.monthlyAmount as number,
+      expense: expense ? { id: expense.id, amount: expense.amount, spentOn: isoDay(expense.spentOn) } : null,
+    };
+  });
+}
+
+// Cocher la charge d'un mois : crée la dépense du mois. Daté d'aujourd'hui si on est dans ce mois, sinon du 1er du mois
+// (un mois passé qu'on rattrape). Un mois à venir se refuse. Deux clics : la base (index unique) refuse le second.
+export async function tickCharge(categoryId: number, month: string, amountOverride: number | undefined, userId: number, now: Date = new Date()) {
+  const today = algiersDate(now);
+  if (month > today.slice(0, 7)) throw new AppError(400, "Une charge ne se coche pas pour un mois à venir");
+  const category = await assertUsableCategory(categoryId);
+  if (category.monthlyAmount === null) throw new AppError(400, "Cette catégorie n'est pas une charge fixe");
+  const spentOn = month === today.slice(0, 7) ? today : `${month}-01`;
+  try {
+    return await prisma.expense.create({
+      data: { categoryId, description: category.name, amount: amountOverride ?? category.monthlyAmount, spentOn: asDate(spentOn), chargeMonth: month, createdById: userId },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new AppError(409, "Cette charge est déjà cochée pour ce mois");
+    throw error;
+  }
+}
+
+// Ce que l'historique ajoute à son bilan (même jours inclus) : les charges de fonctionnement qui diminuent le bénéfice, et
+// les achats de marchandise (comptés à part).
+export async function expensesForPeriod(from: string, to: string) {
+  const rows = await prisma.expense.findMany({
+    where: { spentOn: { gte: asDate(from), lte: asDate(to) }, voidedAt: null },
+    select: { amount: true, categoryId: true, category: { select: { name: true, isGoods: true } } },
+  });
+  const { operating, stock } = expenseTotals(
+    rows.map((row) => ({ amount: row.amount, categoryId: row.categoryId, categoryName: row.category.name, isGoods: row.category.isGoods, voided: false })),
+  );
+  return { operating, stock };
+}
+
