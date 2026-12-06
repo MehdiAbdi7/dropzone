@@ -52,6 +52,8 @@ const CONSULTATION: AccessRule[] = [
     "/accessory-makers",
     "/gift-options",
     "/catalog",
+    // La feuille imprimée du catalogue (07/12) : les prix d'achat en sont retirés pour tout non-admin.
+    "/catalog/sheet",
     "/catalog/categories/:id",
     "/catalog/brands/:id",
     "/catalog/series/:id",

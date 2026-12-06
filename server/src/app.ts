@@ -23,6 +23,7 @@ import { seriesAdminRouter } from "./modules/series/seriesAdmin.routes.js";
 import { stageAdminRouter, stageRouter } from "./modules/stage/stage.routes.js";
 import { purgeSoldMediaMiddleware } from "./middlewares/purgeSoldMedia.js";
 import { releaseReservationsMiddleware } from "./middlewares/releaseReservations.js";
+import { catalogSheetAdminRouter } from "./modules/catalogSheet/catalogSheet.routes.js";
 import { cashAdminRouter } from "./modules/cash/cash.routes.js";
 import { costPinAdminRouter } from "./modules/costPin/costPin.routes.js";
 import { deliveriesAdminRouter } from "./modules/deliveries/deliveries.routes.js";
@@ -89,6 +90,7 @@ adminRouter.use(
   storeAdminRouter,
   costPinAdminRouter,
   cashAdminRouter,
+  catalogSheetAdminRouter,
   historyAdminRouter,
   expensesAdminRouter,
   deliveriesAdminRouter,
