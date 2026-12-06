@@ -19,8 +19,6 @@ import { shownMedia } from "./variantMediaRules";
 import { deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
 const CONDITIONS: JourneyCondition[] = ["new", "refurbished"];
-// Au-delà, les traits ne se lisent plus : « Occasion 3 sur 12 » suffit.
-const MAX_BARS = 8;
 
 // La page d'un PC ou d'une tablette (05/12, demande de Mehdi) : la visionneuse de la boutique, mais on glisse entre les
 // VARIANTES en stock et non entre les couleurs. La grande photo est celle du produit ; dessous, les photos et la story de la
@@ -85,78 +83,75 @@ export default function VariantExplorer({ product, palette, params }: { product:
 
         <div className="viewer-cols" data-variants="">
           <div className="viewer-left neon-deco">
-            <div
-              className="viewer-frame"
-              tabIndex={0}
-              role="group"
-              aria-roledescription="carrousel"
-              aria-label="Photo du produit, flèches gauche et droite pour changer de variante"
-              onKeyDown={onKey}
-              onPointerDown={startSwipe}
-            >
-              <div className="viewer-glow" style={{ "--glow-c": swatch ?? "#888888" } as CSSProperties} />
-              {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
-              <div key={`${condition}-${current?.sku ?? ""}`} className="viewer-layer viewer-slide" data-front="">
-                <Image
-                  src={uniformPhoto(photo, "model")}
-                  alt={product.name}
-                  fill
-                  unoptimized
-                  loading="eager"
-                  draggable={false}
-                  sizes="(min-width: 768px) 340px, 90vw"
-                />
+            {/* La couleur est posée à côté du PC (06/12, « la couleur à côté du PC ») ; sur ordinateur la fiche la donne déjà. */}
+            <div className="viewer-photo">
+              <div
+                className="viewer-frame"
+                tabIndex={0}
+                role="group"
+                aria-roledescription="carrousel"
+                aria-label="Photo du produit, flèches gauche et droite pour changer de variante"
+                onKeyDown={onKey}
+                onPointerDown={startSwipe}
+              >
+                <div className="viewer-glow" style={{ "--glow-c": swatch ?? "#888888" } as CSSProperties} />
+                {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
+                <div key={`${condition}-${current?.sku ?? ""}`} className="viewer-layer viewer-slide" data-front="">
+                  <Image
+                    src={uniformPhoto(photo, "model")}
+                    alt={product.name}
+                    fill
+                    unoptimized
+                    loading="eager"
+                    draggable={false}
+                    sizes="(min-width: 768px) 340px, 90vw"
+                  />
+                </div>
               </div>
-              {deck.length > 1 ? (
-                <>
-                  <button type="button" className="viewer-arrow" data-side="left" aria-label="Variante précédente" onClick={() => go(-1)}>
-                    ‹
-                  </button>
-                  <button type="button" className="viewer-arrow" data-side="right" aria-label="Variante suivante" onClick={() => go(1)}>
-                    ›
-                  </button>
-                </>
+              {color ? (
+                <p className="viewer-unit-color viewer-photo-color">
+                  {/* Le rond est toujours là ; sans teinte connue (liste « Couleurs » du back-office) il reste vide, en pointillés. */}
+                  <span aria-hidden="true" data-unknown={swatch ? undefined : ""} style={swatch ? { background: swatch } : undefined} />
+                  {color}
+                </p>
               ) : null}
             </div>
 
-            {/* Sous la photo : les photos et la story de CETTE variante (rien si elle n'en a pas). */}
-            <VariantMediaStrip key={current?.sku ?? ""} media={shownMedia(product.variants, current?.sku ?? null)} label={`${product.name}, ${title ?? ""}`} />
-
+            {/* Juste sous la photo : la configuration sur une ligne, puis les photos et la story de CETTE variante. */}
             {current ? (
               <div className="viewer-unit">
                 <p className="viewer-name sr-only" aria-live="polite">
                   {title}
                 </p>
-                {color ? (
-                  <p className="viewer-unit-color">
-                    {swatch ? <span aria-hidden="true" style={{ background: swatch }} /> : null}
-                    {color}
-                  </p>
-                ) : null}
                 <p className="viewer-text">{variantLine(current, product.category.kind)}</p>
                 {condition === "new" ? <p className="viewer-text">{current.stock} en stock</p> : null}
-                {deck.length > 1 && deck.length <= MAX_BARS ? (
-                  <div className="viewer-bars">
-                    {deck.map((one, index) => (
-                      <button
-                        key={one.sku}
-                        type="button"
-                        aria-label={variantTitle(condition, index, deck.length)}
-                        aria-current={index === view.index ? "true" : undefined}
-                        onClick={() => (index === view.index ? undefined : show(condition, index, index > view.index ? 1 : -1))}
-                      />
-                    ))}
-                  </div>
-                ) : null}
               </div>
             ) : (
               <div className="viewer-unit">
                 <span className="viewer-badge">Pas disponible en {CONDITION_LABELS[condition].toLowerCase()} pour le moment</span>
               </div>
             )}
+
+            <VariantMediaStrip key={current?.sku ?? ""} media={shownMedia(product.variants, current?.sku ?? null)} label={`${product.name}, ${title ?? ""}`} placeholder />
           </div>
 
           <div className="viewer-info">
+            {/* Le changement de variante est au-dessus de la fiche qu'il change (06/12, « au bon endroit ») : des flèches de
+                part et d'autre de « Variante 2 sur 3 », dans un cadre à décor comme les autres cartes. */}
+            {current && deck.length > 1 ? (
+              <div className="viewer-switcher neon-deco" role="group" aria-label="Changer de variante">
+                <button type="button" aria-label="Variante précédente" onClick={() => go(-1)}>
+                  ‹
+                </button>
+                {/* `key` : le texte repart d'une petite animation à chaque changement, pour qu'on voie que la variante a changé. */}
+                <span key={view.index} aria-hidden="true">
+                  Variante {view.index + 1} sur {deck.length}
+                </span>
+                <button type="button" aria-label="Variante suivante" onClick={() => go(1)}>
+                  ›
+                </button>
+              </div>
+            ) : null}
             {current ? (
               // `key` : changer de variante repart d'une fiche neuve (quantité, défilement).
               <div key={current.sku} className="viewer-offers">

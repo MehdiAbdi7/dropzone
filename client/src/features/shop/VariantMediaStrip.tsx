@@ -13,47 +13,58 @@ import { isInstagramLink, mediaSummary } from "./variantMediaRules";
 // pastille est un lien qui l'ouvre dans un nouvel onglet. Sans médias, rien n'est rendu.
 const PREVIEWS = 3;
 
-export default function VariantMediaStrip({ media, label }: { media: VariantMedia[]; label: string }) {
+export default function VariantMediaStrip({ media, label, placeholder }: { media: VariantMedia[]; label: string; placeholder: boolean }) {
   const [open, setOpen] = useState(false);
   if (media.length === 0) {
-    // Trois emplacements vides montrent que d'autres photos de cet appareil peuvent venir s'y mettre. Décoratif : les
-    // lecteurs d'écran n'ont rien à y lire.
-    return (
-      <div className="viewer-media-empty" aria-hidden="true">
+    // Page finale d'un appareil sans média (06/12) : trois cases photo et une case story, vides, montrent que d'autres
+    // photos et la story peuvent venir s'y mettre. Avant (choix des couleurs) : rien. Décoratif : rien à lire pour un
+    // lecteur d'écran.
+    return placeholder ? (
+      <div className="viewer-media-empty neon-deco" aria-hidden="true">
         <span />
         <span />
         <span />
-        <p>Les photos de cet appareil s&apos;afficheront ici</p>
+        <span data-story="" />
+        <p>Les photos et la story de cet appareil s&apos;afficheront ici</p>
       </div>
-    );
+    ) : null;
   }
   // Ce qui s'ouvre dans la fenêtre : tout sauf la story (un lien).
   const viewable = media.filter((item) => !isInstagramLink(item.url));
   const stories = media.filter((item) => isInstagramLink(item.url));
   return (
     <>
-      <ul className="viewer-media" aria-label={`Photos et vidéo : ${label}`}>
+      <ul className="viewer-media neon-deco" aria-label={`Photos et vidéo : ${label}`}>
+        <li className="viewer-media-title" aria-hidden="true">
+          Photos et story de cet appareil
+        </li>
         {viewable.length > 0 ? (
-          <li>
-            <button type="button" className="viewer-chip" onClick={() => setOpen(true)}>
+          <li className="viewer-media-item">
+            <button type="button" className="viewer-chip" aria-label={`Voir ${mediaSummary(viewable)}`} onClick={() => setOpen(true)}>
               <span className="viewer-chip-stack" aria-hidden="true">
                 {viewable.slice(0, PREVIEWS).map((item) => (
                   <span key={item.url}>
-                    <Image src={item.posterUrl ?? item.url} alt="" fill unoptimized sizes="32px" />
+                    <Image src={item.posterUrl ?? item.url} alt="" fill unoptimized sizes="36px" />
                   </span>
                 ))}
               </span>
-              Voir {mediaSummary(viewable)}
+              <span className="viewer-chip-text" aria-hidden="true">
+                <strong>{mediaSummary(viewable)}</strong>
+                <small>Voir en grand</small>
+              </span>
             </button>
           </li>
         ) : null}
         {stories.map((item) => (
-          <li key={item.url}>
+          <li key={item.url} className="viewer-media-item">
             <a className="viewer-chip" href={item.url} target="_blank" rel="noopener noreferrer" aria-label="Voir la story sur Instagram (nouvel onglet)">
               <span className="viewer-chip-ring" aria-hidden="true">
                 ▶
               </span>
-              Story
+              <span className="viewer-chip-text" aria-hidden="true">
+                <strong>Story</strong>
+                <small>Sur Instagram</small>
+              </span>
             </a>
           </li>
         ))}
@@ -124,6 +135,10 @@ function MediaLightbox({ media, label, onClose }: { media: VariantMedia[]; label
         )}
         {media.length > 1 ? (
           <>
+            {/* Où l'on en est (06/12) : avec 8 photos, on ne sait plus laquelle on regarde. */}
+            <p className="media-count" aria-live="polite">
+              {index + 1} / {media.length}
+            </p>
             <button type="button" className="media-nav" data-side="left" aria-label="Média précédent" onClick={() => setIndex((index - 1 + media.length) % media.length)}>
               ‹
             </button>

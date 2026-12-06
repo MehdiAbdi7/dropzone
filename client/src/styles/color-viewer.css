@@ -571,7 +571,7 @@
       max-height: max(15rem, calc(100svh - 20rem));
     }
     .viewer:has(.viewer-cols[data-variants]) .viewer-cols .viewer-offers article.card {
-      max-height: max(15rem, calc(100svh - 17rem));
+      max-height: max(15rem, calc(100svh - 22.5rem));
     }
   }
   .viewer-back {
@@ -636,6 +636,39 @@
     .viewer-left.neon-deco::after {
       display: none;
     }
+    /* Le changement de variante est visible dès l'arrivée (06/12, « on ne doit pas scroller pour le trouver ») : les deux
+       blocs se fondent dans la colonne et la barre passe en tête, juste sous le choix Neuf / Occasion. */
+    .viewer-cols[data-variants] {
+      display: flex;
+      flex-direction: column;
+    }
+    .viewer-cols[data-variants] .viewer-left,
+    .viewer-cols[data-variants] .viewer-info {
+      display: contents;
+    }
+    .viewer-cols[data-variants] .viewer-switcher {
+      order: -1;
+    }
+    /* De l'air entre les photos (ou leurs cases vides) et la fiche qui suit (06/12, « trop collés »). */
+    .viewer-cols[data-variants] .viewer-media,
+    .viewer-cols[data-variants] .viewer-media-empty {
+      margin-bottom: 20px;
+    }
+  }
+  .viewer-photo {
+    position: relative;
+  }
+  /* La couleur, en pastille posée à côté du PC. */
+  .viewer-photo-color {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--color-surface);
+    pointer-events: none;
   }
   .viewer-slide {
     animation: viewer-slide-in 0.26s ease;
@@ -660,31 +693,67 @@
     font-weight: 700;
   }
   .viewer-unit-color span {
-    width: 15px;
-    height: 15px;
+    width: 18px;
+    height: 18px;
+    flex: none;
     border: 1.5px solid rgb(var(--on-panel) / 0.35);
     border-radius: 50%;
   }
-  /* Les traits : un par variante. La zone à toucher (28 px de haut) est plus grande que le trait. */
-  .viewer-bars {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px;
+  .viewer-unit-color span[data-unknown] {
+    border-style: dashed;
   }
-  .viewer-bars button {
-    width: 30px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    background: linear-gradient(rgb(var(--on-panel) / 0.22), rgb(var(--on-panel) / 0.22)) center / 24px 5px no-repeat;
+  /* Le changement de variante (06/12, « les flèches font penser qu'on change de photo », puis « au bon endroit, avec les
+     décos ») : une barre au-dessus de la fiche qu'elle change, du cadre des autres cartes et de leur décor néon, avec des
+     flèches de part et d'autre de « Variante 2 sur 3 ». Le texte repart d'un petit rebond à chaque changement. */
+  .viewer-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+  }
+  .viewer-switcher button {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgb(var(--on-panel) / 0.06);
+    color: var(--on-panel-solid);
+    font-size: 1.25rem;
     cursor: pointer;
   }
-  .viewer-bars button[aria-current] {
-    background-image: linear-gradient(var(--brand-blue), var(--brand-blue));
+  .viewer-switcher button:hover {
+    border-color: var(--blue-ink);
+    color: var(--blue-ink);
   }
-  .viewer-bars button:focus-visible {
+  .viewer-switcher button:focus-visible {
     outline: 2px solid var(--on-panel-solid);
+  }
+  .viewer-switcher span {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 800;
+    animation: viewer-switcher-pop 0.26s ease;
+  }
+  @keyframes viewer-switcher-pop {
+    from {
+      opacity: 0.3;
+      transform: scale(0.92);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .viewer-switcher span {
+      animation: none;
+    }
   }
   /* Téléphone : la photo laisse la place au titre et au prix de la variante, qui changent quand on glisse (tailles fixes, pas
      d'unité de hauteur d'écran sur mobile). */
@@ -706,9 +775,9 @@
     .viewer:has(.viewer-cols[data-variants]) {
       --viewer-photo-h: clamp(15rem, calc(100svh - 29rem), 32rem);
     }
-    /* Ici pas de « Changer de couleur » au-dessus de la carte : elle peut être plus haute. */
+    /* Au-dessus de la carte : la barre « Variante 2 sur 3 » (40 + 12 + 12 px d'écart, soit 4 rem avec l'air autour). */
     .viewer:has(.viewer-cols[data-variants]) .viewer-offers article.card {
-      max-height: max(15rem, calc(100svh - 19rem));
+      max-height: max(15rem, calc(100svh - 23rem));
     }
     .viewer-cols[data-variants] .viewer-frame,
     .viewer-cols[data-variants] .viewer-media {
@@ -725,12 +794,12 @@
     .viewer:has(.viewer-cols[data-variants]) .viewer-switch {
       margin-block: 0 18px;
     }
-    .viewer-cols[data-variants] .viewer-unit .viewer-unit-color,
+    .viewer-cols[data-variants] .viewer-photo-color,
     .viewer-cols[data-variants] .viewer-unit .viewer-text {
       display: none;
     }
-    .viewer-cols[data-variants] .viewer-bars {
-      width: 100%;
+    .viewer-cols[data-variants] .viewer-unit {
+      margin-bottom: 0;
     }
   }
   /* Fenêtre basse : un peu moins d'air entre le nom, le choix et le contenu, pour que le bloc reste entier. */
