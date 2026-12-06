@@ -19,7 +19,7 @@ export async function getExpenses(_req: Request, res: Response) {
   res.json({ data: await listExpenses(from, to) });
 }
 export async function getCharges(_req: Request, res: Response) {
-  res.json({ data: await listCharges((res.locals.query as { month: string }).month) });
+  res.json({ data: await listCharges((res.locals.query as { period: string }).period) });
 }
 export async function postExpense(req: Request, res: Response) {
   res.status(201).json({ data: await createExpense(req.body, userId(res)) });
@@ -31,5 +31,5 @@ export async function postVoid(req: Request, res: Response) {
   res.json({ data: await voidExpense(Number(req.params.id), req.body.reason, userId(res)) });
 }
 export async function postTick(req: Request, res: Response) {
-  res.status(201).json({ data: await tickCharge(req.body.categoryId, req.body.month, req.body.amount, userId(res)) });
+  res.status(201).json({ data: await tickCharge(req.body.categoryId, req.body.period, req.body.amount, userId(res)) });
 }

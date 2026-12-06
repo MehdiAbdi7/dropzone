@@ -26,21 +26,27 @@ async function saveCategory<T>(action: () => Promise<T>): Promise<T> {
   }
 }
 
-// Un achat de marchandise ne revient pas chaque mois : l'un exclut l'autre (la base le vérifie aussi).
-function assertNotGoodsAndMonthly(isGoods: boolean, monthlyAmount: number | null) {
-  if (isGoods && monthlyAmount !== null) throw new AppError(400, "Un achat de marchandise ne peut pas être une charge fixe");
+// Un achat de marchandise ne revient pas à date fixe : l'un exclut l'autre (la base le vérifie aussi).
+function assertNotGoodsAndFixed(isGoods: boolean, fixedAmount: number | null) {
+  if (isGoods && fixedAmount !== null) throw new AppError(400, "Un achat de marchandise ne peut pas être une charge fixe");
 }
 
 export const createCategory = (input: CreateCategory) => {
-  assertNotGoodsAndMonthly(input.isGoods, input.monthlyAmount);
-  return saveCategory(() => prisma.expenseCategory.create({ data: { name: input.name, isGoods: input.isGoods, monthlyAmount: input.monthlyAmount } }));
+  assertNotGoodsAndFixed(input.isGoods, input.fixedAmount);
+  return saveCategory(() =>
+    prisma.expenseCategory.create({ data: { name: input.name, isGoods: input.isGoods, fixedAmount: input.fixedAmount, fixedPeriod: input.fixedPeriod } }),
+  );
 };
 
 export async function updateCategory(id: number, input: UpdateCategory) {
   const { archived, ...fields } = input;
   const current = await prisma.expenseCategory.findUnique({ where: { id } });
   if (!current) throw new AppError(404, "Catégorie introuvable");
-  assertNotGoodsAndMonthly(fields.isGoods ?? current.isGoods, fields.monthlyAmount === undefined ? current.monthlyAmount : fields.monthlyAmount);
+  const fixedAmount = fields.fixedAmount === undefined ? current.fixedAmount : fields.fixedAmount;
+  const fixedPeriod = fields.fixedPeriod === undefined ? current.fixedPeriod : fields.fixedPeriod;
+  assertNotGoodsAndFixed(fields.isGoods ?? current.isGoods, fixedAmount);
+  // Le montant et la périodicité vont ensemble, aussi après un changement partiel.
+  if ((fixedAmount === null) !== (fixedPeriod === null)) throw new AppError(400, "Une charge fixe a son montant habituel ET sa périodicité");
   return saveCategory(() =>
     prisma.expenseCategory.update({
       where: { id },
@@ -63,7 +69,7 @@ function present(expense: ExpenseWithCategory, names: Map<number, string>) {
     amount: expense.amount,
     spentOn: isoDay(expense.spentOn),
     note: expense.note,
-    chargeMonth: expense.chargeMonth,
+    chargePeriod: expense.chargePeriod,
     createdAt: expense.createdAt,
     voidedAt: expense.voidedAt,
     voidReason: expense.voidReason,
@@ -165,14 +171,18 @@ export async function voidExpense(id: number, reason: string, userId: number) {
   });
 }
 
-// ---------- Les charges fixes du mois ----------
+// ---------- Les charges fixes du mois et de l'année ----------
 
-// Les charges fixes (catégories avec un montant mensuel, non archivées) d'un mois, chacune avec la dépense qui la
-// coche si elle existe : la case est cochée exactement quand une dépense non annulée porte ce mois.
-export async function listCharges(month: string) {
+// « 2026-12 » est un mois, « 2026 » une année : la longueur du texte dit la périodicité.
+const periodKind = (period: string): "month" | "year" => (period.length === 4 ? "year" : "month");
+
+// Les charges fixes (catégories avec un montant et une périodicité, non archivées) d'une période, chacune avec la dépense qui
+// la coche si elle existe : la case est cochée exactement quand une dépense non annulée porte cette période. Un mois ne
+// liste que les charges mensuelles, une année que les annuelles.
+export async function listCharges(period: string) {
   const [categories, paid] = await Promise.all([
-    prisma.expenseCategory.findMany({ where: { monthlyAmount: { not: null }, archivedAt: null }, orderBy: { name: "asc" } }),
-    prisma.expense.findMany({ where: { chargeMonth: month, voidedAt: null } }),
+    prisma.expenseCategory.findMany({ where: { fixedPeriod: periodKind(period), archivedAt: null }, orderBy: { name: "asc" } }),
+    prisma.expense.findMany({ where: { chargePeriod: period, voidedAt: null } }),
   ]);
   const byCategory = new Map(paid.map((expense) => [expense.categoryId, expense]));
   return categories.map((category) => {
@@ -180,26 +190,32 @@ export async function listCharges(month: string) {
     return {
       categoryId: category.id,
       name: category.name,
-      usualAmount: category.monthlyAmount as number,
+      usualAmount: category.fixedAmount as number,
       expense: expense ? { id: expense.id, amount: expense.amount, spentOn: isoDay(expense.spentOn) } : null,
     };
   });
 }
 
-// Cocher la charge d'un mois : crée la dépense du mois. Daté d'aujourd'hui si on est dans ce mois, sinon du 1er du mois
-// (un mois passé qu'on rattrape). Un mois à venir se refuse. Deux clics : la base (index unique) refuse le second.
-export async function tickCharge(categoryId: number, month: string, amountOverride: number | undefined, userId: number, now: Date = new Date()) {
+// Cocher la charge d'une période : crée la dépense, datée d'aujourd'hui si on est dans cette période, sinon du premier jour
+// (un mois ou une année passés qu'on rattrape). Elle compte à cette date exacte, comme n'importe quelle dépense. Une période
+// à venir se refuse, et une charge mensuelle ne se coche pas pour une année (ni l'inverse). Deux clics : la base (index
+// unique) refuse le second.
+export async function tickCharge(categoryId: number, period: string, amountOverride: number | undefined, userId: number, now: Date = new Date()) {
   const today = algiersDate(now);
-  if (month > today.slice(0, 7)) throw new AppError(400, "Une charge ne se coche pas pour un mois à venir");
+  const kind = periodKind(period);
+  const currentPeriod = today.slice(0, kind === "year" ? 4 : 7);
+  if (period > currentPeriod) throw new AppError(400, "Une charge ne se coche pas pour une période à venir");
   const category = await assertUsableCategory(categoryId);
-  if (category.monthlyAmount === null) throw new AppError(400, "Cette catégorie n'est pas une charge fixe");
-  const spentOn = month === today.slice(0, 7) ? today : `${month}-01`;
+  if (category.fixedAmount === null || category.fixedPeriod === null) throw new AppError(400, "Cette catégorie n'est pas une charge fixe");
+  if (category.fixedPeriod !== kind) throw new AppError(400, category.fixedPeriod === "year" ? "Cette charge se coche par année" : "Cette charge se coche par mois");
+  const firstDay = kind === "year" ? `${period}-01-01` : `${period}-01`;
+  const spentOn = period === currentPeriod ? today : firstDay;
   try {
     return await prisma.expense.create({
-      data: { categoryId, description: category.name, amount: amountOverride ?? category.monthlyAmount, spentOn: asDate(spentOn), chargeMonth: month, createdById: userId },
+      data: { categoryId, description: category.name, amount: amountOverride ?? category.fixedAmount, spentOn: asDate(spentOn), chargePeriod: period, createdById: userId },
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new AppError(409, "Cette charge est déjà cochée pour ce mois");
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new AppError(409, "Cette charge est déjà cochée pour cette période");
     throw error;
   }
 }
