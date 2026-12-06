@@ -156,6 +156,15 @@
   .viewer-chip-stack img {
     object-fit: cover;
   }
+  /* Petit écran : deux miniatures seulement, pour que la tuile photos et la tuile story tiennent côte à côte. */
+  @media (max-width: 479px) {
+    .viewer-chip-stack > span:nth-child(3) {
+      display: none;
+    }
+    .viewer-chip {
+      gap: 8px;
+    }
+  }
   /* La story : un carré arrondi aux couleurs d'Instagram. */
   .viewer-chip-ring {
     display: grid;
