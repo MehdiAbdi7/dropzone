@@ -35,27 +35,36 @@ export default function VariantMediaStrip({ media, label, placeholder }: { media
   return (
     <>
       <ul className="viewer-media neon-deco" aria-label={`Photos et vidéo : ${label}`}>
+        <li className="viewer-media-title" aria-hidden="true">
+          Photos et story de cet appareil
+        </li>
         {viewable.length > 0 ? (
-          <li>
-            <button type="button" className="viewer-chip" onClick={() => setOpen(true)}>
+          <li className="viewer-media-item">
+            <button type="button" className="viewer-chip" aria-label={`Voir ${mediaSummary(viewable)}`} onClick={() => setOpen(true)}>
               <span className="viewer-chip-stack" aria-hidden="true">
                 {viewable.slice(0, PREVIEWS).map((item) => (
                   <span key={item.url}>
-                    <Image src={item.posterUrl ?? item.url} alt="" fill unoptimized sizes="32px" />
+                    <Image src={item.posterUrl ?? item.url} alt="" fill unoptimized sizes="36px" />
                   </span>
                 ))}
               </span>
-              Voir {mediaSummary(viewable)}
+              <span className="viewer-chip-text" aria-hidden="true">
+                <strong>{mediaSummary(viewable)}</strong>
+                <small>Voir en grand</small>
+              </span>
             </button>
           </li>
         ) : null}
         {stories.map((item) => (
-          <li key={item.url}>
+          <li key={item.url} className="viewer-media-item">
             <a className="viewer-chip" href={item.url} target="_blank" rel="noopener noreferrer" aria-label="Voir la story sur Instagram (nouvel onglet)">
               <span className="viewer-chip-ring" aria-hidden="true">
                 ▶
               </span>
-              Story
+              <span className="viewer-chip-text" aria-hidden="true">
+                <strong>Story</strong>
+                <small>Sur Instagram</small>
+              </span>
             </a>
           </li>
         ))}
