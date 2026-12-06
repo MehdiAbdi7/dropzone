@@ -75,7 +75,7 @@ export function expensesSheet({ sections, subtitle, data, profit, showAmounts }:
     tables: [
       {
         head: ["Quand", "Qui", "Quoi"],
-        rows: traces.map(({ expense, change }) => [formatDate(change.createdAt), change.userName ?? "—", `${expense.description} (${expense.categoryName}) : ${change.summary}`]),
+        rows: traces.map(({ expense, change }) => [formatDate(change.createdAt), change.userName ?? "—", `${expense.description} (${expense.categoryName}) : ${showAmounts || change.kind === "voided" ? change.summary : "montants masqués"}`]),
         numeric: [],
       },
     ],

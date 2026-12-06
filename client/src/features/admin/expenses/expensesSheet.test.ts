@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Expense, ExpensesPeriod } from "@/features/admin/api/expensesApi";
+import { buildHistoryPdf } from "@/features/admin/history/historyPdf";
 import { formatPrice } from "@/lib/format";
 import { expensesSheet } from "./expensesSheet";
 
@@ -76,6 +77,19 @@ describe("expensesSheet", () => {
     const sheet = expensesSheet({ ...input, showAmounts: false, sections: ["summary", "list"], data: data([expense({})]) });
     expect(sheet.notes).toEqual(["Montants non imprimés : le code des prix d'achat n'a pas été saisi."]);
     expect(JSON.stringify(sheet.blocks)).not.toContain(formatPrice(60000));
+  });
+
+  it("sans le code, une correction ne dit pas ses montants", () => {
+    const edited = expense({ changes: [{ id: 1, createdAt: "2026-12-02T10:00:00Z", kind: "edited", summary: "Corrigée : montant 5 000 DA → 6 000 DA", userName: "Mehdi A" }] });
+    const hidden = expensesSheet({ ...input, showAmounts: false, sections: ["changes"], data: data([edited]) });
+    expect(JSON.stringify(hidden.blocks)).not.toContain("5 000");
+    const shown = expensesSheet({ ...input, sections: ["changes"], data: data([edited]) });
+    expect(JSON.stringify(shown.blocks)).toContain("5 000");
+  });
+
+  it("la même feuille se met en PDF, comme celle de l'Historique", () => {
+    const sheet = expensesSheet({ ...input, sections: ["summary", "list", "changes"], data: data([expense({})], 60000) });
+    expect(buildHistoryPdf(sheet).getNumberOfPages()).toBeGreaterThanOrEqual(1);
   });
 
   it("les parties suivent un ordre fixe, quel que soit l'ordre des cases", () => {

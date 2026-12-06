@@ -289,9 +289,12 @@ function ExpenseRow({ expense, onEdit, onVoid }: { expense: Expense; onEdit: () 
       {expense.changes
         .filter((change) => change.kind === "edited")
         .map((change) => (
+          // La phrase d'une correction dit les montants (« 500 000 DA → 480 000 DA ») : elle suit le code des prix d'achat.
           <p key={change.id} className="text-xs text-ink-muted">
-            {change.summary}
-            {change.userName ? ` (${change.userName})` : ""}
+            <Cost label="Correction" id={PROFIT_KEY}>
+              {change.summary}
+              {change.userName ? ` (${change.userName})` : ""}
+            </Cost>
           </p>
         ))}
     </li>
