@@ -49,4 +49,8 @@
   .print-only section {
     break-inside: avoid;
   }
+  /* Sauf un long bloc de tableaux (une catégorie du catalogue) : il se coupe entre deux tableaux, sinon il laisse un grand vide. */
+  .print-only section[data-flow] {
+    break-inside: auto;
+  }
 }

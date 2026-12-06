@@ -1,5 +1,6 @@
 "use client";
 
+import CatalogPrintButton from "@/features/admin/catalog/print/CatalogPrintButton";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
@@ -51,16 +52,19 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
   return (
     <div className="max-w-5xl space-y-4">
       <AdminBreadcrumb items={[{ label: "Catalogue", href: "/admin/catalogue" }, { label: category.name }]} />
-      <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl">{category.name}</h1>
-        <p className="text-ink-muted">
-          {KIND_LABELS[category.kind]}.{" "}
-          {isDevice
-            ? "Choisis une marque pour voir ses séries."
-            : canEdit
-              ? "Choisis un type pour voir, créer, modifier ou supprimer ses accessoires. Les types se créent en bas de la page."
-              : "Choisis un type pour voir ses accessoires."}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl">{category.name}</h1>
+          <p className="text-ink-muted">
+            {KIND_LABELS[category.kind]}.{" "}
+            {isDevice
+              ? "Choisis une marque pour voir ses séries."
+              : canEdit
+                ? "Choisis un type pour voir, créer, modifier ou supprimer ses accessoires. Les types se créent en bas de la page."
+                : "Choisis un type pour voir ses accessoires."}
+          </p>
+        </div>
+        <CatalogPrintButton scope={{ categoryId: category.id }} />
       </div>
 
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">

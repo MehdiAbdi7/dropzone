@@ -1,5 +1,6 @@
 "use client";
 
+import CatalogPrintButton from "@/features/admin/catalog/print/CatalogPrintButton";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -95,9 +96,12 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
                 <p className="text-xs font-semibold text-ink-muted">{series.category.name} / {series.brand.name}</p>
                 <h1 id="series-title" className="mt-1 truncate text-2xl sm:text-3xl">{series.name}</h1>
               </div>
-              <a href={shopHref} target="_blank" rel="noreferrer" className="btn btn-primary btn-small min-h-10 shrink-0 justify-center">
-                Voir la boutique ↗
-              </a>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <CatalogPrintButton scope={{ seriesId: series.id }} />
+                <a href={shopHref} target="_blank" rel="noreferrer" className="btn btn-primary btn-small min-h-10 shrink-0 justify-center">
+                  Voir la boutique ↗
+                </a>
+              </div>
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-lg bg-surface-2 px-2.5 py-2">

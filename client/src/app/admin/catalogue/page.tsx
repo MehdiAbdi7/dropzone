@@ -6,6 +6,7 @@ import Field from "@/components/ui/Field";
 import { DEVICE_KINDS, KIND_LABELS } from "@/config/catalog";
 import { useCatalogQuery, useCreateCategoryMutation } from "@/features/admin/api/catalogApi";
 import CatalogTile from "@/features/admin/catalog/CatalogTile";
+import CatalogPrintButton from "@/features/admin/catalog/print/CatalogPrintButton";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
@@ -50,6 +51,7 @@ export default function CatalogPage() {
           <Link href="/admin/catalogue/modeles" className="btn btn-secondary btn-small">
             Tous les modèles
           </Link>
+          <CatalogPrintButton />
         </div>
       </div>
 
