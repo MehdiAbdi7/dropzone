@@ -50,13 +50,13 @@ describe("catalogSheet", () => {
 
   it("le total général sépare neuf et occasion pour chaque catégorie, puis donne le total", () => {
     const total = sheet.blocks[2].tables[0];
-    expect(total.head).toEqual(["Catégorie", "Produits", "Variantes", "Stock", "Valeur de vente"]);
+    expect(total.head).toEqual(["Catégorie", "Variantes", "Stock", "Valeur de vente"]);
     expect(total.rows).toEqual([
-      ["Accessoires · Neufs", "1", "1", "10", money(25000)],
-      ["Smartphones · Neufs", "2", "2", "4", money(660000)],
-      ["Smartphones · Occasions", "1", "1", "2", money(400000)],
+      ["Accessoires · Neufs", "1", "10", money(25000)],
+      ["Smartphones · Neufs", "2", "4", money(660000)],
+      ["Smartphones · Occasions", "1", "2", money(400000)],
     ]);
-    expect(total.foot).toEqual(["Total", "3", "4", "16", money(1085000)]);
+    expect(total.foot).toEqual(["Total", "4", "16", money(1085000)]);
   });
 
   it("un produit sans variante reste visible", () => {
@@ -79,19 +79,30 @@ describe("avec le prix d'achat", () => {
   ];
   const sheet = catalogSheet({ products: withCost, subtitle: "x", showPurchase: true });
 
-  it("ajoute la colonne Achat et son sous-total (les prix inconnus ne comptent pas)", () => {
+  it("ajoute Achat (prix d'UN appareil) et Marge (tout le stock de la variante) à chaque ligne", () => {
     const table = sheet.blocks[0].tables[0];
-    expect(table.head.at(-1)).toBe("Achat");
-    expect(table.rows[0].at(-1)).toBe(money(150000));
-    expect(table.rows[1].at(-1)).toBe("—");
-    expect(table.foot?.at(-1)).toBe(money(300000));
+    expect(table.head.slice(-2)).toEqual(["Achat", "Marge"]);
+    expect(table.rows[0].slice(-2)).toEqual([money(150000), money(60000)]);
+    expect(table.rows[1].slice(-2)).toEqual(["—", "—"]);
   });
 
-  it("le total général donne la valeur d'achat, la marge sur ce qui a un prix d'achat, et le dit pour le reste", () => {
+  it("le sous-total du tableau donne la marge, avec une étoile si un prix d'achat manque", () => {
+    expect(sheet.blocks[0].tables[0].foot?.at(-1)).toBe(`${money(60000)} *`);
+  });
+
+  it("le total général donne la valeur d'achat et la marge sur ce qui a un prix d'achat, et dit ce qui reste dehors", () => {
     const total = sheet.blocks.at(-1)!.tables[0];
-    expect(total.head).toEqual(["Catégorie", "Produits", "Variantes", "Stock", "Valeur de vente", "Valeur d'achat", "Marge"]);
-    expect(total.foot).toEqual(["Total", "1", "2", "3", money(460000), money(300000), money(60000)]);
-    expect(sheet.blocks.at(-1)!.notes).toEqual(["1 variante sans prix d'achat : elle n'entre ni dans la valeur d'achat ni dans la marge."]);
+    expect(total.head).toEqual(["Catégorie", "Variantes", "Stock", "Valeur de vente", "Valeur d'achat", "Marge"]);
+    expect(total.foot).toEqual(["Total", "2", "3", money(460000), money(300000), `${money(60000)} *`]);
+    expect(sheet.blocks.at(-1)!.notes[0]).toContain(`* 1 variante sans prix d'achat (${money(100000)} de valeur de vente)`);
+  });
+
+  it("quand tous les prix d'achat sont connus, la marge est exactement la vente moins l'achat, sans étoile ni note", () => {
+    const known = [product({ variants: [variant({ id: 1, price: 180000, purchasePrice: 150000, stock: 2 }), variant({ id: 2, price: 100000, purchasePrice: 70000, stock: 1 })] })];
+    const total = catalogSheet({ products: known, subtitle: "x", showPurchase: true }).blocks.at(-1)!;
+    expect(total.tables[0].foot).toEqual(["Total", "2", "3", money(460000), money(370000), money(90000)]);
+    expect(460000 - 370000).toBe(90000);
+    expect(total.notes).toEqual([]);
   });
 
   it("sans le prix d'achat demandé, aucune colonne ni mot de coût n'est écrit", () => {
