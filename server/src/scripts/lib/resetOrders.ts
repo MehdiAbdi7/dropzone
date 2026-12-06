@@ -46,7 +46,7 @@ export async function resetOrders(db: Tx, { keepStock }: { keepStock: boolean })
     // croissant : l'ordre des verrous de l'atelier (repairStock.ts).
     const used = await db.repairPart.findMany({
       where: { consumed: true },
-      select: { partId: true, quantity: true, repair: { select: { id: true, number: true } } },
+      select: { partId: true, quantity: true, repair: { select: { id: true, reference: true } } },
       orderBy: [{ partId: "asc" }, { id: "asc" }],
     });
     for (const line of used) {
@@ -67,6 +67,7 @@ export async function resetOrders(db: Tx, { keepStock }: { keepStock: boolean })
   const cashDays = await db.cashDay.deleteMany();
   await db.cashReopening.deleteMany();
   await db.dailyCounter.deleteMany();
+  await db.repairDailyCounter.deleteMany();
 
   return {
     orders: orders.count,

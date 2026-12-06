@@ -14,7 +14,7 @@ import OrderDetails from "./OrderDetails";
 import { CallSheet } from "./OrderInfo";
 import OrderStepper from "./OrderStepper";
 import StepActions from "./StepActions";
-import { dailyLabel, takenByLabel } from "./orderLabels";
+import { takenByLabel } from "./orderLabels";
 import { initialStep, orderSteps, type OrderStep } from "./orderSteps";
 import { canAccess, canEdit } from "@/features/admin/access";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
@@ -94,9 +94,9 @@ function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => vo
     <div>
       <header className="sticky top-0 z-20 flex items-start justify-between gap-3 border-b border-line border-l-4 border-l-blue bg-surface px-5 py-3">
         <div className="min-w-0">
-          <h2 className="text-lg">Commande {dailyLabel(order.dailyNumber, order.businessDate)}</h2>
+          <h2 className="text-lg">Commande {order.reference}</h2>
           <p className="text-sm text-ink-muted">
-            {ORDER_TYPE_LABELS[order.type]} · suivi {order.number} · {formatDate(order.createdAt)}
+            {ORDER_TYPE_LABELS[order.type]} · {formatDate(order.createdAt)}
           </p>
           {takenByLabel(order) ? <p className="text-sm font-semibold">{takenByLabel(order)}</p> : null}
         </div>

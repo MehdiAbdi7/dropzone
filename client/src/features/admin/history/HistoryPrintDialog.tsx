@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import EditDialog from "@/features/admin/products/EditDialog";
-import { PRINT_SECTIONS, type PrintSection } from "./HistoryPrintSheet";
+import { PRINT_SECTIONS, type PrintSection } from "./historySheet";
 
 // La fenêtre « Imprimer » de l'Historique (06/12) : le patron coche ce qu'il veut sur la feuille. Bilan et liste cochés
 // par défaut. Le bénéfice suit le code des prix d'achat : s'il est caché, un bouton propose de le débloquer d'abord.
+// Deux sorties : « Télécharger en PDF » (un fichier, ce qui marche aussi sur téléphone) et « Imprimer » (la fenêtre
+// d'impression du navigateur, sur ordinateur).
 export default function HistoryPrintDialog({
   open,
   onClose,
   onPrint,
+  onDownload,
   busy,
   error,
   profitVisible,
@@ -19,6 +22,7 @@ export default function HistoryPrintDialog({
   open: boolean;
   onClose: () => void;
   onPrint: (sections: PrintSection[]) => void;
+  onDownload: (sections: PrintSection[]) => void;
   busy: boolean;
   error: string | null;
   profitVisible: boolean;
@@ -57,9 +61,19 @@ export default function HistoryPrintDialog({
             {error}
           </p>
         ) : null}
-        <button type="button" className="btn btn-primary w-full" disabled={busy || sections.length === 0} onClick={() => onPrint(sections)}>
-          {busy ? "Préparation de la feuille…" : "Imprimer ou enregistrer en PDF"}
-        </button>
+        {busy ? (
+          <p role="status" className="text-sm text-ink-muted">
+            Préparation de la feuille…
+          </p>
+        ) : null}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button type="button" className="btn btn-primary" disabled={busy || sections.length === 0} onClick={() => onDownload(sections)}>
+            Télécharger en PDF
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={busy || sections.length === 0} onClick={() => onPrint(sections)}>
+            Imprimer
+          </button>
+        </div>
       </div>
     </EditDialog>
   );

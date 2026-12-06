@@ -10,18 +10,19 @@ import { STATUS_LABELS, type Status } from "./repairRules.js";
 export type LockedRepair = {
   id: number;
   number: number;
+  reference: string;
   status: Status;
   underWarranty: boolean;
   laborPrice: number | null;
 };
 
 export async function lockRepair(tx: Prisma.TransactionClient, id: number): Promise<LockedRepair> {
-  const [row] = await tx.$queryRaw<{ id: number; number: number; status: Status; under_warranty: boolean; labor_price: number | null }[]>`
-    SELECT id, number, status::text AS status, under_warranty, labor_price FROM repairs WHERE id = ${id} FOR UPDATE`;
+  const [row] = await tx.$queryRaw<{ id: number; number: number; reference: string; status: Status; under_warranty: boolean; labor_price: number | null }[]>`
+    SELECT id, number, reference, status::text AS status, under_warranty, labor_price FROM repairs WHERE id = ${id} FOR UPDATE`;
   if (!row) {
     throw new AppError(404, "Fiche de réparation introuvable");
   }
-  return { id: row.id, number: row.number, status: row.status, underWarranty: row.under_warranty, laborPrice: row.labor_price };
+  return { id: row.id, number: row.number, reference: row.reference, status: row.status, underWarranty: row.under_warranty, laborPrice: row.labor_price };
 }
 
 export type LockedPart = { id: number; name: string; stock: number; purchasePrice: number; salePrice: number };
@@ -44,7 +45,7 @@ export const insufficientStock = (name: string, stock: number, needed: number) =
 export async function moveStock(
   tx: Tx,
   // `userId` null : le client lui-même (il accepte ou refuse son devis depuis le suivi, sans compte).
-  input: { partId: number; delta: number; repair: Pick<LockedRepair, "id" | "number">; userId: number | null },
+  input: { partId: number; delta: number; repair: Pick<LockedRepair, "id" | "reference">; userId: number | null },
   needed: number = -input.delta,
 ) {
   const part = await lockPartRow(tx, input.partId);
@@ -61,7 +62,7 @@ export async function moveStock(
       stockAfter: stock,
       userId: input.userId,
       repairId: input.repair.id,
-      note: `R-${input.repair.number}`,
+      note: input.repair.reference,
     },
   });
 }

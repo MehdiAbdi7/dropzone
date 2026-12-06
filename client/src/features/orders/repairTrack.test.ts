@@ -18,6 +18,7 @@ import {
 // Le suivi d'une réparation sur /suivi (18/11, étape 4) : le numéro saisi, les phrases, le prix, la frise datée.
 const base: RepairTracking = {
   number: 1001,
+  reference: "R-061226-01",
   deviceName: "iPhone 13",
   deviceColor: null,
   status: "received",
@@ -112,7 +113,7 @@ describe("le bon de réparation", () => {
   it("dit le numéro, l'appareil, chaque ligne, le total, la date de l'accord et les numéros du magasin", () => {
     const rows = repairSlipRows({ ...accepted, deviceColor: "Bleu" });
     expect(rows.title).toBe("BON DE RÉPARATION");
-    expect(rows.number).toBe("R-1001");
+    expect(rows.number).toBe("R-061226-01");
     expect(rows.where).toBe("iPhone 13 · Bleu");
     expect(rows.items.map((item) => [item.title, item.price])).toEqual([
       ["2 × Batterie iPhone 13", formatPrice(12_000)],

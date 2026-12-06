@@ -30,7 +30,7 @@ export function slipRows(order: OrderDetail): SlipRows {
     shop: STORE_INFO.name,
     city: STORE_INFO.city,
     title: "BON DE COMMANDE",
-    number: `n° ${order.number}`,
+    number: order.reference,
     date: formatDate(order.createdAt),
     where: reservation ?? `Livraison${place ? ` à ${place}` : ""}`,
     items: order.items.map((item) => ({

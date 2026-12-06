@@ -76,7 +76,7 @@ type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 // y a de l'argent : une journée fermée n'est jamais réécrite.
 async function collect(
   tx: Tx,
-  repair: { id: number; number: number; underWarranty: boolean; laborPrice: number | null },
+  repair: { id: number; reference: string; underWarranty: boolean; laborPrice: number | null },
   lines: { quantity: number; unitPrice: number; unitCost: number; consumed: boolean }[],
   method: PaymentMethod | undefined,
   userId: number,
@@ -93,7 +93,7 @@ async function collect(
     }
     await requireOpenCashDay(tx, now);
     await tx.moneyMovement.create({
-      data: { businessDate: day, amount, method, kind: "repair", repairId: repair.id, userId, note: `Réparation R-${repair.number}` },
+      data: { businessDate: day, amount, method, kind: "repair", repairId: repair.id, userId, note: `Réparation ${repair.reference}` },
     });
   }
   await tx.repair.update({
@@ -104,7 +104,7 @@ async function collect(
 
 export async function returnConsumedLines(
   tx: Tx,
-  repair: { id: number; number: number },
+  repair: { id: number; reference: string },
   lines: { id: number; partId: number; quantity: number; consumed: boolean }[],
   userId: number | null,
 ) {
@@ -149,7 +149,7 @@ export async function deleteRepair(repairId: number, userId: number, now: Date =
             kind: "correction",
             repairId,
             userId,
-            note: `Suppression de la réparation R-${repair.number}`,
+            note: `Suppression de la réparation ${repair.reference}`,
           },
         });
       }
@@ -162,6 +162,7 @@ export async function deleteRepair(repairId: number, userId: number, now: Date =
           orderType: null,
           orderNumber: repair.number,
           repairNumber: repair.number,
+          reference: repair.reference,
           userId,
           summary: `Réparation supprimée : ${fiche.fullName}, ${fiche.deviceName}, ${refunded} DA rendus`,
           amountDelta: -refunded,

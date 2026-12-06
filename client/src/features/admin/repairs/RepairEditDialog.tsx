@@ -30,7 +30,7 @@ function changes(repair: RepairDetail, next: Record<keyof Omit<RepairPatchBody, 
 // contient d'ailleurs pas l'argent du client.
 export default function RepairEditDialog({ open, repair, noteOnly = false, onClose }: { open: boolean; repair: RepairDetail; noteOnly?: boolean; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Modifier la fiche R-${repair.number}`} size="sm" onClose={onClose} closeLabel="Annuler">
+    <EditDialog open={open} title={`Modifier la fiche ${repair.reference}`} size="sm" onClose={onClose} closeLabel="Annuler">
       <EditBody repair={repair} noteOnly={noteOnly} onDone={onClose} />
     </EditDialog>
   );

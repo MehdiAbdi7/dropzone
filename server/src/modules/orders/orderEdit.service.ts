@@ -261,7 +261,7 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
           orderType: order.type,
           orderId: id,
           userId,
-          note: `Modification de la commande n° ${order.number}`,
+          note: `Modification de la commande n° ${order.reference}`,
         },
       });
     }
@@ -271,6 +271,7 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
         orderId: id,
         orderType: order.type,
         orderNumber: order.number,
+        reference: order.reference,
         userId,
         summary: phrases.join(" ; "),
         amountDelta: total - order.total,
@@ -328,7 +329,7 @@ export async function deleteOrder(id: number, userId: number, now: Date = new Da
           orderType: order.type,
           orderId: id,
           userId,
-          note: `Suppression de la commande n° ${order.number}`,
+          note: `Suppression de la commande n° ${order.reference}`,
         },
       });
     }
@@ -339,6 +340,7 @@ export async function deleteOrder(id: number, userId: number, now: Date = new Da
         orderId: id,
         orderType: order.type,
         orderNumber: order.number,
+        reference: order.reference,
         userId,
         summary: `Commande supprimée : ${order.fullName}, ${groupThousands(order.total)} DA, ${order.items.length} ligne(s)`,
         amountDelta: -money.total,

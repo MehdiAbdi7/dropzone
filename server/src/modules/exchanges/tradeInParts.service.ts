@@ -32,11 +32,11 @@ export async function dismantleTradeIn(id: number, parts: { partId: number; quan
     }
     // Seul l'appareil en panne d'un remplacement sous garantie se démonte (cahier §14) : une reprise à 0 DA d'un échange
     // ordinaire, supprimée ensuite avec son échange, laisserait des pièces récupérées au stock sans appareil.
-    const repair = await tx.repair.findFirst({ where: { replacementOrder: { tradeIns: { some: { id } } } }, select: { number: true } });
+    const repair = await tx.repair.findFirst({ where: { replacementOrder: { tradeIns: { some: { id } } } }, select: { reference: true } });
     if (!repair) {
       throw new AppError(409, "Seul l'appareil en panne d'un remplacement sous garantie se démonte pour pièces");
     }
-    const note = `Démontage de la reprise ${id} (réparation R-${repair.number})`;
+    const note = `Démontage de la reprise ${id} (réparation ${repair.reference})`;
 
     let added = 0;
     for (const line of [...parts].sort((a, b) => a.partId - b.partId)) {

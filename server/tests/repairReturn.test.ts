@@ -22,7 +22,7 @@ describe("hors garantie : le Rendu encaisse", () => {
 
     const rows = await movements();
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ kind: "repair", amount: 8_000, method: "baridimob", repairId: repair.id, orderId: null, orderType: null, note: "Réparation R-1001" });
+    expect(rows[0]).toMatchObject({ kind: "repair", amount: 8_000, method: "baridimob", repairId: repair.id, orderId: null, orderType: null, note: `Réparation ${repair.reference}` });
     expect(rows[0].businessDate).toEqual(today());
     expect(done).toMatchObject({ status: "returned", paidAmount: 8_000, payMethod: "baridimob", partsCost: 3_500, returnedOn: algiersDate(new Date()) });
   });

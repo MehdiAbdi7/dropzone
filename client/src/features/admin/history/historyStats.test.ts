@@ -63,6 +63,11 @@ describe("chartPoints", () => {
 const order = (id: number, status: HistoryOrder["status"], methods: HistoryOrder["methods"]): HistoryOrder => ({
   id,
   number: 1000 + id,
+  reference: `061226-0${id}`,
+  payments: [],
+  products: [],
+  reservationMode: null,
+  advanceAmount: null,
   dailyNumber: id,
   businessDate: "2026-11-10",
   type: "in_store",

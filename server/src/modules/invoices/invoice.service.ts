@@ -105,6 +105,7 @@ export async function issueInvoice(id: number, now: Date = new Date(), role?: Ro
       order: {
         id: order.id,
         number: order.number,
+        reference: order.reference,
         dailyNumber: order.dailyNumber,
         businessDate: order.businessDate.toISOString().slice(0, 10),
         type: order.type,

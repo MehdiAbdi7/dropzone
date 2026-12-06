@@ -20,6 +20,7 @@ export type SaleDone = {
   id: number;
   number: number;
   dailyNumber: number;
+  reference: string;
   total: number;
   status: OrderStatus;
   notices: string[];

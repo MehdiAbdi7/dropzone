@@ -89,7 +89,7 @@ describe("relecture du remplacement", () => {
     expect((await agent.post("/admin/repairs").send({ ...device, originItemId: sale.itemId })).status).toBe(400);
     // Une fiche ouverte avant le remplacement sur le même article : refusée au remplacement.
     const stray = await prisma.repair.create({
-      data: { fullName: device.fullName, phone: device.phone, deviceName: "iPhone", issue: "Panne", underWarranty: true, warrantyEndsAt: new Date("2027-03-01T00:00:00Z"), status: "in_repair", originItemId: sale.itemId },
+      data: { dailyNumber: 90, businessDate: new Date("2026-01-01T00:00:00Z"), fullName: device.fullName, phone: device.phone, deviceName: "iPhone", issue: "Panne", underWarranty: true, warrantyEndsAt: new Date("2027-03-01T00:00:00Z"), status: "in_repair", originItemId: sale.itemId },
     });
     const before = await prisma.order.count();
     expect((await replace(agent, stray.id, "IP-NEW-256")).status).toBe(409);
@@ -101,7 +101,7 @@ describe("relecture du remplacement", () => {
     const sale = await originalSale(200_000);
     const first = await warrantyRepair(agent, sale.itemId);
     const second = await prisma.repair.create({
-      data: { fullName: device.fullName, phone: device.phone, deviceName: "iPhone", issue: "Panne", underWarranty: true, warrantyEndsAt: new Date("2027-03-01T00:00:00Z"), status: "in_repair", originItemId: sale.itemId },
+      data: { dailyNumber: 90, businessDate: new Date("2026-01-01T00:00:00Z"), fullName: device.fullName, phone: device.phone, deviceName: "iPhone", issue: "Panne", underWarranty: true, warrantyEndsAt: new Date("2027-03-01T00:00:00Z"), status: "in_repair", originItemId: sale.itemId },
     });
     const stockBefore = await variantStock("IP-NEW-256");
     const results = await Promise.all([replace(agent, first.id, "IP-NEW-256"), replace(agent, second.id, "IP-NEW-256")]);

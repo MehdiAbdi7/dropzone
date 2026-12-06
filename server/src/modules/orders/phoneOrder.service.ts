@@ -63,6 +63,7 @@ export async function createPhoneOrder(input: PhoneOrderInput, userId: number, n
       select: {
         id: true,
         number: true,
+        reference: true,
         dailyNumber: true,
         total: true,
         type: true,

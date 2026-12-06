@@ -38,6 +38,8 @@ async function tradeInRow(over: { price?: number; repairCost?: number; listedAt?
   if (over.linked !== false) {
     await prisma.repair.create({
       data: {
+        dailyNumber: order.id,
+        businessDate: new Date("2026-01-01T00:00:00Z"),
         fullName: "Karim Benali",
         phone: "0550123456",
         deviceName: "iPhone 15 Pro Max",
@@ -236,6 +238,8 @@ describe("GET /admin/trade-ins", () => {
     const unlinkedFree = await tradeInRow({ linked: false });
     const repair = await prisma.repair.create({
       data: {
+        dailyNumber: free.orderId,
+        businessDate: new Date("2026-01-01T00:00:00Z"),
         fullName: "Karim Benali",
         phone: "0550123456",
         deviceName: "iPhone 15 Pro Max",

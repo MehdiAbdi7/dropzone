@@ -51,7 +51,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
     }
     const origin = await tx.orderItem.findUniqueOrThrow({
       where: { id: fiche.originItemId },
-      select: { id: true, name: true, productId: true, options: true, unitPrice: true, warrantyMonths: true, warrantyUntil: true, order: { select: { number: true, createdAt: true } } },
+      select: { id: true, name: true, productId: true, options: true, unitPrice: true, warrantyMonths: true, warrantyUntil: true, order: { select: { number: true, reference: true, createdAt: true } } },
     });
     // La fin de garantie à garder : celle de l'article d'origine, explicite s'il était déjà un remplacement.
     const warrantyEnd = warrantyOf(origin, algiersDate(now)).warrantyEndsAt;
@@ -102,7 +102,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
         status: "picked_up",
         fullName: fiche.fullName,
         phone: fiche.phone,
-        note: `Remplacement sous garantie, réparation R-${repair.number}`,
+        note: `Remplacement sous garantie, réparation ${repair.reference}`,
         subtotal: priced.subtotal,
         shippingFee: 0,
         total: priced.subtotal,
@@ -110,14 +110,14 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
         items: { create: items },
         tradeIns: { create: [{ deviceModelId, color, price: 0, sheet }] },
       },
-      select: { id: true, number: true, tradeIns: { select: { id: true } } },
+      select: { id: true, number: true, reference: true, tradeIns: { select: { id: true } } },
     });
 
     const day = new Date(`${algiersDate(now)}T00:00:00Z`);
     // Un mouvement même à 0 DA, comme l'Échange : c'est lui qui dit « payé ». Il porte `repairId` : l'Historique le
     // range dans l'onglet Réparations.
     await tx.moneyMovement.create({
-      data: { businessDate: day, amount: difference, method: input.method, kind: "exchange", orderType: "exchange", orderId: order.id, repairId, userId, note: `Remplacement R-${repair.number}` },
+      data: { businessDate: day, amount: difference, method: input.method, kind: "exchange", orderType: "exchange", orderId: order.id, repairId, userId, note: `Remplacement ${repair.reference}` },
     });
     await tx.repair.update({
       where: { id: repairId },
@@ -125,7 +125,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
     });
     await setStatus(tx, repairId, "returned", userId);
     await refreshMinPrice(tx, cart.lines.map((line) => line.productId));
-    return { difference, costKnown, orderNumber: order.number, tradeInId: order.tradeIns[0].id, notices: cart.notices };
+    return { difference, costKnown, orderNumber: order.number, orderReference: order.reference, tradeInId: order.tradeIns[0].id, notices: cart.notices };
   });
   return { repair: await getRepair(repairId), ...outcome };
 }

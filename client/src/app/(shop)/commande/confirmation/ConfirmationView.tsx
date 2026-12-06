@@ -26,7 +26,7 @@ export default function ConfirmationView({ number }: { number: string | undefine
     () => null,
   );
   const last = raw ? (JSON.parse(raw) as Partial<PlacedOrder>) : null;
-  const mine = last && String(last.number) === number ? last : null;
+  const mine = last && last.reference === number ? last : null;
   // Un réservation au magasin (14/11) : le créneau et le paiement au magasin.
   const pickup = mine?.type === "pickup" && ((mine.pickupDate && mine.pickupTime) || mine.reservationMode === "unlimited") ? mine : null;
   const unlimited = pickup?.reservationMode === "unlimited";
@@ -34,7 +34,7 @@ export default function ConfirmationView({ number }: { number: string | undefine
   // Le bon de commande (lot 6) : le détail de la commande, relu avec son numéro et le téléphone gardés avec
   // elle (comme le fait la page « Suivi »). Sans eux (page ouverte autrement), pas de bon.
   const [track, { data: detail }] = useTrackOrderMutation();
-  const orderNumber = mine?.number;
+  const orderNumber = mine?.reference;
   const orderPhone = mine?.phone;
   useEffect(() => {
     if (orderNumber && orderPhone) void track({ number: orderNumber, phone: orderPhone });

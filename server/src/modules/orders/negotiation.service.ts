@@ -65,6 +65,7 @@ export async function negotiateOrderPrices(
       orderId,
       orderType: order.type,
       orderNumber: order.number,
+      reference: order.reference,
       userId,
       summary: `Prix négocié : ${result.changes.map((c) => `${c.name} : ${groupThousands(c.from)} → ${groupThousands(c.to)} DA`).join(" ; ")}`,
       amountDelta: total - order.total,

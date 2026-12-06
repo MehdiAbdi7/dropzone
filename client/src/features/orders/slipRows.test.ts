@@ -6,6 +6,7 @@ import { slipAvailable, slipRows } from "./slipRows";
 // Ce que dit le bon de commande du site (lot 6) : le texte de l'image que le client enregistre.
 const order = (over: Partial<OrderDetail> = {}): OrderDetail => ({
   number: 1017,
+  reference: "151126-03",
   status: "pending",
   createdAt: "2026-11-15T17:44:00.000Z",
   type: "delivery",
@@ -28,7 +29,7 @@ describe("slipRows", () => {
     const rows = slipRows(order());
     expect(rows).toMatchObject({
       title: "BON DE COMMANDE",
-      number: "n° 1017",
+      number: "151126-03",
       where: "Livraison à Ouled Fayet, Alger",
       shipping: "Offerte",
       total: formatPrice(159_000),

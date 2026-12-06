@@ -12,7 +12,7 @@ const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 // revient en stock et se remet en vente tout seul. DropZone paie le retour : le montant dépend de la
 // wilaya et de la société, donc on le saisit à chaque fois (0 si rien n'est facturé). Il se retranche
 // de l'argent des livraisons et du bénéfice, dans l'historique, hors caisse du magasin.
-export default function ReturnDelivery({ orderId, number }: { orderId: number; number: number }) {
+export default function ReturnDelivery({ orderId, number }: { orderId: number; number: string }) {
   const [open, setOpen] = useState(false);
   const [fee, setFee] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("ccp");
@@ -30,7 +30,7 @@ export default function ReturnDelivery({ orderId, number }: { orderId: number; n
   return (
     <form
       className="card w-full space-y-3 border-red p-4"
-      aria-label={`Retour de la commande n° ${number}`}
+      aria-label={`Retour de la commande ${number}`}
       onSubmit={(event) => {
         event.preventDefault();
         if (valid) giveBack({ id: orderId, fee: amount, method });

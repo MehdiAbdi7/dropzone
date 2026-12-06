@@ -37,7 +37,7 @@ export async function createStoreSale(input: StoreSaleInput, userId: number, now
         limitationsAccepted: cart.limitations.length > 0,
         items: { create: ticketItems(ticket, costs, userId) },
       },
-      select: { id: true, number: true, dailyNumber: true, total: true, status: true },
+      select: { id: true, number: true, reference: true, dailyNumber: true, total: true, status: true },
     });
 
     // Un mouvement `sale` même à 0 DA : c'est lui qui dit « payée » (voir editOrder).

@@ -29,7 +29,7 @@ export type Invoice = {
   year: number;
   issuedAt: string;
   shop: Omit<InvoiceSettings, "warrantyTerms" | "footerNote" | "vatEnabled" | "vatRate" | "shopName"> & { name: string };
-  order: { id: number; number: number; dailyNumber: number; businessDate: string; type: OrderType; status: OrderStatus; createdAt: string };
+  order: { id: number; number: number; reference: string; dailyNumber: number; businessDate: string; type: OrderType; status: OrderStatus; createdAt: string };
   customer: { fullName: string; phone: string; wilaya: string | null; commune: string | null; address: string | null };
   // null tant que rien n'est payé (une livraison se paie à la réception).
   payment: { methods: PaymentMethod[]; paid: number } | null;

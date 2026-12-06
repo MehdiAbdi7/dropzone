@@ -14,6 +14,7 @@ export type HistoryChannelType = OrderType | "repair";
 export type HistoryRepair = {
   id: number;
   number: number;
+  reference: string;
   fullName: string;
   phone: string;
   deviceName: string;
@@ -39,6 +40,7 @@ export type HistoryOrder = {
   id: number;
   number: number;
   dailyNumber: number;
+  reference: string;
   businessDate: string;
   type: OrderType;
   status: OrderStatus;
@@ -55,6 +57,12 @@ export type HistoryOrder = {
   discount: number;
   // Les moyens de paiement utilisés, une fois chacun (06/12) ; vide tant que rien n'est payé.
   methods: PaymentMethod[];
+  // Ce que chaque moyen a rapporté (06/12), net des corrections.
+  payments: { method: PaymentMethod; amount: number }[];
+  // Ce qui a été vendu (06/12) : la feuille l'écrit à la place du nom du client.
+  products: { name: string; options: Record<string, string> | null; quantity: number; gift: boolean }[];
+  reservationMode: "two_days" | "unlimited" | null;
+  advanceAmount: number | null;
 };
 
 export type HistoryChannel = {
@@ -98,6 +106,8 @@ export type History = {
     orderNumber: number;
     // Une réparation rendue supprimée : son numéro R-…, sans commande.
     repairNumber: number | null;
+    // Le numéro tel qu'on le lit ; null pour une trace d'avant dont la commande a disparu.
+    reference: string | null;
     orderId: number | null;
     summary: string;
     userName: string | null;

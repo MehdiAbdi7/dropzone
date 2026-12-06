@@ -21,7 +21,7 @@ export default function OrderSlipSection({ order, compact = false }: { order: Or
   async function download() {
     setError(null);
     try {
-      setImage(await saveSlip(drawSlip(slipRows(order)), `bon-de-commande-${order.number}.png`));
+      setImage(await saveSlip(drawSlip(slipRows(order)), `bon-de-commande-${order.reference}.png`));
     } catch {
       setError("L'image n'a pas pu être créée : faites plutôt une capture d'écran du bon.");
     }
@@ -55,7 +55,7 @@ export default function OrderSlipSection({ order, compact = false }: { order: Or
           <p className="text-sm text-ink-muted">Si le téléchargement ne démarre pas, appuyez longuement sur l&apos;image pour l&apos;enregistrer.</p>
           {/* Une image créée dans le navigateur (data:) : next/image n'a rien à optimiser ici. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt={`Bon de commande n° ${order.number}, en image`} className="mx-auto w-full max-w-[148mm] rounded-lg border border-line" />
+          <img src={image} alt={`Bon de commande ${order.reference}, en image`} className="mx-auto w-full max-w-[148mm] rounded-lg border border-line" />
         </div>
       ) : null}
     </section>

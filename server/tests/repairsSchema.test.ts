@@ -14,8 +14,8 @@ const addRepair = async (over: RepairOver = {}) => {
   const under = over.underWarranty ?? false;
   const ends = over.endsAt === undefined ? null : over.endsAt;
   const [row] = await prisma.$queryRaw<{ id: number; number: number }[]>`
-    INSERT INTO repairs (full_name, phone, device_name, issue, labor_price, under_warranty, warranty_ends_at, updated_at)
-    VALUES ('Karim Benali', '0550123456', 'iPhone 13', 'Écran cassé', ${labor}, ${under}, ${ends}::date, now())
+    INSERT INTO repairs (daily_number, business_date, full_name, phone, device_name, issue, labor_price, under_warranty, warranty_ends_at, updated_at)
+    VALUES ((SELECT count(*) + 1 FROM repairs), '2026-11-18', 'Karim Benali', '0550123456', 'iPhone 13', 'Écran cassé', ${labor}, ${under}, ${ends}::date, now())
     RETURNING id, number`;
   return row;
 };

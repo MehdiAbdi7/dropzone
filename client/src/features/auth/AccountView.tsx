@@ -172,7 +172,7 @@ function OrderCard({ order }: { order: OrderSummary }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <p className="font-display font-bold">Commande n° {order.number}</p>
+            <p className="font-display font-bold">Commande {order.reference}</p>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${BADGE[progress?.tone ?? "done"]}`}>{statusText}</span>
           </div>
           {order.firstItem ? (

@@ -155,7 +155,7 @@ export default function AdminDashboard() {
                 <Link href={`/admin/commandes/${pickup.id}`} className="flex flex-wrap items-center justify-between gap-3 py-2 hover:text-blue-ink">
                   <span>
                     <span className="font-display font-bold tabular-nums">{pickup.pickupTime.replace(":", "h")}</span> {pickup.fullName}{" "}
-                    <span className="text-ink-muted">· n° {pickup.dailyNumber}</span>
+                    <span className="text-ink-muted">· {pickup.reference}</span>
                   </span>
                   <span className="font-semibold tabular-nums">{formatPrice(pickup.total)}</span>
                 </Link>

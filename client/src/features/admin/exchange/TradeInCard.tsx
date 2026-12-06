@@ -6,7 +6,6 @@ import { Cost } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { formatOptions, formatPrice } from "@/lib/format";
-import { repairNumber } from "@/features/admin/repairs/repairsView";
 import { tradeInProblem, type TradeInDraft } from "./exchange";
 import TradeInForm from "./TradeInForm";
 import { DismantleDialog, UsePartDialog } from "./TradeInPartsDialogs";
@@ -38,7 +37,7 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
           <p className="text-sm text-ink-muted">{formatOptions(options)}</p>
           {/* Étape 6 : un appareil en panne laissé par un remplacement sous garantie (réparation R-…), repris à 0 DA. */}
           {tradeIn.repairNumber !== null ? (
-            <p className="mt-1 inline-block rounded-full bg-blue-soft px-2.5 py-0.5 text-xs font-bold">Remplacement sous garantie · {repairNumber(tradeIn.repairNumber)}</p>
+            <p className="mt-1 inline-block rounded-full bg-blue-soft px-2.5 py-0.5 text-xs font-bold">Remplacement sous garantie · {tradeIn.repairReference}</p>
           ) : null}
         </div>
         <p className="font-display text-lg font-bold tabular-nums">Repris à {formatPrice(tradeIn.price)}</p>
@@ -50,7 +49,7 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
         </p>
       ) : null}
       <p className="text-sm text-ink-muted">
-        Échange n° {tradeIn.dailyNumber} du {dayLabel(tradeIn.businessDate)} · {tradeIn.customerName} · {tradeIn.customerPhone}
+        Échange {tradeIn.orderReference} du {dayLabel(tradeIn.businessDate)} · {tradeIn.customerName} · {tradeIn.customerPhone}
       </p>
 
       {pending && !canEdit ? (

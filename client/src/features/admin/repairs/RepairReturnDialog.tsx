@@ -7,7 +7,7 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
-import { confirmText, repairNumber, returnProblem } from "./repairsView";
+import { confirmText, returnProblem } from "./repairsView";
 
 const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
@@ -16,7 +16,7 @@ const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 // Une fois rendu, la fiche ne se modifie plus : le dire avant de valider.
 export default function RepairReturnDialog({ open, repair, onClose }: { open: boolean; repair: RepairDetail; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Rendre ${repairNumber(repair.number)}`} size="sm" onClose={onClose} closeLabel="Annuler">
+    <EditDialog open={open} title={`Rendre ${repair.reference}`} size="sm" onClose={onClose} closeLabel="Annuler">
       <ReturnBody repair={repair} onDone={onClose} />
     </EditDialog>
   );

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { movementLabel } from "../parts/partsView";
 import { formatPrice } from "@/lib/format";
-import { actionLabel, allowedTargets, answeredByClient, clientDecision, confirmText, initialRepairStep, laborProblem, paidText, quoteReady, parseRepairSearch, repairCapabilities, repairStepBadge, returnProblem, repairDraftProblem, repairNumber, repairSteps, repairTotal, warrantyLabel } from "./repairsView";
+import { actionLabel, allowedTargets, answeredByClient, clientDecision, confirmText, initialRepairStep, laborProblem, paidText, quoteReady, parseRepairSearch, repairCapabilities, repairStepBadge, returnProblem, repairDraftProblem, repairSteps, repairTotal, warrantyLabel } from "./repairsView";
 
 // La réponse du client à son devis, depuis la page Suivi (21/11) : l'événement s'écrit sans auteur (`userId` null). Le
 // magasin doit le voir tout de suite et savoir que c'est le client, pas un collègue, qui a répondu.
@@ -116,11 +116,7 @@ describe("repairSteps", () => {
   });
 });
 
-describe("repairNumber et parseRepairSearch", () => {
-  it("écrit le numéro avec son R", () => {
-    expect(repairNumber(1001)).toBe("R-1001");
-  });
-
+describe("parseRepairSearch", () => {
   it("garde le numéro d'une saisie « R-1001 », « r 1001 » ou « 1001 », et le texte sinon", () => {
     expect(parseRepairSearch("r-1001")).toBe("1001");
     expect(parseRepairSearch("R 1001")).toBe("1001");

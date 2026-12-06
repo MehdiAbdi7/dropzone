@@ -1,6 +1,6 @@
 import type { RepairRow } from "@/features/admin/api/repairsApi";
 import { formatPrice } from "@/lib/format";
-import { repairNumber, repairStepBadge, type RepairStatus } from "./repairsView";
+import { repairStepBadge, type RepairStatus } from "./repairsView";
 
 // Ce qui attend une réponse du magasin ressort en rouge, ce qui est fini en bleu, le reste en gris.
 const NEEDS_ACTION: RepairStatus[] = ["received", "quote", "ready"];
@@ -37,7 +37,7 @@ export default function RepairsTable({
             <button type="button" onClick={() => onOpen(repair.id)} className="card flex w-full items-center gap-3 p-3 text-left">
               <span className="min-w-0 flex-1 space-y-0.5">
                 <RepairBadge status={repair.status} underWarranty={repair.underWarranty} />
-                <span className="block font-display font-bold text-blue-ink">{repairNumber(repair.number)}</span>
+                <span className="block font-display font-bold text-blue-ink">{repair.reference}</span>
                 <span className="block truncate text-sm font-semibold">{repair.deviceName}</span>
                 <span className="block truncate text-xs text-ink-muted">{repair.fullName}</span>
               </span>
@@ -69,7 +69,7 @@ export default function RepairsTable({
               <tr key={repair.id} className="cursor-pointer hover:bg-surface-2" onClick={() => onOpen(repair.id)}>
                 <td>
                   <button type="button" className="font-display font-bold text-blue-ink" onClick={() => onOpen(repair.id)}>
-                    {repairNumber(repair.number)}
+                    {repair.reference}
                   </button>
                 </td>
                 <td>

@@ -35,7 +35,7 @@ export default function RecentSalesCard({ sales, loading, now }: { sales: Recent
                   <span className="line-clamp-2 font-semibold leading-snug">{sale.name}</span>
                   <span className="line-clamp-2 text-xs text-ink-muted">
                     {Object.keys(sale.options ?? {}).length > 0 ? `${formatOptions(sale.options)} · ` : ""}
-                    {ORDER_TYPE_LABELS[sale.type]} · n° {sale.dailyNumber}
+                    {ORDER_TYPE_LABELS[sale.type]} · {sale.reference}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">

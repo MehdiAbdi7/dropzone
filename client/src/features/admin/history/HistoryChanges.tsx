@@ -17,13 +17,13 @@ export default function HistoryChanges({ changes }: { changes: History["changes"
             <p className="flex flex-wrap items-baseline gap-x-2">
               <strong>{change.kind === "deleted" ? "Supprimée" : "Modifiée"}</strong>
               {change.repairNumber !== null ? (
-                <span>réparation R-{change.repairNumber}</span>
+                <span>réparation {change.reference ?? `R-${change.repairNumber}`}</span>
               ) : change.kind === "edited" && change.orderId ? (
                 <Link href={`/admin/commandes/${change.orderId}`} className="text-blue-ink underline">
-                  commande suivi {change.orderNumber}
+                  commande {change.reference ?? `n° ${change.orderNumber}`}
                 </Link>
               ) : (
-                <span>commande suivi {change.orderNumber}</span>
+                <span>commande {change.reference ?? `n° ${change.orderNumber}`}</span>
               )}
               <span className="text-ink-muted">
                 {formatDate(change.createdAt)}

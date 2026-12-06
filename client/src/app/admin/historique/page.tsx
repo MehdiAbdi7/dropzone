@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { flushSync } from "react-dom";
 import { PAYMENT_METHOD_LABELS, STATUS_LABELS } from "@/config/catalog";
 import PrintCopy from "@/components/ui/PrintCopy";
-import { useHistoryQuery, type HistoryChannelType, type HistoryOrder } from "@/features/admin/api/historyApi";
+import { useHistoryQuery, type HistoryChannelType } from "@/features/admin/api/historyApi";
 import { useCosts } from "@/features/admin/costs/CostGuard";
 import { ChannelsBreakdown, MethodsBreakdown } from "@/features/admin/history/HistoryBreakdown";
 import HistoryChanges from "@/features/admin/history/HistoryChanges";
@@ -16,7 +16,8 @@ import HistoryDays from "@/features/admin/history/HistoryDays";
 import HistoryKpis, { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
 import HistoryOrdersPanel, { FIRST_LIST, type ListView } from "@/features/admin/history/HistoryOrdersPanel";
 import HistoryPrintDialog from "@/features/admin/history/HistoryPrintDialog";
-import HistoryPrintSheet, { type PrintSection } from "@/features/admin/history/HistoryPrintSheet";
+import HistoryPrintSheet from "@/features/admin/history/HistoryPrintSheet";
+import { historySheet, pdfFileName, type PrintSection, type Sheet } from "@/features/admin/history/historySheet";
 import PeriodBar from "@/features/admin/history/PeriodBar";
 import { ALL, chartPoints, filterOrders } from "@/features/admin/history/historyStats";
 import { historyHref, parseHistoryView } from "@/features/admin/history/historyView";
@@ -83,7 +84,9 @@ function History() {
   const orderWindow = useOrderWindow();
   const { isVisible, reveal } = useCosts();
   const [printOpen, setPrintOpen] = useState(false);
-  const [printJob, setPrintJob] = useState<{ sections: PrintSection[]; orders: HistoryOrder[] } | null>(null);
+  // La dernière feuille imprimée, posée dans la page (voir `print`).
+  const [printJob, setPrintJob] = useState<Sheet | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
   // La liste complète (sans la coupe à 500) pour la feuille, chargée DÈS l'ouverture de la fenêtre Imprimer (correctif du
   // 06/12) : au clic, tout est prêt et l'impression part dans le clic lui-même. Avant, elle partait après ce chargement ;
   // en ligne, l'API met quelques secondes, et le navigateur ignorait alors une impression qui ne suivait plus un clic.
@@ -107,15 +110,54 @@ function History() {
   // téléphone, `window.print()` rend la main tout de suite et prépare l'aperçu après, et `afterprint` part presque aussitôt.
   // Effacer la feuille à ce moment-là laissait l'aperçu sans rien à imprimer. La facture fait pareil (copie toujours posée).
   const needsList = !repairTab;
+  // Le contenu de la feuille (historySheet), le même pour l'impression et pour le PDF. null : pas encore prêt.
+  function sheetFor(sections: PrintSection[]): Sheet | null {
+    if (!data || (needsList && !full.currentData)) return null;
+    return historySheet({
+      sections,
+      title: `Historique · ${channelText}`,
+      subtitle: periodLabel(view.kind, view.anchor),
+      filters: filterParts.length > 0 ? filterParts.join(", ") : null,
+      data,
+      previous: previous.data?.totals,
+      versus: versusText(view.kind, previousAnchor),
+      tab: view.type,
+      // La liste complète, avec les mêmes filtres que l'écran.
+      orders: sections.includes("orders") && full.currentData ? filterOrders(full.currentData.orders, list) : [],
+      showProfit: isVisible(PROFIT_KEY),
+    });
+  }
+
   function print(sections: PrintSection[]) {
-    if (!data || (needsList && !full.currentData)) return;
-    // La liste complète, avec les mêmes filtres que l'écran.
-    const orders = sections.includes("orders") && full.currentData ? filterOrders(full.currentData.orders, list) : [];
+    const sheet = sheetFor(sections);
+    if (!sheet) return;
     flushSync(() => {
       setPrintOpen(false);
-      setPrintJob({ sections, orders });
+      setPrintJob(sheet);
     });
     window.print();
+  }
+
+  // Le PDF à télécharger (06/12, demande de Mehdi : sur téléphone, on télécharge au lieu d'imprimer). jsPDF n'est chargé
+  // qu'ici, au premier besoin : `import()` le va chercher à part, la page reste légère pour qui ne télécharge rien. Il est
+  // déjà demandé à l'ouverture de la fenêtre (`openPrint`), donc presque toujours prêt au clic.
+  async function download(sections: PrintSection[]) {
+    const sheet = sheetFor(sections);
+    if (!sheet) return;
+    setPdfError(null);
+    try {
+      const { downloadHistoryPdf } = await import("@/features/admin/history/historyPdf");
+      downloadHistoryPdf(sheet, pdfFileName([sheet.subtitle, channelText]));
+      setPrintOpen(false);
+    } catch (failure) {
+      setPdfError(errorMessage(failure));
+    }
+  }
+
+  function openPrint() {
+    setPdfError(null);
+    setPrintOpen(true);
+    void import("@/features/admin/history/historyPdf");
   }
 
   const points = data ? chartPoints(view.kind, from, to, data.days) : [];
@@ -129,7 +171,7 @@ function History() {
     <div className="min-w-0 max-w-7xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl sm:text-3xl">Historique</h1>
-        <button type="button" className="btn btn-primary btn-small" disabled={!data} onClick={() => setPrintOpen(true)}>
+        <button type="button" className="btn btn-primary btn-small" disabled={!data} onClick={openPrint}>
           Imprimer
         </button>
       </div>
@@ -200,27 +242,17 @@ function History() {
         open={printOpen}
         onClose={() => setPrintOpen(false)}
         onPrint={print}
+        onDownload={download}
         busy={needsList && !full.currentData && !full.error}
-        error={full.error ? errorMessage(full.error) : null}
+        error={full.error ? errorMessage(full.error) : pdfError}
         profitVisible={isVisible(PROFIT_KEY)}
         onRevealProfit={() => reveal(PROFIT_KEY)}
         summary={printSummary}
       />
 
-      {printJob && data ? (
+      {printJob ? (
         <PrintCopy>
-          <HistoryPrintSheet
-            sections={printJob.sections}
-            title={`Historique · ${channelText}`}
-            subtitle={periodLabel(view.kind, view.anchor)}
-            filters={filterParts.length > 0 ? filterParts.join(", ") : null}
-            data={data}
-            previous={previous.data?.totals}
-            versus={versusText(view.kind, previousAnchor)}
-            tab={view.type}
-            orders={printJob.orders}
-            showProfit={isVisible(PROFIT_KEY)}
-          />
+          <HistoryPrintSheet sheet={printJob} />
         </PrintCopy>
       ) : null}
 

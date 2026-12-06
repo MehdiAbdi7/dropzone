@@ -81,11 +81,11 @@ export default function StepActions({ order }: { order: AdminOrder }) {
 
       {canReturn || canCancel ? (
         <div className="flex flex-wrap gap-3 border-t border-line pt-4">
-          {canReturn ? <ReturnDelivery orderId={order.id} number={order.number} /> : null}
+          {canReturn ? <ReturnDelivery orderId={order.id} number={order.reference} /> : null}
           {canCancel ? (
             <ConfirmDialog
               trigger={pickup ? "Annuler la réservation" : "Annuler la commande"}
-              title={`Annuler la commande n° ${order.number} ?`}
+              title={`Annuler la commande ${order.reference} ?`}
               confirmLabel="Annuler la commande"
               onConfirm={() => changeStatus({ id: order.id, status: "cancelled" })}
             >
@@ -138,7 +138,7 @@ function BaridiActions({ order }: { order: AdminOrder }) {
           </p>
           <ConfirmDialog
             trigger="Avance reçue"
-            title={`Avance reçue pour la commande n° ${order.number} ?`}
+            title={`Avance reçue pour la commande ${order.reference} ?`}
             confirmLabel="Oui, l'avance est reçue"
             onConfirm={() => receive(order.id)}
           >

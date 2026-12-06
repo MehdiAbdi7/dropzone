@@ -580,6 +580,8 @@ model Order {
   // Le numéro du jour (repart à 1 à minuit, heure d'Alger) et ce jour-là.
   dailyNumber         Int         @map("daily_number")
   businessDate        DateTime    @map("business_date") @db.Date
+  // « 061226-01 » (06/12) : écrit par un déclencheur de la base (migration `references`), jamais par le code.
+  reference           String      @default("")
   wilaya              String?
   commune             String?
   address             String?
@@ -622,6 +624,7 @@ model Order {
   @@index([status, createdAt(sort: Desc)])
   @@index([status, reservedUntil])
   @@index([businessDate])
+  @@index([reference])
   @@map("orders")
 }
 
@@ -726,6 +729,14 @@ model DailyCounter {
   @@map("daily_counters")
 }
 
+// Le compteur du jour des réparations (06/12), à part de celui des commandes.
+model RepairDailyCounter {
+  date  DateTime @id @db.Date
+  value Int
+
+  @@map("repair_daily_counters")
+}
+
 // La journée de caisse : ouverte avec un fond, fermée avec le montant compté.
 model CashDay {
   id           Int       @id @default(autoincrement())
@@ -804,6 +815,8 @@ model OrderEvent {
   orderType   OrderType?     @map("order_type")
   // Une réparation rendue supprimée (étape 3) : son numéro R-…, `orderId` vide.
   repairNumber Int?          @map("repair_number")
+  // Le numéro lisible (06/12), recopié : il survit à la suppression. null : trace d'avant.
+  reference    String?
 
   @@index([createdAt])
   @@index([orderId])
@@ -963,6 +976,11 @@ model Repair {
   // Le numéro montré au client (R-1001…) : une séquence à part de celle des commandes, réglée à 1001 dans la
   // migration.
   number            Int           @unique @default(autoincrement())
+  // Le numéro du jour et le jour (Alger) : ils forment le numéro lisible R-061226-01 (06/12).
+  dailyNumber       Int           @map("daily_number")
+  businessDate      DateTime      @map("business_date") @db.Date
+  // « R-061226-01 » : écrit par un déclencheur de la base.
+  reference         String        @default("")
   status            RepairStatus  @default(received)
   fullName          String        @map("full_name")
   phone             String
@@ -984,6 +1002,7 @@ model Repair {
   originItemId      Int?          @map("origin_item_id")
   originItem        OrderItem?    @relation(fields: [originItemId], references: [id], onDelete: SetNull)
   originOrderNumber Int?          @map("origin_order_number")
+  originOrderReference String?    @map("origin_order_reference")
   // Le Rendu (étape 3), figé : le jour (Alger), ce que le client a payé et avec quel moyen (0 DA sous garantie),
   // et ce que les pièces sorties ont coûté. Le bénéfice est `paidAmount - partsCost` ; un changement de prix de
   // pièce ensuite n'y touche jamais.
@@ -1002,8 +1021,10 @@ model Repair {
   parts             RepairPart[]
   events            RepairEvent[]
 
+  @@unique([businessDate, dailyNumber])
   @@index([status, createdAt(sort: Desc)])
   @@index([phone])
+  @@index([reference])
   @@map("repairs")
 }
 

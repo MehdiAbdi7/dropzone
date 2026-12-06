@@ -27,7 +27,7 @@ export default function RepairsList({
           <Link href={`/admin/reparations?reparation=${repair.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-blue-ink">
             <span className="font-semibold">{repair.deviceName}</span>
             <span className="text-ink-muted">
-              {repair.fullName} · n° {repair.number}
+              {repair.fullName} · {repair.reference}
             </span>
           </Link>
         </li>
