@@ -32,6 +32,7 @@ export default function VariantPicker({
   label = "Chercher un appareil",
   grid = false,
   initialCategory,
+  type,
   quantities,
   onRemove,
 }: {
@@ -45,6 +46,8 @@ export default function VariantPicker({
   grid?: boolean;
   // Une catégorie déjà choisie à l'ouverture (les accessoires, dans le parcours de la fenêtre).
   initialCategory?: string;
+  // Un type d'accessoires déjà choisi (« Coques ») : la liste s'y tient, sans filtres à redemander.
+  type?: string;
   // Les SKU qu'on ne peut pas (re)choisir ici : leur bouton est grisé avec la raison.
   disabledSkus?: string[];
   label?: string;
@@ -60,7 +63,7 @@ export default function VariantPicker({
   // Un seul caractère ne cherche rien de précis (l'API le refuse) : on garde la liste sans mot.
   const q = search.length < 2 ? "" : search;
   const { data: categories } = useCategoriesQuery();
-  const { data, isFetching, isError } = useSearchVariantsQuery({ q, category, condition, limit });
+  const { data, isFetching, isError } = useSearchVariantsQuery({ q, category, type, condition, limit });
 
   const pickCategory = (value: string | undefined) => {
     setCategory(value);
@@ -94,25 +97,28 @@ export default function VariantPicker({
         />
       </label>
 
-      <div className="space-y-2">
-        <div role="group" aria-label="Catégorie" className="flex flex-wrap gap-2">
-          <Chip selected={category === undefined} onClick={() => pickCategory(undefined)}>
-            Tout
-          </Chip>
-          {categories?.map((item) => (
-            <Chip key={item.slug} selected={category === item.slug} onClick={() => pickCategory(item.slug)}>
-              {item.name}
+      {/* Dans un type d'accessoires, la catégorie et l'état sont déjà connus. */}
+      {type ? null : (
+        <div className="space-y-2">
+          <div role="group" aria-label="Catégorie" className="chip-scroll">
+            <Chip selected={category === undefined} onClick={() => pickCategory(undefined)}>
+              Tout
             </Chip>
-          ))}
+            {categories?.map((item) => (
+              <Chip key={item.slug} selected={category === item.slug} onClick={() => pickCategory(item.slug)}>
+                {item.name}
+              </Chip>
+            ))}
+          </div>
+          <div role="group" aria-label="État" className="chip-scroll">
+            {CONDITION_FILTERS.map((item) => (
+              <Chip key={item.label} selected={condition === item.value} onClick={() => pickCondition(item.value)}>
+                {item.label}
+              </Chip>
+            ))}
+          </div>
         </div>
-        <div role="group" aria-label="État" className="flex flex-wrap gap-2">
-          {CONDITION_FILTERS.map((item) => (
-            <Chip key={item.label} selected={condition === item.value} onClick={() => pickCondition(item.value)}>
-              {item.label}
-            </Chip>
-          ))}
-        </div>
-      </div>
+      )}
 
       <div aria-live="polite" aria-busy={isFetching}>
         {isError ? (
@@ -132,7 +138,7 @@ export default function VariantPicker({
         <ul
           className={
             grid
-              ? "mt-2 grid max-h-[calc(100dvh-22rem)] min-h-64 grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3 xl:grid-cols-4"
+              ? "mt-2 grid max-h-[calc(100dvh-22rem)] min-h-64 gap-3 overflow-y-auto pr-1 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
               : "mt-2 max-h-[60vh] space-y-2 overflow-y-auto pr-1"
           }
         >
@@ -249,8 +255,8 @@ export function VariantCard({
             {CONDITION_LABELS[hit.condition]}
             {Object.keys(hit.options).length ? ` · ${formatOptions(hit.options)}` : ""}
           </span>
-          <span className="mt-auto flex items-baseline justify-between gap-2 pt-2">
-            <span className="font-display font-bold tabular-nums">{formatPrice(hit.price)}</span>
+          <span className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 pt-2">
+            <span className="font-display font-bold whitespace-nowrap tabular-nums">{formatPrice(hit.price)}</span>
             <span className="text-xs text-ink-muted">{disabled ? "déjà ajouté" : `${hit.stock} en stock`}</span>
           </span>
           {/* La limite de la négociation : visible au vendeur, jamais sur le site. */}
@@ -261,7 +267,7 @@ export function VariantCard({
           ) : null}
         </span>
       </div>
-      <div className="m-3 mt-0 flex items-center justify-between gap-2">
+      <div className="m-3 mt-0 flex flex-wrap items-center justify-between gap-2">
         {onDetail ? (
           <button type="button" className="btn btn-secondary btn-small" onClick={() => onDetail(hit)}>
             Détail

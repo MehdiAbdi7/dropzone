@@ -86,7 +86,7 @@ export default function AdminDashboard() {
         </section>
       ) : null}
 
-      <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <dl className="grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         {[
           { label: "Encaissé aujourd'hui", value: formatPrice(cash.cashedToday), hint: "tous moyens de paiement" },
           { label: "Ventes du jour", value: formatPrice(stats.revenueToday), hint: `${stats.ordersToday} commande(s), hors réservations` },
@@ -95,7 +95,7 @@ export default function AdminDashboard() {
         ].map((item) => (
           <div key={item.label} className="card p-3 sm:p-4">
             <dt className="text-sm text-ink-muted">{item.label}</dt>
-            <dd className="mt-1 font-display text-xl font-bold sm:text-2xl">{item.value}</dd>
+            <dd className="mt-1 font-display text-lg font-bold break-words tabular-nums sm:text-2xl">{item.value}</dd>
             <dd className="text-xs text-ink-muted">{item.hint}</dd>
           </div>
         ))}

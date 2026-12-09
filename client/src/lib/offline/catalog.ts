@@ -1,5 +1,5 @@
 import type { PosterModel, SeriesSummary } from "@/types/api";
-import { catalogKey, createGeneration, isVariantsKey, searchKept, variantQuery } from "./catalogKeys";
+import { PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, variantQuery } from "./catalogKeys";
 import { PHOTO_CACHE, keepPhoto } from "./photos";
 
 // Le catalogue gardé sur le téléphone pour vendre sans réseau (09/12). Chaque lecture du sélecteur de produits réussie est
@@ -103,13 +103,22 @@ export async function warmCatalog(force = false): Promise<void> {
       if (!url) return;
       await keepPhoto(photos, url, () => generation.same(seen)).catch((error) => console.warn("[hors ligne] photo non gardée :", error));
     };
-    const categories = (await fetchKept<{ data: { slug: string; productCount: number }[] }>("/categories")).data;
+    const categories = (await fetchKept<{ data: { slug: string; kind: string; productCount: number }[] }>("/categories")).data;
     await fetchKept("/colors");
+    // Les pièces d'abord : trois lectures courtes, et le technicien doit pouvoir répondre au client sans réseau.
+    for (const path of PART_PATHS) await fetchKept(path).catch(() => failed++);
     const jobs: (() => Promise<unknown>)[] = [];
     for (const category of categories.filter((one) => one.productCount > 0)) {
       // Les 200 premiers appareils de la catégorie : de quoi chercher au clavier sans réseau, même dans un modèle que la
       // tournée des séries ci-dessous n'aurait pas atteint.
       await fetchKept(`/admin/variants?${new URLSearchParams({ category: category.slug, limit: "200" })}`).catch(() => failed++);
+      // Les accessoires se choisissent par type (Coques, Chargeurs…) : les types, puis les produits de chacun.
+      if (category.kind === "accessory") {
+        const { data } = await fetchKept<{ data: { types: { slug: string }[] } }>(`/accessories/${category.slug}`);
+        for (const type of data.types) {
+          jobs.push(() => fetchKept(`/admin/variants?${new URLSearchParams({ category: category.slug, type: type.slug, limit: "200" })}`));
+        }
+      }
       const groups = (await fetchKept<{ data: { brand: { slug: string }; series: SeriesSummary[] }[] }>(`/series?category=${encodeURIComponent(category.slug)}`)).data;
       for (const group of groups) {
         for (const series of group.series) {

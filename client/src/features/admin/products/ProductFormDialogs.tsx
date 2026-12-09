@@ -42,7 +42,7 @@ export function CategoryFields({
       <fieldset className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
         <legend className="sr-only">Catégorie</legend>
         <SectionHeading number="01" title="Catégorie" description="Choisis la famille de produits." />
-        <div className="flex flex-wrap gap-2">
+        <div className="chip-scroll">
           {categories.map((item) => (
             <button
               key={item.id}

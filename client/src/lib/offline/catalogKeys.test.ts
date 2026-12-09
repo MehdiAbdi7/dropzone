@@ -17,11 +17,32 @@ describe("catalogKey", () => {
     expect(a).toBe("/admin/variants?category=smartphones&limit=200&q=iphone");
     expect(a).toBe(b);
   });
+  it("garde les pièces de l'atelier, pour répondre au client sans réseau", () => {
+    expect(catalogKey({ url: "/admin/parts", params: { q: "" } })).toBe("/admin/parts");
+    expect(catalogKey("/admin/part-categories")).toBe("/admin/part-categories");
+    expect(catalogKey("/admin/part-devices")).toBe("/admin/part-devices");
+    expect(catalogKey("/admin/parts/5/movements")).toBeNull();
+    expect(catalogKey({ url: "/admin/parts", method: "POST" })).toBeNull();
+  });
   it("ignore tout le reste : écritures, achats d'une variante, autres routes", () => {
     expect(catalogKey({ url: "/admin/variants", method: "POST" })).toBeNull();
     expect(catalogKey("/admin/variants/12/arrivals")).toBeNull();
     expect(catalogKey("/admin/cash")).toBeNull();
     expect(catalogKey("/orders")).toBeNull();
+  });
+});
+
+describe("les types d'accessoires", () => {
+  it("garde la liste des types d'une catégorie", () => {
+    expect(catalogKey("/accessories/accessoires")).toBe("/accessories/accessoires");
+  });
+  it("hors ligne, un type ne montre que ses produits", () => {
+    const kept = [
+      { key: "/admin/variants?category=accessoires&limit=200&type=coques", body: { data: [hit("CQ-1", "Coque")], meta: { total: 1 } } },
+      { key: "/admin/variants?category=accessoires&limit=200&type=chargeurs", body: { data: [hit("CH-1", "Chargeur")], meta: { total: 1 } } },
+    ];
+    const query = variantQuery("/admin/variants?category=accessoires&limit=50&type=coques");
+    expect(searchKept(kept, query).data.map((item) => item.sku)).toEqual(["CQ-1"]);
   });
 });
 

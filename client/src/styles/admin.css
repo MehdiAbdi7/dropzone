@@ -52,6 +52,32 @@
       display: none;
     }
   }
+  /* Petit téléphone (10/12) : le logo touchait « Voir la boutique ». Logo et boutons un peu plus petits, et le logo
+     rétrécit encore si la barre reçoit un bouton de plus (compteurs hors ligne, pause des commandes) au lieu de passer
+     dessous. */
+  @media (max-width: 399px) {
+    .admin-topbar {
+      gap: 8px;
+      padding-inline: 10px;
+    }
+    .admin-topbar .icon-btn {
+      width: 36px;
+    }
+    .admin-topbar-actions {
+      gap: 2px;
+    }
+    .admin-topbar-logo,
+    .admin-topbar-logo > a {
+      min-width: 0;
+      flex-shrink: 1;
+    }
+    .admin-topbar-logo img {
+      width: auto;
+      max-width: 100%;
+      max-height: 1.5rem;
+      object-fit: contain;
+    }
+  }
   /* Le titre d'un groupe de liens (barre latérale et menu de l'avatar, 02/12), en bleu avec un filet qui s'éteint
      (03/12) : les groupes se repèrent d'un coup d'œil. */
   .admin-nav-title {

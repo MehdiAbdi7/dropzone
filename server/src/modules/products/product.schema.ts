@@ -80,6 +80,8 @@ export const variantSearchQuerySchema = z.object({
     .refine((text) => text === "" || text.length >= 2, { error: "Au moins 2 caractères" })
     .default(""),
   category: z.string().trim().min(1).max(60).optional(),
+  // Le type (la marque de la catégorie, comme « Coques » dans Accessoires), 10/12.
+  type: z.string().trim().min(1).max(60).optional(),
   condition: z.enum(["new", "refurbished"]).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });

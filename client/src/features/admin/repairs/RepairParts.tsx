@@ -149,8 +149,7 @@ function AddPart({ repair }: { repair: RepairDetail }) {
     <div className="space-y-3 border-t border-line pt-3">
       <h4 className="label">Ajouter une pièce</h4>
       {categories?.length ? (
-        // Une rangée qui défile sur téléphone, à la ligne dès 768 px (comme la page Pièces).
-        <div role="group" aria-label="Catégories de pièces" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:pb-0">
+        <div role="group" aria-label="Catégories de pièces" className="chip-scroll">
           {categories.map((category) => (
             <button
               key={category.id}

@@ -91,7 +91,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
           <p className="truncate text-sm text-ink-muted first-letter:uppercase">{today || " "}</p>
         </div>
       </div>
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="admin-topbar-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
         {/* « Voir la boutique » toujours dans la barre (02/12, demande de Mehdi) : l'icône seule sur téléphone, avec le texte
             dès 640 px. */}
         <Link href="/" className="icon-btn sm:hidden" aria-label="Voir la boutique" title="Voir la boutique">

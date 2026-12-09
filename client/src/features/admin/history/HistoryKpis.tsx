@@ -25,8 +25,9 @@ function Delta({ value, versus, goodWhenUp = true }: { value: number | null; ver
 export function Tile({ title, value, delta, note }: { title: string; value: React.ReactNode; delta: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="card flex min-w-0 flex-col gap-1 p-3 sm:p-4">
-      <h3 className="truncate text-xs font-semibold text-ink-muted sm:text-sm">{title}</h3>
-      <p className="truncate font-display text-lg font-extrabold tabular-nums sm:text-2xl">{value}</p>
+      {/* Jamais coupés par « … » (10/12) : un montant doit se lire en entier, quitte à passer à la ligne. */}
+      <h3 className="text-xs font-semibold text-ink-muted sm:text-sm">{title}</h3>
+      <p className="font-display text-lg font-extrabold break-words tabular-nums sm:text-2xl">{value}</p>
       <p className="text-xs">{delta}</p>
       {note ? <p className="text-xs text-ink-muted">{note}</p> : null}
     </div>
@@ -51,7 +52,7 @@ export default function HistoryKpis({
     previous ? <Delta value={evolution(pick(totals), pick(previous))} versus={versus} goodWhenUp={goodWhenUp} /> : <span className="text-ink-muted">…</span>;
   const basket = (t: History["totals"]) => averageBasket(t.revenue, t.salesCount);
   return (
-    <section aria-label="Chiffres clés de la période" className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
+    <section aria-label="Chiffres clés de la période" className="grid gap-3 min-[360px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       <Tile title="Chiffre d'affaires" value={formatPrice(totals.revenue)} delta={delta((t) => t.revenue)} />
       <Tile title="Encaissé" value={formatPrice(totals.collected)} delta={delta((t) => t.collected)} />
       <Tile

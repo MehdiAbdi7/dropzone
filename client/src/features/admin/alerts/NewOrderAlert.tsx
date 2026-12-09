@@ -96,7 +96,7 @@ export default function NewOrderAlert() {
             <p className="font-display text-sm font-bold">
               {count} nouvelle{count > 1 ? "s" : ""} commande{count > 1 ? "s" : ""} à confirmer
             </p>
-            <p className="truncate text-xs text-ink-muted">
+            <p className="text-xs break-words text-ink-muted">
               {unseenDeliveries.map((order) => order.reference).join(" · ")}
             </p>
           </div>
@@ -115,7 +115,7 @@ export default function NewOrderAlert() {
             <p className="font-display text-sm font-bold">
               {newReservations.length} nouvelle{newReservations.length > 1 ? "s" : ""} réservation{newReservations.length > 1 ? "s" : ""}
             </p>
-            <p className="truncate text-xs text-ink-muted">
+            <p className="text-xs break-words text-ink-muted">
               {newReservations.map((order) => `${order.fullName} · ${order.reference}`).join(" · ")}
             </p>
           </div>

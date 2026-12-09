@@ -66,6 +66,17 @@ describe("GET /admin/variants", () => {
     expect(["boolean", "object"]).toContain(typeof hit.withBox);
   });
 
+  it("filtre par type (marque de la catégorie) : la vente passe par Accessoires puis Coques (10/12)", async () => {
+    const product = await prisma.productVariant.findUniqueOrThrow({
+      where: { sku: "IP-NEW-256" },
+      select: { product: { select: { brand: { select: { slug: true } } } } },
+    });
+    const slug = product.product.brand!.slug;
+    const response = await search("", `&type=${slug}`);
+    expect(response.body.data.map((hit: { sku: string }) => hit.sku)).toContain("IP-NEW-256");
+    expect((await search("", "&type=aucun")).body.data).toEqual([]);
+  });
+
   it("donne le prix d'achat à l'admin", async () => {
     const hit = (await search("ip-new-256")).body.data[0];
     expect(hit.purchasePrice).toBe(200_000);

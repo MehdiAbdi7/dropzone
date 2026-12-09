@@ -11,10 +11,10 @@
 // déconnexion. Tout le reste (écritures, caisse, commandes, boutique) passe sans intermédiaire. Les ventes faites sans réseau
 // ne passent pas par ici non plus (lib/offline). Le cache est vidé à la déconnexion, au changement de compte et dès que le
 // serveur répond 401 (session expirée). Le nom du cache est répété dans lib/offline/serviceWorker.ts.
-const CACHE = "dropzone-admin-v4";
+const CACHE = "dropzone-admin-v5";
 // Livraisons : pour revoir sans réseau les livraisons prises au téléphone et pas encore envoyées (la page elle-même ne
 // contient aucune donnée de client, la liste du serveur n'est jamais gardée).
-const SCREENS = ["/admin/vente", "/admin/echange", "/admin/reparations", "/admin/livraisons"];
+const SCREENS = ["/admin/vente", "/admin/echange", "/admin/reparations", "/admin/livraisons", "/admin/pieces"];
 const OFFLINE_PAGE = "/hors-ligne";
 // Les fichiers publics du site (logo, icônes, images, polices) : gardés pour que le back-office garde son visage sans réseau.
 // Ils ne montrent aucune donnée de client. Pré-chargés : le logo de la barre du haut.
@@ -27,7 +27,7 @@ const isPublicFile = (url) => /\.(?:svg|png|jpe?g|webp|avif|ico|woff2?)$/i.test(
 const keyFor = (origin, pathname, rsc) => new Request(`${origin}${pathname}?__${rsc ? "rsc" : "html"}`);
 const screenKey = (request, url) => keyFor(url.origin, url.pathname, request.headers.get("RSC"));
 
-// Garde d'avance la page de secours, les trois écrans et les fichiers dont ils ont besoin. Ne fait jamais échouer
+// Garde d'avance la page de secours, les écrans et les fichiers dont ils ont besoin. Ne fait jamais échouer
 // l'installation : sans session (réponse redirigée vers la connexion) ou sans réseau, on garde ce qu'on peut.
 async function precache() {
   const cache = await caches.open(CACHE);

@@ -293,6 +293,28 @@
     justify-content: center;
     white-space: nowrap;
   }
+  /* Une rangée de filtres qui peut être longue (catégories, marques, 10/12) : toujours une seule ligne qui défile de
+     côté, chaque pastille gardant sa largeur. À la souris, une barre fine reste visible : sans elle on ne devinerait
+     pas qu'il y en a d'autres, ni comment les atteindre. */
+  .chip-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 2px;
+    scrollbar-width: none;
+  }
+  .chip-scroll > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  @media (hover: hover) {
+    .chip-scroll {
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+    }
+  }
   /* Les badges des cartes produit. */
   .badge {
     display: inline-flex;

@@ -25,7 +25,7 @@ export default function TradeInsPage() {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Reprises à afficher">
+      <div className="chip-scroll" role="group" aria-label="Reprises à afficher">
         <button type="button" className="chip" aria-pressed={status === "pending"} onClick={() => setStatus("pending")}>
           À mettre en vente{pending.data ? ` (${pending.data.length})` : ""}
         </button>

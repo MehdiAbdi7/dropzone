@@ -3,13 +3,17 @@ import type { FetchArgs } from "@reduxjs/toolkit/query";
 // Le catalogue gardé pour le hors ligne (09/12), partie sans navigateur : quelles lectures on garde, sous quelle clé, et
 // comment on retrouve un appareil dans ce qui a été gardé quand le serveur ne répond pas.
 
-// Les lectures du sélecteur de produits : le parcours (catégories, séries, affiches, couleurs) et la recherche d'appareils.
+// Les lectures gardées. Le sélecteur de produits : le parcours (catégories, séries, affiches, couleurs) et la recherche
+// d'appareils. Et les pièces de l'atelier (10/12) : leur liste, leurs catégories et les appareils où elles vont.
 // La recherche est comparée à l'identique (jamais « /admin/variants/12/arrivals », qui montre des achats).
+export const PART_PATHS = ["/admin/parts", "/admin/part-categories", "/admin/part-devices"];
+const KEPT_PATHS = ["/admin/variants", "/categories", "/series", "/colors", ...PART_PATHS];
+
 export function catalogKey(args: string | FetchArgs): string | null {
   const url = typeof args === "string" ? args : args.url;
   if (typeof args !== "string" && (args.method ?? "GET").toUpperCase() !== "GET") return null;
   const [path, inline] = url.split("?");
-  const wanted = path === "/admin/variants" || path === "/categories" || path === "/series" || path === "/colors" || path.startsWith("/series/");
+  const wanted = KEPT_PATHS.includes(path) || path.startsWith("/series/") || path.startsWith("/accessories/");
   if (!wanted) return null;
   const search = new URLSearchParams(inline ?? "");
   if (typeof args !== "string") {
@@ -55,13 +59,18 @@ const textOf = (hit: KeptHit) => {
 // La recherche hors ligne : on prend tous les appareils des recherches gardées de la même catégorie, on enlève les doublons
 // (même SKU), et on garde ceux où chaque mot tapé se retrouve. Moins fine que celle du serveur (pas de lettre doublée), mais
 // suffisante pour retrouver un appareil au comptoir. `kept` : les réponses gardées avec leur clé.
-export function searchKept(kept: { key: string; body: KeptBody }[], query: { q: string; category?: string; condition?: string; limit: number }): KeptBody {
+export function searchKept(
+  kept: { key: string; body: KeptBody }[],
+  query: { q: string; category?: string; type?: string; condition?: string; limit: number },
+): KeptBody {
   const words = normalize(query.q).split(/[\s\-–/]+/).filter(Boolean);
   const seen = new Map<string, KeptHit>();
   for (const { key, body } of kept) {
     if (!isVariantsKey(key)) continue;
-    const category = new URLSearchParams(key.split("?")[1] ?? "").get("category");
-    if (query.category && category !== query.category) continue;
+    const params = new URLSearchParams(key.split("?")[1] ?? "");
+    if (query.category && params.get("category") !== query.category) continue;
+    // Les appareils gardés ne disent pas leur type : on ne prend que les recherches faites pour ce type.
+    if (query.type && params.get("type") !== query.type) continue;
     for (const hit of body.data) seen.set(hit.sku, hit);
   }
   const found = [...seen.values()]
@@ -75,11 +84,12 @@ export function searchKept(kept: { key: string; body: KeptBody }[], query: { q: 
 }
 
 // Les paramètres d'une clé de recherche d'appareils, pour la refaire hors ligne.
-export function variantQuery(key: string): { q: string; category?: string; condition?: string; limit: number } {
+export function variantQuery(key: string): { q: string; category?: string; type?: string; condition?: string; limit: number } {
   const params = new URLSearchParams(key.split("?")[1] ?? "");
   return {
     q: params.get("q") ?? "",
     category: params.get("category") ?? undefined,
+    type: params.get("type") ?? undefined,
     condition: params.get("condition") ?? undefined,
     limit: Number(params.get("limit")) || 50,
   };

@@ -33,7 +33,7 @@ export default function RecentSalesCard({ sales, loading, now }: { sales: Recent
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 font-semibold leading-snug">{sale.name}</span>
-                  <span className="line-clamp-2 text-xs text-ink-muted">
+                  <span className="block text-xs break-words text-ink-muted">
                     {Object.keys(sale.options ?? {}).length > 0 ? `${formatOptions(sale.options)} · ` : ""}
                     {ORDER_TYPE_LABELS[sale.type]} · {sale.reference}
                   </span>

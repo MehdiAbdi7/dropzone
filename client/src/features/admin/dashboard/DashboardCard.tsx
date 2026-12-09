@@ -8,7 +8,7 @@ export function DashboardCard({ title, value, note, href }: { title: string; val
   return (
     <Link href={href} className="card block p-3 hover:text-blue-ink sm:p-4">
       <span className="block text-sm text-ink-muted">{title}</span>
-      <span className="mt-1 block font-display text-xl font-bold tabular-nums sm:text-2xl">{value}</span>
+      <span className="mt-1 block font-display text-lg font-bold break-words tabular-nums sm:text-2xl">{value}</span>
       {note ? <span className="block text-xs text-ink-muted">{note}</span> : null}
     </Link>
   );

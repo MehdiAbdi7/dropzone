@@ -79,7 +79,7 @@ export default function StoreSalePage() {
       <PendingList scope="sale" />
       {/* Magasin : on encaisse. Livraison ou Réservation : un client a appelé, la commande attend sa confirmation. */}
       {done || phoneDone ? null : (
-        <div role="group" aria-label="Type de commande" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Type de commande" className="chip-scroll">
           {KINDS.map((item) => (
             <button
               key={item.kind}

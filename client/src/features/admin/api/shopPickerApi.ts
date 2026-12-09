@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { Palette } from "@/config/colors";
-import type { BrandSeries, Category, SeriesPoster } from "@/types/api";
+import type { AccessoryCatalog, BrandSeries, Category, SeriesPoster } from "@/types/api";
 import { data } from "./shared";
 
 // Les lectures PUBLIQUES de la boutique, relues côté navigateur par la fenêtre de recherche du
@@ -17,8 +17,9 @@ const shopPickerApi = api.injectEndpoints({
       query: ({ category, brand, series }) => `/series/${category}/${brand}/${series}`,
       transformResponse: data,
     }),
+    shopAccessories: build.query<AccessoryCatalog, string>({ query: (category) => `/accessories/${category}`, transformResponse: data }),
     shopColors: build.query<Palette, void>({ query: () => "/colors", transformResponse: data }),
   }),
 });
 
-export const { useShopCategoriesQuery, useShopSeriesQuery, useShopPosterQuery, useShopColorsQuery } = shopPickerApi;
+export const { useShopCategoriesQuery, useShopSeriesQuery, useShopPosterQuery, useShopAccessoriesQuery, useShopColorsQuery } = shopPickerApi;
