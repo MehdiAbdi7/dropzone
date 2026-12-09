@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import { useDeliverySummaryQuery } from "@/features/admin/api/deliveriesApi";
+import PendingList from "@/features/admin/PendingList";
 import EditDialog from "@/features/admin/products/EditDialog";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import OrdersTable from "@/features/admin/orders/OrdersTable";
@@ -62,6 +63,8 @@ function Deliveries() {
           </button>
         ) : null}
       </div>
+
+      <PendingList scope="delivery" />
 
       {summary.isError ? (
         <p role="alert" className="field-error">

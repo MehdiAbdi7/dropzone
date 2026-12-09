@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PendingList from "@/features/admin/PendingList";
 import type { ExchangeDone as Done } from "@/features/admin/api/exchangeApi";
 import ExchangeDone from "@/features/admin/exchange/ExchangeDone";
 import { emptyTradeIn, type TradeInDraft } from "@/features/admin/exchange/exchange";
@@ -45,6 +46,7 @@ export default function ExchangePage() {
   return (
     <div className="max-w-3xl space-y-4">
       <h1 className="text-2xl sm:text-3xl">Échange</h1>
+      <PendingList scope="exchange" />
       {done ? (
         <ExchangeDone exchange={done} onNew={startAgain} />
       ) : (

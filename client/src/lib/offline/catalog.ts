@@ -25,12 +25,20 @@ export async function readKept(key: string): Promise<unknown | null> {
   const exact = await cache.match(REQUEST(key));
   if (exact) return exact.json();
   if (!isVariantsKey(key)) return null;
-  const entries: { key: string; body: { data: never[]; meta: { total: number } } }[] = [];
-  for (const request of await cache.keys()) {
-    const stored = request.url.replace("https://catalogue.local", "");
-    if (isVariantsKey(stored)) entries.push({ key: stored, body: await (await cache.match(request))!.json() });
-  }
+  const entries = await keptSearches();
   return entries.length > 0 ? searchKept(entries, variantQuery(key)) : null;
+}
+
+// Toutes les recherches d'appareils gardées : pour chercher hors ligne, et pour nommer les articles d'une vente en attente.
+export async function keptSearches(): Promise<{ key: string; body: { data: never[]; meta: { total: number } } }[]> {
+  if (!("caches" in window)) return [];
+  const cache = await caches.open(CATALOG_CACHE);
+  const entries = [];
+  for (const request of await cache.keys()) {
+    const key = request.url.replace("https://catalogue.local", "");
+    if (isVariantsKey(key)) entries.push({ key, body: await (await cache.match(request))!.json() });
+  }
+  return entries;
 }
 
 // ---- La préparation à l'avance ----------------------------------------------------------------------------------------

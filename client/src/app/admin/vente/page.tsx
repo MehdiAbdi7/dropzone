@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PendingList from "@/features/admin/PendingList";
 import type { PhoneOrderDone as PhoneDone } from "@/features/admin/api/phoneOrderApi";
 import type { SaleDone as Done } from "@/features/admin/api/salesApi";
 import PhoneOrderDone from "@/features/admin/sales/PhoneOrderDone";
@@ -74,6 +75,7 @@ export default function StoreSalePage() {
   return (
     <div className="max-w-3xl space-y-4">
       <h1 className="text-2xl sm:text-3xl">{kind === "store" ? "Vente au magasin" : "Commande par téléphone"}</h1>
+      <PendingList scope="sale" />
       {/* Magasin : on encaisse. Livraison ou Réservation : un client a appelé, la commande attend sa confirmation. */}
       {done || phoneDone ? null : (
         <div role="group" aria-label="Type de commande" className="flex flex-wrap gap-2">
