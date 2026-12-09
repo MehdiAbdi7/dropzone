@@ -9,6 +9,9 @@ const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
 if (typeof window !== "undefined") {
+  // L'événement a pu partir avant ce fichier : un petit script du layout admin (app/admin/layout.tsx) l'a gardé.
+  const early = (window as Window & { __installEvent?: InstallEvent }).__installEvent;
+  if (early) deferred = early;
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferred = event as InstallEvent;
