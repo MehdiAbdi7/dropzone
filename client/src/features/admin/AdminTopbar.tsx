@@ -17,6 +17,7 @@ import { initialsOf, roleLabel, todayLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
 import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
+import InstallHint from "./InstallHint";
 import OfflineSync from "./OfflineSync";
 import OnlineOrdersSwitch from "./OnlineOrdersSwitch";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
@@ -95,6 +96,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
         </Link>
         {/* Pendant une pause des commandes en ligne, une pastille rouge le rappelle à tout le comptoir. */}
         <OfflineSync />
+        <InstallHint />
         {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="bar" /> : null}
         {/* La Caisse, pour ceux qui y ont droit (le technicien non) : une fenêtre, pas une page. */}
         {canAccess(role, "/admin/caisse") ? (

@@ -135,6 +135,13 @@ export const StoreIcon = (props: IconProps) => (
   </Icon>
 );
 
+// Une flèche vers le bas dans un plateau : installer l'application.
+export const InstallIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3" />
+  </Icon>
+);
+
 // Une clé à molette : l'atelier de réparation.
 export const WrenchIcon = (props: IconProps) => (
   <Icon {...props}>

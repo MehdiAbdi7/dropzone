@@ -1,65 +1,54 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { InstallIcon } from "@/components/ui/icons";
+import { canInstallNow, install, isInstalled, manualSteps, subscribeInstall } from "@/lib/offline/install";
 import { useHydrated } from "@/lib/useHydrated";
 
-// L'invitation à installer le back-office sur l'écran d'accueil (09/12). Une fois installé, on l'ouvre toujours par son icône :
-// il s'ouvre sur la vente, tient mieux en mémoire et marche sans réseau. Sur iPhone l'application installée a ses propres
-// données (session, file des ventes) : il ne faut pas mélanger Safari et l'icône, d'où la consigne.
-const DISMISSED = "dropzone-install-dismissed";
-
-type InstallEvent = Event & { prompt: () => Promise<void> };
-
+// Le bouton « Installer » de la barre du haut (09/12), là tant que le back-office n'est pas installé, sur téléphone comme sur
+// ordinateur. Chrome et Edge (Android, Windows, Mac) : un seul clic installe tout, sans étape. Safari sur iPhone n'offre aucun
+// moyen de le faire depuis le site (Apple le réserve à son menu Partager) : le clic ouvre alors une bulle qui montre ce geste.
+// Une fois installé, on ouvre toujours DropZone par son icône : sur iPhone l'application a ses propres données (session, file
+// des ventes), séparées de Safari.
 export default function InstallHint() {
   const hydrated = useHydrated();
-  // Android et Chrome : le navigateur prévient quand l'installation est possible, et on la lance d'un bouton.
-  const [prompt, setPrompt] = useState<InstallEvent | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  // Le navigateur peut prévenir plus tard qu'on peut installer : on relit à chaque changement.
+  const oneClick = useSyncExternalStore(subscribeInstall, canInstallNow, () => false);
+  const [steps, setSteps] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      setPrompt(event as InstallEvent);
+    if (!steps) return;
+    const onPointer = (event: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(event.target as Node)) setSteps(false);
     };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
-  }, []);
+    document.addEventListener("mousedown", onPointer);
+    return () => document.removeEventListener("mousedown", onPointer);
+  }, [steps]);
 
-  // Rien pendant l'hydratation (le serveur ne connaît ni l'écran ni le navigateur), ni une fois installé ou refusé.
-  if (!hydrated || dismissed || localStorage.getItem(DISMISSED)) return null;
-  const installed =
-    window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  // iPhone et iPad : pas d'événement d'installation, seulement le menu Partager de Safari.
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  if (installed || (!ios && !prompt)) return null;
+  // Rien pendant l'hydratation (le serveur ne connaît pas l'écran) ni une fois installé.
+  if (!hydrated || isInstalled()) return null;
 
-  const dismiss = () => {
-    localStorage.setItem(DISMISSED, "1");
-    setDismissed(true);
-  };
+  async function onClick() {
+    if (oneClick && (await install()) === "done") return;
+    setSteps((value) => !value);
+  }
 
   return (
-    <section aria-label="Installer l'application" className="card mb-4 flex flex-wrap items-center gap-3 p-4">
-      <p className="min-w-0 flex-1 text-sm">
-        <strong>Installe l&apos;application.</strong>{" "}
-        {ios ? "Dans Safari, touche Partager puis « Sur l'écran d'accueil »." : "Elle s'ouvre sur la vente et marche même sans réseau."}{" "}
-        Ouvre ensuite toujours DropZone par son icône, pas par le navigateur.
-      </p>
-      {prompt ? (
-        <button
-          type="button"
-          className="btn btn-primary btn-small"
-          onClick={async () => {
-            await prompt.prompt();
-            dismiss();
-          }}
-        >
-          Installer
-        </button>
-      ) : null}
-      <button type="button" className="btn btn-secondary btn-small" onClick={dismiss}>
-        Plus tard
+    <div ref={boxRef} className="relative">
+      <button type="button" className="icon-btn" aria-label="Installer l'application" title="Installer l'application" aria-expanded={steps} onClick={onClick}>
+        <InstallIcon size={18} />
       </button>
-    </section>
+      {steps ? (
+        <div
+          role="dialog"
+          aria-label="Installer l'application"
+          className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-2xl border border-[var(--admin-line)] bg-surface p-4 text-sm shadow-xl"
+        >
+          <p>{manualSteps(navigator.userAgent)}</p>
+          <p className="text-ink-muted">Ouvre ensuite toujours DropZone par son icône.</p>
+        </div>
+      ) : null}
+    </div>
   );
 }
