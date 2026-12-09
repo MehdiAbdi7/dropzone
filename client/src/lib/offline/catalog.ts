@@ -35,9 +35,27 @@ export async function readKept(key: string): Promise<unknown | null> {
 
 // ---- La préparation à l'avance ----------------------------------------------------------------------------------------
 
-const WARM_EVERY_MS = 6 * 60 * 60 * 1000;
+const WARM_EVERY_MS = 2 * 60 * 60 * 1000;
 const WARMED_AT = "dropzone-catalog-warmed-at";
 let warming = false;
+
+// L'avancement de la préparation, lisible par le menu du back-office (useSyncExternalStore) : le vendeur voit si le catalogue
+// est prêt pour une coupure. « partial » : la tournée est finie mais des lectures ont échoué, la suivante les reprendra.
+export type WarmState = { status: "idle" | "running" | "done" | "partial"; done: number; total: number; failed: number };
+export const WARM_IDLE: WarmState = { status: "idle", done: 0, total: 0, failed: 0 };
+let state: WarmState = WARM_IDLE;
+const listeners = new Set<() => void>();
+const setState = (next: WarmState) => {
+  state = next;
+  listeners.forEach((listener) => listener());
+};
+export const subscribeWarm = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+export const warmState = () => state;
+// L'heure de la dernière préparation complète (0 : jamais).
+export const warmedAt = () => Number(localStorage.getItem(WARMED_AT) ?? 0);
 
 async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
   const response = await fetch(`/api${url}`, { credentials: "include" });
@@ -52,32 +70,34 @@ async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
 }
 
 // Fait la même tournée que le vendeur au sélecteur : catégories, séries, affiches, appareils de chaque modèle. Toutes les
-// 6 heures au plus, en ligne seulement, sans bloquer l'écran (3 lectures à la fois). Rien ne se perd si le réseau tombe en
-// route : ce qui est déjà gardé reste, et la tournée reprend au prochain passage.
-export async function warmCatalog(): Promise<void> {
+// 2 heures au plus (sauf `force`, le bouton du menu), en ligne seulement, sans bloquer l'écran (3 lectures à la fois).
+// Une lecture qui échoue n'arrête pas la tournée : elle est comptée, le reste est gardé, et la tournée suivante reprend.
+export async function warmCatalog(force = false): Promise<void> {
   if (warming || !("caches" in window) || !navigator.onLine) return;
-  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-  const last = Number(localStorage.getItem(WARMED_AT) ?? 0);
-  if (Date.now() - last < WARM_EVERY_MS) return;
+  if (!force && (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  if (!force && Date.now() - warmedAt() < WARM_EVERY_MS) return;
   warming = true;
   // La génération au départ : si le catalogue est oublié en route (déconnexion, autre compte), la tournée s'arrête.
   const seen = generation.now();
   const fetchKept = <Body>(url: string) => fetchOne<Body>(url, seen);
+  let failed = 0;
+  setState({ status: "running", done: 0, total: 0, failed: 0 });
   try {
-    type Model = { name: string; onSale: boolean };
+    type Model = { name: string };
     const categories = (await fetchKept<{ data: { slug: string; productCount: number }[] }>("/categories")).data;
     await fetchKept("/colors");
     const jobs: (() => Promise<unknown>)[] = [];
     for (const category of categories.filter((one) => one.productCount > 0)) {
       // Les 200 premiers appareils de la catégorie : de quoi chercher au clavier sans réseau, même dans un modèle que la
       // tournée des séries ci-dessous n'aurait pas atteint.
-      await fetchKept(`/admin/variants?${new URLSearchParams({ category: category.slug, limit: "200" })}`);
+      await fetchKept(`/admin/variants?${new URLSearchParams({ category: category.slug, limit: "200" })}`).catch(() => failed++);
       const groups = (await fetchKept<{ data: { brand: { slug: string }; series: { slug: string }[] }[] }>(`/series?category=${encodeURIComponent(category.slug)}`)).data;
       for (const group of groups) {
         for (const series of group.series) {
           jobs.push(async () => {
             const poster = (await fetchKept<{ data: { models: Model[] } }>(`/series/${category.slug}/${group.brand.slug}/${series.slug}`)).data;
-            for (const model of poster.models.filter((one) => one.onSale)) {
+            // Tous les modèles de la série, en vente ou non : chaque écran du sélecteur a ainsi sa réponse gardée.
+            for (const model of poster.models) {
               const query = new URLSearchParams({ category: category.slug, limit: "200", q: model.name });
               await fetchKept(`/admin/variants?${query}`);
             }
@@ -85,16 +105,29 @@ export async function warmCatalog(): Promise<void> {
         }
       }
     }
+    setState({ status: "running", done: 0, total: jobs.length, failed });
     // Trois files en parallèle, chacune prend la tâche suivante quand elle a fini.
     let next = 0;
+    let done = 0;
     await Promise.all(
       Array.from({ length: 3 }, async () => {
-        while (next < jobs.length) await jobs[next++]();
+        while (next < jobs.length && generation.same(seen)) {
+          try {
+            await jobs[next++]();
+          } catch (error) {
+            failed++;
+            console.error("[hors ligne] lecture du catalogue manquée :", error);
+          }
+          setState({ status: "running", done: ++done, total: jobs.length, failed });
+        }
       }),
     );
-    if (generation.same(seen)) localStorage.setItem(WARMED_AT, String(Date.now()));
+    if (!generation.same(seen)) return setState(WARM_IDLE);
+    if (failed === 0) localStorage.setItem(WARMED_AT, String(Date.now()));
+    setState({ status: failed === 0 ? "done" : "partial", done: jobs.length, total: jobs.length, failed });
   } catch (error) {
     console.error("[hors ligne] catalogue non préparé :", error);
+    setState({ status: "partial", done: state.done, total: state.total, failed: failed + 1 });
   } finally {
     warming = false;
   }
@@ -104,5 +137,6 @@ export async function warmCatalog(): Promise<void> {
 export async function forgetCatalog(): Promise<void> {
   generation.bump();
   localStorage.removeItem(WARMED_AT);
+  setState(WARM_IDLE);
   if ("caches" in window) await caches.delete(CATALOG_CACHE);
 }

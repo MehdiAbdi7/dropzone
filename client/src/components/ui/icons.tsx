@@ -142,6 +142,13 @@ export const InstallIcon = (props: IconProps) => (
   </Icon>
 );
 
+// Un nuage et une flèche vers le bas : garder le catalogue sur le téléphone.
+export const DownloadCloudIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 .5 9M12 12v8m0 0-3-3m3 3 3-3" />
+  </Icon>
+);
+
 // Une clé à molette : l'atelier de réparation.
 export const WrenchIcon = (props: IconProps) => (
   <Icon {...props}>
