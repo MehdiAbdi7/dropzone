@@ -1,21 +1,42 @@
 import { prisma, type Tx } from "../../config/db.js";
-import type { StoreHours } from "../../utils/algiersTime.js";
+import { algiersDate, type DayHours, type StoreHours } from "../../utils/algiersTime.js";
 
 // Les réglages du magasin : une seule ligne (id = 1), créée par la migration.
-export async function getStoreHours(db: Tx = prisma): Promise<StoreHours> {
+// Avec les horaires propres à un jour, d'aujourd'hui et des jours suivants (09/12).
+export async function getStoreHours(db: Tx = prisma, now: Date = new Date()): Promise<Required<StoreHours>> {
   const settings = await db.storeSettings.findUniqueOrThrow({
     where: { id: 1 },
     select: { openingTime: true, closingTime: true, closedDays: true },
   });
-  return settings;
+  const days = await db.storeDayHours.findMany({
+    where: { date: { gte: new Date(`${algiersDate(now)}T00:00:00Z`) } },
+    orderBy: { date: "asc" },
+  });
+  return { ...settings, days: days.map((day) => ({ ...day, date: day.date.toISOString().slice(0, 10) })) };
 }
 
 export async function setStoreHours(hours: StoreHours): Promise<StoreHours> {
-  return prisma.storeSettings.update({
+  const { openingTime, closingTime, closedDays } = hours;
+  await prisma.storeSettings.update({
     where: { id: 1 },
-    data: { ...hours, closedDays: [...hours.closedDays].sort((a, b) => a - b) },
-    select: { openingTime: true, closingTime: true, closedDays: true },
+    data: { openingTime, closingTime, closedDays: [...closedDays].sort((a, b) => a - b) },
   });
+  return getStoreHours();
+}
+
+export async function setDayHours({ date, openingTime, closingTime }: DayHours) {
+  const day = new Date(`${date}T00:00:00Z`);
+  await prisma.storeDayHours.upsert({
+    where: { date: day },
+    create: { date: day, openingTime, closingTime },
+    update: { openingTime, closingTime },
+  });
+  return getStoreHours();
+}
+
+export async function removeDayHours(date: string) {
+  await prisma.storeDayHours.deleteMany({ where: { date: new Date(`${date}T00:00:00Z`) } });
+  return getStoreHours();
 }
 
 // La réservation illimitée (18/11). Côté admin : l'avance et le numéro. Côté public : seulement le montant de

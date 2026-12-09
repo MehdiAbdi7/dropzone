@@ -149,6 +149,8 @@ describe("GET /admin/history", () => {
     // Ce test vérifie le jour de l'historique à minuit, pas la fin d'une réservation : depuis le 19/11 elle tombe à la
     // fermeture du magasin (20h), et on valide ici à 23h59. On la prolonge pour que la validation reste possible.
     await prisma.order.updateMany({ data: { reservedUntil: at("2026-11-16T12:00") } });
+    // La caisse se ferme toute seule après les horaires (09/12) : ce magasin ferme à 23h30, donc elle tient jusqu'à minuit.
+    await prisma.storeSettings.update({ where: { id: 1 }, data: { closingTime: "23:30" } });
     await admin.agent.post("/admin/cash/open").send({ openingFloat: 0 }).expect(201);
     vi.setSystemTime(at("2026-11-14T23:59"));
     await admin.agent.post(`/admin/orders/${first.id}/pickup`).send({ method: "cash" }).expect(200);

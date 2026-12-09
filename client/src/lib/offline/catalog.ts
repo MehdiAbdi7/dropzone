@@ -1,4 +1,6 @@
-import { catalogKey, createGeneration, isVariantsKey, searchKept, variantQuery } from "./catalogKeys";
+import type { PosterModel, SeriesSummary } from "@/types/api";
+import { PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, variantQuery } from "./catalogKeys";
+import { PHOTO_CACHE, keepPhoto } from "./photos";
 
 // Le catalogue gardé sur le téléphone pour vendre sans réseau (09/12). Chaque lecture du sélecteur de produits réussie est
 // gardée dans le « Cache Storage » du navigateur (sans service worker : la page l'écrit et le relit elle-même), et
@@ -25,12 +27,20 @@ export async function readKept(key: string): Promise<unknown | null> {
   const exact = await cache.match(REQUEST(key));
   if (exact) return exact.json();
   if (!isVariantsKey(key)) return null;
-  const entries: { key: string; body: { data: never[]; meta: { total: number } } }[] = [];
-  for (const request of await cache.keys()) {
-    const stored = request.url.replace("https://catalogue.local", "");
-    if (isVariantsKey(stored)) entries.push({ key: stored, body: await (await cache.match(request))!.json() });
-  }
+  const entries = await keptSearches();
   return entries.length > 0 ? searchKept(entries, variantQuery(key)) : null;
+}
+
+// Toutes les recherches d'appareils gardées : pour chercher hors ligne, et pour nommer les articles d'une vente en attente.
+export async function keptSearches(): Promise<{ key: string; body: { data: never[]; meta: { total: number } } }[]> {
+  if (!("caches" in window)) return [];
+  const cache = await caches.open(CATALOG_CACHE);
+  const entries = [];
+  for (const request of await cache.keys()) {
+    const key = request.url.replace("https://catalogue.local", "");
+    if (isVariantsKey(key)) entries.push({ key, body: await (await cache.match(request))!.json() });
+  }
+  return entries;
 }
 
 // ---- La préparation à l'avance ----------------------------------------------------------------------------------------
@@ -69,7 +79,8 @@ async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
   return body;
 }
 
-// Fait la même tournée que le vendeur au sélecteur : catégories, séries, affiches, appareils de chaque modèle. Toutes les
+// Fait la même tournée que le vendeur au sélecteur : catégories, séries, affiches, appareils de chaque modèle, et les photos
+// des séries et des modèles qui manquent (pas encore les coloris). Toutes les
 // 2 heures au plus (sauf `force`, le bouton du menu), en ligne seulement, sans bloquer l'écran (3 lectures à la fois).
 // Une lecture qui échoue n'arrête pas la tournée : elle est comptée, le reste est gardé, et la tournée suivante reprend.
 export async function warmCatalog(force = false): Promise<void> {
@@ -83,19 +94,38 @@ export async function warmCatalog(force = false): Promise<void> {
   let failed = 0;
   setState({ status: "running", done: 0, total: 0, failed: 0 });
   try {
-    type Model = { name: string };
-    const categories = (await fetchKept<{ data: { slug: string; productCount: number }[] }>("/categories")).data;
+    // Demande au navigateur de ne pas effacer le catalogue et les photos quand la place manque. Un refus ne change rien d'autre.
+    navigator.storage?.persist?.().catch(() => false);
+    const photos = await caches.open(PHOTO_CACHE);
+    // Une photo manquée ne compte pas dans `failed` : sinon une seule photo cassée empêcherait le catalogue d'être « prêt ».
+    // La tournée suivante la redemande.
+    const keep = async (url: string | null) => {
+      if (!url) return;
+      await keepPhoto(photos, url, () => generation.same(seen)).catch((error) => console.warn("[hors ligne] photo non gardée :", error));
+    };
+    const categories = (await fetchKept<{ data: { slug: string; kind: string; productCount: number }[] }>("/categories")).data;
     await fetchKept("/colors");
+    // Les pièces d'abord : trois lectures courtes, et le technicien doit pouvoir répondre au client sans réseau.
+    for (const path of PART_PATHS) await fetchKept(path).catch(() => failed++);
     const jobs: (() => Promise<unknown>)[] = [];
     for (const category of categories.filter((one) => one.productCount > 0)) {
       // Les 200 premiers appareils de la catégorie : de quoi chercher au clavier sans réseau, même dans un modèle que la
       // tournée des séries ci-dessous n'aurait pas atteint.
       await fetchKept(`/admin/variants?${new URLSearchParams({ category: category.slug, limit: "200" })}`).catch(() => failed++);
-      const groups = (await fetchKept<{ data: { brand: { slug: string }; series: { slug: string }[] }[] }>(`/series?category=${encodeURIComponent(category.slug)}`)).data;
+      // Les accessoires se choisissent par type (Coques, Chargeurs…) : les types, puis les produits de chacun.
+      if (category.kind === "accessory") {
+        const { data } = await fetchKept<{ data: { types: { slug: string }[] } }>(`/accessories/${category.slug}`);
+        for (const type of data.types) {
+          jobs.push(() => fetchKept(`/admin/variants?${new URLSearchParams({ category: category.slug, type: type.slug, limit: "200" })}`));
+        }
+      }
+      const groups = (await fetchKept<{ data: { brand: { slug: string }; series: SeriesSummary[] }[] }>(`/series?category=${encodeURIComponent(category.slug)}`)).data;
       for (const group of groups) {
         for (const series of group.series) {
           jobs.push(async () => {
-            const poster = (await fetchKept<{ data: { models: Model[] } }>(`/series/${category.slug}/${group.brand.slug}/${series.slug}`)).data;
+            await keep(series.coverUrl ?? series.fallback.image);
+            const poster = (await fetchKept<{ data: { models: PosterModel[] } }>(`/series/${category.slug}/${group.brand.slug}/${series.slug}`)).data;
+            for (const model of poster.models) await keep(model.image);
             // Tous les modèles de la série, en vente ou non : chaque écran du sélecteur a ainsi sa réponse gardée.
             for (const model of poster.models) {
               const query = new URLSearchParams({ category: category.slug, limit: "200", q: model.name });
@@ -133,10 +163,10 @@ export async function warmCatalog(force = false): Promise<void> {
   }
 }
 
-// Oublie le catalogue gardé (déconnexion, autre compte) et la date de la dernière préparation.
+// Oublie le catalogue et les photos gardés (déconnexion, autre compte) et la date de la dernière préparation.
 export async function forgetCatalog(): Promise<void> {
   generation.bump();
   localStorage.removeItem(WARMED_AT);
   setState(WARM_IDLE);
-  if ("caches" in window) await caches.delete(CATALOG_CACHE);
+  if ("caches" in window) await Promise.all([caches.delete(CATALOG_CACHE), caches.delete(PHOTO_CACHE)]);
 }

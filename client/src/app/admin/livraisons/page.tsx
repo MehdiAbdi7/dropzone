@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import { useDeliverySummaryQuery } from "@/features/admin/api/deliveriesApi";
+import PendingList from "@/features/admin/PendingList";
 import EditDialog from "@/features/admin/products/EditDialog";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import OrdersTable from "@/features/admin/orders/OrdersTable";
@@ -63,6 +64,8 @@ function Deliveries() {
         ) : null}
       </div>
 
+      <PendingList scope="delivery" />
+
       {summary.isError ? (
         <p role="alert" className="field-error">
           {errorMessage(summary.error)}
@@ -70,7 +73,7 @@ function Deliveries() {
       ) : null}
 
       {data ? (
-        <section aria-label="Chiffres des livraisons" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <section aria-label="Chiffres des livraisons" className="grid gap-3 min-[360px]:grid-cols-2 md:grid-cols-4">
           <Card title="En cours" value={formatPrice(data.inProgress.total)} note={`${data.inProgress.count} livraison${data.inProgress.count > 1 ? "s" : ""} à venir`} />
           <Card title="À encaisser" value={formatPrice(data.toCollect.total)} note={`${data.toCollect.count} livrée${data.toCollect.count > 1 ? "s" : ""}, argent pas encore arrivé`} />
           <Card title="Encaissé en tout" value={formatPrice(data.collectedTotal)} note="Hors caisse du magasin" />
@@ -145,7 +148,7 @@ function Card({ title, value, note }: { title: string; value: string; note: stri
   return (
     <div className="card space-y-1 p-3 sm:p-4">
       <h2 className="text-xs font-semibold text-ink-muted sm:text-sm">{title}</h2>
-      <p className="font-display text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
+      <p className="font-display text-lg font-bold break-words tabular-nums sm:text-2xl">{value}</p>
       <p className="text-xs text-ink-muted sm:text-sm">{note}</p>
     </div>
   );

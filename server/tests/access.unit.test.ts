@@ -14,6 +14,9 @@ const SELLER_ROUTES = [
   "GET /invoice-settings",
   "PUT /invoice-settings",
   "PUT /store/hours",
+  // Les horaires d'un jour précis (09/12), comme les horaires habituels.
+  "PUT /store/day-hours",
+  "DELETE /store/day-hours",
   // La pause des commandes en ligne (09/12) : en cas de panne, celui qui a encore du réseau doit pouvoir la poser.
   "PUT /store/online-orders",
   // Un téléphone du personnel prend son numéro (H1, H2…) pour numéroter ses ventes hors ligne (09/12).

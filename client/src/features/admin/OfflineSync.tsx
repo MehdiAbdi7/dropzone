@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import PendingList from "@/features/admin/PendingList";
+import EditDialog from "@/features/admin/products/EditDialog";
 import { useMeQuery } from "@/features/auth/authApi";
 import { api } from "@/lib/api";
 import { useAppDispatch } from "@/lib/hooks";
@@ -13,7 +15,8 @@ import { EMPTY_STATE, ensureDevice, flush, getState, refresh, subscribe } from "
 // Les ventes faites sans réseau (09/12), côté écran. Ce composant, toujours présent dans la barre du haut :
 //  - donne son numéro au téléphone la première fois qu'il y a du réseau (H1, H2…) ;
 //  - envoie tout seul les ventes gardées sur le téléphone, au retour du réseau, puis relit les listes ;
-//  - affiche « N ventes en attente » tant qu'il en reste, et « à vérifier » pour celles que le serveur a refusées.
+//  - affiche « N ventes en attente » tant qu'il en reste, et « à vérifier » pour celles que le serveur a refusées ; un clic
+//    sur l'un de ces compteurs montre la liste.
 // Le vendeur ne fait rien : il n'y a aucun bouton « envoyer ».
 const RETRY_MS = 30_000;
 
@@ -23,9 +26,12 @@ export default function OfflineSync() {
   // Le compte connecté : chaque vente en file lui est liée, et elle ne part que sous ce compte.
   const { data: me } = useMeQuery();
   const userId = me?.id;
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     registerServiceWorker();
+    // Sans réseau, le compte connecté reste inconnu (`userId`) : la file se lit quand même, avec le dernier compte noté.
+    refresh().catch((error) => console.error("[hors ligne] file illisible :", error));
   }, []);
 
   useEffect(() => {
@@ -65,30 +71,37 @@ export default function OfflineSync() {
   return (
     <div className="flex shrink-0 items-center gap-1.5" role="status" aria-live="polite">
       {waiting > 0 ? (
-        <span className="btn btn-small btn-pill cursor-default border border-blue-ink whitespace-nowrap" title="Ces ventes sont gardées sur ce téléphone et partent toutes seules dès que le réseau revient.">
+        <button type="button" onClick={() => setOpen(true)} className="btn btn-small btn-pill border border-blue-ink whitespace-nowrap" title="Ces ventes sont gardées sur ce téléphone et partent toutes seules dès que le réseau revient.">
           {/* Sur téléphone la barre est étroite : seulement le nombre, le texte complet reste pour les lecteurs d'écran. */}
           <span className="sm:hidden" aria-label={`${waiting} en attente`}>{waiting}</span>
           <span className="max-sm:hidden">
             Hors ligne : {waiting} {waiting > 1 ? "ventes en attente" : "vente en attente"}
           </span>
-        </span>
+        </button>
       ) : null}
       {others > 0 ? (
-        <span
-          className="btn btn-small btn-pill cursor-default border border-red whitespace-nowrap text-red"
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="btn btn-small btn-pill border border-red whitespace-nowrap text-red"
           title="Ces ventes ont été faites avec un autre compte. Elles partiront quand ce compte se reconnectera sur ce téléphone."
         >
           {others} d&apos;un autre compte
-        </span>
+        </button>
       ) : null}
       {problems.length > 0 ? (
-        <span
-          className="btn btn-small btn-pill cursor-default border border-red whitespace-nowrap text-red"
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="btn btn-small btn-pill border border-red whitespace-nowrap text-red"
           title={problems.map((problem) => `${problem.reference} : ${problem.message}`).join("\n")}
         >
           {problems.length} à vérifier
-        </span>
+        </button>
       ) : null}
+      <EditDialog open={open} title="Gardées sur ce téléphone" size="md" closeLabel="Fermer" onClose={() => setOpen(false)}>
+        {open ? <PendingList scope="all" /> : null}
+      </EditDialog>
     </div>
   );
 }

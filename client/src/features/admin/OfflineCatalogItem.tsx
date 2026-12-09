@@ -1,8 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { DownloadCloudIcon } from "@/components/ui/icons";
 import { WARM_IDLE, subscribeWarm, warmCatalog, warmState, warmedAt } from "@/lib/offline/catalog";
+import { PHOTO_CACHE, photoSummary, photoUsage } from "@/lib/offline/photos";
 import { useHydrated } from "@/lib/useHydrated";
 
 // « Préparer le hors ligne », dans le menu de l'avatar (09/12) : relance à la main la tournée du catalogue (catégories, séries,
@@ -11,6 +12,22 @@ import { useHydrated } from "@/lib/useHydrated";
 export default function OfflineCatalogItem() {
   const hydrated = useHydrated();
   const state = useSyncExternalStore(subscribeWarm, warmState, () => WARM_IDLE);
+  // Compté à l'ouverture du menu, puis au début et à la fin d'une préparation.
+  const [photos, setPhotos] = useState<string | null>(null);
+  useEffect(() => {
+    if (!("caches" in window)) return;
+    let alive = true;
+    caches
+      .open(PHOTO_CACHE)
+      .then(photoUsage)
+      .then((usage) => {
+        if (alive) setPhotos(photoSummary(usage));
+      })
+      .catch((error) => console.warn("[hors ligne] photos non comptées :", error));
+    return () => {
+      alive = false;
+    };
+  }, [state.status]);
   if (!hydrated) return null;
 
   const at = warmedAt();
@@ -32,6 +49,7 @@ export default function OfflineCatalogItem() {
         Préparer le hors ligne
       </button>
       <p className="px-3 pb-1 pl-10 text-xs text-ink-muted">{line}</p>
+      {photos ? <p className="px-3 pb-1 pl-10 text-xs text-ink-muted">{photos}</p> : null}
     </>
   );
 }

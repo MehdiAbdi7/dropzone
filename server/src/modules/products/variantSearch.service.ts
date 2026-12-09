@@ -84,13 +84,14 @@ function rank(hit: { sku: string; productName: string }, needle: string, words: 
   return words.every((word) => name.includes(word)) ? 2 : 3;
 }
 
-export type VariantSearch = { q: string; category?: string; condition?: Condition; limit?: number };
+export type VariantSearch = { q: string; category?: string; type?: string; condition?: Condition; limit?: number };
 
 // `hits` : les `limit` meilleurs résultats ; `total` : combien de variantes correspondent en tout
 // (jusqu'à 3000), pour que le vendeur sache quand il doit préciser sa recherche ou en afficher plus.
 export async function searchVariants({
   q,
   category,
+  type,
   condition,
   limit = 50,
 }: VariantSearch): Promise<{ hits: VariantHit[]; total: number }> {
@@ -101,6 +102,7 @@ export async function searchVariants({
     Prisma.sql`s.stock > 0`,
     Prisma.sql`s.status = 'published'`,
     ...(category ? [Prisma.sql`s.category_slug = ${category}`] : []),
+    ...(type ? [Prisma.sql`s.type_slug = ${type}`] : []),
     ...(condition ? [Prisma.sql`s.condition::text = ${condition}`] : []),
     ...words.map(wordCondition),
   ];
@@ -117,6 +119,7 @@ export async function searchVariants({
         v.condition,
         p.status,
         c.slug AS category_slug,
+        b.slug AS type_slug,
         translate(
           lower(concat_ws(' ', p.name, v.sku, c.name, b.name, b.maker_name, dm.brand, dm.name, am.name, o.values)),
           ${ACCENTED}, ${PLAIN}

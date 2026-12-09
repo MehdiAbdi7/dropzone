@@ -61,8 +61,8 @@ describe("Le code des prix d'achat, de bout en bout", () => {
     expect(JSON.stringify(set.body)).not.toContain("4821");
 
     const status = await admin.get("/admin/cost-pin");
-    expect(status.body.data).toEqual({ configured: true });
-    expect(JSON.stringify(status.body)).not.toContain("4821");
+    // L'admin reçoit aussi l'empreinte du hors ligne (costPin.offline.test.ts) : des chiffres au hasard, on vérifie sa forme.
+    expect(status.body.data).toEqual({ configured: true, fingerprint: expect.stringMatching(/^\d+:[0-9a-f]{32}:[0-9a-f]{64}$/) });
 
     const row = await prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 } });
     expect(row.costPinHash).toMatch(STORED_SHAPE);

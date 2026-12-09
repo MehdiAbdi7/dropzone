@@ -7,7 +7,7 @@ import { paginate, paginationMeta } from "../../utils/pagination.js";
 import { numberFilters, type WantedNumber } from "../../utils/reference.js";
 import { buildConditionReport, refreshMinPrice } from "../products/product.service.js";
 import { sameColor } from "../models/modelColors.js";
-import { algiersClosingTime, algiersDate, pickupDays, pickupSlots } from "../../utils/algiersTime.js";
+import { algiersClosingTime, hoursOn, algiersDate, pickupDays, pickupSlots } from "../../utils/algiersTime.js";
 import { requireOpenCashDay } from "../cash/cash.service.js";
 import { getOnlineOrdersPaused, getReservationSettings, getStoreHours, getUnlimitedAdvance } from "../store/store.service.js";
 import { issueDailyNumber } from "./dailyNumber.js";
@@ -224,7 +224,7 @@ export async function pickupSlot(tx: Tx, input: { pickupDate?: string; pickupTim
     pickupTime: input.pickupTime,
     // L'appareil est gardé jusqu'à la fermeture du magasin ce jour-là (19/11), pas jusqu'à minuit : passé l'heure,
     // plus personne ne vient le chercher, il doit revenir en vente. Les horaires du jour de la commande font foi.
-    reservedUntil: algiersClosingTime(input.pickupDate, hours.closingTime),
+    reservedUntil: algiersClosingTime(input.pickupDate, hoursOn(hours, input.pickupDate)!.closingTime),
   };
 }
 

@@ -12,7 +12,9 @@ import { forgetOfflineCaches } from "@/lib/offline/serviceWorker";
 import { playTestChime } from "@/lib/orderAlertSound";
 import { useHydrated } from "@/lib/useHydrated";
 import { canAccess, canEdit, homeFor } from "./access";
+import { useCashTodayQuery } from "./api/cashApi";
 import { useCashDialog } from "./cash/CashDialogContext";
+import { uncountedDays } from "./cash/uncounted";
 import { initialsOf, roleLabel, todayLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
 import { useAdminHref } from "./useAdminHref";
@@ -41,6 +43,10 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   // La date n'existe qu'une fois la page montée dans le navigateur (le serveur n'a pas la même heure).
   const today = useHydrated() ? todayLabel(new Date()) : "";
   const { openCash } = useCashDialog();
+  // La pastille de la Caisse : une journée oubliée attend son comptage. Relue toutes les 5 minutes.
+  const hasCash = canAccess(role, "/admin/caisse");
+  const toCount = uncountedDays(useCashTodayQuery(undefined, { skip: !hasCash, pollingInterval: 300_000 }).data);
+  const cashLabel = toCount > 0 ? `Caisse, ${toCount} journée${toCount > 1 ? "s" : ""} à compter` : "Caisse";
   const menuSections = MENU_SECTIONS.filter(isVisibleTo(role));
   // La pause des commandes en ligne (09/12) : tout le comptoir, pas le technicien (comme la route du serveur : vendeur et au-dessus).
   const canPauseOnlineOrders = canEdit(role, "/admin/caisse");
@@ -85,7 +91,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
           <p className="truncate text-sm text-ink-muted first-letter:uppercase">{today || " "}</p>
         </div>
       </div>
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="admin-topbar-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
         {/* « Voir la boutique » toujours dans la barre (02/12, demande de Mehdi) : l'icône seule sur téléphone, avec le texte
             dès 640 px. */}
         <Link href="/" className="icon-btn sm:hidden" aria-label="Voir la boutique" title="Voir la boutique">
@@ -99,9 +105,14 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
         <OfflineSync />
         {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="bar" /> : null}
         {/* La Caisse, pour ceux qui y ont droit (le technicien non) : une fenêtre, pas une page. */}
-        {canAccess(role, "/admin/caisse") ? (
-          <button type="button" className="icon-btn" aria-label="Caisse" title="Caisse" onClick={openCash}>
+        {hasCash ? (
+          <button type="button" className="icon-btn" aria-label={cashLabel} title={cashLabel} onClick={openCash}>
             <CashIcon size={18} />
+            {toCount > 0 ? (
+              <span aria-hidden="true" className="icon-btn__badge">
+                {toCount}
+              </span>
+            ) : null}
           </button>
         ) : null}
         <ThemeToggle />

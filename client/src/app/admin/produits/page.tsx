@@ -111,7 +111,7 @@ export default function AdminProductsPage() {
           <div className="space-y-2">
             <p className="text-sm font-semibold">Filtrer par catégorie</p>
             {categoriesError ? <p className="field-error">Impossible de charger les catégories.</p> : null}
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <div className="chip-scroll">
               <button
                 type="button"
                 className={`btn btn-small shrink-0 ${category ? "btn-outline" : "btn-primary"}`}
@@ -145,7 +145,7 @@ export default function AdminProductsPage() {
             <div className="space-y-2">
               <p className="text-sm font-semibold">Filtrer par marque</p>
               {brandsError ? <p className="field-error">Impossible de charger les marques.</p> : null}
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              <div className="chip-scroll">
                 <button
                   type="button"
                   className={`btn btn-small shrink-0 ${brand === null ? "btn-primary" : "btn-outline"}`}

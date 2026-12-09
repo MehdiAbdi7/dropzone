@@ -28,7 +28,7 @@ export type SaleDone = {
   offline?: boolean;
 };
 
-export type VariantSearchArgs = { q: string; category?: string; condition?: "new" | "refurbished"; limit: number };
+export type VariantSearchArgs = { q: string; category?: string; type?: string; condition?: "new" | "refurbished"; limit: number };
 export type VariantSearchResult = { hits: VariantHit[]; total: number };
 
 const salesApi = api.injectEndpoints({
@@ -36,9 +36,9 @@ const salesApi = api.injectEndpoints({
     // Des mots (ou rien pour tout parcourir), filtrés par catégorie et par état. `total` : combien de
     // variantes correspondent en tout, `hits` n'en montre que `limit`.
     searchVariants: build.query<VariantSearchResult, VariantSearchArgs>({
-      query: ({ q, category, condition, limit }) => ({
+      query: ({ q, category, type, condition, limit }) => ({
         url: "/admin/variants",
-        params: { q, category, condition, limit },
+        params: { q, category, type, condition, limit },
       }),
       transformResponse: (body: { data: VariantHit[]; meta: { total: number } }): VariantSearchResult => ({
         hits: body.data,

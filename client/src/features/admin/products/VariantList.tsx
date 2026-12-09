@@ -95,7 +95,7 @@ function VariantRow({ variant, onEdit }: { variant: VariantDraft; onEdit: () => 
           ) : null}
           <span className="truncate text-sm font-semibold">{options || (noOption ? "Options à choisir" : "Sans autre option")}</span>
         </span>
-        <span className="block truncate text-xs text-ink-muted">
+        <span className="block text-xs break-words text-ink-muted">
           {variant.sku || "SKU à écrire"}
           {variant.reference ? ` · Réf. ${variant.reference}` : ""}
         </span>

@@ -18,6 +18,16 @@ export const storeHoursSchema = z
     path: ["closingTime"],
   });
 
+// Les horaires d'un jour précis (09/12).
+const date = z.iso.date({ error: "Une date, par exemple 2026-12-09" });
+export const dayHoursSchema = z
+  .object({ date, openingTime: halfHour, closingTime: halfHour })
+  .refine((hours) => hours.openingTime < hours.closingTime, {
+    error: "La fermeture doit être après l'ouverture",
+    path: ["closingTime"],
+  });
+export const dayQuerySchema = z.object({ date });
+
 // La pause des commandes en ligne (09/12) : strictement vrai ou faux, jamais « oui » ni 1.
 export const onlineOrdersSchema = z.object({ paused: z.boolean({ error: "Vrai ou faux" }) });
 

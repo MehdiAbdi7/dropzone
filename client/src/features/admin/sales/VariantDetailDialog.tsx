@@ -17,7 +17,7 @@ export default function VariantDetailDialog({ hit, onClose }: { hit: VariantHit 
       {hit ? (
         <div className="space-y-4">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface-2">
-            <ProductImage src={hit.image} alt="" sizes="(min-width: 640px) 28rem, 90vw" />
+            <ProductImage offline src={hit.image} alt="" sizes="(min-width: 640px) 28rem, 90vw" />
           </div>
           <p className="text-sm text-ink-muted">
             {CONDITION_LABELS[hit.condition]}

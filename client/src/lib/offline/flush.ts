@@ -1,13 +1,14 @@
 import { getDevice, getUser, hasStorage, listOps, markProblem, removeOp, saveDevice } from "./queue";
-import { offlineBlock, outcomeOf, sendableBy } from "./plan";
+import { offlineBlock, outcomeOf, sendableBy, type QueuedOp } from "./plan";
 
 // L'envoi automatique (09/12) : au retour du réseau, chaque vente gardée sur le téléphone part toute seule, dans l'ordre,
 // par la même route qu'en ligne. Le vendeur ne fait rien.
 
 // Ce que l'écran affiche : combien de ventes attendent, combien le serveur a refusées (à regarder par le gérant).
 // `others` : des ventes d'un autre compte attendent sur ce téléphone ; elles ne partent que quand ce compte se reconnecte.
-export type OfflineState = { waiting: number; others: number; problems: { reference: string; message: string }[] };
-export const EMPTY_STATE: OfflineState = { waiting: 0, others: 0, problems: [] };
+// `queued` : tout ce qui attend sur ce téléphone, pour le montrer (`mine` : fait avec le compte connecté).
+export type OfflineState = { waiting: number; others: number; problems: { reference: string; message: string }[]; queued: { op: QueuedOp; mine: boolean }[] };
+export const EMPTY_STATE: OfflineState = { waiting: 0, others: 0, problems: [], queued: [] };
 
 let state: OfflineState = EMPTY_STATE;
 const listeners = new Set<() => void>();
@@ -24,8 +25,10 @@ const setState = (next: OfflineState) => {
 // Relit la file et met l'écran à jour. Appelé après chaque mise en file et chaque envoi.
 export async function refresh(): Promise<void> {
   if (!hasStorage()) return;
-  const { mine, others } = sendableBy(await listOps(), await getUser());
+  const ops = await listOps();
+  const { mine, others } = sendableBy(ops, await getUser());
   setState({
+    queued: ops.map((op) => ({ op, mine: mine.includes(op) })),
     waiting: mine.filter((op) => !op.problem).length,
     others: others.length,
     problems: mine.filter((op) => op.problem).map((op) => ({ reference: op.reference, message: op.problem! })),

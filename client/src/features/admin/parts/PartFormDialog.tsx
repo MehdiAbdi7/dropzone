@@ -75,7 +75,7 @@ export function PartForm({
     <form onSubmit={submit} className="space-y-4" noValidate>
       <fieldset className="space-y-2">
         <legend className="label">Catégorie</legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="chip-scroll">
           {categories?.map((category) => (
             <button key={category.id} type="button" className="chip" aria-pressed={categoryId === category.id} onClick={() => setCategoryId(category.id)}>
               {category.name}

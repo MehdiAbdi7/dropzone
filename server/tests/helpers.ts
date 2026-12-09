@@ -36,12 +36,12 @@ export async function resetDb() {
   await drainSoldMediaPurges();
   await prisma.$executeRaw`TRUNCATE password_resets, pending_registrations, email_sends, order_items, orders, users, variant_gifts, product_images,
     product_variants, "_ProductCompatibleModels", "_VariantCompatibleModels", products, accessory_makers, series, brands, choices, device_models, categories, import_records,
-    daily_counters, repair_daily_counters, cash_days, cash_reopenings, money_movements, order_events, invoice_counters, part_categories, parts, part_movements, repairs, repair_parts, repair_events, media_orphans, expense_changes, expenses, expense_categories, pos_devices
+    daily_counters, repair_daily_counters, store_day_hours, cash_days, cash_reopenings, money_movements, order_events, invoice_counters, part_categories, parts, part_movements, repairs, repair_parts, repair_events, media_orphans, expense_changes, expenses, expense_categories, pos_devices
     RESTART IDENTITY CASCADE`;
   // Les réglages du magasin ont une seule ligne (id = 1), créée par la migration : on remet ses
   // valeurs de départ au lieu de la supprimer.
   // Le code des prix d'achat aussi (27/11) : un code réglé par un test ne doit pas rester pour le suivant.
-  await prisma.$executeRaw`UPDATE store_settings SET opening_time = '09:00', closing_time = '20:00', closed_days = '{}', cost_pin_hash = NULL`;
+  await prisma.$executeRaw`UPDATE store_settings SET opening_time = '09:00', closing_time = '20:00', closed_days = '{}', cost_pin_hash = NULL, cost_pin_offline_hash = NULL`;
   // Les réglages de la facture (lot 6) : une seule ligne aussi, remise à ses valeurs de départ.
   await prisma.$executeRaw`DELETE FROM invoice_settings`;
   await prisma.$executeRaw`INSERT INTO invoice_settings (id) VALUES (1)`;

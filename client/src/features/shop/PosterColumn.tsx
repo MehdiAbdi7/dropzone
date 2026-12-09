@@ -126,7 +126,7 @@ export default function PosterColumn({
     );
   }
   return (
-    <div className={`${className} poster-column-linked`}>
+    <div className={`${className} poster-column-linked neon-deco`}>
       <Link href={modelHref(slug, model.colors)} className="poster-link" aria-label={model.name} />
       {body}
     </div>

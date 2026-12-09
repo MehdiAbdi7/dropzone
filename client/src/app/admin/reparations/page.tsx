@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
+import PendingList from "@/features/admin/PendingList";
 import { useRepairCountsQuery, useRepairsQuery } from "@/features/admin/api/repairsApi";
 import RepairCreateForm from "@/features/admin/repairs/RepairCreateForm";
 import RepairWindow from "@/features/admin/repairs/RepairWindow";
@@ -48,6 +49,8 @@ function RepairsList() {
           </button>
         ) : null}
       </div>
+
+      <PendingList scope="repair" />
 
       <RepairsTabs tab={tab} onChange={setTab} newCount={counts?.new} ongoingCount={counts?.ongoing} />
 

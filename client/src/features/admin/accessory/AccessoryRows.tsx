@@ -40,7 +40,7 @@ export default function AccessoryRows({
         onChange={(event) => setSearch(event.target.value)}
       />
       {sorted.length > 0 ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Marques">
+        <div className="chip-scroll" role="group" aria-label="Marques">
           <button type="button" className="chip" aria-pressed={active === "all"} onClick={() => setMakerId("all")}>
             Tout {products.length}
           </button>

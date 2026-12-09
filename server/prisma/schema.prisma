@@ -854,11 +854,24 @@ model StoreSettings {
   // Le code à 4 chiffres des prix d'achat (27/11), gardé chiffré (scrypt, sel au hasard), jamais en clair. Vide (null) : aucun
   // code réglé, le back-office ne cache rien. Jamais renvoyé par une route : on ne lit que « un code existe-t-il ».
   costPinHash        String? @map("cost_pin_hash")
+  // Une seconde empreinte du même code (PBKDF2, 10/12), que le navigateur sait recalculer : le téléphone la garde pour
+  // vérifier le code sans réseau. Null tant que le code n'a pas été réglé ou tapé depuis.
+  costPinOfflineHash String? @map("cost_pin_offline_hash")
   // La pause des commandes en ligne (09/12) : quand la connexion du magasin tombe, le comptoir note ses ventes à la main
   // et le site n'accepte plus de commande, pour qu'un appareil ne soit pas vendu deux fois.
   onlineOrdersPaused Boolean @default(false) @map("online_orders_paused")
 
   @@map("store_settings")
+}
+
+// Les horaires d'un jour précis (09/12), quand ils diffèrent des horaires habituels (16:00 à 22:00 aujourd'hui, par
+// exemple). Une ligne ouvre aussi le magasin un jour normalement fermé.
+model StoreDayHours {
+  date        DateTime @id @db.Date
+  openingTime String   @map("opening_time")
+  closingTime String   @map("closing_time")
+
+  @@map("store_day_hours")
 }
 
 // Ce qui s'imprime en tête et en bas d'une facture (lot 6) : une seule ligne (id = 1), remplie par l'admin

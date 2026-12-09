@@ -68,7 +68,7 @@ export default function ChannelsCard({ channels, days, loading }: { channels: Ov
               <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: CHANNEL_STYLE[row.type].color }} />
               <span className="min-w-0 flex-1 truncate font-semibold">{CHANNEL_STYLE[row.type].label}</span>
               <span className="tabular-nums text-ink-muted">{shares[index]} %</span>
-              <span className="w-24 text-right font-bold tabular-nums">{formatPrice(row.total)}</span>
+              <span className="min-w-24 shrink-0 text-right font-bold whitespace-nowrap tabular-nums">{formatPrice(row.total)}</span>
             </li>
           ))}
         </ul>

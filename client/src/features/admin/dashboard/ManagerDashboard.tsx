@@ -16,7 +16,7 @@ export default function ManagerDashboard() {
     <div className="space-y-4">
       <h1 className="text-2xl sm:text-3xl">Tableau de bord</h1>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <DashboardCard
           title="Commandes à confirmer"
           href="/admin/commandes"

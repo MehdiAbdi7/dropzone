@@ -4,6 +4,8 @@ import {
   getReservationSettings,
   getStoreHours,
   getUnlimitedAdvance,
+  removeDayHours,
+  setDayHours,
   setOnlineOrdersPaused,
   setReservationSettings,
   setStoreHours,
@@ -38,4 +40,12 @@ export async function getAdminReservation(_req: Request, res: Response) {
 
 export async function putAdminReservation(req: Request, res: Response) {
   res.json({ data: await setReservationSettings(req.body) });
+}
+
+export async function putDayHours(req: Request, res: Response) {
+  res.json({ data: await setDayHours(req.body) });
+}
+
+export async function deleteDayHours(_req: Request, res: Response) {
+  res.json({ data: await removeDayHours((res.locals.query as { date: string }).date) });
 }

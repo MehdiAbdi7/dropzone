@@ -23,6 +23,7 @@ import type { PaymentMethod } from "@/types/api";
 // La journée de caisse (14/11). Le matin : saisir le fond. Pendant la journée : chaque
 // paiement entre dans le journal (les espèces dans le tiroir). Le soir : compter le tiroir et
 // saisir le montant ; l'app affiche ce qui est rentré, ce qui était attendu, et l'écart.
+// Oubliée ouverte, elle se ferme toute seule 30 minutes après la fin des horaires (09/12) : on compte le tiroir après.
 // Une caisse fermée par erreur (ou avant une vente tardive) se rouvre le jour même : l'argent déjà
 // encaissé reste dans le jour, le comptage est effacé, et la trace garde l'ancien montant. Une
 // caisse d'un jour passé ne se rouvre pas : une correction s'écrit le jour où elle est faite.
@@ -43,6 +44,7 @@ const time = (iso: string) =>
   new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Algiers" }).format(new Date(iso));
 
 type Panel = "open" | "close" | "reopen" | "summary" | "movements" | "reopenings";
+const shortDate = (date: string) => date.split("-").reverse().join("/");
 
 export default function CashPanel({ onNavigate }: { onNavigate: () => void }) {
   const { data, isError } = useCashTodayQuery(undefined, { pollingInterval: 60_000 });
@@ -50,6 +52,8 @@ export default function CashPanel({ onNavigate }: { onNavigate: () => void }) {
   // est derrière un bouton.
   const [open, setOpen] = useState<Panel | null>(null);
   const close = () => setOpen(null);
+  // Le jour passé que l'on est en train de compter.
+  const [pastDay, setPastDay] = useState<string | null>(null);
 
   if (isError) {
     return <p role="alert">La caisse ne répond pas.</p>;
@@ -61,35 +65,49 @@ export default function CashPanel({ onNavigate }: { onNavigate: () => void }) {
   const [year, month, day] = data.date.split("-");
   const summary = data.summary;
   const isClosed = data.day?.closedAt != null;
+  // Fermée toute seule, le tiroir reste à compter.
+  const mustCount = isClosed && data.day?.countedCash === null;
+  const counting = data.toCount?.find((item) => item.date === pastDay);
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-ink-muted">
           Journée du {day}/{month}/{year}
-          {data.day && summary ? ` · ${isClosed ? "fermée" : "ouverte"}` : ""}
+          {data.day && summary ? ` · ${mustCount ? "fermée, tiroir à compter" : isClosed ? "fermée" : "ouverte"}` : ""}
         </p>
         {/* Une vente saisie au comptoir (lot 3) ; elle exige la journée de caisse ouverte. */}
-        <Link href="/admin/vente" className="btn btn-primary" onClick={onNavigate}>
+        <Link href="/admin/vente" className="btn btn-primary w-full sm:w-auto" onClick={onNavigate}>
           Nouvelle vente
         </Link>
       </header>
 
+      {data.toCount?.map((item) => (
+        <div key={item.date} role="status" className="card flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-sm">La caisse du {shortDate(item.date)} s&apos;est fermée toute seule, le tiroir reste à compter.</p>
+          <button type="button" className="btn btn-primary w-full sm:w-auto" onClick={() => setPastDay(item.date)}>
+            Compter
+          </button>
+        </div>
+      ))}
+
       {!data.day || !summary ? (
         <div className="card space-y-3 p-5">
           <p className="text-ink-muted">Aucune journée ouverte. Sans journée ouverte, on ne peut pas encaisser.</p>
-          <button type="button" className="btn btn-primary" onClick={() => setOpen("open")}>
+          <button type="button" className="btn btn-primary w-full sm:w-auto" onClick={() => setOpen("open")}>
             Ouvrir la journée
           </button>
         </div>
       ) : (
         <>
-          <section aria-label="Chiffres de la journée" className="grid grid-cols-3 gap-3">
+          {/* Sur téléphone, un chiffre par ligne : à trois colonnes, les montants se coupaient. */}
+          <section aria-label="Chiffres de la journée" className="grid gap-2 sm:grid-cols-3 sm:gap-3">
             <Kpi label="Attendu au tiroir" value={formatPrice(summary.expectedCash)} warn={summary.expectedCash < 0} />
             <Kpi label="Encaissé" value={formatPrice(summary.total)} />
+            {/* L'écart n'existe qu'une fois le tiroir compté. */}
             <Kpi
-              label={isClosed ? "Écart" : "Fond de caisse"}
-              value={isClosed && summary.gap !== null ? (summary.gap === 0 ? "Aucun" : formatPrice(summary.gap)) : formatPrice(summary.openingFloat)}
-              warn={isClosed && summary.gap !== null && summary.gap < 0}
+              label={summary.gap !== null ? "Écart" : "Fond de caisse"}
+              value={summary.gap === null ? formatPrice(summary.openingFloat) : summary.gap === 0 ? "Aucun" : formatPrice(summary.gap)}
+              warn={summary.gap !== null && summary.gap < 0}
             />
           </section>
           {/* L'argent des livraisons n'entre jamais dans le tiroir (17/11, lot 4) : une ligne à part. */}
@@ -102,7 +120,12 @@ export default function CashPanel({ onNavigate }: { onNavigate: () => void }) {
               ).
             </p>
           ) : null}
-          <div role="group" aria-label="Actions de la caisse" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div role="group" aria-label="Actions de la caisse" className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+            {mustCount ? (
+              <PanelButton onClick={() => setOpen("close")} primary>
+                Compter le tiroir
+              </PanelButton>
+            ) : null}
             <PanelButton onClick={() => setOpen(isClosed ? "reopen" : "close")} primary={!isClosed}>
               {isClosed ? "Rouvrir la journée" : "Fermer la journée"}
             </PanelButton>
@@ -122,10 +145,27 @@ export default function CashPanel({ onNavigate }: { onNavigate: () => void }) {
       <EditDialog open={open === "open"} title="Ouvrir la journée" size="sm" onClose={close} closeLabel="Annuler">
         <OpenCash onDone={close} />
       </EditDialog>
+      <EditDialog
+        open={counting !== undefined}
+        title={counting ? `Caisse du ${shortDate(counting.date)}` : "Compter le tiroir"}
+        size="sm"
+        onClose={() => setPastDay(null)}
+        closeLabel="Annuler"
+      >
+        {counting ? (
+          <CloseCash expected={counting.expectedCash} date={counting.date} closed onDone={() => setPastDay(null)} />
+        ) : null}
+      </EditDialog>
       {summary ? (
         <>
-          <EditDialog open={open === "close"} title="Fermer la journée" size="sm" onClose={close} closeLabel="Annuler">
-            <CloseCash expected={summary.expectedCash} onDone={close} />
+          <EditDialog
+            open={open === "close"}
+            title={mustCount ? "Compter le tiroir" : "Fermer la journée"}
+            size="sm"
+            onClose={close}
+            closeLabel="Annuler"
+          >
+            <CloseCash expected={summary.expectedCash} closed={mustCount} onDone={close} />
           </EditDialog>
           <EditDialog open={open === "reopen"} title="Rouvrir la journée" size="sm" onClose={close} closeLabel="Annuler">
             <ReopenCash onDone={close} />
@@ -147,9 +187,11 @@ export default function CashPanel({ onNavigate }: { onNavigate: () => void }) {
 
 function Kpi({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
   return (
-    <div className="card p-3 sm:p-5">
-      <h2 className="text-xs font-semibold text-ink-muted sm:text-sm">{label}</h2>
-      <p className={`font-display text-lg font-bold tabular-nums sm:text-3xl ${warn ? "text-red" : ""}`}>{value}</p>
+    <div className="card flex items-center justify-between gap-3 px-4 py-3 sm:block sm:p-5">
+      <h2 className="text-sm font-semibold text-ink-muted">{label}</h2>
+      <p className={`whitespace-nowrap font-display text-xl font-bold tabular-nums sm:text-2xl lg:text-3xl ${warn ? "text-red" : ""}`}>
+        {value}
+      </p>
     </div>
   );
 }
@@ -169,7 +211,7 @@ function PanelButton({
     <button
       type="button"
       onClick={onClick}
-      className={`${primary ? "btn btn-primary" : "card"} flex items-center justify-between gap-2 p-4 text-left font-display font-bold transition-[border-color] hover:border-blue-ink`}
+      className={`${primary ? "btn btn-primary" : "card"} flex min-w-0 items-center justify-between gap-2 px-4 py-3 text-left sm:p-4 font-display font-bold transition-[border-color] hover:border-blue-ink`}
     >
       <span>{children}</span>
       {count !== undefined ? <span className="rounded-full bg-blue-soft px-2.5 py-0.5 text-sm tabular-nums">{count}</span> : null}
@@ -276,19 +318,20 @@ function Summary({ summary, closed }: { summary: CashSummary; closed: boolean })
   );
 }
 
-function CloseCash({ expected, onDone }: { expected: number; onDone: () => void }) {
+// `closed` : la caisse s'est fermée toute seule, il ne reste qu'à compter. `date` : un jour passé.
+function CloseCash({ expected, date, closed, onDone }: { expected: number; date?: string; closed: boolean; onDone: () => void }) {
   const [value, setValue] = useState("");
   const [closeCash, { isLoading, error }] = useCloseCashMutation();
   const amount = toAmount(value);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (Number.isInteger(amount) && amount >= 0) closeCash({ countedCash: amount }).unwrap().then(onDone, () => {});
+    if (Number.isInteger(amount) && amount >= 0) closeCash({ countedCash: amount, date }).unwrap().then(onDone, () => {});
   };
   return (
     <form onSubmit={submit} className="space-y-4">
       <p className="text-sm text-ink-muted">
-        Comptez tout l&apos;argent du tiroir. Attendu : <strong>{formatPrice(expected)}</strong>. Une fois fermée, le comptage ne
-        change plus (sauf en rouvrant la journée, ce qui est noté).
+        Comptez tout l&apos;argent du tiroir. Attendu : <strong>{formatPrice(expected)}</strong>. {closed ? "Une fois saisi," : "Une fois fermée,"} le
+        comptage ne change plus{date ? "." : " (sauf en rouvrant la journée, ce qui est noté)."}
       </p>
       <Field id="countedCash" label="Montant compté (DA)" error={error ? errorMessage(error) : undefined}>
         <input
@@ -300,7 +343,7 @@ function CloseCash({ expected, onDone }: { expected: number; onDone: () => void 
         />
       </Field>
       <button type="submit" className="btn btn-primary" disabled={isLoading || !Number.isInteger(amount)}>
-        Fermer la journée
+        {closed ? "Enregistrer le comptage" : "Fermer la journée"}
       </button>
     </form>
   );

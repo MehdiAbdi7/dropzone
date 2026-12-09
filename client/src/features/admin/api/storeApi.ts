@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { StoreHours } from "@/lib/algiersTime";
+import type { DayHours, StoreHours } from "@/lib/algiersTime";
 import { data } from "./shared";
 
 // Les horaires du magasin (14/11), réglés par l'admin. La lecture est publique
@@ -9,7 +9,18 @@ const storeApi = api.injectEndpoints({
     saveStoreHours: build.mutation<StoreHours, StoreHours>({
       query: (body) => ({ url: "/admin/store/hours", method: "PUT", body }),
       transformResponse: data<StoreHours>,
-      invalidatesTags: ["StoreHours"],
+      invalidatesTags: ["StoreHours", "Cash"],
+    }),
+    // Les horaires d'un jour précis (09/12). La caisse est relue : son heure de fermeture en dépend.
+    saveDayHours: build.mutation<StoreHours, DayHours>({
+      query: (body) => ({ url: "/admin/store/day-hours", method: "PUT", body }),
+      transformResponse: data<StoreHours>,
+      invalidatesTags: ["StoreHours", "Cash"],
+    }),
+    removeDayHours: build.mutation<StoreHours, string>({
+      query: (date) => ({ url: `/admin/store/day-hours?date=${date}`, method: "DELETE" }),
+      transformResponse: data<StoreHours>,
+      invalidatesTags: ["StoreHours", "Cash"],
     }),
   }),
 });
@@ -44,6 +55,6 @@ const reservationApi = api.injectEndpoints({
   }),
 });
 
-export const { useSaveStoreHoursMutation } = storeApi;
+export const { useSaveStoreHoursMutation, useSaveDayHoursMutation, useRemoveDayHoursMutation } = storeApi;
 export const { useSaveOnlineOrdersPauseMutation } = onlineOrdersApi;
 export const { useReservationSettingsQuery, useSaveReservationSettingsMutation } = reservationApi;

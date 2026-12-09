@@ -157,6 +157,22 @@
   .icon-btn:hover {
     background: var(--surface-2);
   }
+  /* La pastille rouge d'un bouton icône (la Caisse : journées à compter). */
+  .icon-btn__badge {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.1rem;
+    min-width: 1.15rem;
+    padding-inline: 0.25rem;
+    border-radius: 999px;
+    background: var(--red);
+    color: var(--on-red);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.15rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
 
   /* Les champs de formulaire. */
   .label {
@@ -276,6 +292,28 @@
     flex: 1 0 auto;
     justify-content: center;
     white-space: nowrap;
+  }
+  /* Une rangée de filtres qui peut être longue (catégories, marques, 10/12) : toujours une seule ligne qui défile de
+     côté, chaque pastille gardant sa largeur. À la souris, une barre fine reste visible : sans elle on ne devinerait
+     pas qu'il y en a d'autres, ni comment les atteindre. */
+  .chip-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 2px;
+    scrollbar-width: none;
+  }
+  .chip-scroll > * {
+    flex: none;
+    white-space: nowrap;
+  }
+  @media (hover: hover) {
+    .chip-scroll {
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+    }
   }
   /* Les badges des cartes produit. */
   .badge {

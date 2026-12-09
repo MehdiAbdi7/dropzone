@@ -129,7 +129,7 @@ function Expenses() {
 
       {data && totals ? (
         <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4 transition-opacity"} aria-busy={isFetching}>
-          <section aria-label="Chiffres de la période" className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-5">
+          <section aria-label="Chiffres de la période" className="grid gap-3 min-[360px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             <Tile
               title="Bénéfice avant charges"
               value={

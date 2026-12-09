@@ -1,3 +1,4 @@
+import { forgetKeptPin } from "@/features/admin/costs/offlinePin";
 import { forgetCatalog } from "./catalog";
 
 // Le service worker du back-office (public/sw.js), seulement en production : en développement il garderait des fichiers
@@ -11,5 +12,6 @@ export function registerServiceWorker(): void {
 // téléphone prêté n'en garde rien).
 export async function forgetOfflineCaches(): Promise<void> {
   await forgetCatalog();
-  if ("caches" in window) await caches.delete("dropzone-admin-v4");
+  forgetKeptPin();
+  if ("caches" in window) await caches.delete("dropzone-admin-v5");
 }

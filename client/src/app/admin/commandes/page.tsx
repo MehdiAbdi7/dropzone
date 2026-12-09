@@ -6,6 +6,7 @@ import { useAcknowledged } from "@/features/admin/alerts/acknowledged";
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import { ordersHref } from "@/features/admin/navConfig";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
+import PendingList from "@/features/admin/PendingList";
 import OrdersTable from "@/features/admin/orders/OrdersTable";
 import OrdersToolbar from "@/features/admin/orders/OrdersToolbar";
 import { changeView, FIRST_VIEW, type OrdersView } from "@/features/admin/orders/ordersView";
@@ -63,6 +64,7 @@ function OrdersList() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl sm:text-3xl">Réservations au magasin</h1>
+      <PendingList scope="pickup" />
       <OrdersToolbar
         tab={tab}
         onTab={(tab) => change({ tab })}

@@ -10,7 +10,7 @@ describe("GET /store/hours", () => {
   it("donne les horaires de départ à tout le monde", async () => {
     const response = await request(app).get("/store/hours");
     expect(response.status).toBe(200);
-    expect(response.body.data).toEqual({ openingTime: "09:00", closingTime: "20:00", closedDays: [] });
+    expect(response.body.data).toEqual({ openingTime: "09:00", closingTime: "20:00", closedDays: [], days: [] });
   });
 });
 
@@ -19,7 +19,7 @@ describe("PUT /admin/store/hours", () => {
     const { agent } = await loginAs("admin");
     const hours = { openingTime: "10:00", closingTime: "19:00", closedDays: [5] };
     expect((await agent.put("/admin/store/hours").send(hours)).status).toBe(200);
-    expect((await request(app).get("/store/hours")).body.data).toEqual(hours);
+    expect((await request(app).get("/store/hours")).body.data).toEqual({ ...hours, days: [] });
   });
 
   it("refuse un client", async () => {
