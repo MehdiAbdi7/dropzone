@@ -1,4 +1,6 @@
+import type { PosterModel, SeriesSummary } from "@/types/api";
 import { catalogKey, createGeneration, isVariantsKey, searchKept, variantQuery } from "./catalogKeys";
+import { PHOTO_CACHE, keepPhoto } from "./photos";
 
 // Le catalogue gardé sur le téléphone pour vendre sans réseau (09/12). Chaque lecture du sélecteur de produits réussie est
 // gardée dans le « Cache Storage » du navigateur (sans service worker : la page l'écrit et le relit elle-même), et
@@ -69,7 +71,8 @@ async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
   return body;
 }
 
-// Fait la même tournée que le vendeur au sélecteur : catégories, séries, affiches, appareils de chaque modèle. Toutes les
+// Fait la même tournée que le vendeur au sélecteur : catégories, séries, affiches, appareils de chaque modèle, et les photos
+// des séries et des modèles qui manquent (pas encore les coloris). Toutes les
 // 2 heures au plus (sauf `force`, le bouton du menu), en ligne seulement, sans bloquer l'écran (3 lectures à la fois).
 // Une lecture qui échoue n'arrête pas la tournée : elle est comptée, le reste est gardé, et la tournée suivante reprend.
 export async function warmCatalog(force = false): Promise<void> {
@@ -83,7 +86,15 @@ export async function warmCatalog(force = false): Promise<void> {
   let failed = 0;
   setState({ status: "running", done: 0, total: 0, failed: 0 });
   try {
-    type Model = { name: string };
+    // Demande au navigateur de ne pas effacer le catalogue et les photos quand la place manque. Un refus ne change rien d'autre.
+    navigator.storage?.persist?.().catch(() => false);
+    const photos = await caches.open(PHOTO_CACHE);
+    // Une photo manquée ne compte pas dans `failed` : sinon une seule photo cassée empêcherait le catalogue d'être « prêt ».
+    // La tournée suivante la redemande.
+    const keep = async (url: string | null) => {
+      if (!url) return;
+      await keepPhoto(photos, url, () => generation.same(seen)).catch((error) => console.warn("[hors ligne] photo non gardée :", error));
+    };
     const categories = (await fetchKept<{ data: { slug: string; productCount: number }[] }>("/categories")).data;
     await fetchKept("/colors");
     const jobs: (() => Promise<unknown>)[] = [];
@@ -91,11 +102,13 @@ export async function warmCatalog(force = false): Promise<void> {
       // Les 200 premiers appareils de la catégorie : de quoi chercher au clavier sans réseau, même dans un modèle que la
       // tournée des séries ci-dessous n'aurait pas atteint.
       await fetchKept(`/admin/variants?${new URLSearchParams({ category: category.slug, limit: "200" })}`).catch(() => failed++);
-      const groups = (await fetchKept<{ data: { brand: { slug: string }; series: { slug: string }[] }[] }>(`/series?category=${encodeURIComponent(category.slug)}`)).data;
+      const groups = (await fetchKept<{ data: { brand: { slug: string }; series: SeriesSummary[] }[] }>(`/series?category=${encodeURIComponent(category.slug)}`)).data;
       for (const group of groups) {
         for (const series of group.series) {
           jobs.push(async () => {
-            const poster = (await fetchKept<{ data: { models: Model[] } }>(`/series/${category.slug}/${group.brand.slug}/${series.slug}`)).data;
+            await keep(series.coverUrl ?? series.fallback.image);
+            const poster = (await fetchKept<{ data: { models: PosterModel[] } }>(`/series/${category.slug}/${group.brand.slug}/${series.slug}`)).data;
+            for (const model of poster.models) await keep(model.image);
             // Tous les modèles de la série, en vente ou non : chaque écran du sélecteur a ainsi sa réponse gardée.
             for (const model of poster.models) {
               const query = new URLSearchParams({ category: category.slug, limit: "200", q: model.name });
@@ -133,10 +146,10 @@ export async function warmCatalog(force = false): Promise<void> {
   }
 }
 
-// Oublie le catalogue gardé (déconnexion, autre compte) et la date de la dernière préparation.
+// Oublie le catalogue et les photos gardés (déconnexion, autre compte) et la date de la dernière préparation.
 export async function forgetCatalog(): Promise<void> {
   generation.bump();
   localStorage.removeItem(WARMED_AT);
   setState(WARM_IDLE);
-  if ("caches" in window) await caches.delete(CATALOG_CACHE);
+  if ("caches" in window) await Promise.all([caches.delete(CATALOG_CACHE), caches.delete(PHOTO_CACHE)]);
 }

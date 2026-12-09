@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import KeptImage from "@/components/ui/KeptImage";
 import ProductImage from "@/components/ui/ProductImage";
 import type { Palette } from "@/config/colors";
 import type { SeriesSummary } from "@/types/api";
@@ -24,8 +25,10 @@ export default function SeriesCard({
   priority: boolean;
 }) {
   const modelCount = series.models.length;
+  // Au comptoir, la couverture a une copie pour le hors ligne ; sur le site public, l'image ordinaire.
+  const Cover = onSelect ? KeptImage : Image;
   const media = series.coverUrl ? (
-    <Image
+    <Cover
       src={series.coverUrl}
       alt=""
       fill
@@ -47,6 +50,7 @@ export default function SeriesCard({
             alt=""
             sizes="(min-width: 1280px) 190px, (min-width: 768px) 25vw, 50vw"
             priority={priority}
+            offline={Boolean(onSelect)}
           />
         </div>
       ) : null}
