@@ -18,6 +18,7 @@ import AdminBackButton from "./AdminBackButton";
 import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
 import InstallHint from "./InstallHint";
+import OfflineCatalogItem from "./OfflineCatalogItem";
 import OfflineSync from "./OfflineSync";
 import OnlineOrdersSwitch from "./OnlineOrdersSwitch";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
@@ -177,6 +178,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   </span>
                 </button>
               ) : null}
+              {/* Le catalogue gardé pour vendre sans réseau : l'état de sa préparation, et un bouton pour la relancer. */}
+              {canEdit(role, "/admin/vente") ? <OfflineCatalogItem /> : null}
               <InstallHint onDone={() => setOpen(false)} />
               <p className="admin-nav-title">Mon compte</p>
               <Link
