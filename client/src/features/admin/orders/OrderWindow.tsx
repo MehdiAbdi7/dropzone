@@ -18,6 +18,7 @@ import { takenByLabel } from "./orderLabels";
 import { initialStep, orderSteps, type OrderStep } from "./orderSteps";
 import { canAccess, canEdit } from "@/features/admin/access";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
+import OfflineBadge from "@/features/admin/OfflineBadge";
 
 // La fenêtre d'une commande, ouverte au clic sur une ligne du tableau. Au centre sur ordinateur, une
 // feuille qui monte du bas sur téléphone (`.order-window`). Elle s'ouvre sur l'étape où en est la
@@ -94,7 +95,10 @@ function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => vo
     <div>
       <header className="sticky top-0 z-20 flex items-start justify-between gap-3 border-b border-line border-l-4 border-l-blue bg-surface px-5 py-3">
         <div className="min-w-0">
-          <h2 className="text-lg">Commande {order.reference}</h2>
+          <h2 className="text-lg">
+            Commande {order.reference}
+            <OfflineBadge syncedAt={order.offlineSyncedAt} soldAt={order.createdAt} />
+          </h2>
           <p className="text-sm text-ink-muted">
             {ORDER_TYPE_LABELS[order.type]} · {formatDate(order.createdAt)}
           </p>

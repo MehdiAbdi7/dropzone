@@ -20,6 +20,8 @@ export type ExchangeDone = {
   // Un numéro par téléphone repris (30/11 : un échange peut en reprendre plusieurs).
   tradeInIds: number[];
   notices: string[];
+  // Vrai quand l'échange a été gardé sur le téléphone faute de réseau (09/12).
+  offline?: boolean;
 };
 
 // Une reprise : le téléphone du client, au prix que le magasin lui a donné.

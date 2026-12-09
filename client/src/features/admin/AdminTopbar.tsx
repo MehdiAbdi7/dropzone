@@ -8,6 +8,7 @@ import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { forgetAccount } from "@/features/auth/accountMemory";
 import { useLogoutMutation } from "@/features/auth/authApi";
+import { forgetOfflineCaches } from "@/lib/offline/serviceWorker";
 import { playTestChime } from "@/lib/orderAlertSound";
 import { useHydrated } from "@/lib/useHydrated";
 import { canAccess, canEdit, homeFor } from "./access";
@@ -16,6 +17,7 @@ import { initialsOf, roleLabel, todayLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
 import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
+import OfflineSync from "./OfflineSync";
 import OnlineOrdersSwitch from "./OnlineOrdersSwitch";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
 
@@ -61,6 +63,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   async function onLogout() {
     await logout();
     forgetAccount();
+    await forgetOfflineCaches();
     router.push("/connexion");
     router.refresh();
   }
@@ -91,6 +94,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
           Voir la boutique
         </Link>
         {/* Pendant une pause des commandes en ligne, une pastille rouge le rappelle à tout le comptoir. */}
+        <OfflineSync />
         {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="bar" /> : null}
         {/* La Caisse, pour ceux qui y ont droit (le technicien non) : une fenêtre, pas une page. */}
         {canAccess(role, "/admin/caisse") ? (

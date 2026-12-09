@@ -4,6 +4,7 @@ import type { PhoneOrderDone as Done } from "@/features/admin/api/phoneOrderApi"
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { algiersDate, describePickupDay } from "@/lib/algiersTime";
 import { formatPrice } from "@/lib/format";
+import OfflineNotice from "../OfflineNotice";
 
 // La commande prise par téléphone est créée (19/11) : le numéro de suivi à donner au client, ce qui l'attend, et la
 // suite (voir la commande, nouvelle commande).
@@ -13,12 +14,16 @@ export default function PhoneOrderDone({ order, onNew }: { order: Done; onNew: (
   return (
     <section role="status" className="card space-y-4 border-blue-ink p-6" aria-labelledby="phone-done-title">
       <h2 id="phone-done-title" className="text-2xl">
-        {isReservation ? "Réservation" : "Livraison"} {order.reference} créée
+        {isReservation ? "Réservation" : "Livraison"} {order.reference} créée{order.offline ? " hors ligne" : ""}
       </h2>
-      <p className="text-lg">
-        Total : <strong className="font-display tabular-nums">{formatPrice(order.total)}</strong>
-        {isReservation ? ", payé au magasin." : ", payé à la réception."}
-      </p>
+      {order.offline ? (
+        <OfflineNotice reference={order.reference} />
+      ) : (
+        <p className="text-lg">
+          Total : <strong className="font-display tabular-nums">{formatPrice(order.total)}</strong>
+          {isReservation ? ", payé au magasin." : ", payé à la réception."}
+        </p>
+      )}
       {order.reservationMode === "two_days" && order.pickupDate && order.pickupTime ? (
         <p>
           Le client passe le {describePickupDay(order.pickupDate, algiersDate(new Date())).weekday.toLowerCase()}{" "}
@@ -52,7 +57,7 @@ export default function PhoneOrderDone({ order, onNew }: { order: Done; onNew: (
           Nouvelle commande
         </button>
         {/* La page Commandes n'est pas pour le vendeur (lot 7). */}
-        {canAccess(role, "/admin/commandes") ? (
+        {!order.offline && canAccess(role, "/admin/commandes") ? (
           <Link href={`/admin/commandes/${order.id}`} className="btn btn-secondary">
             Voir la commande
           </Link>

@@ -20,6 +20,7 @@ import RepairQuote from "./RepairQuote";
 import RepairReceipt from "./RepairReceipt";
 import RepairReplaceDialog from "./RepairReplaceDialog";
 import RepairStepper from "./RepairStepper";
+import OfflineBadge from "@/features/admin/OfflineBadge";
 import { canReplace } from "./replaceRules";
 import { RepairBadge } from "./RepairsTable";
 import {
@@ -113,7 +114,10 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
       <header className="sticky top-0 z-20 flex items-start justify-between gap-3 border-b border-line border-l-4 border-l-blue bg-surface px-5 py-3">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-lg font-bold text-blue-ink">{repair.reference}</h2>
+            <h2 className="font-display text-lg font-bold text-blue-ink">
+              {repair.reference}
+              <OfflineBadge syncedAt={repair.offlineSyncedAt} soldAt={repair.createdAt} />
+            </h2>
             <RepairBadge status={repair.status} underWarranty={repair.underWarranty} />
           </div>
           <p className="font-semibold">{repair.deviceName}</p>

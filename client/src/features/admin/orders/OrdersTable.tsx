@@ -3,6 +3,7 @@ import { nameInitials } from "@/features/admin/adminIdentity";
 import type { AdminOrderRow } from "@/features/admin/api/ordersApi";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { OrderStatus, OrderType } from "@/types/api";
+import OfflineBadge from "@/features/admin/OfflineBadge";
 import { receptionLabel, takenByLabel } from "./orderLabels";
 import { stepBadge } from "./orderSteps";
 import { unlimitedStage, unlimitedStageLabel } from "./reservationStage";
@@ -64,7 +65,10 @@ export default function OrdersTable({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{order.fullName}</span>
-                <span className="block font-display text-sm font-bold text-blue-ink">{order.reference}</span>
+                <span className="block font-display text-sm font-bold text-blue-ink">
+                  {order.reference}
+                  <OfflineBadge syncedAt={order.offlineSyncedAt} soldAt={order.createdAt} />
+                </span>
                 <span className="block truncate text-xs text-ink-muted">{receptionLabel(order)}</span>
                 {takenByLabel(order) ? <span className="block truncate text-xs text-ink-muted">{takenByLabel(order)}</span> : null}
               </span>
@@ -104,6 +108,7 @@ export default function OrdersTable({
               <tr key={order.id} onClick={() => onOpen(order.id)}>
                 <td>
                   <span className="font-display font-bold text-blue-ink">{order.reference}</span>
+                  <OfflineBadge syncedAt={order.offlineSyncedAt} soldAt={order.createdAt} />
                 </td>
                 <td>
                   <span className="flex items-center gap-3">

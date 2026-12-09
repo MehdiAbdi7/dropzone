@@ -1,4 +1,5 @@
 import type { RepairRow } from "@/features/admin/api/repairsApi";
+import OfflineBadge from "@/features/admin/OfflineBadge";
 import { formatPrice } from "@/lib/format";
 import { repairStepBadge, type RepairStatus } from "./repairsView";
 
@@ -37,7 +38,10 @@ export default function RepairsTable({
             <button type="button" onClick={() => onOpen(repair.id)} className="card flex w-full items-center gap-3 p-3 text-left">
               <span className="min-w-0 flex-1 space-y-0.5">
                 <RepairBadge status={repair.status} underWarranty={repair.underWarranty} />
-                <span className="block font-display font-bold text-blue-ink">{repair.reference}</span>
+                <span className="block font-display font-bold text-blue-ink">
+                  {repair.reference}
+                  <OfflineBadge syncedAt={repair.offlineSyncedAt} soldAt={repair.createdAt} />
+                </span>
                 <span className="block truncate text-sm font-semibold">{repair.deviceName}</span>
                 <span className="block truncate text-xs text-ink-muted">{repair.fullName}</span>
               </span>
@@ -71,6 +75,7 @@ export default function RepairsTable({
                   <button type="button" className="font-display font-bold text-blue-ink" onClick={() => onOpen(repair.id)}>
                     {repair.reference}
                   </button>
+                  <OfflineBadge syncedAt={repair.offlineSyncedAt} soldAt={repair.createdAt} />
                 </td>
                 <td>
                   <RepairBadge status={repair.status} underWarranty={repair.underWarranty} />

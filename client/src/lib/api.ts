@@ -1,12 +1,45 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi, fetchBaseQuery, type FetchArgs } from "@reduxjs/toolkit/query/react";
+import { enqueue, getDevice, hasStorage } from "./offline/queue";
+import { refresh } from "./offline/flush";
+import { kindOf, offlineAnswer } from "./offline/plan";
 import { refreshShop } from "./refreshShop";
 import { changesShop } from "./shopCache";
 
 const send = fetchBaseQuery({ baseUrl: "/api", credentials: "include" });
+type Send = typeof send;
+type Result = Awaited<ReturnType<Send>>;
+
+// Les ventes, échanges, commandes par téléphone et réparations (09/12) : on les envoie avec un identifiant et l'heure de la
+// vente. Si le réseau manque (ou ne répond pas en 20 s), elles se gardent sur le téléphone avec leur numéro définitif
+// (« 091226-H2-03 ») et partent toutes seules au retour du réseau (voir lib/offline/flush.ts). L'identifiant évite tout
+// doublon : si le serveur avait reçu la vente sans que la réponse revienne, le renvoi est reconnu.
+// Rend null pour toute autre requête : elle suit son chemin normal.
+async function sendOrQueue(args: string | FetchArgs, ...rest: Parameters<Send> extends [unknown, ...infer R] ? R : never): Promise<Result | null> {
+  const kind = typeof args === "string" ? null : kindOf(args.method, args.url);
+  if (typeof args === "string" || !kind || !hasStorage() || typeof args.body !== "object" || args.body === null) {
+    return null;
+  }
+  const clientId = crypto.randomUUID();
+  const soldAt = new Date();
+  const body = args.body as Record<string, unknown>;
+  const result = await send({ ...args, timeout: 20_000, body: { ...body, offline: { clientId, soldAt: soldAt.toISOString() } } }, ...rest);
+  const status = result.error?.status;
+  if (status !== "FETCH_ERROR" && status !== "TIMEOUT_ERROR") {
+    return result;
+  }
+  // Un téléphone jamais enregistré en ligne n'a pas de numéro à donner : l'erreur normale s'affiche.
+  const device = await getDevice();
+  if (device === null) return result;
+  const op = await enqueue({ kind, url: args.url, body, clientId, soldAt, device });
+  await refresh();
+  return { data: { data: offlineAnswer(op) } };
+}
 
 // Après une écriture réussie du back-office, les pages de la boutique sont refaites (04/12). Sans attendre : l'écran du
 // personnel ne ralentit pas, et si l'appel échoue, le renouvellement des 60 s prend le relais.
-const baseQuery: typeof send = async (args, store, extra) => {
+const baseQuery: Send = async (args, store, extra) => {
+  const queued = await sendOrQueue(args, store, extra);
+  if (queued) return queued;
   const result = await send(args, store, extra);
   if (!result.error && changesShop(args)) {
     refreshShop().catch((error) => console.error("[boutique] rafraîchissement impossible :", error));
