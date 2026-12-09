@@ -67,7 +67,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name))))
+      // Seulement les anciennes versions de CE cache : le catalogue et les photos, gardés par la page, survivent à une mise à jour.
+      .then((names) => Promise.all(names.filter((name) => name.startsWith("dropzone-admin-") && name !== CACHE).map((name) => caches.delete(name))))
       .then(() => self.clients.claim()),
   );
 });

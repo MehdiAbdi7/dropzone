@@ -1,4 +1,5 @@
 import Image from "next/image";
+import KeptImage from "./KeptImage";
 
 // L'image d'un produit : une photo Cloudinary (optimisée par Next) ou une
 // illustration SVG du catalogue de démo (servie telle quelle).
@@ -9,6 +10,7 @@ export default function ProductImage({
   priority = false,
   eager = false,
   urgent = false,
+  offline = false,
 }: {
   src: string | null;
   alt: string;
@@ -19,12 +21,15 @@ export default function ProductImage({
   eager?: boolean;
   // L'image que l'on regarde en premier (le socle de l'accueil) : chargée tout de suite et avant les autres.
   urgent?: boolean;
+  // Au comptoir (sélecteur de produits) : si la photo ne charge pas, sa copie gardée pour le hors ligne.
+  offline?: boolean;
 }) {
   if (!src) {
     return <div className="h-full w-full " aria-hidden="true" />;
   }
+  const Photo = offline ? KeptImage : Image;
   return (
-    <Image
+    <Photo
       src={src}
       alt={alt}
       fill

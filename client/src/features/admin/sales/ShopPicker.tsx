@@ -304,7 +304,7 @@ function Models({
               className="card flex w-full flex-col gap-2 p-2.5 text-left transition-[border-color] enabled:hover:border-blue-ink disabled:opacity-50"
             >
               <span className="relative block aspect-square overflow-hidden rounded-[10px] bg-surface-2">
-                <ProductImage src={model.image} alt="" sizes="(min-width: 1280px) 200px, 40vw" />
+                <ProductImage offline src={model.image} alt="" sizes="(min-width: 1280px) 200px, 40vw" />
                 {!available ? <span className="badge badge-out absolute left-2 top-2">Épuisé</span> : null}
               </span>
               <span className={`text-sm leading-snug font-semibold ${available ? "" : "line-through"}`}>{model.name}</span>

@@ -236,7 +236,7 @@ export function VariantCard({
     >
       <div className={`flex flex-1 flex-col text-left ${disabled ? "opacity-50" : ""}`}>
         <span className="relative block aspect-[4/3] w-full bg-surface-2">
-          <ProductImage src={hit.image} alt="" sizes="(min-width: 1280px) 15vw, 30vw" />
+          <ProductImage offline src={hit.image} alt="" sizes="(min-width: 1280px) 15vw, 30vw" />
           {onTicket ? (
             <span className="absolute right-2 top-2 rounded-full bg-blue px-2.5 py-1 text-sm font-bold text-on-brand shadow">
               ✓ {onTicket.quantity} au ticket{onTicket.atLimit ? " · max" : ""}
