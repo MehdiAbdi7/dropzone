@@ -96,7 +96,6 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
         </Link>
         {/* Pendant une pause des commandes en ligne, une pastille rouge le rappelle à tout le comptoir. */}
         <OfflineSync />
-        <InstallHint />
         {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="bar" /> : null}
         {/* La Caisse, pour ceux qui y ont droit (le technicien non) : une fenêtre, pas une page. */}
         {canAccess(role, "/admin/caisse") ? (
@@ -178,6 +177,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   </span>
                 </button>
               ) : null}
+              <InstallHint onDone={() => setOpen(false)} />
               <p className="admin-nav-title">Mon compte</p>
               <Link
                 role="menuitem"
