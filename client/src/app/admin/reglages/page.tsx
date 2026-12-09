@@ -1,13 +1,20 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useReservationSettingsQuery, useSaveReservationSettingsMutation, useSaveStoreHoursMutation, type ReservationSettings } from "@/features/admin/api/storeApi";
+import {
+  useReservationSettingsQuery,
+  useSaveReservationSettingsMutation,
+  useSaveStoreHoursMutation,
+  type ReservationSettings,
+  useRemoveDayHoursMutation,
+  useSaveDayHoursMutation,
+} from "@/features/admin/api/storeApi";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import CostPinSettings from "@/features/admin/costs/CostPinSettings";
 import EditDialog from "@/features/admin/products/EditDialog";
 import InvoiceSettingsSection from "@/features/admin/invoice/InvoiceSettingsForm";
 import { useStoreHoursQuery } from "@/features/orders/ordersApi";
-import type { StoreHours } from "@/lib/algiersTime";
+import { algiersDate, type StoreHours } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
 
 // Les réglages du magasin (14/11) : pour l'instant, les horaires. Ils décident des créneaux de
@@ -74,7 +81,12 @@ export default function SettingsPage() {
       {/* Monté une fois les horaires lus : il part des valeurs enregistrées, puis garde les
           siennes (après un enregistrement, ce sont les mêmes que celles de l'API). */}
       <EditDialog open={open === "hours"} title="Horaires du magasin" size="sm" onClose={close}>
-        {data ? <HoursForm initial={data} /> : null}
+        {data ? (
+          <div className="space-y-4">
+            <DayHoursForm usual={data} />
+            <HoursForm initial={data} />
+          </div>
+        ) : null}
       </EditDialog>
       {isAdmin ? (
         <EditDialog open={open === "reservation"} title="Réservation illimitée" size="sm" onClose={close}>
@@ -105,6 +117,82 @@ function SettingButton({ title, text, disabled, onClick }: { title: string; text
       <span className="admin-title block font-display text-lg font-bold">{title}</span>
       <span className="block text-sm text-ink-muted">{text}</span>
     </button>
+  );
+}
+
+// Un jour qui ne suit pas les horaires habituels (09/12) : 16h à 22h aujourd'hui, par exemple.
+function DayHoursForm({ usual }: { usual: StoreHours }) {
+  const today = algiersDate(new Date());
+  const [date, setDate] = useState(today);
+  const [openingTime, setOpeningTime] = useState(usual.openingTime);
+  const [closingTime, setClosingTime] = useState(usual.closingTime);
+  const [save, { isLoading, error, isSuccess }] = useSaveDayHoursMutation();
+  const [remove, removal] = useRemoveDayHoursMutation();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    save({ date, openingTime, closingTime });
+  };
+  const failure = error ?? removal.error;
+
+  return (
+    <form onSubmit={submit} className="card space-y-4 p-5">
+      <div>
+        <h2 className="text-lg">Horaires d&apos;un jour précis</h2>
+        <p className="text-sm text-ink-muted">
+          Pour aujourd&apos;hui ou un autre jour. Les créneaux de réservation et la fermeture de la caisse les suivent.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="space-y-1 text-sm font-semibold">
+          <span className="block">Jour</span>
+          <input type="date" className="input" min={today} value={date} required onChange={(event) => setDate(event.target.value)} />
+        </label>
+        {(
+          [
+            ["Ouverture", openingTime, setOpeningTime],
+            ["Fermeture", closingTime, setClosingTime],
+          ] as const
+        ).map(([label, value, setValue]) => (
+          <label key={label} className="space-y-1 text-sm font-semibold">
+            <span className="block">{label} ce jour</span>
+            <select className="input" value={value} onChange={(event) => setValue(event.target.value)}>
+              {TIMES.map((time) => (
+                <option key={time} value={time}>
+                  {time.replace(":", "h")}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      {failure ? (
+        <p role="alert" className="field-error">
+          {errorMessage(failure)}
+        </p>
+      ) : null}
+      {isSuccess ? (
+        <p role="status" className="text-sm font-semibold">
+          Horaires du jour enregistrés.
+        </p>
+      ) : null}
+      <button type="submit" className="btn btn-primary" disabled={isLoading || !date}>
+        Enregistrer ce jour
+      </button>
+      {usual.days?.length ? (
+        <ul className="divide-y divide-line text-sm">
+          {usual.days.map((day) => (
+            <li key={day.date} className="flex items-center justify-between gap-3 py-2">
+              <span className="tabular-nums">
+                {day.date.split("-").reverse().join("/")} : {day.openingTime.replace(":", "h")} à {day.closingTime.replace(":", "h")}
+              </span>
+              <button type="button" className="underline" disabled={removal.isLoading} onClick={() => remove(day.date)}>
+                Retirer
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </form>
   );
 }
 

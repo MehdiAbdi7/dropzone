@@ -44,6 +44,8 @@ export type CashToday = {
   // L'argent de livraisons arrivé aujourd'hui : jamais dans le tiroir, montré à part (17/11, lot 4).
   deliveriesCollected: number;
   reopenings: CashReopening[];
+  // Les jours passés fermés tout seuls et pas encore comptés (09/12).
+  toCount?: { date: string; expectedCash: number }[];
 };
 
 const cashApi = api.injectEndpoints({
@@ -57,7 +59,7 @@ const cashApi = api.injectEndpoints({
       query: (body) => ({ url: "/admin/cash/open", method: "POST", body }),
       invalidatesTags: ["Cash", "Stats", "History"],
     }),
-    closeCash: build.mutation<CashToday, { countedCash: number }>({
+    closeCash: build.mutation<CashToday, { countedCash: number; date?: string }>({
       query: (body) => ({ url: "/admin/cash/close", method: "POST", body }),
       invalidatesTags: ["Cash", "Stats", "History"],
     }),

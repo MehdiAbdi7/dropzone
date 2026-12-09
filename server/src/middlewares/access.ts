@@ -88,6 +88,8 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "GET", path: "/invoice-settings", min: "seller" },
   { method: "PUT", path: "/invoice-settings", min: "seller" },
   { method: "PUT", path: "/store/hours", min: "seller" },
+  { method: "PUT", path: "/store/day-hours", min: "seller" },
+  { method: "DELETE", path: "/store/day-hours", min: "seller" },
   // La pause des commandes en ligne (09/12) : en cas de panne, c'est celui qui a encore du réseau qui doit pouvoir la poser.
   { method: "PUT", path: "/store/online-orders", min: "seller" },
   // Un téléphone du personnel reçoit son numéro (H1, H2…) une fois, pour numéroter ses ventes hors ligne (09/12).

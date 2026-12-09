@@ -14,5 +14,5 @@ export async function postReopen(_req: Request, res: Response) {
 }
 
 export async function postClose(req: Request, res: Response) {
-  res.json({ data: await closeCashDay(req.body.countedCash, res.locals.user!.id) });
+  res.json({ data: await closeCashDay(req.body.countedCash, res.locals.user!.id, new Date(), req.body.date) });
 }

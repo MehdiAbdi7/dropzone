@@ -1,12 +1,14 @@
 import { prisma, type Tx } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
+import { autoCloseCashDays, autoCloseTime } from "./autoClose.js";
 import { cashSummary } from "./cashSummary.js";
 
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 // La journée de caisse d'aujourd'hui (heure d'Alger), avec ses mouvements et son résumé.
 export async function getTodayCash(now: Date = new Date()) {
+  await autoCloseCashDays(now);
   const date = algiersDate(now);
   const [day, allMovements, reopenings] = await Promise.all([
     prisma.cashDay.findUnique({ where: { date: asDate(date) } }),
@@ -19,7 +21,26 @@ export async function getTodayCash(now: Date = new Date()) {
   const deliveriesCollected = allMovements
     .filter((movement) => movement.orderType === "delivery")
     .reduce((sum, movement) => sum + movement.amount, 0);
-  return { date, day, summary: day ? cashSummary(day, movements) : null, movements, deliveriesCollected, reopenings };
+  const toCount = await daysToCount(date);
+  return { date, day, summary: day ? cashSummary(day, movements) : null, movements, deliveriesCollected, reopenings, toCount };
+}
+
+// Les caisses des jours passés fermées toutes seules et pas encore comptées (09/12), avec ce qu'elles devraient contenir.
+async function daysToCount(today: string) {
+  const days = await prisma.cashDay.findMany({
+    where: { date: { lt: asDate(today) }, closedAt: { not: null }, countedCash: null },
+    orderBy: { date: "asc" },
+  });
+  if (days.length === 0) return [];
+  const movements = await prisma.moneyMovement.findMany({
+    where: { businessDate: { in: days.map((day) => day.date) } },
+  });
+  return days.map((day) => {
+    const own = movements.filter(
+      (movement) => movement.orderType !== "delivery" && movement.businessDate.getTime() === day.date.getTime(),
+    );
+    return { date: day.date.toISOString().slice(0, 10), expectedCash: cashSummary(day, own).expectedCash };
+  });
 }
 
 // Rouvrir la caisse d'AUJOURD'HUI, fermée par erreur ou pour une vente tardive. L'argent déjà
@@ -28,6 +49,7 @@ export async function getTodayCash(now: Date = new Date()) {
 // de « fermée » à « ouverte » écrit la trace. Une caisse d'un jour passé ne se rouvre pas : une
 // correction s'écrit le jour où elle est faite.
 export async function reopenCashDay(userId: number, now: Date = new Date()) {
+  await autoCloseCashDays(now);
   const date = asDate(algiersDate(now));
   await prisma.$transaction(async (tx) => {
     // `FOR UPDATE` : la ligne est verrouillée avant d'être lue. Une fermeture ou une autre
@@ -64,16 +86,21 @@ export async function openCashDay(openingFloat: number, userId: number, now: Dat
   return getTodayCash(now);
 }
 
-export async function closeCashDay(countedCash: number, userId: number, now: Date = new Date()) {
-  const date = asDate(algiersDate(now));
-  // Conditionnelle : une caisse fermée ne se referme pas (le comptage ne change jamais après coup).
+// Fermer en comptant, ou compter après coup une caisse fermée toute seule (`businessDate` pour un jour passé).
+export async function closeCashDay(countedCash: number, userId: number, now: Date = new Date(), businessDate?: string) {
+  await autoCloseCashDays(now);
+  const date = asDate(businessDate ?? algiersDate(now));
+  const day = await prisma.cashDay.findUnique({ where: { date } });
+  if (!day) {
+    throw new AppError(409, "Ouvrez la journée de caisse d'abord");
+  }
+  // Conditionnelle : un comptage fait ne change jamais après coup.
   const { count } = await prisma.cashDay.updateMany({
-    where: { date, closedAt: null },
-    data: { countedCash, closedAt: now, closedById: userId },
+    where: { date, countedCash: null, closedAt: day.closedAt },
+    data: { countedCash, closedAt: day.closedAt ?? now, closedById: userId },
   });
   if (count !== 1) {
-    const day = await prisma.cashDay.findUnique({ where: { date } });
-    throw new AppError(409, day ? "La journée de caisse est déjà fermée" : "Ouvrez la journée de caisse d'abord");
+    throw new AppError(409, "La journée de caisse est déjà fermée");
   }
   return getTodayCash(now);
 }
@@ -84,12 +111,16 @@ export async function closeCashDay(countedCash: number, userId: number, now: Dat
 // l'argent attend le commit : l'argent n'est jamais daté d'une caisse déjà fermée, dont le
 // comptage et l'écart ne doivent plus bouger.
 export async function requireOpenCashDay(tx: Tx, now: Date) {
-  const [day] = await tx.$queryRaw<{ id: number; closed_at: Date | null }[]>`
-    SELECT id, closed_at FROM cash_days WHERE date = ${algiersDate(now)}::date FOR SHARE`;
+  const [day] = await tx.$queryRaw<
+    { id: number; date: Date; opened_at: Date; closed_at: Date | null; counted_cash: number | null }[]
+  >`SELECT id, date, opened_at, closed_at, counted_cash FROM cash_days WHERE date = ${algiersDate(now)}::date FOR SHARE`;
   if (!day) {
     throw new AppError(409, "Ouvrez la journée de caisse d'abord");
   }
-  if (day.closed_at) {
+  // `now` est l'heure de la vente : une vente faite hors ligne avant la fermeture automatique passe encore, tant que le
+  // tiroir n'a pas été compté. Une caisse pas encore fermée en base l'est déjà si son heure est passée.
+  const closedAt = day.closed_at ?? (await autoCloseTime(tx, { date: day.date, openedAt: day.opened_at }));
+  if (now >= closedAt || (day.closed_at && day.counted_cash !== null)) {
     throw new AppError(409, "La journée de caisse est fermée : rouvrez-la dans Caisse, puis recommencez");
   }
   return day;

@@ -861,6 +861,16 @@ model StoreSettings {
   @@map("store_settings")
 }
 
+// Les horaires d'un jour précis (09/12), quand ils diffèrent des horaires habituels (16:00 à 22:00 aujourd'hui, par
+// exemple). Une ligne ouvre aussi le magasin un jour normalement fermé.
+model StoreDayHours {
+  date        DateTime @id @db.Date
+  openingTime String   @map("opening_time")
+  closingTime String   @map("closing_time")
+
+  @@map("store_day_hours")
+}
+
 // Ce qui s'imprime en tête et en bas d'une facture (lot 6) : une seule ligne (id = 1), remplie par l'admin
 // dans Réglages › Facture. Un champ vide n'apparaît pas sur la facture. À faire vérifier par le comptable
 // de DropZone avant usage réel (statut juridique inconnu).

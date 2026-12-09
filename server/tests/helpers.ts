@@ -36,7 +36,7 @@ export async function resetDb() {
   await drainSoldMediaPurges();
   await prisma.$executeRaw`TRUNCATE password_resets, pending_registrations, email_sends, order_items, orders, users, variant_gifts, product_images,
     product_variants, "_ProductCompatibleModels", "_VariantCompatibleModels", products, accessory_makers, series, brands, choices, device_models, categories, import_records,
-    daily_counters, repair_daily_counters, cash_days, cash_reopenings, money_movements, order_events, invoice_counters, part_categories, parts, part_movements, repairs, repair_parts, repair_events, media_orphans, expense_changes, expenses, expense_categories, pos_devices
+    daily_counters, repair_daily_counters, store_day_hours, cash_days, cash_reopenings, money_movements, order_events, invoice_counters, part_categories, parts, part_movements, repairs, repair_parts, repair_events, media_orphans, expense_changes, expenses, expense_categories, pos_devices
     RESTART IDENTITY CASCADE`;
   // Les réglages du magasin ont une seule ligne (id = 1), créée par la migration : on remet ses
   // valeurs de départ au lieu de la supprimer.

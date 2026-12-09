@@ -10,7 +10,16 @@ const SLOT_MINUTES = 30;
 // Un créneau du jour n'est proposé qu'à au moins 30 minutes de l'heure actuelle.
 const MIN_NOTICE_MINUTES = 30;
 
-export type StoreHours = { openingTime: string; closingTime: string; closedDays: number[] };
+export type DayHours = { date: string; openingTime: string; closingTime: string };
+export type StoreHours = { openingTime: string; closingTime: string; closedDays: number[]; days?: DayHours[] };
+
+// Les horaires d'une date : ceux saisis pour ce jour (09/12), qui ouvrent même un jour de fermeture, sinon les horaires
+// habituels. Null quand le magasin est fermé.
+export function hoursOn(hours: StoreHours, date: string): { openingTime: string; closingTime: string } | null {
+  const special = hours.days?.find((day) => day.date === date);
+  if (special) return special;
+  return hours.closedDays.includes(new Date(`${date}T00:00:00Z`).getUTCDay()) ? null : hours;
+}
 
 // Le jour à Alger d'un instant : « 2026-11-13 ».
 export function algiersDate(now: Date): string {
@@ -36,13 +45,13 @@ const toTime = (minutes: number) =>
 export function pickupSlots(hours: StoreHours, date: string, now: Date): string[] {
   const today = algiersDate(now);
   if (date < today) return [];
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-  if (hours.closedDays.includes(weekday)) return [];
+  const opening = hoursOn(hours, date);
+  if (!opening) return [];
 
   const local = new Date(now.getTime() + ALGIERS_OFFSET_MS);
   const earliest = date === today ? local.getUTCHours() * 60 + local.getUTCMinutes() + MIN_NOTICE_MINUTES : 0;
   const slots: string[] = [];
-  for (let minutes = toMinutes(hours.openingTime); minutes < toMinutes(hours.closingTime); minutes += SLOT_MINUTES) {
+  for (let minutes = toMinutes(opening.openingTime); minutes < toMinutes(opening.closingTime); minutes += SLOT_MINUTES) {
     if (minutes >= earliest) slots.push(toTime(minutes));
   }
   return slots;
