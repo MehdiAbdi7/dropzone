@@ -14,7 +14,6 @@ import AdminSubNav from "@/features/admin/AdminSubNav";
 import AdminTopbar from "@/features/admin/AdminTopbar";
 import { CashDialogProvider } from "@/features/admin/cash/CashDialogContext";
 import { CostGuardProvider } from "@/features/admin/costs/CostGuard";
-import InstallHint from "@/features/admin/InstallHint";
 import { ReadOnlyBanner } from "@/features/admin/ReadOnly";
 import { getCurrentUser } from "@/lib/serverFetch";
 
@@ -68,8 +67,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
               {/* Note la page en cours comme la dernière de sa section, pour les liens de la navigation (adminMemory.ts). */}
               <AdminMemoryTracker />
             </Suspense>
-            {/* Propose d'installer l'application sur l'écran d'accueil, tant qu'elle ne l'est pas. */}
-            <InstallHint />
             {/* Sur une page que ce rôle regarde sans la modifier, un bandeau le dit. */}
             <ReadOnlyBanner />
             {/* Une page fermée à ce rôle renvoie sur le tableau de bord. */}
