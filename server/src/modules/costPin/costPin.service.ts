@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { pbkdf2Sync, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 
@@ -26,6 +26,22 @@ export function pinMatches(pin: string, stored: string): boolean {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+// L'empreinte gardée par le téléphone (10/12), « tours:sel:empreinte » : PBKDF2, que le navigateur sait recalculer (pas
+// scrypt). Elle permet de vérifier le code sans réseau. Quatre chiffres se retrouvent vite à partir d'elle : elle n'est
+// donnée qu'au comptoir et à l'admin, qui connaissent le code et reçoivent déjà les prix d'achat.
+const OFFLINE_ROUNDS = 100_000;
+
+export function offlineFingerprint(pin: string): string {
+  const salt = randomBytes(16);
+  const hash = pbkdf2Sync(pin, salt, OFFLINE_ROUNDS, KEY_LENGTH, "sha256");
+  return `${OFFLINE_ROUNDS}:${salt.toString("hex")}:${hash.toString("hex")}`;
+}
+
+export async function getOfflineFingerprint(): Promise<string | null> {
+  const settings = await prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 }, select: { costPinOfflineHash: true } });
+  return settings.costPinOfflineHash;
+}
+
 async function storedHash(): Promise<string | null> {
   const settings = await prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 }, select: { costPinHash: true } });
   return settings.costPinHash;
@@ -37,11 +53,11 @@ export async function isCostPinSet(): Promise<boolean> {
 }
 
 export async function setCostPin(pin: string): Promise<void> {
-  await prisma.storeSettings.update({ where: { id: 1 }, data: { costPinHash: hashPin(pin) } });
+  await prisma.storeSettings.update({ where: { id: 1 }, data: { costPinHash: hashPin(pin), costPinOfflineHash: offlineFingerprint(pin) } });
 }
 
 export async function clearCostPin(): Promise<void> {
-  await prisma.storeSettings.update({ where: { id: 1 }, data: { costPinHash: null } });
+  await prisma.storeSettings.update({ where: { id: 1 }, data: { costPinHash: null, costPinOfflineHash: null } });
 }
 
 // Le code tapé est-il le bon ? Sans code réglé, il n'y a rien à déverrouiller : refusé clairement plutôt que « bon » par erreur.
@@ -53,4 +69,10 @@ export async function checkCostPin(pin: string): Promise<void> {
   if (!pinMatches(pin, stored)) {
     throw new AppError(401, "Code incorrect");
   }
+  // Un code réglé avant le hors ligne n'a pas encore son empreinte : le premier code juste la crée. Conditionnelle sur le
+  // code vérifié : s'il vient d'être changé, on n'écrit rien.
+  await prisma.storeSettings.updateMany({
+    where: { id: 1, costPinHash: stored, costPinOfflineHash: null },
+    data: { costPinOfflineHash: offlineFingerprint(pin) },
+  });
 }

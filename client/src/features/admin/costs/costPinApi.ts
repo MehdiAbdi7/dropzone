@@ -3,7 +3,8 @@ import { data } from "../api/shared";
 
 // Le code à 4 chiffres des prix d'achat (27/11) : savoir s'il existe et le taper (tous les rôles du back-office), le régler
 // et le retirer (l'admin seul). L'API ne renvoie jamais le code : seulement « un code existe-t-il ».
-export type CostPinStatus = { configured: boolean };
+// `fingerprint` : pour vérifier le code hors ligne (offlinePin.ts), donnée au comptoir et à l'admin.
+export type CostPinStatus = { configured: boolean; fingerprint?: string };
 
 const costPinApi = api.injectEndpoints({
   endpoints: (build) => ({

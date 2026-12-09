@@ -1,8 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { isNetworkError } from "@/lib/errors";
 import { MASKED_COST, isCostVisible, nextExpiry, stillRevealed, withReveal, withoutReveal, type Revealed } from "./costVisibility";
 import CostPinDialog from "./CostPinDialog";
+import { checkPinOffline, keepPin, readKeptPin } from "./offlinePin";
 import { useCostPinStatusQuery, useVerifyCostPinMutation } from "./costPinApi";
 
 // Le verrou des prix d'achat du back-office (27/11, demande de Mehdi). Un client qui regarde l'écran du vendeur ne doit pas
@@ -44,8 +46,13 @@ export function CostGuardProvider({ children }: { children: ReactNode }) {
   // Un compteur qui force le nouvel affichage quand un délai s'écoule (la liste des déblocages, elle, ne change pas seule).
   const [, setTick] = useState(0);
 
-  const loaded = status.isSuccess;
-  const configured = status.data?.configured ?? false;
+  // Ce que le serveur dit du code, gardé sur le téléphone ; sans réseau, on relit ce qui est gardé (10/12).
+  useEffect(() => {
+    if (status.data) keepPin(status.data);
+  }, [status.data]);
+  const known = status.data ?? (status.isError && isNetworkError(status.error) ? readKeptPin() : null);
+  const loaded = known !== null;
+  const configured = known?.configured ?? false;
 
   // Au prochain délai écoulé, les prix concernés se recachent : un seul minuteur, réarmé à chaque changement.
   useEffect(() => {
@@ -66,10 +73,16 @@ export function CostGuardProvider({ children }: { children: ReactNode }) {
   const hide = useCallback((key: string) => setRevealed((current) => withoutReveal(current, key)), []);
   const keepAlive = useCallback((key: string) => setRevealed((current) => (key in current ? withReveal(current, key, Date.now()) : current)), []);
 
-  // Le code est vérifié par l'API (jamais comparé dans le navigateur). Une erreur remonte au dialogue, qui l'affiche.
+  // Le code est vérifié par l'API ; sans réseau, par le téléphone avec l'empreinte gardée (offlinePin.ts). Une erreur
+  // remonte au dialogue, qui l'affiche.
   const submit = useCallback(
     async (pin: string) => {
-      await verify(pin).unwrap();
+      try {
+        await verify(pin).unwrap();
+      } catch (failure) {
+        if (!isNetworkError(failure)) throw failure;
+        await checkPinOffline(pin, readKeptPin());
+      }
       if (asking !== null) {
         const key = asking;
         setRevealed((current) => withReveal(current, key, Date.now()));

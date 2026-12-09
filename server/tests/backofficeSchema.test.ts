@@ -52,6 +52,7 @@ describe("réglages du magasin", () => {
         reservationAdvance: 0,
         baridiNumber: "",
         costPinHash: null,
+        costPinOfflineHash: null,
         onlineOrdersPaused: false,
       },
     ]);
