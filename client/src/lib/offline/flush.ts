@@ -73,11 +73,24 @@ export async function flush(onSent: () => void): Promise<void> {
   }
 }
 
+async function liveUserId(): Promise<number | null> {
+  try {
+    const response = await fetch("/api/auth/me", { credentials: "include" });
+    if (!response.ok) return null;
+    return ((await response.json()) as { data: { id: number } }).data.id;
+  } catch {
+    return null;
+  }
+}
+
 async function send(onSent: () => void): Promise<void> {
   running = true;
   let sent = false;
   try {
-    for (const op of sendableBy(await listOps(), await getUser()).mine) {
+    // Le compte réellement connecté À CET INSTANT, demandé au serveur : le compte noté sur le téléphone peut être périmé (un
+    // autre onglet resté ouvert après un changement de compte). Pas de réponse ou pas de session : on réessaiera plus tard.
+    const live = await liveUserId();
+    for (const op of sendableBy(await listOps(), live).mine) {
       if (op.problem) continue;
       let status: number | "network";
       let message: string | undefined;
