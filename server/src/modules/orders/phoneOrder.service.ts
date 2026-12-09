@@ -1,6 +1,7 @@
 import { prisma } from "../../config/db.js";
 import { computeShippingFee } from "../../config/shipping.js";
 import { AppError } from "../../utils/AppError.js";
+import { offlineColumns, type OfflineStamp } from "../offline/offline.service.js";
 import { refreshMinPrice } from "../products/product.service.js";
 import { getUnlimitedAdvance } from "../store/store.service.js";
 import { issueDailyNumber } from "./dailyNumber.js";
@@ -13,7 +14,8 @@ import { priceTicket, ticketItems } from "./ticket.service.js";
 // l'employé qui l'a saisie (`takenById`). Le calcul du ticket est celui du comptoir (`priceTicket`, partagé avec
 // la vente et l'échange) : cadeaux d'une affaire, stock, limitations, prix accordés. Aucun argent n'entre : le
 // client paie à la livraison, ou au retrait de sa réservation.
-export async function createPhoneOrder(input: PhoneOrderInput, userId: number, now: Date = new Date()) {
+// `offline` (09/12) : la commande a été saisie sans réseau ; voir createStoreSale.
+export async function createPhoneOrder(input: PhoneOrderInput, userId: number, now: Date = new Date(), offline?: OfflineStamp) {
   return prisma.$transaction(async (tx) => {
     // Le lieu et le moment d'abord : une réservation refusée ne doit rien coûter, ni stock ni numéro du jour.
     let where;
@@ -42,13 +44,14 @@ export async function createPhoneOrder(input: PhoneOrderInput, userId: number, n
 
     await takeStock(tx, cart.lines, "la commande");
     // Le numéro du jour, dans la même transaction : une commande refusée plus haut n'en prend pas.
-    const { dailyNumber, businessDate } = await issueDailyNumber(tx, now);
+    const { dailyNumber, businessDate } = await issueDailyNumber(tx, now, offline);
     const costs = await variantCosts(tx, cart.lines.map((line) => line.sku));
 
     const order = await tx.order.create({
       data: {
         dailyNumber,
         businessDate,
+        ...offlineColumns(offline),
         ...where,
         takenById: userId,
         fullName: input.fullName,

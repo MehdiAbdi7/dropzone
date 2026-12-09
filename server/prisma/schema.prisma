@@ -607,6 +607,11 @@ model Order {
   note                String?
   limitationsAccepted Boolean     @default(false) @map("limitations_accepted")
   createdAt           DateTime    @default(now()) @map("created_at")
+  // Une vente faite sans réseau (09/12) : `clientId` est l'identifiant que le téléphone a donné à l'opération (un renvoi
+  // ne la crée pas deux fois), `offlineSyncedAt` l'heure où le serveur l'a reçue (`createdAt` garde l'heure de la vente).
+  // null : une commande faite en ligne, comme avant.
+  clientId            String?     @unique @map("client_id") @db.Uuid
+  offlineSyncedAt     DateTime?   @map("offline_synced_at")
   items               OrderItem[]
   // Les téléphones que le client a rendus, pour un échange (lot 5) : un seul au départ, jusqu'à cinq depuis le 30/11.
   tradeIns            TradeIn[]
@@ -823,6 +828,18 @@ model OrderEvent {
   @@map("order_events")
 }
 
+// Un téléphone du personnel (09/12) : il reçoit son numéro une fois, la première fois qu'il ouvre le back-office avec du
+// réseau, et le garde. Hors ligne, ses ventes portent ce numéro (« 061226-H2-01 ») : deux téléphones ne se croisent jamais,
+// quel que soit le compte connecté, et le compteur du jour du serveur n'est pas touché.
+model PosDevice {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now()) @map("created_at")
+  // Le compte qui l'a enregistré, pour s'y retrouver ; pas de clé étrangère, la trace survit à un compte supprimé.
+  userId    Int?     @map("user_id")
+
+  @@map("pos_devices")
+}
+
 // Les réglages du magasin : une seule ligne (id = 1). closedDays : 0 = dimanche … 6 = samedi.
 model StoreSettings {
   id          Int    @id @default(1)
@@ -1016,6 +1033,10 @@ model Repair {
   // Pas de clé étrangère : la trace survit à un compte supprimé.
   createdById       Int?          @map("created_by_id")
   createdAt         DateTime      @default(now()) @map("created_at")
+  // Une fiche créée sans réseau (09/12) : `clientId` est l'identifiant que le téléphone a donné à l'opération (un renvoi
+  // ne la crée pas deux fois), `offlineSyncedAt` l'heure où le serveur l'a reçue (`createdAt` garde l'heure de la saisie).
+  clientId          String?       @unique @map("client_id") @db.Uuid
+  offlineSyncedAt   DateTime?     @map("offline_synced_at")
   updatedAt         DateTime      @default(now()) @updatedAt @map("updated_at")
   // Le remplacement sous garantie (étape 6) : la commande `exchange` qui l'a fait, une seule par fiche. Si la
   // commande disparaît, la fiche reste.

@@ -551,6 +551,8 @@ export async function listAdminOrders(query: AdminOrderListQuery) {
         total: true,
         status: true,
         createdAt: true,
+        // L'heure où le serveur a reçu une vente faite sans réseau (09/12) ; null pour une commande faite en ligne.
+        offlineSyncedAt: true,
         // L'employé qui a saisi la commande reçue par téléphone (19/11) ; null pour une commande du site.
         takenById: true,
         _count: { select: { items: true } },

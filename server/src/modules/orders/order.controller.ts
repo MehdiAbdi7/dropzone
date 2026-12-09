@@ -15,18 +15,21 @@ import {
   shareBaridiNumber,
   validatePickup,
 } from "./order.service.js";
+import { offlineOf } from "../offline/offline.middleware.js";
 import { deleteOrder, editOrder } from "./orderEdit.service.js";
 import { createPhoneOrder } from "./phoneOrder.service.js";
 import { createStoreSale } from "./storeSale.service.js";
 
 // La commande prise par téléphone (19/11) : saisie au back-office, au nom de l'employé connecté.
 export async function postPhoneOrder(req: Request, res: Response) {
-  res.status(201).json({ data: await createPhoneOrder(req.body, res.locals.user!.id) });
+  const offline = offlineOf(res);
+  res.status(201).json({ data: await createPhoneOrder(req.body, res.locals.user!.id, offline?.soldAt, offline) });
 }
 
 // La vente au magasin (16/11, lot 3) : créée et encaissée au comptoir.
 export async function postSale(req: Request, res: Response) {
-  res.status(201).json({ data: await createStoreSale(req.body, res.locals.user!.id) });
+  const offline = offlineOf(res);
+  res.status(201).json({ data: await createStoreSale(req.body, res.locals.user!.id, offline?.soldAt, offline) });
 }
 
 export async function postPreview(req: Request, res: Response) {

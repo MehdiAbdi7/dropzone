@@ -4,6 +4,7 @@ import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
 import { normalizeText } from "../../utils/normalizeText.js";
 import { matchesRepairNumber } from "../../utils/reference.js";
+import { offlineColumns, type OfflineStamp } from "../offline/offline.service.js";
 import { issueRepairDailyNumber } from "../orders/dailyNumber.js";
 import type { RepairInput, RepairListQuery, RepairPatch } from "./repair.schema.js";
 import { nextStatuses, quoteTotal, repairAmount, type Status } from "./repairRules.js";
@@ -26,6 +27,8 @@ const ROW_SELECT = {
   underWarranty: true,
   laborPrice: true,
   createdAt: true,
+  // L'heure où le serveur a reçu une fiche créée sans réseau (09/12) ; null pour une fiche créée en ligne.
+  offlineSyncedAt: true,
   parts: { select: { quantity: true, unitPrice: true } },
   // Seulement pour savoir si le devis a été refusé : la liste n'a pas besoin de toutes les étapes.
   events: { where: { status: "to_return" }, select: { status: true } },
@@ -67,6 +70,7 @@ type RowSource = {
   underWarranty: boolean;
   laborPrice: number | null;
   createdAt: Date;
+  offlineSyncedAt: Date | null;
   parts: { quantity: number; unitPrice: number }[];
   events: { status: Status }[];
 };
@@ -85,6 +89,7 @@ function toRow(repair: RowSource) {
     deviceName: repair.deviceName,
     underWarranty: repair.underWarranty,
     createdAt: repair.createdAt,
+    offlineSyncedAt: repair.offlineSyncedAt,
     partsCount: repair.parts.length,
     refused,
     total: refused ? (repair.laborPrice ?? 0) : quoteTotal(repair.laborPrice, repair.parts),
@@ -150,7 +155,8 @@ export async function getRepair(id: number) {
   return toDetail(repair);
 }
 
-export async function createRepair(input: RepairInput, userId: number, now: Date = new Date()) {
+// `offline` (09/12) : la fiche a été créée sans réseau ; voir createStoreSale.
+export async function createRepair(input: RepairInput, userId: number, now: Date = new Date(), offline?: OfflineStamp) {
   const { originItemId, forceOutOfWarranty = false, ...device } = input;
 
   // La garantie est un calcul du serveur : le client dit seulement quel article, et s'il faut l'ignorer.
@@ -168,7 +174,8 @@ export async function createRepair(input: RepairInput, userId: number, now: Date
     const created = await tx.repair.create({
       data: {
         ...device,
-        ...(await issueRepairDailyNumber(tx, now)),
+        ...(await issueRepairDailyNumber(tx, now, offline)),
+        ...offlineColumns(offline),
         underWarranty: origin !== null && origin.underWarranty && !forceOutOfWarranty,
         warrantyForcedOff: origin !== null && forceOutOfWarranty,
         warrantyEndsAt: origin ? new Date(`${origin.endsAt}T00:00:00Z`) : null,

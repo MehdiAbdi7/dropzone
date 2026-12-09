@@ -3,6 +3,7 @@ import { optionalAuth, requireAuth } from "../../middlewares/auth.js";
 import { orderLimiter, trackLimiter } from "../../middlewares/rateLimiters.js";
 import { validate } from "../../middlewares/validate.js";
 import { idParamsSchema } from "../../utils/idParams.js";
+import { readOffline } from "../offline/offline.middleware.js";
 import {
   getAdminOrderOne,
   getAdminOrders,
@@ -49,7 +50,8 @@ orderRouter.get("/mine/:number", requireAuth, validate({ params: orderNumberPara
 export const orderAdminRouter = Router();
 orderAdminRouter.get("/orders", validate({ query: adminOrderListQuerySchema }), getAdminOrders);
 // Une commande reçue par téléphone, saisie par le vendeur (19/11) : « À confirmer » comme une commande du site.
-orderAdminRouter.post("/orders", validate({ body: phoneOrderBodySchema }), postPhoneOrder);
+// `readOffline` (09/12) : la même saisie, faite sans réseau et envoyée au retour de la connexion.
+orderAdminRouter.post("/orders", readOffline("order"), validate({ body: phoneOrderBodySchema }), postPhoneOrder);
 orderAdminRouter.get("/orders/:id", validate({ params: idParamsSchema }), getAdminOrderOne);
 // Modifier une commande après coup (15/11, lot 2) : stock, argent et trace suivent.
 orderAdminRouter.patch(
@@ -64,7 +66,7 @@ orderAdminRouter.patch(
   patchStatus,
 );
 // Une vente saisie au comptoir, encaissée dans la caisse du jour (16/11, lot 3).
-orderAdminRouter.post("/sales", validate({ body: storeSaleBodySchema }), postSale);
+orderAdminRouter.post("/sales", readOffline("order"), validate({ body: storeSaleBodySchema }), postSale);
 // Encaisser une livraison livrée : l'argent est arrivé, hors caisse (17/11, lot 4).
 orderAdminRouter.post(
   "/orders/:id/collect",

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { validate } from "../../middlewares/validate.js";
 import { idParamsSchema } from "../../utils/idParams.js";
+import { readOffline } from "../offline/offline.middleware.js";
 import {
   deleteRepairLine,
   getOneRepair,
@@ -35,7 +36,7 @@ export const repairAdminRouter = Router();
 repairAdminRouter.get("/repairs/warranty", validate({ query: warrantyQuerySchema }), getWarranty);
 repairAdminRouter.get("/repairs/counts", getRepairCounts);
 repairAdminRouter.get("/repairs", validate({ query: repairListQuerySchema }), getRepairs);
-repairAdminRouter.post("/repairs", validate({ body: repairBodySchema }), postRepair);
+repairAdminRouter.post("/repairs", readOffline("repair"), validate({ body: repairBodySchema }), postRepair);
 repairAdminRouter.get("/repairs/:id", validate({ params: idParamsSchema }), getOneRepair);
 repairAdminRouter.patch("/repairs/:id", validate({ params: idParamsSchema, body: repairPatchSchema }), patchRepair);
 repairAdminRouter.delete("/repairs/:id", validate({ params: idParamsSchema }), removeRepair);

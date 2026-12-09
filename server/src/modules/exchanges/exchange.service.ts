@@ -4,6 +4,7 @@ import { algiersDate } from "../../utils/algiersTime.js";
 import { requireOpenCashDay } from "../cash/cash.service.js";
 import { unitBodySchema } from "../models/modelColors.schema.js";
 import { addUnit } from "../models/modelColorsAdmin.service.js";
+import { offlineColumns, type OfflineStamp } from "../offline/offline.service.js";
 import { issueDailyNumber } from "../orders/dailyNumber.js";
 import { takeStock, variantCosts } from "../orders/order.service.js";
 import { MAX_TOTAL, priceTicket, ticketItems } from "../orders/ticket.service.js";
@@ -32,7 +33,8 @@ export async function requireTradeInModel(tx: Tx, deviceModelId: number) {
   }
 }
 
-export async function createExchange(input: ExchangeInput, userId: number, now: Date = new Date()) {
+// `offline` (09/12) : l'échange a été fait sans réseau ; voir createStoreSale.
+export async function createExchange(input: ExchangeInput, userId: number, now: Date = new Date(), offline?: OfflineStamp) {
   return prisma.$transaction(async (tx) => {
     await requireOpenCashDay(tx, now);
     for (const tradeIn of input.tradeIns) {
@@ -51,13 +53,14 @@ export async function createExchange(input: ExchangeInput, userId: number, now: 
     }
 
     await takeStock(tx, cart.lines, "le ticket");
-    const { dailyNumber, businessDate } = await issueDailyNumber(tx, now);
+    const { dailyNumber, businessDate } = await issueDailyNumber(tx, now, offline);
     const costs = await variantCosts(tx, cart.lines.map((line) => line.sku));
 
     const order = await tx.order.create({
       data: {
         dailyNumber,
         businessDate,
+        ...offlineColumns(offline),
         type: "exchange",
         status: "picked_up",
         fullName: input.fullName,
