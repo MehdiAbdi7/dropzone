@@ -23,6 +23,14 @@ export function catalogKey(args: string | FetchArgs): string | null {
   return text ? `${path}?${text}` : path;
 }
 
+// Une lecture du catalogue qui ne répond pas en 10 secondes est traitée comme un réseau coupé : on passe au catalogue gardé.
+// Sans ce délai, une 5G « connectée » où rien ne passe laisserait l'écran sur « Chargement… » sans fin.
+export const CATALOG_TIMEOUT_MS = 10_000;
+
+export function withCatalogTimeout(args: string | FetchArgs): FetchArgs {
+  return typeof args === "string" ? { url: args, timeout: CATALOG_TIMEOUT_MS } : { ...args, timeout: CATALOG_TIMEOUT_MS };
+}
+
 // La « génération » du catalogue gardé : elle avance à chaque oubli (déconnexion, autre compte, session expirée). Une écriture
 // décidée AVANT l'oubli et qui arrive APRÈS (une lecture lente, la tournée de préparation) retrouve une autre génération et
 // n'écrit pas : le catalogue de l'ancien compte ne revient pas dans le cache.

@@ -1,6 +1,6 @@
 import { createApi, fetchBaseQuery, type FetchArgs } from "@reduxjs/toolkit/query/react";
 import { catalogGeneration, forgetCatalog, keepRead, readKept } from "./offline/catalog";
-import { catalogKey } from "./offline/catalogKeys";
+import { catalogKey, withCatalogTimeout } from "./offline/catalogKeys";
 import { enqueue, getDevice, getUser, hasStorage } from "./offline/queue";
 import { refresh } from "./offline/flush";
 import { kindOf, offlineAnswer } from "./offline/plan";
@@ -47,7 +47,7 @@ const baseQuery: Send = async (args, store, extra) => {
   // La génération est notée AVANT l'appel : si le catalogue est oublié pendant qu'il dure, la réponse n'est pas gardée.
   const key = typeof window === "undefined" ? null : catalogKey(args);
   const seen = catalogGeneration();
-  const result = await send(args, store, extra);
+  const result = await send(key ? withCatalogTimeout(args) : args, store, extra);
   if (key) {
     if (!result.error) {
       keepRead(key, result.data, seen).catch(() => undefined);

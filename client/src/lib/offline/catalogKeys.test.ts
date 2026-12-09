@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogKey, createGeneration, searchKept, variantQuery, type KeptHit } from "./catalogKeys";
+import { catalogKey, createGeneration, searchKept, variantQuery, withCatalogTimeout, type KeptHit } from "./catalogKeys";
 
 const hit = (sku: string, productName: string, condition = "new", options: unknown = {}): KeptHit => ({ sku, productName, condition, options });
 const entry = (category: string, hits: KeptHit[], extra = "") => ({
@@ -52,6 +52,17 @@ describe("searchKept", () => {
   });
   it("ne rend rien pour un mot absent", () => {
     expect(ask("galaxy").data).toEqual([]);
+  });
+});
+
+describe("withCatalogTimeout", () => {
+  it("ajoute un délai de 10 secondes, à une adresse seule comme à une requête complète", () => {
+    expect(withCatalogTimeout("/categories")).toEqual({ url: "/categories", timeout: 10_000 });
+    expect(withCatalogTimeout({ url: "/series", params: { category: "smartphones" } })).toEqual({
+      url: "/series",
+      params: { category: "smartphones" },
+      timeout: 10_000,
+    });
   });
 });
 
