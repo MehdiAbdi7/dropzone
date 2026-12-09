@@ -16,6 +16,7 @@ import { initialsOf, roleLabel, todayLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
 import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
+import OnlineOrdersSwitch from "./OnlineOrdersSwitch";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
 
 // La barre du haut du back-office (14/11, refaite le 19/11, à la marque le 03/12) : translucide, elle porte le titre de la section
@@ -37,6 +38,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   const today = useHydrated() ? todayLabel(new Date()) : "";
   const { openCash } = useCashDialog();
   const menuSections = MENU_SECTIONS.filter(isVisibleTo(role));
+  // La pause des commandes en ligne (09/12) : tout le comptoir, pas le technicien (comme la route du serveur : vendeur et au-dessus).
+  const canPauseOnlineOrders = canEdit(role, "/admin/caisse");
 
   useEffect(() => {
     if (!open) return;
@@ -87,6 +90,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
           <StoreIcon size={16} />
           Voir la boutique
         </Link>
+        {/* Pendant une pause des commandes en ligne, une pastille rouge le rappelle à tout le comptoir. */}
+        {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="bar" /> : null}
         {/* La Caisse, pour ceux qui y ont droit (le technicien non) : une fenêtre, pas une page. */}
         {canAccess(role, "/admin/caisse") ? (
           <button type="button" className="icon-btn" aria-label="Caisse" title="Caisse" onClick={openCash}>
@@ -151,6 +156,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                 </Link>
                 </>
               ) : null}
+              {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="menu" onDone={() => setOpen(false)} /> : null}
               {/* Le navigateur n'autorise le son qu'après un geste : ce bouton le débloque et le fait entendre.
                   Les alertes sont celles des commandes : seuls ceux qui les traitent en reçoivent. */}
               {canEdit(role, "/admin/commandes") ? (

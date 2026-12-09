@@ -9,7 +9,7 @@ import { buildConditionReport, refreshMinPrice } from "../products/product.servi
 import { sameColor } from "../models/modelColors.js";
 import { algiersClosingTime, algiersDate, pickupDays, pickupSlots } from "../../utils/algiersTime.js";
 import { requireOpenCashDay } from "../cash/cash.service.js";
-import { getReservationSettings, getStoreHours, getUnlimitedAdvance } from "../store/store.service.js";
+import { getOnlineOrdersPaused, getReservationSettings, getStoreHours, getUnlimitedAdvance } from "../store/store.service.js";
 import { issueDailyNumber } from "./dailyNumber.js";
 import { priceReduction } from "./negotiation.js";
 import { negotiateOrderPrices } from "./negotiation.service.js";
@@ -265,6 +265,11 @@ export async function variantCosts(tx: Tx, skus: string[]): Promise<Map<string, 
 
 export async function createOrder(input: CreateOrderInput, userId: number | undefined) {
   return prisma.$transaction(async (tx) => {
+    // La pause (09/12) est vérifiée par le serveur, pas seulement par l'affichage : sinon un client avec la page déjà
+    // ouverte passerait quand même. Elle ne touche que cette route : la vente au comptoir et la commande par téléphone ont les leurs.
+    if (await getOnlineOrdersPaused(tx)) {
+      throw new AppError(503, "Les commandes en ligne sont suspendues pour le moment. Réessayez plus tard ou appelez le magasin.");
+    }
     const now = new Date();
     // Deux jours : un créneau vérifié. Illimitée : pas de date, mais l'avance doit être réglée (18/11).
     const unlimited = input.fulfillment === "pickup" && input.reservationMode === "unlimited";

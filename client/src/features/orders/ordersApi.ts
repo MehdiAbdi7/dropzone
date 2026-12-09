@@ -72,6 +72,13 @@ const ordersApi = api.injectEndpoints({
       query: () => "/store/reservation",
       transformResponse: (body: { data: { unlimitedAdvance: number | null } }) => body.data,
     }),
+    // La pause des commandes en ligne (09/12) : vrai quand le magasin a arrêté les commandes du site (panne de connexion).
+    // Le serveur refuse de toute façon la commande ; ceci sert à prévenir le client avant qu'il remplisse le formulaire.
+    onlineOrders: build.query<{ paused: boolean }, void>({
+      query: () => "/store/online-orders",
+      transformResponse: (body: { data: { paused: boolean } }) => body.data,
+      providesTags: ["StoreHours"],
+    }),
     // Les horaires du magasin : ils décident des créneaux de retrait proposés.
     storeHours: build.query<StoreHours, void>({
       query: () => "/store/hours",
@@ -89,4 +96,5 @@ export const {
   useDecideRepairMutation,
   useStoreHoursQuery,
   useReservationOfferQuery,
+  useOnlineOrdersQuery,
 } = ordersApi;

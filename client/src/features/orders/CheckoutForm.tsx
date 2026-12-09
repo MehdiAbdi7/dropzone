@@ -23,7 +23,7 @@ import { checkoutBody } from "./checkoutBody";
 import CheckoutDock from "./CheckoutDock";
 import { CheckoutBlock, ChoiceTile } from "./CheckoutLayout";
 import CheckoutRecap from "./CheckoutRecap";
-import { useCreateOrderMutation, useReservationOfferQuery, useStoreHoursQuery } from "./ordersApi";
+import { useCreateOrderMutation, useOnlineOrdersQuery, useReservationOfferQuery, useStoreHoursQuery } from "./ordersApi";
 
 // Les mêmes règles que le serveur (createOrderSchema), pour prévenir avant l'envoi.
 // Le serveur revérifie tout : le front ne fait que rendre l'erreur plus rapide.
@@ -72,6 +72,9 @@ export default function CheckoutForm({ user }: { user: User | null }) {
   const { data: hours } = useStoreHoursQuery();
   const { data: offer } = useReservationOfferQuery();
   const unlimitedAdvance = offer?.unlimitedAdvance ?? null;
+  // La pause des commandes (09/12) : relue chaque minute, pour qu'une page restée ouverte le sache. Le serveur la refuse de toute façon.
+  const { data: online } = useOnlineOrdersQuery(undefined, { pollingInterval: 60_000 });
+  const paused = online?.paused === true;
   const now = useNow();
   const validation = useRef<HTMLElement>(null);
 
@@ -394,7 +397,13 @@ export default function CheckoutForm({ user }: { user: User | null }) {
                 {errorMessage(error)}
               </p>
             ) : null}
-            <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
+            {paused ? (
+              <p role="status" className="field-error">
+                Les commandes en ligne sont suspendues pour le moment (problème de connexion du magasin). Réessayez dans quelques
+                instants ou appelez le magasin.
+              </p>
+            ) : null}
+            <button type="submit" className="btn btn-primary w-full" disabled={isLoading || paused}>
               {isLoading ? "Envoi…" : fulfillment === "delivery" ? "Confirmer la commande" : "Réserver mon appareil"}
             </button>
           </CartSummary>

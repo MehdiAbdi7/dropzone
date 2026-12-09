@@ -88,6 +88,8 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "GET", path: "/invoice-settings", min: "seller" },
   { method: "PUT", path: "/invoice-settings", min: "seller" },
   { method: "PUT", path: "/store/hours", min: "seller" },
+  // La pause des commandes en ligne (09/12) : en cas de panne, c'est celui qui a encore du réseau qui doit pouvoir la poser.
+  { method: "PUT", path: "/store/online-orders", min: "seller" },
   // Un vendeur n'ouvre que la facture d'une vente ou d'un échange du comptoir : le service le vérifie.
   { method: "POST", path: "/orders/:id/invoice", min: "seller" },
   // Responsable commande : tout le vendeur, plus la page Commandes. Modifier et supprimer une commande
