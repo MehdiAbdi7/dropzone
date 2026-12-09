@@ -11,5 +11,5 @@ export function registerServiceWorker(): void {
 // téléphone prêté n'en garde rien).
 export async function forgetOfflineCaches(): Promise<void> {
   await forgetCatalog();
-  if ("caches" in window) await caches.delete("dropzone-admin-v3");
+  if ("caches" in window) await caches.delete("dropzone-admin-v4");
 }

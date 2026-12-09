@@ -9,7 +9,7 @@ import RepairsTable from "@/features/admin/repairs/RepairsTable";
 import RepairsTabs, { type RepairsTab } from "@/features/admin/repairs/RepairsTabs";
 import { parseRepairSearch, repairCapabilities } from "@/features/admin/repairs/repairsView";
 import { useRepairWindow } from "@/features/admin/repairs/useRepairWindow";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, isNetworkError } from "@/lib/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
 // Les réparations de l'atelier (18/11, étape 2) : les appareils confiés au magasin, de « Reçu » à « Rendu ».
@@ -64,7 +64,12 @@ function RepairsList() {
         />
       </label>
 
-      {error ? (
+      {isNetworkError(error) ? (
+        // Sans réseau la liste n'est pas gardée (elle montre des clients) : on le dit, et on rappelle ce qui reste possible.
+        <p role="status" className="card p-4 text-sm">
+          Hors ligne : la liste des réparations a besoin du réseau. Vous pouvez quand même créer une nouvelle réparation avec le bouton ci-dessus : elle est gardée sur ce téléphone et part toute seule dès que le réseau revient.
+        </p>
+      ) : error ? (
         <p role="alert" className="field-error">
           {errorMessage(error)}
         </p>

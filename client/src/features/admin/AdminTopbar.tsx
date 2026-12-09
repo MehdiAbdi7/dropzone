@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CashIcon, ClipboardCheckIcon, CloseIcon, LogoutIcon, StoreIcon, UsersIcon } from "@/components/ui/icons";
+import { CashIcon, ClipboardCheckIcon, CloseIcon, LogoutIcon, RefreshIcon, StoreIcon, UsersIcon } from "@/components/ui/icons";
 import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { forgetAccount } from "@/features/auth/accountMemory";
@@ -180,6 +180,16 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
               ) : null}
               {/* Le catalogue gardé pour vendre sans réseau : l'état de sa préparation, et un bouton pour la relancer. */}
               {canEdit(role, "/admin/vente") ? <OfflineCatalogItem /> : null}
+              {/* L'application installée n'a pas de bouton « actualiser » du navigateur : celui-ci le remplace. */}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => window.location.reload()}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-surface-2"
+              >
+                <RefreshIcon size={18} />
+                Actualiser la page
+              </button>
               <InstallHint onDone={() => setOpen(false)} />
               <p className="admin-nav-title">Mon compte</p>
               <Link
