@@ -1,6 +1,7 @@
 import { prisma } from "../../config/db.js";
 import { algiersDate } from "../../utils/algiersTime.js";
 import { requireOpenCashDay } from "../cash/cash.service.js";
+import { offlineColumns, type OfflineStamp } from "../offline/offline.service.js";
 import { refreshMinPrice } from "../products/product.service.js";
 import { issueDailyNumber } from "./dailyNumber.js";
 import { takeStock, variantCosts } from "./order.service.js";
@@ -11,7 +12,9 @@ import { priceTicket, ticketItems } from "./ticket.service.js";
 // Créée et encaissée dans la MÊME transaction : la commande est « récupérée » et le journal reçoit
 // un mouvement `sale` du total, à la date du jour. Sans journée de caisse ouverte, rien n'est fait.
 // Le calcul du ticket est celui du site (`priceTicket`, partagé avec l'échange).
-export async function createStoreSale(input: StoreSaleInput, userId: number, now: Date = new Date()) {
+// `offline` (09/12) : la vente a été faite sans réseau et arrive au retour de la connexion ; `now` est alors l'heure de la
+// vente, et le numéro est celui du téléphone (voir offline.service.ts).
+export async function createStoreSale(input: StoreSaleInput, userId: number, now: Date = new Date(), offline?: OfflineStamp) {
   return prisma.$transaction(async (tx) => {
     await requireOpenCashDay(tx, now);
 
@@ -19,13 +22,14 @@ export async function createStoreSale(input: StoreSaleInput, userId: number, now
     const { cart, priced } = ticket;
 
     await takeStock(tx, cart.lines, "le ticket");
-    const { dailyNumber, businessDate } = await issueDailyNumber(tx, now);
+    const { dailyNumber, businessDate } = await issueDailyNumber(tx, now, offline);
     const costs = await variantCosts(tx, cart.lines.map((line) => line.sku));
 
     const order = await tx.order.create({
       data: {
         dailyNumber,
         businessDate,
+        ...offlineColumns(offline),
         type: "in_store",
         status: "picked_up",
         fullName: input.fullName,

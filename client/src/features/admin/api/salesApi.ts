@@ -24,6 +24,8 @@ export type SaleDone = {
   total: number;
   status: OrderStatus;
   notices: string[];
+  // Vrai quand la vente a été gardée sur le téléphone faute de réseau (09/12) : id et total ne sont pas connus.
+  offline?: boolean;
 };
 
 export type VariantSearchArgs = { q: string; category?: string; condition?: "new" | "refurbished"; limit: number };

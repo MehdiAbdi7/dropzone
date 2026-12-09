@@ -18,6 +18,9 @@ export const storeHoursSchema = z
     path: ["closingTime"],
   });
 
+// La pause des commandes en ligne (09/12) : strictement vrai ou faux, jamais « oui » ni 1.
+export const onlineOrdersSchema = z.object({ paused: z.boolean({ error: "Vrai ou faux" }) });
+
 // L'avance de la réservation illimitée et le numéro BaridiMob (18/11), réglés par l'admin. Avance 0 ou numéro
 // vide : l'offre est coupée, le formulaire de commande ne la propose pas.
 export const reservationSettingsSchema = z.object({

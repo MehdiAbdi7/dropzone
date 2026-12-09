@@ -3,7 +3,8 @@ import { z } from "zod";
 // Le numéro d'une commande « 061226-01 » (le jour, puis le numéro du jour) et d'une réparation « R-061226-01 » (06/12).
 // Il est écrit par la base (migration `references`, colonne `reference`). Ici on relit ce qu'une personne a saisi,
 // pour le suivi et la recherche : tiret, espace ou rien, « r » en minuscule.
-const SAISIE = /^(r[-\s]?)?(\d{6})[-\s]?(\d{2,4})$/i;
+// Une vente faite sans réseau (09/12) porte le numéro de son téléphone : « 061226-H2-03 » (3e vente du téléphone H2).
+const SAISIE = /^(r[-\s]?)?(\d{6})[-\s]?(?:h(\d{1,4})[-\s]?)?(\d{2,4})$/i;
 // L'ancien numéro (1042, R-1001) reste accepté : un bon déjà imprimé ne devient pas inutile.
 const ANCIEN = /^(?:r[-\s]?)?(\d+)$/i;
 const MAX_INTEGER = 2_147_483_647; // au-delà, PostgreSQL répondrait par une erreur
@@ -12,8 +13,8 @@ const MAX_INTEGER = 2_147_483_647; // au-delà, PostgreSQL répondrait par une e
 export function readReference(text: string): string | null {
   const match = SAISIE.exec(text.trim());
   if (!match) return null;
-  const [, repair, day, daily] = match;
-  return `${repair ? "R-" : ""}${day}-${String(Number(daily)).padStart(2, "0")}`;
+  const [, repair, day, device, daily] = match;
+  return `${repair ? "R-" : ""}${day}-${device ? `H${Number(device)}-` : ""}${String(Number(daily)).padStart(2, "0")}`;
 }
 
 function readOldNumber(text: string): number | null {

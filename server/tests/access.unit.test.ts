@@ -14,6 +14,10 @@ const SELLER_ROUTES = [
   "GET /invoice-settings",
   "PUT /invoice-settings",
   "PUT /store/hours",
+  // La pause des commandes en ligne (09/12) : en cas de panne, celui qui a encore du réseau doit pouvoir la poser.
+  "PUT /store/online-orders",
+  // Un téléphone du personnel prend son numéro (H1, H2…) pour numéroter ses ventes hors ligne (09/12).
+  "POST /devices",
   "POST /orders/:id/invoice",
   // Remplacer l'appareil d'une réparation sous garantie (atelier, étape 6) : le technicien n'y a pas droit.
   "POST /repairs/:id/replace",

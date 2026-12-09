@@ -19,6 +19,8 @@ export type PhoneOrderDone = {
   reservationMode: "two_days" | "unlimited" | null;
   advanceAmount: number | null;
   notices: string[];
+  // Vrai quand la commande a été gardée sur le téléphone faute de réseau (09/12).
+  offline?: boolean;
 };
 
 const phoneOrderApi = api.injectEndpoints({

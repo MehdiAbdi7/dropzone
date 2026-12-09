@@ -31,6 +31,7 @@ import { exchangeAdminRouter } from "./modules/exchanges/exchange.routes.js";
 import { expensesAdminRouter } from "./modules/expenses/expenses.routes.js";
 import { historyAdminRouter } from "./modules/history/history.routes.js";
 import { invoiceAdminRouter } from "./modules/invoices/invoice.routes.js";
+import { offlineAdminRouter } from "./modules/offline/offline.routes.js";
 import { partAdminRouter } from "./modules/parts/part.routes.js";
 import { repairAdminRouter } from "./modules/repairs/repair.routes.js";
 import { repairTrackRouter } from "./modules/repairs/repairTrack.routes.js";
@@ -98,6 +99,7 @@ adminRouter.use(
   invoiceAdminRouter,
   partAdminRouter,
   repairAdminRouter,
+  offlineAdminRouter,
 );
 app.use("/admin", requireAuth, adminAccess, adminRouter);
 

@@ -19,10 +19,14 @@ export type RepairRow = {
   deviceName: string;
   underWarranty: boolean;
   createdAt: string;
+  // Quand le serveur a reçu une fiche créée sans réseau (09/12) ; null pour une fiche créée en ligne.
+  offlineSyncedAt: string | null;
   partsCount: number;
   // Le devis a été refusé : le total ne compte que les frais de diagnostic.
   refused: boolean;
   total: number;
+  // Vrai seulement pour la réponse fictive d'une fiche gardée sur le téléphone faute de réseau (id 0).
+  offline?: boolean;
 };
 
 export type RepairLine = {

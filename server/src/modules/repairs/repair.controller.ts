@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { AppError } from "../../utils/AppError.js";
+import { offlineOf } from "../offline/offline.middleware.js";
 import type { RepairListQuery, WarrantyQuery } from "./repair.schema.js";
 import { countRepairs, createRepair, getRepair, listRepairs, updateRepair } from "./repair.service.js";
 import { addLine, removeLine, updateLine } from "./repairParts.service.js";
@@ -19,7 +20,8 @@ export async function postRepair(req: Request, res: Response) {
   if (!createAllowed(res.locals.user!.role)) {
     throw new AppError(403, SALES_ONLY);
   }
-  res.status(201).json({ data: forRole(await createRepair(req.body, userId(res)), res) });
+  const offline = offlineOf(res);
+  res.status(201).json({ data: forRole(await createRepair(req.body, userId(res), offline?.soldAt, offline), res) });
 }
 
 export async function getRepairs(_req: Request, res: Response) {

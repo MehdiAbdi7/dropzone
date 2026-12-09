@@ -1,5 +1,22 @@
 import type { Request, Response } from "express";
-import { getReservationSettings, getStoreHours, getUnlimitedAdvance, setReservationSettings, setStoreHours } from "./store.service.js";
+import {
+  getOnlineOrdersPaused,
+  getReservationSettings,
+  getStoreHours,
+  getUnlimitedAdvance,
+  setOnlineOrdersPaused,
+  setReservationSettings,
+  setStoreHours,
+} from "./store.service.js";
+
+// Public : la boutique affiche un bandeau et bloque « Commander » quand les commandes sont en pause.
+export async function getOnlineOrders(_req: Request, res: Response) {
+  res.json({ data: { paused: await getOnlineOrdersPaused() } });
+}
+
+export async function putOnlineOrders(req: Request, res: Response) {
+  res.json({ data: { paused: await setOnlineOrdersPaused(req.body.paused) } });
+}
 
 // Public : le formulaire de commande en a besoin pour proposer les créneaux de retrait.
 export async function getHours(_req: Request, res: Response) {

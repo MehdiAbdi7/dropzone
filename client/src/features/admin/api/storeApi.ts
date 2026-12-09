@@ -14,6 +14,18 @@ const storeApi = api.injectEndpoints({
   }),
 });
 
+// La pause des commandes en ligne (09/12) : tout le comptoir peut la poser ou la lever. La lecture est publique
+// (useOnlineOrdersQuery de features/orders/ordersApi), elle est relue après chaque changement grâce à l'étiquette.
+const onlineOrdersApi = api.injectEndpoints({
+  endpoints: (build) => ({
+    saveOnlineOrdersPause: build.mutation<{ paused: boolean }, { paused: boolean }>({
+      query: (body) => ({ url: "/admin/store/online-orders", method: "PUT", body }),
+      transformResponse: data<{ paused: boolean }>,
+      invalidatesTags: ["StoreHours"],
+    }),
+  }),
+});
+
 // La réservation illimitée (18/11) : l'avance et le numéro BaridiMob, lus et réglés par l'admin seul.
 export type ReservationSettings = { advance: number; baridiNumber: string };
 
@@ -33,4 +45,5 @@ const reservationApi = api.injectEndpoints({
 });
 
 export const { useSaveStoreHoursMutation } = storeApi;
+export const { useSaveOnlineOrdersPauseMutation } = onlineOrdersApi;
 export const { useReservationSettingsQuery, useSaveReservationSettingsMutation } = reservationApi;

@@ -33,6 +33,8 @@ export type AdminOrderRow = OrderReception & {
   total: number;
   status: OrderStatus;
   createdAt: string;
+  // Quand le serveur a reçu une vente faite sans réseau (09/12) ; null pour une commande faite en ligne.
+  offlineSyncedAt: string | null;
   // L'employé qui a saisi la commande reçue par téléphone (19/11) ; null pour une commande du site.
   takenById: number | null;
   _count: { items: number };
@@ -43,6 +45,7 @@ export type AdminOrder = OrderReception & {
   number: number;
   status: OrderStatus;
   createdAt: string;
+  offlineSyncedAt: string | null;
   fullName: string;
   phone: string;
   commune: string | null;

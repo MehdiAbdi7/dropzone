@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useCreateRepairMutation, useWarrantySearchQuery, type WarrantyHit } from "@/features/admin/api/repairsApi";
 import EditDialog from "@/features/admin/products/EditDialog";
+import OfflineNotice from "@/features/admin/OfflineNotice";
 import ShopPicker from "@/features/admin/sales/ShopPicker";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { errorMessage } from "@/lib/errors";
@@ -16,7 +17,7 @@ const dayMonthYear = (day: string) => day.split("-").reverse().join("/");
 export default function RepairCreateForm({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: number) => void }) {
   return (
     <EditDialog open={open} title="Nouvelle réparation" onClose={onClose} closeLabel="Annuler">
-      <CreateBody onCreated={onCreated} />
+      <CreateBody onCreated={onCreated} onClose={onClose} />
     </EditDialog>
   );
 }
@@ -24,7 +25,9 @@ export default function RepairCreateForm({ open, onClose, onCreated }: { open: b
 const EMPTY_DEVICE: DeviceFields = { deviceName: "", deviceColor: "", deviceState: "", issue: "", accessories: "" };
 
 // Monté seulement fenêtre ouverte (EditDialog) : le brouillon repart à zéro à chaque ouverture.
-function CreateBody({ onCreated }: { onCreated: (id: number) => void }) {
+function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; onClose: () => void }) {
+  // Le numéro d'une fiche gardée sur le téléphone faute de réseau (09/12) : elle n'a pas encore de fiche à ouvrir.
+  const [savedOffline, setSavedOffline] = useState<string | null>(null);
   const [window, setWindow] = useState<"device" | "client" | "warranty" | "price" | null>(null);
   const [device, setDevice] = useState<DeviceFields>(EMPTY_DEVICE);
   const [client, setClient] = useState<ClientFields>({ fullName: "", phone: "" });
@@ -54,10 +57,25 @@ function CreateBody({ onCreated }: { onCreated: (id: number) => void }) {
         ...(setsPrice && laborPrice !== null ? { laborPrice } : {}),
         ...(origin ? { originItemId: origin.itemId, ...(setsPrice ? { forceOutOfWarranty: forceOut } : {}) } : {}),
       }).unwrap();
-      onCreated(repair.id);
+      if (repair.offline) {
+        setSavedOffline(repair.reference);
+      } else {
+        onCreated(repair.id);
+      }
     } catch {
       // L'erreur RTK Query est affichée sous le bouton ; la fiche reste telle quelle.
     }
+  }
+
+  if (savedOffline) {
+    return (
+      <div className="space-y-4">
+        <OfflineNotice reference={savedOffline} />
+        <button type="button" className="btn btn-primary" onClick={onClose}>
+          Fermer
+        </button>
+      </div>
+    );
   }
 
   const deviceDone = device.deviceName.trim().length >= 2 && device.issue.trim().length >= 3;

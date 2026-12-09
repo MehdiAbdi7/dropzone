@@ -36,6 +36,21 @@ export async function setReservationSettings(input: { advance: number; baridiNum
   return getReservationSettings();
 }
 
+// La pause des commandes en ligne (09/12) : vrai quand le site n'accepte plus de commande.
+export async function getOnlineOrdersPaused(db: Tx = prisma): Promise<boolean> {
+  const settings = await db.storeSettings.findUniqueOrThrow({ where: { id: 1 }, select: { onlineOrdersPaused: true } });
+  return settings.onlineOrdersPaused;
+}
+
+export async function setOnlineOrdersPaused(paused: boolean): Promise<boolean> {
+  const settings = await prisma.storeSettings.update({
+    where: { id: 1 },
+    data: { onlineOrdersPaused: paused },
+    select: { onlineOrdersPaused: true },
+  });
+  return settings.onlineOrdersPaused;
+}
+
 // L'avance proposée aux clients, ou null quand l'offre est coupée ou incomplète.
 export async function getUnlimitedAdvance(db: Tx = prisma): Promise<number | null> {
   const { advance, baridiNumber } = await getReservationSettings(db);
