@@ -4,6 +4,8 @@ import StoreProvider from "./StoreProvider";
 import InstallEventScript from "@/components/ui/InstallEventScript";
 import OldDeviceScript from "@/components/ui/OldDeviceScript";
 import ScreenFitScript from "@/components/ui/ScreenFitScript";
+import Splash from "@/components/ui/Splash";
+import SplashScript from "@/components/ui/SplashScript";
 import ThemeScript from "@/components/ui/ThemeScript";
 import ShopPageTransition from "@/features/shop/ShopPageTransition";
 import { SITE_INDEXABLE, SITE_URL } from "@/config/site";
@@ -63,12 +65,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <OldDeviceScript />
         <ThemeScript />
+        <SplashScript />
         <ScreenFitScript />
         <InstallEventScript />
       </head>
       {/* Le bandeau « Démo non officielle » est retiré le 23/11 (demande de Mehdi) : le site reste hors des moteurs de
           recherche tant que SITE_INDEXABLE n'est pas à true (noindex et robots.txt, config/site.ts). */}
       <body className="flex min-h-full flex-col">
+        <Splash />
         <StoreProvider>
           <ShopPageTransition>{children}</ShopPageTransition>
         </StoreProvider>

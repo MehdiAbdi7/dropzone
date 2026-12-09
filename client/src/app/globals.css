@@ -10,6 +10,7 @@
    - spinner.css        la roue de chargement
    - utilities.css      les utilitaires de la marque (dégradé du logo, socle néon, liseré)
    - hero-intro.css     l'ouverture du hero : néons qui s'allument, appareils qui tombent sur le socle
+   - splash.css         l'animation d'ouverture : logo, barre et néons
    - auth.css           la carte de connexion qui se retourne
    - print.css          l'impression de la facture et du bon de commande (copie `.print-only` du document)
 
@@ -30,5 +31,6 @@
 @import "../styles/checkout.css";
 @import "../styles/utilities.css";
 @import "../styles/hero-intro.css";
+@import "../styles/splash.css";
 @import "../styles/auth.css";
 @import "../styles/print.css";
