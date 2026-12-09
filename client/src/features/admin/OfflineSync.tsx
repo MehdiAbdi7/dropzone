@@ -5,6 +5,7 @@ import { useMeQuery } from "@/features/auth/authApi";
 import { api } from "@/lib/api";
 import { useAppDispatch } from "@/lib/hooks";
 import { warmCatalog } from "@/lib/offline/catalog";
+import { retryBrokenImages } from "@/lib/offline/images";
 import { getUser, saveUser } from "@/lib/offline/queue";
 import { forgetOfflineCaches, registerServiceWorker } from "@/lib/offline/serviceWorker";
 import { EMPTY_STATE, ensureDevice, flush, getState, refresh, subscribe } from "@/lib/offline/flush";
@@ -44,14 +45,19 @@ export default function OfflineSync() {
       }
       await refresh();
       await tick();
-      // Le catalogue pour vendre sans réseau, préparé en ligne (au plus toutes les 6 heures, sans bloquer l'écran).
+      // Le catalogue pour vendre sans réseau, préparé en ligne (au plus toutes les 2 heures, sans bloquer l'écran).
       warmCatalog();
     })();
     const timer = window.setInterval(tick, RETRY_MS);
-    window.addEventListener("online", tick);
+    // Au retour du réseau : les ventes gardées partent, et les images qui n'ont pas pu charger (le logo) se redemandent.
+    const onOnline = () => {
+      tick();
+      window.setTimeout(retryBrokenImages, 500);
+    };
+    window.addEventListener("online", onOnline);
     return () => {
       window.clearInterval(timer);
-      window.removeEventListener("online", tick);
+      window.removeEventListener("online", onOnline);
     };
   }, [dispatch, userId]);
 

@@ -149,6 +149,13 @@ export const DownloadCloudIcon = (props: IconProps) => (
   </Icon>
 );
 
+// Deux flèches en rond : actualiser la page.
+export const RefreshIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M20 11a8 8 0 0 0-14.9-3M4 5v3h3M4 13a8 8 0 0 0 14.9 3M20 19v-3h-3" />
+  </Icon>
+);
+
 // Une clé à molette : l'atelier de réparation.
 export const WrenchIcon = (props: IconProps) => (
   <Icon {...props}>
