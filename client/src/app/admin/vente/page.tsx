@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import PendingList from "@/features/admin/PendingList";
+import OrdersSinceOpening from "@/features/admin/sales/OrdersSinceOpening";
 import type { PhoneOrderDone as PhoneDone } from "@/features/admin/api/phoneOrderApi";
 import type { SaleDone as Done } from "@/features/admin/api/salesApi";
 import PhoneOrderDone from "@/features/admin/sales/PhoneOrderDone";
@@ -117,6 +118,7 @@ export default function StoreSalePage() {
           onDone={finishPhone}
         />
       )}
+      <OrdersSinceOpening />
     </div>
   );
 }
