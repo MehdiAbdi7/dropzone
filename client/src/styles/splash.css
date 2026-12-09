@@ -60,12 +60,10 @@ html[data-splash="on"] .splash-bar-fill {
   animation: splash-fill calc(var(--splash-time) - 0.3s) cubic-bezier(0.4, 0.1, 0.3, 1) both;
 }
 
-/* Les néons s'allument et s'éteignent en continu, les rouges (premier groupe) puis les bleus (second). */
-html[data-splash="on"] .splash svg > g {
+/* Le logo et les néons rouges et bleus s'allument et s'éteignent ensemble, en continu, comme une seule enseigne. */
+html[data-splash="on"] .splash svg > g,
+html[data-splash="on"] .splash-logo {
   animation: splash-neon 0.8s steps(1) infinite;
-}
-html[data-splash="on"] .splash svg > g:last-of-type {
-  animation-delay: -0.4s;
 }
 
 /* L'ouverture du hero (titre, néons, appareils) attend que le rideau soit levé, sinon elle se jouerait derrière. */
