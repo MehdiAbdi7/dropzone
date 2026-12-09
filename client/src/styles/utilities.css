@@ -284,18 +284,19 @@
       max-width: clamp(75rem, calc(var(--hero-h) * 1.9), 88rem);
     }
   }
-  /* Survol (02/12, demande de Mehdi) : le nom du modèle et ses prix passent au bleu des boutons (`--blue`), en
-     fondu. Souris seulement : sur téléphone, `:hover` reste collé après un toucher. Placé ici (couche
-     `utilities`) et non dans series-posters.css (couche `components`) : la classe Tailwind `text-ink` du nom et
-     du prix l'emporterait sinon. */
-  .poster-name,
-  .poster-price {
-    transition: color 0.2s;
+  /* Survol d'un modèle de l'affiche (09/12, demande de Mehdi, à la place du nom et des prix en bleu) : le décor
+     néon des cartes du site (`neon-deco`, posé sur la colonne) s'allume sur elle. Souris et clavier seulement : sur
+     téléphone, `:hover` reste collé après un toucher. */
+  .poster-column-linked.neon-deco::after {
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .poster-column-linked.neon-deco:focus-within::after {
+    opacity: 0.72;
   }
   @media (hover: hover) {
-    .poster-column-linked:hover .poster-name,
-    .poster-column-linked:hover .poster-price {
-      color: var(--blue);
+    .poster-column-linked.neon-deco:hover::after {
+      opacity: 0.72;
     }
   }
   .stage-halo {
