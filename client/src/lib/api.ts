@@ -1,4 +1,6 @@
 import { createApi, fetchBaseQuery, type FetchArgs } from "@reduxjs/toolkit/query/react";
+import { keepRead, readKept } from "./offline/catalog";
+import { catalogKey } from "./offline/catalogKeys";
 import { enqueue, getDevice, getUser, hasStorage } from "./offline/queue";
 import { refresh } from "./offline/flush";
 import { kindOf, offlineAnswer } from "./offline/plan";
@@ -42,6 +44,16 @@ const baseQuery: Send = async (args, store, extra) => {
   const queued = await sendOrQueue(args, store, extra);
   if (queued) return queued;
   const result = await send(args, store, extra);
+  // Les lectures du sélecteur de produits : gardées quand elles réussissent, relues sans réseau (lib/offline/catalog.ts).
+  const key = typeof window === "undefined" ? null : catalogKey(args);
+  if (key) {
+    if (!result.error) {
+      keepRead(key, result.data).catch(() => undefined);
+    } else if (result.error.status === "FETCH_ERROR" || result.error.status === "TIMEOUT_ERROR") {
+      const kept = await readKept(key);
+      if (kept) return { data: kept };
+    }
+  }
   if (!result.error && changesShop(args)) {
     refreshShop().catch((error) => console.error("[boutique] rafraîchissement impossible :", error));
   }

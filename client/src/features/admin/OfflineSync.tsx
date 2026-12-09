@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useMeQuery } from "@/features/auth/authApi";
 import { api } from "@/lib/api";
 import { useAppDispatch } from "@/lib/hooks";
+import { warmCatalog } from "@/lib/offline/catalog";
 import { getUser, saveUser } from "@/lib/offline/queue";
 import { forgetOfflineCaches, registerServiceWorker } from "@/lib/offline/serviceWorker";
 import { EMPTY_STATE, ensureDevice, flush, getState, refresh, subscribe } from "@/lib/offline/flush";
@@ -43,6 +44,8 @@ export default function OfflineSync() {
       }
       await refresh();
       await tick();
+      // Le catalogue pour vendre sans réseau, préparé en ligne (au plus toutes les 6 heures, sans bloquer l'écran).
+      warmCatalog();
     })();
     const timer = window.setInterval(tick, RETRY_MS);
     window.addEventListener("online", tick);
