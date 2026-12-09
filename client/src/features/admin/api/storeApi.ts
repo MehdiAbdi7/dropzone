@@ -11,7 +11,7 @@ const storeApi = api.injectEndpoints({
       transformResponse: data<StoreHours>,
       invalidatesTags: ["StoreHours", "Cash"],
     }),
-    // Les horaires d'un jour précis (09/12). La caisse est relue : repousser la fin de la journée peut la rouvrir.
+    // Les horaires d'un jour précis (09/12). La caisse est relue : son heure de fermeture en dépend.
     saveDayHours: build.mutation<StoreHours, DayHours>({
       query: (body) => ({ url: "/admin/store/day-hours", method: "PUT", body }),
       transformResponse: data<StoreHours>,

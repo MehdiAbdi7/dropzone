@@ -27,14 +27,3 @@ export async function autoCloseCashDays(now: Date) {
     if (now >= end) await prisma.cashDay.updateMany({ where: { id: day.id, closedAt: null }, data: { closedAt: end } });
   }
 }
-
-// La fin de la journée vient d'être repoussée (horaires changés) : la caisse d'aujourd'hui fermée toute seule, pas
-// encore comptée, se rouvre. Une fermeture à la main a toujours un montant compté : elle n'est pas touchée.
-export async function resumeCashDay(now: Date = new Date()) {
-  const day = await prisma.cashDay.findFirst({
-    where: { date: new Date(`${algiersDate(now)}T00:00:00Z`), closedAt: { not: null }, countedCash: null },
-  });
-  if (day && now < (await autoCloseTime(prisma, day))) {
-    await prisma.cashDay.updateMany({ where: { id: day.id, countedCash: null }, data: { closedAt: null } });
-  }
-}

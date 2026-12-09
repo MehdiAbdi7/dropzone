@@ -46,20 +46,12 @@ describe("fermeture automatique de la caisse", () => {
     expect((await today(agent)).day.closedAt).toBe(at("2026-11-14T22:30").toISOString());
   });
 
-  it("repousser la fin de la journée rouvre la caisse fermée toute seule et pas encore comptée", async () => {
+  it("repousser la fin de la journée après coup ne rouvre rien : seul « Rouvrir » (admin, noté) le fait", async () => {
     const { agent } = await openedCash();
     setNow("2026-11-14T21:00");
     await today(agent);
     await agent.put("/admin/store/day-hours").send({ date: "2026-11-14", openingTime: "09:00", closingTime: "23:00" }).expect(200);
-    expect((await today(agent)).day.closedAt).toBeNull();
-  });
-
-  it("repousser la fin de la journée rouvre la caisse fermée toute seule et pas encore comptée", async () => {
-    const { agent } = await openedCash();
-    setNow("2026-11-14T21:00");
-    await today(agent);
-    await agent.put("/admin/store/day-hours").send({ date: "2026-11-14", openingTime: "09:00", closingTime: "23:00" }).expect(200);
-    expect((await today(agent)).day.closedAt).toBeNull();
+    expect((await today(agent)).day.closedAt).toBe(at("2026-11-14T20:30").toISOString());
   });
 
   it("ne referme pas une caisse rouverte ou ouverte après les horaires", async () => {
