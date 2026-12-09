@@ -1,5 +1,5 @@
 import { createApi, fetchBaseQuery, type FetchArgs } from "@reduxjs/toolkit/query/react";
-import { enqueue, getDevice, hasStorage } from "./offline/queue";
+import { enqueue, getDevice, getUser, hasStorage } from "./offline/queue";
 import { refresh } from "./offline/flush";
 import { kindOf, offlineAnswer } from "./offline/plan";
 import { refreshShop } from "./refreshShop";
@@ -27,10 +27,11 @@ async function sendOrQueue(args: string | FetchArgs, ...rest: Parameters<Send> e
   if (status !== "FETCH_ERROR" && status !== "TIMEOUT_ERROR") {
     return result;
   }
-  // Un téléphone jamais enregistré en ligne n'a pas de numéro à donner : l'erreur normale s'affiche.
-  const device = await getDevice();
-  if (device === null) return result;
-  const op = await enqueue({ kind, url: args.url, body, clientId, soldAt, device });
+  // Un téléphone jamais enregistré en ligne n'a pas de numéro à donner, et un compte inconnu ne peut pas être lié à la vente :
+  // l'erreur normale s'affiche.
+  const [device, userId] = await Promise.all([getDevice(), getUser()]);
+  if (device === null || userId === null) return result;
+  const op = await enqueue({ kind, url: args.url, body, clientId, soldAt, device, userId });
   await refresh();
   return { data: { data: offlineAnswer(op) } };
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { useMeQuery } from "@/features/auth/authApi";
 import { api } from "@/lib/api";
 import { useAppDispatch } from "@/lib/hooks";
-import { registerServiceWorker } from "@/lib/offline/serviceWorker";
+import { getUser, saveUser } from "@/lib/offline/queue";
+import { forgetOfflineCaches, registerServiceWorker } from "@/lib/offline/serviceWorker";
 import { EMPTY_STATE, ensureDevice, flush, getState, refresh, subscribe } from "@/lib/offline/flush";
 
 // Les ventes faites sans réseau (09/12), côté écran. Ce composant, toujours présent dans la barre du haut :
@@ -15,27 +17,42 @@ const RETRY_MS = 30_000;
 
 export default function OfflineSync() {
   const dispatch = useAppDispatch();
-  const { waiting, problems } = useSyncExternalStore(subscribe, getState, () => EMPTY_STATE);
+  const { waiting, others, problems } = useSyncExternalStore(subscribe, getState, () => EMPTY_STATE);
+  // Le compte connecté : chaque vente en file lui est liée, et elle ne part que sous ce compte.
+  const { data: me } = useMeQuery();
+  const userId = me?.id;
 
   useEffect(() => {
+    registerServiceWorker();
+  }, []);
+
+  useEffect(() => {
+    if (userId === undefined) return;
     // Après un envoi réussi, le stock, la caisse, l'historique et les listes ont bougé.
     const onSent = () => dispatch(api.util.invalidateTags(["Orders", "Stats", "Cash", "Products", "History", "Repairs", "TradeIns"]));
     const tick = async () => {
       await ensureDevice();
       await flush(onSent);
     };
-    registerServiceWorker();
-    refresh();
-    tick();
+    // Un autre compte sur ce téléphone : le catalogue gardé pour le hors ligne est celui de l'ancien, on l'oublie.
+    (async () => {
+      const before = await getUser();
+      if (before !== userId) {
+        if (before !== null) await forgetOfflineCaches();
+        await saveUser(userId);
+      }
+      await refresh();
+      await tick();
+    })();
     const timer = window.setInterval(tick, RETRY_MS);
     window.addEventListener("online", tick);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("online", tick);
     };
-  }, [dispatch]);
+  }, [dispatch, userId]);
 
-  if (waiting === 0 && problems.length === 0) return null;
+  if (waiting === 0 && others === 0 && problems.length === 0) return null;
   return (
     <div className="flex shrink-0 items-center gap-1.5" role="status" aria-live="polite">
       {waiting > 0 ? (
@@ -45,6 +62,14 @@ export default function OfflineSync() {
           <span className="max-sm:hidden">
             Hors ligne : {waiting} {waiting > 1 ? "ventes en attente" : "vente en attente"}
           </span>
+        </span>
+      ) : null}
+      {others > 0 ? (
+        <span
+          className="btn btn-small btn-pill cursor-default border border-red whitespace-nowrap text-red"
+          title="Ces ventes ont été faites avec un autre compte. Elles partiront quand ce compte se reconnectera sur ce téléphone."
+        >
+          {others} d&apos;un autre compte
         </span>
       ) : null}
       {problems.length > 0 ? (

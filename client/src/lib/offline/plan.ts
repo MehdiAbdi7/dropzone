@@ -46,10 +46,25 @@ export type QueuedOp = {
   device: number;
   seq: number;
   reference: string;
+  // Le compte qui a fait la vente : elle ne part que sous ce compte (un autre vendeur qui se connecte sur ce téléphone ne
+  // l'envoie pas à sa place, sinon elle porterait son nom).
+  userId: number;
   // Une réponse que le serveur a refusée pour de bon (stock épuisé, caisse du jour fermée…) : elle reste dans la file,
   // marquée, pour que le gérant la regarde. Elle n'est plus renvoyée toute seule.
   problem?: string;
 };
+
+// Les ventes qu'un compte peut envoyer : les siennes, et seulement si leur adresse est bien l'une des quatre créations
+// autorisées (la file est lisible par n'importe quel script du site : on ne renvoie rien d'autre).
+export function sendableBy<Op extends Pick<QueuedOp, "userId" | "url" | "kind">>(ops: Op[], userId: number | null): { mine: Op[]; others: Op[] } {
+  const mine: Op[] = [];
+  const others: Op[] = [];
+  for (const op of ops) {
+    if (userId !== null && op.userId === userId && kindOf("POST", op.url) === op.kind) mine.push(op);
+    else others.push(op);
+  }
+  return { mine, others };
+}
 
 // Le bloc que le serveur attend avec l'opération.
 export const offlineBlock = (op: Pick<QueuedOp, "clientId" | "soldAt" | "device" | "seq">) => ({

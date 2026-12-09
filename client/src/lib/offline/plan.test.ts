@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kindOf, nextSeq, offlineAnswer, offlineBlock, offlineReference, outcomeOf, type QueuedOp } from "./plan";
+import { kindOf, nextSeq, offlineAnswer, offlineBlock, offlineReference, outcomeOf, sendableBy, type QueuedOp } from "./plan";
 
 const op = (over: Partial<QueuedOp> = {}): QueuedOp => ({
   clientId: "9b2f3c1e-0000-4000-8000-000000000001",
@@ -10,7 +10,24 @@ const op = (over: Partial<QueuedOp> = {}): QueuedOp => ({
   device: 2,
   seq: 3,
   reference: "091226-H2-03",
+  userId: 7,
   ...over,
+});
+
+describe("sendableBy", () => {
+  it("ne laisse partir que les ventes du compte connecté", () => {
+    const mine = op();
+    const theirs = op({ userId: 9, clientId: "autre" });
+    expect(sendableBy([mine, theirs], 7)).toEqual({ mine: [mine], others: [theirs] });
+  });
+  it("sans compte connu, rien ne part", () => {
+    expect(sendableBy([op()], null)).toEqual({ mine: [], others: [op()] });
+  });
+  it("refuse une adresse qui n'est pas une création autorisée, ou qui ne va pas avec son genre", () => {
+    const wrongUrl = op({ url: "/admin/cash/close" });
+    const wrongKind = op({ url: "/admin/repairs", kind: "order" });
+    expect(sendableBy([wrongUrl, wrongKind], 7).mine).toEqual([]);
+  });
 });
 
 describe("kindOf", () => {

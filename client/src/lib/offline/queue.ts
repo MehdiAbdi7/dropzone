@@ -49,9 +49,21 @@ export async function saveDevice(number: number): Promise<void> {
   });
 }
 
+// Le compte connecté sur ce téléphone, noté à chaque fois que le back-office le connaît (donc en ligne). Hors ligne on ne peut
+// pas se connecter : c'est forcément le dernier compte vu. Sert à lier chaque vente en file à son vendeur.
+export async function getUser(): Promise<number | null> {
+  return (await run(["meta"], "readonly", (tx) => tx.objectStore("meta").get("user") as IDBRequest<number | undefined>)) ?? null;
+}
+
+export async function saveUser(id: number): Promise<void> {
+  await run(["meta"], "readwrite", (tx) => {
+    tx.objectStore("meta").put(id, "user");
+  });
+}
+
 // Met une vente en file ET lui donne son numéro, dans UNE transaction : deux onglets ouverts en même temps ne peuvent pas
 // recevoir le même numéro. Le numéro du jour vient du jour d'Alger de la vente.
-export async function enqueue(input: { kind: OfflineKind; url: string; body: Record<string, unknown>; clientId: string; soldAt: Date; device: number }): Promise<QueuedOp> {
+export async function enqueue(input: { kind: OfflineKind; url: string; body: Record<string, unknown>; clientId: string; soldAt: Date; device: number; userId: number }): Promise<QueuedOp> {
   const db = await open();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(["ops", "meta"], "readwrite");
@@ -70,6 +82,7 @@ export async function enqueue(input: { kind: OfflineKind; url: string; body: Rec
         body: input.body,
         soldAt: input.soldAt.toISOString(),
         device: input.device,
+        userId: input.userId,
         seq,
         reference: offlineReference(input.kind, input.soldAt, input.device, seq),
       };
