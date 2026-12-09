@@ -23,6 +23,14 @@ export function catalogKey(args: string | FetchArgs): string | null {
   return text ? `${path}?${text}` : path;
 }
 
+// La « génération » du catalogue gardé : elle avance à chaque oubli (déconnexion, autre compte, session expirée). Une écriture
+// décidée AVANT l'oubli et qui arrive APRÈS (une lecture lente, la tournée de préparation) retrouve une autre génération et
+// n'écrit pas : le catalogue de l'ancien compte ne revient pas dans le cache.
+export function createGeneration() {
+  let current = 0;
+  return { now: () => current, bump: () => void current++, same: (seen: number) => seen === current };
+}
+
 export const isVariantsKey = (key: string) => key === "/admin/variants" || key.startsWith("/admin/variants?");
 
 // Ce qu'on lit d'un appareil gardé : de quoi le retrouver par mots, comme le fait le serveur (sans accents ni majuscules).

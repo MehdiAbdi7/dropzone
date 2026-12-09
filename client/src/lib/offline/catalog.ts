@@ -1,4 +1,4 @@
-import { catalogKey, isVariantsKey, searchKept, variantQuery } from "./catalogKeys";
+import { catalogKey, createGeneration, isVariantsKey, searchKept, variantQuery } from "./catalogKeys";
 
 // Le catalogue gardé sur le téléphone pour vendre sans réseau (09/12). Chaque lecture du sélecteur de produits réussie est
 // gardée dans le « Cache Storage » du navigateur (sans service worker : la page l'écrit et le relit elle-même), et
@@ -7,9 +7,14 @@ import { catalogKey, isVariantsKey, searchKept, variantQuery } from "./catalogKe
 export const CATALOG_CACHE = "dropzone-catalog-v1";
 const REQUEST = (key: string) => new Request(`https://catalogue.local${key}`);
 
-export async function keepRead(key: string, body: unknown): Promise<void> {
-  if (!("caches" in window)) return;
+const generation = createGeneration();
+export const catalogGeneration = generation.now;
+
+// `seen` : la génération au moment où la lecture a été lancée. Si le catalogue a été oublié depuis, on n'écrit rien.
+export async function keepRead(key: string, body: unknown, seen: number = generation.now()): Promise<void> {
+  if (!("caches" in window) || !generation.same(seen)) return;
   const cache = await caches.open(CATALOG_CACHE);
+  if (!generation.same(seen)) return;
   await cache.put(REQUEST(key), new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }));
 }
 
@@ -34,12 +39,15 @@ const WARM_EVERY_MS = 6 * 60 * 60 * 1000;
 const WARMED_AT = "dropzone-catalog-warmed-at";
 let warming = false;
 
-async function fetchKept<Body>(url: string): Promise<Body> {
+async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
   const response = await fetch(`/api${url}`, { credentials: "include" });
+  if (response.status === 401) await forgetCatalog();
   if (!response.ok) throw new Error(`${url} : ${response.status}`);
+  // Le catalogue a été oublié pendant la tournée (déconnexion, autre compte) : on arrête, rien n'est écrit.
+  if (!generation.same(seen)) throw new Error("catalogue oublié pendant la préparation");
   const body = (await response.json()) as Body;
   const key = catalogKey(url);
-  if (key) await keepRead(key, body);
+  if (key) await keepRead(key, body, seen);
   return body;
 }
 
@@ -52,6 +60,9 @@ export async function warmCatalog(): Promise<void> {
   const last = Number(localStorage.getItem(WARMED_AT) ?? 0);
   if (Date.now() - last < WARM_EVERY_MS) return;
   warming = true;
+  // La génération au départ : si le catalogue est oublié en route (déconnexion, autre compte), la tournée s'arrête.
+  const seen = generation.now();
+  const fetchKept = <Body>(url: string) => fetchOne<Body>(url, seen);
   try {
     type Model = { name: string; onSale: boolean };
     const categories = (await fetchKept<{ data: { slug: string; productCount: number }[] }>("/categories")).data;
@@ -81,7 +92,7 @@ export async function warmCatalog(): Promise<void> {
         while (next < jobs.length) await jobs[next++]();
       }),
     );
-    localStorage.setItem(WARMED_AT, String(Date.now()));
+    if (generation.same(seen)) localStorage.setItem(WARMED_AT, String(Date.now()));
   } catch (error) {
     console.error("[hors ligne] catalogue non préparé :", error);
   } finally {
@@ -91,6 +102,7 @@ export async function warmCatalog(): Promise<void> {
 
 // Oublie le catalogue gardé (déconnexion, autre compte) et la date de la dernière préparation.
 export async function forgetCatalog(): Promise<void> {
+  generation.bump();
   localStorage.removeItem(WARMED_AT);
   if ("caches" in window) await caches.delete(CATALOG_CACHE);
 }
