@@ -2,6 +2,7 @@ import Link from "next/link";
 import { canAccess, canEdit } from "@/features/admin/access";
 import type { ExchangeDone as Done } from "@/features/admin/api/exchangeApi";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
+import PaperButtons from "../documents/PaperButtons";
 import OfflineNotice from "../OfflineNotice";
 import { differenceText } from "./exchange";
 
@@ -34,6 +35,7 @@ export default function ExchangeDone({ exchange, onNew }: { exchange: Done; onNe
           ))}
         </ul>
       ) : null}
+      {exchange.paper ? <PaperButtons paper={exchange.paper} /> : null}
       <div className="flex flex-wrap gap-3">
         <button type="button" className="btn btn-primary" onClick={onNew}>
           Nouvel échange
@@ -41,7 +43,7 @@ export default function ExchangeDone({ exchange, onNew }: { exchange: Done; onNe
         {/* L'échange est confirmé dès sa création : la facture est prête (lot 6). Hors ligne, elle n'existe pas encore. */}
         {exchange.offline ? null : (
           <Link href={`/admin/facture/${exchange.id}`} target="_blank" className="btn btn-secondary">
-            Imprimer la facture
+            Facture
           </Link>
         )}
         {/* Le prix d'une reprise se fixe par l'admin ; la commande se consulte. */}

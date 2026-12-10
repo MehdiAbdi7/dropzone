@@ -19,6 +19,8 @@ export const invoiceSettingsSchema = z.object({
   rib: text(60),
   warrantyTerms: text(1500),
   footerNote: text(300),
+  // Absente d'un back-office pas encore rechargé : inchangée.
+  fiscalMention: text(200).optional(),
   // La TVA, éteinte par défaut : tant que le statut n'est pas connu, aucun taux n'est inventé.
   vatEnabled: z.boolean(),
   vatRate: z.number().int({ error: "Un taux entier, par exemple 19" }).min(0).max(100),

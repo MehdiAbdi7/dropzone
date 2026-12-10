@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { documentsFor, invoiceDoc, orderFormDoc, repairDoc, parcelDoc, ticketDoc, type Doc, type Paper, type Shop } from "./documents";
+
+const shop: Shop = { shopName: "DropZone", address: "Vieux Kouba", phones: "0550 00 00 00", footerNote: "Merci", fiscalMention: "Mention du régime", vatEnabled: false, vatRate: 19 };
+const sale: Paper = {
+  reference: "101226-01", createdAt: "2026-12-10T10:00:00.000Z", type: "in_store", status: "picked_up", fullName: "Amine", phone: "0551",
+  items: [
+    { name: "iPhone 13", options: { Stockage: "128 Go" }, condition: "refurbished", quantity: 1, unitPrice: 90_000, isGift: false, warrantyMonths: 6 },
+    { name: "Coque", options: {}, condition: "new", quantity: 1, unitPrice: 0, isGift: true },
+  ],
+  shippingFee: 0, total: 90_000, method: "cash",
+};
+const delivery: Paper = { ...sale, type: "delivery", status: "confirmed", method: null, shippingFee: 600, total: 90_600, address: "Cité 1", commune: "Kouba", wilaya: "Alger", paid: 0 };
+// Tout le texte d'un document, espaces des nombres comprises, pour y chercher ce qu'il dit.
+const textOf = (doc: Doc) =>
+  doc.blocks.map((block) => (block.kind === "rule" ? "" : block.kind === "row" ? `${block.left} ${block.right}` : block.text)).join("\n").replace(/\s/g, " ");
+
+describe("les documents à imprimer", () => {
+  it("le ticket dit le magasin, les articles, la garantie, le total, le paiement et la mention fiscale", () => {
+    const text = textOf(ticketDoc(sale, shop));
+    for (const part of ["DropZone", "TICKET DE CAISSE", "101226-01", "1 × iPhone 13", "128 Go", "Garantie 6 mois", "90 000 DA", "Offert", "Payé : Espèces", "Mention du régime", "Merci"]) {
+      expect(text).toContain(part);
+    }
+    expect(ticketDoc(sale, shop).widthMm).toBe(80);
+  });
+
+  it("avec la TVA allumée, le ticket la détaille à la place de la mention", () => {
+    const text = textOf(ticketDoc(sale, { ...shop, vatEnabled: true }));
+    expect(text).toContain("TVA 19 %");
+    expect(text).not.toContain("Mention du régime");
+  });
+
+  it("la fiche colis dit à qui, où, et ce qu'il reste à encaisser", () => {
+    const text = textOf(parcelDoc(delivery, shop));
+    for (const part of ["FICHE COLIS", "Amine", "0551", "Cité 1, Kouba, Alger", "À ENCAISSER", "90 600 DA", "1 × iPhone 13"]) expect(text).toContain(part);
+    expect(textOf(parcelDoc({ ...delivery, paid: 90_600 }, shop))).toContain("Rien à encaisser");
+  });
+
+  it("le bon de commande dit qu'il n'est pas payé et n'est pas une facture", () => {
+    const text = textOf(orderFormDoc(delivery, shop));
+    for (const part of ["BON DE COMMANDE", "À payer à la livraison", "n'est pas une facture"]) expect(text).toContain(part);
+  });
+
+  it("le bon de dépôt n'a aucun prix et laisse la place de la signature", () => {
+    const text = textOf(repairDoc({ reference: "H1", received: "2026-12-10T10:00:00.000Z", fullName: "Nadia", phone: "0551", deviceName: "S23", deviceColor: null, deviceState: null, issue: "Écran", accessories: null, warranty: "1 mois" }, shop));
+    for (const part of ["BON DE DÉPÔT", "H1", "Nadia", "S23", "Écran", "Accessoires laissés : Aucun", "Signature du client"]) expect(text).toContain(part);
+    expect(text).not.toContain("DA");
+  });
+
+  it("la facture téléchargée porte le numéro, les mentions légales et la somme en lettres", () => {
+    const doc = invoiceDoc({
+      number: "F-2026-0001", issuedAt: "2026-12-10T10:00:00.000Z", legal: ["RC : 16/00"], reference: "101226-01",
+      customer: ["Amine", "0551"], lines: [{ name: "iPhone 13", detail: "Occasion", quantity: 1, total: 90_000, isGift: false }],
+      totals: [["Total", "90 000 DA"]], totalInWords: "quatre-vingt-dix mille dinars", payment: "Espèces", notes: ["Garantie : voir conditions"],
+    }, shop);
+    for (const part of ["FACTURE F-2026-0001", "RC : 16/00", "1 × iPhone 13", "quatre-vingt-dix mille dinars", "Espèces", "Mention du régime"]) expect(textOf(doc)).toContain(part);
+    expect(doc.fileName).toBe("facture-F-2026-0001");
+  });
+
+  it("propose le bon document selon la commande", () => {
+    expect(documentsFor(sale)).toEqual(["ticket"]);
+    expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["orderForm"]);
+    expect(documentsFor(delivery)).toEqual(["parcel", "orderForm"]);
+    expect(documentsFor({ ...delivery, status: "collected" })).toEqual([]);
+    expect(documentsFor({ ...delivery, status: "cancelled" })).toEqual([]);
+    expect(documentsFor({ ...delivery, type: "pickup", status: "reserved" })).toEqual(["orderForm"]);
+    expect(documentsFor({ ...delivery, type: "pickup", status: "picked_up" })).toEqual(["ticket"]);
+  });
+});

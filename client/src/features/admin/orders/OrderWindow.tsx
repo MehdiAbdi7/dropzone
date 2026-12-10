@@ -18,6 +18,7 @@ import { takenByLabel } from "./orderLabels";
 import { initialStep, orderSteps, type OrderStep } from "./orderSteps";
 import { canAccess, canEdit } from "@/features/admin/access";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
+import PaperButtons from "@/features/admin/documents/PaperButtons";
 import OfflineBadge from "@/features/admin/OfflineBadge";
 
 // La fenêtre d'une commande, ouverte au clic sur une ligne du tableau. Au centre sur ordinateur, une
@@ -112,9 +113,10 @@ function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => vo
       <div className="space-y-5 p-5">
         {/* La facture (lot 6) : livraison à partir de « En préparation », retrait une fois récupéré, vente et
             échange tout de suite. Préremplie avec toutes les infos de la commande. */}
+        <PaperButtons paper={{ ...order, method: order.payments?.[0]?.method ?? null }} />
         {seesInvoice && invoiceAvailable(order) ? (
           <Link href={`/admin/facture/${order.id}`} target="_blank" className="btn btn-secondary btn-small">
-            Facture : imprimer ou PDF
+            Facture A4
           </Link>
         ) : null}
         {steps.length > 0 ? (

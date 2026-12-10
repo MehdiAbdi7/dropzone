@@ -207,7 +207,7 @@ export async function keepOrders(): Promise<void> {
   if (!("caches" in window) || !navigator.onLine) return;
   const seen = generation.now();
   const keep = <Body>(url: string) => fetchOne<Body>(url, seen).catch((error) => (console.warn("[hors ligne] non gardé :", error), null));
-  await Promise.all(["/admin/cash/today", ...DELIVERY_PATHS].map(keep));
+  await Promise.all(["/admin/cash/today", "/admin/invoice-settings", ...DELIVERY_PATHS].map(keep));
   const open = new Set<number>();
   for (const url of ORDER_LISTS) {
     const list = await keep<{ data: { id: number; status: string }[] }>(url);

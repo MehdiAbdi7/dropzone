@@ -5,6 +5,7 @@ import { use } from "react";
 import { canAccess, homeFor } from "@/features/admin/access";
 import { useInvoiceQuery } from "@/features/admin/api/invoiceApi";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
+import { downloadInvoice } from "@/features/admin/invoice/downloadInvoice";
 import InvoiceSheet from "@/features/admin/invoice/InvoiceSheet";
 import { errorMessage } from "@/lib/errors";
 
@@ -25,10 +26,15 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         <Link href={canAccess(role, "/admin/historique") ? "/admin/historique" : homeFor(role)} className="btn btn-secondary">
           ← Retour
         </Link>
-        <button type="button" className="btn btn-primary" disabled={!data} onClick={() => window.print()}>
-          Imprimer ou enregistrer en PDF
+        {/* Sur ordinateur, la feuille A4 telle qu'à l'écran ; le téléchargement marche partout. */}
+        <button type="button" className="btn btn-primary pointer-coarse:hidden" disabled={!data} onClick={() => window.print()}>
+          Imprimer
         </button>
-        {data ? <p className="text-sm text-ink-muted">Dans la fenêtre qui s&apos;ouvre, choisissez « Enregistrer en PDF » pour la télécharger.</p> : null}
+        {data ? (
+          <button type="button" className="btn btn-secondary" onClick={() => downloadInvoice(data)}>
+            Télécharger
+          </button>
+        ) : null}
       </div>
       {isLoading ? <p className="text-ink-muted">Préparation de la facture…</p> : null}
       {error ? (

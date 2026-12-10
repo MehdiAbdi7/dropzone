@@ -1,0 +1,50 @@
+import { CONDITION_LABELS } from "@/config/catalog";
+import { warrantyLabel } from "@/config/warranty";
+import type { Invoice } from "@/features/admin/api/invoiceApi";
+import { invoiceDoc } from "@/lib/documents/documents";
+import { downloadDoc } from "@/lib/documents/pdf";
+import { formatOptions, formatPrice } from "@/lib/format";
+import { customerAddress, exchangeText, legalLines, paymentText } from "./invoiceView";
+
+// La facture en fichier (10/12) : les mêmes informations que la feuille A4 à l'écran.
+export function downloadInvoice(invoice: Invoice) {
+  const { shop, customer, vat } = invoice;
+  const totals: [string, string][] = [["Sous-total", formatPrice(invoice.subtotal)]];
+  if (invoice.order.type === "delivery") totals.push(["Livraison", invoice.shippingFee === 0 ? "Offerte" : formatPrice(invoice.shippingFee)]);
+  if (invoice.discount > 0) totals.push(["Réduction accordée (déjà déduite)", `−${formatPrice(invoice.discount)}`]);
+  for (const tradeIn of invoice.tradeIns) totals.push([`Repris : ${tradeIn.modelName} · ${tradeIn.color}`, formatPrice(tradeIn.price)]);
+  if (vat) totals.push(["Total hors taxe", formatPrice(vat.excludingTax)], [`TVA ${vat.rate} %`, formatPrice(vat.amount)]);
+  totals.push([vat ? "Total TTC" : "Total", formatPrice(invoice.total)]);
+
+  const doc = invoiceDoc(
+    {
+      number: invoice.number,
+      issuedAt: invoice.issuedAt,
+      reference: invoice.order.reference,
+      legal: [shop.legalForm, shop.email, ...legalLines(shop)].filter(Boolean),
+      customer: [customer.fullName, customer.phone, customerAddress(customer) ?? ""].filter(Boolean),
+      lines: invoice.lines.map((line) => ({
+        name: line.name,
+        detail: [CONDITION_LABELS[line.condition], Object.keys(line.options).length ? formatOptions(line.options) : "", warrantyLabel(line.warrantyMonths) ?? "", line.conditionReport ?? ""]
+          .filter(Boolean)
+          .join(" · "),
+        quantity: line.quantity,
+        total: line.lineTotal,
+        isGift: line.isGift,
+      })),
+      totals,
+      totalInWords: invoice.totalInWords,
+      payment: paymentText(invoice),
+      notes: [
+        invoice.difference === null ? "" : exchangeText(invoice.difference),
+        invoice.limitationsAccepted ? "Le client a pris connaissance des limitations des appareils reconditionnés et les accepte." : "",
+        invoice.note ? `Remarque : ${invoice.note}` : "",
+        invoice.warrantyTerms ? `Conditions de garantie et de retour : ${invoice.warrantyTerms}` : "",
+        shop.rib ? `RIB : ${shop.rib}` : "",
+      ].filter(Boolean),
+    },
+    // La TVA est déjà dans les totaux ci-dessus : il ne reste au document que la mention et le bas de page.
+    { shopName: shop.name, address: shop.address, phones: shop.phones, footerNote: invoice.footerNote, fiscalMention: invoice.fiscalMention ?? "", vatEnabled: vat !== null, vatRate: vat?.rate ?? 0 },
+  );
+  return downloadDoc(doc);
+}

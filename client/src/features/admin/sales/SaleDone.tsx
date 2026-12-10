@@ -3,6 +3,7 @@ import { canAccess } from "@/features/admin/access";
 import type { SaleDone as Done } from "@/features/admin/api/salesApi";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { formatPrice } from "@/lib/format";
+import PaperButtons from "../documents/PaperButtons";
 import OfflineNotice from "../OfflineNotice";
 
 // La vente est encaissée : le numéro du jour, le total, et la suite (voir la commande, nouvelle vente).
@@ -29,6 +30,7 @@ export default function SaleDone({ sale, onNew }: { sale: Done; onNew: () => voi
           ))}
         </ul>
       ) : null}
+      {sale.paper ? <PaperButtons paper={sale.paper} /> : null}
       <div className="flex flex-wrap gap-3">
         <button type="button" className="btn btn-primary" onClick={onNew}>
           Nouvelle vente
@@ -36,7 +38,7 @@ export default function SaleDone({ sale, onNew }: { sale: Done; onNew: () => voi
         {/* La vente est confirmée dès sa création : la facture est prête (lot 6). Hors ligne, elle n'existe pas encore. */}
         {sale.offline ? null : (
           <Link href={`/admin/facture/${sale.id}`} target="_blank" className="btn btn-secondary">
-            Imprimer la facture
+            Facture
           </Link>
         )}
         {/* La page Commandes n'est pas pour le vendeur (lot 7). */}

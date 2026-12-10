@@ -901,6 +901,8 @@ model InvoiceSettings {
   // Les conditions de garantie et de retour, et la note de bas de page.
   warrantyTerms  String  @default("") @map("warranty_terms")
   footerNote     String  @default("") @map("footer_note")
+  // La mention du régime fiscal, imprimée quand la TVA est éteinte (10/12). Écrite par le magasin, jamais inventée.
+  fiscalMention  String  @default("") @map("fiscal_mention")
   // La TVA, éteinte par défaut : tant que le statut du magasin n'est pas connu, aucun taux n'est inventé.
   vatEnabled     Boolean @default(false) @map("vat_enabled")
   vatRate        Int     @default(19) @map("vat_rate")

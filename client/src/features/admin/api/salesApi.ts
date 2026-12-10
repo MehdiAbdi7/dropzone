@@ -1,3 +1,4 @@
+import type { Paper } from "@/lib/documents/documents";
 import { api } from "@/lib/api";
 import type { OrderStatus, PaymentMethod } from "@/types/api";
 import { data } from "./shared";
@@ -26,6 +27,8 @@ export type SaleDone = {
   notices: string[];
   // Vrai quand la vente a été gardée sur le téléphone faute de réseau (09/12) : id et total ne sont pas connus.
   offline?: boolean;
+  // Ce que le ticket a encaissé, pour l'imprimer aussitôt (10/12), avec ou sans réseau.
+  paper?: Paper;
 };
 
 export type VariantSearchArgs = { q: string; category?: string; type?: string; condition?: "new" | "refurbished"; limit: number };

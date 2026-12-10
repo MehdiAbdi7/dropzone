@@ -19,6 +19,7 @@ export type InvoiceSettings = {
   rib: string;
   warrantyTerms: string;
   footerNote: string;
+  fiscalMention: string;
   vatEnabled: boolean;
   vatRate: number;
 };
@@ -28,7 +29,7 @@ export type Invoice = {
   number: string;
   year: number;
   issuedAt: string;
-  shop: Omit<InvoiceSettings, "warrantyTerms" | "footerNote" | "vatEnabled" | "vatRate" | "shopName"> & { name: string };
+  shop: Omit<InvoiceSettings, "warrantyTerms" | "footerNote" | "fiscalMention" | "vatEnabled" | "vatRate" | "shopName"> & { name: string };
   order: { id: number; number: number; reference: string; dailyNumber: number; businessDate: string; type: OrderType; status: OrderStatus; createdAt: string };
   customer: { fullName: string; phone: string; wilaya: string | null; commune: string | null; address: string | null };
   // null tant que rien n'est payé (une livraison se paie à la réception).
@@ -58,6 +59,7 @@ export type Invoice = {
   note: string | null;
   warrantyTerms: string;
   footerNote: string;
+  fiscalMention?: string;
 };
 
 const invoiceApi = api.injectEndpoints({

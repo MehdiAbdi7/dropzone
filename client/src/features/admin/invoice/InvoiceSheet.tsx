@@ -141,6 +141,8 @@ function Sheet({ invoice }: { invoice: Invoice }) {
         {invoice.difference !== null ? <p className="pt-1 font-semibold">{exchangeText(invoice.difference)}</p> : null}
       </section>
 
+      {/* Sans TVA, la mention du régime du magasin, telle qu'il l'a écrite dans les réglages. */}
+      {!invoice.vat && invoice.fiscalMention ? <p className="font-semibold">{invoice.fiscalMention}</p> : null}
       <p>
         Arrêtée la présente facture à la somme de : <strong>{invoice.totalInWords}</strong>.
       </p>
