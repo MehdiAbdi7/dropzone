@@ -118,12 +118,11 @@ describe("les sections du back-office", () => {
   });
 
   // Lot 5 : la vente et l'échange sont les deux gestes du comptoir, dans la même section.
-  it("la vente et l'échange partagent la section Ventes, avec un onglet chacun", () => {
+  it("la vente et l'échange sont une seule page, le Comptoir, sans onglets", () => {
     expect(sectionFor("/admin/echange")?.key).toBe("vente");
     const section = sectionFor("/admin/vente")!;
-    expect(section.tabs?.map((tab) => tab.label)).toEqual(["Vente", "Échange"]);
-    expect(activeTab(section, "/admin/vente", new URLSearchParams())?.label).toBe("Vente");
-    expect(activeTab(section, "/admin/echange", new URLSearchParams())?.label).toBe("Échange");
+    expect(section.label).toBe("Comptoir");
+    expect(section.tabs).toBeUndefined();
   });
 
   // L'atelier (18/11, étape 2) : les réparations d'abord, les pièces ensuite, dans la même section.

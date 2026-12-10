@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import { useCreatePartMutation, usePartCategoriesQuery, useUpdatePartMutation, type PartRow } from "@/features/admin/api/partsApi";
 import { CostInput } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
+import { discardDraft, useDraft } from "@/lib/useStoredState";
 import ModelPicker from "./ModelPicker";
 import { categoryChoiceProblem, partDraftProblem, partEditProblem, partPatchBody } from "./partsView";
 
@@ -38,12 +39,18 @@ export function PartForm({
   onDone: (name: string) => void;
 }) {
   const edited = part ?? null;
-  const [name, setName] = useState(edited?.name ?? "");
-  const [categoryId, setCategoryId] = useState<number | null>(edited?.categoryId ?? null);
-  const [purchase, setPurchase] = useState(edited ? String(edited.purchasePrice) : "");
-  const [sale, setSale] = useState(edited ? String(edited.salePrice) : "");
-  const [stock, setStock] = useState("0");
-  const [modelIds, setModelIds] = useState(edited?.modelIds ?? initialModelIds);
+  // Une création à moitié saisie se retrouve (10/12) ; une par appareil proposé. Une modification repart de la pièce.
+  const key = edited ? null : `piece:${initialModelIds.join(",")}`;
+  const [fields, setFields] = useDraft(key, {
+    name: edited?.name ?? "",
+    categoryId: edited?.categoryId ?? (null as number | null),
+    purchase: edited ? String(edited.purchasePrice) : "",
+    sale: edited ? String(edited.salePrice) : "",
+    stock: "0",
+    modelIds: edited?.modelIds ?? initialModelIds,
+  });
+  const patchFields = (next: Partial<typeof fields>) => setFields((current) => ({ ...current, ...next }));
+  const { name, categoryId, purchase, sale, stock, modelIds } = fields;
   const { data: categories } = usePartCategoriesQuery();
   const [create, creating] = useCreatePartMutation();
   const [update, updating] = useUpdatePartMutation();
@@ -65,6 +72,7 @@ export function PartForm({
       } else {
         await create({ name: name.trim(), categoryId, purchasePrice: draft.purchasePrice, salePrice: draft.salePrice, stock: draft.stock, modelIds }).unwrap();
       }
+      if (key) discardDraft(key);
       onDone(name.trim());
     } catch {
       // L'erreur RTK Query est affichée sous le bouton ; le formulaire reste tel quel.
@@ -77,7 +85,7 @@ export function PartForm({
         <legend className="label">Catégorie</legend>
         <div className="chip-scroll">
           {categories?.map((category) => (
-            <button key={category.id} type="button" className="chip" aria-pressed={categoryId === category.id} onClick={() => setCategoryId(category.id)}>
+            <button key={category.id} type="button" className="chip" aria-pressed={categoryId === category.id} onClick={() => patchFields({ categoryId: category.id })}>
               {category.name}
             </button>
           ))}
@@ -86,16 +94,16 @@ export function PartForm({
       </fieldset>
       <label className="block text-sm font-semibold">
         <span className="label">Nom de la pièce</span>
-        <input className="input" autoComplete="off" maxLength={80} placeholder="Batterie iPhone 13" value={name} onChange={(event) => setName(event.target.value)} />
+        <input className="input" autoComplete="off" maxLength={80} placeholder="Batterie iPhone 13" value={name} onChange={(event) => patchFields({ name: event.target.value })} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm font-semibold">
           <span className="label">Prix d&apos;achat (DA)</span>
-          <CostInput value={purchase} onChange={setPurchase} />
+          <CostInput value={purchase} onChange={(next) => patchFields({ purchase: next })} />
         </label>
         <label className="block text-sm font-semibold">
           <span className="label">Prix de vente (DA)</span>
-          <input className="input" inputMode="numeric" value={sale} onChange={(event) => setSale(digits(event.target.value))} />
+          <input className="input" inputMode="numeric" value={sale} onChange={(event) => patchFields({ sale: digits(event.target.value) })} />
         </label>
       </div>
       {edited ? (
@@ -106,10 +114,10 @@ export function PartForm({
       ) : (
         <label className="block text-sm font-semibold">
           <span className="label">Stock de départ</span>
-          <input className="input w-40" inputMode="numeric" value={stock} onChange={(event) => setStock(digits(event.target.value))} />
+          <input className="input w-40" inputMode="numeric" value={stock} onChange={(event) => patchFields({ stock: digits(event.target.value) })} />
         </label>
       )}
-      <ModelPicker value={modelIds} onChange={setModelIds} />
+      <ModelPicker value={modelIds} onChange={(next) => patchFields({ modelIds: next })} />
       {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
       {error ? (
         <p role="alert" className="field-error">
@@ -119,6 +127,11 @@ export function PartForm({
       <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || problem !== null}>
         {isLoading ? "Enregistrement…" : edited ? "Enregistrer" : "Créer la pièce"}
       </button>
+      {key && (name || purchase || sale) ? (
+        <button type="button" className="btn btn-secondary w-full sm:ml-3 sm:w-auto" onClick={() => discardDraft(key)}>
+          Tout effacer
+        </button>
+      ) : null}
     </form>
   );
 }

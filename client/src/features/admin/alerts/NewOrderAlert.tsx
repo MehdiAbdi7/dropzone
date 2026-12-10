@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import { AlertIcon } from "@/components/ui/icons";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AlertIcon, BellIcon } from "@/components/ui/icons";
 import { isAudioBlocked, playNewOrderChime, subscribeAudioState, unlockAudio } from "@/lib/orderAlertSound";
 import { acknowledge, keepOnly, useAcknowledged } from "./acknowledged";
 import { pruneAcknowledged, shouldRingNow, unseenIds } from "./alertLogic";
@@ -16,8 +16,9 @@ const REPEAT_INTERVAL_MS = 30_000;
 // touchend en plus de click, car sur tablette un toucher ne déclenche pas toujours de clic.
 const UNLOCK_EVENTS = ["click", "touchend", "keydown"] as const;
 
-// L'alerte des nouvelles commandes (17/11), montée UNE fois dans le layout du back-office : elle sonne
-// et s'affiche sur toutes les pages, comme sur Niwa Food. Deux sortes :
+// L'alerte des nouvelles commandes (17/11), montée UNE fois dans la barre du haut : elle sonne sur toutes les pages,
+// comme sur Niwa Food, et se range derrière une cloche avec son compteur (10/12, demande de Mehdi : les bannières
+// poussaient toute la page). Deux sortes :
 //  - une livraison « À confirmer » (le client attend un appel) : deux notes, répétées toutes les 30 s
 //    jusqu'à ce qu'on la marque « Vu » ou qu'on ouvre la commande ;
 //  - une réservation qui attend le magasin (« à voir » ou « à appeler ») : même carillon, même rappel.
@@ -72,61 +73,83 @@ export default function NewOrderAlert() {
     return () => window.clearInterval(timer);
   }, [deliveries.isSuccess, reservations.isSuccess, unseenKey, audioBlocked]);
 
-  // Le message « son bloqué » ne sert qu'à une commande en attente : sans commande, il n'y a rien à entendre.
-  const waiting = unseenDeliveries.length > 0 || newReservations.length > 0;
-  if (!waiting) return null;
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: MouseEvent) => {
+      if (box.current && !box.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    return () => document.removeEventListener("mousedown", onPointer);
+  }, [open]);
 
-  const count = unseenDeliveries.length;
+  const count = unseenDeliveries.length + newReservations.length;
+  const label = count > 0 ? `Notifications, ${count} à voir` : "Notifications";
   return (
-    // sticky top-[5rem] : dans le contenu, et collée juste sous la barre du haut (h-16) quand on défile.
-    // Elle ne passe plus sous la barre, quel que soit le bandeau « démo » au-dessus. z-30 : au-dessus
-    // du contenu, sous la barre du haut et les fenêtres.
-    <div className="sticky top-[5rem] z-30 mb-6 flex max-w-2xl flex-col gap-2">
-      {audioBlocked ? (
-        <div role="status" className="card flex items-center gap-2.5 px-4 py-3 text-sm font-semibold shadow-lg">
-          <AlertIcon size={20} className="shrink-0 text-red" />
-          <p>Son bloqué par le navigateur : cliquez ou touchez la page pour activer l&apos;alerte sonore.</p>
+    <div ref={box} className="relative" onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+      <button type="button" className="icon-btn" aria-label={label} title={label} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        <BellIcon size={18} />
+        {count > 0 ? (
+          <span aria-hidden="true" className="icon-btn__badge">
+            {count}
+          </span>
+        ) : null}
+      </button>
+      {/* Lu par un lecteur d'écran dès qu'une commande arrive, panneau fermé ou non. */}
+      <span role="status" className="sr-only">
+        {count > 0 ? label : ""}
+      </span>
+      {open ? (
+        // Sur téléphone la cloche n'est pas au bord : le panneau prend la largeur de l'écran.
+        <div
+          aria-label="Notifications"
+          className="fixed inset-x-3 top-[4.25rem] z-50 space-y-2 rounded-2xl border border-[var(--admin-line)] bg-surface p-2 shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80"
+        >
+          {unseenDeliveries.length > 0 ? (
+            <Notice
+              title={`${unseenDeliveries.length} nouvelle${unseenDeliveries.length > 1 ? "s" : ""} commande${unseenDeliveries.length > 1 ? "s" : ""} à confirmer`}
+              detail={unseenDeliveries.map((order) => order.reference).join(" · ")}
+              href="/admin/livraisons?status=pending"
+              onOpen={() => setOpen(false)}
+              onSeen={() => acknowledge(unseenDeliveries.map((order) => order.id))}
+            />
+          ) : null}
+          {newReservations.length > 0 ? (
+            <Notice
+              title={`${newReservations.length} nouvelle${newReservations.length > 1 ? "s" : ""} réservation${newReservations.length > 1 ? "s" : ""}`}
+              detail={newReservations.map((order) => `${order.fullName} · ${order.reference}`).join(" · ")}
+              href="/admin/commandes?type=pickup&status=reserved"
+              onOpen={() => setOpen(false)}
+              onSeen={() => acknowledge(newReservations.map((order) => order.id))}
+            />
+          ) : null}
+          {count === 0 ? <p className="px-3 py-2 text-sm text-ink-muted">Rien de nouveau.</p> : null}
+          {audioBlocked && count > 0 ? (
+            <p className="flex items-center gap-2 px-3 py-1 text-xs font-semibold">
+              <AlertIcon size={16} className="shrink-0 text-red" />
+              Son bloqué : touchez la page pour l&apos;activer.
+            </p>
+          ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
 
-      {count > 0 ? (
-        <div role="alert" className="card flex items-center gap-3 border-2 border-blue px-4 py-3 shadow-lg">
-          <AlertIcon size={24} className="shrink-0 text-blue-ink" />
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold">
-              {count} nouvelle{count > 1 ? "s" : ""} commande{count > 1 ? "s" : ""} à confirmer
-            </p>
-            <p className="text-xs break-words text-ink-muted">
-              {unseenDeliveries.map((order) => order.reference).join(" · ")}
-            </p>
-          </div>
-          <Link href="/admin/livraisons?status=pending" className="btn btn-secondary btn-small">
-            Voir
-          </Link>
-          <button type="button" className="btn btn-primary btn-small" onClick={() => acknowledge(unseenDeliveries.map((order) => order.id))}>
-            Vu
-          </button>
-        </div>
-      ) : null}
-
-      {newReservations.length > 0 ? (
-        <div role="status" className="card flex items-center gap-3 px-4 py-3 shadow-lg">
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold">
-              {newReservations.length} nouvelle{newReservations.length > 1 ? "s" : ""} réservation{newReservations.length > 1 ? "s" : ""}
-            </p>
-            <p className="text-xs break-words text-ink-muted">
-              {newReservations.map((order) => `${order.fullName} · ${order.reference}`).join(" · ")}
-            </p>
-          </div>
-          <Link href="/admin/commandes?type=pickup&status=reserved" className="btn btn-secondary btn-small">
-            Voir
-          </Link>
-          <button type="button" className="btn btn-primary btn-small" onClick={() => acknowledge(newReservations.map((order) => order.id))}>
-            Vu
-          </button>
-        </div>
-      ) : null}
+function Notice({ title, detail, href, onOpen, onSeen }: { title: string; detail: string; href: string; onOpen: () => void; onSeen: () => void }) {
+  return (
+    <div className="space-y-2 rounded-xl bg-surface-2 p-3">
+      <p className="text-sm font-bold">{title}</p>
+      <p className="line-clamp-2 text-xs break-words text-ink-muted">{detail}</p>
+      <div className="flex gap-2">
+        <Link href={href} onClick={onOpen} className="btn btn-secondary btn-small flex-1">
+          Voir
+        </Link>
+        <button type="button" className="btn btn-primary btn-small flex-1" onClick={onSeen}>
+          Vu
+        </button>
+      </div>
     </div>
   );
 }

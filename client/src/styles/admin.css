@@ -332,3 +332,39 @@
   border-radius: 3px;
   background: var(--gradient-brand);
 }
+
+/* ---------- Le comptoir (10/12) : sur ordinateur, la page ne défile pas ----------
+   La hauteur de l'écran est répartie de haut en bas : chaque étage prend la place qui reste (flex + min-height: 0),
+   et ce sont les photos qui rétrécissent. Sur téléphone et tablette, la page défile normalement. Hors de `@layer`,
+   pour passer devant les classes de mise en page. */
+.counter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+@media (min-width: 64rem) {
+  body:has(.counter) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  /* L'enveloppe de la transition de page, entre le body et le back-office. */
+  body:has(.counter) > div,
+  body:has(.counter) .admin-skin {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .admin-skin:has(.counter) > div {
+    min-height: 0;
+  }
+  .admin-skin main:has(.counter) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-block: 1rem;
+  }
+  .counter {
+    min-height: 0;
+    flex: 1;
+    gap: 0.5rem;
+  }
+}

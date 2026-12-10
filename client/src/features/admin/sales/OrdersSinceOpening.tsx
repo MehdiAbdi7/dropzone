@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { useCashTodayQuery } from "@/features/admin/api/cashApi";
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
@@ -13,6 +14,8 @@ import { sinceOpening } from "./sinceOpening";
 
 // L'API donne 50 commandes par page au plus : largement une journée de magasin.
 const LIMIT = 50;
+// La fenêtre « Liste » se feuillette : des pages courtes plutôt qu'un long défilement.
+const PAGE = 5;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Algiers" });
 
 const TITLES: Record<OrderType, string> = { in_store: "Ventes au magasin", delivery: "Livraisons", pickup: "Réservations", exchange: "Échanges" };
@@ -34,18 +37,28 @@ function List({ type, q }: { type: OrderType; q: string }) {
   const openedAt = cash?.day?.openedAt;
   const { data } = useAdminOrdersQuery({ type, sort: "newest", limit: LIMIT, page: 1 }, { skip: !openedAt, pollingInterval: 60_000 });
   const orderWindow = useOrderWindow();
+  const [page, setPage] = useState(0);
   const orders = sinceOpening(data?.data ?? [], openedAt).filter((order) => matchesText(q, [String(order.reference), order.fullName, order.phone]));
+
+  const pages = Math.max(1, Math.ceil(orders.length / PAGE));
+  // Une recherche raccourcit la liste : on ne reste pas sur une page qui n'existe plus.
+  const shownPage = Math.min(page, pages - 1);
+  const total = orders.filter((order) => order.status !== "cancelled").reduce((sum, order) => sum + order.total, 0);
 
   return (
     <>
-      {orders.length > 0 ? (
+      {orders.length === 0 ? (
+        <p className="text-sm text-ink-muted">
+          {data ? `${TITLES[type]} : rien depuis l'ouverture de la caisse.` : "La liste du serveur demande du réseau et une caisse ouverte."}
+        </p>
+      ) : (
         <section aria-label={`${TITLES[type]} depuis l'ouverture de la caisse`} className="space-y-2">
           <h2 className="text-sm font-semibold">
             {TITLES[type]} depuis l&apos;ouverture de la caisse ({orders.length}
-            {orders.length === LIMIT ? " dernières" : ""})
+            {orders.length === LIMIT ? " dernières" : ""}) · total {formatPrice(total)}
           </h2>
-          <ul className="max-h-56 space-y-2 overflow-y-auto">
-            {orders.map((order) => (
+          <ul className="space-y-2">
+            {orders.slice(shownPage * PAGE, (shownPage + 1) * PAGE).map((order) => (
               <li key={order.id}>
                 {/* Deux lignes : sur un téléphone, une seule ne laissait plus de place au nom. */}
                 <button type="button" onClick={() => orderWindow.open(order.id)} className="card block w-full space-y-1 p-3 text-left text-sm">
@@ -63,8 +76,21 @@ function List({ type, q }: { type: OrderType; q: string }) {
               </li>
             ))}
           </ul>
+          {pages > 1 ? (
+            <div className="flex items-center justify-center gap-3 text-sm">
+              <button type="button" className="btn btn-secondary btn-small" disabled={shownPage === 0} onClick={() => setPage(shownPage - 1)} aria-label="Page précédente">
+                <ArrowLeftIcon />
+              </button>
+              <span className="tabular-nums">
+                {shownPage + 1} / {pages}
+              </span>
+              <button type="button" className="btn btn-secondary btn-small" disabled={shownPage === pages - 1} onClick={() => setPage(shownPage + 1)} aria-label="Page suivante">
+                <ArrowRightIcon />
+              </button>
+            </div>
+          ) : null}
         </section>
-      ) : null}
+      )}
       <OrderWindow id={orderWindow.id} onClose={orderWindow.close} />
     </>
   );

@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import PageRestart from "@/components/layout/PageRestart";
-import { canEdit, isBackOffice } from "@/features/admin/access";
+import { isBackOffice } from "@/features/admin/access";
 import AdminGuard from "@/features/admin/AdminGuard";
 import AdminMemoryTracker from "@/features/admin/AdminMemoryTracker";
 import { AdminRoleProvider } from "@/features/admin/AdminRoleContext";
 import { BackStepProvider } from "@/features/admin/BackStepContext";
-import NewOrderAlert from "@/features/admin/alerts/NewOrderAlert";
 import { AdminBottomNav } from "@/features/admin/AdminNav";
 import AdminSidebar from "@/features/admin/AdminSidebar";
 import AdminSubNav from "@/features/admin/AdminSubNav";
@@ -56,11 +55,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <AdminTopbar firstName={user.firstName} lastName={user.lastName} />
           {/* pb-28 sous lg : la barre du bas ne cache pas la fin de la page. */}
           <main id="contenu" className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 admin-glow">
-            {/* L'alerte des nouvelles commandes (son et bannière), sur toutes les pages du back-office. Dans
-                le contenu, collée sous la barre du haut quand on défile : à l'ouverture de la page, la
-                barre du haut est plus bas que 0 (le bandeau « démo » est au-dessus), donc une alerte
-                fixée en pixels passait dessous. Réservée à ceux qui traitent les commandes. */}
-            {canEdit(user.role, "/admin/commandes") ? <NewOrderAlert /> : null}
             {/* useSearchParams exige un Suspense : les onglets se lisent côté navigateur. */}
             <Suspense>
               <AdminSubNav />

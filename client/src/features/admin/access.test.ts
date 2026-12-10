@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAccess, canEdit, homeFor, isBackOffice } from "./access";
+import { canAccess, canEdit, editableOffline, homeFor, isBackOffice } from "./access";
 
 // Les droits à l'écran (04/12) : tout le personnel regarde presque tout, chacun modifie les pages de son métier.
 // Reflet de la table de l'API : ici on ne fait que choisir quoi afficher, c'est l'API qui protège vraiment.
@@ -74,5 +74,18 @@ describe("isBackOffice", () => {
   it("vrai pour le personnel, faux pour un client", () => {
     for (const role of [...STAFF, "admin"] as const) expect(isBackOffice(role), role).toBe(true);
     expect(isBackOffice("customer")).toBe(false);
+  });
+});
+
+describe("sans réseau", () => {
+  it("le travail du magasin se modifie", () => {
+    for (const path of ["/admin/vente", "/admin/echange", "/admin/livraisons", "/admin/commandes/12", "/admin/reparations", "/admin/caisse"]) {
+      expect(editableOffline(path), path).toBe(true);
+    }
+  });
+  it("le reste se consulte seulement", () => {
+    for (const path of ["/admin", "/admin/catalogue", "/admin/produits/7", "/admin/comptes", "/admin/reglages", "/admin/depenses", "/admin/pieces"]) {
+      expect(editableOffline(path), path).toBe(false);
+    }
   });
 });

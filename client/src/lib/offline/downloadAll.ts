@@ -1,0 +1,118 @@
+import { algiersDate } from "@/lib/algiersTime";
+import type { Role } from "@/types/api";
+import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, fetchOne, keepOrders, keepRepairs, readKept, warmCatalog, warmState } from "./catalog";
+import { followUps, readsFor, screensFor } from "./download";
+import { ORDER_LISTS } from "./overlayOrders";
+import { PHOTO_CACHE, keepPhoto, photoUsage } from "./photos";
+import { ADMIN_CACHE } from "./serviceWorker";
+
+// « Télécharger le back-office » (10/12) : en ligne, un seul bouton garde sur le téléphone tout ce que le rôle voit, pour
+// travailler sans réseau. Trois temps : le catalogue et ses photos (la tournée de catalog.ts), les données des autres
+// écrans (download.ts), puis les écrans eux-mêmes (le service worker). Une lecture manquée n'arrête pas le reste. Une
+// photo déjà gardée n'est jamais redemandée à Cloudinary (crédits de bande passante).
+export type DownloadState = {
+  status: "idle" | "running" | "done" | "partial" | "unavailable";
+  step: "catalogue" | "données" | "écrans";
+  done: number;
+  total: number;
+  failed: number;
+};
+export const DOWNLOAD_IDLE: DownloadState = { status: "idle", step: "catalogue", done: 0, total: 0, failed: 0 };
+let state = DOWNLOAD_IDLE;
+const listeners = new Set<() => void>();
+const setState = (next: Partial<DownloadState>) => {
+  state = { ...state, ...next };
+  listeners.forEach((listener) => listener());
+};
+export const subscribeDownload = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+export const downloadState = () => state;
+// L'heure du dernier téléchargement complet (0 : jamais).
+export const downloadedAt = () => Number(localStorage.getItem(DOWNLOADED_AT) ?? 0);
+
+// La place que prend le back-office sur l'appareil, en octets : les écrans, les données et les photos.
+export async function downloadedBytes(): Promise<number> {
+  let bytes = 0;
+  for (const name of [ADMIN_CACHE, CATALOG_CACHE, PHOTO_CACHE]) bytes += (await photoUsage(await caches.open(name))).bytes;
+  return bytes;
+}
+
+const CHUNK = 10;
+
+// Un paquet d'écrans confié au service worker. Sans réponse en une minute (service worker arrêté), il compte comme manqué.
+function askScreens(worker: ServiceWorker, screens: string[]): Promise<number> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = window.setTimeout(() => resolve(screens.length), 60_000);
+    channel.port1.onmessage = (event) => {
+      window.clearTimeout(timer);
+      resolve((event.data as { failed: number }).failed);
+    };
+    worker.postMessage({ type: "download-screens", screens }, [channel.port2]);
+  });
+}
+
+// Les fiches des commandes en cours : le tableau de bord et les alertes y mènent.
+async function orderScreens(): Promise<string[]> {
+  const list = (await readKept(ORDER_LISTS[0])) as { data: { id: number; status: string }[] } | null;
+  const open = (list?.data ?? []).filter((order) => ["pending", "confirmed", "shipped", "delivered", "reserved"].includes(order.status));
+  return open.map((order) => `/admin/commandes/${order.id}`);
+}
+
+export async function downloadBackOffice(role: Role): Promise<void> {
+  if (state.status === "running" || !navigator.onLine) return;
+  const worker = "serviceWorker" in navigator ? (await navigator.serviceWorker.getRegistration())?.active : undefined;
+  if (!worker || !("caches" in window)) return setState({ ...DOWNLOAD_IDLE, status: "unavailable" });
+  const seen = catalogGeneration();
+  // Oublié en route (déconnexion, autre compte) : tout s'arrête, rien n'est noté comme prêt.
+  const forgotten = () => seen !== catalogGeneration();
+  setState({ ...DOWNLOAD_IDLE, status: "running" });
+  let failed = 0;
+  try {
+    await warmCatalog();
+    if (warmState().status === "partial") failed += warmState().failed;
+    await keepRepairs();
+    await keepOrders();
+
+    const reads = new Set(readsFor(role, algiersDate(new Date())));
+    const screens = new Set(screensFor(role));
+    const photos = await caches.open(PHOTO_CACHE);
+    // Un `Set` qui grandit pendant qu'on le parcourt : les trois files prennent aussi ce que les réponses font découvrir.
+    const queue = reads.values();
+    let done = 0;
+    const readAll = async () => {
+      for (let next = queue.next(); !next.done && !forgotten(); next = queue.next()) {
+        const url = next.value;
+        try {
+          const found = followUps(url, await fetchOne(url, seen));
+          found.reads.forEach((read) => reads.add(read));
+          found.screens.forEach((screen) => screens.add(screen));
+          for (const photo of found.photos) {
+            await keepPhoto(photos, photo, () => !forgotten()).catch((error) => console.warn("[hors ligne] photo non gardée :", error));
+          }
+        } catch (error) {
+          failed++;
+          console.warn("[hors ligne] non téléchargé :", error);
+        }
+        setState({ step: "données", done: ++done, total: reads.size, failed });
+      }
+    };
+    await Promise.all([readAll(), readAll(), readAll()]);
+
+    for (const screen of await orderScreens()) screens.add(screen);
+    const wanted = [...screens];
+    setState({ step: "écrans", done: 0, total: wanted.length });
+    for (let start = 0; start < wanted.length && !forgotten(); start += CHUNK) {
+      failed += await askScreens(worker, wanted.slice(start, start + CHUNK));
+      setState({ done: Math.min(start + CHUNK, wanted.length), failed });
+    }
+  } catch (error) {
+    console.error("[hors ligne] téléchargement interrompu :", error);
+    failed++;
+  }
+  if (forgotten()) return setState(DOWNLOAD_IDLE);
+  if (failed === 0) localStorage.setItem(DOWNLOADED_AT, String(Date.now()));
+  setState({ status: failed === 0 ? "done" : "partial", failed });
+}

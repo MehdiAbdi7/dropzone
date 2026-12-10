@@ -54,20 +54,15 @@ export const SECTIONS: NavSection[] = [
   // La vente au magasin est une page à part (demande de Mehdi du 14/11) : on y passe toute la journée, au
   // comptoir. Une vente au magasin n'a pas d'étapes : elle est encaissée sur place et se retrouve dans
   // l'Historique (onglet Magasin), où l'admin peut la modifier ou l'annuler.
-  // La vente au magasin et l'échange (lot 5) sont les deux gestes du comptoir : une section, deux onglets.
+  // Depuis le 10/12, une seule page « Comptoir » : vente, livraison, réservation et échange sont ses modes.
   {
     key: "vente",
     group: "daily",
-    label: "Vente au magasin",
-    short: "Ventes",
+    label: "Comptoir",
     icon: SwapIcon,
     href: "/admin/vente",
     primary: true,
     owns: (path) => anyUnder(path, ["/admin/vente", "/admin/echange"]),
-    tabs: [
-      { label: "Vente", href: "/admin/vente", match: (path) => under(path, "/admin/vente") },
-      { label: "Échange", href: "/admin/echange", match: (path) => under(path, "/admin/echange") },
-    ],
   },
   {
     key: "commandes",

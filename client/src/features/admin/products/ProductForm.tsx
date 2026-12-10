@@ -17,6 +17,7 @@ import {
 } from "@/features/admin/api/productsApi";
 import { useAnnounceBackStep } from "../BackStepContext";
 import { usePalette } from "../usePalette";
+import { discardDraft, useDraft } from "@/lib/useStoredState";
 import EditDialog from "./EditDialog";
 import Breadcrumb, { type Crumb } from "@/features/shop/Breadcrumb";
 import { SheetList, SheetTile } from "./FormParts";
@@ -83,7 +84,10 @@ export default function ProductForm({
   const router = useRouter();
   // En consultation, la fiche se lit : les listes s'ouvrent, le contenu des autres fenêtres est neutralisé.
   const canEdit = useCanEdit();
-  const [draft, setDraft] = useState(initial);
+  // Une fiche en cours de création se retrouve (10/12), une par modèle d'où on vient. La photo, un fichier, ne se garde
+  // pas. Une fiche existante repart de ce que l'API a.
+  const draftKey = productId ? null : `produit:${initial.categoryId}-${initial.brandId}-${initial.deviceModelId}`;
+  const [draft, setDraft] = useDraft(draftKey, initial);
   // Un produit existant s'enregistre fenêtre par fenêtre (23/11) : `saved` est ce que l'API a reçu. Fermer une
   // fenêtre sans enregistrer y revient ; « Enregistrer » envoie la fiche telle qu'elle est, puis ferme.
   const isEdit = Boolean(productId);
@@ -108,7 +112,7 @@ export default function ProductForm({
   // Le premier pas de la création (24/11, demande de Mehdi : la catégorie et le modèle se choisissent AVANT la fiche).
   // Déjà fait quand on arrive depuis la carte d'un modèle ou la page d'un type (catégorie et modèle, ou type, remplis) ;
   // une fiche existante n'y repasse pas.
-  const [started, setStarted] = useState(isEdit || Boolean(initial.categoryId && (initial.deviceModelId || initial.brandId)));
+  const [started, setStarted] = useState(isEdit || Boolean(draft.categoryId && (draft.deviceModelId || draft.brandId)));
   // À la création, le bouton retour de la barre du haut revient de la fiche au choix (ce qui est déjà rempli est gardé).
   const backToChoice = useCallback(() => setStarted(false), []);
   useAnnounceBackStep(!isEdit && started ? backToChoice : null);
@@ -262,6 +266,7 @@ export default function ProductForm({
     if (blocked(sent)) return;
     try {
       const created = await createProduct(bodyFromDraft(sent)).unwrap();
+      if (draftKey) discardDraft(draftKey);
       if (coverPhoto) {
         try {
           await uploadImage({ id: created.id, file: coverPhoto }).unwrap();
@@ -672,6 +677,11 @@ export default function ProductForm({
       </EditDialog>
 
       {/* Création : un seul envoi, en bas. Un appareil existant s'enregistre dans chaque fenêtre, un accessoire ici. */}
+      {draftKey && draft !== initial && draft.name ? (
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => discardDraft(draftKey)}>
+          Tout effacer
+        </button>
+      ) : null}
       {started && (!isEdit || (accessory && (dirty || sendError || error))) ? (
         <SaveBar
           missingOrigins={missingOrigins}

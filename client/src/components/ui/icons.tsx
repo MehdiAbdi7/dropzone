@@ -292,6 +292,13 @@ export const GridIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const BellIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9Z" />
+    <path d="M10.5 20a1.8 1.8 0 0 0 3 0" />
+  </Icon>
+);
+
 export const PhoneIcon = (props: IconProps) => (
   <Icon {...props}>
     <rect x="6" y="2.5" width="12" height="19" rx="2.5" />

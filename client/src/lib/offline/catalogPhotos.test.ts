@@ -43,7 +43,7 @@ describe("les photos des coloris gardées pour le hors ligne", () => {
 
   it("garde la photo de la couleur de chaque appareil en stock", async () => {
     const { stores } = fakeBrowser();
-    await warmCatalog(true);
+    await warmCatalog();
     expect([...(stores.get("dropzone-photos-v1")?.keys() ?? [])]).toContain(COLOR);
   });
 });

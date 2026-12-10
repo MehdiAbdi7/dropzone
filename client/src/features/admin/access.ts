@@ -24,6 +24,12 @@ const VIEWS: Record<StaffRole, string[]> = {
   technician: [...CATALOGUE, "/admin/vente", "/admin/echange", "/admin/livraisons", "/admin/commandes"],
 };
 
+// Sans réseau (10/12), seul le travail du magasin se modifie : ses gestes sont gardés sur l'appareil et partent au
+// retour du réseau (lib/offline). Le reste (catalogue, comptes, réglages, dépenses…) se consulte seulement.
+const OFFLINE_EDITS = ["/admin/vente", "/admin/echange", "/admin/livraisons", "/admin/commandes", "/admin/reparations", "/admin/caisse"];
+
+export const editableOffline = (path: string): boolean => underAny(path, OFFLINE_EDITS);
+
 // Une page de création n'a rien à montrer en consultation : elle reste à l'admin.
 const ADMIN_ONLY = ["/admin/produits/nouveau"];
 

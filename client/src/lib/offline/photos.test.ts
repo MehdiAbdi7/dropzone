@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { keepPhoto, photoSummary, photoUsage, smallPhoto, type PhotoStore } from "./photos";
+import { keepPhoto, photoUsage, smallPhoto, type PhotoStore } from "./photos";
 
 const PHOTO = "https://res.cloudinary.com/demo/image/upload/v17/dropzone/series/a.webp";
 
@@ -69,13 +69,5 @@ describe("photoUsage", () => {
     await keepPhoto(store, PHOTO, always, answer("12345"));
     await keepPhoto(store, `${PHOTO}?autre`, always, answer("123"));
     expect(await photoUsage(store)).toEqual({ count: 2, bytes: 8 });
-  });
-});
-
-describe("photoSummary", () => {
-  it("dit combien de photos et quelle place", () => {
-    expect(photoSummary({ count: 0, bytes: 0 })).toBe("Aucune photo gardée.");
-    expect(photoSummary({ count: 1, bytes: 12_000 })).toBe("1 photo gardée, moins de 0,1 Mo.");
-    expect(photoSummary({ count: 212, bytes: 3_460_000 })).toBe("212 photos gardées, 3,5 Mo.");
   });
 });

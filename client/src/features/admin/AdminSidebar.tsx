@@ -3,7 +3,8 @@
 import Link from "next/link";
 import Logo from "@/components/ui/Logo";
 import { homeFor } from "./access";
-import { initialsOf, roleLabel } from "./adminIdentity";
+import { UserIcon } from "@/components/ui/icons";
+import { roleLabel } from "./adminIdentity";
 import AdminNav from "./AdminNav";
 import { useAdminRole } from "./AdminRoleContext";
 import { ACCOUNT_HREF } from "./navConfig";
@@ -24,7 +25,7 @@ export default function AdminSidebar({ firstName, lastName }: { firstName: strin
         className="mx-3 mb-2 flex items-center gap-3 rounded-xl border border-[var(--admin-line)] bg-surface-2/60 p-2.5 transition-colors hover:bg-surface-2"
       >
         <span className="admin-avatar" aria-hidden="true">
-          {initialsOf(firstName, lastName)}
+          <UserIcon size={20} />
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-bold">

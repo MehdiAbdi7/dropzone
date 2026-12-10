@@ -24,6 +24,13 @@ describe("catalogKey", () => {
     expect(catalogKey("/admin/parts/5/movements")).toBeNull();
     expect(catalogKey({ url: "/admin/parts", method: "POST" })).toBeNull();
   });
+  it("garde les lectures des autres écrans du back-office, pour « Télécharger le back-office »", () => {
+    for (const url of ["/admin/stats", "/admin/customers?page=1", "/admin/products/7", "/admin/catalog/series/9", "/admin/accounts", "/store/hours"]) {
+      expect(catalogKey(url)).toBe(url);
+    }
+    expect(catalogKey("/admin/cost-pin")).toBeNull();
+    expect(catalogKey("/auth/me")).toBeNull();
+  });
   it("ignore tout le reste : écritures, achats d'une variante, autres routes", () => {
     expect(catalogKey({ url: "/admin/variants", method: "POST" })).toBeNull();
     expect(catalogKey("/admin/variants/12/arrivals")).toBeNull();

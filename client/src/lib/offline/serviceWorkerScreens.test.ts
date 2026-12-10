@@ -53,6 +53,22 @@ describe("les écrans gardés pour le hors ligne", () => {
     expect(answered).toBe(false);
   });
 
+  it("garde les écrans demandés par « Télécharger le back-office » et répond combien ont échoué", async () => {
+    const worker = loadWorker();
+    const replies: unknown[] = [];
+    const port = { postMessage: (message: unknown) => void replies.push(message) };
+    await worker.send("message", { data: { type: "download-screens", screens: ["/admin/clients", "/admin/produits/7"] }, ports: [port] });
+    expect(worker.screens()).toContain("/admin/clients?__html");
+    expect(worker.screens()).toContain("/admin/produits/7?__html");
+    expect(replies).toEqual([{ failed: 0 }]);
+  });
+
+  it("garde aussi un autre écran du back-office dès qu'on l'ouvre", async () => {
+    const worker = loadWorker();
+    await worker.send("fetch", { request: { method: "GET", mode: "navigate", url: `${ORIGIN}/admin/depenses`, headers: new Headers() } });
+    expect(worker.screens()).toContain("/admin/depenses?__html");
+  });
+
   it("ne prend pas un préchargement partiel de Next pour l'écran", async () => {
     const worker = loadWorker();
     const request = { method: "GET", mode: "cors", url: `${ORIGIN}/admin/reparations?_rsc=abc`, headers: new Headers({ RSC: "1", "Next-Router-Prefetch": "1" }) };
