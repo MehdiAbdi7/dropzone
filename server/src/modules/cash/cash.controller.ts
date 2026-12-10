@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { actedAt } from "../offline/offline.middleware.js";
 import { closeCashDay, getTodayCash, openCashDay, reopenCashDay } from "./cash.service.js";
 
 export async function getToday(_req: Request, res: Response) {
@@ -6,7 +7,8 @@ export async function getToday(_req: Request, res: Response) {
 }
 
 export async function postOpen(req: Request, res: Response) {
-  res.status(201).json({ data: await openCashDay(req.body.openingFloat, res.locals.user!.id) });
+  const at = actedAt(res);
+  res.status(201).json({ data: await openCashDay(req.body.openingFloat, res.locals.user!.id, at, at !== undefined) });
 }
 
 export async function postReopen(_req: Request, res: Response) {
@@ -14,5 +16,5 @@ export async function postReopen(_req: Request, res: Response) {
 }
 
 export async function postClose(req: Request, res: Response) {
-  res.json({ data: await closeCashDay(req.body.countedCash, res.locals.user!.id, new Date(), req.body.date) });
+  res.json({ data: await closeCashDay(req.body.countedCash, res.locals.user!.id, actedAt(res) ?? new Date(), req.body.date) });
 }

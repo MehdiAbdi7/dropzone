@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kindOf, nextSeq, offlineAnswer, offlineBlock, offlineReference, outcomeOf, sendableBy, type QueuedOp } from "./plan";
+import { kindOf, nextSeq, offlineAnswer, offlineBlock, offlineReference, outcomeOf, requestOf, sendableBy, type QueuedOp } from "./plan";
 
 const op = (over: Partial<QueuedOp> = {}): QueuedOp => ({
   clientId: "9b2f3c1e-0000-4000-8000-000000000001",
@@ -98,5 +98,18 @@ describe("offlineAnswer", () => {
   });
   it("une réparation reçoit le numéro R- et l'étape « reçue »", () => {
     expect(offlineAnswer(op({ kind: "repair", url: "/admin/repairs", reference: "R-091226-H2-03" }))).toMatchObject({ reference: "R-091226-H2-03", status: "received", offline: true });
+  });
+});
+
+describe("un geste en attente", () => {
+  const step = op({ kind: "action", method: "POST", url: "/admin/repairs/7/status", body: { status: "quote" }, seq: 0 });
+
+  it("part avec son identifiant et l'heure du geste", () => {
+    expect(requestOf(step)).toEqual({ method: "POST", url: "/admin/repairs/7/status", body: { status: "quote", offlineAction: { id: step.clientId, at: step.soldAt } } });
+    expect(requestOf(op())).toEqual({ method: "POST", url: "/admin/sales", body: { offline: offlineBlock(op()) } });
+  });
+  it("seuls les gestes autorisés sont renvoyés", () => {
+    expect(sendableBy([step], 7).mine).toEqual([step]);
+    expect(sendableBy([{ ...step, method: "DELETE" }], 7).mine).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
-import { acceptSoldAt, offlineSchema, type OfflineStamp } from "./offline.service.js";
+import { acceptSoldAt, actionSchema, offlineSchema, type OfflineStamp } from "./offline.service.js";
 
 // Ce que le middleware a gardé pour le contrôleur : le bloc hors ligne de l'opération, ou rien pour une opération faite en ligne.
 export const offlineOf = (res: Response): OfflineStamp | undefined => res.locals.offline;
@@ -38,4 +38,37 @@ export function readOffline(kind: "order" | "repair") {
         : { clientId, soldAt: new Date() };
     next();
   };
+}
+
+// L'heure du geste rejoué, ou rien pour un geste fait en ligne (le service prend alors l'heure du serveur).
+export const actedAt = (res: Response): Date | undefined => res.locals.actedAt;
+
+// Posé sur les routes des étapes, avant leur validation. Il lit et retire le bloc `offlineAction`, puis :
+//  - geste déjà appliqué : répond « déjà fait » sans rien refaire (une pièce ne s'ajoute pas deux fois) ;
+//  - sinon il le laisse passer et ne le retient QUE s'il a réussi : un refus pourra être renvoyé après correction.
+export async function replayable(req: Request, res: Response, next: NextFunction) {
+  const raw = req.body?.offlineAction;
+  if (raw === undefined) return next();
+  const parsed = actionSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new AppError(400, parsed.error.issues[0]?.message ?? "Opération hors ligne invalide");
+  }
+  delete req.body.offlineAction;
+  const { id, at } = parsed.data;
+  if (await prisma.offlineAction.findUnique({ where: { id } })) {
+    res.json({ data: { replayed: true } });
+    return;
+  }
+  res.locals.actedAt = acceptSoldAt(at);
+  const send = res.json.bind(res);
+  res.json = (body) => {
+    if (res.statusCode >= 400) return send(body);
+    // Écrit AVANT la réponse : le téléphone ne retire le geste de sa file qu'une fois qu'il est retenu.
+    prisma.offlineAction
+      .createMany({ data: { id }, skipDuplicates: true })
+      .catch((error) => console.error("Geste hors ligne non retenu", error))
+      .finally(() => send(body));
+    return res;
+  };
+  next();
 }

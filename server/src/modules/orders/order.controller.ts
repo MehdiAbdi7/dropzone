@@ -15,7 +15,7 @@ import {
   shareBaridiNumber,
   validatePickup,
 } from "./order.service.js";
-import { offlineOf } from "../offline/offline.middleware.js";
+import { actedAt, offlineOf } from "../offline/offline.middleware.js";
 import { deleteOrder, editOrder } from "./orderEdit.service.js";
 import { createPhoneOrder } from "./phoneOrder.service.js";
 import { createStoreSale } from "./storeSale.service.js";
@@ -62,16 +62,16 @@ export async function getAdminOrderOne(req: Request, res: Response) {
 
 export async function postPickup(req: Request, res: Response) {
   res.json({
-    data: await validatePickup(Number(req.params.id), req.body.method, res.locals.user!.id, req.body.prices),
+    data: await validatePickup(Number(req.params.id), req.body.method, res.locals.user!.id, req.body.prices, actedAt(res)),
   });
 }
 
 export async function postCollect(req: Request, res: Response) {
-  res.json({ data: await collectDelivery(Number(req.params.id), req.body.method, res.locals.user!.id) });
+  res.json({ data: await collectDelivery(Number(req.params.id), req.body.method, res.locals.user!.id, actedAt(res)) });
 }
 
 export async function postReturn(req: Request, res: Response) {
-  res.json({ data: await returnDelivery(Number(req.params.id), req.body.fee, req.body.method, res.locals.user!.id) });
+  res.json({ data: await returnDelivery(Number(req.params.id), req.body.fee, req.body.method, res.locals.user!.id, actedAt(res)) });
 }
 
 export async function patchOrder(req: Request, res: Response) {
@@ -89,9 +89,9 @@ export async function patchStatus(req: Request, res: Response) {
 }
 
 export async function postBaridiNumber(req: Request, res: Response) {
-  res.json({ data: await shareBaridiNumber(Number(req.params.id)) });
+  res.json({ data: await shareBaridiNumber(Number(req.params.id), actedAt(res)) });
 }
 
 export async function postAdvanceReceived(req: Request, res: Response) {
-  res.json({ data: await receiveAdvance(Number(req.params.id), res.locals.user!.id) });
+  res.json({ data: await receiveAdvance(Number(req.params.id), res.locals.user!.id, actedAt(res)) });
 }

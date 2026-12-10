@@ -1,6 +1,8 @@
 import type { PosterModel, SeriesSummary } from "@/types/api";
 import { PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, searchRepairs, variantQuery } from "./catalogKeys";
+import { viewWithPending } from "./overlay";
 import { PHOTO_CACHE, keepPhoto } from "./photos";
+import { hasStorage, listOps } from "./queue";
 
 // Le catalogue gardé sur le téléphone pour vendre sans réseau (09/12). Chaque lecture du sélecteur de produits réussie est
 // gardée dans le « Cache Storage » du navigateur (sans service worker : la page l'écrit et le relit elle-même), et
@@ -22,6 +24,11 @@ export async function keepRead(key: string, body: unknown, seen: number = genera
 
 // La dernière réponse vue pour cette clé. Une recherche d'appareils jamais faite est refaite sur ce qui a été gardé.
 export async function readKept(key: string): Promise<unknown | null> {
+  const ops = hasStorage() ? await listOps().catch(() => []) : [];
+  return viewWithPending(key, ops, readCached);
+}
+
+async function readCached(key: string): Promise<unknown | null> {
   if (!("caches" in window)) return null;
   const cache = await caches.open(CATALOG_CACHE);
   const exact = await cache.match(REQUEST(key));

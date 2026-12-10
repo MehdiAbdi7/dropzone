@@ -71,9 +71,12 @@ export default function OfflineSync() {
       window.setTimeout(retryBrokenImages, 500);
     };
     window.addEventListener("online", onOnline);
+    // Un geste mis en file alors que le réseau est là (il attendait derrière un autre) : on envoie sans attendre.
+    window.addEventListener("dropzone-flush", tick);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("dropzone-flush", tick);
     };
   }, [dispatch, userId]);
 

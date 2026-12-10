@@ -1,9 +1,10 @@
 import { createApi, fetchBaseQuery, type FetchArgs } from "@reduxjs/toolkit/query/react";
 import { catalogGeneration, forgetCatalog, keepRead, readKept } from "./offline/catalog";
 import { catalogKey, withCatalogTimeout } from "./offline/catalogKeys";
-import { enqueue, getDevice, getUser, hasStorage } from "./offline/queue";
+import { actionOf, actionTitle, localId, targetsLocal } from "./offline/actions";
+import { enqueue, enqueueAction, getDevice, getUser, hasStorage, listOps, putOp, removeOp } from "./offline/queue";
 import { refresh } from "./offline/flush";
-import { kindOf, offlineAnswer } from "./offline/plan";
+import { kindOf, offlineAnswer, type QueuedOp } from "./offline/plan";
 import { refreshShop } from "./refreshShop";
 import { changesShop } from "./shopCache";
 
@@ -38,15 +39,55 @@ async function sendOrQueue(args: string | FetchArgs, ...rest: Parameters<Send> e
   return { data: { data: offlineAnswer(op) } };
 }
 
+// Les gestes sur ce qui existe déjà (10/12 : étapes, pièces, encaissements, caisse). Même principe : envoyés avec un
+// identifiant, gardés si le réseau manque. Tant que quelque chose attend, un nouveau geste attend derrière : l'ordre dans
+// lequel les choses se sont passées est celui dans lequel le serveur les reçoit.
+async function actOrQueue(args: string | FetchArgs, ...rest: Parameters<Send> extends [unknown, ...infer R] ? R : never): Promise<Result | null> {
+  if (typeof args === "string" || !hasStorage() || !actionOf(args.method, args.url)) return null;
+  const method = args.method!.toUpperCase();
+  const body = (args.body ?? {}) as Record<string, unknown>;
+  const clientId = crypto.randomUUID();
+  const soldAt = new Date();
+  const waiting = (await listOps()).filter((op) => !op.problem);
+  let failed: Result | null = null;
+  if (waiting.length === 0 && !targetsLocal(args.url)) {
+    failed = await send({ ...args, timeout: 20_000, body: { ...body, offlineAction: { id: clientId, at: soldAt.toISOString() } } }, ...rest);
+    const status = failed.error?.status;
+    if (status !== "FETCH_ERROR" && status !== "TIMEOUT_ERROR") return failed;
+  }
+  const queued = { data: { data: { offline: true } } };
+  // Corriger ou retirer une pièce ajoutée hors ligne : le serveur ne la connaît pas encore, on change l'ajout lui-même.
+  const line = /\/parts\/(-[0-9]+)$/.exec(args.url);
+  if (line) {
+    const added = waiting.find((op: QueuedOp) => localId(op.clientId) === Number(line[1]));
+    if (!added) return failed;
+    if (method === "DELETE") await removeOp(added.clientId);
+    else await putOp({ ...added, body: { ...added.body, quantity: body.quantity } });
+    await refresh();
+    return queued;
+  }
+  const userId = await getUser();
+  if (userId === null) return failed;
+  await enqueueAction({ method, url: args.url, body, clientId, soldAt, userId, reference: actionTitle(method, args.url, body) });
+  await refresh();
+  if (navigator.onLine) window.dispatchEvent(new Event("dropzone-flush"));
+  return queued;
+}
+
 // Après une écriture réussie du back-office, les pages de la boutique sont refaites (04/12). Sans attendre : l'écran du
 // personnel ne ralentit pas, et si l'appel échoue, le renouvellement des 60 s prend le relais.
 const baseQuery: Send = async (args, store, extra) => {
-  const queued = await sendOrQueue(args, store, extra);
+  const queued = (await sendOrQueue(args, store, extra)) ?? (await actOrQueue(args, store, extra));
   if (queued) return queued;
   // Les lectures du sélecteur de produits : gardées quand elles réussissent, relues sans réseau (lib/offline/catalog.ts).
   // La génération est notée AVANT l'appel : si le catalogue est oublié pendant qu'il dure, la réponse n'est pas gardée.
   const key = typeof window === "undefined" ? null : catalogKey(args);
   const seen = catalogGeneration();
+  // Une fiche pas encore envoyée n'existe que sur ce téléphone : inutile de la demander au serveur.
+  if (key && targetsLocal(key.split("?")[0])) {
+    const local = await readKept(key);
+    if (local) return { data: local };
+  }
   const result = await send(key ? withCatalogTimeout(args) : args, store, extra);
   if (key) {
     if (!result.error) {

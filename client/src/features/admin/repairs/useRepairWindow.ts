@@ -10,7 +10,8 @@ export function useRepairWindow() {
   const params = useSearchParams();
 
   const asked = Number(params.get("reparation"));
-  const id = Number.isInteger(asked) && asked > 0 ? asked : null;
+  // Négatif : une fiche créée hors ligne, pas encore envoyée.
+  const id = Number.isInteger(asked) && asked !== 0 ? asked : null;
 
   function go(next: number | null) {
     const query = new URLSearchParams(params.toString());

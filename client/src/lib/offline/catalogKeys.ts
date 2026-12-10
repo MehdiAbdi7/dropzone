@@ -14,7 +14,7 @@ export function catalogKey(args: string | FetchArgs): string | null {
   const url = typeof args === "string" ? args : args.url;
   if (typeof args !== "string" && (args.method ?? "GET").toUpperCase() !== "GET") return null;
   const [path, inline] = url.split("?");
-  const wanted = KEPT_PATHS.includes(path) || /^\/admin\/repairs(\/counts|\/\d+)?$/.test(path) || path.startsWith("/series/") || path.startsWith("/accessories/");
+  const wanted = KEPT_PATHS.includes(path) || /^\/admin\/repairs(\/counts|\/-?\d+)?$/.test(path) || path.startsWith("/series/") || path.startsWith("/accessories/");
   if (!wanted) return null;
   const search = new URLSearchParams(inline ?? "");
   if (typeof args !== "string") {

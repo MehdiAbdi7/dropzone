@@ -1,4 +1,5 @@
 import { algiersDate } from "@/lib/algiersTime";
+import { actionOf } from "./actions";
 
 // La partie « réfléchie » de la file hors ligne (09/12), sans navigateur : quelles requêtes se mettent en file, quel numéro
 // reçoit la vente, ce que l'écran de fin affiche. Le stockage (IndexedDB) et l'envoi sont dans queue.ts et flush.ts.
@@ -38,7 +39,10 @@ export const nextSeq = (lastToday: number | undefined): number => (lastToday ?? 
 // Une opération en attente d'envoi.
 export type QueuedOp = {
   clientId: string;
-  kind: OfflineKind;
+  // « action » : un geste sur ce qui existe déjà (étape, pièce, encaissement, caisse), voir actions.ts.
+  kind: OfflineKind | "action";
+  // Absent pour une création (toujours un POST).
+  method?: string;
   url: string;
   // Le corps tel que le formulaire l'a envoyé, SANS le bloc `offline` (ajouté à chaque envoi par offlineBlock).
   body: Record<string, unknown>;
@@ -56,11 +60,11 @@ export type QueuedOp = {
 
 // Les ventes qu'un compte peut envoyer : les siennes, et seulement si leur adresse est bien l'une des quatre créations
 // autorisées (la file est lisible par n'importe quel script du site : on ne renvoie rien d'autre).
-export function sendableBy<Op extends Pick<QueuedOp, "userId" | "url" | "kind">>(ops: Op[], userId: number | null): { mine: Op[]; others: Op[] } {
+export function sendableBy<Op extends Pick<QueuedOp, "userId" | "url" | "kind" | "method">>(ops: Op[], userId: number | null): { mine: Op[]; others: Op[] } {
   const mine: Op[] = [];
   const others: Op[] = [];
   for (const op of ops) {
-    if (userId !== null && op.userId === userId && kindOf("POST", op.url) === op.kind) mine.push(op);
+    if (userId !== null && op.userId === userId && (op.kind === "action" ? actionOf(op.method, op.url) : kindOf("POST", op.url) === op.kind)) mine.push(op);
     else others.push(op);
   }
   return { mine, others };
@@ -73,6 +77,14 @@ export const offlineBlock = (op: Pick<QueuedOp, "clientId" | "soldAt" | "device"
   device: op.device,
   seq: op.seq,
 });
+
+// La requête à rejouer. Une création porte son numéro (`offline`) ; un geste porte son identifiant (`offlineAction`).
+export function requestOf(op: QueuedOp): { method: string; url: string; body: Record<string, unknown> } {
+  if (op.kind === "action") {
+    return { method: op.method ?? "POST", url: op.url, body: { ...op.body, offlineAction: { id: op.clientId, at: op.soldAt } } };
+  }
+  return { method: "POST", url: op.url, body: { ...op.body, offline: offlineBlock(op) } };
+}
 
 // Ce qu'on fait d'une réponse du serveur à un renvoi :
 //  - « done » : enregistrée (201), ou déjà reçue avant (200) ;

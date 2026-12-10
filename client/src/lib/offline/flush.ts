@@ -1,5 +1,6 @@
-import { getDevice, getUser, hasStorage, listOps, markProblem, removeOp, saveDevice } from "./queue";
-import { offlineBlock, outcomeOf, sendableBy, type QueuedOp } from "./plan";
+import { localId, targetsLocal } from "./actions";
+import { getDevice, getUser, hasStorage, listOps, markProblem, removeOp, retargetOps, saveDevice } from "./queue";
+import { outcomeOf, requestOf, sendableBy, type QueuedOp } from "./plan";
 
 // L'envoi automatique (09/12) : au retour du réseau, chaque vente gardée sur le téléphone part toute seule, dans l'ordre,
 // par la même route qu'en ligne. Le vendeur ne fait rien.
@@ -93,19 +94,26 @@ async function send(onSent: () => void): Promise<void> {
     // Le compte réellement connecté À CET INSTANT, demandé au serveur : le compte noté sur le téléphone peut être périmé (un
     // autre onglet resté ouvert après un changement de compte). Pas de réponse ou pas de session : on réessaiera plus tard.
     const live = await liveUserId();
-    for (const op of sendableBy(await listOps(), live).mine) {
-      if (op.problem) continue;
+    // La file est relue à chaque tour : une création envoyée donne son vrai numéro aux gestes qui la suivent.
+    const tried = new Set<string>();
+    for (;;) {
+      const op = sendableBy(await listOps(), live).mine.find((one) => !one.problem && !targetsLocal(one.url) && !tried.has(one.clientId));
+      if (!op) break;
+      tried.add(op.clientId);
       let status: number | "network";
       let message: string | undefined;
       try {
-        const response = await fetch(`/api${op.url}`, {
-          method: "POST",
+        const request = requestOf(op);
+        const response = await fetch(`/api${request.url}`, {
+          method: request.method,
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...op.body, offline: offlineBlock(op) }),
+          body: JSON.stringify(request.body),
         });
         status = response.status;
-        if (!response.ok) message = ((await response.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message;
+        const answer = (await response.json().catch(() => null)) as { error?: { message?: string }; data?: { id?: number } } | null;
+        if (!response.ok) message = answer?.error?.message;
+        else if (op.kind !== "action" && answer?.data?.id) await retargetOps(localId(op.clientId), answer.data.id);
       } catch {
         status = "network";
       }

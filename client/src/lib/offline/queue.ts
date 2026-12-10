@@ -1,4 +1,5 @@
 import { algiersDate } from "@/lib/algiersTime";
+import { retargetUrl } from "./actions";
 import { nextSeq, offlineReference, type OfflineKind, type QueuedOp } from "./plan";
 
 // Le stockage de la file hors ligne (09/12) : IndexedDB, la mémoire du navigateur qui survit à la fermeture de l'onglet
@@ -96,6 +97,28 @@ export async function enqueue(input: { kind: OfflineKind; url: string; body: Rec
       db.close();
       reject(tx.error);
     };
+  });
+}
+
+// Met un geste en file. Pas de numéro à donner : `reference` est celui de la fiche ou de la commande concernée.
+export async function enqueueAction(input: { method: string; url: string; body: Record<string, unknown>; clientId: string; soldAt: Date; userId: number; reference: string }): Promise<void> {
+  const op: QueuedOp = { ...input, kind: "action", soldAt: input.soldAt.toISOString(), device: 0, seq: 0 };
+  await run(["ops"], "readwrite", (tx) => {
+    tx.objectStore("ops").add(op);
+  });
+}
+
+// La fiche créée hors ligne a reçu son vrai numéro : les gestes qui l'attendent le prennent.
+export async function retargetOps(from: number, to: number): Promise<void> {
+  for (const op of await listOps()) {
+    const url = retargetUrl(op.url, from, to);
+    if (url !== op.url) await putOp({ ...op, url });
+  }
+}
+
+export async function putOp(op: QueuedOp): Promise<void> {
+  await run(["ops"], "readwrite", (tx) => {
+    tx.objectStore("ops").put(op);
   });
 }
 
