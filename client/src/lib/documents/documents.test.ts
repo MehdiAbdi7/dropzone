@@ -43,7 +43,7 @@ describe("les documents à imprimer", () => {
 
   const deposit = {
     reference: "H1", received: "2026-12-10T10:00:00.000Z", fullName: "Nadia", phone: "0551", deviceName: "S23",
-    deviceColor: null, deviceState: null, issue: "Écran", accessories: null, warranty: "Hors garantie",
+    deviceColor: null, deviceState: null, issue: "Écran", accessories: null, warranty: "Hors garantie", total: 0, underWarranty: false,
   };
 
   it("le bon de dépôt gardé par le magasin est une page A4 avec les conditions et les signatures, sans prix", () => {
@@ -53,7 +53,16 @@ describe("les documents à imprimer", () => {
       expect(textOf(doc)).toContain(part);
     }
     expect(doc.blocks.at(-1)).toMatchObject({ kind: "signatures" });
-    expect(textOf(doc)).not.toContain("DA");
+    // Pas encore de prix : une ligne à remplir à la main, signée avec le reste.
+    expect(textOf(doc)).toContain("Prix convenu : ................ DA");
+    expect(textOf(doc)).toContain("bon pour accord");
+  });
+
+  it("le prix convenu est écrit sur les deux papiers, à payer à la récupération", () => {
+    for (const build of [depositSheetDoc, depositTicketDoc]) {
+      expect(textOf(build({ ...deposit, total: 3000 }, shop))).toContain("Prix convenu : 3 000 DA, à payer à la récupération");
+      expect(textOf(build({ ...deposit, underWarranty: true }, shop))).toContain("rien à payer");
+    }
   });
 
   it("le ticket du client porte le numéro de suivi, son téléphone et celui du magasin", () => {
