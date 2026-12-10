@@ -14,14 +14,19 @@ const CHANGE_EVENT = "dz-admin-memoire";
 
 export type AdminPages = Record<string, string>;
 
+// Les adresses de « Commandes » qui ne font que rediriger (la fiche d'une commande, l'ancienne liste hors réservations) :
+// retenues, le lien du menu repartait vers la page d'arrivée, par exemple l'Historique pour une vente au magasin (10/12).
+const isPassage = (path: string, query: string) =>
+  path.startsWith("/admin/commandes/") || (path === "/admin/commandes" && new URLSearchParams(query).get("type") !== "pickup");
+
 // Ce qu'on lit dans le stockage n'est jamais confiance aveugle : une adresse du back-office, appartenant à la section
 // demandée. Jamais « //autre-site », ni une page d'une autre section.
 export function safeAdminHref(sectionKey: string, stored: unknown): string | null {
   if (typeof stored !== "string" || stored.startsWith("//") || !/^\/admin[^\s\\]*$/.test(stored)) {
     return null;
   }
-  const path = stored.split(/[?#]/)[0] ?? "";
-  return sectionFor(path)?.key === sectionKey ? stored : null;
+  const [path = "", query = ""] = stored.split(/[?#]/);
+  return !isPassage(path, query) && sectionFor(path)?.key === sectionKey ? stored : null;
 }
 
 // Le contenu brut du stockage → les pages valides par section. Un contenu abîmé donne une mémoire vide.
@@ -59,7 +64,8 @@ export function readAdminRaw(): string | null {
 // Note la page affichée comme la dernière de sa section. Ne fait rien pour une page qui n'est dans aucune section.
 export function rememberAdminPage(path: string, href: string) {
   const section = sectionFor(path);
-  if (!section) {
+  // Une page de passage ne remplace pas la vraie dernière page de la section.
+  if (!section || !safeAdminHref(section.key, href)) {
     return;
   }
   try {
