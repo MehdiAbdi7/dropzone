@@ -15,6 +15,7 @@ import RefurbishedCard from "./RefurbishedCard";
 import { modelSpecs } from "./specRows";
 import { useSwipe } from "./useSwipe";
 import VariantMediaStrip from "./VariantMediaStrip";
+import VariantSwitcher from "./VariantSwitcher";
 import { shownMedia } from "./variantMediaRules";
 import { deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
@@ -136,22 +137,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
           </div>
 
           <div className="viewer-info">
-            {/* Le changement de variante est au-dessus de la fiche qu'il change (06/12, « au bon endroit ») : des flèches de
-                part et d'autre de « Variante 2 sur 3 », dans un cadre à décor comme les autres cartes. */}
-            {current && deck.length > 1 ? (
-              <div className="viewer-switcher neon-deco" role="group" aria-label="Changer de variante">
-                <button type="button" aria-label="Variante précédente" onClick={() => go(-1)}>
-                  ‹
-                </button>
-                {/* `key` : le texte repart d'une petite animation à chaque changement, pour qu'on voie que la variante a changé. */}
-                <span key={view.index} aria-hidden="true">
-                  Variante {view.index + 1} sur {deck.length}
-                </span>
-                <button type="button" aria-label="Variante suivante" onClick={() => go(1)}>
-                  ›
-                </button>
-              </div>
-            ) : null}
+            {current ? <VariantSwitcher name="Variante" index={view.index} count={deck.length} onStep={go} /> : null}
             {current ? (
               // `key` : changer de variante repart d'une fiche neuve (quantité, défilement).
               <div key={current.sku} className="viewer-offers">

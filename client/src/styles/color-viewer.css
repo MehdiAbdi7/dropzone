@@ -655,6 +655,24 @@
       margin-bottom: 20px;
     }
   }
+  /* Smartphones, offres d'occasion sur téléphone et tablette (10/12, « la même chose que les PC, en haut ») : les flèches
+     sont rangées dans la fiche, sous la photo ; les boîtes qui les entourent se fondent dans la colonne pour qu'elles
+     passent en tête, juste sous le choix Neuf / Occasion. */
+  @media (max-width: 1023px) {
+    .viewer-cols:not([data-variants]):has(.viewer-switcher) {
+      display: flex;
+      flex-direction: column;
+    }
+    .viewer-cols:not([data-variants]):has(.viewer-switcher) :is(.viewer-info, .viewer-offers, .viewer-units) {
+      display: contents;
+    }
+    .viewer-cols:not([data-variants]) .viewer-switcher {
+      order: -1;
+    }
+    .viewer-cols:not([data-variants]):has(.viewer-switcher) .viewer-back {
+      margin: 8px 0;
+    }
+  }
   .viewer-photo {
     position: relative;
   }
