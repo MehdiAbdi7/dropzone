@@ -56,3 +56,15 @@ export function actionTitle(method: string, url: string, body: Record<string, un
   if (part === "parts") return method === "DELETE" ? "Réparation : pièce retirée" : "Réparation : pièce";
   return "Réparation : fiche modifiée";
 }
+
+// La règle du serveur (requireOpenCashDay), appliquée avant de garder un geste qui prend de l'argent. `cash` : la caisse
+// gardée sur le téléphone, ouvertures en attente comprises ; `null` si on n'en sait rien, et le serveur tranchera.
+type Drawer = { date: string; day: { closedAt: string | null } | null };
+
+export function cashRefusal(url: string, body: Record<string, unknown>, due: number, cash: Drawer | null, today: string): string | null {
+  const repairPaid = /^\/admin\/repairs\/.+\/status$/.test(url) && body.status === "returned" && due > 0;
+  const pickup = /^\/admin\/orders\/.+\/pickup$/.test(url);
+  if ((!repairPaid && !pickup) || !cash) return null;
+  const open = cash.date === today && cash.day !== null && !cash.day.closedAt;
+  return open ? null : "Ouvrez la journée de caisse d'abord";
+}

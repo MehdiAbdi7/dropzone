@@ -1,7 +1,7 @@
 import { createApi, fetchBaseQuery, type FetchArgs } from "@reduxjs/toolkit/query/react";
 import { catalogGeneration, forgetCatalog, keepRead, readKept } from "./offline/catalog";
 import { catalogKey, withCatalogTimeout } from "./offline/catalogKeys";
-import { actionOf, actionTitle, localId, targetsLocal } from "./offline/actions";
+import { actionOf, actionTitle, cashRefusal, localId, targetsLocal } from "./offline/actions";
 import { enqueue, enqueueAction, getDevice, getUser, hasStorage, listOps, putOp, removeOp } from "./offline/queue";
 import { refresh } from "./offline/flush";
 import { kindOf, offlineAnswer, type QueuedOp } from "./offline/plan";
@@ -39,6 +39,14 @@ async function sendOrQueue(args: string | FetchArgs, ...rest: Parameters<Send> e
   return { data: { data: offlineAnswer(op) } };
 }
 
+// Un encaissement hors ligne demande la caisse ouverte, comme en ligne.
+async function refusedByDrawer(url: string, body: Record<string, unknown>, now: Date): Promise<string | null> {
+  const repair = /^(\/admin\/repairs\/-?[0-9]+)\/status$/.exec(url)?.[1];
+  const due = repair ? ((await readKept(repair)) as { data: { amountDue: number } } | null)?.data.amountDue : 0;
+  const cash = (await readKept("/admin/cash/today")) as { data: Parameters<typeof cashRefusal>[3] } | null;
+  return cashRefusal(url, body, due ?? 0, cash?.data ?? null, now.toLocaleDateString("en-CA"));
+}
+
 // Les gestes sur ce qui existe déjà (10/12 : étapes, pièces, encaissements, caisse). Même principe : envoyés avec un
 // identifiant, gardés si le réseau manque. Tant que quelque chose attend, un nouveau geste attend derrière : l'ordre dans
 // lequel les choses se sont passées est celui dans lequel le serveur les reçoit.
@@ -66,6 +74,8 @@ async function actOrQueue(args: string | FetchArgs, ...rest: Parameters<Send> ex
     await refresh();
     return queued;
   }
+  const refusal = await refusedByDrawer(args.url, body, soldAt);
+  if (refusal) return { error: { status: 409, data: { error: { message: refusal } } } };
   const userId = await getUser();
   if (userId === null) return failed;
   await enqueueAction({ method, url: args.url, body, clientId, soldAt, userId, reference: actionTitle(method, args.url, body) });
