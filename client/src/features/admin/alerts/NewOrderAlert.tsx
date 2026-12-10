@@ -78,55 +78,49 @@ export default function NewOrderAlert() {
 
   const count = unseenDeliveries.length;
   return (
-    // sticky top-[5rem] : dans le contenu, et collée juste sous la barre du haut (h-16) quand on défile.
-    // Elle ne passe plus sous la barre, quel que soit le bandeau « démo » au-dessus. z-30 : au-dessus
-    // du contenu, sous la barre du haut et les fenêtres.
-    <div className="sticky top-[5rem] z-30 mb-6 flex max-w-2xl flex-col gap-2">
-      {audioBlocked ? (
-        <div role="status" className="card flex items-center gap-2.5 px-4 py-3 text-sm font-semibold shadow-lg">
-          <AlertIcon size={20} className="shrink-0 text-red" />
-          <p>Son bloqué par le navigateur : cliquez ou touchez la page pour activer l&apos;alerte sonore.</p>
-        </div>
-      ) : null}
-
+    // Des pastilles flottantes (10/12, demande de Mehdi : les grandes bannières poussaient toute la page). Elles ne
+    // prennent aucune place : au milieu de la barre du haut sur PC, juste dessous sur téléphone.
+    <div className="fixed inset-x-3 top-[4.25rem] z-40 flex flex-col gap-1.5 lg:inset-x-auto lg:top-3 lg:left-[calc(50%+8rem)] lg:w-96 lg:-translate-x-1/2">
       {count > 0 ? (
-        <div role="alert" className="card flex items-center gap-3 border-2 border-blue px-4 py-3 shadow-lg">
-          <AlertIcon size={24} className="shrink-0 text-blue-ink" />
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold">
-              {count} nouvelle{count > 1 ? "s" : ""} commande{count > 1 ? "s" : ""} à confirmer
-            </p>
-            <p className="text-xs break-words text-ink-muted">
-              {unseenDeliveries.map((order) => order.reference).join(" · ")}
-            </p>
-          </div>
-          <Link href="/admin/livraisons?status=pending" className="btn btn-secondary btn-small">
-            Voir
-          </Link>
-          <button type="button" className="btn btn-primary btn-small" onClick={() => acknowledge(unseenDeliveries.map((order) => order.id))}>
-            Vu
-          </button>
-        </div>
+        <Pill
+          role="alert"
+          title={`${count} nouvelle${count > 1 ? "s" : ""} commande${count > 1 ? "s" : ""} à confirmer`}
+          detail={unseenDeliveries.map((order) => order.reference).join(" · ")}
+          href="/admin/livraisons?status=pending"
+          onSeen={() => acknowledge(unseenDeliveries.map((order) => order.id))}
+        />
       ) : null}
-
       {newReservations.length > 0 ? (
-        <div role="status" className="card flex items-center gap-3 px-4 py-3 shadow-lg">
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold">
-              {newReservations.length} nouvelle{newReservations.length > 1 ? "s" : ""} réservation{newReservations.length > 1 ? "s" : ""}
-            </p>
-            <p className="text-xs break-words text-ink-muted">
-              {newReservations.map((order) => `${order.fullName} · ${order.reference}`).join(" · ")}
-            </p>
-          </div>
-          <Link href="/admin/commandes?type=pickup&status=reserved" className="btn btn-secondary btn-small">
-            Voir
-          </Link>
-          <button type="button" className="btn btn-primary btn-small" onClick={() => acknowledge(newReservations.map((order) => order.id))}>
-            Vu
-          </button>
-        </div>
+        <Pill
+          role="status"
+          title={`${newReservations.length} nouvelle${newReservations.length > 1 ? "s" : ""} réservation${newReservations.length > 1 ? "s" : ""}`}
+          detail={newReservations.map((order) => `${order.fullName} · ${order.reference}`).join(" · ")}
+          href="/admin/commandes?type=pickup&status=reserved"
+          onSeen={() => acknowledge(newReservations.map((order) => order.id))}
+        />
       ) : null}
+      {audioBlocked ? (
+        <p role="status" className="card self-center rounded-full px-3 py-1 text-xs font-semibold shadow-lg">
+          Son bloqué : touchez la page pour l&apos;activer.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Pill({ role, title, detail, href, onSeen }: { role: "alert" | "status"; title: string; detail: string; href: string; onSeen: () => void }) {
+  return (
+    <div role={role} className="card flex items-center gap-2 !border-blue py-1 pr-1 pl-3 shadow-lg">
+      <AlertIcon size={18} className="shrink-0 text-blue-ink" />
+      <p className="min-w-0 flex-1 truncate text-xs font-bold" title={detail}>
+        {title}
+      </p>
+      <Link href={href} className="btn btn-secondary btn-small !min-h-8 !px-3 !text-xs">
+        Voir
+      </Link>
+      <button type="button" className="btn btn-primary btn-small !min-h-8 !px-3 !text-xs" onClick={onSeen}>
+        Vu
+      </button>
     </div>
   );
 }

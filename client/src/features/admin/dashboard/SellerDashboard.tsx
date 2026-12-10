@@ -14,7 +14,7 @@ import RepairsList from "./RepairsList";
 // client à l'atelier.
 const SHORTCUTS = [
   { href: "/admin/vente", label: "Vente", hint: "Encaisser au comptoir" },
-  { href: "/admin/echange", label: "Échange", hint: "Reprendre un téléphone" },
+  { href: "/admin/vente?mode=exchange", label: "Échange", hint: "Reprendre un téléphone" },
   { href: "/admin/vente", label: "Commande par téléphone", hint: "Un client appelle" },
 ];
 

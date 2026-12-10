@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Field from "@/components/ui/Field";
 import { KIND_LABELS, OPTION_FIELDS } from "@/config/catalog";
 import { formatPrice } from "@/lib/format";
@@ -30,6 +31,7 @@ export default function TradeInForm({
   editing = false,
   noPrice = false,
   idPrefix = "tradein",
+  paged = false,
 }: {
   draft: TradeInDraft;
   onChange: (draft: TradeInDraft) => void;
@@ -37,7 +39,11 @@ export default function TradeInForm({
   noPrice?: boolean;
   // Plusieurs téléphones dans la même fenêtre (30/11) : chacun a son préfixe, pour que les `id` des champs restent uniques.
   idPrefix?: string;
+  // Au comptoir (10/12) : un panneau à la fois, avec « Suivant », pour que la fenêtre tienne sur un petit écran.
+  paged?: boolean;
 }) {
+  const [page, setPage] = useState(0);
+  const shows = (panel: number) => !paged || page === panel;
   const { data: choiceData } = useChoicesQuery();
   const { variant, kind } = draft;
   const id = (name: string) => `${idPrefix}-${name}`;
@@ -53,7 +59,10 @@ export default function TradeInForm({
     <fieldset className="overflow-hidden rounded-xl border border-line bg-surface">
       <legend className="sr-only">Le téléphone du client</legend>
       <div className="divide-y divide-line">
+        {shows(0) || shows(1) ? (
         <section className="space-y-4 p-4 sm:p-5">
+          {shows(0) ? (
+          <>
           <SectionHeading number="01" title="Son appareil" description="Un modèle de notre catalogue : l'occasion sera mise en vente sous lui." />
           <fieldset>
             <legend className="label">Sorte d&apos;appareil</legend>
@@ -90,6 +99,9 @@ export default function TradeInForm({
               }
             />
           )}
+          </>
+          ) : null}
+          {shows(1) ? (
           <div className="grid gap-5 md:grid-cols-2">
             <ChoicePicker
               group="color"
@@ -119,9 +131,11 @@ export default function TradeInForm({
               ),
             )}
           </div>
+          ) : null}
         </section>
+        ) : null}
 
-        {noPrice ? null : editing ? (
+        {!shows(2) || noPrice ? null : editing ? (
           <section className="space-y-4 bg-blue-soft/30 p-4 sm:p-5">
             <SectionHeading
               number="02"
@@ -159,6 +173,7 @@ export default function TradeInForm({
           </section>
         )}
 
+        {shows(2) ? (
         <section className="space-y-4 p-4 sm:p-5">
           <SectionHeading number={noPrice ? "02" : "03"} title="Garantie et origine" description="Ce que le magasin annoncera quand il revendra cette occasion." />
           <div className="grid gap-4 sm:grid-cols-2">
@@ -174,9 +189,26 @@ export default function TradeInForm({
             <ChoicePicker group="origin" label="Origine (facultatif)" value={variant.origin} onChange={(origin) => set({ origin })} />
           </div>
         </section>
+        ) : null}
 
-        <ConditionSheet variant={variant} number={noPrice ? "03" : "04"} idOf={id} set={set} onChange={setVariant} />
+        {shows(3) ? (
+          // La fiche d'état est longue : en panneaux et sur grand écran, ses blocs se mettent sur deux colonnes.
+          <div className={paged ? "lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:items-start lg:[&>section]:gap-4 lg:[&>section]:space-y-0 lg:[&>section]:!py-3 lg:[&>section>*:first-child]:col-span-2" : undefined}>
+            <ConditionSheet variant={variant} number={noPrice ? "03" : "04"} idOf={id} set={set} onChange={setVariant} />
+          </div>
+        ) : null}
       </div>
+      {paged ? (
+        <div className="flex items-center justify-between gap-3 border-t border-line p-3">
+          <button type="button" className="btn btn-secondary btn-small" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            Précédent
+          </button>
+          <span className="text-sm tabular-nums text-ink-muted">{page + 1} / 4</span>
+          <button type="button" className="btn btn-primary btn-small" disabled={page === 3} onClick={() => setPage(page + 1)}>
+            Suivant
+          </button>
+        </div>
+      ) : null}
     </fieldset>
   );
 }

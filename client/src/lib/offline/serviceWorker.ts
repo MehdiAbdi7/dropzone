@@ -1,4 +1,5 @@
 import { forgetKeptPin } from "@/features/admin/costs/offlinePin";
+import { clearDrafts } from "../useStoredState";
 import { forgetCatalog } from "./catalog";
 
 // Le service worker du back-office (public/sw.js), seulement en production : en développement il garderait des fichiers
@@ -19,5 +20,7 @@ export function keepScreens(): void {
 export async function forgetOfflineCaches(): Promise<void> {
   await forgetCatalog();
   forgetKeptPin();
+  // Les saisies gardées du comptoir portent des noms de clients.
+  clearDrafts();
   if ("caches" in window) await caches.delete("dropzone-admin-v6");
 }
