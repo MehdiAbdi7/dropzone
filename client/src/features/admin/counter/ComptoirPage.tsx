@@ -108,7 +108,7 @@ function Consultation() {
     <div className="counter">
       <h1 className="text-xl sm:text-2xl">Comptoir</h1>
       <ChoosePhone onClick={() => setOpen(true)} />
-      <EditDialog open={open} title="Choisir un téléphone" onClose={() => setOpen(false)}>
+      <EditDialog open={open} title="Choisir un produit" onClose={() => setOpen(false)}>
         <ShopPicker />
       </EditDialog>
     </div>

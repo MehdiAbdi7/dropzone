@@ -80,14 +80,15 @@ export const SECTIONS: NavSection[] = [
   {
     key: "catalogue",
     group: "stock",
-    label: "Catalogue",
+    label: "Produits et stock",
+    short: "Produits",
     icon: GridIcon,
     href: "/admin/catalogue",
     primary: true,
     owns: (path) => anyUnder(path, ["/admin/catalogue", "/admin/produits", "/admin/reprises"]),
     tabs: [
-      { label: "Par catégorie", href: "/admin/catalogue", match: (path) => under(path, "/admin/catalogue") },
-      { label: "Tous les produits", href: "/admin/produits", match: (path) => under(path, "/admin/produits") },
+      { label: "Produits", href: "/admin/catalogue", match: (path) => under(path, "/admin/catalogue") },
+      { label: "Stock", href: "/admin/produits", match: (path) => under(path, "/admin/produits") },
       // Les téléphones repris en échange, à mettre en vente (lot 5).
       { label: "Reprises", href: "/admin/reprises", match: (path) => under(path, "/admin/reprises") },
     ],

@@ -69,7 +69,7 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
     <div className="max-w-5xl space-y-6">
       <AdminBreadcrumb
         items={[
-          { label: "Catalogue", href: "/admin/catalogue" },
+          { label: "Produits", href: "/admin/catalogue" },
           { label: series.category.name, href: `/admin/catalogue/${series.category.id}` },
           { label: series.brand.name, href: `/admin/catalogue/marques/${series.brand.id}` },
           { label: series.name },

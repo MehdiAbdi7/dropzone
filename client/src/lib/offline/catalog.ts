@@ -1,5 +1,6 @@
 import type { PosterModel, SeriesSummary } from "@/types/api";
 import { DELIVERY_PATHS, PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, searchRepairs, variantQuery } from "./catalogKeys";
+import { askIfChanged } from "./conditional";
 import { viewWithPending } from "./overlay";
 import { ORDER_LISTS } from "./overlayOrders";
 import { knownItems } from "./pending";
@@ -17,11 +18,11 @@ const generation = createGeneration();
 export const catalogGeneration = generation.now;
 
 // `seen` : la génération au moment où la lecture a été lancée. Si le catalogue a été oublié depuis, on n'écrit rien.
-export async function keepRead(key: string, body: unknown, seen: number = generation.now()): Promise<void> {
+export async function keepRead(key: string, body: unknown, seen: number = generation.now(), version?: string | null): Promise<void> {
   if (!("caches" in window) || !generation.same(seen)) return;
   const cache = await caches.open(CATALOG_CACHE);
   if (!generation.same(seen)) return;
-  await cache.put(REQUEST(key), new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }));
+  await cache.put(REQUEST(key), new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", ...(version ? { ETag: version } : {}) } }));
 }
 
 // La dernière réponse vue pour cette clé. Une recherche d'appareils jamais faite est refaite sur ce qui a été gardé.
@@ -82,16 +83,28 @@ export const subscribeWarm = (listener: () => void) => {
 };
 export const warmState = () => state;
 
-// Lit une adresse de l'API et la garde pour le hors ligne. Lève une erreur si la lecture échoue.
+// Ce qui a été reçu de nouveau depuis le début : « Télécharger le back-office » en fait la différence pour dire s'il y avait
+// du nouveau.
+let changes = 0;
+export const changeCount = () => changes;
+export const noteChange = () => void changes++;
+
+// Lit une adresse de l'API et la garde pour le hors ligne. Lève une erreur si la lecture échoue. Une réponse déjà gardée et
+// inchangée sur le serveur n'est pas retéléchargée (conditional.ts).
 export async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
-  const response = await fetch(`/api${url}`, { credentials: "include" });
+  const key = catalogKey(url);
+  const kept = key && "caches" in window ? await (await caches.open(CATALOG_CACHE)).match(REQUEST(key)) : undefined;
+  const before = kept ? await kept.clone().text() : null;
+  const { response, unchanged } = await askIfChanged(`/api${url}`, kept);
   if (response.status === 401) await forgetCatalog();
-  if (!response.ok) throw new Error(`${url} : ${response.status}`);
+  if (!unchanged && !response.ok) throw new Error(`${url} : ${response.status}`);
   // Le catalogue a été oublié pendant la tournée (déconnexion, autre compte) : on arrête, rien n'est écrit.
   if (!generation.same(seen)) throw new Error("catalogue oublié pendant la préparation");
   const body = (await response.json()) as Body;
-  const key = catalogKey(url);
-  if (key) await keepRead(key, body, seen);
+  if (key && !unchanged) {
+    if (JSON.stringify(body) !== before) noteChange();
+    await keepRead(key, body, seen, response.headers.get("ETag"));
+  }
   return body;
 }
 
@@ -123,7 +136,9 @@ async function tour(): Promise<void> {
     // La tournée suivante la redemande.
     const keep = async (url: string | null) => {
       if (!url) return;
-      await keepPhoto(photos, url, () => generation.same(seen)).catch((error) => console.warn("[hors ligne] photo non gardée :", error));
+      await keepPhoto(photos, url, () => generation.same(seen))
+        .then((result) => (result === "kept" ? noteChange() : undefined))
+        .catch((error) => console.warn("[hors ligne] photo non gardée :", error));
     };
     // Les appareils d'une recherche, avec la photo de chacun : c'est celle de SA couleur (le serveur la choisit).
     const fetchVariants = async (query: Record<string, string>) => {

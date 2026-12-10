@@ -2,11 +2,11 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { orderNumberFrom } from "@/features/orders/orderNumber";
 import ConfirmationView from "./ConfirmationView";
 
 function Reader() {
-  const number = useSearchParams().get("numero");
-  return <ConfirmationView number={number && /^\d+$/.test(number) ? number : undefined} />;
+  return <ConfirmationView number={orderNumberFrom(useSearchParams().get("numero"))} />;
 }
 
 // Le numéro de la commande est lu dans le navigateur (05/12) : la page est préparée d'avance.

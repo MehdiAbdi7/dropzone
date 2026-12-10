@@ -27,6 +27,7 @@ import { formatOptions, formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import type { Mode, ModeState } from "./counter";
 import Step from "../Step";
+import ColorTag from "../ColorTag";
 import PhoneTile, { ChoosePhone, Dot, TileButton, tileGrid } from "./PhoneTile";
 import TradeInSlots from "./TradeInSlots";
 import { useTicket, type Done, type Ticket } from "./useTicket";
@@ -34,6 +35,8 @@ import { useTicket, type Done, type Ticket } from "./useTicket";
 const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 // Un nombre vide reste vide (NaN) : le ticket le refuse au lieu de l'envoyer comme 0.
 const toNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
+
+const withoutColor = (options: Record<string, string>) => Object.fromEntries(Object.entries(options).filter(([key]) => key !== "Couleur"));
 
 type Open = "picker" | "client" | "phone" | "gifts" | "limitations" | "alerts" | null;
 
@@ -127,7 +130,12 @@ export default function ModePanel({
                     label={line.name}
                     image={line.hit.image}
                     name={line.name}
-                    subtitle={[CONDITION_LABELS[line.condition], formatOptions(line.options)].filter(Boolean).join(" · ")}
+                    subtitle={
+                      <>
+                        <ColorTag color={line.options.Couleur} />
+                        <span>{[CONDITION_LABELS[line.condition], formatOptions(withoutColor(line.options))].filter(Boolean).join(" · ")}</span>
+                      </>
+                    }
                     actions={
                       <>
                         <TileButton label="Détails" icon={<EyeIcon />} compact={compact} onClick={() => setDetail(line.hit)} />
@@ -267,7 +275,7 @@ export default function ModePanel({
       {/* Le parcours de la boutique, gardé tel quel. */}
       <EditDialog
         open={open === "picker"}
-        title={exchange ? "Téléphone proposé par le magasin" : "Choisir un téléphone"}
+        title={exchange ? "Produit proposé par le magasin" : "Choisir un produit"}
         onClose={() => {
           setReplacing(null);
           close();

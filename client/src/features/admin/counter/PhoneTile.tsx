@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import ProductImage from "@/components/ui/ProductImage";
-import { PhoneIcon } from "@/components/ui/icons";
+import { GridIcon, PhoneIcon } from "@/components/ui/icons";
 
 // Le même cadre des deux côtés (10/12, demande de Mehdi) : l'appareil donné et chaque appareil repris ont la même
 // photo, les mêmes marges et la même disposition (image, nom, prix, boutons). L'image prend la place qui reste :
@@ -18,7 +18,7 @@ export default function PhoneTile({
   label: string;
   image: string | null;
   name: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   // Le prix, et ce qui se change sur place (prix accordé, quantité).
   children?: ReactNode;
   actions: ReactNode;
@@ -34,7 +34,7 @@ export default function PhoneTile({
         )}
       </div>
       <p className="w-full shrink-0 truncate text-sm font-semibold">{name}</p>
-      {subtitle ? <p className="w-full shrink-0 truncate text-xs text-ink-muted">{subtitle}</p> : null}
+      {subtitle ? <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-1 text-xs text-ink-muted">{subtitle}</div> : null}
       <div className="flex shrink-0 flex-col items-center gap-1">{children}</div>
       {/* Des boutons de même largeur, sur un seul rang. */}
       <div className="grid w-full shrink-0 auto-cols-fr grid-flow-col gap-1">{actions}</div>
@@ -88,8 +88,8 @@ export function ChoosePhone({ onClick, className = "" }: { onClick: () => void; 
       className={`group flex min-h-52 cursor-pointer flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-line bg-surface-2 p-4 lg:min-h-0 lg:flex-1 ${className}`}
       onClick={onClick}
     >
-      <PhoneIcon className="h-16 w-16 text-blue-ink/70" />
-      <span className="btn btn-primary pointer-events-none">Choisir un téléphone</span>
+      <GridIcon className="h-16 w-16 text-blue-ink/70" />
+      <span className="btn btn-primary pointer-events-none">Choisir un produit</span>
     </button>
   );
 }

@@ -13,7 +13,7 @@ const iphone18Pro = {
 describe("productTrail", () => {
   it("un appareil : Catalogue, catégorie, marque, série, puis le modèle, sans lien (c'est la page)", () => {
     expect(productTrail(iphone18Pro)).toEqual([
-      { label: "Catalogue", href: "/admin/catalogue" },
+      { label: "Produits", href: "/admin/catalogue" },
       { label: "Smartphones", href: "/admin/catalogue/1" },
       { label: "iPhone", href: "/admin/catalogue/marques/4" },
       { label: "iPhone 18", href: "/admin/catalogue/series/11" },
@@ -23,7 +23,7 @@ describe("productTrail", () => {
 
   it("un modèle sans série saute la série", () => {
     expect(productTrail({ ...iphone18Pro, deviceModel: { ...iphone18Pro.deviceModel, series: null } }).map((crumb) => crumb.label)).toEqual([
-      "Catalogue",
+      "Produits",
       "Smartphones",
       "iPhone",
       "iPhone 18 Pro",
@@ -32,7 +32,7 @@ describe("productTrail", () => {
 
   it("un appareil sans marque garde l'essentiel", () => {
     expect(productTrail({ ...iphone18Pro, brand: null }).map((crumb) => crumb.label)).toEqual([
-      "Catalogue",
+      "Produits",
       "Smartphones",
       "iPhone 18",
       "iPhone 18 Pro",
@@ -47,7 +47,7 @@ describe("productTrail", () => {
       deviceModel: null,
     };
     expect(productTrail(charger)).toEqual([
-      { label: "Catalogue", href: "/admin/catalogue" },
+      { label: "Produits", href: "/admin/catalogue" },
       { label: "Accessoires", href: "/admin/catalogue/2" },
       { label: "Chargeurs", href: "/admin/catalogue/types/9" },
       { label: "Anker" },
@@ -61,19 +61,19 @@ describe("productTrail", () => {
       maker: null,
       deviceModel: null,
     }).map((crumb) => crumb.label);
-    expect(labels).toEqual(["Catalogue", "Accessoires", "Chargeurs"]);
+    expect(labels).toEqual(["Produits", "Accessoires", "Chargeurs"]);
   });
 });
 
 describe("selectionTrail", () => {
   it("à la création, le choix en cours : des noms sans lien, les morceaux choisis seulement", () => {
     expect(selectionTrail({ category: "Smartphones", brand: "iPhone", last: "iPhone 18 Pro" })).toEqual([
-      { label: "Catalogue", href: "/admin/catalogue" },
+      { label: "Produits", href: "/admin/catalogue" },
       { label: "Smartphones" },
       { label: "iPhone" },
       { label: "iPhone 18 Pro" },
     ]);
-    expect(selectionTrail({ category: "Smartphones", brand: null, last: null }).map((crumb) => crumb.label)).toEqual(["Catalogue", "Smartphones"]);
+    expect(selectionTrail({ category: "Smartphones", brand: null, last: null }).map((crumb) => crumb.label)).toEqual(["Produits", "Smartphones"]);
   });
 });
 

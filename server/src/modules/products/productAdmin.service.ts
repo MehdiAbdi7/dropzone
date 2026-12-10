@@ -51,12 +51,14 @@ export async function listAdminProducts(query: AdminProductListQuery) {
         category: { select: { name: true, slug: true } },
         maker: { select: { id: true, name: true } },
         images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
-        variants: { select: { condition: true, stock: true } },
+        variants: { select: { condition: true, stock: true, price: true } },
       },
     }),
   ]);
   const data = products.map(({ variants, images, ...product }) => ({
     ...product,
+    // Le moins cher des occasions encore en stock (10/12) : le pendant de `newPrice`.
+    usedPrice: variants.filter((v) => v.condition === "refurbished" && v.stock > 0).reduce<number | null>((min, v) => (min === null || v.price < min ? v.price : min), null),
     image: images[0]?.url ?? null,
     variantCount: variants.length,
     newStock: variants.filter((v) => v.condition === "new").reduce((sum, v) => sum + v.stock, 0),

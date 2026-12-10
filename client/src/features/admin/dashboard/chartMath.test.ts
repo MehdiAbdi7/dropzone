@@ -129,7 +129,7 @@ describe("periodLabel", () => {
   it("dit « aujourd'hui » pour un seul jour, « sur N jours » sinon", () => {
     expect(periodLabel(1)).toBe("aujourd'hui");
     expect(periodLabel(7)).toBe("sur 7 jours");
-    expect(periodLabel(30)).toBe("sur 30 jours");
+    expect(periodLabel(30)).toBe("ce mois-ci");
   });
 });
 

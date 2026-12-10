@@ -11,6 +11,8 @@ export type AdminProductRow = {
   status: ProductStatus;
   minPrice: number;
   newPrice: number | null;
+  // Le moins cher des occasions en stock : absent d'une API pas encore déployée.
+  usedPrice?: number | null;
   image: string | null;
   category: { name: string; slug: string };
   // La marque d'un accessoire (Anker dans Chargeurs), null sans marque.

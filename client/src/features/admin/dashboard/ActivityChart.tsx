@@ -105,7 +105,7 @@ export default function ActivityChart({
                   onDays(option);
                 }}
               >
-                {option === 1 ? "Auj." : `${option} j`}
+                {option === 1 ? "Auj." : option === 7 ? "7 j" : "Ce mois"}
               </button>
             ))}
           </div>
@@ -128,7 +128,7 @@ export default function ActivityChart({
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label={`${config.label} ${days === 1 ? "par heure aujourd'hui" : `par jour sur ${days} jours`} : ${show(total)} en tout`}
+          aria-label={`${config.label} ${days === 1 ? "par heure aujourd'hui" : `par jour ${periodLabel(days)}`} : ${show(total)} en tout`}
           className="block max-w-full touch-manipulation select-none"
         >
           {axisTicks(max, !config.money).map((tick) => (
@@ -144,9 +144,9 @@ export default function ActivityChart({
             const top = y(value);
             const isActive = active === index;
             const dimmed = active !== null && !isActive;
-            // Sur 7 jours, un nom par jour ; sur 30 jours, un sur cinq, en finissant toujours par aujourd'hui.
+            // Sur 7 jours, un nom par jour ; sur le mois, un sur cinq à partir du 1er.
             // « Auj. » : une barre par heure, nommée une heure sur trois.
-            const labelled = point.hour !== undefined ? point.hour % HOUR_LABEL_EVERY === 0 : (points.length - 1 - index) % labelEvery(days) === 0;
+            const labelled = point.hour !== undefined ? point.hour % HOUR_LABEL_EVERY === 0 : (days === 30 ? index : points.length - 1 - index) % labelEvery(days) === 0;
             return (
               <g key={`${point.date}-${point.hour ?? ""}`}>
                 {value > 0 ? (
@@ -222,7 +222,7 @@ export default function ActivityChart({
 
       <table className="sr-only">
         <caption>
-          {days === 1 ? `${config.label} par heure aujourd'hui` : `${config.label} par jour sur ${days} jours`}
+          {days === 1 ? `${config.label} par heure aujourd'hui` : `${config.label} par jour ${periodLabel(days)}`}
         </caption>
         <thead>
           <tr>
