@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore, type SetStateAction } from "react";
+import { useCallback, useState, useSyncExternalStore, type SetStateAction } from "react";
 
 // Un `useState` dont la valeur survit à la page (10/12, demande de Mehdi) : quitter la page, toucher à côté ou
 // recharger ne fait plus perdre la saisie. Elle reste sur CE téléphone, jusqu'à la validation ou la déconnexion.
@@ -79,4 +79,24 @@ export function useStoredState<T>(key: string, initial: T) {
     [key, initial],
   );
   return [value, set] as const;
+}
+
+// La saisie d'une création abandonnée volontairement, ou envoyée.
+export function discardDraft(key: string) {
+  values.delete(key);
+  try {
+    localStorage.removeItem(PREFIX + key);
+  } catch {
+    // Rien à effacer si le stockage est refusé.
+  }
+  listeners.forEach((listener) => listener());
+}
+
+// Le même formulaire sert à créer et à corriger : seule une création est gardée (`key` à null pour une correction, qui
+// doit repartir de ce que l'API a, pas d'une vieille saisie).
+export function useDraft<T>(key: string | null, initial: T) {
+  const [first] = useState(initial);
+  const local = useState(first);
+  const stored = useStoredState(key ?? "-", first);
+  return key === null ? local : stored;
 }
