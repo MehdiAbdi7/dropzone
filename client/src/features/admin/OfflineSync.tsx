@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertIcon, RefreshIcon } from "@/components/ui/icons";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import PendingList from "@/features/admin/PendingList";
 import EditDialog from "@/features/admin/products/EditDialog";
@@ -86,40 +87,26 @@ export default function OfflineSync() {
     };
   }, [dispatch, userId]);
 
-  if (waiting === 0 && others === 0 && problems.length === 0) return null;
+  const total = waiting + others + problems.length;
+  if (total === 0) return null;
+  // Un seul bouton, du même style que la cloche (10/12, demande de Mehdi) : son compteur additionne tout, le détail est
+  // dans la fenêtre. Un envoi qui attend simplement : l'icône d'envoi ; quelque chose à regarder : le triangle rouge.
+  const wrong = problems.length > 0 || others > 0;
+  const label = [
+    waiting > 0 ? `${waiting} en attente d'envoi` : "",
+    others > 0 ? `${others} d'un autre compte` : "",
+    problems.length > 0 ? `${problems.length} à vérifier` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
-    <div className="flex shrink-0 items-center gap-1.5" role="status" aria-live="polite">
-      {waiting > 0 ? (
-        <button type="button" onClick={() => setOpen(true)} className="btn btn-small btn-pill border border-blue-ink whitespace-nowrap" title="Ces ventes sont gardées sur ce téléphone et partent toutes seules dès que le réseau revient.">
-          {/* Sur téléphone la barre est étroite : seulement le nombre, le texte complet reste pour les lecteurs d'écran. */}
-          <span className="sm:hidden" aria-label={`${waiting} en attente`}>{waiting}</span>
-          <span className="max-sm:hidden">
-            Hors ligne : {waiting} {waiting > 1 ? "ventes en attente" : "vente en attente"}
-          </span>
-        </button>
-      ) : null}
-      {others > 0 ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="btn btn-small btn-pill border border-red whitespace-nowrap text-red"
-          title="Ces ventes ont été faites avec un autre compte. Elles partiront quand ce compte se reconnectera sur ce téléphone."
-        >
-          {others} d&apos;un autre compte
-        </button>
-      ) : null}
-      {problems.length > 0 ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="btn btn-small btn-pill border border-red whitespace-nowrap text-red"
-          title={problems.map((problem) => `${problem.reference} : ${problem.message}`).join("\n")}
-        >
-          {/* Sur téléphone la barre est étroite : le nombre et « ! », le texte complet reste pour les lecteurs d'écran. */}
-          <span className="sm:hidden" aria-label={`${problems.length} à vérifier`}>{problems.length} !</span>
-          <span className="max-sm:hidden">{problems.length} à vérifier</span>
-        </button>
-      ) : null}
+    <div className="flex shrink-0 items-center" role="status" aria-live="polite">
+      <button type="button" className="icon-btn" aria-label={label} title={label} onClick={() => setOpen(true)}>
+        {wrong ? <AlertIcon size={18} className="text-red" /> : <RefreshIcon size={18} />}
+        <span aria-hidden="true" className="icon-btn__badge">
+          {total}
+        </span>
+      </button>
       <EditDialog open={open} title="Gardées sur ce téléphone" size="md" closeLabel="Fermer" onClose={() => setOpen(false)}>
         {open ? <PendingList scope="all" /> : null}
       </EditDialog>
