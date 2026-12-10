@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { catalogKey } from "./catalogKeys";
+import { followUps, readsFor, screensFor } from "./download";
+
+const TODAY = "2026-12-10";
+const ROLES = ["admin", "order_manager", "seller", "technician"] as const;
+
+describe("les écrans à télécharger", () => {
+  it("l'admin a tous les écrans de travail et de gestion", () => {
+    const screens = screensFor("admin");
+    for (const path of ["/admin", "/admin/caisse", "/admin/depenses", "/admin/historique", "/admin/clients", "/admin/comptes"]) {
+      expect(screens).toContain(path);
+    }
+  });
+  it("un rôle n'a que les siens", () => {
+    expect(screensFor("technician")).not.toContain("/admin/caisse");
+    expect(screensFor("technician")).not.toContain("/admin/depenses");
+    expect(screensFor("seller")).not.toContain("/admin/comptes");
+    expect(screensFor("seller")).toContain("/admin/vente");
+  });
+});
+
+describe("les données à télécharger", () => {
+  it("sont toutes des lectures que l'on sait garder", () => {
+    for (const role of ROLES) {
+      for (const url of readsFor(role, TODAY)) expect(catalogKey(url), url).not.toBeNull();
+    }
+  });
+  it("l'admin garde le mois en cours des dépenses et de l'historique", () => {
+    const reads = readsFor("admin", TODAY);
+    expect(reads).toContain("/admin/expenses?from=2026-12-01&to=2026-12-31");
+    expect(reads).toContain("/admin/expenses/charges?period=2026-12");
+    expect(reads).toContain("/admin/expenses/charges?period=2026");
+    expect(reads).toContain("/admin/history?from=2026-12-01&to=2026-12-31");
+    expect(reads).toContain("/admin/history?from=2026-11-01&to=2026-11-30");
+  });
+  it("aucune lecture refusée par l'API aux autres rôles", () => {
+    const adminOnly = /^\/(admin\/(stats|expense|history|accounts|store)|stage)/;
+    for (const role of ["order_manager", "seller", "technician"] as const) {
+      expect(readsFor(role, TODAY).filter((url) => adminOnly.test(url))).toEqual([]);
+    }
+    expect(readsFor("technician", TODAY).filter((url) => /^\/admin\/(customers|cash|invoice)/.test(url))).toEqual([]);
+  });
+});
+
+describe("ce qu'une réponse ajoute", () => {
+  it("la liste des produits : chaque fiche, et la page suivante", () => {
+    const next = followUps("/admin/products?page=1&sort=recent", { data: [{ id: 7, image: "https://exemple/photo.webp" }], pagination: { page: 1, pages: 2 } });
+    expect(next.reads).toEqual(["/admin/products?page=2&sort=recent", "/admin/products/7"]);
+    expect(next.screens).toEqual(["/admin/produits/7"]);
+    expect(next.photos).toEqual(["https://exemple/photo.webp"]);
+  });
+  it("les clients : seulement la page suivante", () => {
+    expect(followUps("/admin/customers?page=2", { data: [{ id: 1 }], pagination: { page: 2, pages: 2 } }).reads).toEqual([]);
+  });
+  it("le catalogue descend jusqu'aux séries", () => {
+    expect(followUps("/admin/catalog", { data: [{ id: 3 }] }).screens).toEqual(["/admin/catalogue/3"]);
+    const category = followUps("/admin/catalog/categories/3", { data: { category: { kind: "smartphone" }, brands: [{ id: 5 }] } });
+    expect(category).toMatchObject({ reads: ["/admin/catalog/brands/5"], screens: ["/admin/catalogue/marques/5"] });
+    const brand = followUps("/admin/catalog/brands/5", { data: { series: [{ id: 9 }] } });
+    expect(brand).toMatchObject({ reads: ["/admin/catalog/series/9"], screens: ["/admin/catalogue/series/9"] });
+  });
+  it("un type d'accessoires ouvre sa liste de produits", () => {
+    const category = followUps("/admin/catalog/categories/4", { data: { category: { kind: "accessory" }, brands: [{ id: 8 }] } });
+    expect(category.screens).toEqual(["/admin/catalogue/types/8"]);
+    expect(category.reads).toEqual(["/admin/products?brand=8&limit=50&page=1"]);
+  });
+});

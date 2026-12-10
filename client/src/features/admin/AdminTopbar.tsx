@@ -15,12 +15,12 @@ import { canAccess, canEdit, homeFor } from "./access";
 import { useCashTodayQuery } from "./api/cashApi";
 import { useCashDialog } from "./cash/CashDialogContext";
 import { uncountedDays } from "./cash/uncounted";
-import { initialsOf, roleLabel, todayLabel } from "./adminIdentity";
+import { roleLabel, todayLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
 import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
 import InstallHint from "./InstallHint";
-import OfflineCatalogItem from "./OfflineCatalogItem";
+import DownloadItem from "./DownloadItem";
 import OfflineSync from "./OfflineSync";
 import OnlineOrdersSwitch from "./OnlineOrdersSwitch";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
@@ -83,7 +83,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
       <div className="flex min-w-0 items-center gap-3">
         {/* Le bouton retour (30/11) : sur toutes les pages sauf la première du rôle. */}
         <AdminBackButton />
-        <span className="admin-topbar-logo shrink-0 lg:hidden">
+        {/* Le logo rétrécit quand les boutons de droite prennent de la place, au lieu de passer dessous (10/12). */}
+        <span className="admin-topbar-logo min-w-0 lg:hidden [&_a]:max-w-full [&_a]:shrink [&_img]:max-w-full [&_img]:object-contain [&_img]:object-left">
           <Logo href={homeFor(role)} size="h-8" />
         </span>
         <div className="hidden min-h-10 min-w-0 lg:block">
@@ -125,7 +126,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
             aria-haspopup="menu"
             onClick={() => setOpen((value) => !value)}
           >
-            {open ? <CloseIcon size={18} /> : initialsOf(firstName, lastName)}
+            {open ? <CloseIcon size={18} /> : <UserIcon size={20} />}
           </button>
           {open ? (
             <div
@@ -136,7 +137,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
               {/* Qui est connecté : le nom et le rôle. */}
               <div className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
                 <span className="admin-avatar" aria-hidden="true">
-                  {initialsOf(firstName, lastName)}
+                  <UserIcon size={20} />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-bold">
@@ -190,8 +191,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   </span>
                 </button>
               ) : null}
-              {/* Le catalogue gardé pour vendre sans réseau : l'état de sa préparation, et un bouton pour la relancer. */}
-              {canEdit(role, "/admin/vente") ? <OfflineCatalogItem /> : null}
+              {/* Tout garder sur l'appareil pour travailler sans réseau : un bouton, et où il en est. */}
+              <DownloadItem />
               {/* L'application installée n'a pas de bouton « actualiser » du navigateur : celui-ci le remplace. */}
               <button
                 type="button"

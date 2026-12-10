@@ -49,13 +49,6 @@ export async function photoUsage(store: PhotoStore): Promise<PhotoUsage> {
   return { count: sizes.length, bytes: sizes.reduce((total, size) => total + size, 0) };
 }
 
-export function photoSummary({ count, bytes }: PhotoUsage): string {
-  if (count === 0) return "Aucune photo gardée.";
-  const megabytes = bytes / 1_000_000;
-  const size = megabytes < 0.1 ? "moins de 0,1" : megabytes.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-  return `${count} ${count > 1 ? "photos gardées" : "photo gardée"}, ${size} Mo.`;
-}
-
 // La copie d'une photo, pour l'afficher quand elle ne charge pas. `caches.match` ne crée pas de cache vide chez un visiteur.
 export async function keptPhoto(url: string): Promise<Blob | null> {
   if (!("caches" in window)) return null;

@@ -14,10 +14,13 @@ export function keepScreens(): void {
   navigator.serviceWorker.ready.then((registration) => registration.active?.postMessage({ type: "keep-screens" })).catch(() => undefined);
 }
 
+// Le nom du cache de public/sw.js.
+export const ADMIN_CACHE = "dropzone-admin-v6";
+
 // À la déconnexion ou au changement de compte : les pages et le catalogue gardés pour le hors ligne sont oubliés (un
 // téléphone prêté n'en garde rien).
 export async function forgetOfflineCaches(): Promise<void> {
   await forgetCatalog();
   forgetKeptPin();
-  if ("caches" in window) await caches.delete("dropzone-admin-v6");
+  if ("caches" in window) await caches.delete(ADMIN_CACHE);
 }
