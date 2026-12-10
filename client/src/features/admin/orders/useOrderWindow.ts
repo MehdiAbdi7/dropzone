@@ -11,7 +11,8 @@ export function useOrderWindow() {
   const params = useSearchParams();
 
   const asked = Number(params.get("commande"));
-  const id = Number.isInteger(asked) && asked > 0 ? asked : null;
+  // Négatif : une commande prise hors ligne, pas encore envoyée.
+  const id = Number.isInteger(asked) && asked !== 0 ? asked : null;
 
   function go(next: number | null) {
     const query = new URLSearchParams(params.toString());

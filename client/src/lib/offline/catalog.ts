@@ -1,6 +1,8 @@
 import type { PosterModel, SeriesSummary } from "@/types/api";
-import { PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, searchRepairs, variantQuery } from "./catalogKeys";
+import { DELIVERY_PATHS, PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, searchRepairs, variantQuery } from "./catalogKeys";
 import { viewWithPending } from "./overlay";
+import { ORDER_LISTS } from "./overlayOrders";
+import { knownItems } from "./pending";
 import { PHOTO_CACHE, keepPhoto } from "./photos";
 import { hasStorage, listOps } from "./queue";
 
@@ -25,7 +27,9 @@ export async function keepRead(key: string, body: unknown, seen: number = genera
 // La dernière réponse vue pour cette clé. Une recherche d'appareils jamais faite est refaite sur ce qui a été gardé.
 export async function readKept(key: string): Promise<unknown | null> {
   const ops = hasStorage() ? await listOps().catch(() => []) : [];
-  return viewWithPending(key, ops, readCached);
+  // Les noms et prix ne servent qu'à ce qui a été saisi hors ligne : inutile de les lire quand rien n'attend.
+  const known = ops.length > 0 ? knownItems((await keptSearches()).map((entry) => entry.body)) : undefined;
+  return viewWithPending(key, ops, readCached, known);
 }
 
 async function readCached(key: string): Promise<unknown | null> {
@@ -195,6 +199,24 @@ export async function keepRepairs(): Promise<void> {
   } catch (error) {
     console.warn("[hors ligne] réparations non gardées :", error);
   }
+}
+
+// Garde les commandes à traiter, les ventes récentes et la caisse du jour, au même moment que les réparations. Chaque
+// lecture est tentée seule : un rôle n'a pas droit à tout.
+export async function keepOrders(): Promise<void> {
+  if (!("caches" in window) || !navigator.onLine) return;
+  const seen = generation.now();
+  const keep = <Body>(url: string) => fetchOne<Body>(url, seen).catch((error) => (console.warn("[hors ligne] non gardé :", error), null));
+  await Promise.all(["/admin/cash/today", ...DELIVERY_PATHS].map(keep));
+  const open = new Set<number>();
+  for (const url of ORDER_LISTS) {
+    const list = await keep<{ data: { id: number; status: string }[] }>(url);
+    // Les fiches : seulement des commandes qui peuvent encore avancer.
+    for (const order of list?.data ?? []) {
+      if (["pending", "confirmed", "shipped", "delivered", "reserved"].includes(order.status)) open.add(order.id);
+    }
+  }
+  for (const id of open) await keep(`/admin/orders/${id}`);
 }
 
 // Oublie le catalogue et les photos gardés (déconnexion, autre compte) et la date de la dernière préparation.

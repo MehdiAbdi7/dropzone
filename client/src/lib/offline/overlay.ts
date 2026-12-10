@@ -1,5 +1,7 @@
 import { localId } from "./actions";
 import { matchesText } from "./catalogKeys";
+import { cashView, ordersView } from "./overlayOrders";
+import type { KnownItem } from "./pending";
 import type { QueuedOp } from "./plan";
 
 // Ce que l'écran montre hors ligne (10/12) : la dernière fiche vue, avec les gestes en attente appliqués par-dessus. Les
@@ -168,11 +170,24 @@ async function repairsView(key: string, ops: QueuedOp[], read: Read): Promise<un
 }
 
 // La réponse à montrer pour cette lecture : `null` si rien n'est gardé ni en attente.
-export async function viewWithPending(key: string, all: QueuedOp[], read: Read): Promise<unknown | null> {
+// `known` : les articles du catalogue gardé, pour nommer et chiffrer ce qui a été saisi hors ligne.
+export async function viewWithPending(key: string, all: QueuedOp[], read: Read, known: Map<string, KnownItem> = new Map()): Promise<unknown | null> {
   const ops = all.filter((op) => !op.problem);
-  if (ops.length > 0 && key.startsWith("/admin/repairs")) {
-    const view = await repairsView(key, ops, read);
-    if (view) return view;
+  const view = await pendingView(key, ops, read, known);
+  return view ?? read(key);
+}
+
+async function pendingView(key: string, ops: QueuedOp[], read: Read, known: Map<string, KnownItem>): Promise<unknown | null> {
+  // Les listes de commandes se refont hors ligne même sans rien en attente : le serveur les découpe de cent façons.
+  if (key.startsWith("/admin/orders")) {
+    const exact = ops.length === 0 ? await read(key) : null;
+    return exact ?? ordersView(key, ops, read, known);
   }
-  return read(key);
+  if (ops.length === 0) return null;
+  if (key.startsWith("/admin/repairs")) return repairsView(key, ops, read);
+  if (key !== "/admin/cash/today") return null;
+  return cashView(key, ops, read, known, async (op) => {
+    const before = (await repairsView(`/admin/repairs/${repairOf(op.url)}`, ops.slice(0, ops.indexOf(op)), read)) as { data: { amountDue: number } } | null;
+    return before?.data.amountDue ?? 0;
+  });
 }

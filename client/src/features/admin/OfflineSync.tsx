@@ -6,7 +6,7 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { useMeQuery } from "@/features/auth/authApi";
 import { api } from "@/lib/api";
 import { useAppDispatch } from "@/lib/hooks";
-import { keepRepairs, warmCatalog } from "@/lib/offline/catalog";
+import { keepOrders, keepRepairs, warmCatalog } from "@/lib/offline/catalog";
 import { retryBrokenImages } from "@/lib/offline/images";
 import { getUser, saveUser } from "@/lib/offline/queue";
 import { forgetOfflineCaches, keepScreens, registerServiceWorker } from "@/lib/offline/serviceWorker";
@@ -41,6 +41,7 @@ export default function OfflineSync() {
       dispatch(api.util.invalidateTags(["Orders", "Stats", "Cash", "Products", "History", "Repairs", "TradeIns"]));
       // Les fiches envoyées ont maintenant leur numéro : la copie du téléphone suit.
       keepRepairs();
+      keepOrders();
     };
     const tick = async () => {
       await ensureDevice();
@@ -59,6 +60,7 @@ export default function OfflineSync() {
       await tick();
       // Les réparations en cours, pour les consulter sans réseau.
       await keepRepairs();
+      await keepOrders();
       // Le catalogue pour vendre sans réseau, préparé en ligne (au plus toutes les 2 heures, sans bloquer l'écran).
       warmCatalog();
     })();
@@ -68,6 +70,7 @@ export default function OfflineSync() {
       tick();
       keepScreens();
       keepRepairs();
+      keepOrders();
       window.setTimeout(retryBrokenImages, 500);
     };
     window.addEventListener("online", onOnline);

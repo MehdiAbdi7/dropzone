@@ -7,14 +7,15 @@ import type { FetchArgs } from "@reduxjs/toolkit/query";
 // d'appareils. Les pièces de l'atelier (10/12) : leur liste, leurs catégories et les appareils où elles vont. Et les
 // réparations en cours (10/12, listes, compteurs, fiches) : elles montrent des clients, d'où l'oubli à la déconnexion.
 // La recherche est comparée à l'identique (jamais « /admin/variants/12/arrivals », qui montre des achats).
+export const DELIVERY_PATHS = ["/admin/deliveries/summary"];
 export const PART_PATHS = ["/admin/parts", "/admin/part-categories", "/admin/part-devices"];
-const KEPT_PATHS = ["/admin/variants", "/categories", "/series", "/colors", ...PART_PATHS];
+const KEPT_PATHS = ["/admin/variants", "/categories", "/series", "/colors", "/admin/cash/today", ...DELIVERY_PATHS, ...PART_PATHS];
 
 export function catalogKey(args: string | FetchArgs): string | null {
   const url = typeof args === "string" ? args : args.url;
   if (typeof args !== "string" && (args.method ?? "GET").toUpperCase() !== "GET") return null;
   const [path, inline] = url.split("?");
-  const wanted = KEPT_PATHS.includes(path) || /^\/admin\/repairs(\/counts|\/-?\d+)?$/.test(path) || path.startsWith("/series/") || path.startsWith("/accessories/");
+  const wanted = KEPT_PATHS.includes(path) || /^\/admin\/orders(\/-?[0-9]+)?$/.test(path) || /^\/admin\/repairs(\/counts|\/-?\d+)?$/.test(path) || path.startsWith("/series/") || path.startsWith("/accessories/");
   if (!wanted) return null;
   const search = new URLSearchParams(inline ?? "");
   if (typeof args !== "string") {

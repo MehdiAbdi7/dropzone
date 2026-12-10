@@ -1,8 +1,8 @@
 // Le service worker du back-office (09/12) : il permet d'ouvrir et de parcourir les écrans de vente sans réseau.
 // Il ne garde que ceci, en lecture :
 //  - les fichiers du site (/_next/static/…, qui ne changent jamais pour une même adresse) ;
-//  - les écrans où l'on enregistre une vente (vente, échange, réparations) et celui des livraisons : la dernière version vue, utilisée seulement si
-//    le réseau échoue. Ni factures, ni fiches de commande, ni caisse : elles montrent des données de clients ;
+//  - les écrans de travail (vente, échange, réparations, livraisons, réservations, pièces) : la dernière version vue,
+//    utilisée seulement si le réseau échoue. Les écrans seuls, sans données : celles-ci sont gardées par la page ;
 //  - les images et polices publiques (logo, icônes) : la copie gardée, rafraîchie quand le réseau répond ;
 //  - la page de secours /hors-ligne, pour tout autre écran du back-office qui ne s'ouvre pas sans réseau.
 // À l'installation, les trois écrans et leurs fichiers sont gardés d'avance : un téléphone qui vient de s'installer peut déjà
@@ -14,7 +14,7 @@
 const CACHE = "dropzone-admin-v5";
 // Livraisons : pour revoir sans réseau les livraisons prises au téléphone et pas encore envoyées (la page elle-même ne
 // contient aucune donnée de client, la liste du serveur n'est jamais gardée).
-const SCREENS = ["/admin/vente", "/admin/echange", "/admin/reparations", "/admin/livraisons", "/admin/pieces"];
+const SCREENS = ["/admin/vente", "/admin/echange", "/admin/reparations", "/admin/livraisons", "/admin/commandes", "/admin/pieces"];
 const OFFLINE_PAGE = "/hors-ligne";
 // Les fichiers publics du site (logo, icônes, images, polices) : gardés pour que le back-office garde son visage sans réseau.
 // Ils ne montrent aucune donnée de client. Pré-chargés : le logo de la barre du haut.
