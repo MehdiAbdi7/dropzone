@@ -99,6 +99,10 @@ const baseQuery: Send = async (args, store, extra) => {
     if (local) return { data: local };
   }
   const result = await send(key ? withCatalogTimeout(args) : args, store, extra);
+  // Une écriture qu'on ne sait pas garder, sans réseau : le dire clairement (la page se consulte seulement).
+  if (!key && result.error?.status === "FETCH_ERROR" && typeof args !== "string" && (args.method ?? "GET").toUpperCase() !== "GET" && !navigator.onLine) {
+    return { error: { status: 503, data: { error: { message: "Hors ligne : cette modification demande du réseau. Réessaie quand il revient." } } } };
+  }
   if (key) {
     if (!result.error) {
       keepRead(key, result.data, seen).catch(() => undefined);

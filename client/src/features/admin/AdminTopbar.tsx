@@ -15,21 +15,21 @@ import { canAccess, canEdit, homeFor } from "./access";
 import { useCashTodayQuery } from "./api/cashApi";
 import { useCashDialog } from "./cash/CashDialogContext";
 import { uncountedDays } from "./cash/uncounted";
-import { initialsOf, roleLabel, todayLabel } from "./adminIdentity";
+import { roleLabel, todayLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
 import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
+import NewOrderAlert from "./alerts/NewOrderAlert";
 import InstallHint from "./InstallHint";
-import OfflineCatalogItem from "./OfflineCatalogItem";
+import DownloadItem from "./DownloadItem";
 import OfflineSync from "./OfflineSync";
 import OnlineOrdersSwitch from "./OnlineOrdersSwitch";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
 
 // La barre du haut du back-office (14/11, refaite le 19/11, à la marque le 03/12) : translucide, elle porte le titre de la section
-// affichée (le logo, sur téléphone, où il n'y a pas de barre latérale), « Voir la boutique », le thème, et
-// la Caisse (un bouton qui ouvre une fenêtre, comme le thème : on l'ouvre de n'importe quelle page), et l'avatar de
-// la personne connectée, qui ouvre le menu : les pages hors du travail de tous les jours, les réglages et la
-// déconnexion.
+// affichée (le logo, sur téléphone, où il n'y a pas de barre latérale), la cloche des nouvelles commandes, le thème
+// et l'avatar de la personne connectée, qui ouvre le menu : la Caisse, la boutique, les pages hors du travail de tous
+// les jours, les réglages et la déconnexion.
 export default function AdminTopbar({ firstName, lastName }: { firstName: string; lastName: string }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -83,7 +83,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
       <div className="flex min-w-0 items-center gap-3">
         {/* Le bouton retour (30/11) : sur toutes les pages sauf la première du rôle. */}
         <AdminBackButton />
-        <span className="admin-topbar-logo shrink-0 lg:hidden">
+        {/* Le logo rétrécit quand les boutons de droite prennent de la place, au lieu de passer dessous (10/12). */}
+        <span className="admin-topbar-logo min-w-0 lg:hidden [&_a]:max-w-full [&_a]:shrink [&_img]:max-w-full [&_img]:object-contain [&_img]:object-left">
           <Logo href={homeFor(role)} size="h-8" />
         </span>
         <div className="hidden min-h-10 min-w-0 lg:block">
@@ -92,51 +93,39 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
         </div>
       </div>
       <div className="admin-topbar-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
-        {/* « Voir la boutique » toujours dans la barre (02/12, demande de Mehdi) : l'icône seule sur téléphone, avec le texte
-            dès 640 px. */}
-        <Link href="/" className="icon-btn sm:hidden" aria-label="Voir la boutique" title="Voir la boutique">
-          <StoreIcon size={18} />
-        </Link>
-        <Link href="/" className="btn btn-secondary btn-small btn-pill max-sm:hidden">
-          <StoreIcon size={16} />
-          Voir la boutique
-        </Link>
         {/* Pendant une pause des commandes en ligne, une pastille rouge le rappelle à tout le comptoir. */}
         <OfflineSync />
         {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="bar" /> : null}
-        {/* La Caisse, pour ceux qui y ont droit (le technicien non) : une fenêtre, pas une page. */}
-        {hasCash ? (
-          <button type="button" className="icon-btn" aria-label={cashLabel} title={cashLabel} onClick={openCash}>
-            <CashIcon size={18} />
-            {toCount > 0 ? (
+        {/* Les nouvelles commandes, pour ceux qui les traitent : une cloche et son compteur. */}
+        {canEdit(role, "/admin/commandes") ? <NewOrderAlert /> : null}
+        <ThemeToggle />
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            className="admin-avatar relative cursor-pointer transition-transform hover:scale-105"
+            aria-label={`Menu de ${firstName} ${lastName}`.trim() + (toCount > 0 ? ` (${cashLabel})` : "")}
+            aria-expanded={open}
+            aria-haspopup="menu"
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <CloseIcon size={18} /> : <UserIcon size={20} />}
+            {/* Une journée de caisse oubliée : la Caisse est dans ce menu, sa pastille se voit d'ici. */}
+            {toCount > 0 && !open ? (
               <span aria-hidden="true" className="icon-btn__badge">
                 {toCount}
               </span>
             ) : null}
           </button>
-        ) : null}
-        <ThemeToggle />
-        <div ref={menuRef} className="relative">
-          <button
-            type="button"
-            className="admin-avatar cursor-pointer transition-transform hover:scale-105"
-            aria-label={`Menu de ${firstName} ${lastName}`.trim()}
-            aria-expanded={open}
-            aria-haspopup="menu"
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open ? <CloseIcon size={18} /> : initialsOf(firstName, lastName)}
-          </button>
           {open ? (
             <div
               role="menu"
               aria-label="Menu du back-office"
-              className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-1 rounded-2xl border border-[var(--admin-line)] bg-surface p-2 shadow-xl"
+              className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-2rem)] space-y-1 overflow-y-auto rounded-2xl max-lg:fixed max-lg:inset-x-3 max-lg:top-[4.25rem] max-lg:grid max-lg:w-auto max-lg:max-w-none max-lg:grid-cols-2 max-lg:gap-1 max-lg:space-y-0 max-lg:[&>*]:min-w-0 max-lg:[&>*]:!px-2 max-lg:[&>*]:!text-xs max-lg:[&>.admin-nav-title]:hidden max-lg:[&>:first-child]:col-span-2 lg:w-[36rem] lg:columns-2 lg:gap-2 lg:[&>*]:break-inside-avoid border border-[var(--admin-line)] bg-surface p-2 shadow-xl"
             >
               {/* Qui est connecté : le nom et le rôle. */}
               <div className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
                 <span className="admin-avatar" aria-hidden="true">
-                  {initialsOf(firstName, lastName)}
+                  <UserIcon size={20} />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-bold">
@@ -145,7 +134,32 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   <span className="block truncate text-xs text-ink-muted">{roleLabel(role)}</span>
                 </span>
               </div>
-              {menuSections.length > 0 ? <p className="admin-nav-title">Boutique</p> : null}
+              <p className="admin-nav-title">Boutique</p>
+              {/* La Caisse, pour ceux qui y ont droit (le technicien non) : une fenêtre, pas une page. */}
+              {hasCash ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    openCash();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-surface-2"
+                >
+                  <CashIcon size={18} />
+                  Caisse
+                  {toCount > 0 ? <span className="ml-auto rounded-full bg-red px-2 text-xs font-bold text-white">{toCount} à compter</span> : null}
+                </button>
+              ) : null}
+              <Link
+                role="menuitem"
+                href="/"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2"
+              >
+                <StoreIcon size={18} />
+                Voir la boutique
+              </Link>
               {menuSections.map(({ key, href, label, icon: SectionIcon }) => (
                 <Link
                   key={key}
@@ -190,8 +204,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   </span>
                 </button>
               ) : null}
-              {/* Le catalogue gardé pour vendre sans réseau : l'état de sa préparation, et un bouton pour la relancer. */}
-              {canEdit(role, "/admin/vente") ? <OfflineCatalogItem /> : null}
+              {/* Tout garder sur l'appareil pour travailler sans réseau : un bouton, et où il en est. */}
+              <DownloadItem />
               {/* L'application installée n'a pas de bouton « actualiser » du navigateur : celui-ci le remplace. */}
               <button
                 type="button"

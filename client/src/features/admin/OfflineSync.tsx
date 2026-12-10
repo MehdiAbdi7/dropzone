@@ -7,7 +7,7 @@ import { useMeQuery } from "@/features/auth/authApi";
 import { api } from "@/lib/api";
 import { useAppDispatch } from "@/lib/hooks";
 import { warmPdf } from "@/lib/documents/pdf";
-import { keepOrders, keepRepairs, warmCatalog } from "@/lib/offline/catalog";
+import { keepOrders, keepRepairs } from "@/lib/offline/catalog";
 import { retryBrokenImages } from "@/lib/offline/images";
 import { getUser, saveUser } from "@/lib/offline/queue";
 import { forgetOfflineCaches, keepScreens, registerServiceWorker } from "@/lib/offline/serviceWorker";
@@ -64,8 +64,8 @@ export default function OfflineSync() {
       await keepOrders();
       // La bibliothèque des PDF, pour télécharger un ticket sans réseau.
       warmPdf().catch(() => undefined);
-      // Le catalogue pour vendre sans réseau, préparé en ligne (au plus toutes les 2 heures, sans bloquer l'écran).
-      warmCatalog();
+      // Le catalogue et ses photos ne se téléchargent JAMAIS tout seuls (10/12) : la bande passante des photos coûte des
+      // crédits Cloudinary. C'est le bouton « Télécharger le back-office » du menu (DownloadItem).
     })();
     const timer = window.setInterval(tick, RETRY_MS);
     // Au retour du réseau : les ventes gardées partent, et les images qui n'ont pas pu charger (le logo) se redemandent.
@@ -115,7 +115,9 @@ export default function OfflineSync() {
           className="btn btn-small btn-pill border border-red whitespace-nowrap text-red"
           title={problems.map((problem) => `${problem.reference} : ${problem.message}`).join("\n")}
         >
-          {problems.length} à vérifier
+          {/* Sur téléphone la barre est étroite : le nombre et « ! », le texte complet reste pour les lecteurs d'écran. */}
+          <span className="sm:hidden" aria-label={`${problems.length} à vérifier`}>{problems.length} !</span>
+          <span className="max-sm:hidden">{problems.length} à vérifier</span>
         </button>
       ) : null}
       <EditDialog open={open} title="Gardées sur ce téléphone" size="md" closeLabel="Fermer" onClose={() => setOpen(false)}>

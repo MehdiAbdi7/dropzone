@@ -9,13 +9,43 @@ import type { FetchArgs } from "@reduxjs/toolkit/query";
 // La recherche est comparée à l'identique (jamais « /admin/variants/12/arrivals », qui montre des achats).
 export const DELIVERY_PATHS = ["/admin/deliveries/summary"];
 export const PART_PATHS = ["/admin/parts", "/admin/part-categories", "/admin/part-devices"];
-const KEPT_PATHS = ["/admin/variants", "/categories", "/series", "/colors", "/admin/cash/today", "/admin/invoice-settings", ...DELIVERY_PATHS, ...PART_PATHS];
+// Les autres écrans du back-office (10/12, « Télécharger le back-office ») : tableau de bord, clients, dépenses,
+// historique, produits, catalogue, comptes et réglages. Consultation seulement sans réseau ; le code des prix d'achat
+// (`/admin/cost-pin`) et le compte connecté (`/auth/me`) n'y sont pas.
+const SCREEN_PATHS = [
+  "/admin/stats",
+  "/admin/stats/overview",
+  "/admin/trade-ins",
+  "/admin/customers",
+  "/admin/expenses",
+  "/admin/expenses/charges",
+  "/admin/expense-categories",
+  "/admin/history",
+  "/admin/products",
+  "/admin/brands",
+  "/admin/accessory-makers",
+  "/admin/models",
+  "/admin/models/screen-sizes",
+  "/admin/catalog",
+  "/admin/catalog/sheet",
+  "/admin/choices",
+  "/admin/gift-options",
+  "/admin/accounts",
+  "/admin/store/reservation",
+  "/stage",
+  "/store/hours",
+  "/store/reservation",
+  "/store/online-orders",
+];
+// Les mêmes, avec un numéro : une fiche produit, les pages du catalogue, les couleurs d'un modèle.
+const SCREEN_ITEMS = /^\/admin\/(products\/\d+|catalog\/(categories|brands|series)\/\d+|models\/\d+\/colors)$/;
+const KEPT_PATHS = ["/admin/variants", "/categories", "/series", "/colors", "/admin/cash/today", "/admin/invoice-settings", ...DELIVERY_PATHS, ...PART_PATHS, ...SCREEN_PATHS];
 
 export function catalogKey(args: string | FetchArgs): string | null {
   const url = typeof args === "string" ? args : args.url;
   if (typeof args !== "string" && (args.method ?? "GET").toUpperCase() !== "GET") return null;
   const [path, inline] = url.split("?");
-  const wanted = KEPT_PATHS.includes(path) || /^\/admin\/orders(\/-?[0-9]+)?$/.test(path) || /^\/admin\/repairs(\/counts|\/-?\d+)?$/.test(path) || path.startsWith("/series/") || path.startsWith("/accessories/");
+  const wanted = KEPT_PATHS.includes(path) || /^\/admin\/orders(\/-?[0-9]+)?$/.test(path) || /^\/admin\/repairs(\/counts|\/-?\d+)?$/.test(path) || path.startsWith("/series/") || path.startsWith("/accessories/") || SCREEN_ITEMS.test(path);
   if (!wanted) return null;
   const search = new URLSearchParams(inline ?? "");
   if (typeof args !== "string") {

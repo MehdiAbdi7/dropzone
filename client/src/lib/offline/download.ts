@@ -1,0 +1,113 @@
+import { canAccess, canEdit } from "@/features/admin/access";
+import { periodRange, shiftPeriod } from "@/lib/period";
+import type { Role } from "@/types/api";
+
+// « Télécharger le back-office » (10/12), partie sans navigateur : quels écrans et quelles données garder pour un rôle.
+// Les adresses doivent être celles que les écrans demandent à leur ouverture : c'est sous elles qu'ils les reliront.
+
+// Les écrans à adresse fixe. Les fiches (produit, catalogue) s'ajoutent d'après les données, voir `followUps`.
+const SCREENS = [
+  "/admin",
+  "/admin/vente",
+  "/admin/echange",
+  "/admin/livraisons",
+  "/admin/commandes",
+  "/admin/reparations",
+  "/admin/pieces",
+  "/admin/caisse",
+  "/admin/historique",
+  "/admin/depenses",
+  "/admin/clients",
+  "/admin/catalogue",
+  "/admin/produits",
+  "/admin/reprises",
+  "/admin/accueil",
+  "/admin/listes",
+  "/admin/comptes",
+  "/admin/compte",
+  "/admin/reglages",
+];
+
+export const screensFor = (role: Role): string[] => SCREENS.filter((screen) => canAccess(role, screen));
+
+// Les commandes, les réparations, la caisse du jour et le sélecteur de produits ont leur propre tournée (catalog.ts) :
+// ici, seulement ce que les autres écrans demandent. `today` : « AAAA-MM-JJ », l'heure d'Alger.
+export function readsFor(role: Role, today: string): string[] {
+  const reads: string[] = [];
+  const when = (allowed: boolean, ...urls: string[]) => {
+    if (allowed) reads.push(...urls);
+  };
+  const month = periodRange("month", today);
+  const before = periodRange("month", shiftPeriod("month", today, -1));
+  const history = (range: { from: string; to: string }) => `/admin/history?from=${range.from}&to=${range.to}`;
+
+  // La barre du haut.
+  reads.push("/store/online-orders");
+  // Le tableau de bord, un par rôle.
+  when(role === "admin", "/admin/stats", "/admin/stats/overview?days=7", "/admin/stats/overview?days=30");
+  when(role === "technician", "/admin/parts");
+  // La vente (formulaire de commande).
+  when(canEdit(role, "/admin/vente"), "/store/hours", "/store/reservation");
+  when(canAccess(role, "/admin/clients"), "/admin/customers?page=1");
+  when(canAccess(role, "/admin/depenses"), `/admin/expenses?from=${month.from}&to=${month.to}`, "/admin/expense-categories", `/admin/expenses/charges?period=${today.slice(0, 7)}`, `/admin/expenses/charges?period=${today.slice(0, 4)}`);
+  // Le mois en cours et le précédent : la page compare les deux.
+  when(canAccess(role, "/admin/historique"), history(month), history(before));
+  when(canAccess(role, "/admin/catalogue"), "/admin/catalog", "/admin/catalog/sheet");
+  when(
+    canAccess(role, "/admin/produits"),
+    "/admin/products?page=1&sort=recent",
+    "/admin/brands",
+    "/admin/accessory-makers",
+    "/admin/models",
+    "/admin/models/screen-sizes",
+    "/admin/choices",
+    "/admin/gift-options",
+  );
+  when(canAccess(role, "/admin/reprises"), "/admin/trade-ins?status=pending", "/admin/trade-ins?status=listed");
+  when(role === "admin", "/stage", "/admin/accounts", "/admin/store/reservation");
+  return reads;
+}
+
+type Followed = { reads: string[]; screens: string[]; photos: string[] };
+type Ids = { id: number }[];
+type Listed = { data: { id: number; image?: string | null }[]; pagination: { page: number; pages: number } };
+
+// L'adresse de la page suivante d'une liste, ou rien à la dernière.
+function nextPage(url: string, { page, pages }: Listed["pagination"]): string[] {
+  const [path, query] = url.split("?");
+  const params = new URLSearchParams(query);
+  params.set("page", String(page + 1));
+  params.sort();
+  return page < pages ? [`${path}?${params}`] : [];
+}
+
+// Ce qu'une réponse fait découvrir : la page suivante, les fiches, les niveaux du catalogue et leurs photos.
+export function followUps(url: string, body: unknown): Followed {
+  const found: Followed = { reads: [], screens: [], photos: [] };
+  const path = url.split("?")[0];
+  const level = (ids: Ids, read: (id: number) => string, screen: (id: number) => string) => {
+    for (const { id } of ids) {
+      found.reads.push(read(id));
+      found.screens.push(screen(id));
+    }
+  };
+
+  if (path === "/admin/products") {
+    const list = body as Listed;
+    found.reads.push(...nextPage(url, list.pagination));
+    level(list.data, (id) => `/admin/products/${id}`, (id) => `/admin/produits/${id}`);
+    for (const { image } of list.data) if (image) found.photos.push(image);
+  } else if (path === "/admin/customers") {
+    found.reads.push(...nextPage(url, (body as Listed).pagination));
+  } else if (path === "/admin/catalog") {
+    level((body as { data: Ids }).data, (id) => `/admin/catalog/categories/${id}`, (id) => `/admin/catalogue/${id}`);
+  } else if (/^\/admin\/catalog\/categories\/\d+$/.test(path)) {
+    const { category, brands } = (body as { data: { category: { kind: string }; brands: Ids } }).data;
+    // Accessoires : une « marque » est un type, sa page montre ses produits.
+    if (category.kind === "accessory") level(brands, (id) => `/admin/products?brand=${id}&limit=50&page=1`, (id) => `/admin/catalogue/types/${id}`);
+    else level(brands, (id) => `/admin/catalog/brands/${id}`, (id) => `/admin/catalogue/marques/${id}`);
+  } else if (/^\/admin\/catalog\/brands\/\d+$/.test(path)) {
+    level((body as { data: { series: Ids } }).data.series, (id) => `/admin/catalog/series/${id}`, (id) => `/admin/catalogue/series/${id}`);
+  }
+  return found;
+}

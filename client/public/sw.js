@@ -1,19 +1,18 @@
-// Le service worker du back-office (09/12) : il permet d'ouvrir et de parcourir les écrans de vente sans réseau.
+// Le service worker du back-office (09/12) : il permet d'ouvrir et de parcourir ses écrans sans réseau.
 // Il ne garde que ceci, en lecture :
 //  - les fichiers du site (/_next/static/…, qui ne changent jamais pour une même adresse) ;
-//  - les écrans de travail (vente, échange, réparations, livraisons, réservations, pièces) : la dernière version vue,
-//    utilisée seulement si le réseau échoue. Les écrans seuls, sans données : celles-ci sont gardées par la page ;
+//  - les écrans du back-office : la dernière version vue ou téléchargée, utilisée seulement si le réseau échoue. Les
+//    écrans seuls, sans données : celles-ci sont gardées par la page ;
 //  - les images et polices publiques (logo, icônes) : la copie gardée, rafraîchie quand le réseau répond ;
-//  - la page de secours /hors-ligne, pour tout autre écran du back-office qui ne s'ouvre pas sans réseau.
-// À l'installation, les trois écrans et leurs fichiers sont gardés d'avance : un téléphone qui vient de s'installer peut déjà
-// ouvrir la vente sans réseau, sans avoir eu à les visiter un par un.
+//  - la page de secours /hors-ligne, pour un écran du back-office jamais gardé.
+// À l'installation, les écrans de travail et leurs fichiers sont gardés d'avance : un téléphone qui vient de s'installer
+// peut déjà ouvrir la vente sans réseau. « Télécharger le back-office » (lib/offline/downloadAll.ts) demande les autres.
 // Le catalogue (appareils, prix) n'est PAS ici : la page le garde elle-même (lib/offline/catalog.ts) et l'oublie à la
-// déconnexion. Tout le reste (écritures, caisse, commandes, boutique) passe sans intermédiaire. Les ventes faites sans réseau
-// ne passent pas par ici non plus (lib/offline). Le cache est vidé à la déconnexion, au changement de compte et dès que le
-// serveur répond 401 (session expirée). Le nom du cache est répété dans lib/offline/serviceWorker.ts.
+// déconnexion. Les écritures et la boutique passent sans intermédiaire. Les ventes faites sans réseau ne passent pas par
+// ici non plus (lib/offline). Le cache est vidé à la déconnexion, au changement de compte et dès que le serveur répond
+// 401 (session expirée). Le nom du cache est répété dans lib/offline/serviceWorker.ts.
 const CACHE = "dropzone-admin-v6";
-// Livraisons : pour revoir sans réseau les livraisons prises au téléphone et pas encore envoyées (la page elle-même ne
-// contient aucune donnée de client, la liste du serveur n'est jamais gardée).
+// Les écrans de travail, gardés sans qu'on demande rien.
 const SCREENS = ["/admin/vente", "/admin/echange", "/admin/reparations", "/admin/livraisons", "/admin/commandes", "/admin/pieces"];
 const OFFLINE_PAGE = "/hors-ligne";
 // Les fichiers publics du site (logo, icônes, images, polices) : gardés pour que le back-office garde son visage sans réseau.
@@ -26,9 +25,31 @@ const isPublicFile = (url) => /\.(?:svg|png|jpe?g|webp|avif|ico|woff2?)$/i.test(
 // fiche ouverte ; rejouée ailleurs, le clic ne faisait rien. Sans réseau, cette demande échoue et Next ouvre la page entière.
 const keyFor = (origin, pathname) => new Request(`${origin}${pathname}?__html`);
 
-// Garde d'avance la page de secours, les écrans et les fichiers dont ils ont besoin. Ne fait jamais échouer
-// l'installation : sans session (réponse redirigée vers la connexion) ou sans réseau, on garde ce qu'on peut.
-async function precache() {
+// Garde un écran et les fichiers dont il a besoin. Rend faux s'il n'a pas pu l'être : pas de réseau, ou une réponse
+// redirigée (session absente), qui n'est pas l'écran.
+async function keepScreen(cache, path) {
+  try {
+    const response = await fetch(path, { credentials: "same-origin" });
+    if (!response.ok || response.redirected) return false;
+    const html = await response.clone().text();
+    await cache.put(keyFor(self.location.origin, path), response);
+    const files = new Set(html.match(/\/_next\/static\/[^"'\\\s)]+\.(?:js|css|woff2)/g) ?? []);
+    await Promise.all(
+      [...files].map(async (file) => {
+        if (await cache.match(file)) return;
+        const fileResponse = await fetch(file).catch(() => null);
+        if (fileResponse && fileResponse.ok) await cache.put(file, fileResponse);
+      }),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Garde d'avance la page de secours, des écrans et les fichiers publics. Ne fait jamais échouer l'installation : sans
+// session ou sans réseau, on garde ce qu'on peut. Rend le nombre d'écrans manqués.
+async function precache(screens) {
   const cache = await caches.open(CACHE);
   await Promise.all(
     PUBLIC_FILES.map(async (file) => {
@@ -36,36 +57,27 @@ async function precache() {
       if (response && response.ok) await cache.put(file, response);
     }),
   );
-  for (const path of [OFFLINE_PAGE, ...SCREENS]) {
-    try {
-      const response = await fetch(path, { credentials: "same-origin" });
-      // Une réponse redirigée (session absente) n'est pas l'écran : on ne la garde pas.
-      if (!response.ok || response.redirected) continue;
-      const html = await response.clone().text();
-      await cache.put(keyFor(self.location.origin, path), response);
-      const files = new Set(html.match(/\/_next\/static\/[^"'\\\s)]+\.(?:js|css|woff2)/g) ?? []);
-      await Promise.all(
-        [...files].map(async (file) => {
-          if (await cache.match(file)) return;
-          const fileResponse = await fetch(file).catch(() => null);
-          if (fileResponse && fileResponse.ok) await cache.put(file, fileResponse);
-        }),
-      );
-    } catch {
-      // Hors ligne ou serveur absent : tant pis, la prochaine visite en ligne les gardera.
-    }
+  let failed = 0;
+  for (const path of [OFFLINE_PAGE, ...screens]) {
+    if (!(await keepScreen(cache, path))) failed++;
   }
+  return failed;
 }
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  event.waitUntil(precache());
+  event.waitUntil(precache(SCREENS));
 });
 
 // La page le demande à chaque ouverture du back-office avec du réseau (10/12) : l'installation ne se fait qu'une fois, et
 // une déconnexion, un autre compte ou une session expirée vident ce cache. Sans cela, il ne se reconstruisait jamais.
+// « Télécharger le back-office » envoie ses écrans par petits paquets (le navigateur arrête un service worker qui
+// travaille trop longtemps d'un seul coup) et attend la réponse de chacun.
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "keep-screens") event.waitUntil(precache());
+  if (event.data?.type === "keep-screens") event.waitUntil(precache(SCREENS));
+  if (event.data?.type === "download-screens") {
+    event.waitUntil(precache(event.data.screens).then((failed) => event.ports[0].postMessage({ failed })));
+  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -135,10 +147,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request));
   } else if (isPublicFile(url)) {
     event.respondWith(staleWhileRevalidate(request));
-  } else if (SCREENS.includes(url.pathname)) {
-    event.respondWith(networkFirst(request, keyFor(url.origin, url.pathname)));
   } else if (request.mode === "navigate" && url.pathname.startsWith("/admin")) {
-    // Un autre écran du back-office (commandes, caisse…) : normal avec du réseau, la page de secours sans.
-    event.respondWith(fetch(request).catch(() => offlineFallback(request)));
+    event.respondWith(networkFirst(request, keyFor(url.origin, url.pathname)));
   }
 });

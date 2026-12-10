@@ -8,7 +8,7 @@ import { hasStorage, listOps } from "./queue";
 
 // Le catalogue gardé sur le téléphone pour vendre sans réseau (09/12). Chaque lecture du sélecteur de produits réussie est
 // gardée dans le « Cache Storage » du navigateur (sans service worker : la page l'écrit et le relit elle-même), et
-// `warmCatalog` parcourt à l'avance, en ligne, tout ce que le sélecteur peut demander. Hors ligne, `readKept` rend la dernière
+// `warmCatalog` parcourt à la demande, en ligne, tout ce que le sélecteur peut demander. Hors ligne, `readKept` rend la dernière
 // réponse vue. Le cache contient les prix : il est vidé à la déconnexion et au changement de compte (serviceWorker.ts).
 export const CATALOG_CACHE = "dropzone-catalog-v1";
 const REQUEST = (key: string) => new Request(`https://catalogue.local${key}`);
@@ -62,9 +62,9 @@ export async function keptSearches(): Promise<{ key: string; body: { data: never
 
 // ---- La préparation à l'avance ----------------------------------------------------------------------------------------
 
-const WARM_EVERY_MS = 2 * 60 * 60 * 1000;
-const WARMED_AT = "dropzone-catalog-warmed-at";
-let warming = false;
+// L'heure du dernier « Télécharger le back-office » complet (downloadAll.ts), oubliée avec le catalogue.
+export const DOWNLOADED_AT = "dropzone-downloaded-at";
+let warming: Promise<void> | null = null;
 
 // L'avancement de la préparation, lisible par le menu du back-office (useSyncExternalStore) : le vendeur voit si le catalogue
 // est prêt pour une coupure. « partial » : la tournée est finie mais des lectures ont échoué, la suivante les reprendra.
@@ -81,10 +81,9 @@ export const subscribeWarm = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 export const warmState = () => state;
-// L'heure de la dernière préparation complète (0 : jamais).
-export const warmedAt = () => Number(localStorage.getItem(WARMED_AT) ?? 0);
 
-async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
+// Lit une adresse de l'API et la garde pour le hors ligne. Lève une erreur si la lecture échoue.
+export async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
   const response = await fetch(`/api${url}`, { credentials: "include" });
   if (response.status === 401) await forgetCatalog();
   if (!response.ok) throw new Error(`${url} : ${response.status}`);
@@ -97,14 +96,20 @@ async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
 }
 
 // Fait la même tournée que le vendeur au sélecteur : catégories, séries, affiches, appareils de chaque modèle, et les photos
-// qui manquent : séries, modèles et coloris en stock. Toutes les
-// 2 heures au plus (sauf `force`, le bouton du menu), en ligne seulement, sans bloquer l'écran (3 lectures à la fois).
-// Une lecture qui échoue n'arrête pas la tournée : elle est comptée, le reste est gardé, et la tournée suivante reprend.
-export async function warmCatalog(force = false): Promise<void> {
-  if (warming || !("caches" in window) || !navigator.onLine) return;
-  if (!force && (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-  if (!force && Date.now() - warmedAt() < WARM_EVERY_MS) return;
-  warming = true;
+// qui manquent : séries, modèles et coloris en stock. Lancée seulement à la main (le bouton « Télécharger le back-office »),
+// en ligne, sans bloquer l'écran (3 lectures à la fois). Une lecture qui échoue n'arrête pas la tournée : elle est comptée,
+// le reste est gardé, et la tournée suivante reprend.
+// Une tournée déjà en cours est rendue telle quelle : on l'attend au lieu d'en lancer une seconde.
+export function warmCatalog(): Promise<void> {
+  if (warming) return warming;
+  if (!("caches" in window) || !navigator.onLine) return Promise.resolve();
+  warming = tour().finally(() => {
+    warming = null;
+  });
+  return warming;
+}
+
+async function tour(): Promise<void> {
   // La génération au départ : si le catalogue est oublié en route (déconnexion, autre compte), la tournée s'arrête.
   const seen = generation.now();
   const fetchKept = <Body>(url: string) => fetchOne<Body>(url, seen);
@@ -174,13 +179,10 @@ export async function warmCatalog(force = false): Promise<void> {
       }),
     );
     if (!generation.same(seen)) return setState(WARM_IDLE);
-    if (failed === 0) localStorage.setItem(WARMED_AT, String(Date.now()));
     setState({ status: failed === 0 ? "done" : "partial", done: jobs.length, total: jobs.length, failed });
   } catch (error) {
     console.error("[hors ligne] catalogue non préparé :", error);
     setState({ status: "partial", done: state.done, total: state.total, failed: failed + 1 });
-  } finally {
-    warming = false;
   }
 }
 
@@ -219,10 +221,10 @@ export async function keepOrders(): Promise<void> {
   for (const id of open) await keep(`/admin/orders/${id}`);
 }
 
-// Oublie le catalogue et les photos gardés (déconnexion, autre compte) et la date de la dernière préparation.
+// Oublie le catalogue et les photos gardés (déconnexion, autre compte) et la date du dernier téléchargement.
 export async function forgetCatalog(): Promise<void> {
   generation.bump();
-  localStorage.removeItem(WARMED_AT);
+  localStorage.removeItem(DOWNLOADED_AT);
   setState(WARM_IDLE);
   if ("caches" in window) await Promise.all([caches.delete(CATALOG_CACHE), caches.delete(PHOTO_CACHE)]);
 }

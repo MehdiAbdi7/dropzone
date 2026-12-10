@@ -333,6 +333,11 @@ function CloseCash({ expected, date, closed, onDone }: { expected: number; date?
         Comptez tout l&apos;argent du tiroir. Attendu : <strong>{formatPrice(expected)}</strong>. {closed ? "Une fois saisi," : "Une fois fermée,"} le
         comptage ne change plus{date ? "." : " (sauf en rouvrant la journée, ce qui est noté)."}
       </p>
+      {/* Une vente restée sur un téléphone hors ligne serait refusée après le comptage (10/12). */}
+      <p role="note" className="rounded-md bg-surface-2 p-3 text-sm font-semibold">
+        Chaque téléphone du magasin a-t-il retrouvé le réseau et ouvert l&apos;application ? Les ventes pas encore envoyées seront
+        refusées après le comptage.
+      </p>
       <Field id="countedCash" label="Montant compté (DA)" error={error ? errorMessage(error) : undefined}>
         <input
           id="countedCash"
