@@ -48,11 +48,8 @@ function RepairsList() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl">Réparations</h1>
-          <p className="text-ink-muted">Les appareils confiés au magasin, de leur arrivée à leur retour au client.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl sm:text-3xl">Réparations</h1>
         {caps.createsRepair ? (
           <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
             Nouvelle réparation
@@ -68,20 +65,24 @@ function RepairsList() {
         </p>
       )}
 
-      <RepairsTabs tab={tab} onChange={setTab} newCount={counts?.new} ongoingCount={counts?.ongoing} />
-
-      <label className="block max-w-md">
-        <span className="sr-only">Chercher une réparation</span>
-        <input
-          className="input"
-          type="search"
-          autoComplete="off"
-          maxLength={60}
-          placeholder="Numéro (R-1001), nom ou téléphone…"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </label>
+      {/* Les deux listes et la recherche sur une ligne sur PC, l'un sous l'autre sur téléphone. */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="lg:w-[28rem]">
+          <RepairsTabs tab={tab} onChange={setTab} newCount={counts?.new} ongoingCount={counts?.ongoing} />
+        </div>
+        <label className="block lg:w-80">
+          <span className="sr-only">Chercher une réparation</span>
+          <input
+            className="input"
+            type="search"
+            autoComplete="off"
+            maxLength={60}
+            placeholder="Numéro (R-1001), nom ou téléphone…"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </label>
+      </div>
 
       {isNetworkError(error) ? (
         // Sans réseau et sans copie sur ce téléphone (jamais ouvert en ligne) : on le dit, et on rappelle ce qui reste possible.

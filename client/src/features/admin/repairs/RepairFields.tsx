@@ -1,22 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 // Un nombre vide reste vide (null) : on ne l'envoie jamais comme 0. `NaN` : le texte n'est pas un nombre.
 export const toLabor = (text: string): number | null => (text.trim() === "" ? null : Number(text));
 export const digitsOnly = (text: string) => text.replace(/\D/g, "");
-
-// Un petit bouton qui ouvre une fenêtre, avec une pastille : verte quand la fenêtre est remplie, rouge sinon
-// (le même geste que le comptoir de la vente).
-export function WindowButton({ onClick, done, children }: { onClick: () => void; done: boolean; children: ReactNode }) {
-  return (
-    <button type="button" className="btn btn-secondary btn-small gap-2" onClick={onClick}>
-      <span aria-hidden="true" className={`inline-block size-2.5 rounded-full ${done ? "bg-emerald-500" : "bg-red"}`} />
-      {children}
-      <span className="sr-only">{done ? " (rempli)" : " (à remplir)"}</span>
-    </button>
-  );
-}
 
 // Les champs de l'appareil, partagés par la création et la modification d'une fiche.
 export type DeviceFields = { deviceName: string; deviceColor: string; deviceState: string; issue: string; accessories: string };

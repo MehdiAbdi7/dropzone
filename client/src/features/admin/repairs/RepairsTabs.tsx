@@ -16,15 +16,28 @@ export default function RepairsTabs({
   ongoingCount: number | undefined;
 }) {
   return (
-    <div role="group" aria-label="Réparations à voir" className="admin-seg self-start">
-      <button type="button" aria-pressed={tab === "new"} onClick={() => onChange("new")}>
-        Nouvelles
-        {newCount ? <span className="rounded-full bg-red px-2 py-0.5 text-xs font-bold text-on-red">{newCount}</span> : null}
-      </button>
-      <button type="button" aria-pressed={tab === "ongoing"} onClick={() => onChange("ongoing")}>
-        En cours
-        {ongoingCount ? <span className={`text-xs ${tab === "ongoing" ? "opacity-80" : "text-ink-muted"}`}>{ongoingCount}</span> : null}
-      </button>
+    <div role="group" aria-label="Réparations à voir" className="grid grid-cols-2 gap-3">
+      <TabCard label="Nouvelles" hint="À regarder" count={newCount} alert pressed={tab === "new"} onClick={() => onChange("new")} />
+      <TabCard label="En cours" hint="Pas encore rendues" count={ongoingCount} pressed={tab === "ongoing"} onClick={() => onChange("ongoing")} />
     </div>
+  );
+}
+
+// Une grande carte par liste (10/12, demande de Mehdi : les petits onglets se voyaient mal) : le nombre se lit de loin,
+// en rouge s'il y a des appareils à regarder, et la liste affichée est entourée de bleu.
+function TabCard({ label, hint, count, alert, pressed, onClick }: { label: string; hint: string; count: number | undefined; alert?: boolean; pressed: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border-2 p-3 text-left ${pressed ? "border-blue bg-blue-soft" : "border-line bg-surface hover:bg-surface-2"}`}
+    >
+      <span className={`font-display text-3xl font-bold tabular-nums ${alert && count ? "text-red" : "text-blue-ink"}`}>{count ?? "·"}</span>
+      <span className="min-w-0">
+        <span className="block truncate font-display font-bold">{label}</span>
+        <span className="block truncate text-xs text-ink-muted">{hint}</span>
+      </span>
+    </button>
   );
 }

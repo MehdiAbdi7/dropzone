@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode, type SetStateAction } from "react";
+import { useState, type SetStateAction } from "react";
 import { CloseIcon, EyeIcon, SwapIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS, PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
@@ -26,6 +26,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatOptions, formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import type { Mode, ModeState } from "./counter";
+import Step from "../Step";
 import PhoneTile, { ChoosePhone, Dot, TileButton, tileGrid } from "./PhoneTile";
 import TradeInSlots from "./TradeInSlots";
 import { useTicket, type Done, type Ticket } from "./useTicket";
@@ -362,20 +363,6 @@ export default function ModePanel({
         </ul>
       </EditDialog>
     </div>
-  );
-}
-
-// Un bouton de la case de droite : il dit ce qui reste à remplir et ouvre la fenêtre.
-function Step({ label, done, onClick, children }: { label: string; done: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className="block w-full rounded-lg border border-line bg-surface-2 p-3 text-left" onClick={onClick}>
-      <span className="flex items-center gap-2 font-display font-bold">
-        <Dot done={done} />
-        {label}
-        <span className="sr-only">{done ? " (rempli)" : " (à remplir)"}</span>
-      </span>
-      <span className="mt-1 block truncate text-sm text-ink-muted">{children}</span>
-    </button>
   );
 }
 

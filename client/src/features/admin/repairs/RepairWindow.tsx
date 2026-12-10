@@ -64,7 +64,7 @@ export default function RepairWindow({ id, onClose }: { id: number | null; onClo
       onClose={(event) => {
         if (isOwnCloseEvent(event)) onClose();
       }}
-      aria-label="Fiche de réparation" className="order-window border border-line bg-surface p-0 text-ink backdrop:bg-black/70">
+      aria-label="Fiche de réparation" className="order-window lg:!w-[min(60rem,calc(100vw-2rem))] border border-line bg-surface p-0 text-ink backdrop:bg-black/70">
       {/* Monté seulement fenêtre ouverte : chaque ouverture repart de la fiche telle qu'elle est. */}
       {id !== null ? <Body id={id} onClose={onClose} /> : null}
     </dialog>
@@ -134,7 +134,7 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
         </button>
       </header>
 
-      <div className="space-y-5 p-5">
+      <div className="space-y-4 p-5">
         {/* La réponse du client à son devis, tant que le magasin n'a pas pris la suite : on le voit en ouvrant la fiche. */}
         {answer ? (
           <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 text-sm font-semibold">
@@ -151,11 +151,11 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
             setView("steps");
           }}
         />
-        <div role="group" aria-label="Vue de la fiche" className="flex gap-2">
-          <button type="button" className="chip" aria-pressed={view === "steps"} onClick={() => setView("steps")}>
+        <div role="group" aria-label="Vue de la fiche" className="admin-seg self-start">
+          <button type="button" aria-pressed={view === "steps"} onClick={() => setView("steps")}>
             Étape
           </button>
-          <button type="button" className="chip" aria-pressed={view === "details"} onClick={() => setView("details")}>
+          <button type="button" aria-pressed={view === "details"} onClick={() => setView("details")}>
             Détails
           </button>
         </div>
@@ -255,11 +255,14 @@ function StepActions({ repair }: { repair: RepairDetail }) {
   return (
     <div className="space-y-5">
       {entryFirst ? (
-        <>
+        // Sur PC, les pièces à gauche, le prix et les boutons à droite : la fiche tient sans défiler.
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
           <RepairParts repair={repair} />
-          {showPrice ? <RepairQuote repair={repair} /> : null}
-          {actions}
-        </>
+          <div className="space-y-5 lg:[&>section]:border-t-0 lg:[&>section]:pt-0">
+            {showPrice ? <RepairQuote repair={repair} /> : null}
+            {actions}
+          </div>
+        </div>
       ) : (
         <>
           {actions}
