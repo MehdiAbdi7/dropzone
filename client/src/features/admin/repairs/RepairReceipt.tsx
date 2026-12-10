@@ -1,10 +1,18 @@
 import type { RepairDetail } from "@/features/admin/api/repairsApi";
 import DocumentButtons from "@/features/admin/documents/DocumentButtons";
-import { repairDoc } from "@/lib/documents/documents";
+import { depositSheetDoc, depositTicketDoc } from "@/lib/documents/documents";
 import { warrantyLabel } from "./repairsView";
 
-// Le bon de dépôt (18/11, étape 2) : le papier remis au client quand il laisse son appareil. Aucun prix.
+// Au dépôt (10/12) : la page A4 signée que le magasin garde, et le ticket que le client présente au retrait. Aucun prix.
 export default function RepairReceipt({ repair }: { repair: RepairDetail }) {
   const received = repair.events.find((event) => event.status === "received")?.createdAt ?? repair.createdAt;
-  return <DocumentButtons docs={[{ name: "Bon de dépôt", build: (shop) => repairDoc({ ...repair, received, warranty: warrantyLabel(repair) }, shop) }]} />;
+  const deposit = { ...repair, received, warranty: warrantyLabel(repair) };
+  return (
+    <DocumentButtons
+      docs={[
+        { name: "Ticket du client", build: (shop) => depositTicketDoc(deposit, shop) },
+        { name: "Bon de dépôt (magasin)", build: (shop) => depositSheetDoc(deposit, shop) },
+      ]}
+    />
+  );
 }

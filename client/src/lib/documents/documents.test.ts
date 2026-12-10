@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { documentsFor, invoiceDoc, orderFormDoc, repairDoc, parcelDoc, ticketDoc, type Doc, type Paper, type Shop } from "./documents";
+import { documentsFor, invoiceDoc, depositSheetDoc, depositTicketDoc, orderFormDoc, parcelDoc, ticketDoc, type Doc, type Paper, type Shop } from "./documents";
 
 const shop: Shop = { shopName: "DropZone", address: "Vieux Kouba", phones: "0550 00 00 00", footerNote: "Merci", fiscalMention: "Mention du régime", vatEnabled: false, vatRate: 19 };
 const sale: Paper = {
@@ -13,7 +13,7 @@ const sale: Paper = {
 const delivery: Paper = { ...sale, type: "delivery", status: "confirmed", method: null, shippingFee: 600, total: 90_600, address: "Cité 1", commune: "Kouba", wilaya: "Alger", paid: 0 };
 // Tout le texte d'un document, espaces des nombres comprises, pour y chercher ce qu'il dit.
 const textOf = (doc: Doc) =>
-  doc.blocks.map((block) => (block.kind === "rule" ? "" : block.kind === "row" ? `${block.left} ${block.right}` : block.text)).join("\n").replace(/\s/g, " ");
+  doc.blocks.map((block) => ("text" in block ? block.text : block.kind === "row" ? `${block.left} ${block.right}` : block.kind === "signatures" ? block.labels.join(" ") : "")).join("\n").replace(/\s/g, " ");
 
 describe("les documents à imprimer", () => {
   it("le ticket dit le magasin, les articles, la garantie, le total, le paiement et la mention fiscale", () => {
@@ -41,10 +41,25 @@ describe("les documents à imprimer", () => {
     for (const part of ["BON DE COMMANDE", "À payer à la livraison", "n'est pas une facture"]) expect(text).toContain(part);
   });
 
-  it("le bon de dépôt n'a aucun prix et laisse la place de la signature", () => {
-    const text = textOf(repairDoc({ reference: "H1", received: "2026-12-10T10:00:00.000Z", fullName: "Nadia", phone: "0551", deviceName: "S23", deviceColor: null, deviceState: null, issue: "Écran", accessories: null, warranty: "1 mois" }, shop));
-    for (const part of ["BON DE DÉPÔT", "H1", "Nadia", "S23", "Écran", "Accessoires laissés : Aucun", "Signature du client"]) expect(text).toContain(part);
-    expect(text).not.toContain("DA");
+  const deposit = {
+    reference: "H1", received: "2026-12-10T10:00:00.000Z", fullName: "Nadia", phone: "0551", deviceName: "S23",
+    deviceColor: null, deviceState: null, issue: "Écran", accessories: null, warranty: "Hors garantie",
+  };
+
+  it("le bon de dépôt gardé par le magasin est une page A4 avec les conditions et les signatures, sans prix", () => {
+    const doc = depositSheetDoc(deposit, shop);
+    expect(doc).toMatchObject({ widthMm: 210, minHeightMm: 297 });
+    for (const part of ["BON DE DÉPÔT", "H1", "Nadia", "S23", "Écran", "Accessoires laissés : Aucun", "sauvegarder", "La réparation n'est pas garantie", "Lu et approuvé"]) {
+      expect(textOf(doc)).toContain(part);
+    }
+    expect(doc.blocks.at(-1)).toMatchObject({ kind: "signatures" });
+    expect(textOf(doc)).not.toContain("DA");
+  });
+
+  it("le ticket du client porte le numéro de suivi, son téléphone et celui du magasin", () => {
+    const doc = depositTicketDoc(deposit, shop);
+    expect(doc.widthMm).toBe(80);
+    for (const part of ["H1", "0551", "0550 00 00 00", "S23", "Présentez ce ticket", "Suivi"]) expect(textOf(doc)).toContain(part);
   });
 
   it("la facture téléchargée porte le numéro, les mentions légales et la somme en lettres", () => {
