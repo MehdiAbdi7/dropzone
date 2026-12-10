@@ -145,6 +145,7 @@ export async function issueInvoice(id: number, now: Date = new Date(), role?: Ro
       note: order.note,
       warrantyTerms: settings.warrantyTerms,
       footerNote: settings.footerNote,
+      fiscalMention: settings.fiscalMention,
     };
   });
 }

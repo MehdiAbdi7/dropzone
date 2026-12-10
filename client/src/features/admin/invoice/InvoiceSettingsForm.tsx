@@ -75,6 +75,11 @@ function InvoiceSettingsForm({ initial }: { initial: InvoiceSettings }) {
         <span className="block">Note de bas de page</span>
         <input className="input" maxLength={300} value={values.footerNote} onChange={(event) => set({ footerNote: event.target.value })} />
       </label>
+      <label className="block text-sm font-semibold">
+        <span className="label">Mention fiscale sans TVA</span>
+        <input className="input" maxLength={200} value={values.fiscalMention} onChange={(event) => set({ fiscalMention: event.target.value })} />
+        <span className="font-normal text-ink-muted">Imprimée sur le ticket, le bon et la facture quand la TVA est éteinte. À demander au comptable.</span>
+      </label>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">TVA</legend>
         <label className="flex items-center gap-2 text-sm">

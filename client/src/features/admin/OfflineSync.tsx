@@ -6,6 +6,7 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { useMeQuery } from "@/features/auth/authApi";
 import { api } from "@/lib/api";
 import { useAppDispatch } from "@/lib/hooks";
+import { warmPdf } from "@/lib/documents/pdf";
 import { keepOrders, keepRepairs, warmCatalog } from "@/lib/offline/catalog";
 import { retryBrokenImages } from "@/lib/offline/images";
 import { getUser, saveUser } from "@/lib/offline/queue";
@@ -61,6 +62,8 @@ export default function OfflineSync() {
       // Les réparations en cours, pour les consulter sans réseau.
       await keepRepairs();
       await keepOrders();
+      // La bibliothèque des PDF, pour télécharger un ticket sans réseau.
+      warmPdf().catch(() => undefined);
       // Le catalogue pour vendre sans réseau, préparé en ligne (au plus toutes les 2 heures, sans bloquer l'écran).
       warmCatalog();
     })();

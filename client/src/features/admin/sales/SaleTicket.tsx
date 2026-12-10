@@ -18,6 +18,7 @@ import { Cost, useCosts } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import QuantityStepper from "@/features/cart/QuantityStepper";
 import { useCartPreviewQuery } from "@/features/orders/ordersApi";
+import type { Paper } from "@/lib/documents/documents";
 import { errorMessage } from "@/lib/errors";
 import { formatOptions, formatPrice } from "@/lib/format";
 import type { CartLine, PaymentMethod } from "@/types/api";
@@ -117,17 +118,37 @@ export default function SaleTicket(props: Props) {
   const patch = (key: string, changes: Partial<TicketLine>) =>
     setLines((current) => current.map((line) => (line.key === key ? { ...line, ...changes } : line)));
 
+  // Ce qui s'imprime sur le ticket : les lignes encaissées et les cadeaux.
+  const paperOf = (type: "in_store" | "exchange", reference: string, tradeIns?: { price: number }[]): Paper => ({
+    reference,
+    createdAt: new Date().toISOString(),
+    type,
+    status: "picked_up",
+    fullName: form.fullName,
+    phone: form.phone,
+    items: [
+      ...shown.map((line) => ({ name: line.name, options: line.options, condition: line.condition, quantity: line.quantity, unitPrice: line.unitPrice, isGift: false, warrantyMonths: line.hit.warrantyMonths })),
+      ...gifts.map((gift) => ({ name: gift.name, options: {}, condition: "new" as const, quantity: gift.quantity, unitPrice: 0, isGift: true })),
+    ],
+    shippingFee: 0,
+    total,
+    method,
+    tradeIns,
+  });
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (problem) return;
     try {
       const ticket = { lines: shown, form, method, note, acceptLimitations: accepted };
       if (props.exchange) {
-        props.onDone(await createExchange(buildExchangeBody({ ...ticket, tradeIns: props.exchange.tradeIns })).unwrap());
+        const done = await createExchange(buildExchangeBody({ ...ticket, tradeIns: props.exchange.tradeIns })).unwrap();
+        props.onDone({ ...done, paper: paperOf("exchange", done.reference, props.exchange.tradeIns.map((draft) => ({ price: tradeInPrice(draft) }))) });
       } else if (props.phoneOrder) {
         props.onDone(await createPhoneOrder(buildPhoneOrderBody(ticket, props.phoneOrder.draft)).unwrap());
       } else {
-        props.onDone(await createSale(buildSaleBody(ticket)).unwrap());
+        const done = await createSale(buildSaleBody(ticket)).unwrap();
+        props.onDone({ ...done, paper: paperOf("in_store", done.reference) });
       }
     } catch {
       // L'erreur RTK Query est affichée sous le bouton ; le ticket reste tel quel.

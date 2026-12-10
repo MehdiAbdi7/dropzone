@@ -1,3 +1,4 @@
+import type { Paper } from "@/lib/documents/documents";
 import { api } from "@/lib/api";
 import type { OrderStatus, ProductKind } from "@/types/api";
 import { data } from "./shared";
@@ -22,6 +23,7 @@ export type ExchangeDone = {
   notices: string[];
   // Vrai quand l'échange a été gardé sur le téléphone faute de réseau (09/12).
   offline?: boolean;
+  paper?: Paper;
 };
 
 // Une reprise : le téléphone du client, au prix que le magasin lui a donné.

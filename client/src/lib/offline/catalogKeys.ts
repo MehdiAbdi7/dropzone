@@ -9,7 +9,7 @@ import type { FetchArgs } from "@reduxjs/toolkit/query";
 // La recherche est comparée à l'identique (jamais « /admin/variants/12/arrivals », qui montre des achats).
 export const DELIVERY_PATHS = ["/admin/deliveries/summary"];
 export const PART_PATHS = ["/admin/parts", "/admin/part-categories", "/admin/part-devices"];
-const KEPT_PATHS = ["/admin/variants", "/categories", "/series", "/colors", "/admin/cash/today", ...DELIVERY_PATHS, ...PART_PATHS];
+const KEPT_PATHS = ["/admin/variants", "/categories", "/series", "/colors", "/admin/cash/today", "/admin/invoice-settings", ...DELIVERY_PATHS, ...PART_PATHS];
 
 export function catalogKey(args: string | FetchArgs): string | null {
   const url = typeof args === "string" ? args : args.url;
