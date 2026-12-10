@@ -39,6 +39,7 @@ function paint(ctx: CanvasRenderingContext2D, blocks: Block[], width: number, dr
     if (draw) ctx.fillText(text, x, y);
   };
   for (const block of blocks) {
+    if (block.kind === "signatures") continue;
     if (block.kind === "rule") {
       y += 12;
       if (draw) ctx.fillRect(PAD, y, inner, 2);
@@ -66,18 +67,41 @@ function paint(ctx: CanvasRenderingContext2D, blocks: Block[], width: number, dr
   return y + PAD;
 }
 
+const BOX = 200;
+
+// Les cadres à signer : en bas de la page quand elle a une hauteur minimale, sinon à la suite du texte.
+function paintSignatures(ctx: CanvasRenderingContext2D, labels: string[], width: number, top: number) {
+  const box = (width - PAD * (labels.length + 1)) / labels.length;
+  ctx.textAlign = "left";
+  ctx.font = `700 22px ${FONT}`;
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 2;
+  labels.forEach((label, index) => {
+    const x = PAD + index * (box + PAD);
+    ctx.strokeRect(x, top, box, BOX);
+    ctx.fillText(label, x + 12, top + 32);
+  });
+}
+
 export function drawDoc(doc: Doc): HTMLCanvasElement {
-  const width = doc.widthMm * DOTS;
+  const zoom = doc.zoom ?? 1;
+  // La mise en page se fait sur une largeur réduite, puis tout est agrandi : les caractères grandissent avec.
+  const width = Math.round((doc.widthMm * DOTS) / zoom);
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Le navigateur ne sait pas dessiner le document");
-  canvas.width = width;
+  canvas.width = doc.widthMm * DOTS;
+  const signatures = doc.blocks.find((block) => block.kind === "signatures");
   // La hauteur se mesure d'abord : changer la taille d'un canvas efface tout, réglages compris.
-  canvas.height = paint(ctx, doc.blocks, width, false);
+  const text = paint(ctx, doc.blocks, width, false) + (signatures ? BOX + PAD : 0);
+  const height = Math.max(text, Math.round(((doc.minHeightMm ?? 0) * DOTS) / zoom));
+  canvas.height = Math.round(height * zoom);
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#000000";
+  ctx.scale(zoom, zoom);
   paint(ctx, doc.blocks, width, true);
+  if (signatures) paintSignatures(ctx, signatures.labels, width, height - BOX - PAD);
   return canvas;
 }
 

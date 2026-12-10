@@ -31,9 +31,12 @@ export type Paper = {
 export type Block =
   | { kind: "title" | "center" | "text" | "bold" | "big"; text: string }
   | { kind: "row"; left: string; right: string; strong?: boolean }
-  | { kind: "rule" };
+  | { kind: "rule" }
+  // Des cadres à signer, côte à côte, posés en bas de la page.
+  | { kind: "signatures"; labels: string[] };
 
-export type Doc = { fileName: string; widthMm: number; blocks: Block[] };
+// `minHeightMm` : une page entière même si le texte est plus court. `zoom` : des caractères plus grands sur une grande page.
+export type Doc = { fileName: string; widthMm: number; blocks: Block[]; minHeightMm?: number; zoom?: number };
 export type DocKind = "ticket" | "parcel" | "orderForm";
 
 const line = (kind: "title" | "center" | "text" | "bold" | "big", text: string): Block => ({ kind, text });
@@ -154,32 +157,84 @@ type Deposit = {
   issue: string;
   accessories: string | null;
   warranty: string;
+  // 0 tant que le prix n'est pas fixé.
+  total: number;
+  underWarranty: boolean;
 };
 
-export function repairDoc(repair: Deposit, shop: Shop): Doc {
-  const rows: [string, string][] = [
-    ["Client", repair.fullName],
-    ["Téléphone", repair.phone],
-    ["Appareil", repair.deviceName],
-    ["Couleur", repair.deviceColor ?? "Non précisée"],
-    ["État à l'arrivée", repair.deviceState ?? "Non précisé"],
-    ["Panne décrite", repair.issue],
-    ["Accessoires laissés", repair.accessories ?? "Aucun"],
-    ["Garantie", repair.warranty],
-  ];
+// Le client paie le jour où il récupère son appareil, jamais avant.
+function agreedPrice(repair: Deposit): string {
+  if (repair.underWarranty) return "Sous garantie d'achat : rien à payer.";
+  return `Prix convenu : ${repair.total > 0 ? formatPrice(repair.total) : "................ DA"}, à payer à la récupération.`;
+}
+
+const depositRows = (repair: Deposit): [string, string][] => [
+  ["Appareil", repair.deviceName],
+  ["Couleur", repair.deviceColor ?? "Non précisée"],
+  ["État à l'arrivée", repair.deviceState ?? "Non précisé"],
+  ["Panne décrite", repair.issue],
+  ["Accessoires laissés", repair.accessories ?? "Aucun"],
+];
+
+// Les conditions que le client signe. Elles informent et protègent le magasin ; elles ne remplacent pas un avis juridique.
+const CONDITIONS = [
+  "Le client certifie être le propriétaire de l'appareil, ou être autorisé à le faire réparer.",
+  "Le client est invité à sauvegarder ses données avant le dépôt. Le magasin n'est pas responsable d'une perte de données.",
+  "Le client retire sa carte SIM et sa carte mémoire. Le magasin n'en est pas responsable si elles restent dans l'appareil.",
+  "Les rayures, chocs et défauts présents à l'arrivée ne peuvent pas être reprochés au magasin.",
+  "Un appareil tombé dans l'eau, déjà ouvert ou réparé ailleurs peut présenter d'autres pannes, ou ne plus s'allumer, pendant le diagnostic ou la réparation.",
+  "Une réparation payante n'est faite qu'après l'accord du client sur le prix, payé le jour de la récupération. Si le prix change, le magasin redemande son accord.",
+  "La réparation n'est pas garantie par le magasin.",
+  "Seuls les accessoires notés sur ce bon sont rendus.",
+  "L'appareil est remis contre le ticket de dépôt. Sans ticket, une pièce d'identité est demandée.",
+  "Le client récupère son appareil dans les 3 mois après avoir été prévenu. Passé ce délai, le magasin ne répond plus de sa conservation.",
+];
+
+// La page A4 que le magasin garde, signée par le client.
+export function depositSheetDoc(repair: Deposit, shop: Shop): Doc {
   return {
     fileName: `bon-de-depot-${repair.reference}`,
-    widthMm: 80,
+    widthMm: 210,
+    minHeightMm: 297,
+    zoom: 1.55,
     blocks: [
       ...header(shop, "BON DE DÉPÔT", { reference: repair.reference, createdAt: repair.received }),
-      ...rows.map(([label, value]) => line("text", `${label} : ${value}`)),
+      line("big", repair.fullName),
+      line("bold", repair.phone),
       rule,
-      line("text", "Présentez ce bon pour récupérer votre appareil. Le magasin n'est pas responsable des données de l'appareil : sauvegardez-les avant le dépôt."),
-      line("bold", "Signature du client :"),
-      // La place pour signer.
+      ...depositRows(repair).map(([label, value]) => line("text", `${label} : ${value}`)),
+      line("text", `Garantie d'achat de l'appareil : ${repair.warranty}`),
+      line("big", agreedPrice(repair)),
       rule,
+      line("bold", "Conditions du dépôt"),
+      ...CONDITIONS.map((text, index) => line("text", `${index + 1}. ${text}`)),
       rule,
+      line("text", "Lu et approuvé, bon pour accord sur la réparation et son prix, le ........../........../.............."),
+      { kind: "signatures", labels: ["Signature du client", "Signature et cachet du magasin"] },
+    ],
+  };
+}
+
+// Le ticket remis au client : c'est lui qu'il présente pour récupérer son appareil.
+export function depositTicketDoc(repair: Deposit, shop: Shop): Doc {
+  return {
+    fileName: `ticket-depot-${repair.reference}`,
+    widthMm: 80,
+    blocks: [
+      ...header(shop, "TICKET DE DÉPÔT", { reference: repair.reference, createdAt: repair.received }),
+      line("center", "Votre numéro de suivi"),
+      line("title", repair.reference),
+      line("center", "Votre téléphone"),
+      line("title", repair.phone),
       rule,
+      line("bold", repair.deviceName),
+      line("text", repair.issue),
+      line("text", `Accessoires laissés : ${repair.accessories ?? "Aucun"}`),
+      line("bold", agreedPrice(repair)),
+      rule,
+      line("bold", "Présentez ce ticket pour récupérer votre appareil."),
+      line("text", "Suivez la réparation sur la page « Suivi » de notre site, avec ces deux numéros."),
+      ...(shop.phones ? [line("text", `Nous appeler : ${shop.phones}`)] : []),
     ],
   };
 }
