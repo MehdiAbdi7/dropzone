@@ -6,7 +6,7 @@ import type { Condition, Options, OrderStatus, OrderType, PaymentMethod } from "
 // Ce que disent les documents du magasin (10/12) : ticket de caisse, fiche colis, bon de commande. Sans dessin : une suite
 // de blocs, que draw.ts met en page. La facture A4 numérotée reste à part (features/admin/invoice).
 
-export type Shop = { shopName: string; address: string; phones: string; footerNote: string; fiscalMention: string; vatEnabled: boolean; vatRate: number };
+export type Shop = { shopName: string; address: string; phones: string; footerNote: string; fiscalMention: string };
 
 // Ce qu'il faut savoir d'une commande ou d'une vente pour l'imprimer.
 export type Paper = {
@@ -65,12 +65,8 @@ function articles(paper: Paper, priced: boolean): Block[] {
 const shipping = (paper: Paper): Block[] =>
   paper.type === "delivery" ? [row("Livraison", paper.shippingFee === 0 ? "Offerte" : formatPrice(paper.shippingFee))] : [];
 
-// La TVA détaillée quand le magasin y est soumis ; sinon la mention de son régime, telle qu'il l'a écrite dans les réglages.
-function tax(shop: Shop, total: number): Block[] {
-  if (!shop.vatEnabled) return shop.fiscalMention ? [line("center", shop.fiscalMention)] : [];
-  const excluding = Math.round(total / (1 + shop.vatRate / 100));
-  return [row("Total hors taxe", formatPrice(excluding)), row(`TVA ${shop.vatRate} %`, formatPrice(total - excluding))];
-}
+// La mention du régime fiscal du magasin, telle qu'il l'a écrite dans les réglages. La TVA, elle, s'ajoute sur la facture.
+const mention = (shop: Shop): Block[] => (shop.fiscalMention ? [line("center", shop.fiscalMention)] : []);
 
 const client = (paper: Paper): Block[] => {
   const who = [paper.fullName, paper.phone].filter(Boolean).join(" · ");
@@ -90,7 +86,7 @@ export function ticketDoc(paper: Paper, shop: Shop): Doc {
       ...shipping(paper),
       row("Total", formatPrice(paper.total), true),
       ...(taken > 0 ? [row("Repris au client", formatPrice(taken)), row(paper.total >= taken ? "Différence payée" : "Rendu au client", formatPrice(Math.abs(paper.total - taken)), true)] : []),
-      ...tax(shop, paper.total),
+      ...mention(shop),
       ...(method ? [line("text", `Payé : ${method}`)] : []),
       ...client(paper),
       ...(shop.footerNote ? [rule, line("center", shop.footerNote)] : []),
@@ -139,7 +135,7 @@ export function orderFormDoc(paper: Paper, shop: Shop): Doc {
       ...shipping(paper),
       row("Total", formatPrice(paper.total), true),
       ...(paid > 0 ? [row("Déjà payé", formatPrice(paid)), row("Reste à payer", formatPrice(paper.total - paid), true)] : [line("bold", `À payer ${place}`)]),
-      ...tax(shop, paper.total),
+      ...mention(shop),
       rule,
       line("center", "Ce bon n'est pas une facture : la facture est remise par le magasin."),
     ],
@@ -269,7 +265,7 @@ export function invoiceDoc(invoice: InvoicePaper, shop: Shop): Doc {
       ...invoice.lines.flatMap((item) => [row(`${item.quantity} × ${item.name}`, item.isGift ? "Offert" : formatPrice(item.total), true), line("text", item.detail)]),
       rule,
       ...invoice.totals.map(([label, value]) => row(label, value, label.startsWith("Total"))),
-      ...(shop.vatEnabled || !shop.fiscalMention ? [] : [line("center", shop.fiscalMention)]),
+      ...mention(shop),
       rule,
       line("text", `Arrêtée la présente facture à la somme de : ${invoice.totalInWords}.`),
       line("text", `Mode de paiement : ${invoice.payment}`),

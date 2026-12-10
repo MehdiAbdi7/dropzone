@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { use } from "react";
+import { use, useState } from "react";
 import { canAccess, homeFor } from "@/features/admin/access";
 import { useInvoiceQuery } from "@/features/admin/api/invoiceApi";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { downloadInvoice } from "@/features/admin/invoice/downloadInvoice";
 import InvoiceSheet from "@/features/admin/invoice/InvoiceSheet";
+import { applyVat } from "@/features/admin/invoice/invoiceView";
 import { errorMessage } from "@/lib/errors";
 
 // La facture d'une commande (lot 6, 15/11) : préremplie avec toutes les infos de la commande et son type.
@@ -18,6 +19,10 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const role = useAdminRole();
   const orderId = Number(id);
   const { data, error, isLoading } = useInvoiceQuery(orderId, { skip: !Number.isInteger(orderId) || orderId < 1 });
+  // La TVA se décide devant la facture (10/12, demande de Mehdi) : cochée, elle s'ajoute au prix. Éteinte à chaque
+  // ouverture.
+  const [withVat, setWithVat] = useState(false);
+  const invoice = data ? applyVat(data, withVat) : undefined;
 
   return (
     <div className="space-y-5">
@@ -30,10 +35,16 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         <button type="button" className="btn btn-primary pointer-coarse:hidden" disabled={!data} onClick={() => window.print()}>
           Imprimer
         </button>
-        {data ? (
-          <button type="button" className="btn btn-secondary" onClick={() => downloadInvoice(data)}>
+        {invoice ? (
+          <button type="button" className="btn btn-secondary" onClick={() => downloadInvoice(invoice)}>
             Télécharger
           </button>
+        ) : null}
+        {data?.vat ? (
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" className="size-5 accent-[var(--blue)]" checked={withVat} onChange={(event) => setWithVat(event.target.checked)} />
+            Avec la TVA ({data.vat.rate} %)
+          </label>
         ) : null}
       </div>
       {isLoading ? <p className="text-ink-muted">Préparation de la facture…</p> : null}
@@ -42,7 +53,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           {errorMessage(error)}
         </p>
       ) : null}
-      {data ? <InvoiceSheet invoice={data} /> : null}
+      {invoice ? <InvoiceSheet invoice={invoice} /> : null}
     </div>
   );
 }

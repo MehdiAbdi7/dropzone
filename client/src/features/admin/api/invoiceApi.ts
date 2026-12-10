@@ -4,7 +4,7 @@ import { data } from "./shared";
 
 // La facture (lot 6) : les réglages qui s'impriment, et la facture d'une commande.
 
-// Réglages › Facture. Un champ vide n'apparaît pas sur la facture ; la TVA est éteinte par défaut.
+// Réglages › Facture. Un champ vide n'apparaît pas sur la facture ; la TVA s'ajoute depuis la facture elle-même.
 export type InvoiceSettings = {
   shopName: string;
   legalForm: string;
@@ -20,7 +20,6 @@ export type InvoiceSettings = {
   warrantyTerms: string;
   footerNote: string;
   fiscalMention: string;
-  vatEnabled: boolean;
   vatRate: number;
 };
 
@@ -29,7 +28,7 @@ export type Invoice = {
   number: string;
   year: number;
   issuedAt: string;
-  shop: Omit<InvoiceSettings, "warrantyTerms" | "footerNote" | "fiscalMention" | "vatEnabled" | "vatRate" | "shopName"> & { name: string };
+  shop: Omit<InvoiceSettings, "warrantyTerms" | "footerNote" | "fiscalMention" | "vatRate" | "shopName"> & { name: string };
   order: { id: number; number: number; reference: string; dailyNumber: number; businessDate: string; type: OrderType; status: OrderStatus; createdAt: string };
   customer: { fullName: string; phone: string; wilaya: string | null; commune: string | null; address: string | null };
   // null tant que rien n'est payé (une livraison se paie à la réception).
@@ -51,7 +50,8 @@ export type Invoice = {
   total: number;
   totalInWords: string;
   discount: number;
-  vat: { rate: number; excludingTax: number; amount: number } | null;
+  // La TVA à ajouter si on l'active ; null sur une facture sans TVA.
+  vat: { rate: number; amount: number; totalInWords: string } | null;
   // Les téléphones repris (plusieurs depuis le 30/11) ; liste vide hors échange.
   tradeIns: { modelName: string; color: string; price: number }[];
   difference: number | null;

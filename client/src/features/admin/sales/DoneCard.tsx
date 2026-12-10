@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/ui/icons";
 
-// L'écran de fin d'un geste du comptoir (10/12, demande de Mehdi : « tout est trop mis ensemble ») : trois blocs
-// séparés, toujours dans le même ordre. Ce qui vient d'être enregistré, puis les papiers à remettre, puis la suite.
+// L'écran de fin d'un geste du comptoir : une seule carte au milieu (10/12, les deux cartes côte à côte faisaient
+// désordre sur PC). Ce qui vient d'être enregistré, puis les papiers à remettre, puis la suite.
 export default function DoneCard({
   title,
   newLabel,
@@ -20,8 +20,8 @@ export default function DoneCard({
   children: ReactNode;
 }) {
   return (
-    <section role="status" className="mx-auto grid w-full max-w-xl items-start gap-2 lg:max-w-4xl lg:grid-cols-2" aria-labelledby="done-title">
-      <div className="card space-y-2 p-4 text-center">
+    <section role="status" className="card mx-auto w-full max-w-lg space-y-4 p-4 sm:p-5" aria-labelledby="done-title">
+      <div className="space-y-2 text-center">
         <span aria-hidden="true" className="mx-auto grid size-10 place-items-center rounded-full bg-emerald-500/15 text-emerald-500">
           <CheckIcon />
         </span>
@@ -30,19 +30,17 @@ export default function DoneCard({
         </h2>
         {children}
       </div>
-      <div className="space-y-2">
       {documents ? (
-        <div className="card space-y-2 p-3">
+        <div className="space-y-2 border-t border-line pt-4">
           <h3 className="text-base">Documents à remettre</h3>
           {documents}
         </div>
       ) : null}
-      <div className="space-y-2">
+      <div className="grid gap-2 border-t border-line pt-4 sm:auto-cols-fr sm:grid-flow-col">
+        {links}
         <button type="button" className="btn btn-primary w-full" onClick={onNew}>
           {newLabel}
         </button>
-        {links ? <div className="grid auto-cols-fr gap-2 sm:grid-flow-col empty:hidden">{links}</div> : null}
-      </div>
       </div>
     </section>
   );

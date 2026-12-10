@@ -58,20 +58,20 @@ export const tradeInsTotal = (drafts: TradeInDraft[]): number => drafts.reduce((
 export function tradeInsProblem(drafts: TradeInDraft[]): string | null {
   for (const [index, draft] of drafts.entries()) {
     const problem = tradeInProblem(draft);
-    if (problem) return drafts.length > 1 ? `Téléphone ${index + 1} : ${problem}` : problem;
+    if (problem) return drafts.length > 1 ? `Produit ${index + 1} : ${problem}` : problem;
   }
   return null;
 }
 
 // Ce que l'API refuserait de toute façon, dit tout de suite en français. Le premier problème seulement.
 export function tradeInProblem(draft: TradeInDraft): string | null {
-  if (!draft.model) return "Choisissez le modèle du téléphone repris.";
-  if (!draft.variant.options.Couleur) return "Choisissez la couleur du téléphone repris.";
+  if (!draft.model) return "Choisissez le modèle du produit repris.";
+  if (!draft.variant.options.Couleur) return "Choisissez la couleur du produit repris.";
   const price = tradeInPrice(draft);
   if (Number.isNaN(price) || price > MAX_UNIT_PRICE) {
     return "Le prix de reprise : un nombre entier de dinars, de 0 à 10 000 000, saisi par le magasin.";
   }
-  if (missingBox(draft.variant)) return "Dites si le téléphone repris a sa boîte d'origine.";
+  if (missingBox(draft.variant)) return "Dites si le produit repris a sa boîte d'origine.";
   if (draft.variant.warrantyMonths.trim() === "" || invalidWarranty(draft.variant)) {
     return "Indiquez la garantie de l'occasion, de 1 à 36 mois.";
   }

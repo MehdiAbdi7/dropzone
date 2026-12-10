@@ -57,7 +57,7 @@ export default function TradeInForm({
 
   return (
     <fieldset className="overflow-hidden rounded-xl border border-line bg-surface">
-      <legend className="sr-only">Le téléphone du client</legend>
+      <legend className="sr-only">Le produit du client</legend>
       <div className="divide-y divide-line">
         {shows(0) || shows(1) ? (
         <section className="space-y-4 p-4 sm:p-5">
@@ -158,7 +158,7 @@ export default function TradeInForm({
             <SectionHeading
               number="02"
               title="Prix de reprise"
-              description="Saisi à la main : c'est le prix que le magasin donne au client pour son téléphone."
+              description="Saisi à la main : c'est le prix que le magasin donne au client pour son produit."
             />
             <Field id={id("price")} label="Prix de reprise (DA)" hint="Il devient le prix d'achat de l'occasion quand elle sera mise en vente.">
               <input
@@ -169,7 +169,7 @@ export default function TradeInForm({
                 onChange={(event) => onChange({ ...draft, price: event.target.value.replace(/\D/g, "") })}
               />
             </Field>
-            {!Number.isNaN(price) ? <p className="text-sm font-semibold">{formatPrice(price)} pour son téléphone</p> : null}
+            {!Number.isNaN(price) ? <p className="text-sm font-semibold">{formatPrice(price)} pour son produit</p> : null}
           </section>
         )}
 

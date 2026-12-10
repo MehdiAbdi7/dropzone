@@ -184,7 +184,7 @@ describe("plusieurs téléphones repris", () => {
   it("dit quel téléphone pose problème quand il y en a plusieurs", () => {
     expect(tradeInsProblem([draft(), draft()])).toBeNull();
     const incomplete = draft({}, { warrantyMonths: "" });
-    expect(tradeInsProblem([draft(), incomplete])).toBe(`Téléphone 2 : ${tradeInProblem(incomplete)}`);
+    expect(tradeInsProblem([draft(), incomplete])).toBe(`Produit 2 : ${tradeInProblem(incomplete)}`);
     // Avec un seul téléphone, pas de numéro dans le message.
     expect(tradeInsProblem([incomplete])).toBe(tradeInProblem(incomplete));
   });

@@ -42,3 +42,15 @@ export function customerAddress(customer: Invoice["customer"]): string | null {
   const parts = [customer.address, customer.commune, customer.wilaya].filter((part): part is string => !!part);
   return parts.length > 0 ? parts.join(", ") : null;
 }
+
+// La case « Avec la TVA » (10/12) : cochée, la TVA s'ajoute au total, à la somme en lettres et à la différence d'un
+// échange. Décochée, la facture reste au prix hors taxe.
+export function applyVat(invoice: Invoice, on: boolean): Invoice {
+  if (!on || !invoice.vat) return { ...invoice, vat: null };
+  return {
+    ...invoice,
+    total: invoice.total + invoice.vat.amount,
+    totalInWords: invoice.vat.totalInWords,
+    difference: invoice.difference === null ? null : invoice.difference + invoice.vat.amount,
+  };
+}

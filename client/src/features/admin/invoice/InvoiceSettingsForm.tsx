@@ -78,36 +78,23 @@ function InvoiceSettingsForm({ initial }: { initial: InvoiceSettings }) {
       <label className="block text-sm font-semibold">
         <span className="label">Mention fiscale sans TVA</span>
         <input className="input" maxLength={200} value={values.fiscalMention} onChange={(event) => set({ fiscalMention: event.target.value })} />
-        <span className="font-normal text-ink-muted">Imprimée sur le ticket, le bon et la facture quand la TVA est éteinte. À demander au comptable.</span>
+        <span className="font-normal text-ink-muted">Imprimée sur le ticket, le bon et la facture sans TVA. À demander au comptable.</span>
       </label>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold">TVA</legend>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-5 accent-[var(--blue)]"
-            checked={values.vatEnabled}
-            onChange={(event) => set({ vatEnabled: event.target.checked })}
-          />
-          Afficher la TVA sur la facture (éteinte tant que le statut du magasin n&apos;est pas connu)
-        </label>
-        {values.vatEnabled ? (
-          <label className="block text-sm font-semibold">
-            <span className="label">Taux de TVA (%)</span>
-            <input
-              className="input w-28"
-              inputMode="numeric"
-              value={Number.isNaN(values.vatRate) ? "" : values.vatRate}
-              onChange={(event) => set({ vatRate: event.target.value.trim() === "" ? Number.NaN : Number(event.target.value.replace(/\D/g, "")) })}
-            />
-          </label>
-        ) : null}
-        {vatInvalid && values.vatEnabled ? (
-          <p role="alert" className="field-error">
-            Un taux entier, de 0 à 100.
-          </p>
-        ) : null}
-      </fieldset>
+      <label className="block text-sm font-semibold">
+        <span className="label">Taux de TVA (%)</span>
+        <input
+          className="input w-28"
+          inputMode="numeric"
+          value={Number.isNaN(values.vatRate) ? "" : values.vatRate}
+          onChange={(event) => set({ vatRate: event.target.value.trim() === "" ? Number.NaN : Number(event.target.value.replace(/\D/g, "")) })}
+        />
+        <span className="font-normal text-ink-muted">La TVA s&apos;ajoute facture par facture, avec la case en haut de la facture.</span>
+      </label>
+      {vatInvalid ? (
+        <p role="alert" className="field-error">
+          Un taux entier, de 0 à 100.
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="field-error">
           {errorMessage(error)}
@@ -118,7 +105,7 @@ function InvoiceSettingsForm({ initial }: { initial: InvoiceSettings }) {
           Réglages de la facture enregistrés.
         </p>
       ) : null}
-      <button type="submit" className="btn btn-primary" disabled={isLoading || (values.vatEnabled && vatInvalid) || !values.shopName.trim()}>
+      <button type="submit" className="btn btn-primary" disabled={isLoading || vatInvalid || !values.shopName.trim()}>
         Enregistrer
       </button>
     </form>

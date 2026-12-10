@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatPrice } from "@/lib/format";
 import type { Invoice } from "@/features/admin/api/invoiceApi";
-import { customerAddress, exchangeText, invoiceDate, invoiceTypeLabel, legalLines, paymentText } from "./invoiceView";
+import { applyVat, customerAddress, exchangeText, invoiceDate, invoiceTypeLabel, legalLines, paymentText } from "./invoiceView";
 
 // Ce que la facture écrit (lot 6) : les phrases qui dépendent du type de commande et des champs remplis.
 const shop = { name: "DropZone", legalForm: "", address: "", phones: "", email: "", instagram: "", registerNumber: "", nif: "", nis: "", taxArticle: "", rib: "" };
@@ -57,5 +57,17 @@ describe("customerAddress", () => {
       "12 rue des Frères Bouadou, Kouba, Alger",
     );
     expect(customerAddress({ fullName: "A", phone: "1", wilaya: null, commune: null, address: null })).toBeNull();
+  });
+});
+
+describe("applyVat", () => {
+  const invoice = { total: 42_000, totalInWords: "hors taxe", difference: -1_000, vat: { rate: 19, amount: 7_980, totalInWords: "avec la taxe" } } as Invoice;
+
+  it("ajoute la TVA au total, à la somme en lettres et à la différence d'un échange", () => {
+    expect(applyVat(invoice, true)).toMatchObject({ total: 49_980, totalInWords: "avec la taxe", difference: 6_980 });
+  });
+
+  it("sans la TVA, rien ne change et le total reste le hors taxe", () => {
+    expect(applyVat(invoice, false)).toMatchObject({ total: 42_000, totalInWords: "hors taxe", difference: -1_000, vat: null });
   });
 });

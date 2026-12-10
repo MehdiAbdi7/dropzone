@@ -43,11 +43,11 @@ async function setSettings(agent: Agent, patch: Record<string, unknown>) {
 }
 
 describe("Les réglages de la facture", () => {
-  it("ont des valeurs de départ : le nom du magasin, aucun champ légal, TVA éteinte", async () => {
+  it("ont des valeurs de départ : le nom du magasin, aucun champ légal", async () => {
     const { agent } = await loginAs("admin");
     const response = await agent.get("/admin/invoice-settings");
     expect(response.status).toBe(200);
-    expect(response.body.data).toMatchObject({ shopName: "DropZone", nif: "", rib: "", vatEnabled: false, vatRate: 19 });
+    expect(response.body.data).toMatchObject({ shopName: "DropZone", nif: "", rib: "", vatRate: 19 });
   });
 
   it("s'enregistrent, les espaces autour sont retirés", async () => {
@@ -66,7 +66,6 @@ describe("Les réglages de la facture", () => {
       rib: "",
       warrantyTerms: "Garantie sur présentation de la facture.",
       footerNote: "Merci de votre confiance.",
-      vatEnabled: false,
       vatRate: 19,
     });
     expect(saved.status).toBe(200);
@@ -107,7 +106,7 @@ describe("POST /admin/orders/:id/invoice", () => {
       shippingFee: 0,
       total: 240_000,
       totalInWords: "deux cent quarante mille dinars algériens",
-      vat: null,
+      vat: { rate: 19 },
       tradeIns: [],
     });
     expect(invoice.lines).toHaveLength(1);
@@ -177,13 +176,13 @@ describe("POST /admin/orders/:id/invoice", () => {
     expect(gift).toMatchObject({ unitPrice: 0, lineTotal: 0 });
   });
 
-  it("la TVA, quand elle est allumée, sépare le hors taxe du taux", async () => {
+  it("la TVA est calculée en plus du total, qui reste le prix hors taxe", async () => {
     const { agent } = await counter();
-    expect((await setSettings(agent, { vatEnabled: true, vatRate: 19 })).status).toBe(200);
+    expect((await setSettings(agent, { vatRate: 19 })).status).toBe(200);
     const id = (await agent.post("/admin/sales").send(sale({ lines: [{ sku: "CHG-20W", quantity: 1 }] })).expect(201)).body.data.id;
     const invoice = (await invoiceOf(agent, id)).body.data;
-    // 2 500 DA TTC = 2 101 HT + 399 de TVA (19 %).
-    expect(invoice.vat).toEqual({ rate: 19, excludingTax: 2_101, amount: 399 });
+    // 2 500 DA hors taxe + 475 de TVA (19 %) = 2 975 DA, seulement si on l'active devant la facture.
+    expect(invoice.vat).toEqual({ rate: 19, amount: 475, totalInWords: "deux mille neuf cent soixante-quinze dinars algériens" });
     expect(invoice.total).toBe(2_500);
   });
 

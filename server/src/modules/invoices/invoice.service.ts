@@ -82,8 +82,8 @@ export async function issueInvoice(id: number, now: Date = new Date(), role?: Ro
       lineTotal: item.unitPrice * item.quantity,
       isGift: item.isGift,
     }));
-    // Les prix du magasin sont TTC : la TVA, quand elle est allumée, se sépare du total.
-    const excludingTax = Math.round(order.total / (1 + settings.vatRate / 100));
+    // Les prix du magasin sont hors taxe : la TVA, quand on l'active devant la facture, s'ajoute au total (10/12).
+    const vatAmount = Math.round((order.total * settings.vatRate) / 100);
 
     return {
       number: formatInvoiceNumber(invoiceYear, invoiceNumber),
@@ -133,7 +133,7 @@ export async function issueInvoice(id: number, now: Date = new Date(), role?: Ro
       total: order.total,
       totalInWords: amountInWords(order.total),
       discount: priceReduction(order.items),
-      vat: settings.vatEnabled ? { rate: settings.vatRate, excludingTax, amount: order.total - excludingTax } : null,
+      vat: { rate: settings.vatRate, amount: vatAmount, totalInWords: amountInWords(order.total + vatAmount) },
       // Les téléphones repris (jusqu'à cinq depuis le 30/11), chacun à son prix ; la différence est calculée sur leur CUMUL.
       tradeIns: order.tradeIns.map((tradeIn) => ({
         modelName: `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`,
