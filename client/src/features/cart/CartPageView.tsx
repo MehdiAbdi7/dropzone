@@ -7,6 +7,7 @@ import Spinner from "@/components/ui/Spinner";
 import { CartIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { warrantyLabel } from "@/config/warranty";
+import { reportRows } from "@/features/orders/orderLines";
 import Breadcrumb from "@/features/shop/Breadcrumb";
 import { formatOptions, formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
@@ -153,6 +154,7 @@ function CartLineCard({ line }: { line: WindowLine }) {
   // quantité au stock réel à sa réponse (ligne signalée).
   const max = line.maxQuantity ?? MAX_PER_LINE;
   const name = snapshot?.name ?? "Article";
+  const facts = reportRows(snapshot?.conditionReport ?? null);
   const price =
     line.lineTotal !== null ? formatPrice(line.lineTotal) : <Spinner label={`Prix de ${name} en cours de calcul`} className="size-5" />;
   return (
@@ -169,8 +171,7 @@ function CartLineCard({ line }: { line: WindowLine }) {
                 {CONDITION_LABELS[snapshot.condition]}
                 {options ? `, ${options}` : ""}
               </p>
-              {snapshot.conditionReport ? <p className="text-sm">{snapshot.conditionReport}</p> : null}
-              {warranty ? <p className="text-xs font-semibold">{warranty}</p> : null}
+              {warranty ? <p className="text-xs font-semibold text-blue-ink">{warranty}</p> : null}
             </>
           ) : (
             <p aria-hidden="true" className="h-6 w-44 animate-pulse rounded bg-surface-2" />
@@ -185,6 +186,17 @@ function CartLineCard({ line }: { line: WindowLine }) {
         </div>
         <p className="hidden font-display text-lg font-bold whitespace-nowrap tabular-nums sm:block">{price}</p>
       </div>
+      {/* La fiche d'état d'une occasion, sur toute la largeur et une information par ligne (10/12, « mieux organisé »). */}
+      {facts.length ? (
+        <dl aria-label={`État : ${name}`} className="divide-y divide-line rounded-xl border border-line bg-surface-2 px-3 text-sm">
+          {facts.map((fact) => (
+            <div key={fact.label} className="flex justify-between gap-4 py-1.5">
+              <dt className="shrink-0 text-ink-muted">{fact.label}</dt>
+              <dd className="min-w-0 text-right font-semibold break-words">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
         {/* Une affaire peut avoir plusieurs exemplaires identiques (arrivage) : même « − + » qu'un neuf. */}
         <QuantityStepper
