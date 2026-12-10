@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import PendingList from "@/features/admin/PendingList";
 import { useRepairCountsQuery, useRepairsQuery } from "@/features/admin/api/repairsApi";
@@ -25,10 +25,20 @@ export default function RepairsPage() {
   );
 }
 
+function subscribeOnline(change: () => void) {
+  window.addEventListener("online", change);
+  window.addEventListener("offline", change);
+  return () => {
+    window.removeEventListener("online", change);
+    window.removeEventListener("offline", change);
+  };
+}
+
 function RepairsList() {
   const [tab, setTab] = useState<RepairsTab>("new");
   const [text, setText] = useState("");
   const [creating, setCreating] = useState(false);
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const caps = repairCapabilities(useAdminRole());
   const repairWindow = useRepairWindow();
   // La recherche attend une pause dans la saisie : chaque touche relancerait la requête.
@@ -50,7 +60,13 @@ function RepairsList() {
         ) : null}
       </div>
 
-      <PendingList scope="repair" />
+      <PendingList scope="repair" q={text.trim()} />
+
+      {online ? null : (
+        <p role="status" className="card p-3 text-sm text-ink-muted">
+          Hors ligne : voici les réparations gardées sur ce téléphone. Les étapes et les modifications attendent le réseau.
+        </p>
+      )}
 
       <RepairsTabs tab={tab} onChange={setTab} newCount={counts?.new} ongoingCount={counts?.ongoing} />
 
@@ -68,9 +84,9 @@ function RepairsList() {
       </label>
 
       {isNetworkError(error) ? (
-        // Sans réseau la liste n'est pas gardée (elle montre des clients) : on le dit, et on rappelle ce qui reste possible.
+        // Sans réseau et sans copie sur ce téléphone (jamais ouvert en ligne) : on le dit, et on rappelle ce qui reste possible.
         <p role="status" className="card p-4 text-sm">
-          Hors ligne : la liste des réparations a besoin du réseau. Vous pouvez quand même créer une nouvelle réparation avec le bouton ci-dessus : elle est gardée sur ce téléphone et part toute seule dès que le réseau revient.
+          Hors ligne : la liste des réparations n&apos;a pas encore été gardée sur ce téléphone (ouvrez cette page une fois avec du réseau). Vous pouvez quand même créer une nouvelle réparation avec le bouton ci-dessus : elle est gardée sur ce téléphone et part toute seule dès que le réseau revient.
         </p>
       ) : error ? (
         <p role="alert" className="field-error">

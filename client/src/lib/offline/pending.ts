@@ -4,13 +4,13 @@ import type { QueuedOp } from "./plan";
 // contient que ce que le formulaire a envoyé (des références, pas des noms) : les noms et les prix viennent du catalogue
 // gardé pour le hors ligne.
 
-// « sale » : tout ce qui est saisi sur la page Vente, commandes par téléphone comprises.
-export type PendingScope = "all" | "sale" | "exchange" | "delivery" | "pickup" | "repair";
+// « store » : les ventes au magasin. Chaque onglet n'a que sa liste (10/12).
+export type PendingScope = "all" | "store" | "exchange" | "delivery" | "pickup" | "repair";
 type Op = Pick<QueuedOp, "url" | "body">;
 
 export function inScope(op: Op, scope: PendingScope): boolean {
   if (scope === "all") return true;
-  if (scope === "sale") return op.url === "/admin/sales" || op.url === "/admin/orders";
+  if (scope === "store") return op.url === "/admin/sales";
   if (scope === "exchange") return op.url === "/admin/exchanges";
   if (scope === "repair") return op.url === "/admin/repairs";
   return op.url === "/admin/orders" && op.body.fulfillment === scope;

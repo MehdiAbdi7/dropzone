@@ -63,6 +63,12 @@ self.addEventListener("install", (event) => {
   event.waitUntil(precache());
 });
 
+// La page le demande à chaque ouverture du back-office avec du réseau (10/12) : l'installation ne se fait qu'une fois, et
+// une déconnexion, un autre compte ou une session expirée vident ce cache. Sans cela, il ne se reconstruisait jamais.
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "keep-screens") event.waitUntil(precache());
+});
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
@@ -123,6 +129,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Un préchargement de Next ne rend qu'un morceau de la page : gardé, il remplacerait l'écran entier.
+  if (request.headers.get("Next-Router-Prefetch") || request.headers.get("Next-Router-Segment-Prefetch")) return;
 
   if (url.pathname.startsWith("/_next/static/") && !isPublicFile(url)) {
     event.respondWith(cacheFirst(request));

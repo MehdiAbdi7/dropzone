@@ -4,7 +4,8 @@ import type { FetchArgs } from "@reduxjs/toolkit/query";
 // comment on retrouve un appareil dans ce qui a été gardé quand le serveur ne répond pas.
 
 // Les lectures gardées. Le sélecteur de produits : le parcours (catégories, séries, affiches, couleurs) et la recherche
-// d'appareils. Et les pièces de l'atelier (10/12) : leur liste, leurs catégories et les appareils où elles vont.
+// d'appareils. Les pièces de l'atelier (10/12) : leur liste, leurs catégories et les appareils où elles vont. Et les
+// réparations en cours (10/12, listes, compteurs, fiches) : elles montrent des clients, d'où l'oubli à la déconnexion.
 // La recherche est comparée à l'identique (jamais « /admin/variants/12/arrivals », qui montre des achats).
 export const PART_PATHS = ["/admin/parts", "/admin/part-categories", "/admin/part-devices"];
 const KEPT_PATHS = ["/admin/variants", "/categories", "/series", "/colors", ...PART_PATHS];
@@ -13,7 +14,7 @@ export function catalogKey(args: string | FetchArgs): string | null {
   const url = typeof args === "string" ? args : args.url;
   if (typeof args !== "string" && (args.method ?? "GET").toUpperCase() !== "GET") return null;
   const [path, inline] = url.split("?");
-  const wanted = KEPT_PATHS.includes(path) || path.startsWith("/series/") || path.startsWith("/accessories/");
+  const wanted = KEPT_PATHS.includes(path) || /^\/admin\/repairs(\/counts|\/\d+)?$/.test(path) || path.startsWith("/series/") || path.startsWith("/accessories/");
   if (!wanted) return null;
   const search = new URLSearchParams(inline ?? "");
   if (typeof args !== "string") {
@@ -81,6 +82,20 @@ export function searchKept(
     })
     .sort((a, b) => a.productName.localeCompare(b.productName) || a.sku.localeCompare(b.sku));
   return { data: found.slice(0, query.limit), meta: { total: found.length } };
+}
+
+// Une recherche de comptoir : sans accents, majuscules ni espaces (un téléphone s'écrit de plusieurs façons).
+export function matchesText(q: string, fields: (string | null | undefined)[]): boolean {
+  const squash = (value: string) => normalize(value).replace(/\s+/g, "");
+  const wanted = squash(q);
+  return fields.some((value) => squash(value ?? "").includes(wanted));
+}
+
+type KeptRepair = { reference: string; fullName: string; deviceName: string; phone: string };
+
+// La recherche d'une réparation sans réseau, dans la liste gardée de l'onglet.
+export function searchRepairs<Row extends KeptRepair>(list: { data: Row[] }, q: string): { data: Row[] } {
+  return { data: list.data.filter((row) => matchesText(q, [row.reference, row.fullName, row.deviceName, row.phone])) };
 }
 
 // Les paramètres d'une clé de recherche d'appareils, pour la refaire hors ligne.

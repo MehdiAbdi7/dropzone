@@ -1,0 +1,52 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// Le service worker (public/sw.js) exécuté avec un faux navigateur : on lui envoie ses événements et on regarde ce qu'il
+// garde.
+const ORIGIN = "https://dropzone.local";
+
+function loadWorker() {
+  const listeners: Record<string, (event: unknown) => void> = {};
+  const kept = new Map<string, Response>();
+  const urlOf = (request: Request | string) => new URL(typeof request === "string" ? request : request.url, ORIGIN).href;
+  const cache = {
+    match: async (request: Request | string) => kept.get(urlOf(request))?.clone(),
+    put: async (request: Request | string, response: Response) => void kept.set(urlOf(request), response),
+  };
+  const self = {
+    location: { origin: ORIGIN },
+    addEventListener: (type: string, listener: (event: unknown) => void) => void (listeners[type] = listener),
+    skipWaiting: () => {},
+    clients: { claim: async () => {} },
+  };
+  const caches = { open: async () => cache, keys: async () => [], delete: async () => true };
+  const fetch = async () => new Response("<html></html>");
+  const FakeRequest = class {
+    constructor(public url: string) {}
+  };
+  const source = readFileSync(new URL("../../../public/sw.js", import.meta.url), "utf8");
+  new Function("self", "caches", "fetch", "Request", "Response", source)(self, caches, fetch, FakeRequest, Response);
+  const send = async (type: string, event: object) => {
+    let pending: Promise<unknown> = Promise.resolve();
+    listeners[type]?.({ waitUntil: (one: Promise<unknown>) => (pending = one), respondWith: (one: Promise<unknown>) => (pending = one), ...event });
+    await pending;
+  };
+  const screens = () => [...kept.keys()].map((url) => url.slice(ORIGIN.length)).filter((path) => path.includes("?__"));
+  return { send, screens };
+}
+
+describe("les écrans gardés pour le hors ligne", () => {
+  it("sont refaits à la demande de la page, après qu'une déconnexion a vidé le cache", async () => {
+    const worker = loadWorker();
+    await worker.send("message", { data: { type: "keep-screens" } });
+    expect(worker.screens()).toContain("/admin/reparations?__html");
+    expect(worker.screens()).toContain("/hors-ligne?__html");
+  });
+
+  it("ne prend pas un préchargement partiel de Next pour l'écran", async () => {
+    const worker = loadWorker();
+    const request = { method: "GET", mode: "cors", url: `${ORIGIN}/admin/reparations?_rsc=abc`, headers: new Headers({ RSC: "1", "Next-Router-Prefetch": "1" }) };
+    await worker.send("fetch", { request });
+    expect(worker.screens()).toEqual([]);
+  });
+});

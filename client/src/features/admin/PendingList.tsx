@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatPrice } from "@/lib/format";
 import { keptSearches } from "@/lib/offline/catalog";
+import { matchesText } from "@/lib/offline/catalogKeys";
 import { EMPTY_STATE, getState, subscribe } from "@/lib/offline/flush";
 import { describeOp, inScope, knownItems, type KnownItem, type PendingScope } from "@/lib/offline/pending";
 
@@ -12,9 +13,9 @@ const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-di
 // Ce qui a été enregistré sans réseau et n'est pas encore parti (09/12) : sur chaque page, les siens ; dans la fenêtre du
 // compteur de la barre du haut, tout. Sans cette liste, une vente faite hors ligne disparaissait de l'écran jusqu'à son
 // envoi. Une fois envoyée, elle sort d'ici et se retrouve dans les listes normales et l'Historique.
-export default function PendingList({ scope }: { scope: PendingScope }) {
+export default function PendingList({ scope, q = "" }: { scope: PendingScope; q?: string }) {
   const { queued } = useSyncExternalStore(subscribe, getState, () => EMPTY_STATE);
-  const shown = queued.filter(({ op }) => inScope(op, scope));
+  const shown = queued.filter(({ op }) => inScope(op, scope) && matchesText(q, [String(op.reference), String(op.body.fullName ?? ""), String(op.body.phone ?? "")]));
   const [known, setKnown] = useState(NOTHING_KNOWN);
 
   useEffect(() => {
