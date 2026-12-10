@@ -63,7 +63,7 @@ export function readsFor(role: Role, today: string): string[] {
     "/admin/choices",
     "/admin/gift-options",
   );
-  when(canAccess(role, "/admin/reprises"), "/admin/trade-ins?status=pending", "/admin/trade-ins?status=listed");
+  when(canAccess(role, "/admin/reprises"), "/admin/trade-ins?status=pending");
   when(role === "admin", "/stage", "/admin/accounts", "/admin/store/reservation");
   return reads;
 }

@@ -26,7 +26,6 @@ const dayLabel = (iso: string) => {
 // s'ajoutent au prix d'achat) et « Mettre en vente » (le prix de revente, fixé par l'admin). Chacun ouvre sa fenêtre.
 export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeInRow; onPublished: (name: string) => void }) {
   const [open, setOpen] = useState<"edit" | "publish" | "usePart" | "dismantle" | null>(null);
-  const pending = tradeIn.listedAt === null;
   // En consultation, la reprise se lit : ses gestes sont ceux de l'admin.
   const canEdit = useCanEdit();
   // La photo officielle de sa couleur ; sans elle (rôle sans accès, hors ligne), une icône.
@@ -65,9 +64,9 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
         Échange {tradeIn.orderReference} du {dayLabel(tradeIn.businessDate)} · {tradeIn.customerName} · {tradeIn.customerPhone}
       </p>
 
-      {pending && !canEdit ? (
+      {!canEdit ? (
         <p className="border-t border-line pt-3 text-sm font-semibold">En attente de mise en vente.</p>
-      ) : pending ? (
+      ) : (
         <div className="mt-auto grid grid-cols-2 gap-2 border-t border-line pt-3">
           <button type="button" className="btn btn-secondary" onClick={() => setOpen("edit")}>
             Modifier la fiche
@@ -98,10 +97,6 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
             />
           </EditDialog>
         </div>
-      ) : (
-        <p className="border-t border-line pt-3 text-sm font-semibold">
-          En vente depuis le {tradeIn.listedAt ? dayLabel(tradeIn.listedAt.slice(0, 10)) : ""}.
-        </p>
       )}
     </li>
   );
