@@ -2,6 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { usePublishTradeInMutation, useUpdateTradeInMutation, type TradeInRow } from "@/features/admin/api/exchangeApi";
+import ProductImage from "@/components/ui/ProductImage";
+import { PhoneIcon } from "@/components/ui/icons";
+import { useModelColorsQuery } from "@/features/admin/api/colorsApi";
+import ColorTag from "@/features/admin/ColorTag";
 import { Cost } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
@@ -25,22 +29,31 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
   const pending = tradeIn.listedAt === null;
   // En consultation, la reprise se lit : ses gestes sont ceux de l'admin.
   const canEdit = useCanEdit();
-  const options = { ...tradeIn.sheet.options, Couleur: tradeIn.color };
+  // La photo officielle de sa couleur ; sans elle (rôle sans accès, hors ligne), une icône.
+  const { data: colors } = useModelColorsQuery(tradeIn.deviceModel.id);
+  const photo = colors?.colors.find((color) => color.name === tradeIn.color)?.photoUrl ?? null;
+  const kept = Object.fromEntries(Object.entries(tradeIn.sheet.options ?? {}).filter(([key]) => key !== "Couleur"));
   const name = `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`;
   const close = () => setOpen(null);
 
   return (
-    <li className="card space-y-3 p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg sm:text-xl">{name}</h2>
-          <p className="text-sm text-ink-muted">{formatOptions(options)}</p>
+    <li className="card flex flex-col gap-3 p-4">
+      <div className="flex items-start gap-3">
+        <span className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-surface-2">
+          {photo ? <ProductImage offline src={photo} alt="" sizes="80px" /> : <PhoneIcon className="absolute inset-0 m-auto h-10 w-10 text-ink-muted/50" />}
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2 className="text-lg leading-tight">{name}</h2>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ColorTag color={tradeIn.color} />
+            <span className="text-sm text-ink-muted">{formatOptions(kept)}</span>
+          </div>
+          <p className="font-display font-bold tabular-nums">Repris à {formatPrice(tradeIn.price)}</p>
           {/* Étape 6 : un appareil en panne laissé par un remplacement sous garantie (réparation R-…), repris à 0 DA. */}
           {tradeIn.repairNumber !== null ? (
-            <p className="mt-1 inline-block rounded-full bg-blue-soft px-2.5 py-0.5 text-xs font-bold">Remplacement sous garantie · {tradeIn.repairReference}</p>
+            <p className="inline-block rounded-full bg-blue-soft px-2.5 py-0.5 text-xs font-bold">Remplacement sous garantie · {tradeIn.repairReference}</p>
           ) : null}
         </div>
-        <p className="font-display text-lg font-bold tabular-nums">Repris à {formatPrice(tradeIn.price)}</p>
       </div>
       <p className="text-sm">{sheetSummary(tradeIn.sheet) || "Fiche d'état sans détail"}</p>
       {tradeIn.repairCost > 0 ? (
@@ -55,7 +68,7 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
       {pending && !canEdit ? (
         <p className="border-t border-line pt-3 text-sm font-semibold">En attente de mise en vente.</p>
       ) : pending ? (
-        <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+        <div className="mt-auto grid grid-cols-2 gap-2 border-t border-line pt-3">
           <button type="button" className="btn btn-secondary" onClick={() => setOpen("edit")}>
             Modifier la fiche
           </button>

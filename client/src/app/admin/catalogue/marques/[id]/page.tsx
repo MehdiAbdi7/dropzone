@@ -49,7 +49,7 @@ function BrandView({ data }: { data: AdminCatalogBrandPage }) {
     <div className="max-w-6xl space-y-4">
       <AdminBreadcrumb
         items={[
-          { label: "Catalogue", href: "/admin/catalogue" },
+          { label: "Produits", href: "/admin/catalogue" },
           { label: brand.category.name, href: `/admin/catalogue/${brand.category.id}` },
           { label: brand.name },
         ]}

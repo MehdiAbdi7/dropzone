@@ -44,7 +44,8 @@ export default function DownloadItem() {
         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-surface-2 disabled:opacity-60"
       >
         <DownloadCloudIcon size={18} />
-        Télécharger le back-office
+        {/* Déjà téléchargé : le geste ne reprend que ce qui a changé. */}
+        {downloadedAt() > 0 ? "Chercher les nouveautés" : "Télécharger le back-office"}
       </button>
       <p className="px-3 pb-1 pl-10 text-xs text-ink-muted" role="status">
         {downloadLine({ state, warm, at: downloadedAt(), bytes, online })}

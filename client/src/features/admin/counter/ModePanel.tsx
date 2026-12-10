@@ -36,7 +36,7 @@ const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 // Un nombre vide reste vide (NaN) : le ticket le refuse au lieu de l'envoyer comme 0.
 const toNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
 
-const withoutColor = ({ Couleur: _color, ...options }: Record<string, string>) => options;
+const withoutColor = (options: Record<string, string>) => Object.fromEntries(Object.entries(options).filter(([key]) => key !== "Couleur"));
 
 type Open = "picker" | "client" | "phone" | "gifts" | "limitations" | "alerts" | null;
 

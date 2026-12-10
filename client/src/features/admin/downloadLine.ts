@@ -21,5 +21,7 @@ export function downloadLine({ state, warm, at, bytes, online }: { state: Downlo
     at > 0
       ? `Téléchargé le ${date.toLocaleDateString("fr-FR", two)} à ${date.toLocaleTimeString("fr-FR", hour)}, ${size} Mo.`
       : "Pas encore téléchargé sur cet appareil.";
+  // Juste après un téléchargement : on dit s'il y avait quelque chose de nouveau.
+  if (state.status === "done") return `${state.changes === 0 ? "Déjà à jour, rien de nouveau." : "Nouveautés téléchargées."} ${last}`;
   return online ? last : `Hors ligne. ${last}`;
 }

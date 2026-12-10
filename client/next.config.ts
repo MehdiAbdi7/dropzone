@@ -18,6 +18,8 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   // Un dossier autonome pour l'image Docker (client/Dockerfile). Sans effet sur Vercel.
   output: "standalone",
+  // La version du site, pour ne redemander les écrans hors ligne qu'après une mise à jour (lib/offline/downloadAll.ts).
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now()) },
   experimental: {
     // Une page déjà visitée est gardée 30 s dans le navigateur (02/12) : y revenir est immédiat. Un prix ou un stock peut
     // donc avoir 30 s de retard sur un retour ; un rechargement montre la valeur fraîche, et le panier comme la commande

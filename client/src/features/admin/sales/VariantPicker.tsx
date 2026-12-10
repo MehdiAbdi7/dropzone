@@ -30,7 +30,7 @@ const CONDITION_FILTERS: { value: ConditionFilter; label: string }[] = [
 export default function VariantPicker({
   onPick,
   disabledSkus = [],
-  label = "Chercher un appareil",
+  label = "Chercher un produit",
   grid = false,
   initialCategory,
   type,
@@ -127,7 +127,7 @@ export default function VariantPicker({
             La recherche ne répond pas, réessayez.
           </p>
         ) : data && data.hits.length === 0 && !isFetching ? (
-          <p className="text-sm text-ink-muted">Aucun appareil en stock pour cette recherche.</p>
+          <p className="text-sm text-ink-muted">Aucun produit en stock pour cette recherche.</p>
         ) : data ? (
           <p className="text-sm text-ink-muted">
             {data.hits.length < data.total

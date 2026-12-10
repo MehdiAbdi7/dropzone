@@ -1,6 +1,6 @@
 import { algiersDate } from "@/lib/algiersTime";
 import type { Role } from "@/types/api";
-import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, fetchOne, keepOrders, keepRepairs, readKept, warmCatalog, warmState } from "./catalog";
+import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, changeCount, fetchOne, noteChange, keepOrders, keepRepairs, readKept, warmCatalog, warmState } from "./catalog";
 import { followUps, readsFor, screensFor } from "./download";
 import { ORDER_LISTS } from "./overlayOrders";
 import { PHOTO_CACHE, keepPhoto, photoUsage } from "./photos";
@@ -16,8 +16,10 @@ export type DownloadState = {
   done: number;
   total: number;
   failed: number;
+  // Ce que ce téléchargement a apporté de nouveau : données, photos, écrans.
+  changes: number;
 };
-export const DOWNLOAD_IDLE: DownloadState = { status: "idle", step: "catalogue", done: 0, total: 0, failed: 0 };
+export const DOWNLOAD_IDLE: DownloadState = { status: "idle", step: "catalogue", done: 0, total: 0, failed: 0, changes: 0 };
 let state = DOWNLOAD_IDLE;
 const listeners = new Set<() => void>();
 const setState = (next: Partial<DownloadState>) => {
@@ -40,6 +42,18 @@ export async function downloadedBytes(): Promise<number> {
 }
 
 const CHUNK = 10;
+// La version du site dont les écrans sont gardés : ils ne changent qu'avec elle.
+const SCREENS_BUILD = "dropzone-screens-build";
+const BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "";
+
+// Les écrans à demander : tous après une mise à jour du site, sinon seulement ceux qui ne sont pas encore gardés (la
+// fiche d'un nouveau produit, par exemple). La clé est celle du service worker (sw.js, keyFor).
+async function missingScreens(screens: string[]): Promise<string[]> {
+  if (localStorage.getItem(SCREENS_BUILD) !== BUILD) return screens;
+  const cache = await caches.open(ADMIN_CACHE);
+  const kept = await Promise.all(screens.map((screen) => cache.match(`${location.origin}${screen}?__html`, { ignoreVary: true })));
+  return screens.filter((_screen, index) => !kept[index]);
+}
 
 // Un paquet d'écrans confié au service worker. Sans réponse en une minute (service worker arrêté), il compte comme manqué.
 function askScreens(worker: ServiceWorker, screens: string[]): Promise<number> {
@@ -66,6 +80,7 @@ export async function downloadBackOffice(role: Role): Promise<void> {
   const worker = "serviceWorker" in navigator ? (await navigator.serviceWorker.getRegistration())?.active : undefined;
   if (!worker || !("caches" in window)) return setState({ ...DOWNLOAD_IDLE, status: "unavailable" });
   const seen = catalogGeneration();
+  const before = changeCount();
   // Oublié en route (déconnexion, autre compte) : tout s'arrête, rien n'est noté comme prêt.
   const forgotten = () => seen !== catalogGeneration();
   setState({ ...DOWNLOAD_IDLE, status: "running" });
@@ -90,7 +105,9 @@ export async function downloadBackOffice(role: Role): Promise<void> {
           found.reads.forEach((read) => reads.add(read));
           found.screens.forEach((screen) => screens.add(screen));
           for (const photo of found.photos) {
-            await keepPhoto(photos, photo, () => !forgotten()).catch((error) => console.warn("[hors ligne] photo non gardée :", error));
+            await keepPhoto(photos, photo, () => !forgotten())
+              .then((result) => (result === "kept" ? noteChange() : undefined))
+              .catch((error) => console.warn("[hors ligne] photo non gardée :", error));
           }
         } catch (error) {
           failed++;
@@ -102,10 +119,13 @@ export async function downloadBackOffice(role: Role): Promise<void> {
     await Promise.all([readAll(), readAll(), readAll()]);
 
     for (const screen of await orderScreens()) screens.add(screen);
-    const wanted = [...screens];
+    const wanted = await missingScreens([...screens]);
     setState({ step: "écrans", done: 0, total: wanted.length });
     for (let start = 0; start < wanted.length && !forgotten(); start += CHUNK) {
-      failed += await askScreens(worker, wanted.slice(start, start + CHUNK));
+      const chunk = wanted.slice(start, start + CHUNK);
+      const missed = await askScreens(worker, chunk);
+      failed += missed;
+      if (missed < chunk.length) noteChange();
       setState({ done: Math.min(start + CHUNK, wanted.length), failed });
     }
   } catch (error) {
@@ -113,6 +133,9 @@ export async function downloadBackOffice(role: Role): Promise<void> {
     failed++;
   }
   if (forgotten()) return setState(DOWNLOAD_IDLE);
-  if (failed === 0) localStorage.setItem(DOWNLOADED_AT, String(Date.now()));
-  setState({ status: failed === 0 ? "done" : "partial", failed });
+  if (failed === 0) {
+    localStorage.setItem(DOWNLOADED_AT, String(Date.now()));
+    localStorage.setItem(SCREENS_BUILD, BUILD);
+  }
+  setState({ status: failed === 0 ? "done" : "partial", failed, changes: changeCount() - before });
 }

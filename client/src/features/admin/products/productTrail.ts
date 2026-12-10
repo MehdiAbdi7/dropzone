@@ -15,7 +15,7 @@ type TrailProduct = {
   deviceModel: { name: string; series?: { id: number; name: string } | null } | null;
 };
 
-const CATALOGUE: Crumb = { label: "Catalogue", href: "/admin/catalogue" };
+const CATALOGUE: Crumb = { label: "Produits", href: "/admin/catalogue" };
 
 export function productTrail(product: TrailProduct): Crumb[] {
   const trail: Crumb[] = [CATALOGUE, { label: product.category.name, href: `/admin/catalogue/${product.category.id}` }];

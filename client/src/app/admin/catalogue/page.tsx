@@ -39,13 +39,16 @@ export default function CatalogPage() {
     <div className="max-w-5xl space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl sm:text-3xl">Catalogue</h1>
-          <p className="text-ink-muted">Choisis une catégorie. Le stock est compté à chaque étape, brouillons compris.</p>
+          <h1 className="text-2xl sm:text-3xl">Produits</h1>
+          <p className="text-ink-muted">Ajoute et personnalise les produits, par catégorie.</p>
         </div>
         <CatalogPrintButton />
       </div>
       <div className="flex flex-wrap gap-2">
         <CanEdit>
+          <Link href="/admin/produits/nouveau" className="btn btn-primary btn-small">
+            Nouveau produit
+          </Link>
           <button type="button" className="btn btn-secondary btn-small" onClick={() => setCreating(true)}>
             Nouvelle catégorie
           </button>

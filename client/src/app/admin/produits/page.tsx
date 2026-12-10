@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import { useAdminProductsQuery } from "@/features/admin/api/productsApi";
 import { useBrandsQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
 import EditDialog from "@/features/admin/products/EditDialog";
+import StockVariants from "@/features/admin/products/StockVariants";
 import { formatPrice } from "@/lib/format";
 import { CanEdit } from "@/features/admin/ReadOnly";
 
@@ -23,7 +24,9 @@ export default function AdminProductsPage() {
   const [category, setCategory] = useState("");
   const [brand, setBrand] = useState<number | null>(null);
   const [sort, setSort] = useState<(typeof SORT_OPTIONS)[number][0]>("recent");
-  const [view, setView] = useState<"table" | "cards">("table");
+  // Le produit dont on regarde le détail du stock.
+  const [opened, setOpened] = useState<number | null>(null);
+  const toggle = (id: number) => setOpened((current) => (current === id ? null : id));
   const [page, setPage] = useState(1);
   const { data, isFetching, error, refetch } = useAdminProductsQuery({
     q: q || undefined,
@@ -38,13 +41,13 @@ export default function AdminProductsPage() {
   const selectedCategory = categories?.find((item) => item.slug === category);
   // La fenêtre des filtres : le nombre de filtres actifs s'affiche sur le bouton.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = [status, category, brand !== null, sort !== "recent"].filter(Boolean).length;
+  const activeFilters = [status, brand !== null, sort !== "recent"].filter(Boolean).length;
   const categoryBrands = brands?.filter((item) => item.categoryId === selectedCategory?.id) ?? [];
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl">Produits</h1>
+        <h1 className="text-2xl sm:text-3xl">Stock</h1>
         <CanEdit>
           <Link href="/admin/produits/nouveau" className="btn btn-primary">
             Nouveau produit
@@ -72,7 +75,41 @@ export default function AdminProductsPage() {
         </button>
       </div>
 
-      <EditDialog open={filtersOpen} title="Filtres et affichage" size="sm" onClose={() => setFiltersOpen(false)}>
+      {/* Les catégories toujours sous la main : le geste le plus courant pour retrouver un produit. */}
+      <div className="space-y-2">
+        {categoriesError ? <p className="field-error">Impossible de charger les catégories.</p> : null}
+        <div className="chip-scroll">
+          <button
+            type="button"
+            className={`btn btn-small shrink-0 ${category ? "btn-outline" : "btn-primary"}`}
+            aria-pressed={!category}
+            onClick={() => {
+              setCategory("");
+              setBrand(null);
+              setPage(1);
+            }}
+          >
+            Toutes
+          </button>
+          {categories?.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`btn btn-small shrink-0 ${category === item.slug ? "btn-primary" : "btn-outline"}`}
+              aria-pressed={category === item.slug}
+              onClick={() => {
+                setCategory(category === item.slug ? "" : item.slug);
+                setBrand(null);
+                setPage(1);
+              }}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <EditDialog open={filtersOpen} title="Filtres et tri" size="sm" onClose={() => setFiltersOpen(false)}>
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2">
               <label>
@@ -108,39 +145,6 @@ export default function AdminProductsPage() {
                 </select>
               </label>
           </div>
-          <div className="space-y-2">
-            <p className="text-sm font-semibold">Filtrer par catégorie</p>
-            {categoriesError ? <p className="field-error">Impossible de charger les catégories.</p> : null}
-            <div className="chip-scroll">
-              <button
-                type="button"
-                className={`btn btn-small shrink-0 ${category ? "btn-outline" : "btn-primary"}`}
-                aria-pressed={!category}
-                onClick={() => {
-                  setCategory("");
-                  setBrand(null);
-                  setPage(1);
-                }}
-              >
-                Toutes
-              </button>
-              {categories?.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`btn btn-small shrink-0 ${category === item.slug ? "btn-primary" : "btn-outline"}`}
-                  aria-pressed={category === item.slug}
-                  onClick={() => {
-                    setCategory(category === item.slug ? "" : item.slug);
-                    setBrand(null);
-                    setPage(1);
-                  }}
-                >
-                  {item.name}
-                </button>
-              ))}
-            </div>
-          </div>
           {selectedCategory ? (
             <div className="space-y-2">
               <p className="text-sm font-semibold">Filtrer par marque</p>
@@ -174,27 +178,6 @@ export default function AdminProductsPage() {
               </div>
             </div>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm font-semibold">Affichage</p>
-            <div className="flex gap-2" role="group" aria-label="Mode d’affichage des produits">
-              <button
-                type="button"
-                className={`btn btn-small ${view === "table" ? "btn-primary" : "btn-outline"}`}
-                aria-pressed={view === "table"}
-                onClick={() => setView("table")}
-              >
-                Tableau
-              </button>
-              <button
-                type="button"
-                className={`btn btn-small ${view === "cards" ? "btn-primary" : "btn-outline"}`}
-                aria-pressed={view === "cards"}
-                onClick={() => setView("cards")}
-              >
-                Cartes
-              </button>
-            </div>
-          </div>
         </div>
       </EditDialog>
 
@@ -207,76 +190,87 @@ export default function AdminProductsPage() {
         </div>
       ) : null}
 
-      {view === "cards" ? (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy={isFetching}>
-          {data?.data.map((product) => (
-            <li key={product.id}>
-              <Link
-                href={`/admin/produits/${product.id}`}
-                className="card flex min-w-0 items-center gap-3 p-3 transition hover:border-blue-ink/50"
-              >
-                <span className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-surface-2">
-                  <ProductImage src={product.image} alt="" sizes="80px" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="mb-1 block truncate font-semibold">{product.name}</span>
-                  <span className={`badge ${product.status === "published" ? "badge-refurb" : "badge-out"}`}>
-                    {product.status === "published" ? "Publié" : "Brouillon"}
-                  </span>
-                  <span className="mt-1 block truncate text-xs text-ink-muted">{product.category.name}</span>
-                  <span className="mt-1 block text-xs text-ink-muted">
-                    {product.newStock} neuf{product.newStock > 1 ? "s" : ""} · {product.refurbishedAvailable} occasion
-                    {product.refurbishedAvailable > 1 ? "s" : ""}
-                  </span>
-                  <span className="mt-1 block text-sm font-semibold">
-                    {product.newPrice === null ? "Aucun neuf" : `Neuf : ${formatPrice(product.newPrice)}`}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-          {data && data.data.length === 0 ? <li className="card p-6 text-ink-muted">Aucun produit.</li> : null}
-        </ul>
-      ) : (
-        <div className="card overflow-x-auto" aria-busy={isFetching}>
-          <table className="table min-w-[720px]">
-            <thead>
-              <tr>
-                <th scope="col">Produit</th>
-                <th scope="col">Catégorie</th>
-                <th scope="col">Statut</th>
-                <th scope="col">Neufs en stock</th>
-                <th scope="col">Occasions</th>
-                <th scope="col">Prix neuf</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data?.data.map((product) => (
-                <tr key={product.id}>
+      {/* Un tableau sur PC, des cartes sur téléphone ; les deux s'ouvrent sur le détail de chaque variante. */}
+      <ul className="space-y-2 lg:hidden" aria-busy={isFetching}>
+        {data?.data.map((product) => (
+          <li key={product.id} className="card space-y-3 p-3">
+            <Link href={`/admin/produits/${product.id}`} className="flex min-w-0 items-center gap-3">
+              <span className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-surface-2">
+                <ProductImage src={product.image} alt="" sizes="64px" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{product.name}</span>
+                <span className="block truncate text-xs text-ink-muted">{product.category.name}</span>
+                {product.status === "published" ? null : <span className="badge badge-out">Brouillon</span>}
+              </span>
+            </Link>
+            <div className="grid grid-cols-2 gap-2">
+              <StockCell label="Neuf" quantity={product.newStock} price={product.newPrice} />
+              <StockCell label="Occasion" quantity={product.refurbishedAvailable} price={product.usedPrice} />
+            </div>
+            <button type="button" className="btn btn-secondary btn-small w-full" aria-expanded={opened === product.id} onClick={() => toggle(product.id)}>
+              {opened === product.id ? "Masquer le détail" : "Voir le détail"}
+            </button>
+            {opened === product.id ? <StockVariants productId={product.id} /> : null}
+          </li>
+        ))}
+        {data && data.data.length === 0 ? <li className="card p-6 text-ink-muted">Aucun produit.</li> : null}
+      </ul>
+
+      <div className="card hidden overflow-x-auto lg:block" aria-busy={isFetching}>
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Produit</th>
+              <th scope="col">Catégorie</th>
+              <th scope="col">Neuf</th>
+              <th scope="col">Occasion</th>
+              <th scope="col" className="text-right">Total</th>
+              <th scope="col">
+                <span className="sr-only">Détail</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {data?.data.map((product) => (
+              <Fragment key={product.id}>
+                <tr>
                   <td>
                     <Link href={`/admin/produits/${product.id}`} className="flex items-center gap-3 font-semibold hover:text-blue-ink">
                       <span className="relative size-11 shrink-0 overflow-hidden rounded-md bg-surface-2">
                         <ProductImage src={product.image} alt="" sizes="44px" />
                       </span>
                       {product.name}
+                      {product.status === "published" ? null : <span className="badge badge-out">Brouillon</span>}
                     </Link>
                   </td>
                   <td>{product.category.name}</td>
                   <td>
-                    <span className={`badge ${product.status === "published" ? "badge-refurb" : "badge-out"}`}>
-                      {product.status === "published" ? "Publié" : "Brouillon"}
-                    </span>
+                    <StockCell quantity={product.newStock} price={product.newPrice} />
                   </td>
-                  <td className={product.newStock === 0 ? "text-ink-muted" : ""}>{product.newStock}</td>
-                  <td>{product.refurbishedAvailable}</td>
-                  <td>{product.newPrice === null ? "—" : formatPrice(product.newPrice)}</td>
+                  <td>
+                    <StockCell quantity={product.refurbishedAvailable} price={product.usedPrice} />
+                  </td>
+                  <td className="text-right font-display font-bold tabular-nums">{product.newStock + product.refurbishedAvailable}</td>
+                  <td className="text-right">
+                    <button type="button" className="btn btn-secondary btn-small" aria-expanded={opened === product.id} onClick={() => toggle(product.id)}>
+                      {opened === product.id ? "Masquer" : "Détail"}
+                    </button>
+                  </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {data && data.data.length === 0 ? <p className="p-6 text-ink-muted">Aucun produit.</p> : null}
-        </div>
-      )}
+                {opened === product.id ? (
+                  <tr>
+                    <td colSpan={6}>
+                      <StockVariants productId={product.id} />
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+        {data && data.data.length === 0 ? <p className="p-6 text-ink-muted">Aucun produit.</p> : null}
+      </div>
 
       {data && data.pagination.pages > 1 ? (
         <div className="flex items-center justify-center gap-3">
@@ -297,5 +291,16 @@ export default function AdminProductsPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+// La quantité et le prix d'un état, côte à côte ; « — » quand il n'y en a pas.
+function StockCell({ label, quantity, price }: { label?: string; quantity: number; price: number | null | undefined }) {
+  return (
+    <span className={`flex flex-col ${label ? "rounded-lg border border-line bg-surface-2 p-2" : ""}`}>
+      {label ? <span className="text-xs text-ink-muted">{label}</span> : null}
+      <span className={`font-display font-bold tabular-nums ${quantity === 0 ? "text-ink-muted" : ""}`}>{quantity} en stock</span>
+      <span className="text-xs text-ink-muted tabular-nums">{price == null ? "—" : `dès ${formatPrice(price)}`}</span>
+    </span>
   );
 }

@@ -31,12 +31,12 @@ describe("parentPath", () => {
 
 describe("parentFromTrail", () => {
   it("prend le dernier lien avant la page en cours", () => {
-    const trail = [{ label: "Catalogue", href: "/admin/catalogue" }, { label: "Smartphones", href: "/admin/catalogue/1" }, { label: "Apple" }];
+    const trail = [{ label: "Produits", href: "/admin/catalogue" }, { label: "Smartphones", href: "/admin/catalogue/1" }, { label: "Apple" }];
     expect(parentFromTrail(trail)).toBe("/admin/catalogue/1");
   });
 
   it("ne prend jamais la page en cours, même si elle porte un lien", () => {
-    expect(parentFromTrail([{ label: "Catalogue", href: "/admin/catalogue" }, { label: "Ici", href: "/admin/catalogue/1" }])).toBe("/admin/catalogue");
+    expect(parentFromTrail([{ label: "Produits", href: "/admin/catalogue" }, { label: "Ici", href: "/admin/catalogue/1" }])).toBe("/admin/catalogue");
   });
 
   it("ne propose rien quand le chemin n'a aucun lien", () => {
