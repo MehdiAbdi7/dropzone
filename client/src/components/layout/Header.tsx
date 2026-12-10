@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import CartLink from "@/features/cart/CartLink";
+import LastOrderLink from "@/features/orders/LastOrderLink";
 import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { UserIcon } from "@/components/ui/icons";
@@ -34,6 +35,7 @@ export default function Header() {
 
           <div className="ml-auto flex items-center gap-0.5 lg:ml-0">
             <SeriesSearch />
+            <LastOrderLink />
             <Link href="/compte" className="icon-btn hidden lg:inline-grid" aria-label="Mon compte">
               <UserIcon />
             </Link>

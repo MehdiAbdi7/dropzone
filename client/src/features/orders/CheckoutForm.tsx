@@ -24,6 +24,7 @@ import CheckoutDock from "./CheckoutDock";
 import { CheckoutBlock, ChoiceTile } from "./CheckoutLayout";
 import CheckoutRecap from "./CheckoutRecap";
 import { useCreateOrderMutation, useOnlineOrdersQuery, useReservationOfferQuery, useStoreHoursQuery } from "./ordersApi";
+import { saveLastOrder } from "./lastOrder";
 
 // Les mêmes règles que le serveur (createOrderSchema), pour prévenir avant l'envoi.
 // Le serveur revérifie tout : le front ne fait que rendre l'erreur plus rapide.
@@ -192,6 +193,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
       } catch {
         // Sans stockage, la confirmation affiche quand même le numéro (dans l'URL).
       }
+      saveLastOrder(order.reference, order.phone);
       dispatch(clearCart());
       router.push(`/commande/confirmation?numero=${order.reference}`);
     } catch {

@@ -53,7 +53,7 @@ export function AmountsCard({ order }: { order: AdminOrder }) {
             <p>Total repris : {formatPrice(tradeInsTotal)}</p>
           </>
         ) : (
-          <p>Téléphone repris : {formatPrice(tradeInsTotal)}</p>
+          <p>Produit repris : {formatPrice(tradeInsTotal)}</p>
         )}
         <p className="font-display text-lg font-bold">{settledText(exchangeDifference(order.total, tradeInsTotal))}</p>
         {order.limitationsAccepted ? <p className="mt-2 font-semibold text-red">Le client a accepté les limitations des occasions.</p> : null}

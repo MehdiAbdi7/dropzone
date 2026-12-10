@@ -81,11 +81,11 @@ function Sheet({ invoice }: { invoice: Invoice }) {
 
       {invoice.tradeIns.length > 0 ? (
         <section
-          aria-label={invoice.tradeIns.length > 1 ? "Téléphones repris" : "Téléphone repris"}
+          aria-label={invoice.tradeIns.length > 1 ? "Produits repris" : "Produit repris"}
           className="space-y-2 rounded border border-neutral-300 p-3"
         >
           <p className="text-xs font-bold tracking-widest text-neutral-600">
-            {invoice.tradeIns.length > 1 ? "TÉLÉPHONES REPRIS" : "TÉLÉPHONE REPRIS"}
+            {invoice.tradeIns.length > 1 ? "PRODUITS REPRIS" : "PRODUIT REPRIS"}
           </p>
           {invoice.tradeIns.map((tradeIn, index) => (
             <div key={index} className="space-y-0.5">
@@ -95,7 +95,7 @@ function Sheet({ invoice }: { invoice: Invoice }) {
               <p>Repris à {formatPrice(tradeIn.price)}</p>
             </div>
           ))}
-          {/* Plusieurs téléphones : le cumul, sur lequel la différence à payer est calculée (30/11). */}
+          {/* Plusieurs produits : le cumul, sur lequel la différence à payer est calculée (30/11). */}
           {invoice.tradeIns.length > 1 ? (
             <p className="flex justify-between gap-6 border-t border-neutral-300 pt-1 font-semibold">
               <span>Total repris</span>
@@ -122,18 +122,15 @@ function Sheet({ invoice }: { invoice: Invoice }) {
             <span className="tabular-nums">−{formatPrice(invoice.discount)}</span>
           </p>
         ) : null}
-        {invoice.vat ? (
-          <>
-            <p className="flex justify-between gap-6">
-              <span>Total hors taxe</span>
-              <span className="tabular-nums">{formatPrice(invoice.vat.excludingTax)}</span>
-            </p>
-            <p className="flex justify-between gap-6">
-              <span>TVA {invoice.vat.rate} %</span>
-              <span className="tabular-nums">{formatPrice(invoice.vat.amount)}</span>
-            </p>
-          </>
-        ) : null}
+        {/* Le détail toujours écrit : sans TVA, elle vaut 0 et le total est le hors taxe. */}
+        <p className="flex justify-between gap-6">
+          <span>Total hors taxe</span>
+          <span className="tabular-nums">{formatPrice(invoice.total - (invoice.vat?.amount ?? 0))}</span>
+        </p>
+        <p className="flex justify-between gap-6">
+          <span>TVA{invoice.vat ? ` ${invoice.vat.rate} %` : ""}</span>
+          <span className="tabular-nums">{formatPrice(invoice.vat?.amount ?? 0)}</span>
+        </p>
         <p className="flex justify-between gap-6 border-t border-neutral-400 pt-2 text-lg font-extrabold">
           <span>Total{invoice.vat ? " TTC" : ""}</span>
           <span className="tabular-nums">{formatPrice(invoice.total)}</span>

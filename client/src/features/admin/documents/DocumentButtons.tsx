@@ -9,7 +9,7 @@ import { drawDoc, heightMm } from "@/lib/documents/draw";
 import { downloadDoc } from "@/lib/documents/pdf";
 
 // Tant que les réglages n'ont pas été lus (premier passage sans réseau), le nom du magasin suffit.
-const NO_SETTINGS: Shop = { shopName: STORE_INFO.name, address: "", phones: "", footerNote: "", fiscalMention: "", vatEnabled: false, vatRate: 19 };
+const NO_SETTINGS: Shop = { shopName: STORE_INFO.name, address: "", phones: "", footerNote: "", fiscalMention: "" };
 
 export type DocChoice = { name: string; build: (shop: Shop) => Doc };
 

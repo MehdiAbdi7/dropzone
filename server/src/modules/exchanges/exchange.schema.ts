@@ -12,7 +12,7 @@ const tradeInPrice = z.number({ error: "Saisissez le prix de reprise, en dinars"
 // la fiche d'état complète de l'affaire, la même que celle d'un appareil reconditionné du catalogue.
 export const tradeInSchema = z
   .object({
-    deviceModelId: z.number().int().positive({ error: "Choisissez le modèle du téléphone repris" }),
+    deviceModelId: z.number().int().positive({ error: "Choisissez le modèle du produit repris" }),
     color: z.string().trim().min(1, { error: "Choisissez la couleur" }).max(60),
     price: tradeInPrice,
     // Le stockage et les autres options de la variante (« Stockage » : « 256 Go »).
@@ -83,7 +83,7 @@ export const exchangeBodySchema = z.object({
     )
     .min(1, { error: "Choisissez ce que le magasin donne" })
     .max(30),
-  tradeIns: z.array(tradeInSchema).min(1, { error: "Ajoutez le téléphone repris" }).max(MAX_TRADE_INS, { error: `Au plus ${MAX_TRADE_INS} téléphones repris par échange` }),
+  tradeIns: z.array(tradeInSchema).min(1, { error: "Ajoutez le produit repris" }).max(MAX_TRADE_INS, { error: `Au plus ${MAX_TRADE_INS} produits repris par échange` }),
 });
 export type ExchangeInput = z.infer<typeof exchangeBodySchema>;
 

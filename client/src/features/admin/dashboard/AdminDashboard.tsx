@@ -76,8 +76,8 @@ export default function AdminDashboard() {
             </h2>
             <p className="text-sm text-ink-muted">
               {tradeIns.length === 1
-                ? "1 téléphone repris attend son prix de revente."
-                : `${tradeIns.length} téléphones repris attendent leur prix de revente.`}
+                ? "1 produit repris attend son prix de revente."
+                : `${tradeIns.length} produits repris attendent leur prix de revente.`}
             </p>
           </div>
           <Link href="/admin/reprises" className="btn btn-primary">

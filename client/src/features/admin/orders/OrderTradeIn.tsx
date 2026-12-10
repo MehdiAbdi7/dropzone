@@ -8,7 +8,7 @@ export default function OrderTradeIn({ tradeIns }: { tradeIns: AdminOrder["trade
   return (
     <section aria-labelledby="trade-in-title" className="card space-y-3 p-4">
       <h3 id="trade-in-title" className="text-lg">
-        {tradeIns.length > 1 ? "Téléphones repris" : "Téléphone repris"}
+        {tradeIns.length > 1 ? "Produits repris" : "Produit repris"}
       </h3>
       <ul className="space-y-3">
         {tradeIns.map((tradeIn) => (

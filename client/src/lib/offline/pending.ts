@@ -63,7 +63,7 @@ export function describeOp(op: Op, known: Map<string, KnownItem>): PendingSummar
   const shipping = amount(body.shippingFee);
   if (shipping !== null) items.push({ label: "Frais de livraison", amount: shipping });
   for (const tradeIn of list<{ price?: number }>(body.tradeIns)) {
-    items.push({ label: "Téléphone repris", amount: tradeIn.price === undefined ? null : -tradeIn.price });
+    items.push({ label: "Produit repris", amount: tradeIn.price === undefined ? null : -tradeIn.price });
   }
   const complete = items.length > 0 && items.every((item) => item.amount !== null);
   const sum = items.reduce((total, item) => total + (item.amount ?? 0), 0);

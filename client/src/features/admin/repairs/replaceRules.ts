@@ -41,7 +41,7 @@ export function replaceProblem(input: {
   if (!input.given) return "Choisissez l'appareil que le magasin donne.";
   // L'appareil en panne n'a pas de prix de reprise : il vaut 0 DA, le serveur le fixe.
   const trade = tradeInProblem({ ...input.tradeIn, price: "0" });
-  if (trade) return trade.replace("du téléphone repris", "de l'appareil en panne").replace("le téléphone repris", "l'appareil en panne");
+  if (trade) return trade.replace("du produit repris", "de l'appareil en panne").replace("le produit repris", "l'appareil en panne");
   if (replaceDifference(input.origin, input.given) !== 0 && input.method === null) return "Choisissez le moyen de paiement de la différence.";
   if (input.given.limitations.length > 0 && !input.acceptLimitations) return "Le client doit accepter les limitations de l'appareil reconditionné.";
   return null;

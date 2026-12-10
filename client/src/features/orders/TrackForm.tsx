@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Field from "@/components/ui/Field";
 import { STATUS_LABELS, STATUS_STEPS } from "@/config/catalog";
 import { errorMessage } from "@/lib/errors";
 import type { OrderDetail } from "@/types/api";
+import { useLastOrder } from "./lastOrder";
 import { useTrackOrderMutation } from "./ordersApi";
 import StepsPreview from "./StepsPreview";
 
@@ -16,6 +17,16 @@ export default function TrackForm({ initialNumber, onFound }: { initialNumber?: 
   const [track, { error, isLoading }] = useTrackOrderMutation();
   const [number, setNumber] = useState(initialNumber ?? "");
   const [phone, setPhone] = useState("");
+  // La dernière commande passée d'ici (10/12) : son téléphone est connu, elle s'ouvre sans rien saisir.
+  const last = useLastOrder();
+  const knownPhone = last && last.reference === initialNumber ? last.phone : undefined;
+  useEffect(() => {
+    if (!knownPhone || !initialNumber) return;
+    // Un échec s'affiche sous le formulaire, comme une saisie.
+    track({ number: initialNumber, phone: knownPhone })
+      .unwrap()
+      .then(onFound, () => {});
+  }, [knownPhone, initialNumber, track, onFound]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();

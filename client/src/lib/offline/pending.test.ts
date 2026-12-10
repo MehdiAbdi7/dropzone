@@ -46,7 +46,7 @@ describe("describeOp", () => {
 
   it("retire les téléphones repris pour un échange", () => {
     const summary = describeOp(exchange, known);
-    expect(summary.items.at(-1)).toEqual({ label: "Téléphone repris", amount: -50_000 });
+    expect(summary.items.at(-1)).toEqual({ label: "Produit repris", amount: -50_000 });
     expect(summary.total).toEqual({ label: "Différence", amount: 70_000 });
   });
 

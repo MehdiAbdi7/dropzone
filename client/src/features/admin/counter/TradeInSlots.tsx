@@ -11,7 +11,7 @@ import { formatPrice } from "@/lib/format";
 import PhoneTile, { TileButton, tileGrid } from "./PhoneTile";
 import { tradeInRows } from "./tradeInRows";
 
-const nameOf = (draft: TradeInDraft) => (draft.model ? `${draft.model.brand} ${draft.model.name}` : "Téléphone à reprendre");
+const nameOf = (draft: TradeInDraft) => (draft.model ? `${draft.model.brand} ${draft.model.name}` : "Produit à reprendre");
 
 // La photo officielle de la couleur choisie ; sans elle (hors ligne, ou rôle sans accès), l'icône du téléphone.
 function useColorPhoto(draft: TradeInDraft) {
@@ -39,7 +39,7 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
         <h2 className="text-base">Le client rend{several ? ` (${drafts.length})` : ""}</h2>
         {several ? null : (
           <button type="button" className="btn btn-secondary btn-small" onClick={add}>
-            + Téléphone
+            + Produit
           </button>
         )}
       </div>
@@ -58,14 +58,14 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
         ))}
         {several && canAdd ? (
           <button type="button" className="min-h-16 rounded-lg border border-dashed border-line font-semibold text-ink-muted lg:min-h-0" onClick={add}>
-            + Téléphone
+            + Produit
           </button>
         ) : null}
       </div>
 
       <EditDialog
         open={open?.kind === "sheet" && shown !== undefined}
-        title={several && open ? `Fiche de reprise · téléphone ${open.index + 1}` : "Fiche de reprise"}
+        title={several && open ? `Fiche de reprise · produit ${open.index + 1}` : "Fiche de reprise"}
         onClose={() => setOpen(null)}
       >
         {open && shown ? (
@@ -107,7 +107,7 @@ function Tile({
 
   return (
     <PhoneTile
-      label={`Téléphone repris ${index + 1}`}
+      label={`Produit repris ${index + 1}`}
       image={photo}
       name={nameOf(draft)}
       {...(subtitle ? { subtitle } : {})}

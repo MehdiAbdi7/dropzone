@@ -13,7 +13,8 @@ export function downloadInvoice(invoice: Invoice) {
   if (invoice.order.type === "delivery") totals.push(["Livraison", invoice.shippingFee === 0 ? "Offerte" : formatPrice(invoice.shippingFee)]);
   if (invoice.discount > 0) totals.push(["Réduction accordée (déjà déduite)", `−${formatPrice(invoice.discount)}`]);
   for (const tradeIn of invoice.tradeIns) totals.push([`Repris : ${tradeIn.modelName} · ${tradeIn.color}`, formatPrice(tradeIn.price)]);
-  if (vat) totals.push(["Total hors taxe", formatPrice(vat.excludingTax)], [`TVA ${vat.rate} %`, formatPrice(vat.amount)]);
+  const vatAmount = vat?.amount ?? 0;
+  totals.push(["Total hors taxe", formatPrice(invoice.total - vatAmount)], [vat ? `TVA ${vat.rate} %` : "TVA", formatPrice(vatAmount)]);
   totals.push([vat ? "Total TTC" : "Total", formatPrice(invoice.total)]);
 
   const doc = invoiceDoc(
@@ -44,7 +45,7 @@ export function downloadInvoice(invoice: Invoice) {
       ].filter(Boolean),
     },
     // La TVA est déjà dans les totaux ci-dessus : il ne reste au document que la mention et le bas de page.
-    { shopName: shop.name, address: shop.address, phones: shop.phones, footerNote: invoice.footerNote, fiscalMention: invoice.fiscalMention ?? "", vatEnabled: vat !== null, vatRate: vat?.rate ?? 0 },
+    { shopName: shop.name, address: shop.address, phones: shop.phones, footerNote: invoice.footerNote, fiscalMention: vat ? "" : (invoice.fiscalMention ?? "") },
   );
   return downloadDoc(doc);
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { documentsFor, invoiceDoc, depositSheetDoc, depositTicketDoc, orderFormDoc, parcelDoc, ticketDoc, type Doc, type Paper, type Shop } from "./documents";
 
-const shop: Shop = { shopName: "DropZone", address: "Vieux Kouba", phones: "0550 00 00 00", footerNote: "Merci", fiscalMention: "Mention du régime", vatEnabled: false, vatRate: 19 };
+const shop: Shop = { shopName: "DropZone", address: "Vieux Kouba", phones: "0550 00 00 00", footerNote: "Merci", fiscalMention: "Mention du régime" };
 const sale: Paper = {
   reference: "101226-01", createdAt: "2026-12-10T10:00:00.000Z", type: "in_store", status: "picked_up", fullName: "Amine", phone: "0551",
   items: [
@@ -22,12 +22,6 @@ describe("les documents à imprimer", () => {
       expect(text).toContain(part);
     }
     expect(ticketDoc(sale, shop).widthMm).toBe(80);
-  });
-
-  it("avec la TVA allumée, le ticket la détaille à la place de la mention", () => {
-    const text = textOf(ticketDoc(sale, { ...shop, vatEnabled: true }));
-    expect(text).toContain("TVA 19 %");
-    expect(text).not.toContain("Mention du régime");
   });
 
   it("la fiche colis dit à qui, où, et ce qu'il reste à encaisser", () => {
