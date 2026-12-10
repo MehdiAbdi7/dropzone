@@ -77,13 +77,13 @@ export default function StoreSalePage() {
       <h1 className="text-2xl sm:text-3xl">{kind === "store" ? "Vente au magasin" : "Commande par téléphone"}</h1>
       {/* Magasin : on encaisse. Livraison ou Réservation : un client a appelé, la commande attend sa confirmation. */}
       {done || phoneDone ? null : (
-        <div role="group" aria-label="Type de commande" className="chip-scroll">
+        <div role="group" aria-label="Type de commande" className="grid grid-cols-3 gap-1.5 sm:flex sm:gap-2">
           {KINDS.map((item) => (
             <button
               key={item.kind}
               type="button"
               aria-pressed={kind === item.kind}
-              className={`btn btn-small ${kind === item.kind ? "btn-primary" : "btn-secondary"}`}
+              className={`btn btn-small min-w-0 px-1 text-[0.8125rem] sm:px-4 sm:text-sm ${kind === item.kind ? "btn-primary" : "btn-secondary"}`}
               onClick={() => setKind(item.kind)}
             >
               {item.label}
