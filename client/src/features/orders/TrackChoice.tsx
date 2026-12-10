@@ -17,6 +17,8 @@ type Kind = "order" | "repair";
 export default function TrackChoice({ initialKind, initialNumber }: { initialKind: Kind; initialNumber?: string }) {
   const [kind, setKind] = useState<Kind>(initialKind);
   const [order, setOrder] = useState<OrderDetail | null>(null);
+  // Après « Autre recherche », le formulaire revient vide : sinon la dernière commande se rouvrirait toute seule.
+  const [again, setAgain] = useState(false);
 
   if (order) {
     return (
@@ -24,7 +26,14 @@ export default function TrackChoice({ initialKind, initialNumber }: { initialKin
         <OrderDetailView
           order={order}
           action={
-            <button type="button" className="btn btn-secondary" onClick={() => setOrder(null)}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setAgain(true);
+                setOrder(null);
+              }}
+            >
               Autre recherche
             </button>
           }
@@ -47,7 +56,7 @@ export default function TrackChoice({ initialKind, initialNumber }: { initialKin
             Réparation
           </button>
         </div>
-        {kind === "order" ? <TrackForm key="order" initialNumber={initialNumber} onFound={setOrder} /> : <RepairTrackForm key="repair" />}
+        {kind === "order" ? <TrackForm key="order" initialNumber={again ? undefined : initialNumber} onFound={setOrder} /> : <RepairTrackForm key="repair" />}
       </div>
     </NeonStage>
   );
