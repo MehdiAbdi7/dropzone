@@ -313,6 +313,9 @@
     .chip-scroll {
       padding-bottom: 6px;
       scrollbar-width: thin;
+      /* Le bleu de la marque, comme la barre verticale : avec `scrollbar-width`, le navigateur ignore les règles
+         `::-webkit-scrollbar` de base.css et mettrait la sienne, grise. */
+      scrollbar-color: var(--blue) transparent;
     }
   }
   /* Les badges des cartes produit. */
