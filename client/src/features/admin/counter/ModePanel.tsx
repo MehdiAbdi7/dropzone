@@ -26,7 +26,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatOptions, formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import type { Mode, ModeState } from "./counter";
-import PhoneTile, { Dot, TileButton, tileGrid } from "./PhoneTile";
+import PhoneTile, { ChoosePhone, Dot, TileButton, tileGrid } from "./PhoneTile";
 import TradeInSlots from "./TradeInSlots";
 import { useTicket, type Done, type Ticket } from "./useTicket";
 
@@ -112,13 +112,7 @@ export default function ModePanel({
       <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1">
         <section aria-label="Ce que le magasin donne" className="card flex min-h-0 flex-col gap-2 p-3">
           {lines.length === 0 ? (
-            <button
-              type="button"
-              className="min-h-44 flex-1 rounded-lg border border-dashed border-line bg-surface-2 font-display text-lg font-bold lg:min-h-0"
-              onClick={() => choose(null)}
-            >
-              Choisir un téléphone
-            </button>
+            <ChoosePhone onClick={() => choose(null)} />
           ) : (
             <>
               <h2 className="text-base">

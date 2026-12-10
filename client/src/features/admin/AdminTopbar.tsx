@@ -120,10 +120,10 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
             <div
               role="menu"
               aria-label="Menu du back-office"
-              className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-2rem)] space-y-1 overflow-y-auto rounded-2xl max-lg:fixed max-lg:inset-x-3 max-lg:top-[4.25rem] max-lg:grid max-lg:w-auto max-lg:max-w-none max-lg:grid-cols-2 max-lg:gap-1 max-lg:space-y-0 max-lg:[&>*]:min-w-0 max-lg:[&>*]:!px-2 max-lg:[&>*]:!text-xs max-lg:[&>.admin-nav-title]:hidden max-lg:[&>:first-child]:col-span-2 lg:w-[36rem] lg:columns-2 lg:gap-2 lg:[&>*]:break-inside-avoid border border-[var(--admin-line)] bg-surface p-2 shadow-xl"
+              className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl [&_[role=menuitem]]:!py-1.5 lg:[&_[role=menuitem]]:!py-1 [&_.admin-nav-title]:!mt-0 [&_.admin-nav-title]:!py-1 [&_.admin-nav-title]:!mb-0 border border-[var(--admin-line)] bg-surface p-2 shadow-xl"
             >
               {/* Qui est connecté : le nom et le rôle. */}
-              <div className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
+              <div className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-1.5">
                 <span className="admin-avatar" aria-hidden="true">
                   <UserIcon size={20} />
                 </span>
@@ -160,6 +160,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                 <StoreIcon size={18} />
                 Voir la boutique
               </Link>
+              {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="menu" onDone={() => setOpen(false)} /> : null}
+              {menuSections.length > 0 || canAccess(role, SETTINGS_HREF) ? <p className="admin-nav-title">Gestion</p> : null}
               {menuSections.map(({ key, href, label, icon: SectionIcon }) => (
                 <Link
                   key={key}
@@ -175,7 +177,6 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
               ))}
               {canAccess(role, SETTINGS_HREF) ? (
                 <>
-                <p className="admin-nav-title">Réglages</p>
                 <Link
                   role="menuitem"
                   href={SETTINGS_HREF}
@@ -183,11 +184,13 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2"
                 >
                   <ClipboardCheckIcon size={18} />
-                  Réglages (horaires, facture)
+                  Réglages
                 </Link>
                 </>
               ) : null}
-              {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="menu" onDone={() => setOpen(false)} /> : null}
+              <p className="admin-nav-title">Application</p>
+              {/* Tout garder sur l'appareil pour travailler sans réseau : un bouton, et où il en est. */}
+              <DownloadItem />
               {/* Le navigateur n'autorise le son qu'après un geste : ce bouton le débloque et le fait entendre.
                   Les alertes sont celles des commandes : seuls ceux qui les traitent en reçoivent. */}
               {canEdit(role, "/admin/commandes") ? (
@@ -204,8 +207,6 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   </span>
                 </button>
               ) : null}
-              {/* Tout garder sur l'appareil pour travailler sans réseau : un bouton, et où il en est. */}
-              <DownloadItem />
               {/* L'application installée n'a pas de bouton « actualiser » du navigateur : celui-ci le remplace. */}
               <button
                 type="button"

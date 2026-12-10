@@ -46,7 +46,7 @@ export default function DownloadItem() {
         <DownloadCloudIcon size={18} />
         Télécharger le back-office
       </button>
-      <p className="px-3 pb-1 pl-10 text-xs text-ink-muted max-lg:px-0" role="status">
+      <p className="px-3 pb-1 pl-10 text-xs text-ink-muted" role="status">
         {downloadLine({ state, warm, at: downloadedAt(), bytes, online })}
       </p>
     </div>

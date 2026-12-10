@@ -13,6 +13,7 @@ import ShopPicker from "@/features/admin/sales/ShopPicker";
 import { useStoredState } from "@/lib/useStoredState";
 import { EMPTY_MODES, modeFrom, MODES, type Mode } from "./counter";
 import ModePanel from "./ModePanel";
+import { ChoosePhone } from "./PhoneTile";
 import type { Done } from "./useTicket";
 
 // Le comptoir (10/12) : Vente, Livraison, Réservation et Échange sur une seule page. Sur ordinateur elle tient sur un
@@ -106,13 +107,7 @@ function Consultation() {
   return (
     <div className="counter">
       <h1 className="text-xl sm:text-2xl">Comptoir</h1>
-      <button
-        type="button"
-        className="card min-h-44 font-display text-lg font-bold lg:min-h-0 lg:flex-1"
-        onClick={() => setOpen(true)}
-      >
-        Choisir un téléphone
-      </button>
+      <ChoosePhone onClick={() => setOpen(true)} />
       <EditDialog open={open} title="Choisir un téléphone" onClose={() => setOpen(false)}>
         <ShopPicker />
       </EditDialog>
