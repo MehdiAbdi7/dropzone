@@ -57,7 +57,10 @@ async function getHourly(today: string) {
 
 export async function getOverview(days: OverviewDays, now: Date = new Date()) {
   const today = algiersDate(now);
-  const from = addDays(today, -(days - 1));
+  // 30 = le mois en cours (10/12, demande de Mehdi) : du 1er à son dernier jour, les jours à venir à zéro.
+  const from = days === 30 ? `${today.slice(0, 7)}-01` : addDays(today, -(days - 1));
+  // Le jour 0 du mois suivant est le dernier de celui-ci (28, 30 ou 31).
+  const length = days === 30 ? new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate() : days;
 
   const [salesRows, profitRows, collectedRows, channelRows, recentRows] = await Promise.all([
     // Ventes et nombre de commandes, par jour de vente.
@@ -113,7 +116,7 @@ export async function getOverview(days: OverviewDays, now: Date = new Date()) {
   // Un point par jour, même sans vente : un graphique n'a pas de trou. PostgreSQL rend SUM et COUNT en bigint, que
   // JSON ne sait pas écrire : Number().
   const byDay = new Map<string, Totals>();
-  for (let offset = 0; offset < days; offset += 1) {
+  for (let offset = 0; offset < length; offset += 1) {
     byDay.set(addDays(from, offset), { sales: 0, orders: 0, profit: 0, collected: 0 });
   }
   for (const row of salesRows) Object.assign(byDay.get(row.day) ?? {}, { sales: Number(row.sales), orders: Number(row.orders) });

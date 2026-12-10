@@ -10,6 +10,7 @@ import { formatOptions, formatPrice } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import type { OnTicket, VariantHit } from "./ticket";
 import VariantDetailDialog from "./VariantDetailDialog";
+import ColorTag from "../ColorTag";
 
 // Le sélecteur de variantes du comptoir (16/11, lot 3, refait le 17/11) : on trouve l'appareil exact
 // de trois façons qui se combinent. Taper des mots (« coque iphone », « samsung 256 », un SKU : tous
@@ -161,6 +162,7 @@ export default function VariantPicker({
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{hit.productName}</span>
+                    <ColorTag color={hit.options.Couleur} className="my-0.5" />
                     <span className="block text-sm text-ink-muted">
                       {CONDITION_LABELS[hit.condition]}
                       {Object.keys(hit.options).length ? ` · ${formatOptions(hit.options)}` : ""}
@@ -235,6 +237,8 @@ export function VariantCard({
   onDetail?: (hit: VariantHit) => void;
 }) {
   const name = hit.productName;
+  // La couleur a sa puce sur la photo : la ligne du dessous ne la répète pas.
+  const { Couleur: color, ...options } = hit.options;
   const stepButton = "btn btn-primary btn-small min-w-11 text-lg font-bold leading-none";
   return (
     <div
@@ -243,6 +247,7 @@ export function VariantCard({
       <div className={`flex flex-1 flex-col text-left ${disabled ? "opacity-50" : ""}`}>
         <span className="relative block aspect-[4/3] w-full bg-surface-2">
           <ProductImage offline src={hit.image} alt="" sizes="(min-width: 1280px) 15vw, 30vw" />
+          <ColorTag color={color} className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] shadow" />
           {onTicket ? (
             <span className="absolute right-2 top-2 rounded-full bg-blue px-2.5 py-1 text-sm font-bold text-on-brand shadow">
               ✓ {onTicket.quantity} au ticket{onTicket.atLimit ? " · max" : ""}
@@ -253,7 +258,7 @@ export function VariantCard({
           <span className="line-clamp-2 font-semibold leading-tight">{name}</span>
           <span className="text-xs text-ink-muted">
             {CONDITION_LABELS[hit.condition]}
-            {Object.keys(hit.options).length ? ` · ${formatOptions(hit.options)}` : ""}
+            {Object.keys(options).length ? ` · ${formatOptions(options)}` : ""}
           </span>
           <span className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 pt-2">
             <span className="font-display font-bold whitespace-nowrap tabular-nums">{formatPrice(hit.price)}</span>

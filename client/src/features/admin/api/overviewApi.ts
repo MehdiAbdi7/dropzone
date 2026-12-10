@@ -3,7 +3,7 @@ import type { Options, OrderType } from "@/types/api";
 import type { OverviewPoint } from "../dashboard/chartMath";
 import { data } from "./shared";
 
-// L'aperçu du tableau de bord (20/11) : de quoi dessiner les graphiques, sur 7 ou 30 jours.
+// L'aperçu du tableau de bord (20/11) : de quoi dessiner les graphiques, sur aujourd'hui, 7 jours ou le mois en cours (30).
 
 export type OverviewChannel = { type: OrderType; total: number; count: number };
 

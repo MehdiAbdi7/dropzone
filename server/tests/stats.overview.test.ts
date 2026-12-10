@@ -167,15 +167,28 @@ describe("GET /admin/stats/overview, la série par jour", () => {
     expect((await overview(agent)).body.data.profitUnknown).toBe(1);
   });
 
-  it("sur 30 jours, y met la vieille vente", async () => {
+  it("avec 30, donne le mois en cours : du 1er à son dernier jour, sans les jours du mois d'avant", async () => {
     await fixture();
     const { agent } = await loginAs("admin");
     const { series } = (await overview(agent, 30)).body.data;
     expect(series).toHaveLength(30);
-    expect(series[0].date).toBe("2026-10-22");
+    expect(series[0].date).toBe("2026-11-01");
+    expect(series.at(-1)).toEqual({ date: "2026-11-30", sales: 0, orders: 0, profit: 0, collected: 0 });
     expect(series.find((point: { date: string }) => point.date === "2026-11-10")).toMatchObject({ sales: 40_000, orders: 1 });
     const sevenDays = (await overview(agent, 7)).body.data.series;
     expect(sevenDays.find((point: { date: string }) => point.date === "2026-11-10")).toBeUndefined();
+  });
+});
+
+describe("GET /admin/stats/overview, un mois de 31 jours", () => {
+  it("compte 31 points et laisse le mois d'avant dehors", async () => {
+    await createCatalog();
+    await makeSale({ date: "2026-11-30", type: "in_store", price: 40_000, cost: 25_000 });
+    vi.setSystemTime(at("2026-12-10T12:00"));
+    const { agent } = await loginAs("admin");
+    const { series } = (await overview(agent, 30)).body.data;
+    expect(series).toHaveLength(31);
+    expect(series.map((point: { sales: number }) => point.sales).every((sales: number) => sales === 0)).toBe(true);
   });
 });
 

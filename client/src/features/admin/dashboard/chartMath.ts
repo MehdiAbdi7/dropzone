@@ -67,9 +67,10 @@ export function percentages(values: number[]): number[] {
 }
 
 // La période en toutes lettres, pour les sous-titres : « aujourd'hui » ou « sur 7 jours » (30/11).
-export const periodLabel = (days: number): string => (days === 1 ? "aujourd'hui" : `sur ${days} jours`);
+// 30 = le mois en cours, du 1er à son dernier jour (10/12, demande de Mehdi), pas les 30 derniers jours.
+export const periodLabel = (days: number): string => (days === 1 ? "aujourd'hui" : days === 30 ? "ce mois-ci" : `sur ${days} jours`);
 
-// Tous les jours nommés sur 7 jours, un sur cinq sur 30 (le dernier, aujourd'hui, l'est toujours).
+// Tous les jours nommés sur 7 jours, un sur cinq sur un mois (le 1er, le 6, le 11…).
 export const labelEvery = (days: number): number => (days <= 7 ? 1 : 5);
 // Par heures (« Auj. »), une heure nommée sur trois : 0h, 3h, 6h… 21h.
 export const HOUR_LABEL_EVERY = 3;
