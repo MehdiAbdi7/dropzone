@@ -23,6 +23,26 @@ function Icon({ size = 20, className, children }: IconProps & { children: ReactN
   );
 }
 
+export const SoundIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 9h3l5-4v14l-5-4H4z" />
+    <path d="M16 9a4 4 0 0 1 0 6" />
+    <path d="M19 6.5a8 8 0 0 1 0 11" />
+  </Icon>
+);
+
+export const PauseIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M9 5v14M15 5v14" />
+  </Icon>
+);
+
+export const PlayIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M8 5l11 7-11 7z" />
+  </Icon>
+);
+
 export const SearchIcon = (props: IconProps) => (
   <Icon {...props}>
     <circle cx="11" cy="11" r="7" />

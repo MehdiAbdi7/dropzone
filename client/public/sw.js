@@ -11,7 +11,7 @@
 // déconnexion. Tout le reste (écritures, caisse, commandes, boutique) passe sans intermédiaire. Les ventes faites sans réseau
 // ne passent pas par ici non plus (lib/offline). Le cache est vidé à la déconnexion, au changement de compte et dès que le
 // serveur répond 401 (session expirée). Le nom du cache est répété dans lib/offline/serviceWorker.ts.
-const CACHE = "dropzone-admin-v5";
+const CACHE = "dropzone-admin-v6";
 // Livraisons : pour revoir sans réseau les livraisons prises au téléphone et pas encore envoyées (la page elle-même ne
 // contient aucune donnée de client, la liste du serveur n'est jamais gardée).
 const SCREENS = ["/admin/vente", "/admin/echange", "/admin/reparations", "/admin/livraisons", "/admin/commandes", "/admin/pieces"];
@@ -21,11 +21,10 @@ const OFFLINE_PAGE = "/hors-ligne";
 const PUBLIC_FILES = ["/logo-dropzone.svg", "/icons/icon-192.png"];
 const isPublicFile = (url) => /\.(?:svg|png|jpe?g|webp|avif|ico|woff2?)$/i.test(url.pathname) || url.pathname.startsWith("/_next/image");
 
-// Un écran est gardé sous son chemin seul, en deux versions : la page entière (ouverture ou rechargement) et les données
-// que Next demande quand on change d'écran (en-tête RSC). Ce changement d'écran porte une adresse qui varie à chaque fois
-// (?_rsc=…) : sans cette clé fixe, rien ne serait jamais retrouvé.
-const keyFor = (origin, pathname, rsc) => new Request(`${origin}${pathname}?__${rsc ? "rsc" : "html"}`);
-const screenKey = (request, url) => keyFor(url.origin, url.pathname, request.headers.get("RSC"));
+// Un écran est gardé sous son chemin seul : la page entière. Les données que Next demande quand on change d'écran sans
+// recharger (en-tête RSC) ne sont PAS gardées (10/12) : leur réponse est taillée pour la page d'où l'on vient et pour la
+// fiche ouverte ; rejouée ailleurs, le clic ne faisait rien. Sans réseau, cette demande échoue et Next ouvre la page entière.
+const keyFor = (origin, pathname) => new Request(`${origin}${pathname}?__html`);
 
 // Garde d'avance la page de secours, les écrans et les fichiers dont ils ont besoin. Ne fait jamais échouer
 // l'installation : sans session (réponse redirigée vers la connexion) ou sans réseau, on garde ce qu'on peut.
@@ -43,7 +42,7 @@ async function precache() {
       // Une réponse redirigée (session absente) n'est pas l'écran : on ne la garde pas.
       if (!response.ok || response.redirected) continue;
       const html = await response.clone().text();
-      await cache.put(keyFor(self.location.origin, path, false), response);
+      await cache.put(keyFor(self.location.origin, path), response);
       const files = new Set(html.match(/\/_next\/static\/[^"'\\\s)]+\.(?:js|css|woff2)/g) ?? []);
       await Promise.all(
         [...files].map(async (file) => {
@@ -83,7 +82,7 @@ self.addEventListener("activate", (event) => {
 async function offlineFallback(request) {
   if (request.mode !== "navigate") return Response.error();
   const cache = await caches.open(CACHE);
-  return (await cache.match(keyFor(self.location.origin, OFFLINE_PAGE, false), { ignoreVary: true })) ?? Response.error();
+  return (await cache.match(keyFor(self.location.origin, OFFLINE_PAGE), { ignoreVary: true })) ?? Response.error();
 }
 
 // Le réseau d'abord ; s'il échoue, la dernière version gardée, sinon la page de secours.
@@ -129,15 +128,15 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Un préchargement de Next ne rend qu'un morceau de la page : gardé, il remplacerait l'écran entier.
-  if (request.headers.get("Next-Router-Prefetch") || request.headers.get("Next-Router-Segment-Prefetch")) return;
+  // Les navigations et préchargements de Next (en-tête RSC) : au réseau, jamais gardés (voir keyFor).
+  if (request.headers.get("RSC")) return;
 
   if (url.pathname.startsWith("/_next/static/") && !isPublicFile(url)) {
     event.respondWith(cacheFirst(request));
   } else if (isPublicFile(url)) {
     event.respondWith(staleWhileRevalidate(request));
   } else if (SCREENS.includes(url.pathname)) {
-    event.respondWith(networkFirst(request, screenKey(request, url)));
+    event.respondWith(networkFirst(request, keyFor(url.origin, url.pathname)));
   } else if (request.mode === "navigate" && url.pathname.startsWith("/admin")) {
     // Un autre écran du back-office (commandes, caisse…) : normal avec du réseau, la page de secours sans.
     event.respondWith(fetch(request).catch(() => offlineFallback(request)));

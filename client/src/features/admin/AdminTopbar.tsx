@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CashIcon, ClipboardCheckIcon, CloseIcon, LogoutIcon, RefreshIcon, StoreIcon, UsersIcon } from "@/components/ui/icons";
+import { CashIcon, ClipboardCheckIcon, CloseIcon, LogoutIcon, RefreshIcon, SoundIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
 import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { forgetAccount } from "@/features/auth/accountMemory";
@@ -181,10 +181,11 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   type="button"
                   role="menuitem"
                   onClick={async () => setSoundTest((await playTestChime()) ? "ok" : "bloqué")}
-                  className="flex w-full items-center justify-between gap-3 rounded-lg py-2 pr-3 pl-10 text-left text-sm font-semibold hover:bg-surface-2"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-surface-2"
                 >
+                  <SoundIcon size={18} />
                   Tester le son des alertes
-                  <span className="text-xs font-normal text-ink-muted">
+                  <span className="ml-auto text-xs font-normal text-ink-muted">
                     {soundTest === "ok" ? "Entendu ?" : soundTest === "bloqué" ? "Son bloqué" : ""}
                   </span>
                 </button>
@@ -209,7 +210,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2"
               >
-                <UsersIcon size={18} />
+                <UserIcon size={18} />
                 {role === "admin" ? "Email et mot de passe" : "Email"}
               </Link>
               <button

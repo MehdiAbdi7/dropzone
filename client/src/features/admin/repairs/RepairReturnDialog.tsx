@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useChangeRepairStatusMutation, type RepairDetail } from "@/features/admin/api/repairsApi";
+import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
@@ -64,6 +65,12 @@ function ReturnBody({ repair, onDone }: { repair: RepairDetail; onDone: () => vo
       {error ? (
         <p role="alert" className="field-error">
           {errorMessage(error)}
+          {errorMessage(error).includes("journée de caisse") ? (
+            <>
+              {" : "}
+              <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
+            </>
+          ) : null}
         </p>
       ) : null}
       <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || problem !== null} onClick={submit}>

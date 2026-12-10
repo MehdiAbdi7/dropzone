@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionOf, actionTitle, localId, retargetUrl, targetsLocal } from "./actions";
+import { actionOf, actionTitle, cashRefusal, localId, retargetUrl, targetsLocal } from "./actions";
 
 describe("actionOf", () => {
   it("reconnaît les gestes qu'on peut faire sans réseau", () => {
@@ -46,5 +46,26 @@ describe("actionTitle", () => {
     expect(actionTitle("POST", "/admin/repairs/7/status", { status: "in_repair" })).toBe("Réparation : En réparation");
     expect(actionTitle("PATCH", "/admin/orders/4/status", { status: "confirmed" })).toBe("Commande : confirmée");
     expect(actionTitle("POST", "/admin/cash/open", { openingFloat: 5000 })).toBe("Ouverture de la caisse");
+  });
+});
+
+// Le serveur refuse d'encaisser sans journée de caisse ouverte : sans réseau, on le dit tout de suite, pas à l'envoi.
+describe("cashRefusal", () => {
+  const closed = { date: "2026-12-10", day: null };
+  const open = { date: "2026-12-10", day: { closedAt: null } };
+  const give = (cash: typeof closed | typeof open | null, due = 5000) =>
+    cashRefusal("/admin/repairs/1/status", { status: "returned" }, due, cash, "2026-12-10");
+
+  it("refuse un encaissement quand la caisse n'est pas ouverte aujourd'hui", () => {
+    expect(give(closed)).toBe("Ouvrez la journée de caisse d'abord");
+    expect(give({ date: "2026-12-09", day: { closedAt: null } })).toBe("Ouvrez la journée de caisse d'abord");
+    expect(cashRefusal("/admin/orders/4/pickup", {}, 0, closed, "2026-12-10")).toBe("Ouvrez la journée de caisse d'abord");
+  });
+
+  it("laisse passer avec la caisse ouverte, sans argent à prendre, ou sans rien de gardé sur la caisse", () => {
+    expect(give(open)).toBeNull();
+    expect(give(closed, 0)).toBeNull();
+    expect(give(null)).toBeNull();
+    expect(cashRefusal("/admin/repairs/1/status", { status: "ready" }, 5000, closed, "2026-12-10")).toBeNull();
   });
 });

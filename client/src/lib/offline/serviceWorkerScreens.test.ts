@@ -43,6 +43,16 @@ describe("les écrans gardés pour le hors ligne", () => {
     expect(worker.screens()).toContain("/hors-ligne?__html");
   });
 
+  // Next taille sa réponse de navigation pour la page d'où l'on vient (et pour la fiche ouverte) : rejouée ailleurs, le
+  // clic ne faisait rien. Laissée au réseau, elle échoue hors ligne et Next ouvre alors la page entière, elle gardée.
+  it("laisse passer les navigations de Next, sans les garder ni les rejouer", async () => {
+    const worker = loadWorker();
+    let answered = false;
+    const request = { method: "GET", mode: "cors", url: `${ORIGIN}/admin/reparations?reparation=2&_rsc=abc`, headers: new Headers({ RSC: "1" }) };
+    await worker.send("fetch", { request, respondWith: () => void (answered = true) });
+    expect(answered).toBe(false);
+  });
+
   it("ne prend pas un préchargement partiel de Next pour l'écran", async () => {
     const worker = loadWorker();
     const request = { method: "GET", mode: "cors", url: `${ORIGIN}/admin/reparations?_rsc=abc`, headers: new Headers({ RSC: "1", "Next-Router-Prefetch": "1" }) };

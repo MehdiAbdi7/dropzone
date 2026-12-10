@@ -19,5 +19,5 @@ export function keepScreens(): void {
 export async function forgetOfflineCaches(): Promise<void> {
   await forgetCatalog();
   forgetKeptPin();
-  if ("caches" in window) await caches.delete("dropzone-admin-v5");
+  if ("caches" in window) await caches.delete("dropzone-admin-v6");
 }

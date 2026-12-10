@@ -3,6 +3,7 @@
 import { errorMessage } from "@/lib/errors";
 import { useOnlineOrdersQuery } from "@/features/orders/ordersApi";
 import { useSaveOnlineOrdersPauseMutation } from "./api/storeApi";
+import { PauseIcon, PlayIcon } from "@/components/ui/icons";
 
 // La pause des commandes en ligne (09/12) : quand la connexion du magasin tombe, on arrête les commandes du site pour
 // ne pas vendre deux fois un appareil pendant que le comptoir note ses ventes. Deux formes du même interrupteur :
@@ -44,8 +45,9 @@ export default function OnlineOrdersSwitch({ variant, onDone }: { variant: "bar"
         role="menuitem"
         onClick={toggle}
         disabled={isLoading || data === undefined}
-        className="flex w-full items-center justify-between gap-3 rounded-lg py-2 pr-3 pl-10 text-left text-sm font-semibold hover:bg-surface-2"
+        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-surface-2"
       >
+        {paused ? <PlayIcon size={18} className="shrink-0" /> : <PauseIcon size={18} className="shrink-0" />}
         {paused ? "Reprendre les commandes en ligne" : "Mettre les commandes en ligne en pause"}
       </button>
       {error ? (
