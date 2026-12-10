@@ -8,6 +8,12 @@ export function registerServiceWorker(): void {
   navigator.serviceWorker.register("/sw.js").catch((error) => console.error("[hors ligne] service worker impossible :", error));
 }
 
+// Demande au service worker de (re)garder les écrans qui marchent sans réseau. Sans réseau, il garde ce qu'il avait.
+export function keepScreens(): void {
+  if (!("serviceWorker" in navigator) || !navigator.onLine) return;
+  navigator.serviceWorker.ready.then((registration) => registration.active?.postMessage({ type: "keep-screens" })).catch(() => undefined);
+}
+
 // À la déconnexion ou au changement de compte : les pages et le catalogue gardés pour le hors ligne sont oubliés (un
 // téléphone prêté n'en garde rien).
 export async function forgetOfflineCaches(): Promise<void> {

@@ -840,6 +840,14 @@ model PosDevice {
   @@map("pos_devices")
 }
 
+// Les gestes faits sans réseau déjà appliqués (10/12) : l'identifiant que le téléphone a donné à chaque geste.
+model OfflineAction {
+  id        String   @id @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("offline_actions")
+}
+
 // Les réglages du magasin : une seule ligne (id = 1). closedDays : 0 = dimanche … 6 = samedi.
 model StoreSettings {
   id          Int    @id @default(1)

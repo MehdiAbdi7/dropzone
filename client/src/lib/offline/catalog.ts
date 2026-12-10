@@ -1,6 +1,10 @@
 import type { PosterModel, SeriesSummary } from "@/types/api";
-import { PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, variantQuery } from "./catalogKeys";
+import { DELIVERY_PATHS, PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, searchRepairs, variantQuery } from "./catalogKeys";
+import { viewWithPending } from "./overlay";
+import { ORDER_LISTS } from "./overlayOrders";
+import { knownItems } from "./pending";
 import { PHOTO_CACHE, keepPhoto } from "./photos";
+import { hasStorage, listOps } from "./queue";
 
 // Le catalogue gardé sur le téléphone pour vendre sans réseau (09/12). Chaque lecture du sélecteur de produits réussie est
 // gardée dans le « Cache Storage » du navigateur (sans service worker : la page l'écrit et le relit elle-même), et
@@ -22,10 +26,23 @@ export async function keepRead(key: string, body: unknown, seen: number = genera
 
 // La dernière réponse vue pour cette clé. Une recherche d'appareils jamais faite est refaite sur ce qui a été gardé.
 export async function readKept(key: string): Promise<unknown | null> {
+  const ops = hasStorage() ? await listOps().catch(() => []) : [];
+  // Les noms et prix ne servent qu'à ce qui a été saisi hors ligne : inutile de les lire quand rien n'attend.
+  const known = ops.length > 0 ? knownItems((await keptSearches()).map((entry) => entry.body)) : undefined;
+  return viewWithPending(key, ops, readCached, known);
+}
+
+async function readCached(key: string): Promise<unknown | null> {
   if (!("caches" in window)) return null;
   const cache = await caches.open(CATALOG_CACHE);
   const exact = await cache.match(REQUEST(key));
   if (exact) return exact.json();
+  const [path, query] = key.split("?");
+  const params = new URLSearchParams(query);
+  if (path === "/admin/repairs" && params.get("q")) {
+    const stage = await cache.match(REQUEST(`/admin/repairs?stage=${params.get("stage")}`));
+    return stage ? searchRepairs(await stage.json(), params.get("q")!) : null;
+  }
   if (!isVariantsKey(key)) return null;
   const entries = await keptSearches();
   return entries.length > 0 ? searchKept(entries, variantQuery(key)) : null;
@@ -80,7 +97,7 @@ async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
 }
 
 // Fait la même tournée que le vendeur au sélecteur : catégories, séries, affiches, appareils de chaque modèle, et les photos
-// des séries et des modèles qui manquent (pas encore les coloris). Toutes les
+// qui manquent : séries, modèles et coloris en stock. Toutes les
 // 2 heures au plus (sauf `force`, le bouton du menu), en ligne seulement, sans bloquer l'écran (3 lectures à la fois).
 // Une lecture qui échoue n'arrête pas la tournée : elle est comptée, le reste est gardé, et la tournée suivante reprend.
 export async function warmCatalog(force = false): Promise<void> {
@@ -103,6 +120,11 @@ export async function warmCatalog(force = false): Promise<void> {
       if (!url) return;
       await keepPhoto(photos, url, () => generation.same(seen)).catch((error) => console.warn("[hors ligne] photo non gardée :", error));
     };
+    // Les appareils d'une recherche, avec la photo de chacun : c'est celle de SA couleur (le serveur la choisit).
+    const fetchVariants = async (query: Record<string, string>) => {
+      const found = await fetchKept<{ data: { image: string | null }[] }>(`/admin/variants?${new URLSearchParams(query)}`);
+      for (const hit of found.data) await keep(hit.image);
+    };
     const categories = (await fetchKept<{ data: { slug: string; kind: string; productCount: number }[] }>("/categories")).data;
     await fetchKept("/colors");
     // Les pièces d'abord : trois lectures courtes, et le technicien doit pouvoir répondre au client sans réseau.
@@ -111,12 +133,12 @@ export async function warmCatalog(force = false): Promise<void> {
     for (const category of categories.filter((one) => one.productCount > 0)) {
       // Les 200 premiers appareils de la catégorie : de quoi chercher au clavier sans réseau, même dans un modèle que la
       // tournée des séries ci-dessous n'aurait pas atteint.
-      await fetchKept(`/admin/variants?${new URLSearchParams({ category: category.slug, limit: "200" })}`).catch(() => failed++);
+      await fetchVariants({ category: category.slug, limit: "200" }).catch(() => failed++);
       // Les accessoires se choisissent par type (Coques, Chargeurs…) : les types, puis les produits de chacun.
       if (category.kind === "accessory") {
         const { data } = await fetchKept<{ data: { types: { slug: string }[] } }>(`/accessories/${category.slug}`);
         for (const type of data.types) {
-          jobs.push(() => fetchKept(`/admin/variants?${new URLSearchParams({ category: category.slug, type: type.slug, limit: "200" })}`));
+          jobs.push(() => fetchVariants({ category: category.slug, type: type.slug, limit: "200" }));
         }
       }
       const groups = (await fetchKept<{ data: { brand: { slug: string }; series: SeriesSummary[] }[] }>(`/series?category=${encodeURIComponent(category.slug)}`)).data;
@@ -128,8 +150,7 @@ export async function warmCatalog(force = false): Promise<void> {
             for (const model of poster.models) await keep(model.image);
             // Tous les modèles de la série, en vente ou non : chaque écran du sélecteur a ainsi sa réponse gardée.
             for (const model of poster.models) {
-              const query = new URLSearchParams({ category: category.slug, limit: "200", q: model.name });
-              await fetchKept(`/admin/variants?${query}`);
+              await fetchVariants({ category: category.slug, limit: "200", q: model.name });
             }
           });
         }
@@ -161,6 +182,41 @@ export async function warmCatalog(force = false): Promise<void> {
   } finally {
     warming = false;
   }
+}
+
+// Garde les réparations en cours : les deux onglets, les compteurs et chaque fiche. Appelé à chaque ouverture du
+// back-office en ligne et après un envoi (les fiches bougent bien plus vite que le catalogue). Un rôle sans les
+// réparations, ou une coupure en route : on garde ce qu'on a.
+export async function keepRepairs(): Promise<void> {
+  if (!("caches" in window) || !navigator.onLine) return;
+  const seen = generation.now();
+  try {
+    await fetchOne("/admin/repairs/counts", seen);
+    for (const stage of ["new", "ongoing"]) {
+      const { data } = await fetchOne<{ data: { id: number }[] }>(`/admin/repairs?stage=${stage}`, seen);
+      for (const repair of data) await fetchOne(`/admin/repairs/${repair.id}`, seen);
+    }
+  } catch (error) {
+    console.warn("[hors ligne] réparations non gardées :", error);
+  }
+}
+
+// Garde les commandes à traiter, les ventes récentes et la caisse du jour, au même moment que les réparations. Chaque
+// lecture est tentée seule : un rôle n'a pas droit à tout.
+export async function keepOrders(): Promise<void> {
+  if (!("caches" in window) || !navigator.onLine) return;
+  const seen = generation.now();
+  const keep = <Body>(url: string) => fetchOne<Body>(url, seen).catch((error) => (console.warn("[hors ligne] non gardé :", error), null));
+  await Promise.all(["/admin/cash/today", ...DELIVERY_PATHS].map(keep));
+  const open = new Set<number>();
+  for (const url of ORDER_LISTS) {
+    const list = await keep<{ data: { id: number; status: string }[] }>(url);
+    // Les fiches : seulement des commandes qui peuvent encore avancer.
+    for (const order of list?.data ?? []) {
+      if (["pending", "confirmed", "shipped", "delivered", "reserved"].includes(order.status)) open.add(order.id);
+    }
+  }
+  for (const id of open) await keep(`/admin/orders/${id}`);
 }
 
 // Oublie le catalogue et les photos gardés (déconnexion, autre compte) et la date de la dernière préparation.

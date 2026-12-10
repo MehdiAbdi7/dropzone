@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { validate } from "../../middlewares/validate.js";
 import { idParamsSchema } from "../../utils/idParams.js";
-import { readOffline } from "../offline/offline.middleware.js";
+import { readOffline, replayable } from "../offline/offline.middleware.js";
 import {
   deleteRepairLine,
   getOneRepair,
@@ -38,10 +38,10 @@ repairAdminRouter.get("/repairs/counts", getRepairCounts);
 repairAdminRouter.get("/repairs", validate({ query: repairListQuerySchema }), getRepairs);
 repairAdminRouter.post("/repairs", readOffline("repair"), validate({ body: repairBodySchema }), postRepair);
 repairAdminRouter.get("/repairs/:id", validate({ params: idParamsSchema }), getOneRepair);
-repairAdminRouter.patch("/repairs/:id", validate({ params: idParamsSchema, body: repairPatchSchema }), patchRepair);
+repairAdminRouter.patch("/repairs/:id", replayable, validate({ params: idParamsSchema, body: repairPatchSchema }), patchRepair);
 repairAdminRouter.delete("/repairs/:id", validate({ params: idParamsSchema }), removeRepair);
-repairAdminRouter.post("/repairs/:id/status", validate({ params: idParamsSchema, body: repairStatusBodySchema }), postRepairStatus);
+repairAdminRouter.post("/repairs/:id/status", replayable, validate({ params: idParamsSchema, body: repairStatusBodySchema }), postRepairStatus);
 repairAdminRouter.post("/repairs/:id/replace", validate({ params: idParamsSchema, body: replaceBodySchema }), postRepairReplace);
-repairAdminRouter.post("/repairs/:id/parts",validate({ params: idParamsSchema, body: repairLineBodySchema }), postRepairLine);
-repairAdminRouter.patch("/repairs/:id/parts/:lineId", validate({ params: repairLineParamsSchema, body: repairLinePatchSchema }), patchRepairLine);
-repairAdminRouter.delete("/repairs/:id/parts/:lineId", validate({ params: repairLineParamsSchema }), deleteRepairLine);
+repairAdminRouter.post("/repairs/:id/parts",replayable, validate({ params: idParamsSchema, body: repairLineBodySchema }), postRepairLine);
+repairAdminRouter.patch("/repairs/:id/parts/:lineId", replayable, validate({ params: repairLineParamsSchema, body: repairLinePatchSchema }), patchRepairLine);
+repairAdminRouter.delete("/repairs/:id/parts/:lineId", replayable, validate({ params: repairLineParamsSchema }), deleteRepairLine);

@@ -42,10 +42,16 @@ const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 export function acceptSoldAt(raw: string, serverNow: Date = new Date()): Date {
   const soldAt = new Date(raw);
   if (serverNow.getTime() - soldAt.getTime() > MAX_AGE_MS) {
-    throw new AppError(400, "Cette vente date de plus de 14 jours : elle ne peut pas être envoyée automatiquement");
+    throw new AppError(400, "Cette saisie date de plus de 14 jours : elle ne peut pas être envoyée automatiquement");
   }
   return soldAt.getTime() > serverNow.getTime() ? serverNow : soldAt;
 }
+
+// Un geste sur ce qui existe déjà (étape, pièce, encaissement, caisse) : son identifiant et l'heure où il a été fait.
+export const actionSchema = z.object({
+  id: z.uuid({ error: "Identifiant d'opération invalide" }),
+  at: z.iso.datetime({ offset: true, error: "Heure du geste invalide" }),
+});
 
 // Le numéro du jour d'une vente hors ligne : téléphone × 10 000 + numéro sur ce téléphone (20003 = 3e vente de H2). Les
 // compteurs du serveur restent sous 10 000 par jour, donc les deux séries ne se croisent jamais ; la base écrit

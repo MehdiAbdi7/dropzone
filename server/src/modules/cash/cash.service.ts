@@ -71,15 +71,19 @@ export async function reopenCashDay(userId: number, now: Date = new Date()) {
   return getTodayCash(now);
 }
 
-export async function openCashDay(openingFloat: number, userId: number, now: Date = new Date()) {
+// `replayed` : ouverture faite hors ligne. Si la caisse a été ouverte entre-temps par quelqu'un d'autre, c'est fait.
+export async function openCashDay(openingFloat: number, userId: number, now: Date = new Date(), replayed = false) {
   const date = asDate(algiersDate(now));
   // L'index unique sur la date refuse une deuxième ouverture, même simultanée.
   const existing = await prisma.cashDay.findUnique({ where: { date } });
+  if (existing && replayed) {
+    return getTodayCash(now);
+  }
   if (existing) {
     throw new AppError(409, "La journée de caisse est déjà ouverte");
   }
   try {
-    await prisma.cashDay.create({ data: { date, openingFloat, openedById: userId } });
+    await prisma.cashDay.create({ data: { date, openingFloat, openedById: userId, openedAt: now } });
   } catch {
     throw new AppError(409, "La journée de caisse est déjà ouverte");
   }

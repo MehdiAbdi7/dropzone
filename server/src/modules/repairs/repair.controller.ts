@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { AppError } from "../../utils/AppError.js";
-import { offlineOf } from "../offline/offline.middleware.js";
+import { actedAt, offlineOf } from "../offline/offline.middleware.js";
 import type { RepairListQuery, WarrantyQuery } from "./repair.schema.js";
 import { countRepairs, createRepair, getRepair, listRepairs, updateRepair } from "./repair.service.js";
 import { addLine, removeLine, updateLine } from "./repairParts.service.js";
@@ -71,7 +71,7 @@ export async function postRepairStatus(req: Request, res: Response) {
   if (!canMoveTo(res.locals.user!.role, req.body.status)) {
     throw new AppError(403, SALES_ONLY);
   }
-  res.json({ data: forRole(await changeStatus(Number(req.params.id), req.body.status, userId(res), req.body.method), res) });
+  res.json({ data: forRole(await changeStatus(Number(req.params.id), req.body.status, userId(res), req.body.method, actedAt(res)), res) });
 }
 
 export async function postRepairReplace(req: Request, res: Response) {

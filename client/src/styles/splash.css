@@ -60,10 +60,14 @@ html[data-splash="on"] .splash-bar-fill {
   animation: splash-fill calc(var(--splash-time) - 0.3s) cubic-bezier(0.4, 0.1, 0.3, 1) both;
 }
 
-/* Le logo et les néons rouges et bleus s'allument et s'éteignent ensemble, en continu, comme une seule enseigne. */
-html[data-splash="on"] .splash svg > g,
+/* Le logo et les néons rouges et bleus respirent ensemble (10/12) : la lumière baisse puis remonte en douceur, sans
+   jamais s'éteindre. Le clignotement d'avant fatiguait les yeux. */
+html[data-splash="on"] .splash svg > g {
+  animation: splash-breathe 1.6s ease-in-out infinite;
+}
+
 html[data-splash="on"] .splash-logo {
-  animation: splash-neon 0.8s steps(1) infinite;
+  animation: splash-glow 1.6s ease-in-out infinite;
 }
 
 /* L'ouverture du hero (titre, néons, appareils) attend que le rideau soit levé, sinon elle se jouerait derrière. */
@@ -81,22 +85,26 @@ html[data-splash="on"] .stage-intro * {
   }
 }
 
-@keyframes splash-neon {
+@keyframes splash-breathe {
   0%,
   100% {
+    opacity: 0.45;
+  }
+  50% {
     opacity: 1;
   }
-  30% {
-    opacity: 0.12;
+}
+
+/* Le logo reste lisible au plus bas, et son halo grandit avec la lumière. */
+@keyframes splash-glow {
+  0%,
+  100% {
+    opacity: 0.75;
+    filter: drop-shadow(0 0 2px rgb(61 75 255 / 0.25));
   }
-  42% {
-    opacity: 0.9;
-  }
-  55% {
-    opacity: 0.12;
-  }
-  70% {
+  50% {
     opacity: 1;
+    filter: drop-shadow(0 0 16px rgb(61 75 255 / 0.7)) drop-shadow(0 0 28px rgb(255 46 77 / 0.45));
   }
 }
 

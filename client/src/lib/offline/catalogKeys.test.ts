@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogKey, createGeneration, searchKept, variantQuery, withCatalogTimeout, type KeptHit } from "./catalogKeys";
+import { catalogKey, createGeneration, matchesText, searchKept, searchRepairs, variantQuery, withCatalogTimeout, type KeptHit } from "./catalogKeys";
 
 const hit = (sku: string, productName: string, condition = "new", options: unknown = {}): KeptHit => ({ sku, productName, condition, options });
 const entry = (category: string, hits: KeptHit[], extra = "") => ({
@@ -102,5 +102,34 @@ describe("variantQuery", () => {
   it("relit les paramètres d'une clé", () => {
     expect(variantQuery("/admin/variants?category=smartphones&condition=new&limit=200&q=iphone")).toEqual({ q: "iphone", category: "smartphones", condition: "new", limit: 200 });
     expect(variantQuery("/admin/variants")).toEqual({ q: "", category: undefined, condition: undefined, limit: 50 });
+  });
+});
+
+describe("les réparations hors ligne", () => {
+  it("garde la liste de chaque onglet, les compteurs et les fiches, jamais la recherche de garantie", () => {
+    expect(catalogKey({ url: "/admin/repairs", params: { stage: "new", q: "" } })).toBe("/admin/repairs?stage=new");
+    expect(catalogKey("/admin/repairs/counts")).toBe("/admin/repairs/counts");
+    expect(catalogKey("/admin/repairs/12")).toBe("/admin/repairs/12");
+    expect(catalogKey("/admin/repairs/warranty?phone=0550")).toBeNull();
+    expect(catalogKey({ url: "/admin/repairs", method: "POST" })).toBeNull();
+  });
+
+  it("cherche dans la liste gardée du même onglet, par nom, appareil, téléphone ou numéro", () => {
+    const row = (reference: string, fullName: string, deviceName: string, phone: string) => ({ reference, fullName, deviceName, phone });
+    const list = { data: [row("R-1001", "Amine Saïd", "iPhone 12", "0550 11 22 33"), row("R-1002", "Sara", "Galaxy S23", "0661000000")] };
+    const ask = (q: string) => searchRepairs(list, q).data.map((one) => one.reference);
+    expect(ask("said")).toEqual(["R-1001"]);
+    expect(ask("galaxy")).toEqual(["R-1002"]);
+    expect(ask("1002")).toEqual(["R-1002"]);
+    expect(ask("0550112233")).toEqual(["R-1001"]);
+    expect(ask("rien")).toEqual([]);
+  });
+});
+
+describe("matchesText", () => {
+  it("retrouve un nom, un numéro de suivi ou un téléphone, comme on le dit au comptoir", () => {
+    const fields = ["R-H1-3", "Amine Saïd", "0550 11 22 33"];
+    for (const q of ["", "h1-3", "said", "0550112233"]) expect(matchesText(q, fields)).toBe(true);
+    expect(matchesText("sara", fields)).toBe(false);
   });
 });

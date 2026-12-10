@@ -6,10 +6,10 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { useMeQuery } from "@/features/auth/authApi";
 import { api } from "@/lib/api";
 import { useAppDispatch } from "@/lib/hooks";
-import { warmCatalog } from "@/lib/offline/catalog";
+import { keepOrders, keepRepairs, warmCatalog } from "@/lib/offline/catalog";
 import { retryBrokenImages } from "@/lib/offline/images";
 import { getUser, saveUser } from "@/lib/offline/queue";
-import { forgetOfflineCaches, registerServiceWorker } from "@/lib/offline/serviceWorker";
+import { forgetOfflineCaches, keepScreens, registerServiceWorker } from "@/lib/offline/serviceWorker";
 import { EMPTY_STATE, ensureDevice, flush, getState, refresh, subscribe } from "@/lib/offline/flush";
 
 // Les ventes faites sans réseau (09/12), côté écran. Ce composant, toujours présent dans la barre du haut :
@@ -37,7 +37,12 @@ export default function OfflineSync() {
   useEffect(() => {
     if (userId === undefined) return;
     // Après un envoi réussi, le stock, la caisse, l'historique et les listes ont bougé.
-    const onSent = () => dispatch(api.util.invalidateTags(["Orders", "Stats", "Cash", "Products", "History", "Repairs", "TradeIns"]));
+    const onSent = () => {
+      dispatch(api.util.invalidateTags(["Orders", "Stats", "Cash", "Products", "History", "Repairs", "TradeIns"]));
+      // Les fiches envoyées ont maintenant leur numéro : la copie du téléphone suit.
+      keepRepairs();
+      keepOrders();
+    };
     const tick = async () => {
       await ensureDevice();
       await flush(onSent);
@@ -49,8 +54,13 @@ export default function OfflineSync() {
         if (before !== null) await forgetOfflineCaches();
         await saveUser(userId);
       }
+      // Après l'oubli ci-dessus, jamais avant : les écrans sont gardés pour le compte d'aujourd'hui.
+      keepScreens();
       await refresh();
       await tick();
+      // Les réparations en cours, pour les consulter sans réseau.
+      await keepRepairs();
+      await keepOrders();
       // Le catalogue pour vendre sans réseau, préparé en ligne (au plus toutes les 2 heures, sans bloquer l'écran).
       warmCatalog();
     })();
@@ -58,12 +68,18 @@ export default function OfflineSync() {
     // Au retour du réseau : les ventes gardées partent, et les images qui n'ont pas pu charger (le logo) se redemandent.
     const onOnline = () => {
       tick();
+      keepScreens();
+      keepRepairs();
+      keepOrders();
       window.setTimeout(retryBrokenImages, 500);
     };
     window.addEventListener("online", onOnline);
+    // Un geste mis en file alors que le réseau est là (il attendait derrière un autre) : on envoie sans attendre.
+    window.addEventListener("dropzone-flush", tick);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("dropzone-flush", tick);
     };
   }, [dispatch, userId]);
 

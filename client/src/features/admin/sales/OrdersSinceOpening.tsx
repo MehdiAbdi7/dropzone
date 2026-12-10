@@ -7,37 +7,41 @@ import OrderWindow from "@/features/admin/orders/OrderWindow";
 import { StatusBadge } from "@/features/admin/orders/OrdersTable";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
 import { formatPrice } from "@/lib/format";
+import { matchesText } from "@/lib/offline/catalogKeys";
+import type { OrderType } from "@/types/api";
 import { sinceOpening } from "./sinceOpening";
 
 // L'API donne 50 commandes par page au plus : largement une journée de magasin.
 const LIMIT = 50;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Algiers" });
 
-// Toutes les commandes enregistrées depuis l'ouverture de la caisse du jour (09/12, demande de Mehdi) : ventes, échanges,
-// livraisons et réservations. Un toucher ouvre la fiche. Elles viennent du serveur et ne sont pas gardées sur le téléphone
+const TITLES: Record<OrderType, string> = { in_store: "Ventes au magasin", delivery: "Livraisons", pickup: "Réservations", exchange: "Échanges" };
+
+// Les commandes d'UN canal enregistrées depuis l'ouverture de la caisse du jour (09/12, demande de Mehdi) : chaque onglet
+// n'a que sa liste (10/12). Un toucher ouvre la fiche. Elles viennent du serveur et ne sont pas gardées sur le téléphone
 // (noms de clients) : sans réseau, après un rechargement, seules les saisies en attente restent (PendingList).
-export default function OrdersSinceOpening() {
+export default function OrdersSinceOpening({ type, q = "" }: { type: OrderType; q?: string }) {
   // `useOrderWindow` lit l'adresse : il lui faut un Suspense.
   return (
     <Suspense>
-      <List />
+      <List type={type} q={q} />
     </Suspense>
   );
 }
 
-function List() {
+function List({ type, q }: { type: OrderType; q: string }) {
   const { data: cash } = useCashTodayQuery();
   const openedAt = cash?.day?.openedAt;
-  const { data } = useAdminOrdersQuery({ sort: "newest", limit: LIMIT, page: 1 }, { skip: !openedAt, pollingInterval: 60_000 });
+  const { data } = useAdminOrdersQuery({ type, sort: "newest", limit: LIMIT, page: 1 }, { skip: !openedAt, pollingInterval: 60_000 });
   const orderWindow = useOrderWindow();
-  const orders = sinceOpening(data?.data ?? [], openedAt);
+  const orders = sinceOpening(data?.data ?? [], openedAt).filter((order) => matchesText(q, [String(order.reference), order.fullName, order.phone]));
 
   return (
     <>
       {orders.length > 0 ? (
-        <section aria-label="Depuis l'ouverture de la caisse" className="space-y-2">
+        <section aria-label={`${TITLES[type]} depuis l'ouverture de la caisse`} className="space-y-2">
           <h2 className="text-sm font-semibold">
-            Depuis l&apos;ouverture de la caisse ({orders.length}
+            {TITLES[type]} depuis l&apos;ouverture de la caisse ({orders.length}
             {orders.length === LIMIT ? " dernières" : ""})
           </h2>
           <ul className="max-h-56 space-y-2 overflow-y-auto">

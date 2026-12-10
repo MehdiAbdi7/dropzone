@@ -64,7 +64,7 @@ export async function changeStatus(
     if (target === "returned") {
       await collect(tx, repair, lines, method, userId!, now);
     }
-    await setStatus(tx, repairId, target, userId);
+    await setStatus(tx, repairId, target, userId, now);
   });
   return getRepair(repairId);
 }

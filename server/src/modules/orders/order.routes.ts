@@ -3,7 +3,7 @@ import { optionalAuth, requireAuth } from "../../middlewares/auth.js";
 import { orderLimiter, trackLimiter } from "../../middlewares/rateLimiters.js";
 import { validate } from "../../middlewares/validate.js";
 import { idParamsSchema } from "../../utils/idParams.js";
-import { readOffline } from "../offline/offline.middleware.js";
+import { readOffline, replayable } from "../offline/offline.middleware.js";
 import {
   getAdminOrderOne,
   getAdminOrders,
@@ -62,6 +62,7 @@ orderAdminRouter.patch(
 orderAdminRouter.delete("/orders/:id", validate({ params: idParamsSchema }), removeOrder);
 orderAdminRouter.patch(
   "/orders/:id/status",
+  replayable,
   validate({ params: idParamsSchema, body: statusBodySchema }),
   patchStatus,
 );
@@ -70,22 +71,25 @@ orderAdminRouter.post("/sales", readOffline("order"), validate({ body: storeSale
 // Encaisser une livraison livrée : l'argent est arrivé, hors caisse (17/11, lot 4).
 orderAdminRouter.post(
   "/orders/:id/collect",
+  replayable,
   validate({ params: idParamsSchema, body: collectBodySchema }),
   postCollect,
 );
 // Un colis qui revient : le stock revient, DropZone paie les frais de retour qu'on saisit (17/11).
 orderAdminRouter.post(
   "/orders/:id/return",
+  replayable,
   validate({ params: idParamsSchema, body: returnBodySchema }),
   postReturn,
 );
 // Valider un retrait au comptoir : le client paie, l'argent entre dans la caisse du jour (14/11).
 orderAdminRouter.post(
   "/orders/:id/pickup",
+  replayable,
   validate({ params: idParamsSchema, body: pickupBodySchema }),
   postPickup,
 );
 
 // La réservation illimitée (18/11) : envoyer le numéro BaridiMob au client, puis confirmer l'avance reçue.
-orderAdminRouter.post("/orders/:id/baridi-number", validate({ params: idParamsSchema }), postBaridiNumber);
-orderAdminRouter.post("/orders/:id/advance-received", validate({ params: idParamsSchema }), postAdvanceReceived);
+orderAdminRouter.post("/orders/:id/baridi-number", replayable, validate({ params: idParamsSchema }), postBaridiNumber);
+orderAdminRouter.post("/orders/:id/advance-received", replayable, validate({ params: idParamsSchema }), postAdvanceReceived);

@@ -68,9 +68,9 @@ export async function moveStock(
 }
 
 // Le changement d'étape, écrit avec son auteur (le suivi du client lira ces dates). `userId` null : le client.
-export async function setStatus(tx: Prisma.TransactionClient, repairId: number, status: Status, userId: number | null) {
+export async function setStatus(tx: Prisma.TransactionClient, repairId: number, status: Status, userId: number | null, at: Date = new Date()) {
   await tx.repair.update({ where: { id: repairId }, data: { status } });
-  await tx.repairEvent.create({ data: { repairId, status, userId } });
+  await tx.repairEvent.create({ data: { repairId, status, userId, createdAt: at } });
 }
 
 // Hors garantie, tout ce qui change le prix pendant la réparation (une pièce, la main-d'œuvre) demande un nouvel
