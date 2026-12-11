@@ -6,7 +6,7 @@ import type { Condition, Options, OrderStatus, OrderType, PaymentMethod } from "
 // Ce que disent les documents du magasin (10/12) : ticket de caisse, fiche colis, bon de commande. Sans dessin : une suite
 // de blocs, que draw.ts met en page. La facture A4 numérotée reste à part (features/admin/invoice).
 
-export type Shop = { shopName: string; address: string; phones: string; footerNote: string; fiscalMention: string };
+export type Shop = { shopName: string; address: string; phones: string; instagram: string; footerNote: string; fiscalMention: string; warrantyTerms?: string };
 
 // Ce qu'il faut savoir d'une commande ou d'une vente pour l'imprimer.
 export type Paper = {
@@ -30,6 +30,10 @@ export type Paper = {
 
 export type Block =
   | { kind: "title" | "center" | "text" | "bold" | "big"; text: string }
+  // Le logo en haut du ticket ; `text` (le nom du magasin) est écrit à sa place si l'image manque.
+  | { kind: "logo"; text: string }
+  // Un code-barres (Code 128) que la douchette relit au comptoir.
+  | { kind: "barcode"; text: string }
   | { kind: "row"; left: string; right: string; strong?: boolean }
   | { kind: "rule" }
   // Des cadres à signer, côte à côte, posés en bas de la page.
@@ -37,7 +41,7 @@ export type Block =
 
 // `minHeightMm` : une page entière même si le texte est plus court. `zoom` : des caractères plus grands sur une grande page.
 export type Doc = { fileName: string; widthMm: number; blocks: Block[]; minHeightMm?: number; zoom?: number };
-export type DocKind = "ticket" | "parcel" | "orderForm";
+export type DocKind = "ticket" | "parcel" | "orderForm" | "warranty";
 
 const line = (kind: "title" | "center" | "text" | "bold" | "big", text: string): Block => ({ kind, text });
 const row = (left: string, right: string, strong = false): Block => ({ kind: "row", left, right, strong });
@@ -73,23 +77,43 @@ const client = (paper: Paper): Block[] => {
   return who ? [line("text", `Client : ${who}`)] : [];
 };
 
+// Le ticket de caisse sur le modèle de celui du magasin (11/12) : logo, numéro et date, client, chaque article en
+// quantité × prix unitaire, « Net à payer », puis le remerciement, l'adresse et Instagram. Les horaires s'écrivent dans le
+// pied de page des réglages : le magasin en a de différents le vendredi.
 export function ticketDoc(paper: Paper, shop: Shop): Doc {
   const taken = (paper.tradeIns ?? []).reduce((sum, tradeIn) => sum + tradeIn.price, 0);
   const method = paper.method ? PAYMENT_METHOD_LABELS[paper.method] : null;
+  const count = paper.items.reduce((sum, item) => sum + item.quantity, 0);
+  const items = paper.items.flatMap((item) => {
+    const details = [CONDITION_LABELS[item.condition], Object.keys(item.options).length ? formatOptions(item.options) : null].filter(Boolean).join(" · ");
+    const warranty = warrantyLabel(item.warrantyMonths ?? null);
+    return [
+      line("bold", item.name),
+      line("text", details),
+      ...(warranty ? [line("text", warranty)] : []),
+      row(`${item.quantity} × ${item.isGift ? "Offert" : formatPrice(item.unitPrice)}`, item.isGift ? "Offert" : formatPrice(item.unitPrice * item.quantity)),
+    ];
+  });
   return {
     fileName: `ticket-${paper.reference}`,
     widthMm: 80,
     blocks: [
-      ...header(shop, "TICKET DE CAISSE", paper),
-      ...articles(paper, true),
-      rule,
-      ...shipping(paper),
-      row("Total", formatPrice(paper.total), true),
-      ...(taken > 0 ? [row("Repris au client", formatPrice(taken)), row(paper.total >= taken ? "Différence payée" : "Rendu au client", formatPrice(Math.abs(paper.total - taken)), true)] : []),
-      ...mention(shop),
-      ...(method ? [line("text", `Payé : ${method}`)] : []),
+      { kind: "logo", text: shop.shopName },
+      line("center", `Ticket N° ${paper.reference}`),
+      line("center", formatDate(paper.createdAt)),
       ...client(paper),
-      ...(shop.footerNote ? [rule, line("center", shop.footerNote)] : []),
+      rule,
+      ...items,
+      rule,
+      line("text", `Nombre d'articles : ${count}`),
+      ...shipping(paper),
+      row("Net à payer", formatPrice(paper.total), true),
+      ...(taken > 0 ? [row("Repris au client", formatPrice(taken)), row(paper.total >= taken ? "Différence payée" : "Rendu au client", formatPrice(Math.abs(paper.total - taken)), true)] : []),
+      ...(method ? [line("text", `Payé : ${method}`)] : []),
+      ...mention(shop),
+      rule,
+      line("center", shop.footerNote || "Merci de votre visite, à bientôt !"),
+      ...[shop.shopName, shop.address, shop.phones, shop.instagram && `Instagram : ${shop.instagram}`].filter(Boolean).map((text) => line("center", text)),
     ],
   };
 }
@@ -235,6 +259,22 @@ export function depositTicketDoc(repair: Deposit, shop: Shop): Doc {
   };
 }
 
+// L'étiquette à coller sur un article (11/12), comme celle du magasin : le nom, le prix, le code-barres de la référence.
+export function labelDoc(item: { name: string; details: string[]; price: number; sku: string }): Doc {
+  return {
+    fileName: `etiquette-${item.sku}`,
+    widthMm: 50,
+    minHeightMm: 30,
+    zoom: 0.65,
+    blocks: [
+      line("center", [item.name, ...item.details].filter(Boolean).join(" ")),
+      line("title", formatPrice(item.price)),
+      { kind: "barcode", text: item.sku },
+      line("center", item.sku),
+    ],
+  };
+}
+
 // La facture à télécharger : les mêmes informations que la feuille A4 imprimée (InvoiceSheet).
 type InvoicePaper = {
   number: string;
@@ -275,11 +315,52 @@ export function invoiceDoc(invoice: InvoicePaper, shop: Shop): Doc {
   };
 }
 
-export const BUILDERS = { ticket: ticketDoc, parcel: parcelDoc, orderForm: orderFormDoc } as const;
+// MODÈLE de feuille de garantie (11/12), à remplacer par celle du magasin quand on aura son texte exact : il montre qu'elle
+// s'imprime à la vente, déjà remplie. Le texte des « Conditions de garantie » des réglages prend la place de l'exemple.
+const WARRANTY_EXAMPLE = [
+  "La garantie couvre les défauts de fabrication de l'appareil.",
+  "Elle ne couvre pas les écrans (smartphones, ordinateurs portables, tablettes).",
+  "La durée commence à la date d'achat écrite sur cette feuille.",
+  "Pour en profiter : présenter le ticket et l'appareil, avec son numéro de série.",
+].join("\n");
+
+export function warrantyDoc(paper: Paper, shop: Shop): Doc {
+  return {
+    fileName: `garantie-${paper.reference}`,
+    widthMm: 210,
+    minHeightMm: 297,
+    zoom: 1.55,
+    blocks: [
+      ...header(shop, "BON DE GARANTIE (modèle)", paper),
+      ...client(paper),
+      ...covered(paper).flatMap((item) => [
+        line("bold", `${item.quantity} × ${item.name}`),
+        line("text", [CONDITION_LABELS[item.condition], Object.keys(item.options).length ? formatOptions(item.options) : null, warrantyLabel(item.warrantyMonths ?? null)].filter(Boolean).join(" · ")),
+        line("text", "N° de série / IMEI : ................................................"),
+      ]),
+      rule,
+      line("bold", "Conditions de garantie"),
+      line("text", shop.warrantyTerms || WARRANTY_EXAMPLE),
+      rule,
+      { kind: "signatures", labels: ["Signature du client", "Cachet du magasin"] },
+    ],
+  };
+}
+
+const covered = (paper: Pick<Paper, "items">) => paper.items.filter((item) => (item.warrantyMonths ?? 0) > 0);
+
+export const BUILDERS = { ticket: ticketDoc, parcel: parcelDoc, orderForm: orderFormDoc, warranty: warrantyDoc } as const;
 
 // Quel document remettre : le ticket une fois payé au magasin, le bon tant que ce n'est pas payé, et la fiche à poser sur le
 // colis dès que la livraison est confirmée avec le client.
-export function documentsFor({ type, status }: Pick<Paper, "type" | "status">): DocKind[] {
+// La feuille de garantie accompagne le ticket et le colis, dès qu'un article est garanti.
+export function documentsFor(paper: Pick<Paper, "type" | "status"> & { items?: Paper["items"] }): DocKind[] {
+  const kinds = salePapers(paper);
+  const handedOver = kinds.includes("ticket") || kinds.includes("parcel");
+  return handedOver && covered({ items: paper.items ?? [] }).length > 0 ? [...kinds, "warranty"] : kinds;
+}
+
+function salePapers({ type, status }: Pick<Paper, "type" | "status">): DocKind[] {
   if (type === "in_store" || type === "exchange") return status === "cancelled" || status === "returned" ? [] : ["ticket"];
   if (type === "pickup") return status === "picked_up" ? ["ticket"] : status === "reserved" ? ["orderForm"] : [];
   if (status === "pending") return ["orderForm"];

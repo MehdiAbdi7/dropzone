@@ -21,9 +21,8 @@ describe("validateAccount", () => {
     expect(result).toMatchObject({ ok: true, value: { firstName: "Sami", email: "Sami@Dropzone.dz", phone: "0555123456" } });
   });
 
-  it("refuse un prénom ou un nom trop court", () => {
-    const result = validateAccount({ ...valid, firstName: "S", lastName: " " });
-    expect(result).toMatchObject({ ok: false, errors: { firstName: expect.any(String), lastName: expect.any(String) } });
+  it("accepte un compte sans nom (facultatif, 11/12)", () => {
+    expect(validateAccount({ ...valid, firstName: " ", lastName: "" })).toMatchObject({ ok: true, value: { firstName: "", lastName: "" } });
   });
 
   it("refuse un email sans @ ou sans domaine", () => {
@@ -51,7 +50,7 @@ describe("validateAccount", () => {
   it("rend toutes les erreurs d'un coup", () => {
     const result = validateAccount({ firstName: "", lastName: "", email: "", phone: "", role: "seller", password: "" });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(Object.keys(result.errors).sort()).toEqual(["email", "firstName", "lastName", "password"]);
+    if (!result.ok) expect(Object.keys(result.errors).sort()).toEqual(["email", "password"]);
   });
 });
 

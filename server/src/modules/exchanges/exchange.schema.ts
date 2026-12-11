@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paymentMethodSchema, phoneSchema } from "../orders/order.schema.js";
+import { paymentMethodSchema, phoneSchema, staffClientName } from "../orders/order.schema.js";
 import { checkRefurbishedSheet, labelRecord, sheetFields } from "../products/product.schema.js";
 
 // Les échanges (lot 5, 15/11) : le client rend un téléphone et en prend un autre.
@@ -68,7 +68,7 @@ export type UpdateTradeInInput = z.infer<typeof updateTradeInBodySchema>;
 export const MAX_TRADE_INS = 5;
 
 export const exchangeBodySchema = z.object({
-  fullName: z.string().trim().min(3, { error: "Le nom et le prénom du client (3 caractères au minimum)" }).max(80),
+  fullName: staffClientName.prefault(""),
   phone: phoneSchema,
   method: paymentMethodSchema,
   note: z.string().trim().max(500).optional(),

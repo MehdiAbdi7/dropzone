@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../../config/db.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
+import { staffName } from "../accounts/staffName.js";
 
 export const SALT_ROUNDS = 10;
 const WRONG_CREDENTIALS = "Email ou mot de passe incorrect";
@@ -18,8 +19,19 @@ export async function getProfile(id: number) {
   return user;
 }
 
+// Un client garde son prénom et son nom ; un compte de travail peut les laisser vides (staffName.ts).
 export async function updateProfile(id: number, data: Prisma.UserUpdateInput) {
-  return prisma.user.update({ where: { id }, data });
+  const { firstName, lastName } = data;
+  if (typeof firstName !== "string" && typeof lastName !== "string") {
+    return prisma.user.update({ where: { id }, data });
+  }
+  const user = await prisma.user.findUniqueOrThrow({ where: { id }, select: { role: true, firstName: true, lastName: true } });
+  const first = typeof firstName === "string" ? firstName : user.firstName;
+  const last = typeof lastName === "string" ? lastName : user.lastName;
+  if (user.role === "customer" && (first.length < 2 || last.length < 2)) {
+    throw new AppError(400, "Le prénom et le nom : 2 caractères au minimum.");
+  }
+  return prisma.user.update({ where: { id }, data: { ...data, ...staffName(first, last, user.role) } });
 }
 
 // Vérifie le mot de passe actuel de celui qui demande un changement sensible (email, mot de passe). Un

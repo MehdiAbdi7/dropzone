@@ -1,3 +1,4 @@
+import JsBarcode from "jsbarcode";
 import type { Block, Doc } from "./documents";
 
 // La mise en page d'un document sur un <canvas>, à 8 points par millimètre (la résolution d'une imprimante à tickets).
@@ -15,6 +16,8 @@ const STYLES = {
 
 // Coupe un texte en lignes qui tiennent dans `maxWidth`, aux espaces.
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  // Un retour à la ligne écrit dans les réglages (les horaires, par exemple) est gardé.
+  if (text.includes("\n")) return text.split("\n").flatMap((part) => wrap(ctx, part, maxWidth));
   const lines: string[] = [];
   let current = "";
   for (const word of text.split(/\s+/).filter(Boolean)) {
@@ -31,7 +34,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
 }
 
 // Mesure et dessine : `draw = false` ne fait que calculer la hauteur.
-function paint(ctx: CanvasRenderingContext2D, blocks: Block[], width: number, draw: boolean): number {
+function paint(ctx: CanvasRenderingContext2D, blocks: Block[], width: number, draw: boolean, logo: HTMLCanvasElement | null): number {
   let y = PAD;
   const inner = width - 2 * PAD;
   const write = (text: string, x: number, align: CanvasTextAlign) => {
@@ -40,13 +43,30 @@ function paint(ctx: CanvasRenderingContext2D, blocks: Block[], width: number, dr
   };
   for (const block of blocks) {
     if (block.kind === "signatures") continue;
+    if (block.kind === "logo" && logo) {
+      const wide = Math.round(inner * 0.8);
+      const high = Math.round((wide * logo.height) / logo.width);
+      if (draw) ctx.drawImage(logo, (width - wide) / 2, y, wide, high);
+      y += high + 8;
+      continue;
+    }
     if (block.kind === "rule") {
       y += 12;
       if (draw) ctx.fillRect(PAD, y, inner, 2);
       y += 14;
       continue;
     }
-    const style = block.kind === "row" ? STYLES[block.strong ? "bold" : "text"] : STYLES[block.kind];
+    if (block.kind === "barcode") {
+      const bars = document.createElement("canvas");
+      JsBarcode(bars, block.text, { format: "CODE128", width: 4, height: 110, margin: 0, displayValue: false });
+      // Réduit s'il dépasse (une longue référence), jamais agrandi : des barres floues se lisent mal.
+      const wide = Math.min(bars.width, inner);
+      y += 8;
+      if (draw) ctx.drawImage(bars, (width - wide) / 2, y, wide, bars.height);
+      y += bars.height;
+      continue;
+    }
+    const style = block.kind === "row" ? STYLES[block.strong ? "bold" : "text"] : STYLES[block.kind === "logo" ? "title" : block.kind];
     ctx.font = `${style.weight} ${style.size}px ${FONT}`;
     const step = Math.round(style.size * 1.35);
     if (block.kind === "row") {
@@ -83,7 +103,35 @@ function paintSignatures(ctx: CanvasRenderingContext2D, labels: string[], width:
   });
 }
 
-export function drawDoc(doc: Doc): HTMLCanvasElement {
+// Le logo en noir uni : le papier thermique ne connaît ni les couleurs ni les gris. Chargé une fois ; s'il manque (jamais
+// vu sans réseau), le ticket écrit le nom du magasin.
+let logo: Promise<HTMLCanvasElement | null> | null = null;
+
+export function loadLogo(): Promise<HTMLCanvasElement | null> {
+  logo ??= new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 740;
+      canvas.height = 210;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return resolve(null);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = "source-in";
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      resolve(canvas);
+    };
+    image.onerror = () => {
+      logo = null;
+      resolve(null);
+    };
+    image.src = "/logo-dropzone.svg";
+  });
+  return logo;
+}
+
+export function drawDoc(doc: Doc, mark: HTMLCanvasElement | null = null): HTMLCanvasElement {
   const zoom = doc.zoom ?? 1;
   // La mise en page se fait sur une largeur réduite, puis tout est agrandi : les caractères grandissent avec.
   const width = Math.round((doc.widthMm * DOTS) / zoom);
@@ -93,14 +141,14 @@ export function drawDoc(doc: Doc): HTMLCanvasElement {
   canvas.width = doc.widthMm * DOTS;
   const signatures = doc.blocks.find((block) => block.kind === "signatures");
   // La hauteur se mesure d'abord : changer la taille d'un canvas efface tout, réglages compris.
-  const text = paint(ctx, doc.blocks, width, false) + (signatures ? BOX + PAD : 0);
+  const text = paint(ctx, doc.blocks, width, false, mark) + (signatures ? BOX + PAD : 0);
   const height = Math.max(text, Math.round(((doc.minHeightMm ?? 0) * DOTS) / zoom));
   canvas.height = Math.round(height * zoom);
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#000000";
   ctx.scale(zoom, zoom);
-  paint(ctx, doc.blocks, width, true);
+  paint(ctx, doc.blocks, width, true, mark);
   if (signatures) paintSignatures(ctx, signatures.labels, width, height - BOX - PAD);
   return canvas;
 }

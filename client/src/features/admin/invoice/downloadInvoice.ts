@@ -45,7 +45,7 @@ export function downloadInvoice(invoice: Invoice) {
       ].filter(Boolean),
     },
     // La TVA est déjà dans les totaux ci-dessus : il ne reste au document que la mention et le bas de page.
-    { shopName: shop.name, address: shop.address, phones: shop.phones, footerNote: invoice.footerNote, fiscalMention: vat ? "" : (invoice.fiscalMention ?? "") },
+    { shopName: shop.name, address: shop.address, phones: shop.phones, instagram: shop.instagram, footerNote: invoice.footerNote, fiscalMention: vat ? "" : (invoice.fiscalMention ?? "") },
   );
   return downloadDoc(doc);
 }

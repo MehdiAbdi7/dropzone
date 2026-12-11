@@ -60,4 +60,4 @@ const salesApi = api.injectEndpoints({
   }),
 });
 
-export const { useSearchVariantsQuery, useCreateSaleMutation } = salesApi;
+export const { useSearchVariantsQuery, useLazySearchVariantsQuery, useCreateSaleMutation } = salesApi;

@@ -65,15 +65,9 @@ export default function AccountForm() {
   ) : (
     <form onSubmit={submit} noValidate className="space-y-4" aria-label="Nouveau compte">
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm font-semibold">
-          <span className="label">Prénom</span>
-          <input className="input" value={values.firstName} onChange={(event) => set("firstName", event.target.value)} aria-invalid={!!errors.firstName} />
-          {errors.firstName ? <span className="field-error">{errors.firstName}</span> : null}
-        </label>
-        <label className="block text-sm font-semibold">
-          <span className="label">Nom</span>
-          <input className="input" value={values.lastName} onChange={(event) => set("lastName", event.target.value)} aria-invalid={!!errors.lastName} />
-          {errors.lastName ? <span className="field-error">{errors.lastName}</span> : null}
+        <label className="block text-sm font-semibold sm:col-span-2">
+          <span className="label">Nom (facultatif)</span>
+          <input className="input" maxLength={80} value={values.firstName} onChange={(event) => set("firstName", event.target.value)} />
         </label>
         <label className="block text-sm font-semibold">
           <span className="label">Email de connexion</span>

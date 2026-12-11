@@ -84,7 +84,7 @@ function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; o
   }
 
   const deviceDone = device.deviceName.trim().length >= 2 && device.issue.trim().length >= 3;
-  const clientDone = client.fullName.trim().length >= 3 && client.phone.trim() !== "";
+  const clientDone = client.phone.trim() !== "";
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
@@ -93,7 +93,7 @@ function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; o
           {device.deviceName ? `${device.deviceName}${device.issue ? ` · ${device.issue}` : ""}` : "Modèle et panne décrite"}
         </Step>
         <Step label="Client" done={clientDone} onClick={() => setWindow("client")}>
-          {client.fullName || client.phone ? [client.fullName, client.phone].filter(Boolean).join(" · ") : "Nom et téléphone"}
+          {client.fullName || client.phone ? [client.fullName, client.phone].filter(Boolean).join(" · ") : "Téléphone du client"}
         </Step>
         <Step label="Garantie" done={origin !== null} onClick={() => setWindow("warranty")}>
           {origin

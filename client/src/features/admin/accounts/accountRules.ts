@@ -49,8 +49,6 @@ export function validateAccount(input: AccountInput): AccountCheck {
   const email = input.email.trim();
   const phone = input.phone.replace(/[\s.-]/g, "");
 
-  if (firstName.length < 2) errors.firstName = "Le prénom : 2 caractères au minimum.";
-  if (lastName.length < 2) errors.lastName = "Le nom : 2 caractères au minimum.";
   if (!EMAIL.test(email)) errors.email = "Saisissez un email valide, par exemple nom@exemple.dz.";
   if (phone !== "" && !PHONE.test(phone)) errors.phone = "Un numéro algérien, par exemple 0555 12 34 56 (facultatif).";
   if (!STAFF_ROLES.includes(input.role)) errors.role = "Choisissez un rôle.";

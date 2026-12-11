@@ -3,6 +3,7 @@ import { prisma } from "../../config/db.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import type { CreateAccountInput, UpdateAccountInput } from "./account.schema.js";
+import { staffName } from "./staffName.js";
 
 const SALT_ROUNDS = 10;
 
@@ -28,11 +29,11 @@ export function listAccounts() {
 }
 
 export async function createAccount(input: CreateAccountInput) {
-  const { password, phone, ...rest } = input;
+  const { password, phone, firstName, lastName, ...rest } = input;
   try {
     return await prisma.user.create({
       // La colonne du téléphone n'accepte pas null : un compte sans numéro en garde un vide.
-      data: { ...rest, phone: phone ?? "", passwordHash: await bcrypt.hash(password, SALT_ROUNDS) },
+      data: { ...rest, ...staffName(firstName, lastName, rest.role), phone: phone ?? "", passwordHash: await bcrypt.hash(password, SALT_ROUNDS) },
       select: accountSelect,
     });
   } catch (error) {

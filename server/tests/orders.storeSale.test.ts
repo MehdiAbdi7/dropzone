@@ -107,7 +107,7 @@ describe("POST /admin/sales", () => {
     const { agent } = await counter();
     const stock = await stockOf("IP-NEW-256");
     const bad: [string, Record<string, unknown>, number][] = [
-      ["nom trop court", { fullName: "Al" }, 400],
+      ["nom trop long", { fullName: "x".repeat(81) }, 400],
       ["téléphone invalide", { phone: "123" }, 400],
       ["moyen de paiement absent", { method: undefined }, 400],
       ["moyen de paiement inconnu", { method: "cheque" }, 400],

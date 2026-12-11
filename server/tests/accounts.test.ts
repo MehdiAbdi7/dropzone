@@ -58,14 +58,30 @@ describe("POST /admin/accounts", () => {
     expect((await agent.post("/admin/accounts").send(withoutPhone)).status).toBe(201);
   });
 
-  it("refuse un mot de passe trop court, un email invalide, un rôle client ou inconnu, un nom vide", async () => {
+  it("refuse un mot de passe trop court, un email invalide, un rôle client ou inconnu", async () => {
     const { agent } = await loginAs("admin", "boss@test.dz");
     expect((await agent.post("/admin/accounts").send(newAccount({ password: "1234567" }))).status).toBe(400);
     expect((await agent.post("/admin/accounts").send(newAccount({ email: "pas-un-email" }))).status).toBe(400);
     expect((await agent.post("/admin/accounts").send(newAccount({ role: "customer" }))).status).toBe(400);
     expect((await agent.post("/admin/accounts").send(newAccount({ role: "patron" }))).status).toBe(400);
-    expect((await agent.post("/admin/accounts").send(newAccount({ firstName: " " }))).status).toBe(400);
     expect(await prisma.user.count({ where: { email: "sami@dropzone.dz" } })).toBe(0);
+  });
+});
+
+describe("le nom d'un compte de travail (facultatif, 11/12)", () => {
+  it("sans nom, le compte porte le nom de son rôle", async () => {
+    const { agent } = await loginAs("admin", "boss@test.dz");
+    const response = await agent.post("/admin/accounts").send(newAccount({ firstName: " ", lastName: undefined }));
+    expect(response.status).toBe(201);
+    expect(response.body.data).toMatchObject({ firstName: "Vendeur", lastName: "" });
+  });
+
+  it("le personnel peut vider son nom de famille, un client doit garder les deux", async () => {
+    const staff = await loginAs("admin", "boss@test.dz");
+    const changed = await staff.agent.patch("/auth/me").send({ firstName: "Sami Benali", lastName: "" });
+    expect(changed.body.data).toMatchObject({ firstName: "Sami Benali", lastName: "" });
+    const customer = await loginAs("customer", "client@test.dz");
+    expect((await customer.agent.patch("/auth/me").send({ lastName: "" })).status).toBe(400);
   });
 });
 

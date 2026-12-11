@@ -79,10 +79,15 @@ describe("POST /admin/repairs", () => {
     expect([first.number, second.number]).toEqual([1001, 1002]);
   });
 
-  it("refuse un nom trop court, un téléphone invalide, une panne vide, une main-d'œuvre fausse", async () => {
+  it("sans nom, la fiche dit « Client » (le nom est facultatif au magasin)", async () => {
+    const agent = await admin();
+    expect((await create(agent, { fullName: "" })).fullName).toBe("Client");
+  });
+
+  it("refuse un nom trop long, un téléphone invalide, une panne vide, une main-d'œuvre fausse", async () => {
     const agent = await admin();
     const bad = [
-      { fullName: "Ka" },
+      { fullName: "x".repeat(81) },
       { phone: "123" },
       { deviceName: "i" },
       { issue: "  " },
@@ -261,7 +266,7 @@ describe("GET et PATCH /admin/repairs/:id", () => {
   it("refuse les valeurs hors bornes", async () => {
     const agent = await admin();
     const repair = await create(agent);
-    for (const bad of [{ fullName: "Ka" }, { phone: "1" }, { issue: "" }, { laborPrice: -5 }, { note: "x".repeat(1001) }]) {
+    for (const bad of [{ fullName: "x".repeat(81) }, { phone: "1" }, { issue: "" }, { laborPrice: -5 }, { note: "x".repeat(1001) }]) {
       expect((await agent.patch(`/admin/repairs/${repair.id}`).send(bad)).status, JSON.stringify(bad)).toBe(400);
     }
   });

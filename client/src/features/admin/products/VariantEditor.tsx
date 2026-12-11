@@ -1,5 +1,7 @@
 "use client";
 
+import DocumentButtons from "@/features/admin/documents/DocumentButtons";
+import { labelDoc } from "@/lib/documents/documents";
 import { useState, type KeyboardEvent } from "react";
 import Field from "@/components/ui/Field";
 import { CONDITION_LABELS, OPTION_FIELDS, type ChoiceGroup } from "@/config/catalog";
@@ -31,6 +33,8 @@ type Props = {
   modelId?: number | null;
   // Le produit enregistré (26/11) : l'onglet « Photos et vidéo » relit sa fiche. Absent à la création d'un produit.
   productId?: number;
+  // Le nom du produit, écrit sur l'étiquette.
+  productName: string;
   // Un accessoire (05/12) : seuls les choix qui distinguent les versions de sa fiche s'affichent.
   optionKeys?: string[];
   // La couleur imposée (page d'une couleur du Catalogue) : affichée, pas modifiable.
@@ -52,6 +56,15 @@ type ChoiceField = { key: string; multiple?: boolean } & (
 // Une variante du formulaire, en cinq onglets (25/11) : Caractéristiques, Prix et stock, État (occasion seulement),
 // Références, Cadeaux. Un seul onglet est visible, mais tous restent montés (attribut `hidden`) : ce qu'on a tapé ne
 // se perd pas en changeant d'onglet. Un onglet qui a un manque (prix, boîte, garantie…) le dit par une pastille.
+// L'étiquette d'une variante : ses options (la couleur comprise), et la batterie d'une occasion.
+const label = (variant: VariantDraft, productName: string) =>
+  labelDoc({
+    name: productName,
+    details: [...Object.values(variant.options), variant.batteryHealth && `${variant.batteryHealth}%`].filter(Boolean) as string[],
+    price: Number(variant.price),
+    sku: variant.sku,
+  });
+
 export default function VariantEditor({
   variant,
   index,
@@ -61,6 +74,7 @@ export default function VariantEditor({
   modelColors = [],
   modelId = null,
   productId,
+  productName,
   optionKeys,
   lockedColor,
   onChange,
@@ -339,6 +353,11 @@ export default function VariantEditor({
                 </button>
               </div>
             </Field>
+            {variant.id && variant.sku ? (
+              <div className="sm:col-span-2">
+                <DocumentButtons docs={[{ name: "Étiquette code-barres", build: () => label(variant, productName) }]} />
+              </div>
+            ) : null}
             <Field id={id("warranty")} label="Garantie (1 à 36 mois)">
               <input
                 id={id("warranty")}

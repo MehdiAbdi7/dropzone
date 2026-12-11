@@ -72,8 +72,8 @@ function InvoiceSettingsForm({ initial }: { initial: InvoiceSettings }) {
         />
       </label>
       <label className="block space-y-1 text-sm font-semibold">
-        <span className="block">Note de bas de page</span>
-        <input className="input" maxLength={300} value={values.footerNote} onChange={(event) => set({ footerNote: event.target.value })} />
+        <span className="block">Note de bas de page (ticket et facture : horaires, remerciement)</span>
+        <textarea className="input" rows={4} maxLength={300} value={values.footerNote} onChange={(event) => set({ footerNote: event.target.value })} />
       </label>
       <label className="block text-sm font-semibold">
         <span className="label">Mention fiscale sans TVA</span>

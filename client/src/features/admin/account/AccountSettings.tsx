@@ -29,7 +29,7 @@ function AccountButtons({ me }: { me: User }) {
   const [open, setOpen] = useState<"profile" | "email" | "password" | null>(null);
   const close = () => setOpen(null);
   const items = [
-    { key: "profile" as const, title: "Mes informations", text: `${me.firstName} ${me.lastName} · ${me.phone ?? "pas de téléphone"}` },
+    { key: "profile" as const, title: "Mes informations", text: `${`${me.firstName} ${me.lastName}`.trim()} · ${me.phone ?? "pas de téléphone"}` },
     { key: "email" as const, title: "Email de connexion", text: me.email },
     ...(me.role === "admin" ? [{ key: "password" as const, title: "Mot de passe", text: "Demande le mot de passe actuel" }] : []),
   ];
@@ -65,33 +65,28 @@ function AccountButtons({ me }: { me: User }) {
   );
 }
 
-// Un nom : 2 à 40 caractères ; un téléphone algérien : 10 chiffres commençant par 0 (comme l'API).
+// Un téléphone algérien : 10 chiffres commençant par 0 (comme l'API).
 const isPhone = (value: string) => /^0[2-7]\d{8}$/.test(value.replace(/[\s.-]/g, ""));
 
 function ProfileForm({ me }: { me: User }) {
-  const [values, setValues] = useState({ firstName: me.firstName, lastName: me.lastName, phone: me.phone });
+  // Un seul champ pour le nom (11/12) : prénom et nom d'avant y sont réunis, et se rangent dans `firstName`.
+  const [values, setValues] = useState({ name: `${me.firstName} ${me.lastName}`.trim(), phone: me.phone });
   const [save, { isLoading, error, isSuccess }] = useUpdateMeMutation();
-  const problem =
-    values.firstName.trim().length < 2 || values.lastName.trim().length < 2
-      ? "Le prénom et le nom : 2 caractères au minimum."
-      : !isPhone(values.phone.trim())
-        ? "Le téléphone : 10 chiffres, par exemple 0555 12 34 56."
-        : null;
+  const phone = values.phone.trim();
+  // Le téléphone est facultatif pour le personnel, comme à la création du compte.
+  const problem = phone && !isPhone(phone) ? "Le téléphone : 10 chiffres, par exemple 0555 12 34 56." : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!problem) void save({ firstName: values.firstName.trim(), lastName: values.lastName.trim(), phone: values.phone.trim() });
+    if (!problem) void save({ firstName: values.name.trim(), lastName: "", ...(phone ? { phone } : {}) });
   }
 
   return (
     <form onSubmit={submit} className="card space-y-4 p-5" aria-label="Mes informations">
       <h2 className="text-lg">Mes informations</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="account-first" label="Prénom">
-          <input id="account-first" className="input" autoComplete="given-name" value={values.firstName} onChange={(event) => setValues({ ...values, firstName: event.target.value })} />
-        </Field>
-        <Field id="account-last" label="Nom">
-          <input id="account-last" className="input" autoComplete="family-name" value={values.lastName} onChange={(event) => setValues({ ...values, lastName: event.target.value })} />
+        <Field id="account-name" label="Nom (facultatif)">
+          <input id="account-name" className="input" autoComplete="name" maxLength={80} value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} />
         </Field>
         <Field id="account-phone" label="Téléphone">
           <input id="account-phone" className="input" inputMode="tel" autoComplete="tel" value={values.phone} onChange={(event) => setValues({ ...values, phone: event.target.value })} />

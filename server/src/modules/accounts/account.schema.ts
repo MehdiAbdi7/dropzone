@@ -2,14 +2,14 @@ import { z } from "zod";
 import { phoneSchema } from "../orders/order.schema.js";
 
 // Les comptes du personnel (lot 7). Le rôle « customer » n'est jamais proposé : un client s'inscrit seul.
-const name = z.string().trim().min(2).max(40);
 // Un email en minuscules : `Sami@Mail.com` et `sami@mail.com` sont le même compte.
 const email = z.string().trim().toLowerCase().pipe(z.email({ error: "Email invalide" }));
 const staffRole = z.enum(["admin", "order_manager", "seller", "technician"]);
 
 export const createAccountSchema = z.object({
-  firstName: name,
-  lastName: name,
+  // Facultatifs, voir staffName.ts : le back-office n'a plus qu'un champ « Nom », envoyé dans `firstName`.
+  firstName: z.string().trim().max(80).default(""),
+  lastName: z.string().trim().max(40).default(""),
   email,
   // Facultatif : le personnel n'a pas besoin d'un numéro. Même règle que partout s'il est donné.
   phone: phoneSchema.optional(),
