@@ -38,6 +38,19 @@
     text-underline-offset: 3px;
   }
 
+  /* La main sur tout ce qui se clique (11/12, demande de Mehdi) : Tailwind laisse la flèche sur les boutons. Ce qui
+     est désactivé garde la flèche, et un composant peut toujours dire autrement (couche plus forte). */
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled)),
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="date"], [type="time"], [type="color"]):not(:disabled),
+  [role="button"],
+  [role="tab"]:not(:disabled) {
+    cursor: pointer;
+  }
+
   /* scrollbar-hide : pour les pistes de modèles (poster-track) et les listes horizontales
      de cartes (horizontal-list). */
   .scrollbar-hide {

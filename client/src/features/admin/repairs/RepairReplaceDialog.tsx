@@ -100,9 +100,9 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
       {difference !== null && difference !== 0 ? (
         <fieldset>
           <legend className="label">Moyen de paiement de la différence</legend>
-          <div className="chip-line">
+          <div className="segmented">
             {METHODS.map((value) => (
-              <button key={value} type="button" className="chip" aria-pressed={method === value} onClick={() => setMethod(value)}>
+              <button key={value} type="button" aria-pressed={method === value} onClick={() => setMethod(value)}>
                 {PAYMENT_METHOD_LABELS[value]}
               </button>
             ))}

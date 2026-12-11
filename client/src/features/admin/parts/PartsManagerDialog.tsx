@@ -40,11 +40,11 @@ function Body({ canEditCategories, modelId }: { canEditCategories: boolean; mode
   return (
     <div className="space-y-5 p-5">
       {canEditCategories ? (
-        <div role="group" aria-label="Que veux-tu régler ?" className="flex gap-2">
-          <button type="button" className="chip" aria-pressed={tab === "part"} onClick={() => setTab("part")}>
+        <div role="group" aria-label="Que veux-tu régler ?" className="segmented">
+          <button type="button" aria-pressed={tab === "part"} onClick={() => setTab("part")}>
             Nouvelle pièce
           </button>
-          <button type="button" className="chip" aria-pressed={tab === "categories"} onClick={() => setTab("categories")}>
+          <button type="button" aria-pressed={tab === "categories"} onClick={() => setTab("categories")}>
             Catégories
           </button>
         </div>

@@ -100,7 +100,7 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
           </thead>
           <tbody>
             {orders.map((order) => (
-              <tr key={order.id} onClick={() => onOpen(order.id)}>
+              <tr key={order.id} className="cursor-pointer hover:bg-surface-2" onClick={() => onOpen(order.id)}>
                 <td>
                   <button type="button" onClick={() => onOpen(order.id)} className="font-display font-bold text-blue-ink">
                     {order.reference}

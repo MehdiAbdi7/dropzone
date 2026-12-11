@@ -180,7 +180,7 @@ function History() {
 
       {/* Un lien et non un bouton : l'animation de page se prépare au clic sur un lien (ShopPageTransition). Sur
           téléphone, le rail passe à la ligne : tous les canaux restent visibles, sans barre de défilement. */}
-      <nav aria-label="Canal de vente" className="admin-seg max-w-full flex-wrap">
+      <nav aria-label="Canal de vente" className="segmented">
         {TABS.map((tab) => (
           <Link key={tab.type ?? "total"} replace scroll={false} href={hrefFor(tab.type)} aria-current={view.type === tab.type ? "page" : undefined}>
             {tab.label}
@@ -215,7 +215,7 @@ function History() {
             </div>
           )}
 
-          <div role="group" aria-label="Détails de la période" className="admin-seg max-w-full flex-wrap">
+          <div role="group" aria-label="Détails de la période" className="segmented">
             {details.map((item) => (
               <button key={item.key} type="button" aria-pressed={detail === item.key} onClick={() => setDetail(item.key)}>
                 {item.label}

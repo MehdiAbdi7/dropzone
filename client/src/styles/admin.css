@@ -156,42 +156,6 @@
 
   /* ---------- Les listes (commandes, 20/11) ---------- */
 
-  /* Les onglets en bloc : un rail gris, l'onglet choisi y est une pastille bleue pleine. Depuis le 06/12, un onglet peut
-     aussi être un lien (les canaux de l'Historique) : le choisi porte alors `aria-current="page"`. */
-  .admin-seg {
-    display: inline-flex;
-    gap: 2px;
-    padding: 4px;
-    border-radius: 12px;
-    background: var(--surface-2);
-  }
-  .admin-seg > :is(button, a) {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 38px;
-    padding: 0 0.95rem;
-    border-radius: 9px;
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background-color 150ms,
-      color 150ms,
-      box-shadow 150ms;
-  }
-  .admin-seg > :is(button, a):hover {
-    color: var(--ink);
-  }
-  .admin-seg > button[aria-pressed="true"],
-  .admin-seg > a[aria-current="page"] {
-    background: var(--blue);
-    color: var(--on-brand);
-    box-shadow: 0 8px 18px -10px var(--blue);
-  }
-
   /* Le champ de recherche : la loupe dans le champ, des angles arrondis. */
   .admin-search {
     position: relative;

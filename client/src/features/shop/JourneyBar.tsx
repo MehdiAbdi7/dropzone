@@ -88,7 +88,10 @@ export default function JourneyBar({
   current,
   context,
   staticChoices,
+  themed = false,
 }: {
+  // La barre suit le thème (page d'une catégorie, comme la fiche finale), au lieu du fond sombre des affiches.
+  themed?: boolean;
   steps: JourneyStep[];
   current: JourneyStepKey | "end";
   context: JourneyContext;
@@ -98,7 +101,7 @@ export default function JourneyBar({
   const [expanded, setExpanded] = useState<JourneyStepKey | null>(null);
   const routeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const onPoster = current !== "end";
+  const onPoster = current !== "end" && !themed;
   const progress = journeyProgress(steps);
   const back = journeyBackHref(steps);
   // L'étape où mène le retour : celle d'avant, ou la dernière sur la fiche finale.

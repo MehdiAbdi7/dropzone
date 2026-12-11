@@ -151,7 +151,7 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
             setView("steps");
           }}
         />
-        <div role="group" aria-label="Vue de la fiche" className="admin-seg self-start">
+        <div role="group" aria-label="Vue de la fiche" className="segmented">
           <button type="button" aria-pressed={view === "steps"} onClick={() => setView("steps")}>
             Étape
           </button>

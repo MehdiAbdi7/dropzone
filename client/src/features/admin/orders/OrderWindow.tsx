@@ -129,11 +129,11 @@ function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => vo
                 setView("steps");
               }}
             />
-            <div role="group" aria-label="Vue de la commande" className="flex gap-2">
-              <button type="button" className="chip" aria-pressed={view === "steps"} onClick={() => setView("steps")}>
+            <div role="group" aria-label="Vue de la commande" className="segmented">
+              <button type="button" aria-pressed={view === "steps"} onClick={() => setView("steps")}>
                 Étape
               </button>
-              <button type="button" className="chip" aria-pressed={view !== "steps"} onClick={() => setView("details")}>
+              <button type="button" aria-pressed={view !== "steps"} onClick={() => setView("details")}>
                 Détails
               </button>
             </div>

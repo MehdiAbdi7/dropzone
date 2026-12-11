@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useCreateRepairMutation, useWarrantySearchQuery, type WarrantyHit } from "@/features/admin/api/repairsApi";
 import EditDialog from "@/features/admin/products/EditDialog";
 import OfflineNotice from "@/features/admin/OfflineNotice";
-import ShopPicker from "@/features/admin/sales/ShopPicker";
+import PickFromCatalogue from "@/features/admin/sales/PickFromCatalogue";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import Step from "@/features/admin/Step";
 import { errorMessage } from "@/lib/errors";
@@ -152,31 +152,6 @@ function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; o
         </div>
       </EditDialog>
     </form>
-  );
-}
-
-// Remplir le nom et la couleur de l'appareil depuis le catalogue : le parcours de la vente (catégorie, marque, série,
-// modèle) puis la couleur du modèle, sans états ni stock. Le texte libre reste possible.
-function PickFromCatalogue({ onPick }: { onPick: (deviceName: string, deviceColor: string) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div>
-      <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen(true)}>
-        Chercher dans le catalogue
-      </button>
-      <EditDialog
-        open={open}
-        title="Appareil du catalogue"
-        onClose={() => setOpen(false)}
-      >
-        <ShopPicker
-          onPickColor={(modelName, color) => {
-            onPick(modelName, color);
-            setOpen(false);
-          }}
-        />
-      </EditDialog>
-    </div>
   );
 }
 

@@ -93,8 +93,8 @@ export default function ActivityChart({
           </p>
         </div>
         {/* En haut à droite : la période, et la liste déroulante qui change ce que le graphique montre. */}
-        <div className="flex items-center gap-2">
-          <div role="group" aria-label="Période" className="admin-seg">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Période" className="segmented">
             {([1, 7, 30] as const).map((option) => (
               <button
                 key={option}

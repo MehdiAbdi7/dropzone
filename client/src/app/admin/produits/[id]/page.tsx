@@ -24,8 +24,11 @@ export default function EditProductPage() {
   const { data: product, isError } = useAdminProductQuery(Number(id));
   const [deleteProduct, { error: deleteError }] = useDeleteProductMutation();
   const [savedAt, setSavedAt] = useState<number | null>(null);
-  // Le bouton retour mène à la série de l'appareil (au type d'un accessoire), d'où qu'on vienne.
-  useAnnounceBackStep(product ? productParent(product) : null);
+  // Venu du Stock, le bouton retour y ramène tel qu'on l'a laissé (11/12) ; sinon, à la série de l'appareil (au type
+  // d'un accessoire). Seule une adresse du Stock est acceptée.
+  const asked = useSearchParams().get("retour");
+  const fromStock = asked && /^\/admin\/produits(\?|$)/.test(asked) ? asked : null;
+  useAnnounceBackStep(product ? (fromStock ?? productParent(product)) : null);
 
   if (isError) {
     return <p role="alert">Ce produit est introuvable.</p>;

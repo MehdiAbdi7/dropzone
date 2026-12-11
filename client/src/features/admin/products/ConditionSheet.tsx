@@ -30,12 +30,11 @@ function PartOriginPicker({
         // sm, tout tient sur une ligne, le nom à gauche.
         <div key={part} role="group" aria-label={part} className="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-center sm:gap-2">
           <span className="font-semibold sm:min-w-0 sm:flex-1 sm:truncate">{part}</span>
-          <div className="chip-line gap-1.5 sm:shrink-0">
+          <div className="segmented sm:shrink-0">
             {(["origine", "compatible"] as const).map((origin) => (
               <button
                 key={origin}
                 type="button"
-                className="chip px-2.5 text-[0.8125rem]"
                 aria-pressed={variant.partOrigins[part] === origin}
                 onClick={() => onChange({ ...variant.partOrigins, [part]: origin })}
               >
@@ -191,12 +190,11 @@ export default function ConditionSheet({
             Boîte non précisée (annonce importée) : à corriger.
           </p>
         ) : null}
-        <div className="chip-line">
+        <div className="segmented">
           {([true, false] as const).map((withBox) => (
             <button
               key={String(withBox)}
               type="button"
-              className="chip"
               aria-pressed={variant.withBox === withBox}
               onClick={() => set({ withBox })}
             >

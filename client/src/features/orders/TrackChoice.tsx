@@ -48,11 +48,11 @@ export default function TrackChoice({ initialKind, initialNumber }: { initialKin
       intro="Choisissez ce que vous suivez, puis entrez le numéro reçu et le téléphone donné au magasin."
     >
       <div className="w-full max-w-3xl space-y-6">
-        <div role="group" aria-label="Que voulez-vous suivre ?" className="flex flex-wrap justify-center gap-2">
-          <button type="button" className="chip" aria-pressed={kind === "order"} onClick={() => setKind("order")}>
+        <div role="group" aria-label="Que voulez-vous suivre ?" className="segmented mx-auto">
+          <button type="button" aria-pressed={kind === "order"} onClick={() => setKind("order")}>
             Commande
           </button>
-          <button type="button" className="chip" aria-pressed={kind === "repair"} onClick={() => setKind("repair")}>
+          <button type="button" aria-pressed={kind === "repair"} onClick={() => setKind("repair")}>
             Réparation
           </button>
         </div>

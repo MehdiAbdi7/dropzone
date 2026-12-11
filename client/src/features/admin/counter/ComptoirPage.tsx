@@ -56,12 +56,11 @@ export default function ComptoirPage() {
       </div>
       <div className="flex items-center gap-2">
         {/* Les quatre puces tiennent dès 320 px : chacune a la largeur de son mot. */}
-        <div role="group" aria-label="Geste du comptoir" className="flex w-full rounded-full border border-line bg-surface p-0.5 sm:w-auto">
+        <div role="group" aria-label="Geste du comptoir" className="segmented">
           {MODES.map((item) => (
             <button
               key={item.mode}
               type="button"
-              className={`min-h-9 flex-auto whitespace-nowrap rounded-full px-1.5 text-xs font-bold sm:px-4 sm:text-sm ${mode === item.mode ? "bg-blue text-on-brand" : "text-ink-muted"}`}
               aria-pressed={mode === item.mode}
               onClick={() => show(item.mode)}
             >

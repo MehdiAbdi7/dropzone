@@ -234,6 +234,60 @@
     }
   }
 
+  /* Un choix entre quelques vues ou valeurs (Vente, Livraison, Réservation, Échange) : une pilule bordée, le choisi en
+     bleu (11/12, demande de Mehdi : le modèle du Comptoir partout). Les boutons ou liens à l'intérieur disent le choisi par
+     aria-pressed, aria-current, aria-selected ou aria-checked. Une seule ligne : sur téléphone ils se partagent la largeur,
+     et la rangée défile de côté si elle est trop longue. Les listes à rallonge (couleurs, marques) restent des puces. */
+  .segmented {
+    display: flex;
+    width: 100%;
+    flex-shrink: 0;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .segmented::-webkit-scrollbar {
+    display: none;
+  }
+  .segmented > :is(button, a) {
+    display: inline-flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 36px;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .segmented > :is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"], [aria-checked="true"]) {
+    background: var(--blue);
+    color: var(--on-brand);
+  }
+  .segmented > :disabled {
+    cursor: default;
+  }
+  fieldset:disabled .segmented > :disabled:not([aria-pressed="true"]) {
+    opacity: 0.6;
+  }
+  @media (min-width: 640px) {
+    .segmented {
+      width: fit-content;
+      max-width: 100%;
+    }
+    .segmented > :is(button, a) {
+      padding: 0 1rem;
+      font-size: 0.875rem;
+    }
+  }
+
   /* Les puces à cocher : une valeur d'une liste (stockage, couleur, défaut…). */
   .chip {
     display: inline-flex;
@@ -1248,4 +1302,38 @@
     border-radius: 14px;
     background: var(--bg);
   }
+}
+
+/* ---------- Au back-office, une rangée de choix qui défile se voit (11/12) ---------- */
+
+/* À la souris : la barre fine du navigateur, bleu pâle, qu'on peut attraper. */
+@media (hover: hover) {
+  .admin-skin :is(.segmented, .chip-scroll, .chip-line) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--blue) 45%, transparent) transparent;
+  }
+  .admin-skin .segmented::-webkit-scrollbar {
+    display: block;
+  }
+}
+
+/* Au doigt : la barre peinte par ScrollHints.tsx, sur les seules zones qui débordent. Hors de toute couche : elle passe
+   devant le fond et la marge du composant. Deux petits SVG (un dégradé ne s'arrondit pas), d'un bleu translucide lisible
+   sur les deux thèmes : la partie vue, puis le rail. */
+/* La barre est collée aux choix : ils perdent un peu de hauteur pour lui laisser la place. */
+.segmented[data-scroll-x] > :is(button, a) {
+  min-height: 30px;
+}
+[data-scroll-x] {
+  padding-bottom: 5px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='2' fill='%234f5bea' fill-opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='2' fill='%237c84a8' fill-opacity='.22'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size:
+    var(--bar-width) 3px,
+    calc(100% - 36px) 3px;
+  background-position:
+    var(--bar-x) calc(100% - 1px),
+    50% calc(100% - 1px);
 }

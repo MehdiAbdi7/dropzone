@@ -1,0 +1,23 @@
+// Le détail d'un stock, rangé comme on le chercherait en rayon (11/12) : le neuf puis l'occasion ; dans chaque état,
+// les couleurs de A à Z ; dans chaque couleur, du plus petit stockage au plus grand.
+export type StockLine = { id: number; condition: "new" | "refurbished"; options: Record<string, string>; price: number; stock: number };
+
+// « 1 To » est plus grand que « 512 Go » : on compare en Go, pas le texte.
+const size = (value: string | undefined) => (value ? parseFloat(value) * (/to|tb/i.test(value) ? 1000 : 1) || 0 : 0);
+
+export function stockGroups<T extends StockLine>(variants: T[]) {
+  return (["new", "refurbished"] as const).flatMap((condition) => {
+    const lines = variants
+      .filter((variant) => variant.condition === condition && variant.stock > 0)
+      .sort((a, b) => size(a.options.Stockage) - size(b.options.Stockage) || a.price - b.price);
+    if (lines.length === 0) return [];
+    const colors = [...new Set(lines.map((line) => line.options.Couleur ?? ""))].sort((a, b) => a.localeCompare(b, "fr"));
+    return [
+      {
+        condition,
+        total: lines.reduce((sum, line) => sum + line.stock, 0),
+        colors: colors.map((color) => ({ color, lines: lines.filter((line) => (line.options.Couleur ?? "") === color) })),
+      },
+    ];
+  });
+}

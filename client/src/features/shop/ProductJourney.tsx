@@ -1,5 +1,5 @@
-import type { ProductDetail, ProductKind, SeriesPoster } from "@/types/api";
-import { type JourneyCondition, type JourneyStepKey, journeySteps, productJourney, seriesJourney, withChoice } from "./journey";
+import type { Category, ProductDetail, ProductKind, SeriesPoster } from "@/types/api";
+import { categoryJourney, type JourneyCondition, type JourneyStepKey, journeySteps, productJourney, seriesJourney, withChoice } from "./journey";
 import JourneyBar from "./JourneyBar";
 import { colorChoices, conditionChoices } from "./journeyChoices";
 
@@ -35,6 +35,20 @@ export function ProductJourney({
         ...(product.colors.length === 0 ? { condition: conditionChoices(product, condition) } : {}),
         ...(condition && product.colors.length > 0 ? { color: colorChoices(product, condition, color) } : {}),
       }}
+    />
+  );
+}
+
+// Le parcours de la page d'une catégorie, avec ou sans marque choisie. Son fond suit le thème, comme la page.
+export function CategoryJourney({ category, brand }: { category: Category; brand: { name: string; slug: string } | null }) {
+  const input = categoryJourney({ name: category.name, slug: category.slug }, brand, category.kind);
+  return (
+    <JourneyBar
+      steps={journeySteps(input)}
+      current={input.current}
+      themed
+      context={{ category: category.slug, brand: brand?.slug ?? null, series: null, product: null }}
+      staticChoices={{}}
     />
   );
 }
