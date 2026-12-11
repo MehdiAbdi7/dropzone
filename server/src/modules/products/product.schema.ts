@@ -8,6 +8,8 @@ const slug = z.string().trim().regex(/^[a-z0-9-]{1,120}$/);
 // La référence interne du magasin (« 51057 ») : lettres, chiffres et tirets, 20 au plus.
 // Exportée pour l'import des annonces, qui doit refuser ce que le back-office refuserait.
 export const REFERENCE_PATTERN = /^[A-Z0-9-]{1,20}$/i;
+// L'IMEI d'un téléphone (15 chiffres) ou le numéro de série d'un PC (lettres et chiffres, 5 à 30) : le code que la douchette lit.
+export const SERIAL_PATTERN = /^[A-Z0-9]{5,30}$/;
 
 // ---------- Public ----------
 
@@ -174,6 +176,10 @@ export const variantSchema = z
         error: "Lettres, chiffres et tirets",
       })
       .transform((reference) => reference?.toUpperCase() ?? null),
+    // L'IMEI ou le numéro de série (11/12) : majuscules, sans espace ni tiret, comme la douchette le lit.
+    serialNumber: optionalText(40)
+      .transform((serial) => serial?.toUpperCase().replace(/[\s-]/g, "") || null)
+      .refine((serial) => serial === null || SERIAL_PATTERN.test(serial), { error: "Lettres et chiffres (5 à 30)" }),
     gifts: z
       .array(
         z.object({
@@ -191,6 +197,10 @@ export const variantSchema = z
     if (variant.condition !== "refurbished") {
       if (variant.details) {
         ctx.addIssue({ code: "custom", path: ["details"], message: "Un neuf scellé n'a pas de détails" });
+      }
+      // Un neuf en stock multiple n'a pas un numéro mais autant que d'exemplaires : seules les occasions en portent un.
+      if (variant.serialNumber) {
+        ctx.addIssue({ code: "custom", path: ["serialNumber"], message: "Seule une occasion a un IMEI ou un numéro de série" });
       }
       return;
     }
@@ -223,6 +233,10 @@ export const productBodySchema = z
     const references = product.variants.flatMap((variant) => (variant.reference ? [variant.reference] : []));
     if (new Set(references).size !== references.length) {
       ctx.addIssue({ code: "custom", path: ["variants"], message: "Deux variantes ont la même référence" });
+    }
+    const serials = product.variants.flatMap((variant) => (variant.serialNumber ? [variant.serialNumber] : []));
+    if (new Set(serials).size !== serials.length) {
+      ctx.addIssue({ code: "custom", path: ["variants"], message: "Deux variantes ont le même IMEI ou numéro de série" });
     }
   });
 export type ProductBody = z.infer<typeof productBodySchema>;

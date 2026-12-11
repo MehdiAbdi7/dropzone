@@ -36,6 +36,8 @@ export type VariantHit = {
   warrantyMonths: number | null;
   origin: string | null;
   reference: string | null;
+  // L'IMEI ou le numéro de série (11/12) : le vendeur le lit au client et le retrouve en le tapant ou en le scannant.
+  serialNumber: string | null;
   // Le prix d'achat : l'admin le reçoit toujours, le vendeur seulement par cette route (access.ts).
   purchasePrice: number | null;
   gifts: { name: string; quantity: number }[];
@@ -75,10 +77,15 @@ function wordCondition(word: string): Prisma.Sql {
   )`;
 }
 
-// 0 : le SKU exact ; 1 : un nom qui commence par la recherche ; 2 : un nom qui contient tous les
+// 0 : le SKU, la référence du magasin ou l'IMEI exact ; 1 : un nom qui commence par la recherche ; 2 : un nom qui contient tous les
 // mots ; 3 : le reste (les mots se trouvent dans le SKU ou les options).
-function rank(hit: { sku: string; productName: string }, needle: string, words: string[]): number {
-  if (normalize(hit.sku) === needle) return 0;
+function rank(
+  hit: { sku: string; reference: string | null; serialNumber: string | null; productName: string },
+  needle: string,
+  words: string[],
+): number {
+  const codes = [hit.sku, hit.reference, hit.serialNumber];
+  if (codes.some((code) => code !== null && normalize(code) === needle)) return 0;
   const name = normalize(hit.productName);
   if (name.startsWith(needle)) return 1;
   return words.every((word) => name.includes(word)) ? 2 : 3;
@@ -121,7 +128,7 @@ export async function searchVariants({
         c.slug AS category_slug,
         b.slug AS type_slug,
         translate(
-          lower(concat_ws(' ', p.name, v.sku, c.name, b.name, b.maker_name, dm.brand, dm.name, am.name, o.values)),
+          lower(concat_ws(' ', p.name, v.sku, v.reference, v.serial_number, c.name, b.name, b.maker_name, dm.brand, dm.name, am.name, o.values)),
           ${ACCENTED}, ${PLAIN}
         ) AS text
       FROM product_variants v
@@ -180,6 +187,7 @@ export async function searchVariants({
       warrantyMonths: variant.warrantyMonths,
       origin: variant.origin,
       reference: variant.reference,
+      serialNumber: variant.serialNumber,
       purchasePrice: variant.purchasePrice,
       gifts: variant.gifts.map((gift) => ({ name: gift.giftVariant.product.name, quantity: gift.quantity })),
     }))

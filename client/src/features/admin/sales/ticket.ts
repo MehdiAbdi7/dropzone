@@ -31,6 +31,8 @@ export type VariantHit = {
   warrantyMonths: number | null;
   origin: string | null;
   reference: string | null;
+  // L'IMEI ou le numéro de série d'une occasion (11/12) : absent d'une API pas encore déployée.
+  serialNumber?: string | null;
   purchasePrice: number | null;
   gifts: { name: string; quantity: number }[];
 };

@@ -70,6 +70,44 @@ describe("variantDetailRows : la ligne du prix d'achat est secrète", () => {
   });
 });
 
+// Le stockage et les numéros ont leur ligne (11/12) : avant, ils tenaient sur une seule ligne grise sous la photo.
+describe("variantDetailRows : stockage, couleur et numéros", () => {
+  const phone = makeHit({
+    condition: "refurbished",
+    sku: "IPHONE15PRO-128GO-BLANC-UNESIM-R1",
+    options: { SIM: "Une SIM", Couleur: "Titane blanc", Stockage: "128 Go" },
+    serialNumber: "356938035643809",
+  });
+  const rows = variantDetailRows(phone);
+  const labels = rows.map((row) => row.label);
+
+  it("donne une ligne par choix, le stockage et la couleur d'abord, le reste ensuite", () => {
+    expect(labels.slice(0, 3)).toEqual(["Stockage", "Couleur", "SIM"]);
+    expect(valueOf(rows, "Stockage")).toBe("128 Go");
+    expect(valueOf(rows, "Couleur")).toBe("Titane blanc");
+    expect(valueOf(rows, "SIM")).toBe("Une SIM");
+  });
+
+  it("donne le code-barres (le SKU de l'étiquette) et l'IMEI d'une occasion", () => {
+    expect(valueOf(rows, "Code-barres")).toBe("IPHONE15PRO-128GO-BLANC-UNESIM-R1");
+    expect(valueOf(rows, "IMEI / N° de série")).toBe("356938035643809");
+  });
+
+  it("une occasion sans numéro saisi dit « non renseigné »", () => {
+    expect(valueOf(variantDetailRows({ ...phone, serialNumber: null }), "IMEI / N° de série")).toBe("non renseigné");
+  });
+
+  it("un neuf scellé a un code-barres mais pas de ligne IMEI", () => {
+    const fresh = variantDetailRows(makeHit());
+    expect(valueOf(fresh, "Code-barres")).toBe("IP-NEW-256");
+    expect(valueOf(fresh, "IMEI / N° de série")).toBeUndefined();
+  });
+
+  it("un appareil sans choix n'a pas de ligne de choix", () => {
+    expect(variantDetailRows(makeHit({ options: {} }))[0].label).toBe("État");
+  });
+});
+
 describe("variantDetailRows : un neuf scellé", () => {
   it("dit « Neuf scellé » et n'a ni note ni batterie", () => {
     const rows = variantDetailRows(makeHit({ warrantyMonths: 12 }));

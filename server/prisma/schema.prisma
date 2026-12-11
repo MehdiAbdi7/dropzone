@@ -371,6 +371,9 @@ model ProductVariant {
   origin           String?
   // La référence interne du magasin (« 51057 »), unique quand elle existe.
   reference        String?       @unique
+  // L'IMEI d'un téléphone ou le numéro de série d'un PC (11/12) : une occasion est UN appareil, donc un numéro. Unique
+  // quand il existe ; un neuf en stock multiple n'en a pas (il en faudrait un par exemplaire).
+  serialNumber     String?       @unique @map("serial_number")
   // Les téléphones sur lesquels va cette variante d'accessoire (une taille de verre : 6,7 pouces),
   // réglés dans le back-office et montrés par la fenêtre de la Boutique (12/11).
   compatibleModels DeviceModel[] @relation("VariantCompatibleModels")

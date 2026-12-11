@@ -45,6 +45,24 @@ describe("les documents à imprimer", () => {
     expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["orderForm"]);
   });
 
+  it("la feuille de garantie imprime l'IMEI de l'occasion quand il est connu, et sinon une ligne à remplir", () => {
+    const withSerial = { ...sale, items: sale.items.map((item) => ({ ...item, serialNumber: "356938035643809" })) };
+    expect(textOf(warrantyDoc(withSerial, shop))).toContain("N° de série / IMEI : 356938035643809");
+    expect(textOf(warrantyDoc(sale, shop))).toContain("N° de série / IMEI : ....");
+  });
+
+  it("le ticket imprime le code-barres de la variante sous chaque article payant, pas sous un cadeau", () => {
+    const doc = ticketDoc({ ...sale, items: [{ ...sale.items[0], code: "SMART0893" }, { ...sale.items[0], isGift: true, code: "GIFT1" }] }, shop);
+    const codes = doc.blocks.flatMap((block) => (block.kind === "barcode" ? [block.text] : []));
+    expect(codes).toEqual(["SMART0893"]);
+    expect(textOf(doc)).toContain("SMART0893");
+  });
+
+  it("le ticket d'une commande déjà enregistrée retombe sur le SKU quand le code n'est pas connu", () => {
+    const doc = ticketDoc({ ...sale, items: [{ ...sale.items[0], sku: "IP-R-DEAL" }] }, shop);
+    expect(doc.blocks.flatMap((block) => (block.kind === "barcode" ? [block.text] : []))).toEqual(["IP-R-DEAL"]);
+  });
+
   const deposit = {
     reference: "H1", received: "2026-12-10T10:00:00.000Z", fullName: "Nadia", phone: "0551", deviceName: "S23",
     deviceColor: null, deviceState: null, issue: "Écran", accessories: null, warranty: "Hors garantie", total: 0, underWarranty: false,
