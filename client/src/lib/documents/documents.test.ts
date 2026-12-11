@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { documentsFor, invoiceDoc, depositSheetDoc, depositTicketDoc, orderFormDoc, parcelDoc, ticketDoc, warrantyDoc, type Doc, type Paper, type Shop } from "./documents";
+import { documentsFor, invoiceDoc, depositSheetDoc, depositTicketDoc, labelDoc, orderFormDoc, parcelDoc, ticketDoc, warrantyDoc, type Doc, type Paper, type Shop } from "./documents";
 
 const shop: Shop = { shopName: "DropZone", address: "Vieux Kouba", phones: "0550 00 00 00", instagram: "dropzone.officiel", footerNote: "Merci", fiscalMention: "Mention du régime" };
 const sale: Paper = {
@@ -61,6 +61,15 @@ describe("les documents à imprimer", () => {
   it("le ticket d'une commande déjà enregistrée retombe sur le SKU quand le code n'est pas connu", () => {
     const doc = ticketDoc({ ...sale, items: [{ ...sale.items[0], sku: "IP-R-DEAL" }] }, shop);
     expect(doc.blocks.flatMap((block) => (block.kind === "barcode" ? [block.text] : []))).toEqual(["IP-R-DEAL"]);
+  });
+
+  it("l'étiquette imprime la référence du magasin, et le SKU seulement quand il n'y en a pas", () => {
+    const base = { name: "iPhone 16 Pro", details: ["256 Go"], price: 173_000, sku: "IPHONE16PRO-256GO-NOIR-R1" };
+    const codesOf = (doc: Doc) => [...doc.blocks.flatMap((block) => (block.kind === "barcode" ? [block.text] : [])), textOf(doc)];
+    expect(codesOf(labelDoc({ ...base, reference: "SMART0893" }))[0]).toBe("SMART0893");
+    expect(textOf(labelDoc({ ...base, reference: "SMART0893" }))).not.toContain("IPHONE16PRO");
+    expect(codesOf(labelDoc({ ...base, reference: "" }))[0]).toBe("IPHONE16PRO-256GO-NOIR-R1");
+    expect(codesOf(labelDoc(base))[0]).toBe("IPHONE16PRO-256GO-NOIR-R1");
   });
 
   const deposit = {

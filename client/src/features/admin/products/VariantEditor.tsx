@@ -63,6 +63,7 @@ const label = (variant: VariantDraft, productName: string) =>
     details: [...Object.values(variant.options), variant.batteryHealth && `${variant.batteryHealth}%`].filter(Boolean) as string[],
     price: Number(variant.price),
     sku: variant.sku,
+    reference: variant.reference,
   });
 
 export default function VariantEditor({

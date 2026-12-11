@@ -262,18 +262,20 @@ export function depositTicketDoc(repair: Deposit, shop: Shop): Doc {
   };
 }
 
-// L'étiquette à coller sur un article (11/12), comme celle du magasin : le nom, le prix, le code-barres de la référence.
-export function labelDoc(item: { name: string; details: string[]; price: number; sku: string }): Doc {
+// L'étiquette à coller sur un article (11/12), comme celle du magasin : le nom, le prix, le code-barres de la référence
+// (« SMART0893 »). Une variante sans référence garde son SKU.
+export function labelDoc(item: { name: string; details: string[]; price: number; sku: string; reference?: string }): Doc {
+  const code = item.reference?.trim() || item.sku;
   return {
-    fileName: `etiquette-${item.sku}`,
+    fileName: `etiquette-${code}`,
     widthMm: 50,
     minHeightMm: 30,
     zoom: 0.65,
     blocks: [
       line("center", [item.name, ...item.details].filter(Boolean).join(" ")),
       line("title", formatPrice(item.price)),
-      { kind: "barcode", text: item.sku },
-      line("center", item.sku),
+      { kind: "barcode", text: code },
+      line("center", code),
     ],
   };
 }
