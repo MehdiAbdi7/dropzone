@@ -36,7 +36,7 @@ beforeEach(async () => {
       deviceModelId: catalog.galaxy.id,
       brandId: catalog.samsungBrand.id,
       status: "published",
-      variants: { create: [{ sku: "S24U-NEW", price: 170000, stock: 2, warrantyMonths: 12 }] },
+      variants: { create: [{ reference: "S24U-NEW", price: 170000, stock: 2, warrantyMonths: 12 }] },
     },
     select: { id: true, variants: { select: { id: true } } },
   });
@@ -52,7 +52,7 @@ const galaxyBody = (variant: { stock: number; price?: number }) => ({
   deviceModelId: catalog.galaxy.id,
   brandId: catalog.samsungBrand.id,
   status: "published",
-  variants: [{ id: galaxy.variants[0].id, sku: "S24U-NEW", price: variant.price ?? 170000, stock: variant.stock, condition: "new", warrantyMonths: 12 }],
+  variants: [{ id: galaxy.variants[0].id, reference: "S24U-NEW", price: variant.price ?? 170000, stock: variant.stock, condition: "new", warrantyMonths: 12 }],
 });
 
 describe("Derniers arrivages", () => {
@@ -62,7 +62,7 @@ describe("Derniers arrivages", () => {
 
   it("un nouvel exemplaire fait remonter le produit", async () => {
     const response = await admin.post(`/admin/models/${catalog.iphone.id}/variants`).send({
-      sku: "IP-NEW-512",
+      reference: "IP-NEW-512",
       price: 260000,
       stock: 1,
       condition: "new",
@@ -82,7 +82,7 @@ describe("Derniers arrivages", () => {
     await admin
       .post(`/admin/models/${catalog.galaxy.id}/variants`)
       .send({
-        sku: "S24U-BLACK",
+        reference: "S24U-BLACK",
         price: 180000,
         stock: 1,
         condition: "new",
@@ -103,7 +103,7 @@ describe("Derniers arrivages", () => {
       newStock: 1,
     });
     expect(response.body.data[0].arrivalVariantId).toEqual(expect.any(Number));
-    expect(response.body.data[0].arrivalSku).toEqual(expect.any(String));
+    expect(response.body.data[0].arrivalReference).toEqual(expect.any(String));
     expect(response.body.data.filter((product: { id: number }) => product.id === galaxy.id)).toHaveLength(2);
   });
 
@@ -111,7 +111,7 @@ describe("Derniers arrivages", () => {
     await prisma.productVariant.create({
       data: {
         productId: galaxy.id,
-        sku: "S24U-OCC",
+        reference: "S24U-OCC",
         price: 120000,
         stock: 1,
         condition: "refurbished",
@@ -124,7 +124,7 @@ describe("Derniers arrivages", () => {
     const { data } = (await request(app).get("/products?sort=arrivages&appareils=1&enstock=1&limit=12")).body;
 
     expect(data[0]).toMatchObject({ arrivalOptions: { Couleur: "Noir", Stockage: "256 Go", RAM: "12 Go" }, arrivalBattery: 87 });
-    expect(data.find((product: { arrivalSku: string }) => product.arrivalSku === "S24U-NEW").arrivalBattery).toBeNull();
+    expect(data.find((product: { arrivalReference: string }) => product.arrivalReference === "S24U-NEW").arrivalBattery).toBeNull();
   });
 
   it("un stock qui augmente fait remonter le produit", async () => {
@@ -142,7 +142,7 @@ describe("Derniers arrivages", () => {
   it("une nouvelle variante dans le formulaire fait remonter le produit", async () => {
     await setArrival(catalog.phone.id, new Date("2026-03-01T00:00:00Z"));
     const body = galaxyBody({ stock: 2 });
-    body.variants.push({ sku: "S24U-NEW-1TO", price: 210000, stock: 1, condition: "new", warrantyMonths: 12 } as never);
+    body.variants.push({ reference: "S24U-NEW-1TO", price: 210000, stock: 1, condition: "new", warrantyMonths: 12 } as never);
     await admin.patch(`/admin/products/${galaxy.id}`).send(body).expect(200);
     expect((await arrivals())[0]).toBe("Galaxy S24 Ultra");
   });

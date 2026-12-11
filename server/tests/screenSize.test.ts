@@ -48,7 +48,7 @@ describe("GET /admin/models/screen-sizes", () => {
         deviceModelId: catalog.galaxy.id,
         status: "published",
         specs: { Écran: "6,8 pouces Dynamic AMOLED 2X" },
-        variants: { create: [{ sku: "S24U-NEW", price: 170000, stock: 1 }] },
+        variants: { create: [{ reference: "S24U-NEW", price: 170000, stock: 1 }] },
       },
     });
     const { agent } = await loginAs("admin");

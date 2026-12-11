@@ -49,11 +49,11 @@ export function replaceProblem(input: {
 
 // Le corps de POST /admin/repairs/:id/replace. `method` : « cash » quand la différence est nulle (le serveur l'écrit
 // avec le mouvement à 0 DA).
-export function buildReplaceBody(input: { sku: string; method: PaymentMethod; acceptLimitations: boolean; tradeIn: TradeInDraft }) {
+export function buildReplaceBody(input: { reference: string; method: PaymentMethod; acceptLimitations: boolean; tradeIn: TradeInDraft }) {
   return {
     method: input.method,
     acceptLimitations: input.acceptLimitations,
-    line: { sku: input.sku },
+    line: { reference: input.reference },
     tradeIn: buildTradeInSheetBody(input.tradeIn),
   };
 }

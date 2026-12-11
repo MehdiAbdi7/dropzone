@@ -42,7 +42,7 @@ function Slip({ order, innerRef }: { order: OrderDetail; innerRef?: Ref<HTMLElem
       <ul className="divide-y divide-neutral-200">
         {order.items.map((item) => (
           // Une grille à deux colonnes : le prix reste à droite, même quand la description est longue.
-          <li key={item.sku} className="grid grid-cols-[1fr_auto] items-start gap-4 py-2">
+          <li key={item.reference} className="grid grid-cols-[1fr_auto] items-start gap-4 py-2">
             <div className="min-w-0">
               <p className="font-semibold">
                 {item.quantity} × {item.name}

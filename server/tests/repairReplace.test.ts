@@ -6,7 +6,7 @@ import { addLineOk, adminAgent, device, makePart, openCash, setStatusOk, stockOf
 // Le remplacement sous garantie (atelier, étape 6, cahier §7) : l'appareil donné sort du stock, l'appareil en panne
 // entre dans les Reprises à 0 DA, la garantie garde la date de fin de l'ancienne, et l'argent se range dans la fiche.
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const variantStock = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const variantStock = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 let catalog: Awaited<ReturnType<typeof createCatalog>>;
 
@@ -14,9 +14,9 @@ beforeEach(async () => {
   await resetDb();
   catalog = await createCatalog();
   // Les prix d'achat : le neuf 200 000, l'affaire 120 000, le chargeur offert avec l'affaire 1 000.
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
-  await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { purchasePrice: 120_000 } });
-  await prisma.productVariant.update({ where: { sku: "CHG-20W" }, data: { purchasePrice: 1_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { purchasePrice: 120_000 } });
+  await prisma.productVariant.update({ where: { reference: "CHG-20W" }, data: { purchasePrice: 1_000 } });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at("2026-11-16T10:00"));
 });
@@ -43,7 +43,7 @@ async function originalSale(paid: number, storage: string | null = "256 Go") {
         create: [
           {
             productId: catalog.phone.id,
-            sku: "IP-NEW-256",
+            reference: "IP-NEW-256",
             name: "iPhone 15 Pro Max",
             options: storage ? { Stockage: storage } : {},
             unitPrice: paid,
@@ -86,10 +86,10 @@ const brokenPhone = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const body = (sku: string, over: Record<string, unknown> = {}) => ({
+const body = (reference: string, over: Record<string, unknown> = {}) => ({
   method: "cash",
   acceptLimitations: true,
-  line: { sku },
+  line: { reference },
   tradeIn: brokenPhone(),
   ...over,
 });
@@ -117,7 +117,7 @@ describe("POST /admin/repairs/:id/replace", () => {
     expect(order).toMatchObject({ type: "exchange", status: "picked_up", fullName: device.fullName, phone: device.phone });
     expect(order.tradeIns[0]).toMatchObject({ price: 0, repairCost: 0, color: "Titane naturel", deviceModelId: catalog.iphone.id, listedAt: null });
     // L'article donné garde le reste de l'ancienne garantie : 01/03/2027, et ses 12 mois pour rester retrouvable.
-    expect(order.items[0]).toMatchObject({ sku: "IP-NEW-256", unitCost: 200_000, warrantyMonths: 12 });
+    expect(order.items[0]).toMatchObject({ reference: "IP-NEW-256", unitCost: 200_000, warrantyMonths: 12 });
     expect(order.items[0].warrantyUntil?.toISOString().slice(0, 10)).toBe("2027-03-01");
 
     // Un mouvement à 0 DA, lié à la fiche ET à la commande.
@@ -376,7 +376,7 @@ describe("une fiche remplacée", () => {
 
   it("la commande ne se modifie, ne se supprime ni ne se facture depuis les commandes", async () => {
     const { agent, orderId, reference } = await replacedRepair();
-    const edit = await agent.patch(`/admin/orders/${orderId}`).send({ lines: [{ sku: "IP-R-DEAL", quantity: 1, unitPrice: 185_000 }] });
+    const edit = await agent.patch(`/admin/orders/${orderId}`).send({ lines: [{ reference: "IP-R-DEAL", quantity: 1, unitPrice: 185_000 }] });
     expect(edit.status).toBe(409);
     expect(edit.body.error.message).toContain(reference);
     const del = await agent.delete(`/admin/orders/${orderId}`);

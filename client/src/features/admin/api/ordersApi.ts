@@ -68,7 +68,7 @@ export type AdminOrder = OrderReception & {
   events: { id: number; createdAt: string; kind: "edited" | "deleted"; summary: string; amountDelta: number }[];
   items: {
     id: number;
-    sku: string;
+    reference: string;
     name: string;
     options: Options;
     condition: Condition;
@@ -86,7 +86,6 @@ export type AdminOrder = OrderReception & {
     // déployée.
     image?: string | null;
     origin?: string | null;
-    reference?: string | null;
     screen?: string | null;
   }[];
   // La réduction totale de la commande (lot 3), 0 sans prix catalogue connu.
@@ -105,8 +104,8 @@ export type AdminOrder = OrderReception & {
 export type NegotiatedPrice = { id: number; unitPrice: number };
 
 // Le corps de PATCH /admin/orders/:id : une ligne existante par son `id`, un nouvel article par son
-// `sku` ; une ligne payante qui n'est pas listée est retirée.
-export type EditOrderLine = { id: number; quantity: number; unitPrice: number } | { sku: string; quantity: number; unitPrice: number };
+// `reference` ; une ligne payante qui n'est pas listée est retirée.
+export type EditOrderLine = { id: number; quantity: number; unitPrice: number } | { reference: string; quantity: number; unitPrice: number };
 export type EditOrderBody = {
   lines: EditOrderLine[];
   method?: PaymentMethod;

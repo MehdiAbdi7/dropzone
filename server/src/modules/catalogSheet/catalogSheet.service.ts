@@ -26,7 +26,6 @@ export async function getCatalogSheet() {
     model: product.deviceModel ? { id: product.deviceModel.id, name: product.deviceModel.name } : null,
     variants: product.variants.map((variant) => ({
       id: variant.id,
-      sku: variant.sku,
       reference: variant.reference,
       options: variant.options,
       condition: variant.condition,

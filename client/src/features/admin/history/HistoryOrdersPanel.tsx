@@ -48,7 +48,7 @@ export default function HistoryOrdersPanel({
           <input
             className="input"
             type="search"
-            placeholder={repairTab ? "Numéro (R-1001), téléphone ou nom…" : "Numéro, téléphone ou nom…"}
+            placeholder={repairTab ? "Numéro (061226-01), téléphone ou nom…" : "Numéro, téléphone ou nom…"}
             value={q}
             onChange={(event) => onQ(event.target.value)}
           />

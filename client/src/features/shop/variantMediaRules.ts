@@ -24,11 +24,11 @@ export function isInstagramLink(url: string): boolean {
 }
 
 // Les photos et la vidéo montrées sous le téléphone (26/11) : celles de la variante choisie. Jamais celles de la couleur :
-// plusieurs variantes peuvent partager une couleur, chacune a ses propres médias. Aucune variante choisie, un SKU inconnu ou
+// plusieurs variantes peuvent partager une couleur, chacune a ses propres médias. Aucune variante choisie, une référence inconnu ou
 // une réponse d'API sans le champ (mise en cache avant cette version) : rien à montrer.
-export function shownMedia(variants: Variant[], sku: string | null): VariantMedia[] {
-  if (!sku) {
+export function shownMedia(variants: Variant[], reference: string | null): VariantMedia[] {
+  if (!reference) {
     return [];
   }
-  return variants.find((variant) => variant.sku === sku)?.media ?? [];
+  return variants.find((variant) => variant.reference === reference)?.media ?? [];
 }

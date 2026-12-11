@@ -45,8 +45,8 @@ describe("DELETE /auth/me", () => {
   it("garde ses commandes avec ce qui a été saisi, sans le compte", async () => {
     const { phone } = await createCatalog().then(() => ({ phone: "0555123456" }));
     const { agent } = await loginAs("customer", "client@test.dz");
-    const sku = (await prisma.productVariant.findFirstOrThrow({ where: { stock: { gt: 0 }, product: { status: "published" } } })).sku;
-    const ordered = await previewThenOrder([{ sku, quantity: 1 }], {}, agent);
+    const reference = (await prisma.productVariant.findFirstOrThrow({ where: { stock: { gt: 0 }, product: { status: "published" } } })).reference;
+    const ordered = await previewThenOrder([{ reference, quantity: 1 }], {}, agent);
     expect(ordered.status).toBe(201);
     await remove(agent).expect(204);
     const order = await prisma.order.findFirstOrThrow();

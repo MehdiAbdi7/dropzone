@@ -3,8 +3,8 @@ import { buildEditBody, currentMethod, draftFromItems, draftProblem, draftTotal 
 
 // Le brouillon de la fenêtre « Modifier la commande » (15/11) : ce qui s'affiche et ce qui part.
 const items = [
-  { id: 11, sku: "IP-NEW-256", name: "iPhone 15 Pro Max", quantity: 1, unitPrice: 245_000, isGift: false },
-  { id: 12, sku: "CHG-20W", name: "Chargeur 20 W", quantity: 1, unitPrice: 0, isGift: true },
+  { id: 11, reference: "IP-NEW-256", name: "iPhone 15 Pro Max", quantity: 1, unitPrice: 245_000, isGift: false },
+  { id: 12, reference: "CHG-20W", name: "Chargeur 20 W", quantity: 1, unitPrice: 0, isGift: true },
 ];
 
 describe("draftFromItems", () => {
@@ -19,7 +19,7 @@ describe("draftTotal", () => {
   it("additionne les lignes et les frais de livraison", () => {
     const lines = [
       { key: "a", id: 11, name: "A", quantity: 2, unitPrice: 1_000 },
-      { key: "b", sku: "B", name: "B", quantity: 1, unitPrice: 500 },
+      { key: "b", reference: "B", name: "B", quantity: 1, unitPrice: 500 },
     ];
     expect(draftTotal(lines, 600)).toBe(3_100);
     expect(draftTotal(lines, 0)).toBe(2_500);
@@ -45,18 +45,18 @@ describe("draftProblem", () => {
 describe("buildEditBody", () => {
   const base = { fullName: "Amine Test", phone: "0555123456", note: "" };
 
-  it("désigne une ligne existante par son id et un nouvel article par son SKU", () => {
+  it("désigne une ligne existante par son id et un nouvel article par son référence", () => {
     const body = buildEditBody({
       ...base,
       paid: false,
       lines: [
         { key: "a", id: 11, name: "A", quantity: 2, unitPrice: 240_000 },
-        { key: "b", sku: "COQ-IP15PM", name: "Coque", quantity: 1, unitPrice: 1_800 },
+        { key: "b", reference: "COQ-IP15PM", name: "Coque", quantity: 1, unitPrice: 1_800 },
       ],
     });
     expect(body.lines).toEqual([
       { id: 11, quantity: 2, unitPrice: 240_000 },
-      { sku: "COQ-IP15PM", quantity: 1, unitPrice: 1_800 },
+      { reference: "COQ-IP15PM", quantity: 1, unitPrice: 1_800 },
     ]);
   });
 

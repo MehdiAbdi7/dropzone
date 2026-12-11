@@ -8,13 +8,13 @@ import { createCatalog, loginAs, previewThenOrder, resetDb } from "./helpers.js"
 // jamais réécrite (la correction est une ligne du jour), une trace reste.
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
 const TODAY = "2026-11-14";
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 beforeEach(async () => {
   await resetDb();
   await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
-  await prisma.productVariant.update({ where: { sku: "CHG-20W" }, data: { purchasePrice: 1_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "CHG-20W" }, data: { purchasePrice: 1_000 } });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at("2026-11-14T10:00"));
 });
@@ -23,7 +23,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function delivery(items = [{ sku: "IP-NEW-256", quantity: 1 }]) {
+async function delivery(items = [{ reference: "IP-NEW-256", quantity: 1 }]) {
   const placed = await previewThenOrder(items);
   expect(placed.status).toBe(201);
   return prisma.order.findUniqueOrThrow({ where: { number: placed.body.data.number }, include: { items: true } });
@@ -31,7 +31,7 @@ async function delivery(items = [{ sku: "IP-NEW-256", quantity: 1 }]) {
 
 // Un retrait réservé puis payé au comptoir : l'argent est dans le journal, la caisse du jour ouverte.
 async function paidPickup(method: "cash" | "card" = "cash") {
-  const placed = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], {
+  const placed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {
     fulfillment: "pickup",
     pickupDate: TODAY,
     pickupTime: "15:00",
@@ -57,7 +57,7 @@ describe("PATCH /admin/orders/:id", () => {
     const { agent } = await loginAs("admin");
     const before = await stockOf("IP-NEW-256");
     // Le prix d'achat change après la vente : la ligne garde celui de la vente.
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 210_000 } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 210_000 } });
 
     const response = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [lineOf(order, { quantity: 2 })] });
     expect(response.status).toBe(200);
@@ -109,18 +109,18 @@ describe("PATCH /admin/orders/:id", () => {
     const { agent } = await loginAs("admin");
     const stockPhone = await stockOf("IP-NEW-256");
     const stockCharger = await stockOf("CHG-20W");
-    const response = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [{ sku: "CHG-20W", quantity: 2, unitPrice: 2_500 }] });
+    const response = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [{ reference: "CHG-20W", quantity: 2, unitPrice: 2_500 }] });
     expect(response.status).toBe(200);
     expect(await stockOf("IP-NEW-256")).toBe(stockPhone + 1);
     expect(await stockOf("CHG-20W")).toBe(stockCharger - 2);
     const updated = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { items: true } });
     expect(updated.items).toHaveLength(1);
-    expect(updated.items[0]).toMatchObject({ sku: "CHG-20W", quantity: 2, unitPrice: 2_500, unitCost: 1_000 });
+    expect(updated.items[0]).toMatchObject({ reference: "CHG-20W", quantity: 2, unitPrice: 2_500, unitCost: 1_000 });
     expect(updated.subtotal).toBe(5_000);
   });
 
   it("garde les cadeaux et n'accepte que le prix, le moyen et les coordonnées sur une commande qui en a", async () => {
-    const order = await delivery([{ sku: "IP-R-DEAL", quantity: 1 }]);
+    const order = await delivery([{ reference: "IP-R-DEAL", quantity: 1 }]);
     expect(order.items).toHaveLength(2);
     const { agent } = await loginAs("admin");
     const paying = order.items.find((item) => !item.isGift)!;
@@ -128,11 +128,11 @@ describe("PATCH /admin/orders/:id", () => {
     const price = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [lineOf({ items: [paying] }, { unitPrice: 180_000 })], note: "Négocié" });
     expect(price.status).toBe(200);
     const updated = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { items: true } });
-    expect(updated.items.find((item) => item.isGift)).toMatchObject({ sku: "CHG-20W", quantity: 1, unitPrice: 0 });
+    expect(updated.items.find((item) => item.isGift)).toMatchObject({ reference: "CHG-20W", quantity: 1, unitPrice: 0 });
     expect(updated.subtotal).toBe(180_000);
     expect(updated.note).toBe("Négocié");
 
-    const quantity = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [lineOf({ items: [paying] }, { quantity: 1, id: paying.id, unitPrice: 180_000 }), { sku: "COQ-IP15PM", quantity: 1, unitPrice: 1_800 }] });
+    const quantity = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [lineOf({ items: [paying] }, { quantity: 1, id: paying.id, unitPrice: 180_000 }), { reference: "COQ-IP15PM", quantity: 1, unitPrice: 1_800 }] });
     expect(quantity.status).toBe(409);
     expect(quantity.body.error.message).toMatch(/cadeaux/);
   });
@@ -150,7 +150,7 @@ describe("PATCH /admin/orders/:id", () => {
     const unknownLine = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [{ id: 999_999, quantity: 1, unitPrice: 1 }] });
     expect(unknownLine.status).toBe(400);
 
-    const unknownSku = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [{ sku: "NOPE", quantity: 1, unitPrice: 1 }] });
+    const unknownSku = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [{ reference: "NOPE", quantity: 1, unitPrice: 1 }] });
     expect(unknownSku.status).toBe(400);
 
     const noLines = await agent.patch(`/admin/orders/${order.id}`).send({ lines: [] });
@@ -224,7 +224,7 @@ describe("GET /admin/orders/:id", () => {
   });
 
   it("dit « bénéfice inconnu » (null) quand un prix d'achat manque", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: null } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: null } });
     const order = await delivery();
     const { agent } = await loginAs("admin");
     expect((await agent.get(`/admin/orders/${order.id}`)).body.data.profit).toBeNull();
@@ -268,12 +268,12 @@ describe("après la relecture", () => {
     expect((await admin.agent.get("/admin/cash/today")).body.data.summary.cashIn).toBe(245_000);
   });
 
-  it("refuse de retirer un article puis de le rajouter par son SKU : son prix d'achat ne se réécrit pas", async () => {
+  it("refuse de retirer un article puis de le rajouter par son référence : son prix d'achat ne se réécrit pas", async () => {
     const order = await delivery();
     const { agent } = await loginAs("admin");
     const response = await agent
       .patch(`/admin/orders/${order.id}`)
-      .send({ lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: 100_000 }] });
+      .send({ lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: 100_000 }] });
     expect(response.status).toBe(400);
     expect(response.body.error.message).toMatch(/déjà dans la commande/);
     expect((await prisma.orderItem.findFirstOrThrow({ where: { orderId: order.id } })).unitCost).toBe(200_000);
@@ -286,10 +286,10 @@ describe("après la relecture", () => {
     const response = await agent.patch(`/admin/orders/${order.id}`).send({
       lines: [
         { id: order.items[0].id, ...big },
-        { sku: "CHG-20W", ...big },
-        { sku: "COQ-IP15PM", ...big },
-        { sku: "IP-R-WIFI", ...big },
-        { sku: "IP-R-SOLD", ...big },
+        { reference: "CHG-20W", ...big },
+        { reference: "COQ-IP15PM", ...big },
+        { reference: "IP-R-WIFI", ...big },
+        { reference: "IP-R-SOLD", ...big },
       ],
     });
     expect(response.status).toBe(400);
@@ -297,7 +297,7 @@ describe("après la relecture", () => {
   });
 
   it("refuse une quantité changée sur une commande avec cadeau, même sans nouvel article", async () => {
-    const order = await delivery([{ sku: "IP-R-DEAL", quantity: 1 }]);
+    const order = await delivery([{ reference: "IP-R-DEAL", quantity: 1 }]);
     const { agent } = await loginAs("admin");
     const paying = order.items.find((item) => !item.isGift)!;
     const response = await agent
@@ -309,7 +309,7 @@ describe("après la relecture", () => {
 
   it("ne montre rien de secret dans l'espace du client connecté non plus", async () => {
     const buyer = await loginAs("customer");
-    const placed = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], {}, buyer.agent);
+    const placed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {}, buyer.agent);
     expect(placed.status).toBe(201);
     const admin = await loginAs("admin", "autre-admin@test.dz");
     const order = await prisma.order.findUniqueOrThrow({ where: { number: placed.body.data.number }, include: { items: true } });

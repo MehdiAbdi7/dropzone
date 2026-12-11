@@ -7,7 +7,7 @@ const at = (algiers: string) => new Date(`${algiers}+01:00`);
 const TODAY = "2026-11-14";
 const TOMORROW = "2026-11-15";
 const reserve = (pickupDate: string, pickupTime: string, fullName = "Amine Test") =>
-  previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", pickupDate, pickupTime, fullName });
+  previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", pickupDate, pickupTime, fullName });
 
 beforeEach(async () => {
   await resetDb();
@@ -89,7 +89,7 @@ describe("GET /admin/stats", () => {
   });
 
   it("ne compte pas une livraison avant que son argent soit arrivé (lot 4)", async () => {
-    await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }]);
+    await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }]);
     const { agent } = await loginAs("admin");
     const stats = (await agent.get("/admin/stats")).body.data;
     expect(stats.ordersToday).toBe(0);

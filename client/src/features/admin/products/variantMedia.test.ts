@@ -73,13 +73,13 @@ describe("mediaPanelState", () => {
 
 describe("storyLink", () => {
   it("construit le lien d'une occasion vers sa couleur, son état et sa variante", () => {
-    expect(storyLink({ slug: "iphone-15-pro-max", color: "Titane noir", condition: "refurbished", sku: "IP-R-DEAL" })).toBe(
+    expect(storyLink({ slug: "iphone-15-pro-max", color: "Titane noir", condition: "refurbished", reference: "IP-R-DEAL" })).toBe(
       "/produits/iphone-15-pro-max/couleurs?couleur=Titane%20noir&etat=occasion&variante=IP-R-DEAL",
     );
   });
 
-  it("choisit « neuf » pour un neuf et encode le SKU", () => {
-    expect(storyLink({ slug: "galaxy-s24", color: "Noir", condition: "new", sku: "S24 U/1" })).toBe(
+  it("choisit « neuf » pour un neuf et encode la référence", () => {
+    expect(storyLink({ slug: "galaxy-s24", color: "Noir", condition: "new", reference: "S24 U/1" })).toBe(
       "/produits/galaxy-s24/couleurs?couleur=Noir&etat=neuf&variante=S24%20U%2F1",
     );
   });

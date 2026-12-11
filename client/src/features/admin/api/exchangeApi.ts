@@ -99,9 +99,9 @@ const exchangeApi = api.injectEndpoints({
       invalidatesTags: ["TradeIns", "Parts"],
     }),
     // Mettre en vente : le prix de revente, fixé par l'admin. L'affaire entre dans la fiche du modèle.
-    publishTradeIn: build.mutation<{ id: number; productId: number; variantId: number; sku: string }, { id: number; price: number }>({
+    publishTradeIn: build.mutation<{ id: number; productId: number; variantId: number; reference: string }, { id: number; price: number }>({
       query: ({ id, price }) => ({ url: `/admin/trade-ins/${id}/publish`, method: "POST", body: { price } }),
-      transformResponse: data<{ id: number; productId: number; variantId: number; sku: string }>,
+      transformResponse: data<{ id: number; productId: number; variantId: number; reference: string }>,
       invalidatesTags: ["TradeIns", "Products", "Stats"],
     }),
   }),

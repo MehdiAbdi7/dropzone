@@ -1,6 +1,6 @@
 // L'écriture du vrai catalogue de DropZone en base, à partir du relevé de ses annonces.
 // Rejouable : tout est cherché avant d'être créé (catégories, marques, valeurs de listes,
-// modèles, séries, produits, variantes par SKU), et un rejeu ne touche jamais au stock ni
+// modèles, séries, produits, variantes par référence), et un rejeu ne touche jamais au stock ni
 // à la boîte d'un exemplaire : le relevé décrit le passé, le back-office décrit le présent.
 import { findLibraryLogo } from "../../config/brandLogos.js";
 import type { Tx } from "../../config/db.js";
@@ -12,7 +12,7 @@ import { slugify } from "../../utils/slugify.js";
 import { CHOICES, COLOR_HEX } from "../device-models.js";
 import { fillVariantColors } from "../lib/fillVariantColors.js";
 import { fillSeries } from "../lib/series.js";
-import { dedupe, importSku, type Listing, parseListing, type RawRow } from "./listing.js";
+import { dedupe, importKey, importReference, type Listing, parseListing, type RawRow } from "./listing.js";
 import { IGNORED, MODEL_MAP } from "./models-map.js";
 import { OFFICIAL_SPECS } from "./official-specs.js";
 
@@ -139,7 +139,7 @@ export async function importDropzone(db: Tx, rows: RawRow[]): Promise<ImportRepo
       parsed.push(result);
     }
   }
-  // Le SKU vient du code de la publication : deux annonces au même code fusionneraient.
+  // La référence vient du code de la publication : deux annonces au même code fusionneraient.
   const codes = parsed.map((listing) => listing.code);
   const repeated = codes.find((code, index) => codes.indexOf(code) !== index);
   if (repeated) {
@@ -149,7 +149,7 @@ export async function importDropzone(db: Tx, rows: RawRow[]): Promise<ImportRepo
   for (const listing of parsed.filter((listing) => !unique.includes(listing))) {
     report.skipped.push({ code: listing.code, reason: "annonce republiée" });
   }
-  // Une référence désigne un seul appareil : déjà portée par un autre SKU en base, ou
+  // Une référence désigne un seul appareil : déjà portée par une variante que l'import n'a pas créée, ou
   // réclamée par une annonce plus récente du même relevé, l'annonce n'est pas importée.
   const listings: Listing[] = [];
   const claimed = new Set<string>();
@@ -157,10 +157,8 @@ export async function importDropzone(db: Tx, rows: RawRow[]): Promise<ImportRepo
     if (listing.reference) {
       const taken =
         claimed.has(listing.reference) ||
-        (await db.productVariant.findFirst({
-          where: { reference: listing.reference, sku: { not: importSku(listing.code) } },
-          select: { id: true },
-        })) !== null;
+        ((await db.productVariant.findFirst({ where: { reference: listing.reference }, select: { id: true } })) !== null &&
+          (await db.importRecord.findUnique({ where: { reference: listing.reference }, select: { reference: true } })) === null);
       if (taken) {
         report.skipped.push({ code: listing.code, reason: "référence déjà utilisée" });
         continue;
@@ -171,34 +169,34 @@ export async function importDropzone(db: Tx, rows: RawRow[]): Promise<ImportRepo
   }
 
   // ---------- 2. Ce que l'import sait déjà : sa mémoire, et les variantes en base ----------
-  const skus = listings.map((listing) => importSku(listing.code));
+  const references = listings.map(importKey);
   const records = new Map(
-    (await db.importRecord.findMany({ where: { sku: { in: skus } } })).map((record) => [
-      record.sku,
+    (await db.importRecord.findMany({ where: { reference: { in: references } } })).map((record) => [
+      record.reference,
       record.snapshot as Record<string, unknown>,
     ]),
   );
   const variants = new Map(
-    (await db.productVariant.findMany({ where: { sku: { in: skus } }, select: { sku: true, productId: true, options: true } })).map(
-      (variant) => [variant.sku, variant],
+    (await db.productVariant.findMany({ where: { reference: { in: references } }, select: { reference: true, productId: true, options: true } })).map(
+      (variant) => [variant.reference, variant],
     ),
   );
   // Le premier import : rien n'a encore été importé, ni noté dans la mémoire.
   const firstImport =
     (await db.importRecord.count()) === 0 &&
-    (await db.productVariant.count({ where: { sku: { startsWith: "IG-" } } })) === 0;
+    (await db.productVariant.count({ where: { reference: { startsWith: "IG-" } } })) === 0;
   // Un exemplaire déjà importé puis supprimé dans le back-office n'est jamais recréé.
   const live = listings.filter((listing) => {
-    const sku = importSku(listing.code);
-    if (records.has(sku) && !variants.has(sku)) {
+    const reference = importKey(listing);
+    if (records.has(reference) && !variants.has(reference)) {
       report.skipped.push({ code: listing.code, reason: "supprimé dans le back-office" });
       return false;
     }
     return true;
   });
   // Les nouvelles annonces, et celles dont l'exemplaire existe déjà.
-  const fresh = live.filter((listing) => !variants.has(importSku(listing.code)));
-  const known = live.filter((listing) => variants.has(importSku(listing.code)));
+  const fresh = live.filter((listing) => !variants.has(importKey(listing)));
+  const known = live.filter((listing) => variants.has(importKey(listing)));
 
   // ---------- 3. Retirer ce que DropZone ne vend pas, au premier import seulement ----------
   // Ensuite, c'est le gérant qui décide : une catégorie ou un produit qu'il recrée reste.
@@ -321,7 +319,7 @@ export async function importDropzone(db: Tx, rows: RawRow[]): Promise<ImportRepo
     // le modèle du produit), sinon celui du modèle : jamais de produit en double ni vide.
     const sibling = known.find((listing) => slugOf(listing) === slug);
     const existing = sibling
-      ? { id: variants.get(importSku(sibling.code))!.productId }
+      ? { id: variants.get(importKey(sibling))!.productId }
       : await db.product.findFirst({ where: { deviceModelId }, orderBy: { id: "asc" }, select: { id: true } });
     if (existing) {
       // Les caractéristiques d'un produit qui existait déjà ne sont pas touchées.
@@ -349,10 +347,10 @@ export async function importDropzone(db: Tx, rows: RawRow[]): Promise<ImportRepo
     report.created.products += 1;
   }
 
-  // ---------- 6. Une variante par annonce, cherchée par SKU ----------
+  // ---------- 6. Une variante par annonce, cherchée par référence ----------
   const touched: number[] = [];
   for (const listing of live) {
-    const sku = importSku(listing.code);
+    const reference = importKey(listing);
     // Ce que l'annonce dit de l'exemplaire, gardé aussi dans la mémoire de l'import.
     const data = {
       options: listing.options,
@@ -363,23 +361,22 @@ export async function importDropzone(db: Tx, rows: RawRow[]): Promise<ImportRepo
       details: listing.details,
       origin: listing.origin,
       warrantyMonths: listing.warrantyMonths ?? defaultWarrantyMonths(listing.kind, listing.condition),
-      reference: listing.reference,
     };
     const snapshot = data as Prisma.InputJsonObject;
-    const variant = variants.get(sku);
+    const variant = variants.get(reference);
     if (!variant) {
       const productId = productIds.get(slugOf(listing))!;
-      await db.productVariant.create({ data: { ...data, productId, sku, stock: 1, withBox: null } });
-      await db.importRecord.create({ data: { sku, snapshot } });
+      await db.productVariant.create({ data: { ...data, productId, reference, stock: 1, withBox: null } });
+      await db.importRecord.create({ data: { reference, snapshot } });
       report.created.variants += 1;
       touched.push(productId);
       continue;
     }
-    const previous = records.get(sku);
+    const previous = records.get(reference);
     if (!previous) {
       // Un exemplaire importé avant que l'import ait une mémoire : on note l'annonce sans
       // rien réécrire (la base peut déjà contenir des corrections du gérant).
-      await db.importRecord.create({ data: { sku, snapshot } });
+      await db.importRecord.create({ data: { reference, snapshot } });
       continue;
     }
     // Seuls les champs dont l'annonce a changé depuis l'import précédent sont réécrits :
@@ -398,11 +395,11 @@ export async function importDropzone(db: Tx, rows: RawRow[]): Promise<ImportRepo
       changes.options = { ...listing.options, Couleur: currentColor };
     }
     await db.productVariant.update({
-      where: { sku },
+      where: { reference },
       // Un neuf scellé n'a jamais de boîte à dire (CHECK).
       data: { ...changes, ...(changes.condition === "new" ? { withBox: null } : {}) } as Prisma.ProductVariantUpdateInput,
     });
-    await db.importRecord.update({ where: { sku }, data: { snapshot } });
+    await db.importRecord.update({ where: { reference }, data: { snapshot } });
     report.updated.variants += 1;
     touched.push(variant.productId);
   }

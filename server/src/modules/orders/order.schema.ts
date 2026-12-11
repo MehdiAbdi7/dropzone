@@ -3,11 +3,11 @@ import { WILAYAS } from "../../config/wilayas.js";
 import { paginationQuery } from "../../utils/pagination.js";
 import { orderNumberInput } from "../../utils/reference.js";
 
-// Le client n'envoie que des SKU et des quantités : jamais de prix.
+// Le client n'envoie que des références et des quantités : jamais de prix.
 const cartItemsSchema = z
   .array(
     z.object({
-      sku: z.string().trim().toUpperCase().min(3).max(40),
+      reference: z.string().trim().toUpperCase().min(3).max(40),
       quantity: z.number().int().min(1).max(10),
     }),
   )
@@ -149,13 +149,13 @@ export const returnBodySchema = z.object({
 });
 
 // Modifier une commande (15/11, lot 2). Une ligne existante se désigne par son `id`, un nouvel
-// article par son `sku` ; une ligne payante qui n'est pas listée est retirée. Les cadeaux ne sont
+// article par son `reference` ; une ligne payante qui n'est pas listée est retirée. Les cadeaux ne sont
 // jamais envoyés : ils restent tels quels (voir editOrder).
 const editedQuantity = z.number().int().min(1).max(10);
 const editedPrice = z.number().int().min(0).max(100_000_000);
 const editLineSchema = z.union([
   z.object({ id: z.number().int().positive(), quantity: editedQuantity, unitPrice: editedPrice }),
-  z.object({ sku: z.string().trim().toUpperCase().min(3).max(40), quantity: editedQuantity, unitPrice: editedPrice }),
+  z.object({ reference: z.string().trim().toUpperCase().min(3).max(40), quantity: editedQuantity, unitPrice: editedPrice }),
 ]);
 export const editOrderBodySchema = z.object({
   lines: z.array(editLineSchema).min(1, { error: "Une commande garde au moins un article" }).max(30),
@@ -172,7 +172,7 @@ export type EditOrderInput = z.infer<typeof editOrderBodySchema>;
 const ticketLinesSchema = z
   .array(
     z.object({
-      sku: z.string().trim().toUpperCase().min(3).max(40),
+      reference: z.string().trim().toUpperCase().min(3).max(40),
       quantity: z.number().int().min(1).max(10),
       unitPrice: z.number().int().min(0).max(10_000_000).optional(),
     }),

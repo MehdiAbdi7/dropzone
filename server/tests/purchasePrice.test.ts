@@ -20,7 +20,7 @@ const product = (purchasePrice: number | null) => ({
   categoryId: catalog.phones.id,
   deviceModelId: catalog.galaxy.id,
   status: "published",
-  variants: [{ sku: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12, purchasePrice }],
+  variants: [{ reference: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12, purchasePrice }],
 });
 
 describe("prix d'achat", () => {
@@ -36,13 +36,13 @@ describe("prix d'achat", () => {
   });
 
   it("n'apparaît nulle part sur le site ni dans l'aperçu du panier", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 240000 } });
-    const product = await prisma.product.findFirstOrThrow({ where: { variants: { some: { sku: "IP-NEW-256" } } } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 240000 } });
+    const product = await prisma.product.findFirstOrThrow({ where: { variants: { some: { reference: "IP-NEW-256" } } } });
     const responses = await Promise.all([
       request(app).get(`/products/${product.slug}`),
       request(app).get("/products?sort=arrivages&appareils=1&enstock=1&limit=12"),
       request(app).get("/products"),
-      request(app).post("/orders/preview").send({ items: [{ sku: "IP-NEW-256", quantity: 1 }] }),
+      request(app).post("/orders/preview").send({ items: [{ reference: "IP-NEW-256", quantity: 1 }] }),
     ]);
     for (const response of responses) {
       expect(response.status).toBe(200);
@@ -51,16 +51,16 @@ describe("prix d'achat", () => {
   });
 
   it("chaque vente fige le prix d'achat du moment, qui ne bouge plus ensuite", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 240000 } });
-    expect((await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }])).status).toBe(201);
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 250000 } });
-    expect((await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }])).status).toBe(201);
-    const items = await prisma.orderItem.findMany({ where: { sku: "IP-NEW-256" }, orderBy: { id: "asc" } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 240000 } });
+    expect((await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }])).status).toBe(201);
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 250000 } });
+    expect((await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }])).status).toBe(201);
+    const items = await prisma.orderItem.findMany({ where: { reference: "IP-NEW-256" }, orderBy: { id: "asc" } });
     expect(items.map((item) => item.unitCost)).toEqual([240000, 250000]);
   });
 
   it("un prix d'achat inconnu reste inconnu sur la vente", async () => {
-    expect((await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }])).status).toBe(201);
-    expect((await prisma.orderItem.findFirstOrThrow({ where: { sku: "IP-NEW-256" } })).unitCost).toBeNull();
+    expect((await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }])).status).toBe(201);
+    expect((await prisma.orderItem.findFirstOrThrow({ where: { reference: "IP-NEW-256" } })).unitCost).toBeNull();
   });
 });

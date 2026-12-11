@@ -5,14 +5,14 @@ import { createCatalog, loginAs, resetDb } from "./helpers.js";
 // Les échanges (lot 5, 15/11) : le client rend un téléphone (la reprise, au prix que le magasin choisit
 // à la main) et en prend un autre. La reprise attend dans `trade_ins` jusqu'à sa mise en vente.
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 let catalog: Awaited<ReturnType<typeof createCatalog>>;
 
 beforeEach(async () => {
   await resetDb();
   catalog = await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at("2026-11-16T10:00"));
 });
@@ -51,7 +51,7 @@ const exchange = (over: Record<string, unknown> = {}) => ({
   fullName: "Amine Test",
   phone: "0555 12 34 56",
   method: "cash",
-  lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+  lines: [{ reference: "IP-NEW-256", quantity: 1 }],
   tradeIns: [tradeIn()],
   ...over,
 });
@@ -67,7 +67,7 @@ describe("POST /admin/exchanges", () => {
 
     const order = await prisma.order.findFirstOrThrow({ include: { items: true, tradeIns: true } });
     expect(order).toMatchObject({ type: "exchange", status: "picked_up", total: 245_000, shippingFee: 0, wilaya: null });
-    expect(order.items[0]).toMatchObject({ sku: "IP-NEW-256", unitPrice: 245_000, unitCost: 200_000 });
+    expect(order.items[0]).toMatchObject({ reference: "IP-NEW-256", unitPrice: 245_000, unitCost: 200_000 });
     expect(order.tradeIns).toHaveLength(1);
     expect(order.tradeIns[0]).toMatchObject({ price: 150_000, color: "Titane naturel", deviceModelId: catalog.iphone.id, listedAt: null });
     expect(await stockOf("IP-NEW-256")).toBe(before - 1);
@@ -96,7 +96,7 @@ describe("POST /admin/exchanges", () => {
 
   it("trois téléphones repris valent plus que le téléphone donné : le magasin rend la différence", async () => {
     const { agent } = await counter();
-    const response = await agent.post("/admin/exchanges").send(exchange({ lines: [{ sku: "IP-R-DEAL", quantity: 1 }], tradeIns: [tradeIn({ price: 100_000 }), tradeIn({ price: 80_000 }), tradeIn({ price: 50_000 })] }));
+    const response = await agent.post("/admin/exchanges").send(exchange({ lines: [{ reference: "IP-R-DEAL", quantity: 1 }], tradeIns: [tradeIn({ price: 100_000 }), tradeIn({ price: 80_000 }), tradeIn({ price: 50_000 })] }));
     expect(response.status).toBe(201);
     // 185 000 donnés − 230 000 repris = −45 000 : le magasin rend 45 000 DA.
     expect(response.body.data.difference).toBe(-45_000);
@@ -118,7 +118,7 @@ describe("POST /admin/exchanges", () => {
   it("le magasin rend de l'argent quand la reprise vaut plus que le téléphone donné", async () => {
     const { agent } = await counter();
     // Le client rend un téléphone repris 200 000 contre une affaire à 185 000.
-    const response = await agent.post("/admin/exchanges").send(exchange({ lines: [{ sku: "IP-R-DEAL", quantity: 1 }], tradeIns: [tradeIn({ price: 200_000 })] }));
+    const response = await agent.post("/admin/exchanges").send(exchange({ lines: [{ reference: "IP-R-DEAL", quantity: 1 }], tradeIns: [tradeIn({ price: 200_000 })] }));
     expect(response.status).toBe(201);
     expect(response.body.data.difference).toBe(-15_000);
     expect((await prisma.moneyMovement.findFirstOrThrow()).amount).toBe(-15_000);
@@ -135,7 +135,7 @@ describe("POST /admin/exchanges", () => {
 
   it("applique le prix négocié du téléphone donné", async () => {
     const { agent, user } = await counter();
-    const response = await agent.post("/admin/exchanges").send(exchange({ lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }] }));
+    const response = await agent.post("/admin/exchanges").send(exchange({ lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }] }));
     expect(response.status).toBe(201);
     expect(response.body.data).toMatchObject({ total: 240_000, difference: 90_000 });
     expect(await prisma.orderItem.findFirstOrThrow()).toMatchObject({ unitPrice: 240_000, listPrice: 245_000, grantedById: user.id });
@@ -182,7 +182,7 @@ describe("POST /admin/exchanges", () => {
 
   it("annule tout quand le stock vient de manquer", async () => {
     const { agent } = await counter();
-    const response = await agent.post("/admin/exchanges").send(exchange({ lines: [{ sku: "IP-R-SOLD", quantity: 1 }] }));
+    const response = await agent.post("/admin/exchanges").send(exchange({ lines: [{ reference: "IP-R-SOLD", quantity: 1 }] }));
     expect(response.status).toBe(409);
     expect(await prisma.order.count()).toBe(0);
     expect(await prisma.tradeIn.count()).toBe(0);
@@ -223,7 +223,7 @@ describe("Les reprises à mettre en vente", () => {
 
   it("ne vend rien tant qu'elle n'est pas publiée : le catalogue n'a pas de nouvelle variante", async () => {
     await makeExchange();
-    expect(await prisma.productVariant.count({ where: { sku: { startsWith: "REP-" } } })).toBe(0);
+    expect(await prisma.productVariant.count({ where: { reference: { startsWith: "REP-" } } })).toBe(0);
   });
 
   it("la mise en vente crée l'occasion dans la fiche du modèle, au prix de revente, prix d'achat = prix de reprise", async () => {
@@ -232,7 +232,7 @@ describe("Les reprises à mettre en vente", () => {
     const response = await agent.post(`/admin/trade-ins/${pending.id}/publish`).send({ price: 175_000 });
     expect(response.status).toBe(201);
 
-    const variant = await prisma.productVariant.findFirstOrThrow({ where: { sku: `REP-${pending.id}` }, include: { product: true } });
+    const variant = await prisma.productVariant.findFirstOrThrow({ where: { reference: `REP-${pending.id}` }, include: { product: true } });
     expect(variant).toMatchObject({
       condition: "refurbished",
       price: 175_000,
@@ -259,7 +259,7 @@ describe("Les reprises à mettre en vente", () => {
     await agent.post(`/admin/trade-ins/${pending.id}/publish`).send({ price: 175_000 }).expect(201);
     const again = await agent.post(`/admin/trade-ins/${pending.id}/publish`).send({ price: 180_000 });
     expect(again.status).toBe(409);
-    expect(await prisma.productVariant.count({ where: { sku: { startsWith: "REP-" } } })).toBe(1);
+    expect(await prisma.productVariant.count({ where: { reference: { startsWith: "REP-" } } })).toBe(1);
   });
 
   it("exige un prix de revente entier", async () => {
@@ -291,7 +291,7 @@ describe("Le détail d'un échange", () => {
 
   it("une vente ordinaire n'a pas de téléphone repris", async () => {
     const { agent } = await counter();
-    await agent.post("/admin/sales").send({ fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ sku: "IP-NEW-256", quantity: 1 }] }).expect(201);
+    await agent.post("/admin/sales").send({ fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ reference: "IP-NEW-256", quantity: 1 }] }).expect(201);
     const order = await prisma.order.findFirstOrThrow();
     expect((await agent.get(`/admin/orders/${order.id}`)).body.data.tradeIns).toEqual([]);
   });
@@ -316,7 +316,7 @@ describe("Supprimer ou modifier un échange", () => {
 
   it("la suppression rend au magasin l'argent qu'il avait rendu au client", async () => {
     const { agent } = await counter();
-    await agent.post("/admin/exchanges").send(exchange({ lines: [{ sku: "IP-R-DEAL", quantity: 1 }], tradeIns: [tradeIn({ price: 200_000 })] })).expect(201);
+    await agent.post("/admin/exchanges").send(exchange({ lines: [{ reference: "IP-R-DEAL", quantity: 1 }], tradeIns: [tradeIn({ price: 200_000 })] })).expect(201);
     const order = await prisma.order.findFirstOrThrow();
     await agent.delete(`/admin/orders/${order.id}`).expect(200);
     // Le magasin avait rendu 15 000 : la correction les remet dans le tiroir.
@@ -418,7 +418,7 @@ describe("PATCH /admin/trade-ins/:id", () => {
       .send(sheetOf({ batteryHealth: 100, replacedParts: ["Batterie"], compatibleParts: [], repairCost: 8_000 }))
       .expect(200);
     await agent.post(`/admin/trade-ins/${pending.id}/publish`).send({ price: 175_000 }).expect(201);
-    const variant = await prisma.productVariant.findFirstOrThrow({ where: { sku: `REP-${pending.id}` } });
+    const variant = await prisma.productVariant.findFirstOrThrow({ where: { reference: `REP-${pending.id}` } });
     expect(variant).toMatchObject({ batteryHealth: 100, purchasePrice: 158_000, price: 175_000 });
   });
 

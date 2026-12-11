@@ -41,7 +41,7 @@ export default function CheckoutRecap({ preview }: { preview: CartPreview }) {
       <div id="recap-lines" className={`${open ? "block" : "hidden"} space-y-3 pt-3 lg:block`}>
         <ul className="space-y-3 lg:max-h-64 lg:overflow-y-auto">
           {preview.lines.map((line) => (
-            <li key={line.sku} className="flex items-center gap-3 text-sm">
+            <li key={line.reference} className="flex items-center gap-3 text-sm">
               <span className="checkout-thumb">
                 {line.image ? <ProductImage src={line.image} alt="" sizes="64px" /> : <PackageIcon size={22} />}
               </span>

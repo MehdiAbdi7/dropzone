@@ -86,7 +86,7 @@ describe("aucun coût dans les pages en consultation", () => {
   beforeAll(async () => {
     const catalog = await createCatalog();
     ids.product = catalog.phone.id;
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
     await agents.admin.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);
     const exchanged = await agents.admin
       .post("/admin/exchanges")
@@ -94,7 +94,7 @@ describe("aucun coût dans les pages en consultation", () => {
         fullName: "Amine Test",
         phone: "0555 12 34 56",
         method: "cash",
-        lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+        lines: [{ reference: "IP-NEW-256", quantity: 1 }],
         tradeIns: [{
           deviceModelId: catalog.iphone.id,
           color: "Titane naturel",

@@ -6,7 +6,7 @@ import { createCatalog, loginAs, previewThenOrder, resetDb } from "./helpers.js"
 // mouvement négatif du jour, une trace reste (même sans la commande).
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
 const TODAY = "2026-11-14";
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 beforeEach(async () => {
   await resetDb();
@@ -19,14 +19,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function delivery(items = [{ sku: "IP-NEW-256", quantity: 1 }]) {
+async function delivery(items = [{ reference: "IP-NEW-256", quantity: 1 }]) {
   const placed = await previewThenOrder(items);
   expect(placed.status).toBe(201);
   return prisma.order.findUniqueOrThrow({ where: { number: placed.body.data.number } });
 }
 
 async function paidPickup() {
-  const placed = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], {
+  const placed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {
     fulfillment: "pickup",
     pickupDate: TODAY,
     pickupTime: "15:00",
@@ -42,7 +42,7 @@ describe("DELETE /admin/orders/:id", () => {
   it("supprime une livraison non payée : stock et cadeaux rendus, trace écrite, caisse non exigée", async () => {
     const stockPhone = await stockOf("IP-R-DEAL");
     const stockCharger = await stockOf("CHG-20W");
-    const order = await delivery([{ sku: "IP-R-DEAL", quantity: 1 }]);
+    const order = await delivery([{ reference: "IP-R-DEAL", quantity: 1 }]);
     expect(await stockOf("IP-R-DEAL")).toBe(stockPhone - 1);
     expect(await stockOf("CHG-20W")).toBe(stockCharger - 1);
 

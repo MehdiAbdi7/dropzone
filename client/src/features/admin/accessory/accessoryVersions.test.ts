@@ -7,7 +7,7 @@ const start = () => [emptyVariant("new", "accessory")];
 const savedVariant = () => ({
   ...emptyVariant(),
   id: 7,
-  sku: "OLD-1",
+  reference: "OLD-1",
   price: "4500",
   stock: "3",
   options: { Modèle: "Vieux modèle" },
@@ -38,7 +38,7 @@ describe("addValue", () => {
     const saved = savedVariant();
     const next = addValue([saved], "Modèle", "iPhone 16");
     expect(next[0]).toEqual(saved);
-    expect(next[1]).toMatchObject({ sku: "", price: "4500", options: { Modèle: "iPhone 16" } });
+    expect(next[1]).toMatchObject({ reference: "", price: "4500", options: { Modèle: "iPhone 16" } });
     expect(next[1].id).toBeUndefined();
   });
 

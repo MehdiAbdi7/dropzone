@@ -3,7 +3,7 @@
 // ou des photos préparées par `npm run photos` (Cloudinary), en attendant les autres.
 
 type SeedVariant = {
-  sku: string;
+  reference: string;
   options: Record<string, string>;
   price: number;
   stock: number;
@@ -21,8 +21,8 @@ type SeedVariant = {
   details?: string;
   // La garantie en mois ; sans elle, celle de DropZone pour le type et l'état (seed.ts).
   warrantyMonths?: number;
-  // Les articles offerts, désignés par leur SKU (neuf scellé ou affaire).
-  gifts?: { sku: string; quantity?: number }[];
+  // Les articles offerts, désignés par leur référence (neuf scellé ou affaire).
+  gifts?: { reference: string; quantity?: number }[];
 };
 
 type SeedProduct = {
@@ -63,19 +63,19 @@ export const BRANDS: { category: string; name: string; makerName?: string }[] =
   ];
 
 const neuf = (
-  sku: string,
+  reference: string,
   options: Record<string, string>,
   price: number,
   stock: number,
 ): SeedVariant => ({
-  sku,
+  reference,
   options,
   price,
   stock,
 });
 
 const recond = (
-  sku: string,
+  reference: string,
   options: Record<string, string>,
   price: number,
   grade: number,
@@ -98,7 +98,7 @@ const recond = (
     >
   > = {},
 ): SeedVariant => ({
-  sku,
+  reference,
   options,
   price,
   stock,
@@ -108,7 +108,7 @@ const recond = (
   ...details,
 });
 
-const CHARGER_AND_BUDS = [{ sku: "CHG-20W-BLANC" }, { sku: "BUDS-DZ-NOIR" }];
+const CHARGER_AND_BUDS = [{ reference: "CHG-20W-BLANC" }, { reference: "BUDS-DZ-NOIR" }];
 
 // Les deux iPhone 18 Pro partagent la même photo, réduite à la vraie hauteur de chacun.
 const CLOUDINARY = "https://res.cloudinary.com/nscawk7d/image/upload";
@@ -332,7 +332,7 @@ export const PRODUCTS: SeedProduct[] = [
         129000,
         9,
         86,
-        { gifts: [{ sku: "CHG-20W-BLANC" }] },
+        { gifts: [{ reference: "CHG-20W-BLANC" }] },
       ),
       recond(
         "IP14P-R-002",
@@ -424,7 +424,7 @@ export const PRODUCTS: SeedProduct[] = [
         89,
         {
           defects: ["Rayures sur le cadre"],
-          gifts: [{ sku: "CHG-20W-BLANC" }],
+          gifts: [{ reference: "CHG-20W-BLANC" }],
         },
       ),
     ],
@@ -464,7 +464,7 @@ export const PRODUCTS: SeedProduct[] = [
         94,
         {
           defects: ["Rayures légères sur l'écran"],
-          gifts: [{ sku: "CHG-45W" }],
+          gifts: [{ reference: "CHG-45W" }],
         },
       ),
     ],
@@ -563,7 +563,7 @@ export const PRODUCTS: SeedProduct[] = [
         329000,
         10,
         96,
-        { gifts: [{ sku: "CBL-CC-1M" }] },
+        { gifts: [{ reference: "CBL-CC-1M" }] },
       ),
     ],
   },

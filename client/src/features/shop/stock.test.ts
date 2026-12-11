@@ -17,7 +17,7 @@ const variant = (
   price = 335000,
   condition: Variant["condition"] = "new",
 ): Variant => ({
-  sku: `${options.Couleur ?? "X"}-${options.Stockage ?? "X"}-${price}-${condition}`,
+  reference: `${options.Couleur ?? "X"}-${options.Stockage ?? "X"}-${price}-${condition}`,
   options,
   price,
   stock,

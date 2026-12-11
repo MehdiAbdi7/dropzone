@@ -8,16 +8,16 @@ import { priceCart } from "./order.service.js";
 // par le vendeur. Sous la limite d'un entier de 32 bits de la base, avec de la marge pour les sommes.
 export const MAX_TOTAL = 2_000_000_000;
 
-export type TicketLine = { sku: string; quantity: number; unitPrice?: number };
+export type TicketLine = { reference: string; quantity: number; unitPrice?: number };
 
 // Vérifie le ticket et applique les prix accordés : un prix absent garde le prix catalogue. Les
 // lignes du panier n'ont pas encore d'id : leur position en tient lieu pour `applyPrices`.
 export async function priceTicket(tx: Tx, lines: TicketLine[], acceptLimitations: boolean) {
-  const cart = await priceCart(tx, lines.map(({ sku, quantity }) => ({ sku, quantity })), "pickup");
+  const cart = await priceCart(tx, lines.map(({ reference, quantity }) => ({ reference, quantity })), "pickup");
   if (!cart.canOrder) {
     throw new AppError(409, "Le ticket contient un article indisponible ou une quantité trop grande", {
       unavailable: cart.unavailable,
-      problems: cart.lines.filter((line) => line.problem).map((line) => ({ sku: line.sku, problem: line.problem })),
+      problems: cart.lines.filter((line) => line.problem).map((line) => ({ reference: line.reference, problem: line.problem })),
     });
   }
   if (cart.limitations.length > 0 && !acceptLimitations) {
@@ -27,10 +27,10 @@ export async function priceTicket(tx: Tx, lines: TicketLine[], acceptLimitations
   const requested = new Map<string, number>();
   for (const line of lines) {
     if (line.unitPrice === undefined) continue;
-    if (requested.has(line.sku) && requested.get(line.sku) !== line.unitPrice) {
+    if (requested.has(line.reference) && requested.get(line.reference) !== line.unitPrice) {
       throw new AppError(400, "Un article ne peut avoir qu'un seul prix sur le ticket");
     }
-    requested.set(line.sku, line.unitPrice);
+    requested.set(line.reference, line.unitPrice);
   }
   let priced;
   try {
@@ -44,7 +44,7 @@ export async function priceTicket(tx: Tx, lines: TicketLine[], acceptLimitations
         isGift: line.isGift,
       })),
       cart.lines.flatMap((line, index) =>
-        !line.isGift && requested.has(line.sku) ? [{ id: index, unitPrice: requested.get(line.sku) as number }] : [],
+        !line.isGift && requested.has(line.reference) ? [{ id: index, unitPrice: requested.get(line.reference) as number }] : [],
       ),
     );
   } catch (error) {
@@ -70,7 +70,7 @@ export function ticketItems(
     const listPrice = line.isGift ? null : (priceLine.listPrice ?? priceLine.unitPrice);
     return {
       productId: line.productId,
-      sku: line.sku,
+      reference: line.reference,
       name: line.name,
       options: line.options ?? {},
       condition: line.condition,
@@ -81,7 +81,7 @@ export function ticketItems(
       grantedById: listPrice !== null && listPrice !== priceLine.unitPrice ? userId : null,
       quantity: line.quantity,
       isGift: line.isGift,
-      unitCost: costs.get(line.sku) ?? null,
+      unitCost: costs.get(line.reference) ?? null,
     };
   });
 }

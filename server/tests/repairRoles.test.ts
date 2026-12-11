@@ -93,7 +93,7 @@ describe("le technicien dans une fiche", () => {
         subtotal: 80_000,
         shippingFee: 0,
         total: 80_000,
-        items: { create: [{ sku: "IP13-128", name: "iPhone 13", unitPrice: 80_000, quantity: 1, warrantyMonths: 12 }] },
+        items: { create: [{ reference: "IP13-128", name: "iPhone 13", unitPrice: 80_000, quantity: 1, warrantyMonths: 12 }] },
       },
       select: { items: { select: { id: true } } },
     });
@@ -121,7 +121,7 @@ describe("le technicien dans une fiche", () => {
         subtotal: 80_000,
         shippingFee: 0,
         total: 80_000,
-        items: { create: [{ sku: "IP13-128", name: "iPhone 13", unitPrice: 80_000, quantity: 1, warrantyMonths: 12 }] },
+        items: { create: [{ reference: "IP13-128", name: "iPhone 13", unitPrice: 80_000, quantity: 1, warrantyMonths: 12 }] },
       },
       select: { items: { select: { id: true } } },
     });

@@ -15,8 +15,8 @@ vi.mock("../src/config/cloudinary.js", () => ({
 let catalog: Awaited<ReturnType<typeof createCatalog>>;
 let admin: Awaited<ReturnType<typeof loginAs>>["agent"];
 
-const setColor = (sku: string, Couleur: string) =>
-  prisma.productVariant.update({ where: { sku }, data: { options: { Stockage: "256 Go", Couleur } } });
+const setColor = (reference: string, Couleur: string) =>
+  prisma.productVariant.update({ where: { reference }, data: { options: { Stockage: "256 Go", Couleur } } });
 
 beforeEach(async () => {
   await resetDb();
@@ -51,7 +51,7 @@ async function modelWithoutProduct() {
 
 const newUnit = (color: string) => ({
   color,
-  sku: "IP15P-256-N",
+  reference: "IP15P-256-N",
   options: { Stockage: "256 Go" },
   price: 199000,
   stock: 2,
@@ -85,7 +85,7 @@ describe("GET /admin/models/:id/colors/:color", () => {
     const response = await admin.get(`/admin/models/${catalog.iphone.id}/colors/${encodeURIComponent("Titane naturel")}`);
     expect(response.status).toBe(200);
     expect(response.body.data.color).toEqual({ name: "Titane naturel", photoUrl: null });
-    expect(response.body.data.variants.map((v: { sku: string }) => v.sku)).toEqual(["IP-NEW-256", "IP-R-DEAL"]);
+    expect(response.body.data.variants.map((v: { reference: string }) => v.reference)).toEqual(["IP-NEW-256", "IP-R-DEAL"]);
   });
 
   it("répond 404 pour une couleur que le modèle n'a pas", async () => {
@@ -136,10 +136,10 @@ describe("POST /admin/models/:id/variants", () => {
   it("ajoute un neuf dans la fiche du modèle, couleur imposée", async () => {
     const response = await admin
       .post(`/admin/models/${catalog.iphone.id}/variants`)
-      .send({ ...newUnit("Titane noir"), sku: "IP-NEW-512", options: { Stockage: "512 Go", Couleur: "Rose" } });
+      .send({ ...newUnit("Titane noir"), reference: "IP-NEW-512", options: { Stockage: "512 Go", Couleur: "Rose" } });
     expect(response.status).toBe(201);
     expect(response.body.data.productId).toBe(catalog.phone.id);
-    const variant = await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-NEW-512" } });
+    const variant = await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-NEW-512" } });
     expect(variant.options).toEqual({ Stockage: "512 Go", Couleur: "Titane noir" });
   });
 
@@ -192,7 +192,7 @@ describe("POST /admin/models/:id/variants", () => {
   });
 
   it("refuse la référence d'un autre appareil", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-R-WIFI" }, data: { reference: "51057" } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-WIFI" }, data: { reference: "51057" } });
     const response = await admin
       .post(`/admin/models/${catalog.iphone.id}/variants`)
       .send({ ...newUnit("Titane bleu"), reference: "51057" });
@@ -209,8 +209,8 @@ describe("L'orthographe des couleurs, et le retrait d'une couleur en stock", () 
     });
   });
 
-  const colorOf = async (sku: string) =>
-    ((await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).options as Record<string, string>).Couleur;
+  const colorOf = async (reference: string) =>
+    ((await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).options as Record<string, string>).Couleur;
 
   it("écrit l'orthographe du modèle pour un exemplaire ajouté dans une couleur", async () => {
     const response = await admin.post(`/admin/models/${catalog.iphone.id}/variants`).send(newUnit("titane bleu"));
@@ -228,7 +228,7 @@ describe("L'orthographe des couleurs, et le retrait d'une couleur en stock", () 
       brandId: catalog.iphoneBrand.id,
       status: "published",
       variants: [
-        { sku: "IP-NEW-256", options: { Stockage: "256 Go", Couleur: "TITANE NATUREL " }, price: 245000, stock: 3, warrantyMonths: 12 },
+        { reference: "IP-NEW-256", options: { Stockage: "256 Go", Couleur: "TITANE NATUREL " }, price: 245000, stock: 3, warrantyMonths: 12 },
       ],
     };
     expect((await admin.patch(`/admin/products/${catalog.phone.id}`).send(body)).status).toBe(200);
@@ -244,7 +244,7 @@ describe("L'orthographe des couleurs, et le retrait d'une couleur en stock", () 
   });
 
   it("laisse retirer une couleur sans exemplaire", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-R-SOLD" }, data: { options: { Couleur: "Titane bleu" } } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-SOLD" }, data: { options: { Couleur: "Titane bleu" } } });
     const response = await admin
       .patch(`/admin/models/${catalog.iphone.id}`)
       .send({ colors: ["Titane naturel", "Titane bleu"] });

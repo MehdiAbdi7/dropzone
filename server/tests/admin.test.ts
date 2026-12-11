@@ -7,8 +7,8 @@ import { createCatalog, loginAs, previewThenOrder, resetDb } from "./helpers.js"
 let catalog: Awaited<ReturnType<typeof createCatalog>>;
 let admin: Awaited<ReturnType<typeof loginAs>>["agent"];
 
-const stockOf = async (sku: string) =>
-  (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) =>
+  (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 beforeEach(async () => {
   await resetDb();
@@ -26,7 +26,7 @@ describe("Protection de /admin", () => {
 
 describe("Produits", () => {
   const refurbished = {
-    sku: "S24U-R-001",
+    reference: "S24U-R-001",
     options: { Stockage: "256 Go", Couleur: "Noir" },
     price: 169000,
     stock: 1,
@@ -46,7 +46,7 @@ describe("Produits", () => {
     specs: { Écran: "6,8 pouces" },
     status: "published",
     variants: [
-      { sku: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12 },
+      { reference: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12 },
       { ...refurbished, gifts: [{ giftVariantId: catalog.chargerVariant.id }] },
     ],
   });
@@ -58,9 +58,9 @@ describe("Produits", () => {
     expect(product.body.data.minPrice).toBe(169000);
     const adminListing = await admin.get("/admin/products").query({ q: "Samsung Galaxy S24 Ultra" });
     expect(adminListing.body.data[0].newPrice).toBe(215000);
-    const variant = product.body.data.variants.find((v: { sku: string }) => v.sku === "S24U-R-001");
+    const variant = product.body.data.variants.find((v: { reference: string }) => v.reference === "S24U-R-001");
     expect(variant).toMatchObject({ grade: 9, batteryHealth: 94, defects: ["Rayures légères sur l'écran"] });
-    expect(variant.gifts[0].sku).toBe("CHG-20W");
+    expect(variant.gifts[0].reference).toBe("CHG-20W");
   });
 
   it("refuse un reconditionné dans les accessoires", async () => {
@@ -83,7 +83,7 @@ describe("Produits", () => {
   });
 
   it("refuse un téléphone comme article offert", async () => {
-    const phoneVariant = await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-NEW-256" } });
+    const phoneVariant = await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-NEW-256" } });
     const response = await admin.post("/admin/products").send({
       ...body(),
       variants: [{ ...refurbished, gifts: [{ giftVariantId: phoneVariant.id }] }],
@@ -91,7 +91,7 @@ describe("Produits", () => {
     expect(response.status).toBe(400);
   });
 
-  const sealed = { sku: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12 };
+  const sealed = { reference: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12 };
 
   it("accepte un article offert sur un neuf scellé", async () => {
     const response = await admin.post("/admin/products").send({
@@ -135,9 +135,9 @@ describe("Produits", () => {
     });
     expect(created.status).toBe(201);
     const detail = await admin.get(`/admin/products/${created.body.data.id}`);
-    const bySku = (sku: string) => detail.body.data.variants.find((v: { sku: string }) => v.sku === sku);
-    expect(bySku("S24U-R-001")).toMatchObject({ withBox: true, compatibleParts: ["Écran"], details: null });
-    expect(bySku("S24U-256")).toMatchObject({ withBox: null, compatibleParts: [], details: null });
+    const byReference = (reference: string) => detail.body.data.variants.find((v: { reference: string }) => v.reference === reference);
+    expect(byReference("S24U-R-001")).toMatchObject({ withBox: true, compatibleParts: ["Écran"], details: null });
+    expect(byReference("S24U-256")).toMatchObject({ withBox: null, compatibleParts: [], details: null });
   });
 
   it("refuse un modèle qui n'est pas de la bonne sorte", async () => {
@@ -152,28 +152,28 @@ describe("Produits", () => {
     const created = await admin.post("/admin/products").send(body());
     const id = created.body.data.id;
     const detail = await admin.get(`/admin/products/${id}`);
-    const kept = detail.body.data.variants.find((v: { sku: string }) => v.sku === "S24U-256");
+    const kept = detail.body.data.variants.find((v: { reference: string }) => v.reference === "S24U-256");
 
     const response = await admin.patch(`/admin/products/${id}`).send({
       ...body(),
       variants: [
-        { id: kept.id, sku: "S24U-256", options: { Stockage: "256 Go" }, price: 209000, stock: 2, warrantyMonths: 12 },
-        { sku: "S24U-512", options: { Stockage: "512 Go" }, price: 245000, stock: 1, warrantyMonths: 12 },
+        { id: kept.id, reference: "S24U-256", options: { Stockage: "256 Go" }, price: 209000, stock: 2, warrantyMonths: 12 },
+        { reference: "S24U-512", options: { Stockage: "512 Go" }, price: 245000, stock: 1, warrantyMonths: 12 },
       ],
     });
     expect(response.status).toBe(200);
     const after = await admin.get(`/admin/products/${id}`);
-    expect(after.body.data.variants.map((v: { sku: string }) => v.sku)).toEqual(["S24U-256", "S24U-512"]);
+    expect(after.body.data.variants.map((v: { reference: string }) => v.reference)).toEqual(["S24U-256", "S24U-512"]);
     expect(after.body.data.minPrice).toBe(209000);
     expect(after.body.data.slug).toBe(created.body.data.slug);
   });
 
-  it("échange les SKU de deux variantes du même produit sans erreur (même couleur, deux stockages)", async () => {
+  it("échange les référence de deux variantes du même produit sans erreur (même couleur, deux stockages)", async () => {
     const created = await admin.post("/admin/products").send({
       ...body(),
       variants: [
-        { sku: "S24U-256-NOIR", options: { Stockage: "256 Go", Couleur: "Noir" }, price: 215000, stock: 3, warrantyMonths: 12 },
-        { sku: "S24U-512-NOIR", options: { Stockage: "512 Go", Couleur: "Noir" }, price: 245000, stock: 2, warrantyMonths: 12 },
+        { reference: "S24U-256-NOIR", options: { Stockage: "256 Go", Couleur: "Noir" }, price: 215000, stock: 3, warrantyMonths: 12 },
+        { reference: "S24U-512-NOIR", options: { Stockage: "512 Go", Couleur: "Noir" }, price: 245000, stock: 2, warrantyMonths: 12 },
       ],
     });
     const id = created.body.data.id;
@@ -181,35 +181,35 @@ describe("Produits", () => {
     const response = await admin.patch(`/admin/products/${id}`).send({
       ...body(),
       variants: [
-        { id: first.id, sku: second.sku, options: first.options, price: 215000, stock: 3, warrantyMonths: 12 },
-        { id: second.id, sku: first.sku, options: second.options, price: 245000, stock: 2, warrantyMonths: 12 },
+        { id: first.id, reference: second.reference, options: first.options, price: 215000, stock: 3, warrantyMonths: 12 },
+        { id: second.id, reference: first.reference, options: second.options, price: 245000, stock: 2, warrantyMonths: 12 },
       ],
     });
     expect(response.status).toBe(200);
     const after = (await admin.get(`/admin/products/${id}`)).body.data.variants;
-    expect(after.find((v: { id: number }) => v.id === first.id).sku).toBe("S24U-512-NOIR");
-    expect(after.find((v: { id: number }) => v.id === second.id).sku).toBe("S24U-256-NOIR");
+    expect(after.find((v: { id: number }) => v.id === first.id).reference).toBe("S24U-512-NOIR");
+    expect(after.find((v: { id: number }) => v.id === second.id).reference).toBe("S24U-256-NOIR");
   });
 
-  it("garde sa référence quand on échange les SKU, et refuse un SKU pris par un autre produit avec un message clair", async () => {
+  it("renomme la référence d'une variante, et refuse une référence prise par un autre produit avec un message clair", async () => {
     const created = await admin.post("/admin/products").send({
       ...body(),
-      variants: [{ sku: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12, reference: "A1" }],
+      variants: [{ reference: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12 }],
     });
     const id = created.body.data.id;
     const variant = (await admin.get(`/admin/products/${id}`)).body.data.variants[0];
     const renamed = await admin.patch(`/admin/products/${id}`).send({
       ...body(),
-      variants: [{ id: variant.id, sku: "S24U-256-NOUVEAU", options: variant.options, price: 215000, stock: 3, warrantyMonths: 12, reference: "A1" }],
+      variants: [{ id: variant.id, reference: "S24U-256-NOUVEAU", options: variant.options, price: 215000, stock: 3, warrantyMonths: 12 }],
     });
     expect(renamed.status).toBe(200);
-    expect((await admin.get(`/admin/products/${id}`)).body.data.variants[0].reference).toBe("A1");
+    expect((await admin.get(`/admin/products/${id}`)).body.data.variants[0].reference).toBe("S24U-256-NOUVEAU");
     const taken = await admin.patch(`/admin/products/${id}`).send({
       ...body(),
-      variants: [{ id: variant.id, sku: "IP-R-WIFI", options: variant.options, price: 215000, stock: 3, warrantyMonths: 12, reference: "A1" }],
+      variants: [{ id: variant.id, reference: "IP-R-WIFI", options: variant.options, price: 215000, stock: 3, warrantyMonths: 12 }],
     });
     expect(taken.status).toBe(409);
-    expect(taken.body.error.message).toBe("Le SKU IP-R-WIFI est déjà utilisé par un autre produit");
+    expect(taken.body.error.message).toBe("La référence IP-R-WIFI est déjà utilisée");
   });
 
   // ---------- Le vrai catalogue : garantie, origine, référence ----------
@@ -230,14 +230,28 @@ describe("Produits", () => {
     });
   });
 
-  it("range une origine et une référence vides comme absentes", async () => {
+  it("range une origine vide comme absente, et donne le numéro suivant de la famille à une référence laissée vide", async () => {
     const created = await admin.post("/admin/products").send({
       ...body(),
-      variants: [{ ...refurbished, origin: "", reference: "" }],
+      variants: [
+        { ...refurbished, origin: "", reference: "" },
+        { ...refurbished, reference: "", options: { Stockage: "512 Go" } },
+      ],
     });
     expect(created.status).toBe(201);
     const detail = await admin.get(`/admin/products/${created.body.data.id}`);
-    expect(detail.body.data.variants[0]).toMatchObject({ origin: null, reference: null });
+    expect(detail.body.data.variants[0]).toMatchObject({ origin: null });
+    const given = detail.body.data.variants.map((variant: { reference: string }) => variant.reference);
+    expect(given).toEqual(["SMART0001", "SMART0002"]);
+  });
+
+  it("une référence laissée vide à l'enregistrement garde celle que la variante avait déjà", async () => {
+    const created = await admin.post("/admin/products").send({ ...body(), variants: [{ ...refurbished, reference: "S24U-R-001" }] });
+    const id = created.body.data.id;
+    const variant = (await admin.get(`/admin/products/${id}`)).body.data.variants[0];
+    const saved = await admin.patch(`/admin/products/${id}`).send({ ...body(), variants: [{ ...refurbished, id: variant.id, reference: "", price: 150000 }] });
+    expect(saved.status).toBe(200);
+    expect((await admin.get(`/admin/products/${id}`)).body.data.variants[0]).toMatchObject({ reference: "S24U-R-001", price: 150000 });
   });
 
   // Un modèle n'a qu'une fiche produit : pour créer un second produit, il faut un second modèle de téléphone.
@@ -255,7 +269,7 @@ describe("Produits", () => {
     const detail = await admin.get(`/admin/products/${created.body.data.id}`);
     expect(detail.body.data.variants[0].serialNumber).toBe("356938035643809");
 
-    const empty = await admin.post("/admin/products").send({ ...body(), name: "Autre", deviceModelId: (await otherPhone()).id, variants: [{ ...refurbished, sku: "IP-R-VIDE", serialNumber: "" }] });
+    const empty = await admin.post("/admin/products").send({ ...body(), name: "Autre", deviceModelId: (await otherPhone()).id, variants: [{ ...refurbished, reference: "IP-R-VIDE", serialNumber: "" }] });
     expect(empty.status).toBe(201);
     expect((await admin.get(`/admin/products/${empty.body.data.id}`)).body.data.variants[0].serialNumber).toBeNull();
   });
@@ -263,7 +277,7 @@ describe("Produits", () => {
   it("refuse un IMEI sur un neuf scellé et un numéro trop court", async () => {
     const onNew = await admin.post("/admin/products").send({
       ...body(),
-      variants: [{ sku: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12, serialNumber: "356938035643809" }],
+      variants: [{ reference: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12, serialNumber: "356938035643809" }],
     });
     expect(onNew.status).toBe(400);
     const short = await admin.post("/admin/products").send({ ...body(), variants: [{ ...refurbished, serialNumber: "12" }] });
@@ -275,19 +289,19 @@ describe("Produits", () => {
     expect(first.status).toBe(201);
     const second = await admin
       .post("/admin/products")
-      .send({ ...body(), name: "Autre iPhone", deviceModelId: (await otherPhone()).id, variants: [{ ...refurbished, sku: "IP-R-AUTRE", serialNumber: "356938035643809" }] });
+      .send({ ...body(), name: "Autre iPhone", deviceModelId: (await otherPhone()).id, variants: [{ ...refurbished, reference: "IP-R-AUTRE", serialNumber: "356938035643809" }] });
     expect(second.status).toBe(409);
     expect(second.body.error.message).toBe("Le numéro 356938035643809 est déjà celui d'un autre appareil");
   });
 
-  it("garde l'IMEI quand on échange les SKU, et le retire quand on le vide", async () => {
+  it("garde l'IMEI quand on échange les référence, et le retire quand on le vide", async () => {
     const created = await admin.post("/admin/products").send({ ...body(), variants: [{ ...refurbished, serialNumber: "356938035643809" }] });
     const id = created.body.data.id;
     const variant = (await admin.get(`/admin/products/${id}`)).body.data.variants[0];
-    const renamed = await admin.patch(`/admin/products/${id}`).send({ ...body(), variants: [{ ...refurbished, id: variant.id, sku: "IP-R-RENOMME", serialNumber: "356938035643809" }] });
+    const renamed = await admin.patch(`/admin/products/${id}`).send({ ...body(), variants: [{ ...refurbished, id: variant.id, reference: "IP-R-RENOMME", serialNumber: "356938035643809" }] });
     expect(renamed.status).toBe(200);
     expect((await admin.get(`/admin/products/${id}`)).body.data.variants[0].serialNumber).toBe("356938035643809");
-    const cleared = await admin.patch(`/admin/products/${id}`).send({ ...body(), variants: [{ ...refurbished, id: variant.id, sku: "IP-R-RENOMME", serialNumber: "" }] });
+    const cleared = await admin.patch(`/admin/products/${id}`).send({ ...body(), variants: [{ ...refurbished, id: variant.id, reference: "IP-R-RENOMME", serialNumber: "" }] });
     expect(cleared.status).toBe(200);
     expect((await admin.get(`/admin/products/${id}`)).body.data.variants[0].serialNumber).toBeNull();
   });
@@ -306,7 +320,7 @@ describe("Produits", () => {
       name: "Câble USB-C 1 m",
       categoryId: catalog.accessories.id,
       deviceModelId: null,
-      variants: [{ sku: "CBL-1M", price: 900, stock: 4 }],
+      variants: [{ reference: "CBL-1M", price: 900, stock: 4 }],
     });
     expect(response.status).toBe(201);
   });
@@ -316,7 +330,7 @@ describe("Produits", () => {
       ...body(),
       variants: [
         { ...refurbished, reference: "51057" },
-        { ...refurbished, sku: "S24U-R-002", reference: "51057" },
+        { ...refurbished, reference: "51057" },
       ],
     });
     expect(response.status).toBe(400);
@@ -324,7 +338,7 @@ describe("Produits", () => {
   });
 
   it("refuse une référence déjà prise par un autre produit, avec un message clair", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-R-WIFI" }, data: { reference: "51057" } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-WIFI" }, data: { reference: "51057" } });
     const response = await admin
       .post("/admin/products")
       .send({ ...body(), variants: [{ ...refurbished, reference: "51057" }] });
@@ -346,17 +360,17 @@ describe("Produits", () => {
     expect(response.status).toBe(200);
   });
 
-  it("cherche un produit par la référence ou le SKU d'une variante", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-R-WIFI" }, data: { reference: "51057" } });
-    const byReference = await admin.get("/admin/products?q=51057");
-    expect(byReference.body.data.map((p: { name: string }) => p.name)).toEqual(["iPhone 15 Pro Max"]);
-    const bySku = await admin.get("/admin/products?q=ip-r-deal");
-    expect(bySku.body.data.map((p: { name: string }) => p.name)).toEqual(["iPhone 15 Pro Max"]);
+  it("cherche un produit par la référence d'une variante", async () => {
+    await prisma.productVariant.update({ where: { reference: "IP-R-WIFI" }, data: { reference: "51057" } });
+    const byNumber = await admin.get("/admin/products?q=51057");
+    expect(byNumber.body.data.map((p: { name: string }) => p.name)).toEqual(["iPhone 15 Pro Max"]);
+    const byCode = await admin.get("/admin/products?q=ip-r-deal");
+    expect(byCode.body.data.map((p: { name: string }) => p.name)).toEqual(["iPhone 15 Pro Max"]);
   });
 
   it("liste les accessoires qu'on peut offrir", async () => {
     const response = await admin.get("/admin/gift-options");
-    expect(response.body.data.map((v: { sku: string }) => v.sku).sort()).toEqual(["CHG-20W", "COQ-IP15PM"]);
+    expect(response.body.data.map((v: { reference: string }) => v.reference).sort()).toEqual(["CHG-20W", "COQ-IP15PM"]);
   });
 
   // La page d'un type d'accessoires du Catalogue (06/11) : ses produits seulement.
@@ -441,10 +455,10 @@ describe("Modèles, listes et catégories", () => {
     const listId = created.body.data.id;
     expect(created.body.data).toMatchObject({ name: "Fréquence d'écran", kinds: ["laptop"], multiple: true, group: null });
     const value = await admin.post("/admin/choices").send({ listId, label: "120 Hz" }).expect(201);
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { options: { "Fréquence d'écran": "120 Hz" } } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { options: { "Fréquence d'écran": "120 Hz" } } });
 
     await admin.patch(`/admin/choice-lists/${listId}`).send({ name: "Rafraîchissement" }).expect(200);
-    expect((await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-NEW-256" } })).options).toEqual({ Rafraîchissement: "120 Hz" });
+    expect((await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-NEW-256" } })).options).toEqual({ Rafraîchissement: "120 Hz" });
     const response = await admin.get("/admin/choices");
     expect(response.body.data.values[`list:${listId}`]).toEqual([expect.objectContaining({ label: "120 Hz" })]);
 
@@ -457,7 +471,7 @@ describe("Modèles, listes et catégories", () => {
   it("renomme une couleur dans les variantes, les couleurs du modèle, la lueur et les photos", async () => {
     const color = await admin.post("/admin/choices").send({ group: "color", label: "Bordeaux", hex: "#6b1f2e" }).expect(201);
     await prisma.productVariant.update({
-      where: { sku: "IP-NEW-256" },
+      where: { reference: "IP-NEW-256" },
       data: { options: { Stockage: "256 Go", Couleur: "Bordeaux" } },
     });
     await prisma.deviceModel.update({
@@ -468,7 +482,7 @@ describe("Modèles, listes et catégories", () => {
 
     await admin.patch(`/admin/choices/${color.body.data.id}`).send({ label: "Burgundy" }).expect(200);
 
-    expect((await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-NEW-256" } })).options).toEqual({
+    expect((await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-NEW-256" } })).options).toEqual({
       Stockage: "256 Go",
       Couleur: "Burgundy",
     });
@@ -486,7 +500,7 @@ describe("Modèles, listes et catégories", () => {
     const list = await admin.post("/admin/choice-lists").send({ name: "Ports", kinds: ["phone"], multiple: true }).expect(201);
     const port = await admin.post("/admin/choices").send({ listId: list.body.data.id, label: "USB C" }).expect(201);
     await prisma.productVariant.update({
-      where: { sku: "IP-R-DEAL" },
+      where: { reference: "IP-R-DEAL" },
       data: { defects: ["Rayure", "Choc"], origin: "Allemagne", options: { Ports: ["USB C", "Jack"] } },
     });
 
@@ -494,7 +508,7 @@ describe("Modèles, listes et catégories", () => {
     await admin.patch(`/admin/choices/${origin.body.data.id}`).send({ label: "Europe" }).expect(200);
     await admin.patch(`/admin/choices/${port.body.data.id}`).send({ label: "USB-C" }).expect(200);
 
-    expect(await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-R-DEAL" } })).toMatchObject({
+    expect(await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-R-DEAL" } })).toMatchObject({
       defects: ["Rayure légère", "Choc"],
       origin: "Europe",
       options: { Ports: ["USB-C", "Jack"] },
@@ -509,7 +523,7 @@ describe("Modèles, listes et catégories", () => {
 
 describe("Commandes", () => {
   async function placeDealOrder() {
-    await previewThenOrder([{ sku: "IP-R-DEAL", quantity: 1 }]).then((r) => expect(r.status).toBe(201));
+    await previewThenOrder([{ reference: "IP-R-DEAL", quantity: 1 }]).then((r) => expect(r.status).toBe(201));
     return prisma.order.findUniqueOrThrow({ where: { number: 1001 } });
   }
 
@@ -524,10 +538,10 @@ describe("Commandes", () => {
     expect(await stockOf("CHG-20W")).toBe(5);
   });
 
-  it("donne pour chaque article sa photo, son pays, sa référence et son écran", async () => {
+  it("donne pour chaque article sa photo, son pays et son écran", async () => {
     const variant = await prisma.productVariant.update({
-      where: { sku: "IP-R-DEAL" },
-      data: { origin: "Europe", reference: "51057" },
+      where: { reference: "IP-R-DEAL" },
+      data: { origin: "Europe" },
     });
     await prisma.product.update({
       where: { id: variant.productId },
@@ -536,10 +550,9 @@ describe("Commandes", () => {
     const order = await placeDealOrder();
     const response = await admin.get(`/admin/orders/${order.id}`);
     expect(response.body.data.items[0]).toMatchObject({
-      sku: "IP-R-DEAL",
+      reference: "IP-R-DEAL",
       image: "https://exemple.test/produit.jpg",
       origin: "Europe",
-      reference: "51057",
       screen: "6,7 pouces",
     });
   });
@@ -589,7 +602,7 @@ describe("Les couleurs du modèle suivent les exemplaires", () => {
     deviceModelId: catalog.galaxy.id,
     status: "published",
     variants: colors.map((color, index) => ({
-      sku: `S24U-C${index}`,
+      reference: `S24U-C${index}`,
       options: { Stockage: "256 Go", Couleur: color },
       price: 215000,
       stock: 1,
@@ -622,7 +635,7 @@ describe("Les couleurs du modèle suivent les exemplaires", () => {
   it("refuse une deuxième fiche pour le même modèle", async () => {
     expect((await admin.post("/admin/products").send(product(["Noir"]))).status).toBe(201);
     const again = product(["Noir"]);
-    const second = await admin.post("/admin/products").send({ ...again, variants: [{ ...again.variants[0], sku: "S24U-BIS" }] });
+    const second = await admin.post("/admin/products").send({ ...again, variants: [{ ...again.variants[0], reference: "S24U-BIS" }] });
     expect(second.status).toBe(409);
     expect(second.body.error.message).toBe("Ce modèle a déjà sa fiche produit");
   });

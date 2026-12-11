@@ -8,6 +8,7 @@ import type { OrderDetail } from "@/types/api";
 import { useLastOrder } from "./lastOrder";
 import { useTrackOrderMutation } from "./ordersApi";
 import StepsPreview from "./StepsPreview";
+import TrackNumberInput from "./TrackNumberInput";
 
 const STEPS = STATUS_STEPS.map(({ status, text }) => ({ title: STATUS_LABELS[status], text }));
 
@@ -41,15 +42,7 @@ export default function TrackForm({ initialNumber, onFound }: { initialNumber?: 
     <div className="space-y-8">
       <form onSubmit={onSubmit} className="card neon-deco grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field id="number" label="Numéro de commande">
-          <input
-            id="number"
-            className="input"
-            required
-            autoComplete="off"
-            placeholder="061226-01"
-            value={number}
-            onChange={(event) => setNumber(event.target.value)}
-          />
+          <TrackNumberInput id="number" value={number} onChange={setNumber} />
         </Field>
         <Field id="track-phone" label="Téléphone">
           <input

@@ -78,18 +78,18 @@ export function createGeneration() {
 export const isVariantsKey = (key: string) => key === "/admin/variants" || key.startsWith("/admin/variants?");
 
 // Ce qu'on lit d'un appareil gardé : de quoi le retrouver par mots, comme le fait le serveur (sans accents ni majuscules).
-export type KeptHit = { sku: string; productName: string; options: unknown; condition: string };
+export type KeptHit = { reference: string; productName: string; options: unknown; condition: string };
 type KeptBody = { data: KeptHit[]; meta: { total: number } };
 
 const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
 const textOf = (hit: KeptHit) => {
   const values = hit.options && typeof hit.options === "object" ? Object.values(hit.options as Record<string, unknown>).map(String) : [];
-  return normalize([hit.productName, hit.sku, ...values].join(" "));
+  return normalize([hit.productName, hit.reference, ...values].join(" "));
 };
 
 // La recherche hors ligne : on prend tous les appareils des recherches gardées de la même catégorie, on enlève les doublons
-// (même SKU), et on garde ceux où chaque mot tapé se retrouve. Moins fine que celle du serveur (pas de lettre doublée), mais
+// (même référence), et on garde ceux où chaque mot tapé se retrouve. Moins fine que celle du serveur (pas de lettre doublée), mais
 // suffisante pour retrouver un appareil au comptoir. `kept` : les réponses gardées avec leur clé.
 export function searchKept(
   kept: { key: string; body: KeptBody }[],
@@ -103,7 +103,7 @@ export function searchKept(
     if (query.category && params.get("category") !== query.category) continue;
     // Les appareils gardés ne disent pas leur type : on ne prend que les recherches faites pour ce type.
     if (query.type && params.get("type") !== query.type) continue;
-    for (const hit of body.data) seen.set(hit.sku, hit);
+    for (const hit of body.data) seen.set(hit.reference, hit);
   }
   const found = [...seen.values()]
     .filter((hit) => !query.condition || hit.condition === query.condition)
@@ -111,7 +111,7 @@ export function searchKept(
       const text = textOf(hit);
       return words.every((word) => text.includes(word));
     })
-    .sort((a, b) => a.productName.localeCompare(b.productName) || a.sku.localeCompare(b.sku));
+    .sort((a, b) => a.productName.localeCompare(b.productName) || a.reference.localeCompare(b.reference));
   return { data: found.slice(0, query.limit), meta: { total: found.length } };
 }
 

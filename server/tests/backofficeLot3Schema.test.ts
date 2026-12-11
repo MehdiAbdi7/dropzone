@@ -18,7 +18,7 @@ const orderWithItem = (item: { listPrice?: number | null; grantedById?: number |
       subtotal: 290_000,
       shippingFee: 0,
       total: 290_000,
-      items: { create: [{ sku: "X-1", name: "Appareil", unitPrice: 290_000, quantity: 1, ...item }] },
+      items: { create: [{ reference: "X-1", name: "Appareil", unitPrice: 290_000, quantity: 1, ...item }] },
     },
     include: { items: true },
   });

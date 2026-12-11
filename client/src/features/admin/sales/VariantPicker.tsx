@@ -13,7 +13,7 @@ import VariantDetailDialog from "./VariantDetailDialog";
 import ColorTag from "../ColorTag";
 
 // Le sélecteur de variantes du comptoir (16/11, lot 3, refait le 17/11) : on trouve l'appareil exact
-// de trois façons qui se combinent. Taper des mots (« coque iphone », « samsung 256 », un SKU : tous
+// de trois façons qui se combinent. Taper des mots (« coque iphone », « samsung 256 », une référence : tous
 // les mots doivent se retrouver, dans n'importe quel ordre, dans le nom, la marque, la catégorie ou
 // les options). Filtrer par catégorie et par état. Ou ne rien taper et parcourir la liste. N'offre
 // que ce qui est publié et en stock. Sert la fenêtre de recherche de produit (ShopPicker) : vente, échange, modifier une commande.
@@ -29,7 +29,7 @@ const CONDITION_FILTERS: { value: ConditionFilter; label: string }[] = [
 
 export default function VariantPicker({
   onPick,
-  disabledSkus = [],
+  disabledReferences = [],
   label = "Chercher un produit",
   grid = false,
   initialCategory,
@@ -41,7 +41,7 @@ export default function VariantPicker({
   onPick?: (hit: VariantHit) => void;
   // Retirer un exemplaire du ticket, depuis la carte (le « − »).
   onRemove?: (hit: VariantHit) => void;
-  // Ce qui est déjà dans le ticket, par SKU : chaque carte l'affiche (le clic ne doit pas passer inaperçu).
+  // Ce qui est déjà dans le ticket, par référence : chaque carte l'affiche (le clic ne doit pas passer inaperçu).
   quantities?: Record<string, OnTicket>;
   // Des cartes avec photo, comme la boutique en ligne (page Vente et Échange), au lieu d'une liste.
   grid?: boolean;
@@ -49,8 +49,8 @@ export default function VariantPicker({
   initialCategory?: string;
   // Un type d'accessoires déjà choisi (« Coques ») : la liste s'y tient, sans filtres à redemander.
   type?: string;
-  // Les SKU qu'on ne peut pas (re)choisir ici : leur bouton est grisé avec la raison.
-  disabledSkus?: string[];
+  // Les références qu'on ne peut pas (re)choisir ici : leur bouton est grisé avec la raison.
+  disabledReferences?: string[];
   label?: string;
 }) {
   const [text, setText] = useState("");
@@ -85,7 +85,7 @@ export default function VariantPicker({
           autoComplete="off"
           // 60 caractères au plus, comme l'API : au-delà elle répondrait 400 (« la recherche ne répond pas »).
           maxLength={60}
-          placeholder="Un ou plusieurs mots : coque iphone, samsung 256, SKU…"
+          placeholder="Un ou plusieurs mots : coque iphone, samsung 256, référence…"
           value={text}
           // Entrée (une douchette l'envoie) ne doit jamais valider le formulaire qui contient ce champ.
           onKeyDown={(event) => {
@@ -144,16 +144,16 @@ export default function VariantPicker({
           }
         >
           {data?.hits.map((hit) => {
-            const disabled = disabledSkus.includes(hit.sku);
+            const disabled = disabledReferences.includes(hit.reference);
             if (grid) {
               return (
-                <li key={hit.sku}>
-                  <VariantCard hit={hit} disabled={disabled} onTicket={quantities?.[hit.sku]} onPick={onPick} onRemove={onRemove} onDetail={setDetail} />
+                <li key={hit.reference}>
+                  <VariantCard hit={hit} disabled={disabled} onTicket={quantities?.[hit.reference]} onPick={onPick} onRemove={onRemove} onDetail={setDetail} />
                 </li>
               );
             }
             return (
-              <li key={hit.sku}>
+              <li key={hit.reference}>
                 <button
                   type="button"
                   className="card flex w-full items-center justify-between gap-3 p-3 text-left disabled:opacity-50"
@@ -168,7 +168,7 @@ export default function VariantPicker({
                       {Object.keys(hit.options).length ? ` · ${formatOptions(hit.options)}` : ""}
                     </span>
                     <span className="block text-xs text-ink-muted">
-                      {hit.sku} · {hit.stock} en stock
+                      {hit.reference} · {hit.stock} en stock
                       {disabled ? " · déjà dans la commande" : ""}
                     </span>
                   </span>

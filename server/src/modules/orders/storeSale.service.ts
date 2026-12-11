@@ -23,7 +23,7 @@ export async function createStoreSale(input: StoreSaleInput, userId: number, now
 
     await takeStock(tx, cart.lines, "le ticket");
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now, offline);
-    const costs = await variantCosts(tx, cart.lines.map((line) => line.sku));
+    const costs = await variantCosts(tx, cart.lines.map((line) => line.reference));
 
     const order = await tx.order.create({
       data: {

@@ -161,16 +161,16 @@ for (const [index, product] of PRODUCTS.entries()) {
   });
 }
 
-// Second passage : les affaires. Un cadeau est désigné par son SKU, qui n'existe
+// Second passage : les affaires. Un cadeau est désigné par son référence, qui n'existe
 // qu'une fois tous les produits créés.
 const variantIds = new Map(
-  (await prisma.productVariant.findMany({ select: { id: true, sku: true } })).map((v) => [v.sku, v.id]),
+  (await prisma.productVariant.findMany({ select: { id: true, reference: true } })).map((v) => [v.reference, v.id]),
 );
 const gifts = PRODUCTS.flatMap((product) =>
   product.variants.flatMap((variant) =>
     (variant.gifts ?? []).map((gift) => ({
-      variantId: variantIds.get(variant.sku)!,
-      giftVariantId: variantIds.get(gift.sku)!,
+      variantId: variantIds.get(variant.reference)!,
+      giftVariantId: variantIds.get(gift.reference)!,
       quantity: gift.quantity ?? 1,
     })),
   ),

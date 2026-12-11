@@ -10,10 +10,10 @@ describe("GET /admin/products, le prix de l'occasion", () => {
     const { phone, charger } = await createCatalog();
     await prisma.productVariant.createMany({
       data: [
-        { productId: phone.id, sku: "OCC-A", price: 120_000, stock: 1, condition: "refurbished" },
-        { productId: phone.id, sku: "OCC-B", price: 99_000, stock: 1, condition: "refurbished" },
+        { productId: phone.id, reference: "OCC-A", price: 120_000, stock: 1, condition: "refurbished" },
+        { productId: phone.id, reference: "OCC-B", price: 99_000, stock: 1, condition: "refurbished" },
         // Déjà vendue : son prix ne compte plus.
-        { productId: phone.id, sku: "OCC-C", price: 50_000, stock: 0, condition: "refurbished" },
+        { productId: phone.id, reference: "OCC-C", price: 50_000, stock: 0, condition: "refurbished" },
       ],
     });
     const { agent } = await loginAs("admin");

@@ -95,7 +95,7 @@ describe("modelChoices", () => {
 });
 
 const variant = (condition: Variant["condition"], color: string, stock: number): Variant =>
-  ({ sku: `${condition}-${color}`, options: { Couleur: color }, price: 1000, stock, condition }) as unknown as Variant;
+  ({ reference: `${condition}-${color}`, options: { Couleur: color }, price: 1000, stock, condition }) as unknown as Variant;
 
 const product = (variants: Variant[]) =>
   ({

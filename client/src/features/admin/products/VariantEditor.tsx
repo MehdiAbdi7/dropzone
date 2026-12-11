@@ -42,7 +42,6 @@ type Props = {
   onChange: (variant: VariantDraft) => void;
   // Sans `onRemove` (ajout depuis la page d'une couleur), pas de bouton « Retirer ».
   onRemove?: () => void;
-  onSuggestSku: () => void;
   // Un arrivage de neuf vient d'être enregistré (27/11) : le stock et le prix d'achat moyen d'après. La fiche met à jour ses
   // champs ET ce qu'elle croit enregistré, sinon « Enregistrer » renverrait l'ancien stock par-dessus l'arrivage.
   onArrived?: (result: VariantArrivalResult) => void;
@@ -62,7 +61,6 @@ const label = (variant: VariantDraft, productName: string) =>
     name: productName,
     details: [...Object.values(variant.options), variant.batteryHealth && `${variant.batteryHealth}%`].filter(Boolean) as string[],
     price: Number(variant.price),
-    sku: variant.sku,
     reference: variant.reference,
   });
 
@@ -80,7 +78,6 @@ export default function VariantEditor({
   lockedColor,
   onChange,
   onRemove,
-  onSuggestSku,
   onArrived,
 }: Props) {
   const [chosenTab, setChosenTab] = useState<VariantTabId>("features");
@@ -335,20 +332,7 @@ export default function VariantEditor({
 
         <div role="tabpanel" id={id("panel-refs")} aria-labelledby={id("tab-refs")} hidden={tab !== "refs"}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id={id("sku")} label="Référence (SKU)">
-              <div className="flex gap-2">
-                <input
-                  id={id("sku")}
-                  className="input uppercase"
-                  value={variant.sku}
-                  onChange={(event) => set({ sku: event.target.value.toUpperCase() })}
-                />
-                <button type="button" className="btn btn-secondary btn-small" onClick={onSuggestSku}>
-                  Proposer
-                </button>
-              </div>
-            </Field>
-            {variant.id && variant.sku ? (
+            {variant.id && variant.reference ? (
               <div className="sm:col-span-2">
                 <DocumentButtons docs={[{ name: "Étiquette code-barres", build: () => label(variant, productName) }]} />
               </div>
@@ -362,11 +346,12 @@ export default function VariantEditor({
                 onChange={(event) => set({ warrantyMonths: event.target.value.replace(/\D/g, "").slice(0, 2) })}
               />
             </Field>
-            <Field id={id("reference")} label="Référence magasin (facultatif)">
+            <Field id={id("reference")} label="Référence (code-barres de l'étiquette)">
               <input
                 id={id("reference")}
                 className="input uppercase"
                 maxLength={20}
+                placeholder="Numéro donné automatiquement"
                 value={variant.reference}
                 onChange={(event) => set({ reference: event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "") })}
               />

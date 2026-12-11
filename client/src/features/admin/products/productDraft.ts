@@ -2,7 +2,6 @@ import { DEVICE_KINDS } from "@/config/catalog";
 import { defaultWarrantyMonths } from "@/config/warranty";
 import type { Condition, DiagramMarks, DiagramPoint, Options, ProductKind, ProductStatus } from "@/types/api";
 import type { AdminProduct, ProductBody } from "@/features/admin/api/productsApi";
-import { skuPiece, uniqueSku } from "./sku";
 
 // L'état du formulaire produit. Les nombres restent en texte tant qu'on tape
 // (un champ vide n'est pas 0) et sont convertis à l'envoi.
@@ -11,7 +10,7 @@ export type VariantDraft = {
   id?: number;
   // Brouillon ou publiée (23/11) : une variante en brouillon n'est vendue nulle part.
   status: ProductStatus;
-  sku: string;
+  reference: string;
   condition: Condition;
   options: Options;
   price: string;
@@ -38,7 +37,6 @@ export type VariantDraft = {
   // la référence du magasin (« 51057 ») ; vides = rien.
   warrantyMonths: string;
   origin: string;
-  reference: string;
   // L'IMEI ou le numéro de série (11/12), d'une occasion seulement ; vide = rien.
   serialNumber: string;
   // Les articles offerts, sur un neuf scellé comme sur une affaire.
@@ -78,7 +76,7 @@ export function emptyVariant(condition: Condition = "new", kind?: ProductKind): 
     key: newKey(),
     // Une nouvelle variante est publiée ; le gérant peut la mettre en brouillon dans sa fenêtre.
     status: "published",
-    sku: "",
+    reference: "",
     condition,
     options: {},
     price: "",
@@ -95,7 +93,6 @@ export function emptyVariant(condition: Condition = "new", kind?: ProductKind): 
     details: "",
     warrantyMonths: defaultWarrantyText(kind, condition),
     origin: "",
-    reference: "",
     serialNumber: "",
     gifts: [],
     compatibleModelIds: [],
@@ -242,7 +239,7 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       key: newKey(),
       id: variant.id,
       status: variant.status ?? "published",
-      sku: variant.sku,
+      reference: variant.reference,
       condition: variant.condition,
       options: variant.options,
       price: String(variant.price),
@@ -266,7 +263,6 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       details: variant.details ?? "",
       warrantyMonths: variant.warrantyMonths == null ? "" : String(variant.warrantyMonths),
       origin: variant.origin ?? "",
-      reference: variant.reference ?? "",
       serialNumber: variant.serialNumber ?? "",
       gifts: variant.gifts,
       compatibleModelIds: variant.compatibleModelIds ?? [],
@@ -302,7 +298,7 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
   const deal = variant.condition === "refurbished";
   return {
     id: variant.id,
-    sku: variant.sku,
+    reference: variant.reference,
     status: variant.status,
     condition: variant.condition,
     // Une option non choisie n'est pas envoyée.
@@ -325,7 +321,6 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
     warrantyMonths: toNullable(variant.warrantyMonths),
     // Vides, l'origine et la référence partent telles quelles : l'API les range en null.
     origin: variant.origin,
-    reference: variant.reference,
     // Un neuf scellé n'a pas de numéro : l'API le refuserait.
     serialNumber: deal ? variant.serialNumber : "",
     gifts: variant.gifts,
@@ -337,17 +332,6 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
 // de DropZone pour cet état aussi.
 export function unitDraft(kind: ProductKind, condition: Condition, color: string): VariantDraft {
   return { ...emptyVariant(condition, kind), options: { Couleur: color } };
-}
-
-// Une référence proposée : le modèle en majuscules, les options entières (05/12 : coupées à 8 caractères, « iPhone 16 » et
-// « iPhone 16 Pro » se confondaient), puis un numéro pour un reconditionné ; `taken` : les références déjà sur la fiche.
-// « iPhone 15 Pro Max », 256 Go, Noir → IPHONE15PROMAX-256GO-NOIR-R-1
-export function suggestSku(base: string, variant: VariantDraft, index: number, taken: string[] = []): string {
-  const parts = [skuPiece(base).slice(0, 16), ...Object.values(variant.options).map(skuPiece)];
-  if (variant.condition === "refurbished") {
-    parts.push(`R${index + 1}`);
-  }
-  return uniqueSku(parts, taken);
 }
 
 export const isDeviceKind = (kind: ProductKind | undefined) => kind !== undefined && DEVICE_KINDS.includes(kind);

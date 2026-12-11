@@ -49,9 +49,9 @@ const video = { kind: "video" as const, url: "https://x/v.mp4", posterUrl: "http
 const photo = { kind: "photo" as const, url: "https://x/p.webp", posterUrl: null };
 
 const variants = [
-  { sku: "A", media: [photo, video] },
-  { sku: "B", media: [] },
-  { sku: "C" },
+  { reference: "A", media: [photo, video] },
+  { reference: "B", media: [] },
+  { reference: "C" },
 ] as unknown as Variant[];
 
 describe("shownMedia", () => {
@@ -63,7 +63,7 @@ describe("shownMedia", () => {
     expect(shownMedia(variants, null)).toEqual([]);
   });
 
-  it("rend rien pour un SKU inconnu, une variante sans média ou une réponse sans le champ", () => {
+  it("rend rien pour une référence inconnu, une variante sans média ou une réponse sans le champ", () => {
     expect(shownMedia(variants, "Z")).toEqual([]);
     expect(shownMedia(variants, "B")).toEqual([]);
     expect(shownMedia(variants, "C")).toEqual([]);

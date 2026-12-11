@@ -4,9 +4,10 @@ import { useState, type FormEvent } from "react";
 import Field from "@/components/ui/Field";
 import { errorMessage } from "@/lib/errors";
 import { useDecideRepairMutation, useTrackRepairMutation } from "./ordersApi";
-import { trackNumberDigits, type RepairTracking } from "./repairTrack";
+import { type RepairTracking } from "./repairTrack";
 import RepairTrackView from "./RepairTrackView";
 import StepsPreview from "./StepsPreview";
+import TrackNumberInput from "./TrackNumberInput";
 
 const STEPS = [
   { title: "Reçu", text: "Votre appareil est déposé au magasin." },
@@ -65,23 +66,7 @@ export default function RepairTrackForm() {
     <div className="space-y-8">
       <form onSubmit={onSubmit} className="card neon-deco grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field id="repair-number" label="Numéro de réparation">
-          <div className="flex">
-            {/* Le « R- » n'est pas dans le champ : il ne peut ni s'effacer ni se déplacer. */}
-            <span aria-hidden="true" className="flex select-none items-center rounded-l-[var(--radius-field)] border border-r-0 border-line bg-surface-2 px-3 font-bold text-ink-muted">
-              R-
-            </span>
-            <input
-              id="repair-number"
-              className="input rounded-l-none"
-              required
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={12}
-              placeholder="061226-01"
-              value={digits}
-              onChange={(event) => setDigits(trackNumberDigits(event.target.value))}
-            />
-          </div>
+          <TrackNumberInput id="repair-number" prefix="R-" value={digits} onChange={setDigits} />
         </Field>
         <Field id="repair-phone" label="Téléphone">
           <input id="repair-phone" className="input" type="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} />

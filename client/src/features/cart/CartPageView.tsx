@@ -79,15 +79,15 @@ export default function CartPageView() {
                 {notice}
               </p>
             ))}
-            {preview?.unavailable.map((sku) => {
-              const name = items.find((item) => item.sku === sku)?.snapshot?.name;
+            {preview?.unavailable.map((reference) => {
+              const name = items.find((item) => item.reference === reference)?.snapshot?.name;
               return (
-                <div key={sku} className="card flex flex-wrap items-center justify-between gap-3 border-red p-4 text-sm">
+                <div key={reference} className="card flex flex-wrap items-center justify-between gap-3 border-red p-4 text-sm">
                   <span>
                     <span className="font-semibold">{name ?? "Article"} : retiré de la boutique</span>{" "}
-                    <span className="text-ink-muted">(référence {sku})</span>
+                    <span className="text-ink-muted">(référence {reference})</span>
                   </span>
-                  <button type="button" className="text-red underline" onClick={() => dispatch(removeItem(sku))}>
+                  <button type="button" className="text-red underline" onClick={() => dispatch(removeItem(reference))}>
                     Retirer
                   </button>
                 </div>
@@ -95,7 +95,7 @@ export default function CartPageView() {
             })}
             <ul className="space-y-3">
               {lines.map((line) => (
-                <CartLineCard key={line.sku} line={line} />
+                <CartLineCard key={line.reference} line={line} />
               ))}
             </ul>
           </section>
@@ -203,14 +203,14 @@ function CartLineCard({ line }: { line: WindowLine }) {
           value={line.quantity}
           max={max}
           label={`Quantité de ${name}`}
-          onChange={(next) => dispatch(setQuantity({ sku: line.sku, quantity: next, max }))}
+          onChange={(next) => dispatch(setQuantity({ reference: line.reference, quantity: next, max }))}
         />
-        <button type="button" className="text-sm text-red underline" onClick={() => dispatch(removeItem(line.sku))}>
+        <button type="button" className="text-sm text-red underline" onClick={() => dispatch(removeItem(line.reference))}>
           Retirer
         </button>
       </div>
       {gifts.map((gift) => (
-        <p key={gift.sku} className="text-sm text-ink-muted">
+        <p key={gift.reference} className="text-sm text-ink-muted">
           Offert : {gift.name}
           {gift.quantity > 1 ? ` × ${gift.quantity}` : ""}
         </p>

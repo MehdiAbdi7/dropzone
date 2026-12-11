@@ -26,8 +26,8 @@ async function seed() {
       status: "published",
       variants: {
         create: [
-          { sku: "IP15-128", price: 180000, purchasePrice: 150000, stock: 3, options: { Stockage: "128 Go" }, reference: "51001", warrantyMonths: 12 },
-          { sku: "IP15-256", price: 200000, purchasePrice: 170000, stock: 0, options: { Stockage: "256 Go" }, status: "draft" },
+          { reference: "IP15-128", price: 180000, purchasePrice: 150000, stock: 3, options: { Stockage: "128 Go" }, warrantyMonths: 12 },
+          { reference: "IP15-256", price: 200000, purchasePrice: 170000, stock: 0, options: { Stockage: "256 Go" }, status: "draft" },
         ],
       },
     },
@@ -35,7 +35,7 @@ async function seed() {
   // Un accessoire sans modèle ni série.
   const accessories = await prisma.category.create({ data: { name: "Accessoires", slug: "accessoires", kind: "accessory" } });
   await prisma.product.create({
-    data: { name: "Câble USB-C", slug: "cable-usb-c", description: "", categoryId: accessories.id, status: "draft", variants: { create: [{ sku: "CAB", price: 900, stock: 20 }] } },
+    data: { name: "Câble USB-C", slug: "cable-usb-c", description: "", categoryId: accessories.id, status: "draft", variants: { create: [{ reference: "CAB", price: 900, stock: 20 }] } },
   });
 }
 
@@ -55,7 +55,7 @@ describe("GET /admin/catalog/sheet", () => {
     const phone = products.find((product) => product.name === "iPhone 15 Pro")!;
     expect(phone).toMatchObject({ status: "published", category: { name: "Smartphones" }, brand: { name: "iPhone" }, series: { name: "iPhone 15" }, model: { name: "iPhone 15 Pro" } });
     expect(phone.variants).toHaveLength(2);
-    expect(phone.variants.find((variant) => variant.reference === "51001")).toMatchObject({ price: 180000, purchasePrice: 150000, stock: 3, options: { Stockage: "128 Go" } });
+    expect(phone.variants.find((variant) => variant.reference === "IP15-128")).toMatchObject({ price: 180000, purchasePrice: 150000, stock: 3, options: { Stockage: "128 Go" } });
     expect(phone.variants.find((variant) => variant.status === "draft")).toBeDefined();
     const cable = products.find((product) => product.name === "Câble USB-C")!;
     expect(cable).toMatchObject({ status: "draft", brand: null, series: null, model: null });

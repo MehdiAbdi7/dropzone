@@ -3,8 +3,8 @@ import { TECHNICIAN_COST_KEYS, withoutCosts, withoutKeys } from "../src/utils/wi
 
 describe("withoutCosts", () => {
   it("retire les coûts et les bénéfices à toute profondeur, garde le reste", () => {
-    const body = { data: { id: 1, items: [{ sku: "A", unitPrice: 10, unitCost: 4 }], profit: 6, nested: { purchasePrice: 3, margin: 1, ok: true } } };
-    expect(withoutCosts(body)).toEqual({ data: { id: 1, items: [{ sku: "A", unitPrice: 10 }], nested: { ok: true } } });
+    const body = { data: { id: 1, items: [{ reference: "A", unitPrice: 10, unitCost: 4 }], profit: 6, nested: { purchasePrice: 3, margin: 1, ok: true } } };
+    expect(withoutCosts(body)).toEqual({ data: { id: 1, items: [{ reference: "A", unitPrice: 10 }], nested: { ok: true } } });
   });
 
   it("ne modifie pas l'objet d'origine", () => {

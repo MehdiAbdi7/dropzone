@@ -62,7 +62,7 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
             optionsText(variant),
             stateText(variant),
             warrantyText(variant),
-            variant.reference ?? variant.sku,
+            variant.reference,
             String(variant.stock),
             formatPrice(variant.price),
             formatPrice(variant.price * variant.stock),

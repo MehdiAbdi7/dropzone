@@ -3,25 +3,25 @@ import type { PaymentMethod } from "../../generated/prisma/client.js";
 // Les calculs du lot 2 du back-office magasin (15/11), sans base de données : faciles à tester,
 // et c'est ici que se joue l'exactitude du stock et de l'argent quand on modifie une commande.
 
-type StockLine = { sku: string; quantity: number };
+type StockLine = { reference: string; quantity: number };
 
-function totalsBySku(lines: StockLine[]) {
+function totalsByReference(lines: StockLine[]) {
   const totals = new Map<string, number>();
   for (const line of lines) {
-    totals.set(line.sku, (totals.get(line.sku) ?? 0) + line.quantity);
+    totals.set(line.reference, (totals.get(line.reference) ?? 0) + line.quantity);
   }
   return totals;
 }
 
-// Ce que le stock doit faire quand une commande passe de `before` à `after` : par SKU, un nombre
-// positif = en prendre, négatif = en rendre. Un SKU sans changement n'apparaît pas.
+// Ce que le stock doit faire quand une commande passe de `before` à `after` : par référence, un nombre
+// positif = en prendre, négatif = en rendre. Une référence sans changement n'apparaît pas.
 export function stockDeltas(before: StockLine[], after: StockLine[]): Map<string, number> {
-  const was = totalsBySku(before);
-  const now = totalsBySku(after);
+  const was = totalsByReference(before);
+  const now = totalsByReference(after);
   const deltas = new Map<string, number>();
-  for (const sku of new Set([...was.keys(), ...now.keys()])) {
-    const delta = (now.get(sku) ?? 0) - (was.get(sku) ?? 0);
-    if (delta !== 0) deltas.set(sku, delta);
+  for (const reference of new Set([...was.keys(), ...now.keys()])) {
+    const delta = (now.get(reference) ?? 0) - (was.get(reference) ?? 0);
+    if (delta !== 0) deltas.set(reference, delta);
   }
   return deltas;
 }
@@ -52,7 +52,7 @@ export function orderProfit(lines: { unitPrice: number; unitCost: number | null;
   return lines.reduce((sum, line) => sum + (line.unitPrice - (line.unitCost as number)) * line.quantity, 0);
 }
 
-type EditLine = { sku: string; name: string; quantity: number; unitPrice: number };
+type EditLine = { reference: string; name: string; quantity: number; unitPrice: number };
 
 // Les milliers séparés par une espace : 299000 → « 299 000 ».
 export const groupThousands = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -60,10 +60,10 @@ export const groupThousands = (value: number) => String(value).replace(/\B(?=(\d
 // Les changements d'une modification, en phrases, pour la trace de la commande.
 export function describeEdit(before: EditLine[], after: EditLine[]): string[] {
   const phrases: string[] = [];
-  const next = new Map(after.map((line) => [line.sku, line]));
-  const known = new Set(before.map((line) => line.sku));
+  const next = new Map(after.map((line) => [line.reference, line]));
+  const known = new Set(before.map((line) => line.reference));
   for (const line of before) {
-    const updated = next.get(line.sku);
+    const updated = next.get(line.reference);
     if (!updated) {
       phrases.push(`Retiré : ${line.name}`);
       continue;
@@ -76,7 +76,7 @@ export function describeEdit(before: EditLine[], after: EditLine[]): string[] {
     }
   }
   for (const line of after) {
-    if (!known.has(line.sku)) phrases.push(`Ajouté : ${line.name} × ${line.quantity}`);
+    if (!known.has(line.reference)) phrases.push(`Ajouté : ${line.name} × ${line.quantity}`);
   }
   return phrases;
 }

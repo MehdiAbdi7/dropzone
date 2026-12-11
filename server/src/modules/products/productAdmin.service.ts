@@ -1,11 +1,12 @@
 import { prisma } from "../../config/db.js";
 import { deleteFromCloudinary, uploadToCloudinary } from "../../config/cloudinary.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import type { Prisma, ProductKind } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { escapeLike } from "../../utils/escapeLike.js";
 import { paginate, paginationMeta } from "../../utils/pagination.js";
 import { slugify } from "../../utils/slugify.js";
 import { keepMarksOf, NO_MARKS } from "./diagramMarks.js";
+import { newReferences } from "./reference.js";
 import type { AdminProductListQuery, ProductBody } from "./product.schema.js";
 import { addMissingModelColors, alignVariantColors, variantColors } from "../models/modelColors.js";
 import { DEVICE_KINDS, SELLABLE, computeMinNewPrice, computeMinPrice, refreshMinPrice } from "./product.service.js";
@@ -23,7 +24,7 @@ const ADMIN_PRODUCT_SORTS = {
 } satisfies Record<AdminProductListQuery["sort"], Prisma.ProductOrderByWithRelationInput[]>;
 
 export async function listAdminProducts(query: AdminProductListQuery) {
-  // La recherche du gérant : le nom du produit, ou le SKU ou la référence d'une variante
+  // La recherche du gérant : le nom du produit, ou la référence ou la référence d'une variante
   // (« 51057 », la référence qu'un client donne au téléphone).
   const contains = query.q ? { contains: escapeLike(query.q), mode: "insensitive" as const } : null;
   const where: Prisma.ProductWhereInput = {
@@ -31,7 +32,7 @@ export async function listAdminProducts(query: AdminProductListQuery) {
     category: query.category ? { slug: query.category } : undefined,
     brandId: query.brand,
     OR: contains
-      ? [{ name: contains }, { variants: { some: { OR: [{ sku: contains }, { reference: contains }, { serialNumber: contains }] } } }]
+      ? [{ name: contains }, { variants: { some: { OR: [{ reference: contains }, { reference: contains }, { serialNumber: contains }] } } }]
       : undefined,
   };
   const orderBy = ADMIN_PRODUCT_SORTS[query.sort];
@@ -126,6 +127,27 @@ export function withoutDealSheet<V extends ProductBody["variants"][number]>(vari
   };
 }
 
+// Le code de chaque variante (12/12, à la place de l'ancienne référence) : celui que le formulaire a rempli, sinon celui qu'elle avait déjà,
+// sinon le numéro suivant de sa famille (SMART0157, TAB0015…), comme le script `variants:number`.
+export async function withReferences<V extends { id?: number; reference: string | null }>(
+  variants: V[],
+  kind: ProductKind,
+  productId?: number,
+): Promise<(Omit<V, "reference"> & { reference: string })[]> {
+  const known = new Map<number, string>();
+  if (productId) {
+    const rows = await prisma.productVariant.findMany({ where: { productId }, select: { id: true, reference: true } });
+    for (const row of rows) known.set(row.id, row.reference);
+  }
+  const blank = variants.filter((variant) => !variant.reference && !(variant.id && known.has(variant.id)));
+  const fresh = await newReferences(prisma, kind, blank.length);
+  let next = 0;
+  return variants.map((variant) => ({
+    ...variant,
+    reference: variant.reference ?? (variant.id ? known.get(variant.id) : undefined) ?? fresh[next++]!,
+  }));
+}
+
 // Les règles qui dépendent de la base (catégorie, modèle, cadeaux) : Zod a déjà
 // vérifié la forme, le service vérifie le sens. Renvoie les données nettoyées.
 async function checkRules(input: ProductBody, productId?: number) {
@@ -167,10 +189,10 @@ async function checkRules(input: ProductBody, productId?: number) {
 
   // Une référence du magasin désigne un seul appareil, dans tout le catalogue. L'index
   // unique de la base le garantit aussi ; ici, le gérant reçoit un message clair.
-  const references = input.variants.flatMap((variant) => (variant.reference ? [variant.reference] : []));
-  if (references.length > 0) {
+  const typed = input.variants.flatMap((variant) => (variant.reference ? [variant.reference] : []));
+  if (typed.length > 0) {
     const taken = await prisma.productVariant.findFirst({
-      where: { reference: { in: references }, ...(productId ? { productId: { not: productId } } : {}) },
+      where: { reference: { in: typed }, ...(productId ? { productId: { not: productId } } : {}) },
       select: { reference: true },
     });
     if (taken) {
@@ -189,16 +211,6 @@ async function checkRules(input: ProductBody, productId?: number) {
     if (takenSerial) {
       throw new AppError(409, `Le numéro ${takenSerial.serialNumber} est déjà celui d'un autre appareil`);
     }
-  }
-
-  // Un SKU désigne une seule variante, dans tout le catalogue : même message clair que pour la référence.
-  const skus = input.variants.map((variant) => variant.sku);
-  const takenSku = await prisma.productVariant.findFirst({
-    where: { sku: { in: skus }, ...(productId ? { productId: { not: productId } } : {}) },
-    select: { sku: true },
-  });
-  if (takenSku) {
-    throw new AppError(409, `Le SKU ${takenSku.sku} est déjà utilisé par un autre produit`);
   }
 
   // Les marques sont rangées par catégorie : « iPhone » des Smartphones ne va pas sur une coque.
@@ -251,9 +263,10 @@ async function checkRules(input: ProductBody, productId?: number) {
   }
 
   // Les téléphones compatibles d'une variante n'ont de sens que pour un accessoire.
-  const variants = input.variants
+  const shaped = input.variants
     .map(withoutDealSheet)
     .map((variant) => (category.kind === "accessory" ? variant : { ...variant, compatibleModelIds: [] }));
+  const variants = await withReferences(shaped, category.kind, productId);
   const modelIds = [...new Set(variants.flatMap((variant) => variant.compatibleModelIds))];
   if (modelIds.length > 0 && (await prisma.deviceModel.count({ where: { id: { in: modelIds } } })) !== modelIds.length) {
     throw new AppError(400, "Un modèle compatible n'existe pas");
@@ -325,7 +338,7 @@ export async function createProduct(input: ProductBody) {
 export async function updateProduct(id: number, input: ProductBody) {
   const existing = await prisma.product.findUnique({
     where: { id },
-    select: { variants: { select: { id: true, stock: true, sku: true, reference: true, serialNumber: true } } },
+    select: { variants: { select: { id: true, stock: true, reference: true, serialNumber: true } } },
   });
   if (!existing) {
     throw new AppError(404, "Produit introuvable");
@@ -346,22 +359,21 @@ export async function updateProduct(id: number, input: ProductBody) {
 
   const result = await prisma.$transaction(async (tx) => {
     // Les variantes retirées du formulaire sont supprimées. Les commandes passées
-    // n'en dépendent pas : elles ont recopié le SKU, le nom et le prix.
+    // n'en dépendent pas : elles ont recopié la référence, le nom et le prix.
     await tx.productVariant.deleteMany({ where: { productId: id, id: { notIn: keptIds } } });
-    // Le SKU et la référence sont uniques : échanger ou décaler ceux de deux variantes du même produit (le SKU de l'une
+    // La référence et la référence sont uniques : échanger ou décaler ceux de deux variantes du même produit (la référence de l'une
     // devient celui que l'autre quittait) heurtait l'unicité à la première mise à jour, quel que soit l'ordre. On met
-    // d'abord à l'écart ceux qui changent (une valeur en minuscules, jamais un vrai SKU), puis le tour suivant pose les vraies.
+    // d'abord à l'écart ceux qui changent (une valeur en minuscules, jamais un vrai référence), puis le tour suivant pose les vraies.
     const before = new Map(existing.variants.map((variant) => [variant.id, variant]));
     for (const variant of rules.variants) {
       const old = variant.id ? before.get(variant.id) : undefined;
-      const referenceMoves = old !== undefined && old.reference !== null && old.reference !== (variant.reference ?? null);
+      const referenceMoves = old !== undefined && old.reference !== variant.reference;
       const serialMoves = old !== undefined && old.serialNumber !== null && old.serialNumber !== (variant.serialNumber ?? null);
-      if (old && (old.sku !== variant.sku || referenceMoves || serialMoves)) {
+      if (old && (referenceMoves || serialMoves)) {
         await tx.productVariant.update({
           where: { id: old.id },
           data: {
-            sku: `tmp-${old.id}`,
-            ...(old.reference !== null ? { reference: null } : {}),
+            ...(referenceMoves ? { reference: `tmp-${old.id}` } : {}),
             ...(old.serialNumber !== null ? { serialNumber: null } : {}),
           },
         });
@@ -494,7 +506,7 @@ export async function listGiftOptions() {
     ],
     select: {
       id: true,
-      sku: true,
+      reference: true,
       options: true,
       price: true,
       stock: true,

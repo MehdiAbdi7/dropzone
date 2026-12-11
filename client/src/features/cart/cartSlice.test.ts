@@ -3,14 +3,14 @@ import reducer, { linesConfirmed, removeItem, setFulfillment, setQuantity } from
 
 // La quantité d'une ligne suit le maximum que donne l'aperçu du panier (le stock réel).
 describe("setQuantity", () => {
-  const state = { items: [{ sku: "IP17PM-OR-256", quantity: 2 }], hydrated: true, fulfillment: "delivery" as const };
+  const state = { items: [{ reference: "IP17PM-OR-256", quantity: 2 }], hydrated: true, fulfillment: "delivery" as const };
 
   it("borne la quantité au maximum de la ligne", () => {
-    expect(reducer(state, setQuantity({ sku: "IP17PM-OR-256", quantity: 5, max: 4 })).items[0].quantity).toBe(4);
+    expect(reducer(state, setQuantity({ reference: "IP17PM-OR-256", quantity: 5, max: 4 })).items[0].quantity).toBe(4);
   });
 
   it("ne descend pas sous 1", () => {
-    expect(reducer(state, setQuantity({ sku: "IP17PM-OR-256", quantity: 0, max: 4 })).items[0].quantity).toBe(1);
+    expect(reducer(state, setQuantity({ reference: "IP17PM-OR-256", quantity: 0, max: 4 })).items[0].quantity).toBe(1);
   });
 });
 
@@ -18,7 +18,7 @@ describe("setQuantity", () => {
 // panier s'affiche tout de suite à la visite suivante, même quand l'API dort.
 describe("linesConfirmed", () => {
   const confirmed = {
-    sku: "IP17PM-OR-256",
+    reference: "IP17PM-OR-256",
     productId: 1,
     name: "iPhone 17 Pro Max",
     slug: "iphone-17-pro-max",
@@ -36,7 +36,7 @@ describe("linesConfirmed", () => {
     giftFor: null,
     problem: null,
   };
-  const state = { items: [{ sku: "IP17PM-OR-256", quantity: 2 }], hydrated: true, fulfillment: "delivery" as const };
+  const state = { items: [{ reference: "IP17PM-OR-256", quantity: 2 }], hydrated: true, fulfillment: "delivery" as const };
 
   it("garde la description de la ligne, sans le prix", () => {
     const next = reducer(state, linesConfirmed([confirmed]));
@@ -45,14 +45,14 @@ describe("linesConfirmed", () => {
   });
 
   it("ne touche ni la quantité ni un article absent de la réponse", () => {
-    const withOther = { ...state, items: [...state.items, { sku: "AUTRE", quantity: 1 }] };
+    const withOther = { ...state, items: [...state.items, { reference: "AUTRE", quantity: 1 }] };
     const next = reducer(withOther, linesConfirmed([{ ...confirmed, quantity: 1 }]));
     expect(next.items.map((item) => item.quantity)).toEqual([2, 1]);
     expect(next.items[1].snapshot).toBeUndefined();
   });
 
   it("ignore les articles offerts (ils ne sont pas dans le panier du navigateur)", () => {
-    const gift = { ...confirmed, sku: "CHG", isGift: true, giftFor: "IP17PM-OR-256" };
+    const gift = { ...confirmed, reference: "CHG", isGift: true, giftFor: "IP17PM-OR-256" };
     expect(reducer(state, linesConfirmed([gift])).items).toEqual(state.items);
   });
 
@@ -79,7 +79,7 @@ describe("setFulfillment", () => {
 
 describe("removeItem", () => {
   it("retire la ligne, et laisse un panier vide quand c'était la dernière", () => {
-    const state = { items: [{ sku: "IP17PM-OR-256", quantity: 1 }], hydrated: true, fulfillment: "delivery" as const };
+    const state = { items: [{ reference: "IP17PM-OR-256", quantity: 1 }], hydrated: true, fulfillment: "delivery" as const };
     expect(reducer(state, removeItem("IP17PM-OR-256"))).toMatchObject({ items: [], hydrated: true });
   });
 });

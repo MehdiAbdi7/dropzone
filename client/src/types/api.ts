@@ -75,8 +75,8 @@ export type ProductCard = {
   id: number;
   // Présents pour les cartes des derniers arrivages, qui représentent une variante précise.
   arrivalVariantId?: number;
-  // Le SKU de cet exemplaire (30/11) : pour retrouver l'appareil exact dans la fiche du produit.
-  arrivalSku?: string;
+  // La référence de cet exemplaire (30/11) : pour retrouver l'appareil exact dans la fiche du produit.
+  arrivalReference?: string;
   arrivalColor?: string | null;
   arrivalOptions?: Options;
   arrivalBattery?: number | null;
@@ -97,7 +97,7 @@ export type ProductCard = {
 };
 
 export type Gift = {
-  sku: string;
+  reference: string;
   name: string;
   options: Options;
   price: number;
@@ -107,7 +107,7 @@ export type Gift = {
 };
 
 export type Variant = {
-  sku: string;
+  reference: string;
   options: Options;
   price: number;
   stock: number;
@@ -130,7 +130,6 @@ export type Variant = {
   // ne les a pas. La garantie en mois, l'origine (« Europe ») et la référence du magasin.
   warrantyMonths?: number | null;
   origin?: string | null;
-  reference?: string | null;
   gifts: Gift[];
   // Les téléphones de cette variante d'accessoire (une taille de verre, 12/11) ; vide sinon.
   compatibleModels?: ModelRef[];
@@ -250,10 +249,10 @@ export type SeriesPoster = {
   models: PosterModel[];
 };
 
-export type CartItem = { sku: string; quantity: number };
+export type CartItem = { reference: string; quantity: number };
 
 export type CartLine = {
-  sku: string;
+  reference: string;
   productId: number;
   name: string;
   slug: string;
@@ -277,7 +276,7 @@ export type CartPreview = {
   lines: CartLine[];
   unavailable: string[];
   notices: string[];
-  limitations: { sku: string; name: string; limitations: string[] }[];
+  limitations: { reference: string; name: string; limitations: string[] }[];
   subtotal: number;
   shippingFee: number;
   total: number;
@@ -286,7 +285,7 @@ export type CartPreview = {
 };
 
 type OrderItem = {
-  sku: string;
+  reference: string;
   name: string;
   options: Options;
   condition: Condition;

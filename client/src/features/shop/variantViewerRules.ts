@@ -24,7 +24,7 @@ export function hasViewer(product: ProductDetail): boolean {
 export function deckOf(variants: Variant[], condition: JourneyCondition): Variant[] {
   return variants
     .filter((variant) => variant.condition === condition && variant.stock > 0)
-    .sort((a, b) => a.price - b.price || a.sku.localeCompare(b.sku));
+    .sort((a, b) => a.price - b.price || a.reference.localeCompare(b.reference));
 }
 
 const first = (param: string | string[] | undefined) => (Array.isArray(param) ? param[0] : param);
@@ -32,8 +32,8 @@ const first = (param: string | string[] | undefined) => (Array.isArray(param) ? 
 // Où l'on démarre : la variante de l'adresse (lien d'une story), sinon l'état de l'adresse ou le premier qui a du stock
 // (le neuf d'abord), puis la première variante de la couleur demandée. Un lien périmé n'ouvre jamais une page vide.
 export function startDeck(variants: Variant[], params: ViewerParams): { condition: JourneyCondition; index: number } {
-  const sku = first(params.variante);
-  const asked = variants.find((variant) => variant.sku === sku && variant.stock > 0);
+  const reference = first(params.variante);
+  const asked = variants.find((variant) => variant.reference === reference && variant.stock > 0);
   const etat = first(params.etat);
   const condition: JourneyCondition =
     asked?.condition ??
@@ -41,7 +41,7 @@ export function startDeck(variants: Variant[], params: ViewerParams): { conditio
     (deckOf(variants, "new").length > 0 || deckOf(variants, "refurbished").length === 0 ? "new" : "refurbished");
   const deck = deckOf(variants, condition);
   const color = first(params.couleur) ?? first(params.preview);
-  const found = deck.findIndex((variant) => (asked ? variant.sku === asked.sku : variant.options.Couleur === color));
+  const found = deck.findIndex((variant) => (asked ? variant.reference === asked.reference : variant.options.Couleur === color));
   return { condition, index: Math.max(found, 0) };
 }
 
@@ -65,14 +65,14 @@ export function mainPhoto(product: ProductDetail, variant: Variant | undefined):
 }
 
 // La requête de l'adresse après un changement : l'état et la variante affichée (un lien copié ramène dessus).
-export function variantSearch(current: string, condition: JourneyCondition, sku: string | null): string {
+export function variantSearch(current: string, condition: JourneyCondition, reference: string | null): string {
   const query = new URLSearchParams(current);
   for (const key of ["apercu", "couleur", "etat", "variante"]) {
     query.delete(key);
   }
   query.set("etat", condition === "new" ? "neuf" : "occasion");
-  if (sku) {
-    query.set("variante", sku);
+  if (reference) {
+    query.set("variante", reference);
   }
   return query.toString();
 }

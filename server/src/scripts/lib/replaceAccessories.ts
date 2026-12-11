@@ -37,10 +37,10 @@ export async function replaceAccessories(db: Tx): Promise<ReplaceReport> {
   // cascade) : on s'arrête et on la nomme, rien n'est supprimé.
   const gifts = await db.variantGift.findMany({
     where: { giftVariant: { productId: { in: old.map((product) => product.id) } } },
-    select: { variant: { select: { sku: true, product: { select: { name: true } } } }, giftVariant: { select: { product: { select: { name: true } } } } },
+    select: { variant: { select: { reference: true, product: { select: { name: true } } } }, giftVariant: { select: { product: { select: { name: true } } } } },
   });
   if (gifts.length > 0) {
-    const lines = gifts.map((gift) => `${gift.variant.product.name} (${gift.variant.sku}) offre ${gift.giftVariant.product.name}`);
+    const lines = gifts.map((gift) => `${gift.variant.product.name} (${gift.variant.reference}) offre ${gift.giftVariant.product.name}`);
     throw new Error(`Des occasions offrent un produit à supprimer, rien n'est fait :\n${lines.join("\n")}`);
   }
 

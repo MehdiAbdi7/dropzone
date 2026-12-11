@@ -53,7 +53,7 @@ async function makeOrder(opts: {
       total: subtotal + (opts.shippingFee ?? 0),
       items: {
         create: lines.map((line, index) => ({
-          sku: `SKU-${counter}-${index}`,
+          reference: `référence-${counter}-${index}`,
           name: "Article",
           unitPrice: line.unitPrice,
           quantity: line.quantity ?? 1,
@@ -140,7 +140,7 @@ describe("GET /admin/history", () => {
     await createCatalog();
     vi.setSystemTime(at("2026-11-14T10:00"));
     const reserve = async (pickupDate: string) => {
-      const placed = await previewThenOrder([{ sku: "CHG-20W", quantity: 1 }], { fulfillment: "pickup", pickupDate, pickupTime: "15:00" });
+      const placed = await previewThenOrder([{ reference: "CHG-20W", quantity: 1 }], { fulfillment: "pickup", pickupDate, pickupTime: "15:00" });
       expect(placed.status).toBe(201);
       return prisma.order.findUniqueOrThrow({ where: { number: placed.body.data.number } });
     };
@@ -220,7 +220,7 @@ describe("GET /admin/history", () => {
   it("liste les modifications et suppressions de la période avec le nom de l'admin", async () => {
     await createCatalog();
     vi.setSystemTime(at("2026-11-14T10:00"));
-    const placed = await previewThenOrder([{ sku: "CHG-20W", quantity: 1 }]);
+    const placed = await previewThenOrder([{ reference: "CHG-20W", quantity: 1 }]);
     const order = await prisma.order.findUniqueOrThrow({ where: { number: placed.body.data.number } });
     const { agent } = await loginAs("admin");
     await agent.delete(`/admin/orders/${order.id}`).expect(200);

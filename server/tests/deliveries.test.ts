@@ -6,7 +6,7 @@ import { createCatalog, loginAs, previewThenOrder, resetDb } from "./helpers.js"
 // Expédiée, Livrée, puis « Encaissée » (l'argent est arrivé : mouvement du journal à ce jour-là,
 // HORS caisse) ou « Retournée » (colis refusé : stock remis, rien d'encaissé).
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 beforeEach(async () => {
   await resetDb();
@@ -19,8 +19,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function placeDelivery(sku = "IP-NEW-256") {
-  const placed = await previewThenOrder([{ sku, quantity: 1 }]);
+async function placeDelivery(reference = "IP-NEW-256") {
+  const placed = await previewThenOrder([{ reference, quantity: 1 }]);
   expect(placed.status).toBe(201);
   return prisma.order.findUniqueOrThrow({ where: { number: placed.body.data.number } });
 }
@@ -111,7 +111,7 @@ describe("POST /admin/orders/:id/return", () => {
     await agent.post(`/admin/orders/${collected.id}/collect`).send({ method: "cash" }).expect(200);
     expect((await giveBack(agent, collected.id, { fee: 0, method: "ccp" })).status).toBe(409);
 
-    const pickup = await previewThenOrder([{ sku: "CHG-20W", quantity: 1 }], { fulfillment: "pickup", pickupDate: "2026-11-14", pickupTime: "15:00" });
+    const pickup = await previewThenOrder([{ reference: "CHG-20W", quantity: 1 }], { fulfillment: "pickup", pickupDate: "2026-11-14", pickupTime: "15:00" });
     const pickupOrder = await prisma.order.findUniqueOrThrow({ where: { number: pickup.body.data.number } });
     expect((await giveBack(agent, pickupOrder.id, { fee: 0, method: "ccp" })).status).toBe(409);
   });
@@ -272,7 +272,7 @@ describe("POST /admin/orders/:id/collect", () => {
     expect((await agent.post(`/admin/orders/${order.id}/collect`).send({ method: "cash" })).status).toBe(409);
     expect(await prisma.moneyMovement.count()).toBe(1);
 
-    const pickup = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], {
+    const pickup = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {
       fulfillment: "pickup",
       pickupDate: "2026-11-14",
       pickupTime: "15:00",
@@ -385,7 +385,7 @@ describe("l'accueil du back-office", () => {
 describe("GET /admin/orders?stage=", () => {
   it("sépare les nouvelles commandes de celles en cours", async () => {
     const { agent } = await loginAs("admin");
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { stock: 20 } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { stock: 20 } });
     const fresh = await placeDelivery();
     const confirmed = await placeDelivery();
     await advance(agent, confirmed.id, ["confirmed"]);
@@ -409,7 +409,7 @@ describe("GET /admin/orders?stage=", () => {
 describe("GET /admin/orders?sort=", () => {
   // Trois commandes dont l'ordre des dates n'est pas celui des numéros : seule la date doit compter.
   async function threeOrders() {
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { stock: 20 } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { stock: 20 } });
     const orders = [];
     for (const day of ["12", "10", "11"]) {
       const order = await placeDelivery();

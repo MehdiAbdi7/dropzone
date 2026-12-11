@@ -56,7 +56,7 @@ export function fileProblem(file: { type: string; size: number }): string | null
 }
 
 // Le lien à coller dans le bouton « Acheter » de la story : la page de la couleur, l'état et la variante précise.
-export function storyLink(input: { slug: string; color: string; condition: Condition; sku: string }): string {
+export function storyLink(input: { slug: string; color: string; condition: Condition; reference: string }): string {
   const etat = input.condition === "new" ? "neuf" : "occasion";
-  return `/produits/${input.slug}/couleurs?couleur=${encodeURIComponent(input.color)}&etat=${etat}&variante=${encodeURIComponent(input.sku)}`;
+  return `/produits/${input.slug}/couleurs?couleur=${encodeURIComponent(input.color)}&etat=${etat}&variante=${encodeURIComponent(input.reference)}`;
 }

@@ -100,7 +100,7 @@ export async function createCatalog() {
       status: "published",
       minPrice: 2500,
       newPrice: 2500,
-      variants: { create: [{ sku: "CHG-20W", price: 2500, stock: 5 }] },
+      variants: { create: [{ reference: "CHG-20W", price: 2500, stock: 5 }] },
     },
   });
   const phoneCase = await prisma.product.create({
@@ -113,7 +113,7 @@ export async function createCatalog() {
       minPrice: 1800,
       newPrice: 1800,
       compatibleModels: { connect: [{ id: iphone.id }] },
-      variants: { create: [{ sku: "COQ-IP15PM", price: 1800, stock: 10 }] },
+      variants: { create: [{ reference: "COQ-IP15PM", price: 1800, stock: 10 }] },
     },
   });
   const phone = await prisma.product.create({
@@ -129,9 +129,9 @@ export async function createCatalog() {
       newPrice: 245000,
       variants: {
         create: [
-          { sku: "IP-NEW-256", price: 245000, stock: 3, options: { Stockage: "256 Go" } },
+          { reference: "IP-NEW-256", price: 245000, stock: 3, options: { Stockage: "256 Go" } },
           {
-            sku: "IP-R-DEAL",
+            reference: "IP-R-DEAL",
             price: 185000,
             stock: 1,
             condition: "refurbished",
@@ -142,7 +142,7 @@ export async function createCatalog() {
             withBox: false,
           },
           {
-            sku: "IP-R-WIFI",
+            reference: "IP-R-WIFI",
             price: 150000,
             stock: 1,
             condition: "refurbished",
@@ -152,7 +152,7 @@ export async function createCatalog() {
             withBox: false,
           },
           {
-            sku: "IP-R-SOLD",
+            reference: "IP-R-SOLD",
             price: 120000,
             stock: 0,
             condition: "refurbished",
@@ -164,8 +164,8 @@ export async function createCatalog() {
       },
     },
   });
-  const deal = await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-R-DEAL" } });
-  const chargerVariant = await prisma.productVariant.findUniqueOrThrow({ where: { sku: "CHG-20W" } });
+  const deal = await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-R-DEAL" } });
+  const chargerVariant = await prisma.productVariant.findUniqueOrThrow({ where: { reference: "CHG-20W" } });
   await prisma.variantGift.create({ data: { variantId: deal.id, giftVariantId: chargerVariant.id } });
 
   await prisma.product.create({
@@ -183,7 +183,7 @@ export async function createCatalog() {
       brandId: samsungBrand.id,
       status: "draft",
       newPrice: 175000,
-      variants: { create: [{ sku: "ZFLIP6", price: 175000, stock: 2 }] },
+      variants: { create: [{ reference: "ZFLIP6", price: 175000, stock: 2 }] },
     },
   });
 
@@ -234,7 +234,7 @@ export const customer = {
 
 // L'aperçu puis la commande, comme le fait le front.
 export async function previewThenOrder(
-  items: { sku: string; quantity: number }[],
+  items: { reference: string; quantity: number }[],
   extra: Record<string, unknown> = {},
   client: ReturnType<typeof request> | ReturnType<typeof request.agent> = request(app),
 ) {

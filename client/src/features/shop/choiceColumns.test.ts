@@ -4,7 +4,7 @@ import { conditionColumns } from "./choiceColumns";
 import { uniformPhoto } from "./photos";
 
 const variant = (options: Options, stock: number, price: number, condition: Variant["condition"] = "new", warrantyMonths = 12): Variant => ({
-  sku: `${options.Couleur}-${options.Stockage}-${price}-${condition}`,
+  reference: `${options.Couleur}-${options.Stockage}-${price}-${condition}`,
   options,
   price,
   stock,

@@ -13,6 +13,7 @@ import type { ChoiceGroup, Prisma, ProductKind } from "../../generated/prisma/cl
 import { sameColor } from "../../modules/models/modelColors.js";
 import { listScreenSizes } from "../../modules/models/model.service.js";
 import { computeMinNewPrice, computeMinPrice } from "../../modules/products/product.service.js";
+import { referencer } from "../../modules/products/reference.js";
 import { slugify } from "../../utils/slugify.js";
 import { withInches } from "./screenSentence.js";
 import { COLOR_HEX } from "../device-models.js";
@@ -57,22 +58,12 @@ export type DeviceLine = {
 
 export type FillNewReport = {
   devices: DeviceLine[];
-  review: { product: string; sku: string; options: string; price: number; marketPrice: number }[];
+  review: { product: string; reference: string; options: string; price: number; marketPrice: number }[];
   accessories: { name: string; type: string; variants: number; status: "créé" | "existe déjà" }[];
   missingModels: string[];
   notCovered: string[];
   created: { products: number; variants: number; choices: number; lists: number; brands: number; makers: number };
   updated: { products: number; prices: number };
-};
-
-const sku = (taken: Set<string>, base: string): string => {
-  const root = base.slice(0, 36);
-  let candidate = root;
-  for (let n = 2; taken.has(candidate); n++) {
-    candidate = `${root}-${n}`;
-  }
-  taken.add(candidate);
-  return candidate;
 };
 
 async function uniqueSlug(db: Tx, taken: Set<string>, name: string): Promise<string> {
@@ -124,7 +115,13 @@ export async function fillNew(db: Tx, { accessoriesOnly = false }: { accessories
 
   const categories = await db.category.findMany();
   const brands = await db.brand.findMany();
-  const takenSkus = new Set((await db.productVariant.findMany({ select: { sku: true } })).map((v) => v.sku));
+  // Les références des nouvelles variantes suivent la numérotation du magasin (SMART0157, ACC0217…), pas un nom long.
+  const nextReference = referencer(
+    (await db.productVariant.findMany({ select: { reference: true, product: { select: { category: { select: { kind: true } } } } } })).map((v) => ({
+      kind: v.product.category.kind,
+      reference: v.reference,
+    })),
+  );
   const takenSlugs = new Set<string>();
 
   const models = await db.deviceModel.findMany({
@@ -209,9 +206,8 @@ export async function fillNew(db: Tx, { accessoriesOnly = false }: { accessories
       let created: Prisma.ProductVariantCreateWithoutProductInput | null = null;
 
       if (newOnes.length === 0) {
-        const productName = productNameOf(model.brand, model.name);
         created = {
-          sku: sku(takenSkus, `NEUF-${slugify(productName).toUpperCase()}`),
+          reference: nextReference(model.kind),
           options,
           price: row.price,
           stock: row.stock,
@@ -242,7 +238,7 @@ export async function fillNew(db: Tx, { accessoriesOnly = false }: { accessories
           } else if (!sameConfig || variant.price !== row.price) {
             report.review.push({
               product: productNameOf(model.brand, model.name),
-              sku: variant.sku,
+              reference: variant.reference,
               options: Object.values(vo).join(" · "),
               price: variant.price,
               marketPrice: row.price,
@@ -329,7 +325,7 @@ export async function fillNew(db: Tx, { accessoriesOnly = false }: { accessories
   });
   report.created.choices = missingChoices.length;
 
-  await fillAccessories(db, report, models, takenSkus, takenSlugs, categories, brands);
+  await fillAccessories(db, report, models, nextReference, takenSlugs, categories, brands);
   return report;
 }
 
@@ -338,7 +334,7 @@ async function fillAccessories(
   db: Tx,
   report: FillNewReport,
   models: { id: number; kind: string; name: string }[],
-  takenSkus: Set<string>,
+  nextReference: (kind: ProductKind) => string,
   takenSlugs: Set<string>,
   categories: { id: number; kind: ProductKind; name: string }[],
   brands: { id: number; categoryId: number; name: string }[],
@@ -443,7 +439,7 @@ async function fillAccessories(
     // Un verre : chaque taille reçoit les téléphones de cette taille, et le produit leur ensemble.
     const variants = item.variants.map((v) => ({
       ...v,
-      sku: sku(takenSkus, v.sku),
+      reference: nextReference("accessory"),
       compatibleModels: { connect: item.compatibleBySize ? (phonesBySize.get(v.options["Taille de l'écran"]) ?? []) : [] },
     }));
     if (item.compatibleBySize) {

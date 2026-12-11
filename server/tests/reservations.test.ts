@@ -11,11 +11,11 @@ import { createCatalog, previewThenOrder, resetDb } from "./helpers.js";
 // les horaires de départ, changé le 19/11 : ce n'était pas minuit), puis la commande passe « expirée » et
 // l'appareil revient en stock tout seul.
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
-async function reserveToday(sku = "IP-NEW-256") {
+async function reserveToday(reference = "IP-NEW-256") {
   vi.setSystemTime(at("2026-11-14T10:00"));
-  const response = await previewThenOrder([{ sku, quantity: 1 }], {
+  const response = await previewThenOrder([{ reference, quantity: 1 }], {
     fulfillment: "pickup",
     pickupDate: "2026-11-14",
     pickupTime: "15:00",
@@ -66,7 +66,7 @@ describe("releaseExpiredReservations", () => {
   it("remet à jour le prix « dès » du produit d'une occasion libérée", async () => {
     await reserveToday("IP-R-DEAL");
     await releaseExpiredReservations(at("2026-11-14T20:01"));
-    const deal = await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-R-DEAL" }, include: { product: true } });
+    const deal = await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-R-DEAL" }, include: { product: true } });
     expect(deal.stock).toBe(1);
     expect(deal.product.minPrice).toBeLessThanOrEqual(deal.price);
   });

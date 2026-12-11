@@ -82,7 +82,7 @@ export async function purgeSoldMedia(): Promise<number> {
       AND NOT EXISTS (
         SELECT 1 FROM order_items oi
         JOIN orders o ON o.id = oi.order_id
-        WHERE oi.sku = v.sku
+        WHERE oi.reference = v.reference
           AND o.status IN ('pending', 'confirmed', 'shipped', 'delivered', 'reserved')
       )
     RETURNING m.public_id AS "publicId", m.kind::text AS "kind"`;

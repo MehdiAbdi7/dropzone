@@ -20,7 +20,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function placed(extra: Record<string, unknown> = {}, items = [{ sku: "IP-NEW-256", quantity: 1 }]) {
+async function placed(extra: Record<string, unknown> = {}, items = [{ reference: "IP-NEW-256", quantity: 1 }]) {
   const response = await previewThenOrder(items, extra);
   expect(response.status).toBe(201);
   return prisma.order.findUniqueOrThrow({ where: { number: response.body.data.number }, include: { items: true } });
@@ -78,11 +78,11 @@ describe("valider un retrait avec un prix négocié", () => {
 
 describe("une négociation refusée pendant une validation ne laisse aucune trace", () => {
   it("garde le retrait réservé, sans mouvement, sans trace, au prix d'origine", async () => {
-    const order = await placed({ fulfillment: "pickup", pickupDate: TODAY, pickupTime: "15:00" }, [{ sku: "IP-R-DEAL", quantity: 1 }]);
+    const order = await placed({ fulfillment: "pickup", pickupDate: TODAY, pickupTime: "15:00" }, [{ reference: "IP-R-DEAL", quantity: 1 }]);
     const gift = order.items.find((item) => item.isGift)!;
     const paying = order.items.find((item) => !item.isGift)!;
     const { agent } = await openCounter();
-    const stock = (await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-R-DEAL" } })).stock;
+    const stock = (await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-R-DEAL" } })).stock;
 
     for (const prices of [[{ id: gift.id, unitPrice: 100 }], [{ id: paying.id, unitPrice: 10.5 }]]) {
       const response = await agent.post(`/admin/orders/${order.id}/pickup`).send({ method: "cash", prices });
@@ -94,7 +94,7 @@ describe("une négociation refusée pendant une validation ne laisse aucune trac
     expect(after.items.find((item) => item.id === paying.id)).toMatchObject({ unitPrice: paying.unitPrice, grantedById: null });
     expect(await prisma.moneyMovement.count()).toBe(0);
     expect(await prisma.orderEvent.count()).toBe(0);
-    expect((await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-R-DEAL" } })).stock).toBe(stock);
+    expect((await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-R-DEAL" } })).stock).toBe(stock);
   });
 
   it("refuse une ligne d'une autre commande", async () => {
@@ -145,7 +145,7 @@ describe("prix refusés", () => {
   };
 
   it("refuse un prix négatif, non entier ou trop grand, un cadeau, une ligne qui n'est pas de la commande", async () => {
-    const order = await placed({}, [{ sku: "IP-R-DEAL", quantity: 1 }]);
+    const order = await placed({}, [{ reference: "IP-R-DEAL", quantity: 1 }]);
     const paying = order.items.find((item) => !item.isGift)!;
     const gift = order.items.find((item) => item.isGift)!;
     for (const [label, prices, pattern] of [
@@ -229,12 +229,12 @@ describe("modifier une commande garde le prix catalogue", () => {
       .send({
         lines: [
           { id: order.items[0].id, quantity: 1, unitPrice: 240_000 },
-          { sku: "COQ-IP15PM", quantity: 1, unitPrice: 1_800 },
+          { reference: "COQ-IP15PM", quantity: 1, unitPrice: 1_800 },
         ],
       })
       .expect(200);
     const items = await prisma.orderItem.findMany({ where: { orderId: order.id }, orderBy: { id: "asc" } });
     expect(items[0]).toMatchObject({ unitPrice: 240_000, listPrice: 245_000, grantedById: user.id });
-    expect(items[1]).toMatchObject({ sku: "COQ-IP15PM", unitPrice: 1_800, listPrice: 1_800, grantedById: null });
+    expect(items[1]).toMatchObject({ reference: "COQ-IP15PM", unitPrice: 1_800, listPrice: 1_800, grantedById: null });
   });
 });

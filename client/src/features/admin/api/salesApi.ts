@@ -13,7 +13,7 @@ export type SaleBody = {
   note?: string;
   acceptLimitations: boolean;
   // `unitPrice` : le prix accordé, seulement quand il a été négocié ; absent, le serveur prend le catalogue.
-  lines: { sku: string; quantity: number; unitPrice?: number }[];
+  lines: { reference: string; quantity: number; unitPrice?: number }[];
 };
 
 // `notices` : les mises en garde du calcul du ticket, par exemple un cadeau épuisé qui n'a pas été offert.

@@ -97,7 +97,7 @@ export default function EditProductPage() {
         key={product.variants.map((variant) => variant.id).join("-")}
         productId={product.id}
         initial={draftFromProduct(product)}
-        ownSkus={product.variants.map((variant) => variant.sku)}
+        ownReferences={product.variants.map((variant) => variant.reference)}
         onSaved={() => setSavedAt(Date.now())}
         initialList={list === "neuf" ? "new" : list === "occasion" ? "used" : undefined}
         trail={productTrail({ category: product.category, brand: product.brand ?? null, maker: product.maker ?? null, deviceModel: product.deviceModel ? { name: product.deviceModel.name, series: product.deviceModel.series ?? null } : null })}

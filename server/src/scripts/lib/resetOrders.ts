@@ -36,7 +36,7 @@ export async function resetOrders(db: Tx, { keepStock }: { keepStock: boolean })
   if (!keepStock) {
     const items = await db.orderItem.findMany({
       where: { order: { status: { notIn: [...STOCK_ALREADY_BACK] } } },
-      select: { sku: true, quantity: true, productId: true },
+      select: { reference: true, quantity: true, productId: true },
     });
     await restockItems(db, items);
     restockedUnits = items.reduce((sum, item) => sum + item.quantity, 0);

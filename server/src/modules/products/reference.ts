@@ -1,8 +1,7 @@
+import type { Tx } from "../../config/db.js";
 import type { ProductKind } from "../../generated/prisma/client.js";
-import { Prisma } from "../../generated/prisma/client.js";
-import type { prisma as appPrisma } from "../../config/db.js";
 
-// Donne une référence à chaque variante qui n'en a pas (11/12). La référence est le code-barres de l'étiquette du magasin :
+// Le code d'une variante (12/12), seul identifiant visible depuis le retrait de la référence : la référence. C'est le code-barres de l'étiquette du magasin :
 // le gérant colle une étiquette par boîte avec un code comme « SMART0893 », et le scan du Comptoir la reconnaît.
 //
 // Les formes connues viennent de ses étiquettes et de ses annonces : « SMART » + 4 chiffres pour un smartphone, 5 ou 6 chiffres
@@ -53,25 +52,24 @@ export function planReferences(rows: VariantRow[]): Assigned[] {
   return plan;
 }
 
-// Lit les variantes, fait le plan et, avec `apply`, l'écrit. Sans `apply`, rien n'est écrit : le plan seul est rendu.
-// Une requête par paquet de 500 (une seule transaction de tableau : celle de Neon est limitée à quelques secondes).
-export async function numberVariants(prisma: typeof appPrisma, { apply }: { apply: boolean }): Promise<Assigned[]> {
-  const variants = await prisma.productVariant.findMany({
-    select: { id: true, reference: true, product: { select: { category: { select: { kind: true } } } } },
-    orderBy: { id: "asc" },
-  });
-  const plan = planReferences(variants.map((variant) => ({ id: variant.id, kind: variant.product.category.kind, reference: variant.reference })));
-  if (!apply) return plan;
+// Les références à donner à `count` variantes NOUVELLES d'une famille : le numéro suivant de la famille, jamais une référence
+// déjà prise. `db` : la base ou la transaction en cours.
+export async function newReferences(db: Pick<Tx, "productVariant">, kind: ProductKind, count: number): Promise<string[]> {
+  if (count === 0) return [];
+  const existing = await db.productVariant.findMany({ select: { reference: true, product: { select: { category: { select: { kind: true } } } } } });
+  const rows: VariantRow[] = existing.map((variant, index) => ({ id: index + 1, kind: variant.product.category.kind, reference: variant.reference }));
+  const wanted = Array.from({ length: count }, (_, index) => ({ id: rows.length + index + 1, kind, reference: null }));
+  return planReferences([...rows, ...wanted]).map((item) => item.reference);
+}
 
-  const writes: Prisma.PrismaPromise<number>[] = [];
-  for (let start = 0; start < plan.length; start += 500) {
-    const values = plan.slice(start, start + 500).map((item) => Prisma.sql`(${item.id}::int, ${item.reference}::text)`);
-    // `reference IS NULL` : une référence posée entre le plan et l'écriture n'est jamais écrasée.
-    writes.push(prisma.$executeRaw`
-      UPDATE product_variants AS v SET reference = d.reference
-      FROM (VALUES ${Prisma.join(values)}) AS d(id, reference)
-      WHERE v.id = d.id AND v.reference IS NULL`);
-  }
-  await prisma.$transaction(writes);
-  return plan;
+// Un distributeur de références pour un script qui crée beaucoup de variantes d'un coup, sans relire la base à chaque fois :
+// `next("accessory")` donne ACC0217, puis ACC0218… sans jamais reprendre une référence de `existing`.
+export function referencer(existing: Omit<VariantRow, "id">[]): (kind: ProductKind) => string {
+  const rows: VariantRow[] = existing.map((row, index) => ({ ...row, id: index + 1 }));
+  return (kind) => {
+    const wanted: VariantRow = { id: rows.length + 1, kind, reference: null };
+    const given = planReferences([...rows, wanted]).find((item) => item.id === wanted.id)!;
+    rows.push({ ...wanted, reference: given.reference });
+    return given.reference;
+  };
 }

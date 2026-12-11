@@ -5,7 +5,7 @@ import { byColor, groupState, groupStatus, optionsWithoutColor, variantGroups, v
 // La fiche produit en fenêtres (23/11) : le neuf scellé et l'occasion dans deux listes séparées.
 const variant = (condition: VariantDraft["condition"], patch: Partial<VariantDraft> = {}): VariantDraft => ({
   ...emptyVariant(condition, "phone"),
-  sku: `SKU-${Math.random()}`,
+  reference: `SKU-${Math.random()}`,
   price: "100000",
   ...patch,
 });

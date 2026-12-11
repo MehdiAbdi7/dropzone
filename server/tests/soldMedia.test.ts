@@ -38,7 +38,7 @@ beforeEach(async () => {
   catalog = await createCatalog();
 });
 
-const variantId = (sku: string) => prisma.productVariant.findUniqueOrThrow({ where: { sku } }).then((variant) => variant.id);
+const variantId = (reference: string) => prisma.productVariant.findUniqueOrThrow({ where: { reference } }).then((variant) => variant.id);
 const mediaCount = (id: number) => prisma.variantMedia.count({ where: { variantId: id } });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 250));
 
@@ -59,12 +59,12 @@ const expectFilesDestroyed = async (tag: string) => {
   });
 };
 
-async function counterSale(sku: string) {
+async function counterSale(reference: string) {
   const { agent } = await loginAs("admin");
   await agent.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);
   await agent
     .post("/admin/sales")
-    .send({ fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ sku, quantity: 1 }] })
+    .send({ fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ reference, quantity: 1 }] })
     .expect(201);
 }
 
@@ -117,7 +117,7 @@ describe("une vente faite (payée)", () => {
   it("une commande du site payée à la livraison (encaissée) supprime les médias", async () => {
     const id = await variantId("IP-R-DEAL");
     await seedMedia(id);
-    await previewThenOrder([{ sku: "IP-R-DEAL", quantity: 1 }]).then((response) => expect(response.status).toBe(201));
+    await previewThenOrder([{ reference: "IP-R-DEAL", quantity: 1 }]).then((response) => expect(response.status).toBe(201));
     await settle();
     await prisma.order.updateMany({ data: { status: "collected" } });
 
@@ -133,7 +133,7 @@ describe("une commande qui n'est pas encore une vente", () => {
     const id = await variantId("IP-R-DEAL");
     await seedMedia(id);
 
-    const response = await previewThenOrder([{ sku: "IP-R-DEAL", quantity: 1 }]);
+    const response = await previewThenOrder([{ reference: "IP-R-DEAL", quantity: 1 }]);
     await settle();
 
     expect(response.status).toBe(201);
@@ -144,7 +144,7 @@ describe("une commande qui n'est pas encore une vente", () => {
   it("chaque état en cours garde les médias (confirmée, expédiée, livrée, réservée) ; récupérée les supprime", async () => {
     const id = await variantId("IP-R-DEAL");
     await seedMedia(id);
-    await previewThenOrder([{ sku: "IP-R-DEAL", quantity: 1 }]);
+    await previewThenOrder([{ reference: "IP-R-DEAL", quantity: 1 }]);
     await settle();
 
     for (const status of ["confirmed", "shipped", "delivered", "reserved"] as const) {
@@ -160,7 +160,7 @@ describe("une commande qui n'est pas encore une vente", () => {
   it("une commande annulée ou expirée qui remet le stock garde les médias", async () => {
     const id = await variantId("IP-R-DEAL");
     await seedMedia(id);
-    await previewThenOrder([{ sku: "IP-R-DEAL", quantity: 1 }]);
+    await previewThenOrder([{ reference: "IP-R-DEAL", quantity: 1 }]);
     await settle();
     await prisma.order.updateMany({ data: { status: "cancelled" } });
     await prisma.productVariant.update({ where: { id }, data: { stock: 1 } });
@@ -187,7 +187,7 @@ describe("un stock qui ne tombe pas à 0", () => {
     const id = await variantId("IP-R-SOLD");
     await seedMedia(id);
 
-    await request(app).post("/orders/preview").send({ items: [{ sku: "IP-R-WIFI", quantity: 1 }] }).expect(200);
+    await request(app).post("/orders/preview").send({ items: [{ reference: "IP-R-WIFI", quantity: 1 }] }).expect(200);
     await settle();
 
     expect(await mediaCount(id)).toBe(2);
@@ -219,14 +219,14 @@ describe("la fiche produit du back-office", () => {
         status: "published",
         variants: {
           create: [
-            { sku: "S24U-A", price: 170000, stock: 2, warrantyMonths: 12 },
-            { sku: "S24U-B", price: 175000, stock: 1, warrantyMonths: 12 },
+            { reference: "S24U-A", price: 170000, stock: 2, warrantyMonths: 12 },
+            { reference: "S24U-B", price: 175000, stock: 1, warrantyMonths: 12 },
           ],
         },
       },
-      select: { id: true, variants: { select: { id: true, sku: true }, orderBy: { sku: "asc" } } },
+      select: { id: true, variants: { select: { id: true, reference: true }, orderBy: { reference: "asc" } } },
     });
-    const body = (variants: { id: number; sku: string; stock: number }[]) => ({
+    const body = (variants: { id: number; reference: string; stock: number }[]) => ({
       name: "Galaxy S24 Ultra",
       description: "Grand écran",
       categoryId: catalog.phones.id,

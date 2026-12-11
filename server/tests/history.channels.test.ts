@@ -36,7 +36,7 @@ async function makeOrder(type: OrderType, date: string, unitPrice: number, unitC
       subtotal: unitPrice,
       shippingFee: 0,
       total: unitPrice,
-      items: { create: [{ sku: `SKU-${counter}`, name: "Article", unitPrice, quantity: 1, unitCost }] },
+      items: { create: [{ reference: `référence-${counter}`, name: "Article", unitPrice, quantity: 1, unitCost }] },
     },
   });
 }

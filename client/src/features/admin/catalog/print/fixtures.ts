@@ -3,8 +3,7 @@ import type { SheetProduct, SheetVariant } from "@/features/admin/api/catalogShe
 // Des produits d'essai pour les tests de la feuille du catalogue.
 export const variant = (over: Partial<SheetVariant> = {}): SheetVariant => ({
   id: 1,
-  sku: "SKU-1",
-  reference: null,
+  reference: "SMART0001",
   options: {},
   condition: "new",
   grade: null,

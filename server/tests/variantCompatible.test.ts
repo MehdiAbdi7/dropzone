@@ -22,9 +22,9 @@ const glass = (variants: unknown[]) => ({
   variants,
 });
 
-const size = (value: string, sku: string, compatibleModelIds: number[], id?: number) => ({
+const size = (value: string, reference: string, compatibleModelIds: number[], id?: number) => ({
   ...(id ? { id } : {}),
-  sku,
+  reference,
   price: 1500,
   stock: 10,
   options: { "Taille de l'écran": value },
@@ -72,7 +72,7 @@ describe("Téléphones compatibles d'une variante", () => {
   it("la fiche publique donne les compatibles de chaque variante", async () => {
     const { slug } = await createGlass();
     const response = await request(app).get(`/products/${slug}`);
-    const variant = response.body.data.variants.find((v: { sku: string }) => v.sku === "VER-FG-67");
+    const variant = response.body.data.variants.find((v: { reference: string }) => v.reference === "VER-FG-67");
     expect(variant.compatibleModels).toEqual([{ brand: "Apple", name: "iPhone 15 Pro Max", slug: "apple-iphone-15-pro-max" }]);
   });
 
@@ -85,7 +85,7 @@ describe("Téléphones compatibles d'une variante", () => {
 
 describe("Un produit à beaucoup de variantes", () => {
   it("accepte 81 variantes (la coque MagSafe iPhone : 27 modèles × 3 couleurs)", async () => {
-    const variants = Array.from({ length: 81 }, (_, index) => ({ sku: `COQM-${index}`, price: 4500, stock: 10, options: { Modèle: `M${index}` } }));
+    const variants = Array.from({ length: 81 }, (_, index) => ({ reference: `COQM-${index}`, price: 4500, stock: 10, options: { Modèle: `M${index}` } }));
     const response = await admin.post("/admin/products").send(glass(variants));
     expect(response.status).toBe(201);
   });
@@ -116,7 +116,7 @@ describe("Compatibles de la fiche d'un verre", () => {
   it("restent ceux du formulaire quand aucune variante n'a de téléphone (une coque)", async () => {
     const created = await admin
       .post("/admin/products")
-      .send({ ...glass([{ sku: "COQ-1", price: 2500, stock: 10, options: { Modèle: "iPhone 15 Pro Max" } }]), compatibleModelIds: [catalog.iphone.id] });
+      .send({ ...glass([{ reference: "COQ-1", price: 2500, stock: 10, options: { Modèle: "iPhone 15 Pro Max" } }]), compatibleModelIds: [catalog.iphone.id] });
     const detail = await admin.get(`/admin/products/${created.body.data.id}`);
     expect(ids(detail.body.data.compatibleModels)).toEqual([catalog.iphone.id]);
   });

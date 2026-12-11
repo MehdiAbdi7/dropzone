@@ -71,7 +71,7 @@ function ArticleSheet({ item }: { item: Item }) {
     ["État", item.isGift ? "Article offert" : CONDITION_LABELS[item.condition]],
     ["Garantie", item.warrantyMonths ? `${item.warrantyMonths} mois` : null],
     ["Référence magasin", item.reference],
-    ["Code produit", item.sku],
+    ["Code produit", item.reference],
     ["Quantité", String(item.quantity)],
   ];
   const reduction = reductionLine(item);

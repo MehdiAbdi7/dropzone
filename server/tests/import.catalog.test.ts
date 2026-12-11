@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../src/config/db.js";
 import { importDropzone } from "../src/scripts/import/catalog.js";
-import { importSku, type RawRow } from "../src/scripts/import/listing.js";
+import { importReference, type RawRow } from "../src/scripts/import/listing.js";
 import { OFFICIAL_SPECS } from "../src/scripts/import/official-specs.js";
 import { createCatalog, resetDb } from "./helpers.js";
 
@@ -68,12 +68,15 @@ const rows = (latitudePrice = "68000") => [
   row({ code: "C-IGNORE", type: "pc", modele: "Apple MacBook Pro « M3 15,4 pouces » (2024) Minuit, à vérifier", prix_da: "228000" }),
 ];
 
-const variant = (code: string) => prisma.productVariant.findUniqueOrThrow({ where: { sku: importSku(code) }, include: { product: true } });
+// La clé d'une annonce dans la base : sa référence du magasin quand elle en porte une, sinon « IG- » + le hash de son code.
+const KEYS: Record<string, string> = { "C-LAT7400": "41240", "C-L13": "61119", "C-REF-NEW": "88888" };
+const keyOf = (code: string) => KEYS[code] ?? importReference(code);
+const variant = (code: string) => prisma.productVariant.findUniqueOrThrow({ where: { reference: keyOf(code) }, include: { product: true } });
 
 beforeEach(async () => {
   await resetDb();
   await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-R-WIFI" }, data: { reference: "51057" } });
+  await prisma.productVariant.update({ where: { reference: "IP-R-WIFI" }, data: { reference: "51057" } });
   // Une catégorie que DropZone ne vend pas, avec un produit cité par une commande.
   const watches = await prisma.category.create({ data: { name: "Montres connectées", slug: "montres-connectees", kind: "watch" } });
   const watchBrand = await prisma.brand.create({ data: { categoryId: watches.id, name: "Apple Watch", slug: "apple-watch", makerName: "Apple" } });
@@ -86,7 +89,7 @@ beforeEach(async () => {
       categoryId: watches.id,
       brandId: watchBrand.id,
       status: "published",
-      variants: { create: [{ sku: "AW9-41", price: 60000, stock: 2, warrantyMonths: 12 }] },
+      variants: { create: [{ reference: "AW9-41", price: 60000, stock: 2, warrantyMonths: 12 }] },
     },
   });
   await prisma.order.create({
@@ -101,7 +104,7 @@ beforeEach(async () => {
       subtotal: 60000,
       shippingFee: 0,
       total: 60000,
-      items: { create: [{ productId: watch.id, sku: "AW9-41", name: "Apple Watch Series 9", unitPrice: 60000, quantity: 1 }] },
+      items: { create: [{ productId: watch.id, reference: "AW9-41", name: "Apple Watch Series 9", unitPrice: 60000, quantity: 1 }] },
     },
   });
 });
@@ -198,7 +201,7 @@ describe("importDropzone : le premier import", () => {
     const report = await importDropzone(prisma, rows());
     expect(report.removed).toMatchObject({ categories: 1, products: 1 });
     expect(await prisma.category.findUnique({ where: { slug: "montres-connectees" } })).toBeNull();
-    const line = await prisma.orderItem.findFirstOrThrow({ where: { sku: "AW9-41" } });
+    const line = await prisma.orderItem.findFirstOrThrow({ where: { reference: "AW9-41" } });
     expect(line).toMatchObject({ name: "Apple Watch Series 9", productId: null });
   });
 });
@@ -232,7 +235,7 @@ describe("importDropzone : le rejeu", () => {
 
   it("ne remet pas en stock un exemplaire vendu, et garde la boîte corrigée par le gérant", async () => {
     await importDropzone(prisma, rows());
-    await prisma.productVariant.update({ where: { sku: importSku("C-S24") }, data: { stock: 0, withBox: true } });
+    await prisma.productVariant.update({ where: { reference: keyOf("C-S24") }, data: { stock: 0, withBox: true } });
     await importDropzone(prisma, rows());
     expect(await variant("C-S24")).toMatchObject({ stock: 0, withBox: true });
   });
@@ -241,18 +244,28 @@ describe("importDropzone : le rejeu", () => {
 // Le relevé décrit le passé, le back-office décrit le présent : un rejeu ne suit que ce
 // qui a changé dans le relevé depuis l'import précédent (relecture du 04/11).
 describe("importDropzone : le travail du gérant survit au rejeu", () => {
-  it("garde la note, la batterie, les détails, l'origine, la référence, le prix et les options corrigés", async () => {
+  // La référence est la clé de l'annonce : la changer au back-office coupe le lien. L'import ne recrée pas l'exemplaire (même
+  // règle qu'une variante supprimée), il ne fait donc jamais de doublon.
+  it("ne recrée pas un exemplaire dont le gérant a changé la référence", async () => {
+    await importDropzone(prisma, rows());
+    await prisma.productVariant.update({ where: { reference: keyOf("C-S24") }, data: { reference: "SMART0777" } });
+    const report = await importDropzone(prisma, rows());
+    expect(report.created.variants).toBe(0);
+    expect(await prisma.productVariant.count({ where: { reference: keyOf("C-S24") } })).toBe(0);
+    expect(await prisma.productVariant.count({ where: { reference: "SMART0777" } })).toBe(1);
+  });
+
+  it("garde la note, la batterie, les détails, l'origine, le prix et les options corrigés", async () => {
     await importDropzone(prisma, rows());
     const corrected = {
       grade: 8,
       batteryHealth: 86,
       details: "Rayure au dos",
       origin: "Canada",
-      reference: "77777",
       price: 79000,
       options: { Stockage: "256 Go", RAM: "8 Go", SIM: "Double SIM", Couleur: "Noir" },
     };
-    await prisma.productVariant.update({ where: { sku: importSku("C-S24") }, data: corrected });
+    await prisma.productVariant.update({ where: { reference: keyOf("C-S24") }, data: corrected });
     const report = await importDropzone(prisma, rows());
     expect(report.updated.variants).toBe(0);
     expect(await variant("C-S24")).toMatchObject(corrected);
@@ -260,7 +273,7 @@ describe("importDropzone : le travail du gérant survit au rejeu", () => {
 
   it("suit un prix changé dans le relevé sans effacer le reste de ce que le gérant a corrigé", async () => {
     await importDropzone(prisma, rows());
-    await prisma.productVariant.update({ where: { sku: importSku("C-LAT7400") }, data: { grade: 9, batteryHealth: 81 } });
+    await prisma.productVariant.update({ where: { reference: keyOf("C-LAT7400") }, data: { grade: 9, batteryHealth: 81 } });
     const report = await importDropzone(prisma, rows("65000"));
     expect(report.updated.variants).toBe(1);
     expect(await variant("C-LAT7400")).toMatchObject({ price: 65000, grade: 9, batteryHealth: 81 });
@@ -268,7 +281,7 @@ describe("importDropzone : le travail du gérant survit au rejeu", () => {
 
   it("ne recrée pas un exemplaire ni un produit supprimés dans le back-office", async () => {
     await importDropzone(prisma, rows());
-    await prisma.productVariant.delete({ where: { sku: importSku("C-S24") } });
+    await prisma.productVariant.delete({ where: { reference: keyOf("C-S24") } });
     await prisma.product.delete({ where: { id: (await variant("C-IPADMINI")).productId } });
     const report = await importDropzone(prisma, rows());
     expect(report.created).toMatchObject({ products: 0, variants: 0 });
@@ -278,7 +291,7 @@ describe("importDropzone : le travail du gérant survit au rejeu", () => {
         { code: "C-IPADMINI", reason: "supprimé dans le back-office" },
       ]),
     );
-    expect(await prisma.productVariant.findUnique({ where: { sku: importSku("C-S24") } })).toBeNull();
+    expect(await prisma.productVariant.findUnique({ where: { reference: keyOf("C-S24") } })).toBeNull();
   });
 
   it("ne range pas dans une série les modèles que le gérant a laissés sans série", async () => {

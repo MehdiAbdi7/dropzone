@@ -5,7 +5,7 @@ import { findVariant, isPossible, phonesOf, pillState, sizeForPhone } from "./op
 const phone = (name: string) => ({ brand: name.startsWith("iPhone") ? "Apple" : "Samsung", name, slug: name.toLowerCase().replace(/ /g, "-") });
 
 const variant = (options: Record<string, string>, over: Partial<Variant> = {}): Variant => ({
-  sku: Object.values(options).join("-"),
+  reference: Object.values(options).join("-"),
   options,
   price: 1000,
   stock: 10,
@@ -38,7 +38,7 @@ const glass = [
 
 describe("findVariant", () => {
   it("rend la variante dont toutes les options sont choisies", () => {
-    expect(findVariant(pack, { Câble: "USB-C", Puissance: "20 W" })?.sku).toBe("USB-C-20 W");
+    expect(findVariant(pack, { Câble: "USB-C", Puissance: "20 W" })?.reference).toBe("USB-C-20 W");
   });
 
   it("rend undefined tant qu'une option manque", () => {

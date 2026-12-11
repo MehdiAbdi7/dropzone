@@ -40,7 +40,7 @@ async function sell(createdAt: Date, months: number | null = 12) {
       shippingFee: 0,
       total: 80_000,
       createdAt,
-      items: { create: [{ sku: "IP13-128", name: "iPhone 13", unitPrice: 80_000, quantity: 1, warrantyMonths: months }] },
+      items: { create: [{ reference: "IP13-128", name: "iPhone 13", unitPrice: 80_000, quantity: 1, warrantyMonths: months }] },
     },
     select: { number: true, items: { select: { id: true } } },
   });

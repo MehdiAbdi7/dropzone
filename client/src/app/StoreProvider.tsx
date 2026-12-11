@@ -10,7 +10,7 @@ import { makeStore, type AppStore } from "@/lib/store";
 const CART_KEY = "dropzone-cart";
 
 // Un panier abîmé (modifié à la main) ne doit pas faire planter la page : parseStoredCart
-// vérifie chaque article. L'ancien format (SKU et quantité seuls) se relit tel quel.
+// vérifie chaque article. L'ancien format (référence et quantité seuls) se relit tel quel.
 function readCart(): StoredCartItem[] {
   try {
     return parseStoredCart(localStorage.getItem(CART_KEY));

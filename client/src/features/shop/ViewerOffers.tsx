@@ -13,13 +13,13 @@ import { modelSpecs } from "./specRows";
 // Un neuf : le choix de stockage, le prix et le bouton panier (NewPicker). Une occasion : la liste des
 // appareils, une radiographie chacun (RefurbishedList). « Changer de couleur » rend la main à la visionneuse.
 // Depuis le 26/11, la variante choisie (le stockage d'un neuf, l'appareil d'une occasion) remonte à la visionneuse
-// (`onShow`) : ce sont ses photos et sa vidéo qui s'affichent sous le téléphone. `shownSku` : celle qui est montrée.
+// (`onShow`) : ce sont ses photos et sa vidéo qui s'affichent sous le téléphone. `shownReference` : celle qui est montrée.
 export default function ViewerOffers({
   product,
   colorName,
   condition,
   palette,
-  shownSku,
+  shownReference,
   onShow,
   onBack,
 }: {
@@ -27,7 +27,7 @@ export default function ViewerOffers({
   colorName: string;
   condition: JourneyCondition;
   palette: Palette;
-  shownSku: string | null;
+  shownReference: string | null;
   onShow: (variant: Variant) => void;
   onBack: () => void;
 }) {
@@ -40,9 +40,9 @@ export default function ViewerOffers({
         ← Changer de couleur
       </button>
       {condition === "new" ? (
-        <NewPicker variants={variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen initialSku={shownSku ?? undefined} onCurrent={onShow} specs={specs} />
+        <NewPicker variants={variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen initialReference={shownReference ?? undefined} onCurrent={onShow} specs={specs} />
       ) : (
-        <RefurbishedList variants={variants} kind={product.category.kind} palette={palette} initialSku={shownSku ?? undefined} onCurrent={onShow} specs={specs} />
+        <RefurbishedList variants={variants} kind={product.category.kind} palette={palette} initialReference={shownReference ?? undefined} onCurrent={onShow} specs={specs} />
       )}
     </div>
   );

@@ -86,8 +86,8 @@ describe("replaceProblem", () => {
 
 describe("buildReplaceBody", () => {
   it("envoie l'article donné, le moyen et l'appareil en panne, sans prix de reprise", () => {
-    const body = buildReplaceBody({ sku: "IP-NEW-256", method: "cash", acceptLimitations: true, tradeIn: brokenPhone() });
-    expect(body).toMatchObject({ method: "cash", acceptLimitations: true, line: { sku: "IP-NEW-256" } });
+    const body = buildReplaceBody({ reference: "IP-NEW-256", method: "cash", acceptLimitations: true, tradeIn: brokenPhone() });
+    expect(body).toMatchObject({ method: "cash", acceptLimitations: true, line: { reference: "IP-NEW-256" } });
     expect(body.tradeIn).toMatchObject({ deviceModelId: 7, color: "Titane naturel", options: { Stockage: "256 Go" }, warrantyMonths: 3 });
     expect("price" in body.tradeIn).toBe(false);
   });

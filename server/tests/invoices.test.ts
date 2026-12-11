@@ -10,7 +10,7 @@ const at = (algiers: string) => new Date(`${algiers}+01:00`);
 beforeEach(async () => {
   await resetDb();
   await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at("2026-11-16T10:00"));
 });
@@ -29,7 +29,7 @@ const sale = (over: Record<string, unknown> = {}) => ({
   fullName: "Amine Test",
   phone: "0555 12 34 56",
   method: "cash",
-  lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+  lines: [{ reference: "IP-NEW-256", quantity: 1 }],
   ...over,
 });
 
@@ -91,7 +91,7 @@ describe("POST /admin/orders/:id/invoice", () => {
   it("une vente au magasin : facture préremplie, numéro F-2026-0001, total en lettres", async () => {
     const { agent } = await counter();
     expect((await setSettings(agent, { nif: "001234567890123", address: "Kouba, Alger" })).status).toBe(200);
-    const created = await agent.post("/admin/sales").send(sale({ lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }] })).expect(201);
+    const created = await agent.post("/admin/sales").send(sale({ lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }] })).expect(201);
 
     const response = await invoiceOf(agent, created.body.data.id);
     expect(response.status).toBe(200);
@@ -120,7 +120,7 @@ describe("POST /admin/orders/:id/invoice", () => {
   it("garde son numéro aux ouvertures suivantes, la commande suivante prend le suivant", async () => {
     const { agent } = await counter();
     const first = (await agent.post("/admin/sales").send(sale()).expect(201)).body.data.id;
-    const second = (await agent.post("/admin/sales").send(sale({ lines: [{ sku: "CHG-20W", quantity: 1 }] })).expect(201)).body.data.id;
+    const second = (await agent.post("/admin/sales").send(sale({ lines: [{ reference: "CHG-20W", quantity: 1 }] })).expect(201)).body.data.id;
 
     expect((await invoiceOf(agent, first)).body.data.number).toBe("F-2026-0001");
     expect((await invoiceOf(agent, first)).body.data.number).toBe("F-2026-0001");
@@ -146,7 +146,7 @@ describe("POST /admin/orders/:id/invoice", () => {
     expect((await invoiceOf(agent, first)).body.data.number).toBe("F-2026-0001");
     vi.setSystemTime(at("2027-01-01T09:00"));
     await agent.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);
-    const next = (await agent.post("/admin/sales").send(sale({ lines: [{ sku: "CHG-20W", quantity: 1 }] })).expect(201)).body.data.id;
+    const next = (await agent.post("/admin/sales").send(sale({ lines: [{ reference: "CHG-20W", quantity: 1 }] })).expect(201)).body.data.id;
     expect((await invoiceOf(agent, next)).body.data.number).toBe("F-2027-0001");
   });
 
@@ -170,7 +170,7 @@ describe("POST /admin/orders/:id/invoice", () => {
 
   it("les articles offerts sont des lignes à 0 DA", async () => {
     const { agent } = await counter();
-    const id = (await agent.post("/admin/sales").send(sale({ lines: [{ sku: "IP-R-DEAL", quantity: 1 }] })).expect(201)).body.data.id;
+    const id = (await agent.post("/admin/sales").send(sale({ lines: [{ reference: "IP-R-DEAL", quantity: 1 }] })).expect(201)).body.data.id;
     const invoice = (await invoiceOf(agent, id)).body.data;
     const gift = invoice.lines.find((line: { isGift: boolean }) => line.isGift);
     expect(gift).toMatchObject({ unitPrice: 0, lineTotal: 0 });
@@ -179,7 +179,7 @@ describe("POST /admin/orders/:id/invoice", () => {
   it("la TVA est calculée en plus du total, qui reste le prix hors taxe", async () => {
     const { agent } = await counter();
     expect((await setSettings(agent, { vatRate: 19 })).status).toBe(200);
-    const id = (await agent.post("/admin/sales").send(sale({ lines: [{ sku: "CHG-20W", quantity: 1 }] })).expect(201)).body.data.id;
+    const id = (await agent.post("/admin/sales").send(sale({ lines: [{ reference: "CHG-20W", quantity: 1 }] })).expect(201)).body.data.id;
     const invoice = (await invoiceOf(agent, id)).body.data;
     // 2 500 DA hors taxe + 475 de TVA (19 %) = 2 975 DA, seulement si on l'active devant la facture.
     expect(invoice.vat).toEqual({ rate: 19, amount: 475, totalInWords: "deux mille neuf cent soixante-quinze dinars algériens" });
@@ -188,7 +188,7 @@ describe("POST /admin/orders/:id/invoice", () => {
 
   describe("livraison", () => {
     const order = async () => {
-      const placed = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }]);
+      const placed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }]);
       expect(placed.status).toBe(201);
       return prisma.order.findFirstOrThrow({ orderBy: { id: "desc" } });
     };
@@ -224,7 +224,7 @@ describe("POST /admin/orders/:id/invoice", () => {
   describe("retrait", () => {
     it("refusé tant que le téléphone n'est pas récupéré, possible ensuite", async () => {
       const { agent } = await counter();
-      const placed = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", pickupDate: "2026-11-16", pickupTime: "15:00" });
+      const placed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", pickupDate: "2026-11-16", pickupTime: "15:00" });
       expect(placed.status).toBe(201);
       const pickup = await prisma.order.findFirstOrThrow({ orderBy: { id: "desc" } });
 

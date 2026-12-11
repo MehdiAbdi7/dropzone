@@ -65,7 +65,7 @@ export const replaceBodySchema = z.object({
   method: paymentMethodSchema,
   acceptLimitations: z.boolean().default(false),
   line: z.object({
-    sku: z.string().trim().toUpperCase().min(3).max(40),
+    reference: z.string().trim().toUpperCase().min(3).max(40),
     unitPrice: z.number().int().min(0).max(10_000_000).optional(),
   }),
   tradeIn: replacementTradeInSchema,

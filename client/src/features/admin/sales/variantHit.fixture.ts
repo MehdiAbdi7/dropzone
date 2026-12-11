@@ -4,7 +4,7 @@ import type { VariantHit } from "./ticket";
 // fiche à leur valeur « vide ». Chaque test change seulement ce qui l'intéresse.
 export function makeHit(over: Partial<VariantHit> = {}): VariantHit {
   return {
-    sku: "IP-NEW-256",
+    reference: "IP-NEW-256",
     productId: 1,
     productName: "iPhone 15 Pro Max",
     options: { Stockage: "256 Go" },
@@ -23,7 +23,6 @@ export function makeHit(over: Partial<VariantHit> = {}): VariantHit {
     details: null,
     warrantyMonths: null,
     origin: null,
-    reference: null,
     serialNumber: null,
     purchasePrice: null,
     gifts: [],

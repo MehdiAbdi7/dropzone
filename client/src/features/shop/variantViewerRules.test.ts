@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ProductDetail, Variant } from "@/types/api";
 import { deckOf, hasViewer, mainPhoto, startDeck, usesVariantViewer, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
-const variant = (sku: string, over: Partial<Variant> = {}): Variant =>
-  ({ sku, options: {}, price: 100, stock: 1, condition: "refurbished", ...over }) as Variant;
+const variant = (reference: string, over: Partial<Variant> = {}): Variant =>
+  ({ reference, options: {}, price: 100, stock: 1, condition: "refurbished", ...over }) as Variant;
 
 const laptop = (variants: Variant[], over: Partial<ProductDetail> = {}): ProductDetail =>
   ({ category: { name: "PC", slug: "pc", kind: "laptop" }, images: [], colors: [], variants, ...over }) as ProductDetail;
@@ -28,7 +28,7 @@ describe("qui a la visionneuse", () => {
 
 describe("deckOf", () => {
   it("garde les variantes en stock de l'état, de la moins chère à la plus chère", () => {
-    expect(deckOf(stock, "refurbished").map((one) => one.sku)).toEqual(["o-pas-cher", "o-cher"]);
+    expect(deckOf(stock, "refurbished").map((one) => one.reference)).toEqual(["o-pas-cher", "o-cher"]);
   });
 });
 

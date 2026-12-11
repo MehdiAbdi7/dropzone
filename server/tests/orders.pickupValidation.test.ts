@@ -5,10 +5,10 @@ import { createCatalog, loginAs, previewThenOrder, resetDb } from "./helpers.js"
 
 // Valider un retrait (14/11) : le client vient et paie ; l'argent entre dans la caisse du jour.
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 async function reserve() {
-  const response = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], {
+  const response = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {
     fulfillment: "pickup",
     pickupDate: "2026-11-14",
     pickupTime: "15:00",
@@ -89,7 +89,7 @@ describe("POST /admin/orders/:id/pickup", () => {
 
   it("refuse un moyen de paiement inconnu et une commande qui n'est pas un retrait", async () => {
     const order = await reserve();
-    const delivery = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }]);
+    const delivery = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }]);
     const deliveryOrder = await prisma.order.findUniqueOrThrow({ where: { number: delivery.body.data.number } });
     const { agent } = await loginAs("admin");
     await agent.post("/admin/cash/open").send({ openingFloat: 0 });

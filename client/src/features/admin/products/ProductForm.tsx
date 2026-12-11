@@ -30,7 +30,6 @@ import {
   isDeviceKind,
   missingBox,
   missingPartOrigins,
-  suggestSku,
   unitDraft,
   type ProductDraft,
 } from "./productDraft";
@@ -39,7 +38,6 @@ import ModelColorsPanel from "./ModelColorsPanel";
 import SaveBar, { WindowFooter } from "./SaveBar";
 import VariantStatusPicker from "./VariantStatusPicker";
 import { selectionTrail } from "./productTrail";
-import { withSkus } from "./sku";
 import AccessorySheet from "../accessory/AccessorySheet";
 import { accessoryProblems, versionLabel } from "../accessory/accessoryRules";
 import { axesOf } from "../accessory/accessoryVersions";
@@ -60,7 +58,7 @@ import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 export default function ProductForm({
   productId,
   initial,
-  ownSkus = [],
+  ownReferences = [],
   onSaved,
   photos,
   initialList,
@@ -76,7 +74,7 @@ export default function ProductForm({
   // création, il se construit d'après le choix en cours.
   trail?: Crumb[];
   initial: ProductDraft;
-  ownSkus?: string[];
+  ownReferences?: string[];
   // Après une modification, la page relit le produit et recrée le formulaire
   // (les nouvelles variantes ont alors leur id) : le message vit dans la page.
   onSaved?: () => void;
@@ -96,9 +94,9 @@ export default function ProductForm({
   // La variante dont on confirme le retrait (modification) : retirer une variante l'enlève tout de suite de l'API.
   const [removing, setRemoving] = useState(false);
   const [missingOrigins, setMissingOrigins] = useState<string[]>([]);
-  // Les SKU des affaires importées dont la boîte n'est pas encore choisie.
+  // Les références des affaires importées dont la boîte n'est pas encore choisie.
   const [missingBoxes, setMissingBoxes] = useState<string[]>([]);
-  // Les SKU des variantes dont la garantie sort de 1 à 36 mois.
+  // Les références des variantes dont la garantie sort de 1 à 36 mois.
   const [badWarranties, setBadWarranties] = useState<string[]>([]);
   const [coverPhoto, setCoverPhoto] = useState<File | null>(null);
   const { data: categories = [] } = useCategoriesQuery();
@@ -135,7 +133,7 @@ export default function ProductForm({
   // Les marques du type choisi (accessoires) : Anker dans Chargeurs.
   const makers = allMakers.filter((maker) => maker.typeId === draft.brandId);
   // Un produit ne s'offre pas lui-même.
-  const giftOptions = giftOptionsAll.filter((option) => !ownSkus.includes(option.sku));
+  const giftOptions = giftOptionsAll.filter((option) => !ownReferences.includes(option.reference));
 
   const set = (patch: Partial<ProductDraft>) => setDraft((current) => ({ ...current, ...patch }));
 
@@ -182,23 +180,17 @@ export default function ProductForm({
   // n'a pas sa boîte (« Non précisée, à corriger ») ou qu'une garantie sort de 1 à 36 mois (l'API la refuserait).
   function blocked(next: ProductDraft): boolean {
     const missing = [...new Set(next.variants.flatMap((variant) => missingPartOrigins(variant)))];
-    const boxes = next.variants.filter(missingBox).map((variant) => variant.sku);
-    const warranties = next.variants.filter(invalidWarranty).map((variant) => variant.sku);
+    const boxes = next.variants.filter(missingBox).map((variant) => variant.reference);
+    const warranties = next.variants.filter(invalidWarranty).map((variant) => variant.reference);
     setMissingOrigins(missing);
     setMissingBoxes(boxes);
     setBadWarranties(warranties);
     return missing.length > 0 || boxes.length > 0 || warranties.length > 0;
   }
 
-  // Ce qui part à l'API : les versions d'un accessoire sans référence en reçoivent une, sur une copie. Le brouillon
-  // garde ses champs vides tant que l'API n'a pas accepté.
-  const toSend = (next: ProductDraft): ProductDraft =>
-    accessory ? { ...next, variants: withSkus(next.variants, next.name) } : next;
-
   // Modification : la fiche part entière (la route n'a qu'une forme). Pour un appareil, seule la fenêtre ouverte a changé.
-  async function save(edited: ProductDraft) {
+  async function save(next: ProductDraft) {
     setSendError(null);
-    const next = toSend(edited);
     if (!productId || blocked(next)) return;
     try {
       await updateProduct({ id: productId, body: bodyFromDraft(next) }).unwrap();
@@ -262,10 +254,9 @@ export default function ProductForm({
       if (accessory && dirty) await save(draft);
       return;
     }
-    const sent = toSend(draft);
-    if (blocked(sent)) return;
+    if (blocked(draft)) return;
     try {
-      const created = await createProduct(bodyFromDraft(sent)).unwrap();
+      const created = await createProduct(bodyFromDraft(draft)).unwrap();
       if (draftKey) discardDraft(draftKey);
       if (coverPhoto) {
         try {
@@ -308,7 +299,6 @@ export default function ProductForm({
   const filledSpecs = draft.specs.filter((row) => row.key.trim() && row.value.trim());
   const openVariant = typeof open === "string" && open.startsWith("variant:") ? open.slice("variant:".length) : null;
   const editedVariant = draft.variants.find((variant) => variant.key === openVariant);
-  const editedIndex = draft.variants.findIndex((variant) => variant.key === openVariant);
   // Le numéro dans sa propre liste (Neuf scellé ou Occasion) : « Occasion n° 2 », pas « Variante 7 ».
   const groupIndex = editedVariant
     ? draft.variants.filter((variant) => variant.condition === editedVariant.condition).findIndex((variant) => variant.key === editedVariant.key)
@@ -620,23 +610,6 @@ export default function ProductForm({
               set({ variants: draft.variants.filter((v) => v.key !== editedVariant.key) });
               setOpen(null);
             }}
-            onSuggestSku={() =>
-              set({
-                variants: draft.variants.map((v) =>
-                  v.key === editedVariant.key
-                    ? {
-                        ...v,
-                        sku: suggestSku(
-                          draft.name,
-                          v,
-                          editedIndex,
-                          draft.variants.filter((other) => other.key !== v.key).map((other) => other.sku),
-                        ),
-                      }
-                    : v,
-                ),
-              })
-            }
           />
         ) : null}
         {editedVariant

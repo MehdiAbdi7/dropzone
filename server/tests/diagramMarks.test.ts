@@ -59,7 +59,7 @@ describe("Points sur le dessin, de l'enregistrement à la boutique", () => {
   };
 
   const refurbished = {
-    sku: "S24U-R-002",
+    reference: "S24U-R-002",
     options: { Stockage: "256 Go", Couleur: "Noir" },
     price: 169000,
     stock: 1,
@@ -89,7 +89,7 @@ describe("Points sur le dessin, de l'enregistrement à la boutique", () => {
     expect(created.status).toBe(201);
 
     const shop = await request(app).get(`/products/${created.body.data.slug}`);
-    const shown = shop.body.data.variants.find((variant: { sku: string }) => variant.sku === "S24U-R-002");
+    const shown = shop.body.data.variants.find((variant: { reference: string }) => variant.reference === "S24U-R-002");
     expect(shown.diagramMarks).toEqual(marks);
 
     const detail = await admin.get(`/admin/products/${created.body.data.id}`);
@@ -113,7 +113,7 @@ describe("Points sur le dessin, de l'enregistrement à la boutique", () => {
 
   it("un neuf scellé n'a pas de point", async () => {
     const created = await admin.post("/admin/products").send(
-      body({ sku: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12, diagramMarks: marks }),
+      body({ reference: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12, diagramMarks: marks }),
     );
     expect(created.status).toBe(201);
     const detail = await admin.get(`/admin/products/${created.body.data.id}`);

@@ -40,7 +40,7 @@ beforeEach(async () => {
       brandId: glassType.id,
       makerId: glassMaker.id,
       status: "published",
-      variants: { create: [{ sku: "VERT-IPHONE-15", price: 1500, stock: 10, options: { Modèle: "iPhone 15" } }] },
+      variants: { create: [{ reference: "VERT-IPHONE-15", price: 1500, stock: 10, options: { Modèle: "iPhone 15" } }] },
     },
     select: { id: true, variants: { select: { id: true } } },
   });
@@ -53,8 +53,8 @@ beforeEach(async () => {
       brandId: caseType.id,
       makerId: caseMaker.id,
       status: "published",
-      // Même SKU qu'une variante de la nouvelle coque : il doit être libéré avant la création.
-      variants: { create: [{ sku: "COQT-IPHONE-15", price: 2500, stock: 10, options: { Modèle: "iPhone 15" } }] },
+      // Même référence qu'une variante de la nouvelle coque : il doit être libéré avant la création.
+      variants: { create: [{ reference: "COQT-IPHONE-15", price: 2500, stock: 10, options: { Modèle: "iPhone 15" } }] },
     },
   });
 });
@@ -95,11 +95,11 @@ describe("replaceAccessories", () => {
       standard!.variants.find((v) => (v.options as Record<string, string>)["Taille de l'écran"] === size)!.compatibleModels.map((m) => m.name);
     expect(bySize("6,7 pouces")).toEqual(["iPhone 15 Pro Max"]);
     expect(bySize("6,8 pouces")).toEqual([]);
-    expect(standard!.variants[0]).toMatchObject({ sku: "VER-STD-47", price: 1000, stock: 10 });
+    expect(standard!.variants[0]).toMatchObject({ reference: expect.stringMatching(/^ACC\d{4}$/), price: 1000, stock: 10 });
   });
 
   it("refuse si un ancien produit est offert en cadeau", async () => {
-    const deal = await prisma.productVariant.findFirstOrThrow({ where: { sku: "IP-R-DEAL" } });
+    const deal = await prisma.productVariant.findFirstOrThrow({ where: { reference: "IP-R-DEAL" } });
     await prisma.variantGift.create({ data: { variantId: deal.id, giftVariantId: oldGlass.variants[0].id, quantity: 1 } });
     await expect(run()).rejects.toThrow(/iPhone 15 Pro Max/);
     expect(await prisma.product.findUnique({ where: { id: oldGlass.id } })).not.toBeNull();
@@ -136,7 +136,7 @@ describe("replaceAccessories", () => {
         brandId: cableType.id,
         makerId: apple.id,
         status: "published",
-        variants: { create: [{ sku: "CABLE-APPLE-USBC-LIGHTNING", price: 3500, stock: 4, options: { Longueur: "1 m" } }] },
+        variants: { create: [{ reference: "CABLE-APPLE-USBC-LIGHTNING", price: 3500, stock: 4, options: { Longueur: "1 m" } }] },
       },
     });
 
@@ -147,7 +147,7 @@ describe("replaceAccessories", () => {
     const chargers = await prisma.brand.findFirstOrThrow({ where: { name: "Chargeurs", category: { kind: "accessory" } } });
     // Le câble déjà en ligne est le même produit (stock gardé), et les 4 autres sont créés dans Chargeurs.
     expect(await prisma.product.findUnique({ where: { id: existing.id } })).toMatchObject({ brandId: chargers.id });
-    expect(await prisma.productVariant.findFirstOrThrow({ where: { sku: "CABLE-APPLE-USBC-LIGHTNING" } })).toMatchObject({ stock: 4 });
+    expect(await prisma.productVariant.findFirstOrThrow({ where: { reference: "CABLE-APPLE-USBC-LIGHTNING" } })).toMatchObject({ stock: 4 });
     expect(await prisma.product.count({ where: { brandId: chargers.id, name: { startsWith: "Câble" } } })).toBe(5);
     expect(await prisma.product.count({ where: { name: "Câble Apple USB-C vers Lightning" } })).toBe(1);
   });
@@ -163,7 +163,7 @@ describe("replaceAccessories", () => {
         deviceModelId: model.id,
         status: "published",
         specs: { Écran: "5,9 pouces Dynamic AMOLED" },
-        variants: { create: [{ sku: "S22-NEW", price: 90000, stock: 1 }] },
+        variants: { create: [{ reference: "S22-NEW", price: 90000, stock: 1 }] },
       },
     });
     const report = await run();

@@ -146,7 +146,7 @@ export async function AffairShowcase() {
     return <AffairSheet example={null} />;
   }
   const data: AffairSlideData[] = slides.map(({ product, unit }) => ({
-    key: `${product.slug}-${unit.sku}`,
+    key: `${product.slug}-${unit.reference}`,
     name: product.name,
     slug: product.slug,
     kind: product.category.kind,

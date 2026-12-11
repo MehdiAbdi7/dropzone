@@ -23,7 +23,6 @@
     "accessories:refonte": "tsx src/scripts/accessoriesRefonte.ts",
     "descriptions:tidy": "tsx src/scripts/tidyDescriptions.ts",
     "orders:reset": "tsx src/scripts/ordersReset.ts",
-    "variants:number": "tsx src/scripts/numberVariants.ts",
     "gmail:token": "tsx src/scripts/gmailToken.ts",
     "gmail:test": "tsx src/scripts/gmailTest.ts"
   },
