@@ -72,6 +72,11 @@ const expensesApi = api.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/expense-categories/${id}`, method: "PATCH", body }),
       invalidatesTags: ["Expenses"],
     }),
+    // Supprime pour de bon une catégorie sans dépense (12/12) ; le serveur refuse celle qui en a une (on l'archive).
+    deleteExpenseCategory: build.mutation<{ id: number }, number>({
+      query: (id) => ({ url: `/admin/expense-categories/${id}`, method: "DELETE" }),
+      invalidatesTags: ["Expenses"],
+    }),
     expenses: build.query<ExpensesPeriod, { from: string; to: string }>({
       query: (params) => ({ url: "/admin/expenses", params }),
       transformResponse: data<ExpensesPeriod>,
@@ -107,6 +112,7 @@ export const {
   useExpenseCategoriesQuery,
   useCreateExpenseCategoryMutation,
   useUpdateExpenseCategoryMutation,
+  useDeleteExpenseCategoryMutation,
   useExpensesQuery,
   useFixedChargesQuery,
   useCreateExpenseMutation,

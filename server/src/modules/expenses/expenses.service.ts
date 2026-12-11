@@ -55,6 +55,28 @@ export async function updateCategory(id: number, input: UpdateCategory) {
   );
 }
 
+// Supprime une catégorie pour de bon (12/12, demande du patron : l'archivage ne la retirait jamais de la liste). Seulement
+// une catégorie sans aucune dépense, annulées comprises : une dépense n'est jamais supprimée (c'est la trace de l'argent),
+// et elle doit garder sa catégorie. Une catégorie qui a servi reste archivable.
+export async function deleteCategory(id: number) {
+  const category = await prisma.expenseCategory.findUnique({ where: { id }, select: { id: true, _count: { select: { expenses: true } } } });
+  if (!category) throw new AppError(404, "Catégorie introuvable");
+  const count = category._count.expenses;
+  if (count > 0) {
+    throw new AppError(409, `Cette catégorie a ${count} dépense${count > 1 ? "s" : ""} (annulées comprises) : archive-la au lieu de la supprimer`);
+  }
+  // Une dépense saisie entre la lecture et l'effacement : la base (Restrict) refuse, on le dit de la même façon.
+  try {
+    await prisma.expenseCategory.delete({ where: { id } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+      throw new AppError(409, "Cette catégorie vient de recevoir une dépense : archive-la au lieu de la supprimer");
+    }
+    throw error;
+  }
+  return { id };
+}
+
 // ---------- Les dépenses ----------
 
 type ExpenseWithCategory = Prisma.ExpenseGetPayload<{ include: { category: true; changes: true } }>;

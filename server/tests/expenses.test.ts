@@ -30,6 +30,36 @@ describe("catégories", () => {
     expect(archived.body.data.archivedAt).not.toBeNull();
   });
 
+  it("le patron supprime pour de bon une catégorie sans dépense, archivée ou non", async () => {
+    const agent = await admin();
+    const erreur = await category(agent, { name: "Erreur de frappe" });
+    const ancienne = await category(agent, { name: "Ancienne" });
+    await agent.patch(`/admin/expense-categories/${ancienne.id}`).send({ archived: true }).expect(200);
+    await agent.delete(`/admin/expense-categories/${erreur.id}`).expect(200);
+    await agent.delete(`/admin/expense-categories/${ancienne.id}`).expect(200);
+    expect((await agent.get("/admin/expense-categories").expect(200)).body.data).toEqual([]);
+    await agent.delete(`/admin/expense-categories/${erreur.id}`).expect(404);
+  });
+
+  it("refuse de supprimer une catégorie qui a une dépense, même annulée, et dit combien : on l'archive", async () => {
+    const agent = await admin();
+    const cat = await category(agent, { name: "Divers" });
+    const expense = (await agent.post("/admin/expenses").send({ categoryId: cat.id, description: "x", amount: 100, spentOn: "2026-12-10" }).expect(201)).body.data;
+    const refused = await agent.delete(`/admin/expense-categories/${cat.id}`).expect(409);
+    expect(refused.body.error.message).toContain("1 dépense");
+    await agent.post(`/admin/expenses/${expense.id}/void`).send({ reason: "erreur" }).expect(200);
+    await agent.delete(`/admin/expense-categories/${cat.id}`).expect(409);
+    await agent.patch(`/admin/expense-categories/${cat.id}`).send({ archived: true }).expect(200);
+    expect(await prisma.expenseCategory.count()).toBe(1);
+  });
+
+  it("la suppression d'une catégorie est réservée à l'admin", async () => {
+    const agent = await admin();
+    const cat = await category(agent, { name: "Divers" });
+    const { agent: seller } = await loginAs("seller", "seller-expenses@test.dz");
+    await seller.delete(`/admin/expense-categories/${cat.id}`).expect(403);
+  });
+
   it("un achat de marchandise n'est pas une charge fixe", async () => {
     const agent = await admin();
     await agent.post("/admin/expense-categories").send({ name: "Achat PC", isGoods: true, fixedAmount: 1000, fixedPeriod: "month" }).expect(400);
