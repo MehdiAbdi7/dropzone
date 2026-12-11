@@ -11,6 +11,10 @@ const list = (items: string[], empty: string) => (items.length > 0 ? items.join(
 
 const BOX = { true: "Avec sa boîte d'origine", false: "Sans sa boîte d'origine", null: "Boîte non précisée" };
 
+// Les choix de la variante qui ont leur propre ligne (11/12) : le stockage et la couleur d'abord, puis le reste
+// (SIM, RAM...) dans l'ordre où le gérant les a saisis. Avant, tout tenait sur une seule ligne grise sous la photo.
+const FIRST_OPTIONS = ["Stockage", "Couleur"];
+
 export function variantDetailRows(source: VariantHit): DetailRow[] {
   // Le client peut passer en ligne avant l'API : une réponse sans les nouveaux champs se lit comme « rien ».
   const hit = {
@@ -21,9 +25,15 @@ export function variantDetailRows(source: VariantHit): DetailRow[] {
     limitations: source.limitations ?? [],
     gifts: source.gifts ?? [],
     purchasePrice: source.purchasePrice ?? null,
+    serialNumber: source.serialNumber ?? null,
   };
   const rows: DetailRow[] = [];
   const add = (label: string, value: string) => rows.push({ label, value });
+
+  // Les choix de la variante (Stockage, Couleur, SIM...) : une ligne chacun, ceux de FIRST_OPTIONS en tête.
+  const names = Object.keys(hit.options);
+  const ordered = [...FIRST_OPTIONS.filter((name) => names.includes(name)), ...names.filter((name) => !FIRST_OPTIONS.includes(name))];
+  for (const name of ordered) add(name, hit.options[name]);
 
   if (hit.condition === "new") {
     add("État", "Neuf scellé");
@@ -40,9 +50,14 @@ export function variantDetailRows(source: VariantHit): DetailRow[] {
 
   add("Garantie", hit.warrantyMonths === null ? "aucune" : `${hit.warrantyMonths} mois`);
   if (hit.origin) add("Origine", hit.origin);
-  if (hit.reference) add("Référence", hit.reference);
   if (hit.details) add("Détails", hit.details);
   if (hit.gifts.length > 0) add("Cadeaux offerts", hit.gifts.map((gift) => `${gift.quantity} × ${gift.name}`).join(", "));
+
+  // Les numéros qui désignent CET appareil : le code-barres (le SKU, celui de l'étiquette), la référence interne et,
+  // pour une occasion, son IMEI ou son numéro de série (« non renseigné » tant que le gérant ne l'a pas saisi).
+  add("Code-barres", hit.sku);
+  if (hit.reference) add("Référence", hit.reference);
+  if (hit.condition === "refurbished") add("IMEI / N° de série", hit.serialNumber ?? "non renseigné");
 
   add("Stock", `${hit.stock} en stock`);
   add("Prix de vente", formatPrice(hit.price));

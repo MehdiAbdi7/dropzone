@@ -39,6 +39,8 @@ export type VariantDraft = {
   warrantyMonths: string;
   origin: string;
   reference: string;
+  // L'IMEI ou le numéro de série (11/12), d'une occasion seulement ; vide = rien.
+  serialNumber: string;
   // Les articles offerts, sur un neuf scellé comme sur une affaire.
   gifts: { giftVariantId: number; quantity: number }[];
   // Les téléphones sur lesquels va la variante d'un accessoire (une taille de verre, 12/11).
@@ -94,6 +96,7 @@ export function emptyVariant(condition: Condition = "new", kind?: ProductKind): 
     warrantyMonths: defaultWarrantyText(kind, condition),
     origin: "",
     reference: "",
+    serialNumber: "",
     gifts: [],
     compatibleModelIds: [],
   };
@@ -264,6 +267,7 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       warrantyMonths: variant.warrantyMonths == null ? "" : String(variant.warrantyMonths),
       origin: variant.origin ?? "",
       reference: variant.reference ?? "",
+      serialNumber: variant.serialNumber ?? "",
       gifts: variant.gifts,
       compatibleModelIds: variant.compatibleModelIds ?? [],
     })),
@@ -322,6 +326,8 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
     // Vides, l'origine et la référence partent telles quelles : l'API les range en null.
     origin: variant.origin,
     reference: variant.reference,
+    // Un neuf scellé n'a pas de numéro : l'API le refuserait.
+    serialNumber: deal ? variant.serialNumber : "",
     gifts: variant.gifts,
     compatibleModelIds: variant.compatibleModelIds,
   };

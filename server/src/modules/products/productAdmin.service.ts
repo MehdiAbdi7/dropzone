@@ -31,7 +31,7 @@ export async function listAdminProducts(query: AdminProductListQuery) {
     category: query.category ? { slug: query.category } : undefined,
     brandId: query.brand,
     OR: contains
-      ? [{ name: contains }, { variants: { some: { OR: [{ sku: contains }, { reference: contains }] } } }]
+      ? [{ name: contains }, { variants: { some: { OR: [{ sku: contains }, { reference: contains }, { serialNumber: contains }] } } }]
       : undefined,
   };
   const orderBy = ADMIN_PRODUCT_SORTS[query.sort];
@@ -122,6 +122,7 @@ export function withoutDealSheet<V extends ProductBody["variants"][number]>(vari
     diagramMarks: NO_MARKS,
     limitations: [],
     withBox: null,
+    serialNumber: null,
   };
 }
 
@@ -175,6 +176,18 @@ async function checkRules(input: ProductBody, productId?: number) {
     if (taken) {
       // Un envoi peut porter plusieurs références : le message dit laquelle.
       throw new AppError(409, `La référence ${taken.reference} est déjà utilisée`);
+    }
+  }
+
+  // Un IMEI ou un numéro de série désigne un seul appareil : même message clair que pour la référence.
+  const serials = input.variants.flatMap((variant) => (variant.serialNumber ? [variant.serialNumber] : []));
+  if (serials.length > 0) {
+    const takenSerial = await prisma.productVariant.findFirst({
+      where: { serialNumber: { in: serials }, ...(productId ? { productId: { not: productId } } : {}) },
+      select: { serialNumber: true },
+    });
+    if (takenSerial) {
+      throw new AppError(409, `Le numéro ${takenSerial.serialNumber} est déjà celui d'un autre appareil`);
     }
   }
 
@@ -312,7 +325,7 @@ export async function createProduct(input: ProductBody) {
 export async function updateProduct(id: number, input: ProductBody) {
   const existing = await prisma.product.findUnique({
     where: { id },
-    select: { variants: { select: { id: true, stock: true, sku: true, reference: true } } },
+    select: { variants: { select: { id: true, stock: true, sku: true, reference: true, serialNumber: true } } },
   });
   if (!existing) {
     throw new AppError(404, "Produit introuvable");
@@ -341,10 +354,16 @@ export async function updateProduct(id: number, input: ProductBody) {
     const before = new Map(existing.variants.map((variant) => [variant.id, variant]));
     for (const variant of rules.variants) {
       const old = variant.id ? before.get(variant.id) : undefined;
-      if (old && (old.sku !== variant.sku || (old.reference !== null && old.reference !== (variant.reference ?? null)))) {
+      const referenceMoves = old !== undefined && old.reference !== null && old.reference !== (variant.reference ?? null);
+      const serialMoves = old !== undefined && old.serialNumber !== null && old.serialNumber !== (variant.serialNumber ?? null);
+      if (old && (old.sku !== variant.sku || referenceMoves || serialMoves)) {
         await tx.productVariant.update({
           where: { id: old.id },
-          data: { sku: `tmp-${old.id}`, ...(old.reference !== null ? { reference: null } : {}) },
+          data: {
+            sku: `tmp-${old.id}`,
+            ...(old.reference !== null ? { reference: null } : {}),
+            ...(old.serialNumber !== null ? { serialNumber: null } : {}),
+          },
         });
       }
     }

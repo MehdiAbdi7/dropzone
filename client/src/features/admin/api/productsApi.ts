@@ -45,6 +45,8 @@ export type AdminVariant = {
   warrantyMonths: number | null;
   origin: string | null;
   reference: string | null;
+  // L'IMEI ou le numéro de série d'une occasion (11/12) : absent d'une API pas encore déployée.
+  serialNumber?: string | null;
   gifts: { giftVariantId: number; quantity: number }[];
   // Les téléphones de la variante d'un accessoire (une taille de verre, refonte du 12/11).
   compatibleModelIds: number[];

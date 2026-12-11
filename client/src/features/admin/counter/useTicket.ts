@@ -81,7 +81,7 @@ export function useTicket(mode: Mode, state: ModeState, setState: (next: SetStat
     fullName: form.fullName,
     phone: form.phone,
     items: [
-      ...shown.map((line) => ({ name: line.name, options: line.options, condition: line.condition, quantity: line.quantity, unitPrice: line.unitPrice, isGift: false, warrantyMonths: line.hit.warrantyMonths })),
+      ...shown.map((line) => ({ name: line.name, options: line.options, condition: line.condition, quantity: line.quantity, unitPrice: line.unitPrice, isGift: false, warrantyMonths: line.hit.warrantyMonths, serialNumber: line.hit.serialNumber ?? null, code: line.hit.reference || line.sku })),
       ...gifts.map((gift) => ({ name: gift.name, options: {}, condition: "new" as const, quantity: gift.quantity, unitPrice: 0, isGift: true })),
     ],
     shippingFee: 0,

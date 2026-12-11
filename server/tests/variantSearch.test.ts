@@ -271,6 +271,22 @@ describe("GET /admin/variants", () => {
     expect(skus.indexOf("IP-NEW-256")).toBeLessThan(skus.indexOf("COQ-IP15PM"));
   });
 
+  it("trouve une occasion par son IMEI (scan ou saisie), le classe en premier et le renvoie dans la fiche (11/12)", async () => {
+    await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { serialNumber: "356938035643809" } });
+    const hits = (await search("356938035643809")).body.data;
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatchObject({ sku: "IP-R-DEAL", serialNumber: "356938035643809" });
+    // Un neuf n'a pas de numéro : la clé existe, vide.
+    expect((await search("IP-NEW-256")).body.data[0].serialNumber).toBeNull();
+  });
+
+  it("trouve une variante par la référence de son ancienne étiquette (« SMART0893 ») et la classe en premier (11/12)", async () => {
+    await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { reference: "SMART0893" } });
+    const hits = (await search("smart0893")).body.data;
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatchObject({ sku: "IP-R-DEAL", reference: "SMART0893" });
+  });
+
   it("est réservé à l'admin", async () => {
     expect((await request(app).get("/admin/variants?q=iphone")).status).toBe(401);
     const { agent } = await loginAs("customer");

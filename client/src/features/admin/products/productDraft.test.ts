@@ -259,6 +259,17 @@ describe("Origine et référence", () => {
   });
 });
 
+describe("IMEI / N° de série", () => {
+  it("part tel quel pour une occasion (l'API range un champ vide comme absent)", () => {
+    expect(sent(deal({ serialNumber: "356938035643809" }))).toMatchObject({ serialNumber: "356938035643809" });
+    expect(sent(deal({ serialNumber: "" }))).toMatchObject({ serialNumber: "" });
+  });
+
+  it("ne part pas pour une occasion repassée en neuf scellé : l'API le refuserait", () => {
+    expect(sent({ ...deal({ serialNumber: "356938035643809" }), condition: "new" })).toMatchObject({ serialNumber: "" });
+  });
+});
+
 describe("missingBox : la boîte d'une occasion importée, à corriger", () => {
   const imported = (condition: "new" | "refurbished") =>
     draftFromProduct({

@@ -20,7 +20,7 @@ export type Paper = {
   commune?: string | null;
   wilaya?: string | null;
   note?: string | null;
-  items: { name: string; options: Options; condition: Condition; quantity: number; unitPrice: number; isGift: boolean; warrantyMonths?: number | null }[];
+  items: { name: string; options: Options; condition: Condition; quantity: number; unitPrice: number; isGift: boolean; warrantyMonths?: number | null; serialNumber?: string | null; code?: string; sku?: string }[];
   shippingFee: number;
   total: number;
   paid?: number;
@@ -92,6 +92,9 @@ export function ticketDoc(paper: Paper, shop: Shop): Doc {
       line("text", details),
       ...(warranty ? [line("text", warranty)] : []),
       row(`${item.quantity} × ${item.isGift ? "Offert" : formatPrice(item.unitPrice)}`, item.isGift ? "Offert" : formatPrice(item.unitPrice * item.quantity)),
+      // Le code-barres de la variante (11/12), comme l'étiquette collée sur la boîte : le magasin le scanne pour retrouver
+      // l'article vendu. Sa référence (courte, « SMART0893 ») quand il en a une, sinon son SKU ; pas pour un cadeau.
+      ...(!item.isGift && (item.code ?? item.sku) ? [{ kind: "barcode" as const, text: (item.code ?? item.sku) as string }, line("center", (item.code ?? item.sku) as string)] : []),
     ];
   });
   return {
@@ -336,7 +339,8 @@ export function warrantyDoc(paper: Paper, shop: Shop): Doc {
       ...covered(paper).flatMap((item) => [
         line("bold", `${item.quantity} × ${item.name}`),
         line("text", [CONDITION_LABELS[item.condition], Object.keys(item.options).length ? formatOptions(item.options) : null, warrantyLabel(item.warrantyMonths ?? null)].filter(Boolean).join(" · ")),
-        line("text", "N° de série / IMEI : ................................................"),
+        // Le numéro saisi dans la fiche de l'occasion (11/12) s'imprime tel quel ; sans lui, une ligne à remplir à la main.
+        line("text", `N° de série / IMEI : ${item.serialNumber || "................................................"}`),
       ]),
       rule,
       line("bold", "Conditions de garantie"),

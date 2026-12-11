@@ -24,6 +24,7 @@ export function makeHit(over: Partial<VariantHit> = {}): VariantHit {
     warrantyMonths: null,
     origin: null,
     reference: null,
+    serialNumber: null,
     purchasePrice: null,
     gifts: [],
     ...over,

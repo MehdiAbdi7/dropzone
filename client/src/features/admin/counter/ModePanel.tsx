@@ -83,20 +83,22 @@ export default function ModePanel({
     }
   }
 
-  // La douchette ajoute l'article dont la référence est exactement le code lu, sans rien ouvrir.
+  // La douchette ajoute l'article dont le SKU (étiquette du magasin), la référence (ancienne étiquette, « SMART0893 ») ou l'IMEI / numéro de série est exactement
+  // le code lu, sans rien ouvrir.
   const [searchByCode] = useLazySearchVariantsQuery();
   const [scanned, setScanned] = useState("");
   useScan(async (codes) => {
     setScanned("Recherche de l'article…");
     for (const code of codes) {
       const found = await searchByCode({ q: code, limit: 5 }, true).unwrap().catch(() => null);
-      const hit = found?.hits.find((item) => item.sku.toUpperCase() === code.toUpperCase());
+      const wanted = code.toUpperCase();
+      const hit = found?.hits.find((item) => [item.sku, item.reference, item.serialNumber].some((own) => own?.toUpperCase() === wanted));
       if (!hit) continue;
       pick(hit);
       setScanned(addedMessage(hit.productName, ticketQuantities(addToTicket(ticket.lines, hit))[hit.sku]));
       return;
     }
-    setScanned(`Code ${codes[0]} : aucun article en stock avec cette référence.`);
+    setScanned(`Code ${codes[0]} : aucun article en stock avec cette référence ou cet IMEI.`);
   });
 
   const below = lines.filter((line) => isVisible(`ticket:${line.key}`) && belowPurchasePrice(line.unitPrice, line.hit.purchasePrice));

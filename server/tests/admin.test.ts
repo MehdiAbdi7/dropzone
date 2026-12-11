@@ -240,6 +240,58 @@ describe("Produits", () => {
     expect(detail.body.data.variants[0]).toMatchObject({ origin: null, reference: null });
   });
 
+  // Un modèle n'a qu'une fiche produit : pour créer un second produit, il faut un second modèle de téléphone.
+  const otherPhone = () =>
+    prisma.deviceModel.create({ data: { brand: "Apple", name: "iPhone 14", slug: "iphone-14", kind: catalog.galaxy.kind } });
+
+  // ---------- L'IMEI ou le numéro de série d'une occasion (11/12) ----------
+
+  it("enregistre l'IMEI d'une occasion en majuscules, sans espaces ni tirets, et le range en null s'il est vide", async () => {
+    const created = await admin.post("/admin/products").send({
+      ...body(),
+      variants: [{ ...refurbished, serialNumber: " 35-693803 5643809 " }],
+    });
+    expect(created.status).toBe(201);
+    const detail = await admin.get(`/admin/products/${created.body.data.id}`);
+    expect(detail.body.data.variants[0].serialNumber).toBe("356938035643809");
+
+    const empty = await admin.post("/admin/products").send({ ...body(), name: "Autre", deviceModelId: (await otherPhone()).id, variants: [{ ...refurbished, sku: "IP-R-VIDE", serialNumber: "" }] });
+    expect(empty.status).toBe(201);
+    expect((await admin.get(`/admin/products/${empty.body.data.id}`)).body.data.variants[0].serialNumber).toBeNull();
+  });
+
+  it("refuse un IMEI sur un neuf scellé et un numéro trop court", async () => {
+    const onNew = await admin.post("/admin/products").send({
+      ...body(),
+      variants: [{ sku: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12, serialNumber: "356938035643809" }],
+    });
+    expect(onNew.status).toBe(400);
+    const short = await admin.post("/admin/products").send({ ...body(), variants: [{ ...refurbished, serialNumber: "12" }] });
+    expect(short.status).toBe(400);
+  });
+
+  it("refuse un IMEI déjà celui d'un autre appareil, avec un message clair", async () => {
+    const first = await admin.post("/admin/products").send({ ...body(), variants: [{ ...refurbished, serialNumber: "356938035643809" }] });
+    expect(first.status).toBe(201);
+    const second = await admin
+      .post("/admin/products")
+      .send({ ...body(), name: "Autre iPhone", deviceModelId: (await otherPhone()).id, variants: [{ ...refurbished, sku: "IP-R-AUTRE", serialNumber: "356938035643809" }] });
+    expect(second.status).toBe(409);
+    expect(second.body.error.message).toBe("Le numéro 356938035643809 est déjà celui d'un autre appareil");
+  });
+
+  it("garde l'IMEI quand on échange les SKU, et le retire quand on le vide", async () => {
+    const created = await admin.post("/admin/products").send({ ...body(), variants: [{ ...refurbished, serialNumber: "356938035643809" }] });
+    const id = created.body.data.id;
+    const variant = (await admin.get(`/admin/products/${id}`)).body.data.variants[0];
+    const renamed = await admin.patch(`/admin/products/${id}`).send({ ...body(), variants: [{ ...refurbished, id: variant.id, sku: "IP-R-RENOMME", serialNumber: "356938035643809" }] });
+    expect(renamed.status).toBe(200);
+    expect((await admin.get(`/admin/products/${id}`)).body.data.variants[0].serialNumber).toBe("356938035643809");
+    const cleared = await admin.patch(`/admin/products/${id}`).send({ ...body(), variants: [{ ...refurbished, id: variant.id, sku: "IP-R-RENOMME", serialNumber: "" }] });
+    expect(cleared.status).toBe(200);
+    expect((await admin.get(`/admin/products/${id}`)).body.data.variants[0].serialNumber).toBeNull();
+  });
+
   it("refuse un appareil sans garantie", async () => {
     const response = await admin
       .post("/admin/products")

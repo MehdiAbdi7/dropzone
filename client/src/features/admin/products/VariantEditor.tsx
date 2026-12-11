@@ -370,6 +370,19 @@ export default function VariantEditor({
                 onChange={(event) => set({ reference: event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "") })}
               />
             </Field>
+            {variant.condition === "refurbished" ? (
+              <Field id={id("serial")} label="IMEI / N° de série (facultatif)">
+                <input
+                  id={id("serial")}
+                  className="input uppercase"
+                  inputMode="text"
+                  autoComplete="off"
+                  maxLength={40}
+                  value={variant.serialNumber}
+                  onChange={(event) => set({ serialNumber: event.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, "") })}
+                />
+              </Field>
+            ) : null}
             <ChoicePicker
               group="origin"
               label="Origine (facultatif)"

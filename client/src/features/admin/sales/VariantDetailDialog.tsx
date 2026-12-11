@@ -4,7 +4,6 @@ import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { Cost } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
-import { formatOptions } from "@/lib/format";
 import type { VariantHit } from "./ticket";
 import { variantDetailRows } from "./variantDetail";
 
@@ -19,10 +18,8 @@ export default function VariantDetailDialog({ hit, onClose }: { hit: VariantHit 
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface-2">
             <ProductImage offline src={hit.image} alt="" sizes="(min-width: 640px) 28rem, 90vw" />
           </div>
-          <p className="text-sm text-ink-muted">
-            {CONDITION_LABELS[hit.condition]}
-            {Object.keys(hit.options).length ? ` · ${formatOptions(hit.options)}` : ""} · {hit.sku}
-          </p>
+          {/* Stockage, couleur, SIM et numéros ont leur ligne dans la liste (11/12) : ici, seulement l'état. */}
+          <p className="text-sm font-semibold text-ink-muted">{CONDITION_LABELS[hit.condition]}</p>
           <dl className="space-y-2 text-sm">
             {variantDetailRows(hit).map((row) => (
               <div key={row.label} className="flex justify-between gap-4 border-b border-line pb-2 last:border-0">
