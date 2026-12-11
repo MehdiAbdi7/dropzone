@@ -85,7 +85,7 @@ function created(op: QueuedOp, known: Map<string, KnownItem>): Order {
     commune: body.commune ?? null,
     address: body.address ?? null,
     note: body.note ?? null,
-    fullName: text(body.fullName),
+    fullName: text(body.fullName) || "Client",
     phone: text(body.phone),
     createdAt: op.soldAt,
     offlineSyncedAt: null,

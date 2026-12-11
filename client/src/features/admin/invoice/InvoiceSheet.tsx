@@ -156,7 +156,7 @@ function Sheet({ invoice }: { invoice: Invoice }) {
         </section>
       ) : null}
       {shop.rib ? <p className="text-xs">RIB : {shop.rib}</p> : null}
-      {invoice.footerNote ? <p className="border-t border-neutral-300 pt-3 text-center text-xs text-neutral-700">{invoice.footerNote}</p> : null}
+      {invoice.footerNote ? <p className="border-t border-neutral-300 pt-3 text-center text-xs whitespace-pre-line text-neutral-700">{invoice.footerNote}</p> : null}
     </article>
   );
 }

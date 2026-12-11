@@ -44,7 +44,7 @@ export function ClientInputs({ value, onChange }: { value: ClientFields; onChang
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-sm font-semibold">
-        <span className="label">Nom et prénom du client</span>
+        <span className="label">Nom du client (facultatif)</span>
         <input className="input" autoComplete="off" maxLength={80} value={value.fullName} onChange={(event) => onChange({ ...value, fullName: event.target.value })} />
       </label>
       <label className="block text-sm font-semibold">

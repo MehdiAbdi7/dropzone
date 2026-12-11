@@ -854,6 +854,9 @@ model StoreSettings {
   openingTime String @default("09:00") @map("opening_time")
   closingTime String @default("20:00") @map("closing_time")
   closedDays  Int[]  @default([]) @map("closed_days")
+  // Les horaires de chaque jour de la semaine (11/12), clés « 0 » (dimanche) à « 6 » (samedi). Vide : openingTime et
+  // closingTime valent pour tous les jours ouverts.
+  weekHours   Json   @default("{}") @map("week_hours")
   // La réservation illimitée (18/11) : l'avance en dinars (0 = l'offre est coupée) et le numéro BaridiMob sur
   // lequel le client l'envoie. Réglés par l'admin ; le numéro n'est jamais public, il est copié sur la
   // commande quand le magasin l'envoie au client.

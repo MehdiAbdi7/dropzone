@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { documentsFor, invoiceDoc, depositSheetDoc, depositTicketDoc, orderFormDoc, parcelDoc, ticketDoc, type Doc, type Paper, type Shop } from "./documents";
+import { documentsFor, invoiceDoc, depositSheetDoc, depositTicketDoc, orderFormDoc, parcelDoc, ticketDoc, warrantyDoc, type Doc, type Paper, type Shop } from "./documents";
 
-const shop: Shop = { shopName: "DropZone", address: "Vieux Kouba", phones: "0550 00 00 00", footerNote: "Merci", fiscalMention: "Mention du régime" };
+const shop: Shop = { shopName: "DropZone", address: "Vieux Kouba", phones: "0550 00 00 00", instagram: "dropzone.officiel", footerNote: "Merci", fiscalMention: "Mention du régime" };
 const sale: Paper = {
   reference: "101226-01", createdAt: "2026-12-10T10:00:00.000Z", type: "in_store", status: "picked_up", fullName: "Amine", phone: "0551",
   items: [
@@ -18,7 +18,7 @@ const textOf = (doc: Doc) =>
 describe("les documents à imprimer", () => {
   it("le ticket dit le magasin, les articles, la garantie, le total, le paiement et la mention fiscale", () => {
     const text = textOf(ticketDoc(sale, shop));
-    for (const part of ["DropZone", "TICKET DE CAISSE", "101226-01", "1 × iPhone 13", "128 Go", "Garantie 6 mois", "90 000 DA", "Offert", "Payé : Espèces", "Mention du régime", "Merci"]) {
+    for (const part of ["DropZone", "Ticket N° 101226-01", "iPhone 13", "128 Go", "Garantie 6 mois", "90 000 DA", "Offert", "Payé : Espèces", "Mention du régime", "Merci", "Net à payer", "Nombre d'articles : 2", "1 × 90 000 DA", "Instagram : dropzone.officiel"]) {
       expect(text).toContain(part);
     }
     expect(ticketDoc(sale, shop).widthMm).toBe(80);
@@ -33,6 +33,16 @@ describe("les documents à imprimer", () => {
   it("le bon de commande dit qu'il n'est pas payé et n'est pas une facture", () => {
     const text = textOf(orderFormDoc(delivery, shop));
     for (const part of ["BON DE COMMANDE", "À payer à la livraison", "n'est pas une facture"]) expect(text).toContain(part);
+  });
+
+  it("la feuille de garantie ne liste que les articles garantis et accompagne le ticket et le colis", () => {
+    const text = textOf(warrantyDoc(sale, shop));
+    for (const part of ["BON DE GARANTIE", "iPhone 13", "Garantie 6 mois", "N° de série / IMEI", "ne couvre pas les écrans"]) expect(text).toContain(part);
+    expect(text).not.toContain("Coque");
+    expect(textOf(warrantyDoc(sale, { ...shop, warrantyTerms: "Texte du magasin" }))).toContain("Texte du magasin");
+    expect(documentsFor(sale)).toEqual(["ticket", "warranty"]);
+    expect(documentsFor(delivery)).toEqual(["parcel", "orderForm", "warranty"]);
+    expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["orderForm"]);
   });
 
   const deposit = {
@@ -76,12 +86,13 @@ describe("les documents à imprimer", () => {
   });
 
   it("propose le bon document selon la commande", () => {
-    expect(documentsFor(sale)).toEqual(["ticket"]);
+    // Sans article garanti : pas de feuille de garantie (voir le test suivant sur la garantie).
+    expect(documentsFor({ ...sale, items: [] })).toEqual(["ticket"]);
     expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["orderForm"]);
-    expect(documentsFor(delivery)).toEqual(["parcel", "orderForm"]);
+    expect(documentsFor({ ...delivery, items: [] })).toEqual(["parcel", "orderForm"]);
     expect(documentsFor({ ...delivery, status: "collected" })).toEqual([]);
     expect(documentsFor({ ...delivery, status: "cancelled" })).toEqual([]);
     expect(documentsFor({ ...delivery, type: "pickup", status: "reserved" })).toEqual(["orderForm"]);
-    expect(documentsFor({ ...delivery, type: "pickup", status: "picked_up" })).toEqual(["ticket"]);
+    expect(documentsFor({ ...delivery, type: "pickup", status: "picked_up", items: [] })).toEqual(["ticket"]);
   });
 });

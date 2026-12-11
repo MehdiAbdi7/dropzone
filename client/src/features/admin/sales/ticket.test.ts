@@ -88,8 +88,8 @@ describe("ticketProblem", () => {
   it("refuse un ticket vide", () => {
     expect(ticketProblem([], form)).toMatch(/vide/);
   });
-  it("refuse un nom trop court et un téléphone invalide", () => {
-    expect(ticketProblem([line()], { ...form, fullName: "Al" })).toMatch(/nom/i);
+  it("n'exige pas de nom (11/12) mais refuse un téléphone invalide", () => {
+    expect(ticketProblem([line()], { ...form, fullName: "" })).toBeNull();
     expect(ticketProblem([line()], { ...form, phone: "123" })).toMatch(/téléphone/i);
     expect(ticketProblem([line()], { ...form, phone: "0555-12.34 56" })).toBeNull();
   });
@@ -201,8 +201,8 @@ describe("clientReady", () => {
   it("est vrai avec un nom d'au moins 3 caractères et un vrai numéro", () => {
     expect(clientReady({ fullName: "Sami Benali", phone: "0555 12 34 56" })).toBe(true);
   });
-  it("est faux si le nom est trop court ou le numéro invalide", () => {
-    expect(clientReady({ fullName: "Sa", phone: "0555123456" })).toBe(false);
+  it("ne regarde que le numéro : le nom est facultatif", () => {
+    expect(clientReady({ fullName: "", phone: "0555123456" })).toBe(true);
     expect(clientReady({ fullName: "Sami Benali", phone: "12345" })).toBe(false);
     expect(clientReady({ fullName: "", phone: "" })).toBe(false);
   });

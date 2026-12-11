@@ -3,6 +3,7 @@
 import { useState, type SetStateAction } from "react";
 import { CloseIcon, EyeIcon, SwapIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS, PAYMENT_METHOD_LABELS } from "@/config/catalog";
+import { useLazySearchVariantsQuery } from "@/features/admin/api/salesApi";
 import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
 import { Cost, useCosts } from "@/features/admin/costs/CostGuard";
 import { differenceText, tradeInsTotal } from "@/features/admin/exchange/exchange";
@@ -11,6 +12,7 @@ import PhoneOrderForm from "@/features/admin/sales/PhoneOrderForm";
 import { phoneOrderProblem } from "@/features/admin/sales/phoneOrder";
 import ShopPicker from "@/features/admin/sales/ShopPicker";
 import {
+  addedMessage,
   addToTicket,
   belowPurchasePrice,
   clientReady,
@@ -30,6 +32,7 @@ import Step from "../Step";
 import ColorTag from "../ColorTag";
 import PhoneTile, { ChoosePhone, Dot, TileButton, tileGrid } from "./PhoneTile";
 import TradeInSlots from "./TradeInSlots";
+import { useScan } from "./useScan";
 import { useTicket, type Done, type Ticket } from "./useTicket";
 
 const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
@@ -80,6 +83,22 @@ export default function ModePanel({
     }
   }
 
+  // La douchette ajoute l'article dont la référence est exactement le code lu, sans rien ouvrir.
+  const [searchByCode] = useLazySearchVariantsQuery();
+  const [scanned, setScanned] = useState("");
+  useScan(async (codes) => {
+    setScanned("Recherche de l'article…");
+    for (const code of codes) {
+      const found = await searchByCode({ q: code, limit: 5 }, true).unwrap().catch(() => null);
+      const hit = found?.hits.find((item) => item.sku.toUpperCase() === code.toUpperCase());
+      if (!hit) continue;
+      pick(hit);
+      setScanned(addedMessage(hit.productName, ticketQuantities(addToTicket(ticket.lines, hit))[hit.sku]));
+      return;
+    }
+    setScanned(`Code ${codes[0]} : aucun article en stock avec cette référence.`);
+  });
+
   const below = lines.filter((line) => isVisible(`ticket:${line.key}`) && belowPurchasePrice(line.unitPrice, line.hit.purchasePrice));
   const reductions = lines.flatMap((line) => {
     const text = reductionText(line);
@@ -89,7 +108,7 @@ export default function ModePanel({
 
   const clientButton = (
     <Step label={mode === "sale" ? "Client et paiement" : "Client"} done={clientReady(state.form)} onClick={() => setOpen("client")}>
-      {clientReady(state.form) ? `${state.form.fullName} · ${state.form.phone}` : "Nom et téléphone"}
+      {clientReady(state.form) ? [state.form.fullName, state.form.phone].filter(Boolean).join(" · ") : "Téléphone du client"}
       {mode === "sale" ? ` · ${PAYMENT_METHOD_LABELS[state.method]}` : ""}
     </Step>
   );
@@ -112,6 +131,9 @@ export default function ModePanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <p role="status" className={scanned ? "text-sm font-semibold" : "sr-only"}>
+        {scanned}
+      </p>
       {/* Sur ordinateur, côte à côte sur un seul écran ; sur téléphone et tablette, l'une sous l'autre. */}
       <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1">
         <section aria-label="Ce que le magasin donne" className="card flex min-h-0 flex-col gap-2 p-3">
@@ -288,7 +310,7 @@ export default function ModePanel({
       <EditDialog open={open === "client"} title={mode === "sale" || exchange ? "Client et paiement" : "Client"} size="sm" onClose={close}>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold">
-            <span className="label">Nom et prénom du client</span>
+            <span className="label">Nom du client (facultatif)</span>
             <input
               className="input"
               autoComplete="off"

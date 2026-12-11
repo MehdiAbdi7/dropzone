@@ -5,11 +5,11 @@ import PrintCopy from "@/components/ui/PrintCopy";
 import { STORE_INFO } from "@/config/storeInfo";
 import { useInvoiceSettingsQuery } from "@/features/admin/api/invoiceApi";
 import type { Doc, Shop } from "@/lib/documents/documents";
-import { drawDoc, heightMm } from "@/lib/documents/draw";
+import { drawDoc, heightMm, loadLogo } from "@/lib/documents/draw";
 import { downloadDoc } from "@/lib/documents/pdf";
 
 // Tant que les réglages n'ont pas été lus (premier passage sans réseau), le nom du magasin suffit.
-const NO_SETTINGS: Shop = { shopName: STORE_INFO.name, address: "", phones: "", footerNote: "", fiscalMention: "" };
+const NO_SETTINGS: Shop = { shopName: STORE_INFO.name, address: "", phones: "", instagram: "", footerNote: "", fiscalMention: "" };
 
 export type DocChoice = { name: string; build: (shop: Shop) => Doc };
 
@@ -20,8 +20,8 @@ export default function DocumentButtons({ docs }: { docs: DocChoice[] }) {
   const [printing, setPrinting] = useState<{ image: string; width: number; height: number } | null>(null);
   const [failed, setFailed] = useState(false);
 
-  function print(doc: Doc) {
-    const canvas = drawDoc(doc);
+  async function print(doc: Doc) {
+    const canvas = drawDoc(doc, await loadLogo());
     setPrinting({ image: canvas.toDataURL("image/png"), width: doc.widthMm, height: heightMm(canvas) });
   }
 

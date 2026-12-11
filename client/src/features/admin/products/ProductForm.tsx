@@ -600,6 +600,7 @@ export default function ProductForm({
             modelColors={models.find((model) => model.id === draft.deviceModelId)?.colors ?? []}
             modelId={isDevice ? draft.deviceModelId : null}
             productId={productId}
+            productName={draft.name}
             optionKeys={accessory ? axesOf(draft.variants) : undefined}
             onArrived={(result) => applyArrival(editedVariant.key, result)}
             onChange={(next) => set({ variants: draft.variants.map((v) => (v.key === editedVariant.key ? next : v)) })}

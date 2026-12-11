@@ -20,12 +20,7 @@ import { errorMessage } from "@/lib/errors";
 // Les réglages du magasin (14/11) : pour l'instant, les horaires. Ils décident des créneaux de
 // retrait proposés aux clients (toutes les 30 minutes, de l'ouverture à la fermeture).
 
-// Les heures proposées : de 06h00 à 23h30, toutes les demi-heures.
-const TIMES = Array.from({ length: 36 }, (_, index) => {
-  const minutes = 6 * 60 + index * 30;
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${minutes % 60 === 0 ? "00" : "30"}`;
-});
-// Dans l'ordre de la semaine algérienne ; la valeur est celle de Date.getUTCDay (0 = dimanche).
+// La semaine du magasin commence le samedi. Les numéros sont ceux de Date.getUTCDay().
 const DAYS: [number, string][] = [
   [6, "Samedi"],
   [0, "Dimanche"],
@@ -52,7 +47,7 @@ export default function SettingsPage() {
       <div className="grid gap-3 sm:grid-cols-2">
         <SettingButton
           title="Horaires du magasin"
-          text="Ouverture, fermeture et jours fermés : les créneaux de réservation en dépendent."
+          text="Les heures de chaque jour et les jours fermés : les créneaux de réservation en dépendent."
           disabled={!data}
           onClick={() => setOpen("hours")}
         />
@@ -155,13 +150,7 @@ function DayHoursForm({ usual }: { usual: StoreHours }) {
         ).map(([label, value, setValue]) => (
           <label key={label} className="space-y-1 text-sm font-semibold">
             <span className="block">{label} ce jour</span>
-            <select className="input" value={value} onChange={(event) => setValue(event.target.value)}>
-              {TIMES.map((time) => (
-                <option key={time} value={time}>
-                  {time.replace(":", "h")}
-                </option>
-              ))}
-            </select>
+            <input type="time" className="input" value={value} required onChange={(event) => setValue(event.target.value)} />
           </label>
         ))}
       </div>
@@ -196,62 +185,62 @@ function DayHoursForm({ usual }: { usual: StoreHours }) {
   );
 }
 
+// Chaque jour a ses heures (11/12). Une journée fermée garde les siennes à l'écran, pour la rouvrir sans les retaper.
 function HoursForm({ initial }: { initial: StoreHours }) {
-  const [hours, setHours] = useState(initial);
+  const [rows, setRows] = useState(() =>
+    DAYS.map(([day, label]) => {
+      const { openingTime, closingTime } = initial.week?.[day] ?? initial;
+      return { day, label, open: !initial.closedDays.includes(day), openingTime, closingTime };
+    }),
+  );
   const [save, { isLoading, error, isSuccess }] = useSaveStoreHoursMutation();
-  const toggleDay = (day: number) =>
-    setHours((current) => ({
-      ...current,
-      closedDays: current.closedDays.includes(day) ? current.closedDays.filter((d) => d !== day) : [...current.closedDays, day],
-    }));
+  const set = (day: number, patch: Partial<(typeof rows)[number]>) =>
+    setRows((current) => current.map((row) => (row.day === day ? { ...row, ...patch } : row)));
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save(hours);
+    const week = Object.fromEntries(rows.filter((row) => row.open).map(({ day, openingTime, closingTime }) => [String(day), { openingTime, closingTime }]));
+    save({
+      openingTime: initial.openingTime,
+      closingTime: initial.closingTime,
+      closedDays: rows.filter((row) => !row.open).map((row) => row.day),
+      week,
+    });
   };
 
   return (
     <form onSubmit={submit} className="card space-y-5 p-5">
       <div>
-        <h2 className="text-lg">Horaires du magasin</h2>
+        <h2 className="text-lg">Horaires de la semaine</h2>
         <p className="text-sm text-ink-muted">
-          Les clients qui choisissent la réservation au magasin peuvent réserver un créneau entre l&apos;ouverture et la fermeture,
-          toutes les 30 minutes, hors jours de fermeture.
+          Chaque jour a ses heures. Décochez un jour fermé. Les clients réservent un créneau toutes les 30 minutes, à partir de
+          l&apos;ouverture.
         </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {(["openingTime", "closingTime"] as const).map((field) => (
-          <label key={field} className="space-y-1 text-sm font-semibold">
-            <span className="block">{field === "openingTime" ? "Ouverture" : "Fermeture"}</span>
-            <select
-              className="input"
-              value={hours[field]}
-              onChange={(event) => setHours({ ...hours, [field]: event.target.value })}
-            >
-              {TIMES.map((time) => (
-                <option key={time} value={time}>
-                  {time.replace(":", "h")}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Jours de fermeture</legend>
-        <div className="flex flex-wrap gap-3">
-          {DAYS.map(([day, label]) => (
-            <label key={day} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="size-5 accent-[var(--blue)]"
-                checked={hours.closedDays.includes(day)}
-                onChange={() => toggleDay(day)}
-              />
-              {label}
+      <ul className="divide-y divide-line">
+        {rows.map((row) => (
+          <li key={row.day} className="flex flex-wrap items-center gap-2 py-2">
+            <label className="flex w-28 items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" className="size-5 accent-[var(--blue)]" checked={row.open} onChange={(event) => set(row.day, { open: event.target.checked })} />
+              {row.label}
             </label>
-          ))}
-        </div>
-      </fieldset>
+            {row.open ? (
+              (["openingTime", "closingTime"] as const).map((field) => (
+                <input
+                  key={field}
+                  type="time"
+                  className="input w-auto flex-1"
+                  required
+                  aria-label={`${field === "openingTime" ? "Ouverture" : "Fermeture"} le ${row.label.toLowerCase()}`}
+                  value={row[field]}
+                  onChange={(event) => set(row.day, { [field]: event.target.value })}
+                />
+              ))
+            ) : (
+              <span className="text-sm text-ink-muted">Fermé</span>
+            )}
+          </li>
+        ))}
+      </ul>
       {error ? (
         <p role="alert" className="field-error">
           {errorMessage(error)}

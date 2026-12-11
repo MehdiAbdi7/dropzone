@@ -39,8 +39,9 @@ export const loginSchema = z.object({
 
 // Ni le rôle ni l'email : Zod retire les champs inconnus, ils ne peuvent pas passer.
 export const updateMeSchema = z.object({
-  firstName: name.optional(),
-  lastName: name.optional(),
+  // Bornes larges ici : un client doit avoir les deux (vérifié dans updateProfile), le personnel non.
+  firstName: z.string().trim().max(80).optional(),
+  lastName: z.string().trim().max(40).optional(),
   phone: phoneSchema.optional(),
   addressWilaya: z.enum(WILAYAS).nullable().optional(),
   addressCommune: z.string().trim().min(2).max(60).nullable().optional(),

@@ -94,7 +94,6 @@ export type RepairDraft = { fullName: string; phone: string; deviceName: string;
 // encore fixé) ; `NaN` vient d'un champ dont le texte n'est pas un nombre.
 export function repairDraftProblem(draft: RepairDraft): string | null {
   const name = draft.fullName.trim();
-  if (name.length < 3) return "Le nom et le prénom du client : 3 caractères au minimum.";
   if (name.length > 80) return "Le nom du client : 80 caractères au maximum.";
   if (!/^0[2-7]\d{8}$/.test(draft.phone.replace(/[\s.-]/g, ""))) return "Le téléphone du client : un numéro algérien à 10 chiffres.";
   const device = draft.deviceName.trim();

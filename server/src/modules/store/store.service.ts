@@ -1,25 +1,26 @@
 import { prisma, type Tx } from "../../config/db.js";
-import { algiersDate, type DayHours, type StoreHours } from "../../utils/algiersTime.js";
+import { algiersDate, type DayHours, type Hours, type StoreHours } from "../../utils/algiersTime.js";
 
 // Les réglages du magasin : une seule ligne (id = 1), créée par la migration.
 // Avec les horaires propres à un jour, d'aujourd'hui et des jours suivants (09/12).
 export async function getStoreHours(db: Tx = prisma, now: Date = new Date()): Promise<Required<StoreHours>> {
   const settings = await db.storeSettings.findUniqueOrThrow({
     where: { id: 1 },
-    select: { openingTime: true, closingTime: true, closedDays: true },
+    select: { openingTime: true, closingTime: true, closedDays: true, weekHours: true },
   });
   const days = await db.storeDayHours.findMany({
     where: { date: { gte: new Date(`${algiersDate(now)}T00:00:00Z`) } },
     orderBy: { date: "asc" },
   });
-  return { ...settings, days: days.map((day) => ({ ...day, date: day.date.toISOString().slice(0, 10) })) };
+  const { weekHours, ...usual } = settings;
+  return { ...usual, week: weekHours as Record<string, Hours>, days: days.map((day) => ({ ...day, date: day.date.toISOString().slice(0, 10) })) };
 }
 
 export async function setStoreHours(hours: StoreHours): Promise<StoreHours> {
-  const { openingTime, closingTime, closedDays } = hours;
+  const { openingTime, closingTime, closedDays, week = {} } = hours;
   await prisma.storeSettings.update({
     where: { id: 1 },
-    data: { openingTime, closingTime, closedDays: [...closedDays].sort((a, b) => a - b) },
+    data: { openingTime, closingTime, closedDays: [...closedDays].sort((a, b) => a - b), weekHours: week },
   });
   return getStoreHours();
 }

@@ -12,6 +12,7 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.1",
     "@reduxjs/toolkit": "^2.13.0",
+    "jsbarcode": "^3.12.3",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "next": "16.4.6",

@@ -59,7 +59,7 @@ function created(op: QueuedOp): Repair {
     number: 0,
     reference: op.reference,
     status: "received",
-    fullName: text(body.fullName),
+    fullName: text(body.fullName) || "Client",
     phone: text(body.phone),
     deviceName: text(body.deviceName),
     deviceColor: body.deviceColor ?? null,
