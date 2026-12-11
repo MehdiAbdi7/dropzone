@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 
 const fake = Buffer.from("fichier");
-const variantId = (sku: string) => prisma.productVariant.findUniqueOrThrow({ where: { sku } }).then((variant) => variant.id);
+const variantId = (reference: string) => prisma.productVariant.findUniqueOrThrow({ where: { reference } }).then((variant) => variant.id);
 const photo = { filename: "photo.png", contentType: "image/png" };
 const mediaOf = (id: number) => prisma.variantMedia.findMany({ where: { variantId: id }, orderBy: { position: "asc" } });
 const seed = (id: number, kind: "photo" | "video", position: number) =>

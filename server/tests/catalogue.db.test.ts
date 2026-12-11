@@ -48,9 +48,9 @@ describe("La base du vrai catalogue", () => {
     productId = (await prisma.product.findUniqueOrThrow({ where: { slug: "iphone-15-pro-max" } })).id;
   });
 
-  const occasion = (sku: string, extra: Record<string, unknown> = {}) =>
+  const occasion = (reference: string, extra: Record<string, unknown> = {}) =>
     prisma.productVariant.create({
-      data: { productId, sku, price: 100000, stock: 1, condition: "refurbished", ...extra },
+      data: { productId, reference, price: 100000, stock: 1, condition: "refurbished", ...extra },
     });
 
   it("accepte une occasion sans note, sans batterie et sans boîte connue (annonce importée)", async () => {
@@ -70,7 +70,7 @@ describe("La base du vrai catalogue", () => {
 
   it("refuse une boîte sur un neuf scellé", async () => {
     await expect(
-      prisma.productVariant.create({ data: { productId, sku: "NEUF-BOITE", price: 1, stock: 1, withBox: true } }),
+      prisma.productVariant.create({ data: { productId, reference: "NEUF-BOITE", price: 1, stock: 1, withBox: true } }),
     ).rejects.toThrow();
   });
 
@@ -81,12 +81,10 @@ describe("La base du vrai catalogue", () => {
     expect(variant.warrantyMonths).toBe(12);
   });
 
-  it("garde une référence unique, mais permet plusieurs variantes sans référence", async () => {
-    await occasion("IG-REF-1", { reference: "51057" });
-    await expect(occasion("IG-REF-2", { reference: "51057" })).rejects.toMatchObject({ code: "P2002" });
-    await occasion("IG-SANS-REF-1");
-    await occasion("IG-SANS-REF-2");
-    expect(await prisma.productVariant.count({ where: { reference: null, sku: { startsWith: "IG-SANS-REF" } } })).toBe(2);
+  it("garde une référence unique et obligatoire", async () => {
+    await occasion("51057");
+    await expect(occasion("51057")).rejects.toMatchObject({ code: "P2002" });
+    await expect(occasion(null as unknown as string)).rejects.toThrow();
   });
 
   it("range l'origine d'un appareil", async () => {
@@ -112,7 +110,7 @@ describe("La base du vrai catalogue", () => {
         subtotal: 1,
         shippingFee: 0,
         total: 1,
-        items: { create: [{ sku: "X", name: "X", unitPrice: 1, quantity: 1, warrantyMonths: 6 }] },
+        items: { create: [{ reference: "X", name: "X", unitPrice: 1, quantity: 1, warrantyMonths: 6 }] },
       },
       include: { items: true },
     });

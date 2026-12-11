@@ -19,8 +19,8 @@ export function inScope(op: Op, scope: PendingScope): boolean {
 export type KnownItem = { productName: string; options: Record<string, string>; price: number };
 
 // Les articles gardés, rangés par référence. `kept` : les réponses de recherche d'appareils du catalogue gardé.
-export function knownItems(kept: ({ data: (KnownItem & { sku: string })[] } | null)[]): Map<string, KnownItem> {
-  return new Map(kept.flatMap((body) => body?.data ?? []).map((hit) => [hit.sku, hit]));
+export function knownItems(kept: ({ data: (KnownItem & { reference: string })[] } | null)[]): Map<string, KnownItem> {
+  return new Map(kept.flatMap((body) => body?.data ?? []).map((hit) => [hit.reference, hit]));
 }
 
 // `amount` : null quand on ne le connaît pas.
@@ -29,7 +29,7 @@ export type PendingSummary = { title: string; client: string; items: PendingItem
 
 const CREATIONS = ["/admin/sales", "/admin/exchanges", "/admin/orders", "/admin/repairs"];
 
-type Line = { sku: string; quantity: number; unitPrice?: number };
+type Line = { reference: string; quantity: number; unitPrice?: number };
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 const amount = (value: unknown) => (typeof value === "number" ? value : null);
@@ -43,9 +43,9 @@ function titleOf(op: Op): string {
 }
 
 function articleOf(line: Line, known: Map<string, KnownItem>): PendingItem {
-  const item = known.get(line.sku);
+  const item = known.get(line.reference);
   const options = Object.values(item?.options ?? {});
-  const name = item ? `${item.productName}${options.length ? ` (${options.join(", ")})` : ""}` : line.sku;
+  const name = item ? `${item.productName}${options.length ? ` (${options.join(", ")})` : ""}` : line.reference;
   const price = line.unitPrice ?? item?.price;
   return { label: `${line.quantity} × ${name}`, amount: price === undefined ? null : price * line.quantity };
 }

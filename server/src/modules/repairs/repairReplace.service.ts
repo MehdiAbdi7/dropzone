@@ -56,7 +56,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
     // La fin de garantie à garder : celle de l'article d'origine, explicite s'il était déjà un remplacement.
     const warrantyEnd = warrantyOf(origin, algiersDate(now)).warrantyEndsAt;
 
-    const variant = await tx.productVariant.findUnique({ where: { sku: input.line.sku }, select: { options: true, product: { select: { id: true } } } });
+    const variant = await tx.productVariant.findUnique({ where: { reference: input.line.reference }, select: { options: true, product: { select: { id: true } } } });
     if (!variant) {
       throw new AppError(400, "Cet article n'existe pas");
     }
@@ -67,7 +67,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
 
     await requireTradeInModel(tx, input.tradeIn.deviceModelId);
     // Même modèle : l'appareil est donné au prix payé, donc sans écart ; sinon le prix catalogue ou négocié.
-    const ticket = await priceTicket(tx, [{ sku: input.line.sku, quantity: 1, unitPrice: sameModel ? origin.unitPrice : input.line.unitPrice }], input.acceptLimitations);
+    const ticket = await priceTicket(tx, [{ reference: input.line.reference, quantity: 1, unitPrice: sameModel ? origin.unitPrice : input.line.unitPrice }], input.acceptLimitations);
     const { cart, priced } = ticket;
     const difference = replacementDifference({ sameModel, paidPrice: origin.unitPrice, givenPrice: priced.subtotal });
     if (difference !== 0) {
@@ -80,14 +80,14 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
 
     await takeStock(tx, cart.lines, "le ticket");
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now);
-    const costs = await variantCosts(tx, cart.lines.map((line) => line.sku));
+    const costs = await variantCosts(tx, cart.lines.map((line) => line.reference));
     // Sans prix d'achat, le bénéfice de la fiche serait faux (un coût de 0) : on refuse plutôt que de le figer.
-    const unknownCost = cart.lines.find((line) => costs.get(line.sku) == null);
+    const unknownCost = cart.lines.find((line) => costs.get(line.reference) == null);
     if (unknownCost) {
       throw new AppError(409, `Saisissez le prix d'achat de « ${unknownCost.name} » dans le Catalogue avant de le donner en remplacement`);
     }
     const costKnown = true;
-    const givenCost = cart.lines.reduce((sum, line) => sum + line.quantity * (costs.get(line.sku) ?? 0), 0);
+    const givenCost = cart.lines.reduce((sum, line) => sum + line.quantity * (costs.get(line.reference) ?? 0), 0);
 
     const { deviceModelId, color, ...sheet } = input.tradeIn;
     const warrantyUntil = new Date(`${warrantyEnd}T00:00:00Z`);

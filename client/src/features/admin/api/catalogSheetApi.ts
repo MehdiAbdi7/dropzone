@@ -7,8 +7,7 @@ import { data } from "./shared";
 
 export type SheetVariant = {
   id: number;
-  sku: string;
-  reference: string | null;
+  reference: string;
   options: Options;
   condition: Condition;
   grade: number | null;

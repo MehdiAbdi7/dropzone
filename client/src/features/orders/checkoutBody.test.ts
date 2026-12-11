@@ -16,7 +16,7 @@ const values = {
   pickupTime: "15:30",
   reservationMode: "two_days" as const,
 };
-const cart = { items: [{ sku: "IP-NEW-256", quantity: 1 }], cartHash: "a".repeat(64) };
+const cart = { items: [{ reference: "IP-NEW-256", quantity: 1 }], cartHash: "a".repeat(64) };
 
 describe("checkoutBody", () => {
   it("une livraison envoie l'adresse et pas de créneau", () => {

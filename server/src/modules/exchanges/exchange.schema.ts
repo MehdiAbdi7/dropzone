@@ -76,7 +76,7 @@ export const exchangeBodySchema = z.object({
   lines: z
     .array(
       z.object({
-        sku: z.string().trim().toUpperCase().min(3).max(40),
+        reference: z.string().trim().toUpperCase().min(3).max(40),
         quantity: z.number().int().min(1).max(10),
         unitPrice: z.number().int().min(0).max(10_000_000).optional(),
       }),

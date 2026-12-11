@@ -40,7 +40,7 @@ describe("fillMissingWarranties", () => {
 // Une affaire du formulaire : un écran compatible et une batterie d'origine.
 const deal = (patch: Partial<VariantDraft> = {}): VariantDraft => ({
   ...emptyVariant("refurbished"),
-  sku: "S24U-R-1",
+  reference: "S24U-R-1",
   price: "169000",
   grade: "9",
   batteryHealth: "94",
@@ -146,7 +146,7 @@ describe("draftFromProduct", () => {
       variants: [
         {
           id: 7,
-          sku: "S24U-R-1",
+          reference: "S24U-R-1",
           options: {},
           price: 169000,
           stock: 1,
@@ -218,7 +218,7 @@ describe("une occasion dont les points valent {} dans la base", () => {
       variants: [
         {
           id: 9,
-          sku: "IP18PM-R-1",
+          reference: "IP18PM-R-1",
           options: {},
           price: 289000,
           stock: 1,
@@ -284,7 +284,7 @@ describe("missingBox : la boîte d'une occasion importée, à corriger", () => {
       variants: [
         {
           id: 8,
-          sku: "IG-0123456789",
+          reference: "IG-0123456789",
           options: {},
           price: 109000,
           stock: 1,
@@ -299,7 +299,6 @@ describe("missingBox : la boîte d'une occasion importée, à corriger", () => {
           details: null,
           warrantyMonths: 3,
           origin: "Europe",
-          reference: "41240",
           gifts: [],
         },
       ],
@@ -307,7 +306,7 @@ describe("missingBox : la boîte d'une occasion importée, à corriger", () => {
 
   it("signale une occasion dont l'annonce ne disait rien de la boîte", () => {
     const variant = imported("refurbished");
-    expect(variant).toMatchObject({ withBox: null, warrantyMonths: "3", origin: "Europe", reference: "41240" });
+    expect(variant).toMatchObject({ withBox: null, warrantyMonths: "3", origin: "Europe", reference: "IG-0123456789" });
     expect(missingBox(variant)).toBe(true);
   });
 
@@ -363,10 +362,10 @@ describe("unitDraft", () => {
 
 describe("variantBody", () => {
   it("convertit une variante comme le formulaire produit", () => {
-    const draft = { ...unitDraft("phone", "new", "Glacier"), sku: "IP18P-256", price: "280000", stock: "2" };
+    const draft = { ...unitDraft("phone", "new", "Glacier"), reference: "IP18P-256", price: "280000", stock: "2" };
     draft.options = { ...draft.options, Stockage: "256 Go" };
     expect(variantBody(draft)).toMatchObject({
-      sku: "IP18P-256",
+      reference: "IP18P-256",
       options: { Couleur: "Glacier", Stockage: "256 Go" },
       price: 280000,
       stock: 2,
@@ -392,7 +391,7 @@ describe("Téléphones compatibles d'une variante", () => {
       variants: [
         {
           id: 11,
-          sku: "VER-FG-67",
+          reference: "VER-FG-67",
           options: { "Taille de l'écran": "6,7 pouces" },
           price: 1500,
           stock: 10,
@@ -423,7 +422,7 @@ describe("Téléphones compatibles d'une variante", () => {
 // Le prix d'achat (14/11) : facultatif, vide = inconnu (null), jamais 0 par erreur.
 describe("Prix d'achat d'une variante", () => {
   it("part en nombre quand il est rempli, en null quand il est vide", () => {
-    const draft = { ...unitDraft("phone", "new", "Glacier"), sku: "IP18P-256", price: "280000", stock: "2" };
+    const draft = { ...unitDraft("phone", "new", "Glacier"), reference: "IP18P-256", price: "280000", stock: "2" };
     expect(variantBody({ ...draft, purchasePrice: "250000" }).purchasePrice).toBe(250000);
     expect(variantBody({ ...draft, purchasePrice: "" }).purchasePrice).toBeNull();
   });
@@ -452,7 +451,7 @@ describe("draftFromProduct sans les coûts", () => {
     const product = {
       compatibleModels: [],
       specs: {},
-      variants: [{ id: 1, sku: "A", options: {}, price: 100, stock: 1, condition: "new", grade: null, batteryHealth: null, replacedParts: [], compatibleParts: [], defects: [], limitations: [], gifts: [], warrantyMonths: null, withBox: true, marks: [] }],
+      variants: [{ id: 1, reference: "A", options: {}, price: 100, stock: 1, condition: "new", grade: null, batteryHealth: null, replacedParts: [], compatibleParts: [], defects: [], limitations: [], gifts: [], warrantyMonths: null, withBox: true, marks: [] }],
     } as unknown as AdminProduct;
     expect(draftFromProduct(product).variants[0]!.purchasePrice).toBe("");
   });

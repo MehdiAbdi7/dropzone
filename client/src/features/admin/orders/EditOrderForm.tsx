@@ -41,11 +41,11 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
   // Un article choisi dans le sélecteur (lot 3) : son prix de départ est son prix catalogue. Un article
   // déjà dans la commande (même retiré du brouillon) n'est pas proposé : sa ligne garde son prix
   // d'achat copié à la vente, on change sa quantité ou son prix.
-  const takenSkus = [...order.items.map((item) => item.sku), ...lines.flatMap((line) => (line.sku ? [line.sku] : []))];
+  const takenReferences = [...order.items.map((item) => item.reference), ...lines.flatMap((line) => (line.reference ? [line.reference] : []))];
   function addArticle(hit: VariantHit) {
     setLines((current) => [
       ...current,
-      { key: `new-${hit.sku}`, sku: hit.sku, name: hit.productName, quantity: 1, unitPrice: hit.price },
+      { key: `new-${hit.reference}`, reference: hit.reference, name: hit.productName, quantity: 1, unitPrice: hit.price },
     ]);
   }
 
@@ -76,7 +76,7 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
             <div key={line.key} className="card grid gap-3 p-3 sm:grid-cols-[1fr_6rem_9rem_auto] sm:items-end">
               <p className="font-semibold">
                 {line.name}
-                {line.sku ? <span className="block text-xs font-normal text-ink-muted">Nouvel article ({line.sku})</span> : null}
+                {line.reference ? <span className="block text-xs font-normal text-ink-muted">Nouvel article ({line.reference})</span> : null}
               </p>
               <label className="block text-sm font-semibold">
                 <span className="label">Quantité</span>
@@ -190,7 +190,7 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
       {/* Le même parcours que la vente (04/12) : catégories, marques, séries, modèles. La fenêtre est HORS du
           formulaire : aucun de ses boutons ne peut enregistrer la commande. */}
       <EditDialog open={picking} title="Ajouter un article" onClose={() => setPicking(false)}>
-        <ShopPicker onPick={addArticle} disabledSkus={takenSkus} addedLabel="Ajouté à la commande" />
+        <ShopPicker onPick={addArticle} disabledReferences={takenReferences} addedLabel="Ajouté à la commande" />
       </EditDialog>
     </>
   );

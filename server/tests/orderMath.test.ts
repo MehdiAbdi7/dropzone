@@ -4,15 +4,15 @@ import { correctionMovements, describeEdit, orderProfit, stockDeltas } from "../
 // Les calculs du lot 2 (15/11), sans base de données.
 describe("stockDeltas", () => {
   it("prend en stock ce qui augmente", () => {
-    expect(stockDeltas([{ sku: "A", quantity: 1 }], [{ sku: "A", quantity: 3 }])).toEqual(new Map([["A", 2]]));
+    expect(stockDeltas([{ reference: "A", quantity: 1 }], [{ reference: "A", quantity: 3 }])).toEqual(new Map([["A", 2]]));
   });
 
   it("rend en stock ce qui diminue", () => {
-    expect(stockDeltas([{ sku: "A", quantity: 3 }], [{ sku: "A", quantity: 1 }])).toEqual(new Map([["A", -2]]));
+    expect(stockDeltas([{ reference: "A", quantity: 3 }], [{ reference: "A", quantity: 1 }])).toEqual(new Map([["A", -2]]));
   });
 
   it("rend l'ancien article et prend le nouveau quand on remplace", () => {
-    expect(stockDeltas([{ sku: "A", quantity: 2 }], [{ sku: "B", quantity: 2 }])).toEqual(
+    expect(stockDeltas([{ reference: "A", quantity: 2 }], [{ reference: "B", quantity: 2 }])).toEqual(
       new Map([
         ["A", -2],
         ["B", 2],
@@ -21,16 +21,16 @@ describe("stockDeltas", () => {
   });
 
   it("ne dit rien quand rien ne change", () => {
-    expect(stockDeltas([{ sku: "A", quantity: 2 }], [{ sku: "A", quantity: 2 }]).size).toBe(0);
+    expect(stockDeltas([{ reference: "A", quantity: 2 }], [{ reference: "A", quantity: 2 }]).size).toBe(0);
   });
 
-  it("additionne un SKU présent deux fois", () => {
+  it("additionne un référence présent deux fois", () => {
     expect(
       stockDeltas(
-        [{ sku: "A", quantity: 1 }],
+        [{ reference: "A", quantity: 1 }],
         [
-          { sku: "A", quantity: 1 },
-          { sku: "A", quantity: 1 },
+          { reference: "A", quantity: 1 },
+          { reference: "A", quantity: 1 },
         ],
       ),
     ).toEqual(new Map([["A", 1]]));
@@ -94,8 +94,8 @@ describe("orderProfit", () => {
 });
 
 describe("describeEdit", () => {
-  const line = (over: Partial<{ sku: string; name: string; quantity: number; unitPrice: number }> = {}) => ({
-    sku: "A",
+  const line = (over: Partial<{ reference: string; name: string; quantity: number; unitPrice: number }> = {}) => ({
+    reference: "A",
     name: "iPhone 15",
     quantity: 1,
     unitPrice: 299_000,
@@ -111,7 +111,7 @@ describe("describeEdit", () => {
   });
 
   it("dit un article ajouté et un article retiré", () => {
-    const coque = line({ sku: "C", name: "Coque", unitPrice: 1_000 });
+    const coque = line({ reference: "C", name: "Coque", unitPrice: 1_000 });
     expect(describeEdit([line()], [line(), coque])).toEqual(["Ajouté : Coque × 1"]);
     expect(describeEdit([line(), coque], [line()])).toEqual(["Retiré : Coque"]);
   });

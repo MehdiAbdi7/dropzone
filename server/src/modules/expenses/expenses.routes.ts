@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { validate } from "../../middlewares/validate.js";
 import { idParamsSchema } from "../../utils/idParams.js";
-import { getCategories, getCharges, getExpenses, patchCategory, patchExpense, postCategory, postExpense, postTick, postVoid } from "./expenses.controller.js";
+import { getCategories, getCharges, getExpenses, patchCategory, patchExpense, postCategory, postExpense, postTick, postVoid, removeCategory } from "./expenses.controller.js";
 import {
   chargesQuerySchema, createCategorySchema, createExpenseSchema, periodQuerySchema, tickChargeSchema, updateCategorySchema, updateExpenseSchema, voidExpenseSchema,
 } from "./expenses.schema.js";
@@ -13,6 +13,8 @@ export const expensesAdminRouter = Router();
 expensesAdminRouter.get("/expense-categories", getCategories);
 expensesAdminRouter.post("/expense-categories", validate({ body: createCategorySchema }), postCategory);
 expensesAdminRouter.patch("/expense-categories/:id", validate({ params: idParamsSchema, body: updateCategorySchema }), patchCategory);
+
+expensesAdminRouter.delete("/expense-categories/:id", validate({ params: idParamsSchema }), removeCategory);
 
 expensesAdminRouter.get("/expenses", validate({ query: periodQuerySchema }), getExpenses);
 expensesAdminRouter.get("/expenses/charges", validate({ query: chargesQuerySchema }), getCharges);

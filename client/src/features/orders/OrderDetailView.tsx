@@ -54,7 +54,7 @@ export default function OrderDetailView({ order, action }: { order: OrderDetail;
 
         <section aria-label="Articles" className="card neon-deco divide-y divide-line">
           {order.items.map((item) => (
-            <OrderLine key={item.sku} item={item} total={order.total} />
+            <OrderLine key={item.reference} item={item} total={order.total} />
           ))}
           <dl className="space-y-1 p-4 text-sm">
             {pickup ? null : (

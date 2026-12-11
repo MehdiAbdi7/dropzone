@@ -7,12 +7,12 @@ import { movementsOf, readyRepair, setStatusOk, stockOf as partStock } from "./r
 // La remise à zéro des commandes et de l'historique (demande de Mehdi : « quand je finis les tests,
 // un script qui efface tout ça »). Efface commandes, argent, caisses et numéros du jour ; rend le
 // stock des commandes dont les articles sont encore sortis ; ne touche ni au catalogue ni aux comptes.
-const stockOf = async () => (await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-NEW-256" } })).stock;
+const stockOf = async () => (await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-NEW-256" } })).stock;
 let agent: Awaited<ReturnType<typeof loginAs>>["agent"];
 let initialStock: number;
 
 async function place() {
-  const placed = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }]);
+  const placed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }]);
   expect(placed.status).toBe(201);
   return prisma.order.findUniqueOrThrow({ where: { number: placed.body.data.number } });
 }
@@ -25,7 +25,7 @@ const advance = async (id: number, states: string[]) => {
 beforeEach(async () => {
   await resetDb();
   await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { stock: 20 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { stock: 20 } });
   initialStock = await stockOf();
   ({ agent } = await loginAs("admin"));
   await agent.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);

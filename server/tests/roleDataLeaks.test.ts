@@ -24,7 +24,7 @@ function costKeysIn(value: unknown, found: Set<string> = new Set()): string[] {
 beforeEach(async () => {
   await resetDb();
   const catalog = await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at("2026-11-16T10:00"));
   return catalog;
@@ -34,7 +34,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const sale = { fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ sku: "IP-NEW-256", quantity: 1 }] };
+const sale = { fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ reference: "IP-NEW-256", quantity: 1 }] };
 const exchange = {
   ...sale,
   tradeIns: [{
@@ -67,7 +67,7 @@ async function shop() {
     .post("/admin/exchanges")
     .send({ ...exchange, tradeIns: [{ ...exchange.tradeIns[0], deviceModelId: model.id }] })
     .expect(201);
-  await previewThenOrder([{ sku: "CHG-20W", quantity: 1 }]);
+  await previewThenOrder([{ reference: "CHG-20W", quantity: 1 }]);
   const delivery = await prisma.order.findFirstOrThrow({ where: { type: "delivery" } });
   return { seller, manager, admin, soldId: soldBySeller.body.data.id as number, exchangeId: exchanged.body.data.id as number, delivery, soldBySeller, exchanged };
 }

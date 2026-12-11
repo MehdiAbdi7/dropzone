@@ -8,7 +8,7 @@ const variant = (
   price: number,
   condition: Variant["condition"] = "new",
 ): Variant => ({
-  sku: `${options.Couleur}-${options.Stockage}-${price}-${condition}`,
+  reference: `${options.Couleur}-${options.Stockage}-${price}-${condition}`,
   options,
   price,
   stock,

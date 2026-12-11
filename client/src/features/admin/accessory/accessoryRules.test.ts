@@ -25,7 +25,7 @@ describe("versionLabel", () => {
 });
 
 describe("accessoryProblems", () => {
-  const version = (sku = "") => ({ ...emptyVariant(), sku, price: "1", stock: "0" });
+  const version = (reference = "") => ({ ...emptyVariant(), reference, price: "1", stock: "0" });
   const ok = { ...emptyDraft(), name: "Coque", description: "Texte", variants: [version()] };
 
   it("ne dit rien d'une fiche complète", () => {

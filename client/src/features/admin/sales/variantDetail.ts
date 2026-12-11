@@ -53,10 +53,9 @@ export function variantDetailRows(source: VariantHit): DetailRow[] {
   if (hit.details) add("Détails", hit.details);
   if (hit.gifts.length > 0) add("Cadeaux offerts", hit.gifts.map((gift) => `${gift.quantity} × ${gift.name}`).join(", "));
 
-  // Les numéros qui désignent CET appareil : le code-barres (le SKU, celui de l'étiquette), la référence interne et,
+  // Les numéros qui désignent CET appareil : la référence (le code-barres de l'étiquette) et,
   // pour une occasion, son IMEI ou son numéro de série (« non renseigné » tant que le gérant ne l'a pas saisi).
-  add("Code-barres", hit.sku);
-  if (hit.reference) add("Référence", hit.reference);
+  add("Référence", hit.reference);
   if (hit.condition === "refurbished") add("IMEI / N° de série", hit.serialNumber ?? "non renseigné");
 
   add("Stock", `${hit.stock} en stock`);

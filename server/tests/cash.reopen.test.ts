@@ -89,7 +89,7 @@ describe("supprimer une commande encaissée, caisse fermée", () => {
   it("dit comment s'en sortir, puis passe une fois la caisse rouverte", async () => {
     vi.setSystemTime(at("2026-11-14T10:00"));
     await createCatalog();
-    const placed = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], {
+    const placed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {
       fulfillment: "pickup",
       pickupDate: "2026-11-14",
       pickupTime: "15:00",

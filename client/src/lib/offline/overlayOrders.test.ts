@@ -62,7 +62,7 @@ describe("les commandes hors ligne", () => {
   it("une commande prise hors ligne s'ouvre et avance", async () => {
     const create = op({
       clientId: CREATE, kind: "order", url: "/admin/orders", reference: "101226-H2-01",
-      body: { fulfillment: "delivery", fullName: "Nadia", phone: "0551", wilaya: "Alger", lines: [{ sku: "IP-1", quantity: 1 }], shippingFee: 500 },
+      body: { fulfillment: "delivery", fullName: "Nadia", phone: "0551", wilaya: "Alger", lines: [{ reference: "IP-1", quantity: 1 }], shippingFee: 500 },
     });
     const id = localId(CREATE);
     expect(await view("/admin/orders?page=1&sort=newest&stage=new&type=delivery", [create])).toMatchObject([{ id, reference: "101226-H2-01", total: 90_500 }, { id: 1 }]);
@@ -76,7 +76,7 @@ describe("la caisse hors ligne", () => {
   type Cash = { day: unknown; summary: Record<string, unknown>; movements: unknown[] };
 
   it("compte les ventes en attente et la réservation encaissée", async () => {
-    const sale = op({ kind: "order", url: "/admin/sales", body: { method: "cash", lines: [{ sku: "IP-1", quantity: 1 }] } });
+    const sale = op({ kind: "order", url: "/admin/sales", body: { method: "cash", lines: [{ reference: "IP-1", quantity: 1 }] } });
     const collected = op({ url: "/admin/orders/2/pickup", body: { method: "baridimob" } });
     const cash = await view<Cash>("/admin/cash/today", [sale, collected]);
     expect(cash.summary).toMatchObject({ cashIn: 90_000, expectedCash: 95_000, total: 120_000, byMethod: { cash: 90_000, baridimob: 30_000 } });

@@ -3,7 +3,7 @@ import type { Fulfillment } from "@/features/orders/ordersApi";
 import type { CartLine } from "@/types/api";
 import { snapshotOf, toRequest, type StoredCartItem } from "./cartSnapshot";
 
-// Le panier garde des SKU, des quantités et la description de chaque ligne (13/11, voir
+// Le panier garde des références, des quantités et la description de chaque ligne (13/11, voir
 // cartSnapshot.ts). Jamais de prix : ils sont toujours relus auprès du serveur
 // (POST /orders/preview), donc jamais périmés.
 type CartState = {
@@ -35,7 +35,7 @@ const cartSlice = createSlice({
     linesConfirmed(state, action: PayloadAction<CartLine[]>) {
       for (const line of action.payload) {
         if (line.isGift) continue;
-        const item = state.items.find((candidate) => candidate.sku === line.sku);
+        const item = state.items.find((candidate) => candidate.reference === line.reference);
         if (!item) continue;
         const snapshot = snapshotOf(line);
         if (JSON.stringify(item.snapshot) !== JSON.stringify(snapshot)) {
@@ -44,24 +44,24 @@ const cartSlice = createSlice({
       }
     },
     // `max` : le stock de la variante, plafonné à 10 par ligne.
-    addItem(state, action: PayloadAction<{ sku: string; quantity: number; max: number }>) {
-      const { sku, quantity, max } = action.payload;
-      const line = state.items.find((item) => item.sku === sku);
+    addItem(state, action: PayloadAction<{ reference: string; quantity: number; max: number }>) {
+      const { reference, quantity, max } = action.payload;
+      const line = state.items.find((item) => item.reference === reference);
       if (line) {
         line.quantity = Math.min(line.quantity + quantity, max);
       } else {
-        state.items.push({ sku, quantity: Math.min(quantity, max) });
+        state.items.push({ reference, quantity: Math.min(quantity, max) });
       }
     },
     // `max` : le maximum de la ligne donné par l'aperçu du panier (le stock réel, 10 au plus).
-    setQuantity(state, action: PayloadAction<{ sku: string; quantity: number; max: number }>) {
-      const line = state.items.find((item) => item.sku === action.payload.sku);
+    setQuantity(state, action: PayloadAction<{ reference: string; quantity: number; max: number }>) {
+      const line = state.items.find((item) => item.reference === action.payload.reference);
       if (line) {
         line.quantity = Math.max(1, Math.min(action.payload.quantity, action.payload.max, MAX_PER_LINE));
       }
     },
     removeItem(state, action: PayloadAction<string>) {
-      state.items = state.items.filter((item) => item.sku !== action.payload);
+      state.items = state.items.filter((item) => item.reference !== action.payload);
     },
     clearCart(state) {
       state.items = [];
@@ -76,8 +76,8 @@ export const { hydrate, linesConfirmed, addItem, setQuantity, removeItem, clearC
   cartSlice.actions;
 export default cartSlice.reducer;
 
-// Ce qu'on envoie au serveur (aperçu et commande) : SKU et quantité. Mémoïsé : le même tableau
-// tant que les SKU et quantités ne changent pas, même quand une description est recopiée.
+// Ce qu'on envoie au serveur (aperçu et commande) : référence et quantité. Mémoïsé : le même tableau
+// tant que les références et quantités ne changent pas, même quand une description est recopiée.
 // Sans ça, RTK Query verrait un nouvel argument et relancerait l'aperçu.
 export const selectCartRequest = createSelector(
   [(state: { cart: CartState }) => state.cart.items],

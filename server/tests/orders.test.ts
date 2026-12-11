@@ -4,8 +4,8 @@ import app from "../src/app.js";
 import { prisma } from "../src/config/db.js";
 import { createCatalog, customer, loginAs, previewThenOrder, resetDb } from "./helpers.js";
 
-const stockOf = async (sku: string) =>
-  (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) =>
+  (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 beforeEach(async () => {
   await resetDb();
@@ -16,12 +16,12 @@ describe("POST /orders/preview", () => {
   it("ajoute l'article offert de l'occasion, à 0 DA, et calcule les totaux", async () => {
     const response = await request(app)
       .post("/orders/preview")
-      .send({ items: [{ sku: "IP-R-DEAL", quantity: 1 }] });
+      .send({ items: [{ reference: "IP-R-DEAL", quantity: 1 }] });
     expect(response.status).toBe(200);
     const { lines, subtotal, shippingFee, total, canOrder } = response.body.data;
     expect(lines).toEqual([
-      expect.objectContaining({ sku: "IP-R-DEAL", unitPrice: 185000, isGift: false }),
-      expect.objectContaining({ sku: "CHG-20W", unitPrice: 0, normalPrice: 2500, isGift: true, giftFor: "IP-R-DEAL" }),
+      expect.objectContaining({ reference: "IP-R-DEAL", unitPrice: 185000, isGift: false }),
+      expect.objectContaining({ reference: "CHG-20W", unitPrice: 0, normalPrice: 2500, isGift: true, giftFor: "IP-R-DEAL" }),
     ]);
     expect(lines[0].conditionReport).toContain("Défauts : Cache arrière fissuré");
     expect({ subtotal, shippingFee, total, canOrder }).toEqual({
@@ -35,30 +35,30 @@ describe("POST /orders/preview", () => {
   it("liste les limitations à accepter", async () => {
     const response = await request(app)
       .post("/orders/preview")
-      .send({ items: [{ sku: "IP-R-WIFI", quantity: 1 }] });
+      .send({ items: [{ reference: "IP-R-WIFI", quantity: 1 }] });
     expect(response.body.data.limitations).toEqual([
-      { sku: "IP-R-WIFI", name: "iPhone 15 Pro Max", limitations: ["Wi-Fi seulement (ne lit pas les cartes SIM)"] },
+      { reference: "IP-R-WIFI", name: "iPhone 15 Pro Max", limitations: ["Wi-Fi seulement (ne lit pas les cartes SIM)"] },
     ]);
   });
 
   it("signale un stock insuffisant et un article inconnu", async () => {
     const response = await request(app)
       .post("/orders/preview")
-      .send({ items: [{ sku: "IP-R-DEAL", quantity: 2 }, { sku: "N-EXISTE-PAS", quantity: 1 }] });
+      .send({ items: [{ reference: "IP-R-DEAL", quantity: 2 }, { reference: "N-EXISTE-PAS", quantity: 1 }] });
     expect(response.body.data.canOrder).toBe(false);
     expect(response.body.data.unavailable).toEqual(["N-EXISTE-PAS"]);
     expect(response.body.data.lines[0].problem).toBe("Il n'en reste que 1");
   });
 
   it("permet de commander plusieurs unités d'une occasion quand le stock le permet", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { stock: 3 } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { stock: 3 } });
     const response = await request(app)
       .post("/orders/preview")
-      .send({ items: [{ sku: "IP-R-DEAL", quantity: 2 }] });
+      .send({ items: [{ reference: "IP-R-DEAL", quantity: 2 }] });
     expect(response.body.data.canOrder).toBe(true);
     expect(response.body.data.lines[0]).toMatchObject({ quantity: 2, maxQuantity: 3 });
 
-    const order = await previewThenOrder([{ sku: "IP-R-DEAL", quantity: 2 }]);
+    const order = await previewThenOrder([{ reference: "IP-R-DEAL", quantity: 2 }]);
     expect(order.status).toBe(201);
     expect(await stockOf("IP-R-DEAL")).toBe(1);
   });
@@ -68,7 +68,7 @@ describe("POST /orders/preview", () => {
     await prisma.productVariant.create({
       data: {
         productId: phone.id,
-        sku: "IP-R-SB",
+        reference: "IP-R-SB",
         price: 230000,
         stock: 1,
         condition: "refurbished",
@@ -81,8 +81,8 @@ describe("POST /orders/preview", () => {
       },
     });
     const report =
-      "Note 10/10 · Batterie 100 % · Remplacé : Écran (compatible) · Défauts : aucun · Limitations : aucune · Sans boîte · Détails : Neuf, juste sans boîte";
-    const items = [{ sku: "IP-R-SB", quantity: 1 }];
+      "Note 10/10 · Batterie 100 % · Remplacé : Écran (compatible) · Défauts : aucun · Limitations : aucune · Sans boîte · Réf. IP-R-SB · Détails : Neuf, juste sans boîte";
+    const items = [{ reference: "IP-R-SB", quantity: 1 }];
     const preview = await request(app).post("/orders/preview").send({ items });
     expect(preview.body.data.lines[0].conditionReport).toBe(report);
 
@@ -94,7 +94,7 @@ describe("POST /orders/preview", () => {
   it("ajoute les frais de livraison sous 10 000 DA", async () => {
     const response = await request(app)
       .post("/orders/preview")
-      .send({ items: [{ sku: "COQ-IP15PM", quantity: 2 }] });
+      .send({ items: [{ reference: "COQ-IP15PM", quantity: 2 }] });
     expect(response.body.data).toMatchObject({ subtotal: 3600, shippingFee: 600, total: 4200 });
   });
 });
@@ -102,7 +102,7 @@ describe("POST /orders/preview", () => {
 describe("POST /orders", () => {
   it("crée la commande 1001, baisse le stock du téléphone et du cadeau, recalcule minPrice", async () => {
     const response = await previewThenOrder(
-      [{ sku: "IP-R-WIFI", quantity: 1 }, { sku: "IP-R-DEAL", quantity: 1 }],
+      [{ reference: "IP-R-WIFI", quantity: 1 }, { reference: "IP-R-DEAL", quantity: 1 }],
       { acceptLimitations: true },
     );
     expect(response.status).toBe(201);
@@ -113,7 +113,7 @@ describe("POST /orders", () => {
     const order = await prisma.order.findUniqueOrThrow({ where: { number: 1001 }, include: { items: true } });
     expect(order.limitationsAccepted).toBe(true);
     expect(order.phone).toBe("0555123456");
-    expect(order.items.find((item) => item.isGift)).toMatchObject({ sku: "CHG-20W", unitPrice: 0 });
+    expect(order.items.find((item) => item.isGift)).toMatchObject({ reference: "CHG-20W", unitPrice: 0 });
 
     // Les deux reconditionnés sont vendus : le « à partir de » passe au neuf.
     const product = await prisma.product.findUniqueOrThrow({ where: { slug: "iphone-15-pro-max" } });
@@ -121,20 +121,20 @@ describe("POST /orders", () => {
   });
 
   it("refuse une commande sans accepter les limitations", async () => {
-    const response = await previewThenOrder([{ sku: "IP-R-WIFI", quantity: 1 }]);
+    const response = await previewThenOrder([{ reference: "IP-R-WIFI", quantity: 1 }]);
     expect(response.status).toBe(400);
     expect(await stockOf("IP-R-WIFI")).toBe(1);
   });
 
   it("refuse une commande sans les conditions générales de vente", async () => {
-    const response = await previewThenOrder([{ sku: "COQ-IP15PM", quantity: 1 }], { acceptTerms: false });
+    const response = await previewThenOrder([{ reference: "COQ-IP15PM", quantity: 1 }], { acceptTerms: false });
     expect(response.status).toBe(400);
   });
 
   it("refuse si le cadeau s'est épuisé depuis le récapitulatif, puis passe sans lui", async () => {
-    const items = [{ sku: "IP-R-DEAL", quantity: 1 }];
+    const items = [{ reference: "IP-R-DEAL", quantity: 1 }];
     const preview = await request(app).post("/orders/preview").send({ items });
-    await prisma.productVariant.update({ where: { sku: "CHG-20W" }, data: { stock: 0 } });
+    await prisma.productVariant.update({ where: { reference: "CHG-20W" }, data: { stock: 0 } });
 
     const refused = await request(app)
       .post("/orders")
@@ -152,9 +152,9 @@ describe("POST /orders", () => {
   });
 
   it("refuse si un prix a changé depuis le récapitulatif", async () => {
-    const items = [{ sku: "COQ-IP15PM", quantity: 1 }];
+    const items = [{ reference: "COQ-IP15PM", quantity: 1 }];
     const preview = await request(app).post("/orders/preview").send({ items });
-    await prisma.productVariant.update({ where: { sku: "COQ-IP15PM" }, data: { price: 2000 } });
+    await prisma.productVariant.update({ where: { reference: "COQ-IP15PM" }, data: { price: 2000 } });
     const response = await request(app)
       .post("/orders")
       .send({ items, ...customer, cartHash: preview.body.data.cartHash });
@@ -162,9 +162,9 @@ describe("POST /orders", () => {
   });
 
   it("refuse si la fiche d'état a changé depuis le récapitulatif", async () => {
-    const items = [{ sku: "IP-R-DEAL", quantity: 1 }];
+    const items = [{ reference: "IP-R-DEAL", quantity: 1 }];
     const preview = await request(app).post("/orders/preview").send({ items });
-    await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { details: "Écran remplacé" } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { details: "Écran remplacé" } });
     const response = await request(app)
       .post("/orders")
       .send({ items, ...customer, cartHash: preview.body.data.cartHash });
@@ -172,7 +172,7 @@ describe("POST /orders", () => {
   });
 
   it("deux clients et un seul reconditionné : une commande passe, l'autre reçoit 409", async () => {
-    const items = [{ sku: "IP-R-DEAL", quantity: 1 }];
+    const items = [{ reference: "IP-R-DEAL", quantity: 1 }];
     const preview = await request(app).post("/orders/preview").send({ items });
     const body = { items, ...customer, cartHash: preview.body.data.cartHash };
     const [first, second] = await Promise.all([
@@ -186,7 +186,7 @@ describe("POST /orders", () => {
 
   it("donne 5 numéros différents à 5 commandes simultanées", async () => {
     const responses = await Promise.all(
-      Array.from({ length: 5 }, () => previewThenOrder([{ sku: "COQ-IP15PM", quantity: 1 }])),
+      Array.from({ length: 5 }, () => previewThenOrder([{ reference: "COQ-IP15PM", quantity: 1 }])),
     );
     const numbers = responses.map((response) => response.body.data.number);
     expect(new Set(numbers).size).toBe(5);
@@ -196,22 +196,22 @@ describe("POST /orders", () => {
 
 describe("La garantie de chaque appareil", () => {
   beforeEach(async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { warrantyMonths: 6 } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { warrantyMonths: 6 } });
   });
 
   it("est sur la ligne du panier, et rien sur l'article offert sans garantie", async () => {
     const preview = await request(app)
       .post("/orders/preview")
-      .send({ items: [{ sku: "IP-R-DEAL", quantity: 1 }] });
-    const bySku = (sku: string) => preview.body.data.lines.find((line: { sku: string }) => line.sku === sku);
-    expect(bySku("IP-R-DEAL").warrantyMonths).toBe(6);
-    expect(bySku("CHG-20W").warrantyMonths).toBeNull();
+      .send({ items: [{ reference: "IP-R-DEAL", quantity: 1 }] });
+    const byReference = (reference: string) => preview.body.data.lines.find((line: { reference: string }) => line.reference === reference);
+    expect(byReference("IP-R-DEAL").warrantyMonths).toBe(6);
+    expect(byReference("CHG-20W").warrantyMonths).toBeNull();
   });
 
   it("refuse la commande si la garantie a changé depuis le récapitulatif", async () => {
-    const items = [{ sku: "IP-R-DEAL", quantity: 1 }];
+    const items = [{ reference: "IP-R-DEAL", quantity: 1 }];
     const preview = await request(app).post("/orders/preview").send({ items });
-    await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { warrantyMonths: 3 } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { warrantyMonths: 3 } });
     const response = await request(app)
       .post("/orders")
       .send({ items, ...customer, cartHash: preview.body.data.cartHash });
@@ -219,25 +219,25 @@ describe("La garantie de chaque appareil", () => {
   });
 
   it("est recopiée dans la commande, qui ne change plus si la fiche change", async () => {
-    const response = await previewThenOrder([{ sku: "IP-R-DEAL", quantity: 1 }]);
+    const response = await previewThenOrder([{ reference: "IP-R-DEAL", quantity: 1 }]);
     expect(response.status).toBe(201);
-    await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { warrantyMonths: 12 } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { warrantyMonths: 12 } });
     const order = await prisma.order.findUniqueOrThrow({ where: { number: 1001 }, include: { items: true } });
-    const line = order.items.find((item) => item.sku === "IP-R-DEAL");
+    const line = order.items.find((item) => item.reference === "IP-R-DEAL");
     expect(line?.warrantyMonths).toBe(6);
   });
 
   it("est donnée par le suivi de commande", async () => {
-    await previewThenOrder([{ sku: "IP-R-DEAL", quantity: 1 }]);
+    await previewThenOrder([{ reference: "IP-R-DEAL", quantity: 1 }]);
     const found = await request(app).post("/orders/track").send({ number: 1001, phone: "0555123456" });
-    const line = found.body.data.items.find((item: { sku: string }) => item.sku === "IP-R-DEAL");
+    const line = found.body.data.items.find((item: { reference: string }) => item.reference === "IP-R-DEAL");
     expect(line.warrantyMonths).toBe(6);
   });
 });
 
 describe("Suivi et historique", () => {
   it("retrouve une commande avec le numéro et le téléphone, sans l'adresse", async () => {
-    await previewThenOrder([{ sku: "COQ-IP15PM", quantity: 1 }]);
+    await previewThenOrder([{ reference: "COQ-IP15PM", quantity: 1 }]);
     const found = await request(app).post("/orders/track").send({ number: 1001, phone: "0555123456" });
     expect(found.status).toBe(200);
     expect(found.body.data).toMatchObject({ number: 1001, status: "pending", wilaya: "Alger" });
@@ -249,8 +249,8 @@ describe("Suivi et historique", () => {
 
   it("rattache la commande au client connecté, et cache celle d'un autre", async () => {
     const { agent } = await loginAs("customer", "amine@test.dz");
-    await previewThenOrder([{ sku: "COQ-IP15PM", quantity: 1 }], {}, agent);
-    await previewThenOrder([{ sku: "COQ-IP15PM", quantity: 1 }]);
+    await previewThenOrder([{ reference: "COQ-IP15PM", quantity: 1 }], {}, agent);
+    await previewThenOrder([{ reference: "COQ-IP15PM", quantity: 1 }]);
 
     const mine = await agent.get("/orders/mine");
     expect(mine.body.data.map((o: { number: number }) => o.number)).toEqual([1001]);
@@ -264,8 +264,8 @@ describe("Suivi et historique", () => {
     const { agent } = await loginAs("customer", "amine@test.dz");
     await previewThenOrder(
       [
-        { sku: "COQ-IP15PM", quantity: 1 },
-        { sku: "IP-NEW-256", quantity: 1 },
+        { reference: "COQ-IP15PM", quantity: 1 },
+        { reference: "IP-NEW-256", quantity: 1 },
       ],
       {},
       agent,
@@ -285,17 +285,17 @@ describe("Suivi et historique", () => {
 describe("POST /orders/preview, la photo de la couleur", () => {
   it("prend la photo de la couleur de la ligne", async () => {
     await prisma.productVariant.update({
-      where: { sku: "IP-NEW-256" },
+      where: { reference: "IP-NEW-256" },
       data: { options: { Stockage: "256 Go", Couleur: "Titane bleu" } },
     });
     const model = await prisma.deviceModel.findUniqueOrThrow({ where: { slug: "apple-iphone-15-pro-max" } });
     await prisma.modelColorPhoto.create({ data: { deviceModelId: model.id, color: "Titane bleu", url: "https://x/bleu.webp" } });
-    const response = await request(app).post("/orders/preview").send({ items: [{ sku: "IP-NEW-256", quantity: 1 }] });
+    const response = await request(app).post("/orders/preview").send({ items: [{ reference: "IP-NEW-256", quantity: 1 }] });
     expect(response.body.data.lines[0].image).toBe("https://x/bleu.webp");
   });
 
   it("garde la photo du produit sans photo de couleur", async () => {
-    const response = await request(app).post("/orders/preview").send({ items: [{ sku: "IP-NEW-256", quantity: 1 }] });
+    const response = await request(app).post("/orders/preview").send({ items: [{ reference: "IP-NEW-256", quantity: 1 }] });
     const product = await prisma.product.findUniqueOrThrow({ where: { slug: "iphone-15-pro-max" }, include: { images: true } });
     expect(response.body.data.lines[0].image).toBe(product.images[0]?.url ?? null);
   });
@@ -305,20 +305,20 @@ describe("POST /orders/preview, la photo de la couleur", () => {
 describe("Le détail d'une commande, la photo de chaque article", () => {
   it("le suivi et Mon compte donnent la photo, sans l'identifiant du produit", async () => {
     await prisma.productVariant.update({
-      where: { sku: "IP-NEW-256" },
+      where: { reference: "IP-NEW-256" },
       data: { options: { Stockage: "256 Go", Couleur: "Titane bleu" } },
     });
     const model = await prisma.deviceModel.findUniqueOrThrow({ where: { slug: "apple-iphone-15-pro-max" } });
     await prisma.modelColorPhoto.create({ data: { deviceModelId: model.id, color: "Titane bleu", url: "https://x/bleu.webp" } });
     const { agent } = await loginAs("customer", "amine@test.dz");
-    await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], {}, agent);
+    await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {}, agent);
 
     const tracked = await request(app).post("/orders/track").send({ number: 1001, phone: "0555123456" });
     const mine = await agent.get("/orders/mine/1001");
     for (const response of [tracked, mine]) {
       expect(response.body.data.items[0].image).toBe("https://x/bleu.webp");
       expect(response.body.data.items[0]).not.toHaveProperty("productId");
-      expect(response.body.data.items[0]).not.toHaveProperty("reference");
+      expect(response.body.data.items[0]).not.toHaveProperty("origin");
     }
   });
 });

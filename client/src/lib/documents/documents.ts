@@ -20,7 +20,7 @@ export type Paper = {
   commune?: string | null;
   wilaya?: string | null;
   note?: string | null;
-  items: { name: string; options: Options; condition: Condition; quantity: number; unitPrice: number; isGift: boolean; warrantyMonths?: number | null; serialNumber?: string | null; code?: string; sku?: string }[];
+  items: { name: string; options: Options; condition: Condition; quantity: number; unitPrice: number; isGift: boolean; warrantyMonths?: number | null; serialNumber?: string | null; reference?: string }[];
   shippingFee: number;
   total: number;
   paid?: number;
@@ -93,8 +93,8 @@ export function ticketDoc(paper: Paper, shop: Shop): Doc {
       ...(warranty ? [line("text", warranty)] : []),
       row(`${item.quantity} × ${item.isGift ? "Offert" : formatPrice(item.unitPrice)}`, item.isGift ? "Offert" : formatPrice(item.unitPrice * item.quantity)),
       // Le code-barres de la variante (11/12), comme l'étiquette collée sur la boîte : le magasin le scanne pour retrouver
-      // l'article vendu. Sa référence (courte, « SMART0893 ») quand il en a une, sinon son SKU ; pas pour un cadeau.
-      ...(!item.isGift && (item.code ?? item.sku) ? [{ kind: "barcode" as const, text: (item.code ?? item.sku) as string }, line("center", (item.code ?? item.sku) as string)] : []),
+      // l'article vendu. Sa référence (« SMART0893 ») ; pas pour un cadeau.
+      ...(!item.isGift && item.reference ? [{ kind: "barcode" as const, text: item.reference }, line("center", item.reference)] : []),
     ];
   });
   return {
@@ -263,9 +263,9 @@ export function depositTicketDoc(repair: Deposit, shop: Shop): Doc {
 }
 
 // L'étiquette à coller sur un article (11/12), comme celle du magasin : le nom, le prix, le code-barres de la référence
-// (« SMART0893 »). Une variante sans référence garde son SKU.
-export function labelDoc(item: { name: string; details: string[]; price: number; sku: string; reference?: string }): Doc {
-  const code = item.reference?.trim() || item.sku;
+// (« SMART0893 »).
+export function labelDoc(item: { name: string; details: string[]; price: number; reference: string }): Doc {
+  const code = item.reference.trim();
   return {
     fileName: `etiquette-${code}`,
     widthMm: 50,

@@ -39,7 +39,7 @@ async function sell(over: Sale & { daysAgo?: number } = {}) {
       items: {
         create: [
           {
-            sku: "IP13-128",
+            reference: "IP13-128",
             name: "iPhone 13 128 Go",
             unitPrice: 80_000,
             quantity: 1,

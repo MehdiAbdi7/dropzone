@@ -26,7 +26,7 @@ describe("Arrivage d'un neuf, de bout en bout", () => {
     const login = await loginAs("admin");
     admin = login.agent;
     adminId = (await prisma.user.findFirstOrThrow({ where: { role: "admin" } })).id;
-    variantId = (await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-NEW-256" } })).id;
+    variantId = (await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-NEW-256" } })).id;
     await stockOf(variantId, 3, 350_000);
   });
 
@@ -133,7 +133,7 @@ describe("Arrivage d'un neuf, de bout en bout", () => {
 
   describe("ce qui est refusé", () => {
     it("une occasion : un arrivage ne se fait que sur un neuf scellé (400)", async () => {
-      const deal = await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-R-DEAL" } });
+      const deal = await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-R-DEAL" } });
       const response = await arrive({ quantity: 1, unitCost: 1000 }, deal.id);
 
       expect(response.status).toBe(400);

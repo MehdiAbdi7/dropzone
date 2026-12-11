@@ -3,18 +3,18 @@ import { Prisma, type Condition } from "../../generated/prisma/client.js";
 import { SELLABLE, buildConditionReport } from "./product.service.js";
 import { variantImage } from "./variantImage.js";
 
-// Le sélecteur de variantes du comptoir (16/11, lot 3) : le vendeur tape quelques mots ou un SKU
+// Le sélecteur de variantes du comptoir (16/11, lot 3) : le vendeur tape quelques mots ou une référence
 // et choisit l'appareil exact. N'offre que ce qui se vend (produit publié, en stock) et ne
 // montre le prix d'achat qu'à l'admin, au vendeur et au responsable (la limite de la négociation).
 //
 // Recherche par mots (17/11) : « coque iphone » trouve « Coque silicone iPhone 15 ». Chaque mot
-// tapé doit se retrouver quelque part dans le texte de la variante (nom du produit, SKU, valeurs
+// tapé doit se retrouver quelque part dans le texte de la variante (nom du produit, référence, valeurs
 // des options comme « 256 Go »), dans n'importe quel ordre. Un mot se retrouve de trois façons :
 //   1. tel quel dans le texte (« iphone » dans « iphone 15 ») ;
 //   2. dans le texte sans espaces ni tirets (« iphone15 » ou « promax » dans « iphone 15 pro max ») ;
 //   3. à une lettre doublée près (« sillicone » pour « silicone »).
 export type VariantHit = {
-  sku: string;
+  reference: string;
   // Le produit de la variante : le remplacement sous garantie compare « même modèle » par produit et stockage.
   productId: number;
   productName: string;
@@ -35,7 +35,6 @@ export type VariantHit = {
   details: string | null;
   warrantyMonths: number | null;
   origin: string | null;
-  reference: string | null;
   // L'IMEI ou le numéro de série (11/12) : le vendeur le lit au client et le retrouve en le tapant ou en le scannant.
   serialNumber: string | null;
   // Le prix d'achat : l'admin le reçoit toujours, le vendeur seulement par cette route (access.ts).
@@ -77,14 +76,14 @@ function wordCondition(word: string): Prisma.Sql {
   )`;
 }
 
-// 0 : le SKU, la référence du magasin ou l'IMEI exact ; 1 : un nom qui commence par la recherche ; 2 : un nom qui contient tous les
-// mots ; 3 : le reste (les mots se trouvent dans le SKU ou les options).
+// 0 : la référence du magasin ou l'IMEI exact ; 1 : un nom qui commence par la recherche ; 2 : un nom qui contient tous les
+// mots ; 3 : le reste (les mots se trouvent dans la référence ou les options).
 function rank(
-  hit: { sku: string; reference: string | null; serialNumber: string | null; productName: string },
+  hit: { reference: string; serialNumber: string | null; productName: string },
   needle: string,
   words: string[],
 ): number {
-  const codes = [hit.sku, hit.reference, hit.serialNumber];
+  const codes = [hit.reference, hit.serialNumber];
   if (codes.some((code) => code !== null && normalize(code) === needle)) return 0;
   const name = normalize(hit.productName);
   if (name.startsWith(needle)) return 1;
@@ -115,7 +114,7 @@ export async function searchVariants({
   ];
   // Les variantes qui correspondent (publiées, en stock), choisies en SQL. 3000 au plus : une borne
   // large avant le tri de pertinence, qui se fait en JavaScript. `text` rassemble de quoi se
-  // reconnaître : le nom, le SKU, la catégorie, la marque (« Samsung » trouve un Galaxy dont le nom
+  // reconnaître : le nom, la référence, la catégorie, la marque (« Samsung » trouve un Galaxy dont le nom
   // ne le dit pas), le modèle et les valeurs des options (« 256 Go »), jamais leurs intitulés.
   const matches = await prisma.$queryRaw<{ id: number }[]>`
     SELECT t.id
@@ -128,7 +127,7 @@ export async function searchVariants({
         c.slug AS category_slug,
         b.slug AS type_slug,
         translate(
-          lower(concat_ws(' ', p.name, v.sku, v.reference, v.serial_number, c.name, b.name, b.maker_name, dm.brand, dm.name, am.name, o.values)),
+          lower(concat_ws(' ', p.name, v.reference, v.reference, v.serial_number, c.name, b.name, b.maker_name, dm.brand, dm.name, am.name, o.values)),
           ${ACCENTED}, ${PLAIN}
         ) AS text
       FROM product_variants v
@@ -167,7 +166,7 @@ export async function searchVariants({
 
   const hits = variants
     .map((variant) => ({
-      sku: variant.sku,
+      reference: variant.reference,
       productId: variant.productId,
       productName: variant.product.name,
       options: variant.options,
@@ -186,7 +185,6 @@ export async function searchVariants({
       details: variant.details,
       warrantyMonths: variant.warrantyMonths,
       origin: variant.origin,
-      reference: variant.reference,
       serialNumber: variant.serialNumber,
       purchasePrice: variant.purchasePrice,
       gifts: variant.gifts.map((gift) => ({ name: gift.giftVariant.product.name, quantity: gift.quantity })),

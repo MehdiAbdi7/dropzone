@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dedupe, importSku, type Listing, parseListing, type RawRow, readTsv } from "../src/scripts/import/listing.js";
+import { dedupe, importReference, type Listing, parseListing, type RawRow, readTsv } from "../src/scripts/import/listing.js";
 
 // Une ligne du relevé, recopiée de server/data/dropzone-annonces.tsv (colonnes vides
 // à "" ; le relevé omet souvent les dernières).
@@ -224,10 +224,10 @@ describe("dedupe : une annonce republiée", () => {
   });
 });
 
-describe("importSku", () => {
-  it("donne un SKU stable et valide pour chaque publication", () => {
-    expect(importSku("DfRYGVSDQIp")).toBe(importSku("DfRYGVSDQIp"));
-    expect(importSku("DfRYGVSDQIp")).not.toBe(importSku("DfRYGVSDQIP"));
-    expect(importSku("DZ17-blDXQi")).toMatch(/^IG-[0-9A-F]{10}$/);
+describe("importReference", () => {
+  it("donne un référence stable et valide pour chaque publication", () => {
+    expect(importReference("DfRYGVSDQIp")).toBe(importReference("DfRYGVSDQIp"));
+    expect(importReference("DfRYGVSDQIp")).not.toBe(importReference("DfRYGVSDQIP"));
+    expect(importReference("DZ17-blDXQi")).toMatch(/^IG-[0-9A-F]{10}$/);
   });
 });

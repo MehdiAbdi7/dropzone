@@ -25,8 +25,8 @@ type Condition = "new" | "refurbished" | undefined;
 // La recherche de produit du comptoir, dans une fenêtre (refonte du 18/11) : le même parcours que le
 // site en ligne (catégories, marques, séries, modèles), puis les variantes en stock du modèle choisi
 // (neuf scellé, affaire, couleurs, stockages) à ajouter au ticket. Un onglet « Rechercher » garde la
-// recherche par mots ou par SKU pour le vendeur qui sait ce qu'il veut.
-// `quantities` : ce qui est déjà dans le ticket, par SKU (19/11). Chaque carte affiche « ✓ 2 au ticket », un « + »
+// recherche par mots ou par référence pour le vendeur qui sait ce qu'il veut.
+// `quantities` : ce qui est déjà dans le ticket, par référence (19/11). Chaque carte affiche « ✓ 2 au ticket », un « + »
 // pour ajouter et, avec `onRemove`, un « − » pour retirer un exemplaire : un ajout ne passe plus inaperçu. Le
 // message du haut suit les deux. Sans `quantities` (réparations), la fenêtre garde le message simple.
 // `onPickColor` (réparations, 23/11) : on ne choisit qu'un modèle et sa couleur, sans stock ni état (neuf, affaire) :
@@ -38,7 +38,7 @@ export default function ShopPicker({
   colorKinds = DEVICE_KINDS,
   onRemove,
   quantities,
-  disabledSkus,
+  disabledReferences,
   addedLabel,
 }: {
   onPick?: (hit: VariantHit) => void;
@@ -47,8 +47,8 @@ export default function ShopPicker({
   colorKinds?: ProductKind[];
   onRemove?: (hit: VariantHit) => void;
   quantities?: Record<string, OnTicket>;
-  // Les SKU qu'on ne peut pas (re)choisir (modifier une commande, 04/12) : leur carte est grisée « déjà ajouté ».
-  disabledSkus?: string[];
+  // Les références qu'on ne peut pas (re)choisir (modifier une commande, 04/12) : leur carte est grisée « déjà ajouté ».
+  disabledReferences?: string[];
   // Le début du message après un ajout, quand ce n'est pas un ticket (« Ajouté à la commande »).
   addedLabel?: string;
 }) {
@@ -61,16 +61,16 @@ export default function ShopPicker({
   const [type, setType] = useState<{ slug: string; name: string } | null>(null);
   // Le dernier ajout : la fenêtre reste ouverte (on peut ajouter plusieurs appareils), il faut donc
   // dire que le clic a marché.
-  const [added, setAdded] = useState<{ sku: string; name: string } | null>(null);
+  const [added, setAdded] = useState<{ reference: string; name: string } | null>(null);
 
   function pick(hit: VariantHit) {
     onPick?.(hit);
-    setAdded({ sku: hit.sku, name: `${hit.productName}${hit.condition === "new" ? "" : " (occasion)"}` });
+    setAdded({ reference: hit.reference, name: `${hit.productName}${hit.condition === "new" ? "" : " (occasion)"}` });
   }
   // Le « − » d'une carte : le message du haut dit ce qui reste dans le ticket, ou « retiré ».
   function remove(hit: VariantHit) {
     onRemove?.(hit);
-    setAdded({ sku: hit.sku, name: `${hit.productName}${hit.condition === "new" ? "" : " (occasion)"}` });
+    setAdded({ reference: hit.reference, name: `${hit.productName}${hit.condition === "new" ? "" : " (occasion)"}` });
   }
   const onRemoveCard = onRemove ? remove : undefined;
   // Sans `onPick` (consultation), les cartes montrent le prix, le stock et le détail, sans bouton d'ajout.
@@ -111,14 +111,14 @@ export default function ShopPicker({
           </div>
           {added ? (
             <p role="status" className="ml-auto rounded-full bg-blue-soft px-3 py-1 text-sm font-semibold">
-              {addedLabel ? `${addedLabel} : ${added.name}` : pickedMessage(added.name, added.sku, quantities)}
+              {addedLabel ? `${addedLabel} : ${added.name}` : pickedMessage(added.name, added.reference, quantities)}
             </p>
           ) : null}
         </div>
       )}
 
       {tab === "search" ? (
-        <VariantPicker grid onPick={onPickCard} onRemove={onRemoveCard} quantities={quantities} disabledSkus={disabledSkus} />
+        <VariantPicker grid onPick={onPickCard} onRemove={onRemoveCard} quantities={quantities} disabledReferences={disabledReferences} />
       ) : (
         <>
           {crumbs.length > 0 ? (
@@ -151,7 +151,7 @@ export default function ShopPicker({
                 onPick={onPickCard}
                 onRemove={onRemoveCard}
                 quantities={quantities}
-                disabledSkus={disabledSkus}
+                disabledReferences={disabledReferences}
               />
             ) : (
               <AccessoryTypes category={category} onPick={setType} />
@@ -165,7 +165,7 @@ export default function ShopPicker({
               onPick={onPickCard}
               onRemove={onRemoveCard}
               quantities={quantities}
-              disabledSkus={disabledSkus}
+              disabledReferences={disabledReferences}
             />
           ) : series && brand ? (
             <Models category={category} brand={brand} series={series.slug} onPick={setModel} anyModel={onPickColor !== undefined} />
@@ -393,14 +393,14 @@ function Variants({
   onPick,
   onRemove,
   quantities,
-  disabledSkus = [],
+  disabledReferences = [],
 }: {
   category: Category;
   model: PosterModel;
   onPick?: (hit: VariantHit) => void;
   onRemove?: (hit: VariantHit) => void;
   quantities?: Record<string, OnTicket>;
-  disabledSkus?: string[];
+  disabledReferences?: string[];
 }) {
   const [condition, setCondition] = useState<Condition>(undefined);
   // L'appareil dont on regarde la fiche (bouton « Détail » des cartes).
@@ -436,11 +436,11 @@ function Variants({
       ) : (
         <ul className="grid gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4" aria-busy={isFetching}>
           {hits.map((hit) => (
-            <li key={hit.sku}>
+            <li key={hit.reference}>
               <VariantCard
                 hit={hit}
-                disabled={disabledSkus.includes(hit.sku)}
-                onTicket={quantities?.[hit.sku]}
+                disabled={disabledReferences.includes(hit.reference)}
+                onTicket={quantities?.[hit.reference]}
                 onPick={onPick}
                 onRemove={onRemove}
                 onDetail={setDetail}

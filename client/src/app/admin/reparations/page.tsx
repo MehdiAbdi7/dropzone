@@ -77,7 +77,7 @@ function RepairsList() {
             type="search"
             autoComplete="off"
             maxLength={60}
-            placeholder="Numéro (R-1001), nom ou téléphone…"
+            placeholder="Numéro (061226-01), nom ou téléphone…"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />

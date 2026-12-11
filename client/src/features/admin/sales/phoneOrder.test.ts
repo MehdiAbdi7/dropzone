@@ -16,7 +16,7 @@ const hit = makeHit();
 const line = (over: Partial<TicketLine> = {}): TicketLine => ({
   hit,
   key: "IP-NEW-256",
-  sku: "IP-NEW-256",
+  reference: "IP-NEW-256",
   name: "iPhone 15 Pro Max",
   options: {},
   condition: "new",
@@ -87,7 +87,7 @@ describe("buildPhoneOrderBody", () => {
       wilaya: "Alger",
       commune: "Kouba",
       address: "12 rue des Frères Bouadou",
-      lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+      lines: [{ reference: "IP-NEW-256", quantity: 1 }],
     });
     expect(buildPhoneOrderBody(ticket, delivery({ shippingFee: 1200 }))).toMatchObject({ shippingFee: 1200 });
     expect("shippingFee" in auto).toBe(false);
@@ -98,7 +98,7 @@ describe("buildPhoneOrderBody", () => {
       { ...ticket, note: " rappeler avant 17h ", lines: [line({ unitPrice: 240_000 })] },
       delivery(),
     );
-    expect(body.lines).toEqual([{ sku: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }]);
+    expect(body.lines).toEqual([{ reference: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }]);
     expect(body.note).toBe("rappeler avant 17h");
   });
 

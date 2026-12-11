@@ -2,7 +2,7 @@ import type { CartItem, CartLine, CartPreview, Condition, Options } from "@/type
 
 // Le panier gardé dans le navigateur (13/11, demande de Mehdi : « comme Niwa »).
 //
-// Avant, localStorage ne gardait que le SKU et la quantité : pour afficher le moindre nom ou la
+// Avant, localStorage ne gardait que la référence et la quantité : pour afficher le moindre nom ou la
 // moindre photo, il fallait attendre l'aperçu du serveur. Quand Render dort, la barre du panier
 // restait absente et la fenêtre affichait « Calcul des prix… » pendant près d'une minute.
 //
@@ -40,11 +40,11 @@ export function snapshotOf(line: CartLine): LineSnapshot {
   };
 }
 
-// Ce qui part au serveur : le SKU et la quantité, rien d'autre. C'est aussi la clé du cache
+// Ce qui part au serveur : la référence et la quantité, rien d'autre. C'est aussi la clé du cache
 // de l'aperçu (RTK Query) : sans ce tri, recopier une description changerait la clé et
 // relancerait l'appel pour rien.
 export function toRequest(items: StoredCartItem[]): CartItem[] {
-  return items.map(({ sku, quantity }) => ({ sku, quantity }));
+  return items.map(({ reference, quantity }) => ({ reference, quantity }));
 }
 
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -94,11 +94,11 @@ export function parseStoredCart(raw: string | null): StoredCartItem[] {
 
   return parsed.flatMap((entry): StoredCartItem[] => {
     const item = entry as Record<string, unknown> | null;
-    if (!isText(item?.sku) || !Number.isInteger(item.quantity) || (item.quantity as number) <= 0) {
+    if (!isText(item?.reference) || !Number.isInteger(item.quantity) || (item.quantity as number) <= 0) {
       return [];
     }
     const snapshot = readSnapshot(item.snapshot);
-    const base = { sku: item.sku, quantity: item.quantity as number };
+    const base = { reference: item.reference, quantity: item.quantity as number };
     return [snapshot ? { ...base, snapshot } : base];
   });
 }
@@ -106,7 +106,7 @@ export function parseStoredCart(raw: string | null): StoredCartItem[] {
 // Une ligne de la fenêtre du panier : la description gardée tout de suite, puis les chiffres
 // du serveur dès qu'il a répondu. `lineTotal: null` = prix en cours de calcul (la roue).
 export type WindowLine = {
-  sku: string;
+  reference: string;
   quantity: number;
   snapshot: LineSnapshot | null;
   lineTotal: number | null;
@@ -118,18 +118,18 @@ export type WindowLine = {
 export function windowLines(items: StoredCartItem[], preview: CartPreview | undefined): WindowLine[] {
   const unavailable = new Set(preview?.unavailable ?? []);
   return items
-    .filter((item) => !unavailable.has(item.sku))
+    .filter((item) => !unavailable.has(item.reference))
     .map((item) => {
-      const confirmed = preview?.lines.find((line) => line.sku === item.sku && !line.isGift);
+      const confirmed = preview?.lines.find((line) => line.reference === item.reference && !line.isGift);
       return {
-        sku: item.sku,
+        reference: item.reference,
         // La quantité du navigateur : à jour au clic, l'aperçu arrive un aller-retour plus tard.
         quantity: item.quantity,
         snapshot: confirmed ? snapshotOf(confirmed) : (item.snapshot ?? null),
         lineTotal: confirmed?.lineTotal ?? null,
         maxQuantity: confirmed?.maxQuantity ?? null,
         problem: confirmed?.problem ?? null,
-        gifts: preview?.lines.filter((line) => line.giftFor === item.sku) ?? [],
+        gifts: preview?.lines.filter((line) => line.giftFor === item.reference) ?? [],
       };
     });
 }

@@ -56,7 +56,7 @@ async function makeSale(opts: {
       items: {
         create: [
           {
-            sku: `SKU-${counter}`,
+            reference: `référence-${counter}`,
             name: opts.name ?? `Article ${counter}`,
             options: { Stockage: "256 Go" },
             unitPrice: opts.price,
@@ -64,7 +64,7 @@ async function makeSale(opts: {
             quantity: 1,
             productId: opts.productId,
           },
-          ...(opts.gift ? [{ sku: `GIFT-${counter}`, name: "Chargeur offert", unitPrice: 0, unitCost: 1_000, quantity: 1, isGift: true }] : []),
+          ...(opts.gift ? [{ reference: `GIFT-${counter}`, name: "Chargeur offert", unitPrice: 0, unitCost: 1_000, quantity: 1, isGift: true }] : []),
         ],
       },
     },

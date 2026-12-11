@@ -16,7 +16,7 @@ import QuantityStepper from "./QuantityStepper";
 // `onAdded` : appelé juste après l'ajout (la fenêtre d'un accessoire se ferme, 13/11).
 export default function AddToCartButton({ variant, onAdded }: { variant: Variant; onAdded?: () => void }) {
   const dispatch = useAppDispatch();
-  const inCart = useAppSelector((state) => state.cart.items.find((item) => item.sku === variant.sku))?.quantity ?? 0;
+  const inCart = useAppSelector((state) => state.cart.items.find((item) => item.reference === variant.reference))?.quantity ?? 0;
   const hydrated = useHydrated();
   const [added, setAdded] = useState(false);
   // Le bouton devient vert avec une coche pendant un instant (06/12) : l'ajout se voit, même sans regarder le panier.
@@ -59,7 +59,7 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
           className={`btn flex-1 ${justAdded ? "btn-added" : "btn-primary"}`}
           disabled={limit === 0}
           onClick={() => {
-            dispatch(addItem({ sku: variant.sku, quantity, max: quantity + (hydrated ? inCart : 0) }));
+            dispatch(addItem({ reference: variant.reference, quantity, max: quantity + (hydrated ? inCart : 0) }));
             if (button.current) flyToCart(button.current);
             setJustAdded(true);
             window.clearTimeout(timer.current);

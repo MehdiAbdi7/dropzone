@@ -106,7 +106,7 @@ describe("le lien avec la commande d'origine", () => {
         subtotal: 80_000,
         shippingFee: 0,
         total: 80_000,
-        items: { create: [{ sku: "IP13-128", name: "iPhone 13", unitPrice: 80_000, quantity: 1, warrantyMonths: 12 }] },
+        items: { create: [{ reference: "IP13-128", name: "iPhone 13", unitPrice: 80_000, quantity: 1, warrantyMonths: 12 }] },
       },
       select: { number: true, items: { select: { id: true } } },
     });

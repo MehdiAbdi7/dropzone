@@ -15,8 +15,8 @@ beforeEach(async () => {
   catalog = await createCatalog();
 });
 
-const toDraft = async (sku: string) => {
-  const variant = await prisma.productVariant.update({ where: { sku }, data: { status: "draft" } });
+const toDraft = async (reference: string) => {
+  const variant = await prisma.productVariant.update({ where: { reference }, data: { status: "draft" } });
   await prisma.$transaction((tx) => refreshMinPrice(tx, [variant.productId]));
 };
 
@@ -25,7 +25,7 @@ describe("une variante en brouillon, côté boutique", () => {
     await toDraft("IP-NEW-256");
     const response = await request(app).get("/products/iphone-15-pro-max");
     expect(response.status).toBe(200);
-    expect(response.body.data.variants.map((v: { sku: string }) => v.sku)).not.toContain("IP-NEW-256");
+    expect(response.body.data.variants.map((v: { reference: string }) => v.reference)).not.toContain("IP-NEW-256");
   });
 
   it("un produit dont toutes les variantes sont en brouillon reste visible, sans stock", async () => {
@@ -39,7 +39,7 @@ describe("une variante en brouillon, côté boutique", () => {
 
   it("ne compte ni dans les prix ni dans le stock affichés", async () => {
     const used = await prisma.productVariant.findMany({ where: { product: { slug: "iphone-15-pro-max" }, condition: "refurbished" } });
-    for (const variant of used) await toDraft(variant.sku);
+    for (const variant of used) await toDraft(variant.reference);
     const fresh = await prisma.productVariant.findMany({ where: { product: { slug: "iphone-15-pro-max" }, condition: "new", stock: { gt: 0 } } });
     const listing = await request(app).get("/products").query({ q: "iPhone 15 Pro Max", category: "smartphones" });
     const iphone = listing.body.data.find((p: { slug: string }) => p.slug === "iphone-15-pro-max");
@@ -50,7 +50,7 @@ describe("une variante en brouillon, côté boutique", () => {
   it("ne peut pas être commandée", async () => {
     await toDraft("COQ-IP15PM");
     // L'aperçu du panier la range dans « indisponible », comme un article retiré du catalogue.
-    const preview = await request(app).post("/orders/preview").send({ items: [{ sku: "COQ-IP15PM", quantity: 1 }] });
+    const preview = await request(app).post("/orders/preview").send({ items: [{ reference: "COQ-IP15PM", quantity: 1 }] });
     expect(preview.body.data.unavailable).toEqual(["COQ-IP15PM"]);
     expect(preview.body.data.lines).toEqual([]);
   });
@@ -62,7 +62,7 @@ describe("une variante en brouillon, côté magasin", () => {
     const { agent } = await loginAs("admin");
     const found = await agent.get("/admin/variants").query({ q: "ip-new-256" });
     expect(found.status).toBe(200);
-    expect(found.body.data.map((hit: { sku: string }) => hit.sku)).not.toContain("IP-NEW-256");
+    expect(found.body.data.map((hit: { reference: string }) => hit.reference)).not.toContain("IP-NEW-256");
   });
 
   it("ne peut pas être vendue au comptoir", async () => {
@@ -71,7 +71,7 @@ describe("une variante en brouillon, côté magasin", () => {
     await agent.post("/admin/cash/open").send({ openingFloat: 0 }).expect(201);
     const sale = await agent
       .post("/admin/sales")
-      .send({ fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ sku: "COQ-IP15PM", quantity: 1 }] });
+      .send({ fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ reference: "COQ-IP15PM", quantity: 1 }] });
     expect(sale.status).toBeGreaterThanOrEqual(400);
   });
 });
@@ -86,13 +86,13 @@ describe("le statut d'une variante dans le back-office", () => {
       deviceModelId: catalog.galaxy.id,
       specs: {},
       variants: [
-        { sku: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12 },
-        { sku: "S24U-512", options: { Stockage: "512 Go" }, price: 245000, stock: 1, warrantyMonths: 12, status: "draft" },
+        { reference: "S24U-256", options: { Stockage: "256 Go" }, price: 215000, stock: 3, warrantyMonths: 12 },
+        { reference: "S24U-512", options: { Stockage: "512 Go" }, price: 245000, stock: 1, warrantyMonths: 12, status: "draft" },
       ],
     });
     expect(created.status).toBe(201);
     const product = await agent.get(`/admin/products/${created.body.data.id}`);
-    const statusOf = (sku: string) => product.body.data.variants.find((v: { sku: string }) => v.sku === sku).status;
+    const statusOf = (reference: string) => product.body.data.variants.find((v: { reference: string }) => v.reference === reference).status;
     expect(statusOf("S24U-256")).toBe("published");
     expect(statusOf("S24U-512")).toBe("draft");
     // Le produit lui-même est toujours visible.
@@ -104,8 +104,8 @@ describe("le statut d'une variante dans le back-office", () => {
 describe("un cadeau en brouillon", () => {
   it("n'est plus ajouté à la commande de l'appareil, le client en est prévenu", async () => {
     await toDraft("CHG-20W");
-    const preview = await request(app).post("/orders/preview").send({ items: [{ sku: "IP-R-DEAL", quantity: 1 }] });
-    expect(preview.body.data.lines.map((line: { sku: string }) => line.sku)).toEqual(["IP-R-DEAL"]);
+    const preview = await request(app).post("/orders/preview").send({ items: [{ reference: "IP-R-DEAL", quantity: 1 }] });
+    expect(preview.body.data.lines.map((line: { reference: string }) => line.reference)).toEqual(["IP-R-DEAL"]);
     expect(preview.body.data.notices.join(" ")).toContain("n'est plus offert");
   });
 
@@ -113,7 +113,7 @@ describe("un cadeau en brouillon", () => {
     await toDraft("CHG-20W");
     const { agent } = await loginAs("admin");
     const options = await agent.get("/admin/gift-options");
-    expect(options.body.data.map((option: { sku: string }) => option.sku)).not.toContain("CHG-20W");
+    expect(options.body.data.map((option: { reference: string }) => option.reference)).not.toContain("CHG-20W");
   });
 });
 
@@ -124,14 +124,14 @@ describe("un cadeau dont le produit est en brouillon", () => {
 
   it("n'est pas ajouté à la commande de l'appareil", async () => {
     await productToDraft("chargeur-usb-c-20-w");
-    const preview = await request(app).post("/orders/preview").send({ items: [{ sku: "IP-R-DEAL", quantity: 1 }] });
-    expect(preview.body.data.lines.map((line: { sku: string }) => line.sku)).toEqual(["IP-R-DEAL"]);
+    const preview = await request(app).post("/orders/preview").send({ items: [{ reference: "IP-R-DEAL", quantity: 1 }] });
+    expect(preview.body.data.lines.map((line: { reference: string }) => line.reference)).toEqual(["IP-R-DEAL"]);
   });
 
   it("n'est pas proposé comme cadeau dans le back-office", async () => {
     await productToDraft("chargeur-usb-c-20-w");
     const { agent } = await loginAs("admin");
     const options = await agent.get("/admin/gift-options");
-    expect(options.body.data.map((option: { sku: string }) => option.sku)).not.toContain("CHG-20W");
+    expect(options.body.data.map((option: { reference: string }) => option.reference)).not.toContain("CHG-20W");
   });
 });

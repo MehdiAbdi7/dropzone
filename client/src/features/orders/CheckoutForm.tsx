@@ -111,7 +111,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
   const chosenMode = useWatch({ control, name: "reservationMode" });
   const unlimited = fulfillment === "pickup" && chosenMode === "unlimited" && unlimitedAdvance !== null;
 
-  // `request` : SKU et quantités seulement (les descriptions gardées ne partent pas au serveur).
+  // `request` : référence et quantités seulement (les descriptions gardées ne partent pas au serveur).
   // L'aperçu suit le mode de réception : un retrait n'a pas de frais de livraison.
   const { data: preview, refetch, request } = useCartPreview({ skip: !hydrated, fulfillment });
 
@@ -363,7 +363,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
               </h2>
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 {preview.limitations.map((item) => (
-                  <li key={item.sku}>
+                  <li key={item.reference}>
                     <strong>{item.name}</strong> : {item.limitations.join(", ")}
                   </li>
                 ))}

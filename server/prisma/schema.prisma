@@ -340,7 +340,6 @@ model ProductVariant {
   id               Int           @id @default(autoincrement())
   productId        Int           @map("product_id")
   product          Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku              String        @unique
   options          Json          @default("{}")
   price            Int
   // Le prix d'achat du magasin (14/11), admin seulement, jamais montré sur le site.
@@ -369,8 +368,10 @@ model ProductVariant {
   warrantyMonths   Int?          @map("warranty_months")
   // Le pays d'origine, une valeur de la liste « Pays d'origine » (« Europe »).
   origin           String?
-  // La référence interne du magasin (« 51057 »), unique quand elle existe.
-  reference        String?       @unique
+  // Le code de la variante (12/12), seul identifiant visible : celui de l'étiquette collée sur la boîte (« SMART0893 », « 51057 »),
+  // lu par la douchette, tapé au Comptoir, mis dans le lien d'une story. Il remplace l'ancien SKU. Le serveur en donne un
+  // automatiquement quand le formulaire n'en propose pas.
+  reference        String        @unique
   // L'IMEI d'un téléphone ou le numéro de série d'un PC (11/12) : une occasion est UN appareil, donc un numéro. Unique
   // quand il existe ; un neuf en stock multiple n'en a pas (il en faudrait un par exemplaire).
   serialNumber     String?       @unique @map("serial_number")
@@ -472,13 +473,13 @@ model ProductImage {
   @@map("product_images")
 }
 
-// La mémoire de l'import des annonces (`npm run import:dropzone`) : pour chaque SKU
-// importé, les valeurs de la dernière annonce écrite. Sans lien vers la variante, exprès :
+// La mémoire de l'import des annonces (`npm run import:dropzone`) : pour chaque référence
+// importée, les valeurs de la dernière annonce écrite. Sans lien vers la variante, exprès :
 // une ligne survit à la suppression de la variante, et l'import sait alors que le gérant
 // l'a retirée (il ne la recrée pas). Au rejeu, seuls les champs dont l'annonce a changé
 // depuis cette mémoire sont réécrits : les corrections du gérant restent.
 model ImportRecord {
-  sku       String   @id
+  reference String   @id
   snapshot  Json
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -674,7 +675,8 @@ model OrderItem {
   productId       Int?      @map("product_id")
   product         Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
   // Recopiés à la commande : une commande est un fait passé.
-  sku             String
+  // Le code de la variante au moment de la vente (« SMART0893 »).
+  reference       String
   name            String
   options         Json      @default("{}")
   condition       Condition @default(new)

@@ -9,7 +9,7 @@ export const MAX_UNIT_PRICE = 10_000_000;
 
 // Une variante trouvée par la recherche du comptoir (GET /admin/variants).
 export type VariantHit = {
-  sku: string;
+  reference: string;
   // Le produit de la variante : le remplacement sous garantie compare « même modèle » par produit et stockage.
   productId: number;
   productName: string;
@@ -30,7 +30,6 @@ export type VariantHit = {
   details: string | null;
   warrantyMonths: number | null;
   origin: string | null;
-  reference: string | null;
   // L'IMEI ou le numéro de série d'une occasion (11/12) : absent d'une API pas encore déployée.
   serialNumber?: string | null;
   purchasePrice: number | null;
@@ -41,7 +40,7 @@ export type VariantHit = {
 // NaN tant que le champ est vide, pour ne pas l'envoyer comme 0).
 export type TicketLine = {
   key: string;
-  sku: string;
+  reference: string;
   name: string;
   options: Options;
   condition: Condition;
@@ -61,17 +60,17 @@ export function belowPurchasePrice(unitPrice: number, purchasePrice: number | nu
 
 export function addToTicket(lines: TicketLine[], hit: VariantHit): TicketLine[] {
   const maxQuantity = Math.min(hit.stock, MAX_PER_LINE);
-  const existing = lines.find((line) => line.sku === hit.sku);
+  const existing = lines.find((line) => line.reference === hit.reference);
   if (existing) {
     return lines.map((line) =>
-      line.sku === hit.sku ? { ...line, quantity: Math.min(line.quantity + 1, line.maxQuantity) } : line,
+      line.reference === hit.reference ? { ...line, quantity: Math.min(line.quantity + 1, line.maxQuantity) } : line,
     );
   }
   return [
     ...lines,
     {
-      key: hit.sku,
-      sku: hit.sku,
+      key: hit.reference,
+      reference: hit.reference,
       name: hit.productName,
       options: hit.options,
       condition: hit.condition,
@@ -84,13 +83,13 @@ export function addToTicket(lines: TicketLine[], hit: VariantHit): TicketLine[] 
   ];
 }
 
-// Combien de fois chaque appareil est dans le ticket (par SKU), et si la limite (le stock, 10 au plus) est atteinte.
+// Combien de fois chaque appareil est dans le ticket (par référence), et si la limite (le stock, 10 au plus) est atteinte.
 // La recherche de produit reste ouverte pendant qu'on ajoute : chaque carte l'affiche, pour qu'un clic (ou un
 // deuxième clic) ne passe jamais inaperçu.
 export type OnTicket = { quantity: number; atLimit: boolean };
 
-export function ticketQuantities(lines: Pick<TicketLine, "sku" | "quantity" | "maxQuantity">[]): Record<string, OnTicket> {
-  return Object.fromEntries(lines.map((line) => [line.sku, { quantity: line.quantity, atLimit: line.quantity >= line.maxQuantity }]));
+export function ticketQuantities(lines: Pick<TicketLine, "reference" | "quantity" | "maxQuantity">[]): Record<string, OnTicket> {
+  return Object.fromEntries(lines.map((line) => [line.reference, { quantity: line.quantity, atLimit: line.quantity >= line.maxQuantity }]));
 }
 
 // Le message qui suit un clic : le premier ajout le dit, les suivants donnent la quantité (le texte change donc à
@@ -102,19 +101,19 @@ export function addedMessage(name: string, onTicket: OnTicket | undefined): stri
 
 // Le message du haut de la recherche, à jour après un ajout comme après un retrait. `quantities` absent : la page
 // ne compte rien (écrans de réparation), le message simple. Un appareil qui n'est plus dans le ticket est dit retiré.
-export function pickedMessage(name: string, sku: string, quantities: Record<string, OnTicket> | undefined): string {
+export function pickedMessage(name: string, reference: string, quantities: Record<string, OnTicket> | undefined): string {
   if (!quantities) return addedMessage(name, undefined);
-  if (!quantities[sku]) return `${name} : retiré du ticket`;
-  return addedMessage(name, quantities[sku]);
+  if (!quantities[reference]) return `${name} : retiré du ticket`;
+  return addedMessage(name, quantities[reference]);
 }
 
 // Le « − » d'une carte : retire un exemplaire, et la ligne disparaît quand il n'en reste plus. Rend le MÊME
 // tableau si l'appareil n'est pas dans le ticket.
-export function removeFromTicket(lines: TicketLine[], sku: string): TicketLine[] {
-  const existing = lines.find((line) => line.sku === sku);
+export function removeFromTicket(lines: TicketLine[], reference: string): TicketLine[] {
+  const existing = lines.find((line) => line.reference === reference);
   if (!existing) return lines;
-  if (existing.quantity <= 1) return lines.filter((line) => line.sku !== sku);
-  return lines.map((line) => (line.sku === sku ? { ...line, quantity: line.quantity - 1 } : line));
+  if (existing.quantity <= 1) return lines.filter((line) => line.reference !== reference);
+  return lines.map((line) => (line.reference === reference ? { ...line, quantity: line.quantity - 1 } : line));
 }
 
 export const ticketTotal = (lines: TicketLine[]): number =>
@@ -172,7 +171,7 @@ export function ticketProblem(lines: TicketLine[], form: SaleForm): string | nul
 // la recherche ferait passer un prix périmé pour une remise (ou un supplément) accordée par le vendeur.
 export function ticketLinesBody(lines: TicketLine[]) {
   return lines.map((line) => ({
-    sku: line.sku,
+    reference: line.reference,
     quantity: line.quantity,
     ...(line.unitPrice !== line.listPrice ? { unitPrice: line.unitPrice } : {}),
   }));
@@ -203,11 +202,11 @@ export function buildSaleBody(input: {
 // MÊME tableau quand rien ne change, et les noms des lignes touchées pour le dire au vendeur.
 export function syncCatalogPrices(
   lines: TicketLine[],
-  current: { sku: string; unitPrice: number }[],
+  current: { reference: string; unitPrice: number }[],
 ): { lines: TicketLine[]; changed: string[] } {
   const changed: string[] = [];
   const next = lines.map((line) => {
-    const now = current.find((candidate) => candidate.sku === line.sku);
+    const now = current.find((candidate) => candidate.reference === line.reference);
     if (!now || now.unitPrice === line.listPrice) return line;
     changed.push(line.name);
     return {

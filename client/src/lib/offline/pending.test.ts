@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { describeOp, inScope, knownItems, type KnownItem } from "./pending";
 
-const sale = { url: "/admin/sales", body: { fullName: "Amine", phone: "0550", lines: [{ sku: "IP15", quantity: 2 }, { sku: "COQ", quantity: 1, unitPrice: 800 }] } };
-const delivery = { url: "/admin/orders", body: { fulfillment: "delivery", fullName: "Sara", phone: "0660", shippingFee: 600, lines: [{ sku: "COQ", quantity: 1 }] } };
-const pickup = { url: "/admin/orders", body: { fulfillment: "pickup", fullName: "Yanis", phone: "0770", lines: [{ sku: "COQ", quantity: 1 }] } };
-const exchange = { url: "/admin/exchanges", body: { fullName: "Nadia", phone: "0551", lines: [{ sku: "IP15", quantity: 1 }], tradeIns: [{ price: 50_000 }] } };
+const sale = { url: "/admin/sales", body: { fullName: "Amine", phone: "0550", lines: [{ reference: "IP15", quantity: 2 }, { reference: "COQ", quantity: 1, unitPrice: 800 }] } };
+const delivery = { url: "/admin/orders", body: { fulfillment: "delivery", fullName: "Sara", phone: "0660", shippingFee: 600, lines: [{ reference: "COQ", quantity: 1 }] } };
+const pickup = { url: "/admin/orders", body: { fulfillment: "pickup", fullName: "Yanis", phone: "0770", lines: [{ reference: "COQ", quantity: 1 }] } };
+const exchange = { url: "/admin/exchanges", body: { fullName: "Nadia", phone: "0551", lines: [{ reference: "IP15", quantity: 1 }], tradeIns: [{ price: 50_000 }] } };
 const repair = { url: "/admin/repairs", body: { fullName: "Karim", phone: "0661", deviceName: "iPhone 12", issue: "Écran cassé", laborPrice: 3000 } };
 
 const known = new Map<string, KnownItem>([
@@ -68,7 +68,7 @@ describe("describeOp", () => {
 
 describe("knownItems", () => {
   it("retrouve les articles par référence dans les recherches gardées", () => {
-    const hit = { sku: "IP15", productName: "iPhone 15", options: {}, price: 120_000 };
+    const hit = { reference: "IP15", productName: "iPhone 15", options: {}, price: 120_000 };
     expect(knownItems([{ data: [hit] }, { data: [hit] }, null]).get("IP15")).toEqual(hit);
   });
 });

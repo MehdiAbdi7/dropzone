@@ -7,6 +7,7 @@ import { OFFICIAL_SPECS } from "../../scripts/import/official-specs.js";
 import { AppError } from "../../utils/AppError.js";
 import { refreshMinPrice } from "../products/product.service.js";
 import { uniqueSlug, withoutDealSheet } from "../products/productAdmin.service.js";
+import { newReferences } from "../products/reference.js";
 import type { UnitBody } from "./modelColors.schema.js";
 import { addMissingModelColors, alignVariantColors, sameColor } from "./modelColors.js";
 
@@ -178,8 +179,10 @@ export async function addUnit(id: number, input: UnitBody, outer?: Tx) {
       productId = product.id;
     }
     const stockedAt = new Date();
+    // Sans référence tapée, l'exemplaire reçoit le numéro suivant de sa famille (SMART0157…).
+    const reference = data.reference ?? (await newReferences(tx, model.kind, 1))[0]!;
     const created = await tx.productVariant.create({
-      data: { ...data, options: { ...data.options, Couleur: color }, productId, stockedAt },
+      data: { ...data, reference, options: { ...data.options, Couleur: color }, productId, stockedAt },
       select: { id: true },
     });
     const colors = await addMissingModelColors(tx, model.id, [color]);

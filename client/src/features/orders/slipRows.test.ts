@@ -19,7 +19,7 @@ const order = (over: Partial<OrderDetail> = {}): OrderDetail => ({
   wilaya: "Alger",
   commune: "Ouled Fayet",
   items: [
-    { sku: "S25-512", name: "Galaxy S25+", options: { Stockage: "512 Go", Couleur: "Mint" }, condition: "new", conditionReport: null, warrantyMonths: 6, unitPrice: 159_000, quantity: 1, isGift: false },
+    { reference: "S25-512", name: "Galaxy S25+", options: { Stockage: "512 Go", Couleur: "Mint" }, condition: "new", conditionReport: null, warrantyMonths: 6, unitPrice: 159_000, quantity: 1, isGift: false },
   ],
   ...over,
 });

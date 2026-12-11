@@ -6,12 +6,12 @@ import { createCatalog, loginAs, previewThenOrder, resetDb } from "./helpers.js"
 
 // La vente au magasin (16/11, lot 3) : saisie au comptoir, encaissée dans la caisse du jour.
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 beforeEach(async () => {
   await resetDb();
   await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at("2026-11-16T10:00"));
 });
@@ -31,7 +31,7 @@ const sale = (over: Record<string, unknown> = {}) => ({
   fullName: "Amine Test",
   phone: "0555 12 34 56",
   method: "cash",
-  lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+  lines: [{ reference: "IP-NEW-256", quantity: 1 }],
   ...over,
 });
 
@@ -68,7 +68,7 @@ describe("POST /admin/sales", () => {
 
   it("garde le prix catalogue et dit qui a accordé un prix négocié", async () => {
     const { agent, user } = await counter();
-    const response = await agent.post("/admin/sales").send(sale({ method: "card", lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }] }));
+    const response = await agent.post("/admin/sales").send(sale({ method: "card", lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }] }));
     expect(response.status).toBe(201);
     const item = await prisma.orderItem.findFirstOrThrow();
     expect(item).toMatchObject({ unitPrice: 240_000, listPrice: 245_000, grantedById: user.id });
@@ -79,10 +79,10 @@ describe("POST /admin/sales", () => {
   it("ajoute le cadeau d'une occasion à 0 DA et fait baisser son stock", async () => {
     const { agent } = await counter();
     const charger = await stockOf("CHG-20W");
-    const response = await agent.post("/admin/sales").send(sale({ lines: [{ sku: "IP-R-DEAL", quantity: 1 }] }));
+    const response = await agent.post("/admin/sales").send(sale({ lines: [{ reference: "IP-R-DEAL", quantity: 1 }] }));
     expect(response.status).toBe(201);
     const items = await prisma.orderItem.findMany({ orderBy: { id: "asc" } });
-    expect(items.map((item) => [item.sku, item.unitPrice, item.isGift])).toEqual([
+    expect(items.map((item) => [item.reference, item.unitPrice, item.isGift])).toEqual([
       ["IP-R-DEAL", 185_000, false],
       ["CHG-20W", 0, true],
     ]);
@@ -93,12 +93,12 @@ describe("POST /admin/sales", () => {
 
   it("exige que le client accepte les limitations d'un reconditionné", async () => {
     const { agent } = await counter();
-    const refused = await agent.post("/admin/sales").send(sale({ lines: [{ sku: "IP-R-WIFI", quantity: 1 }] }));
+    const refused = await agent.post("/admin/sales").send(sale({ lines: [{ reference: "IP-R-WIFI", quantity: 1 }] }));
     expect(refused.status).toBe(400);
     expect(await prisma.order.count()).toBe(0);
     expect(await stockOf("IP-R-WIFI")).toBe(1);
 
-    const accepted = await agent.post("/admin/sales").send(sale({ acceptLimitations: true, lines: [{ sku: "IP-R-WIFI", quantity: 1 }] }));
+    const accepted = await agent.post("/admin/sales").send(sale({ acceptLimitations: true, lines: [{ reference: "IP-R-WIFI", quantity: 1 }] }));
     expect(accepted.status).toBe(201);
     expect((await prisma.order.findFirstOrThrow()).limitationsAccepted).toBe(true);
   });
@@ -112,12 +112,12 @@ describe("POST /admin/sales", () => {
       ["moyen de paiement absent", { method: undefined }, 400],
       ["moyen de paiement inconnu", { method: "cheque" }, 400],
       ["panier vide", { lines: [] }, 400],
-      ["SKU inconnu", { lines: [{ sku: "NOPE-1", quantity: 1 }] }, 409],
-      ["brouillon", { lines: [{ sku: "ZFLIP6", quantity: 1 }] }, 409],
-      ["stock insuffisant", { lines: [{ sku: "IP-NEW-256", quantity: 9 }] }, 409],
-      ["prix négatif", { lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: -1 }] }, 400],
-      ["prix non entier", { lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: 10.5 }] }, 400],
-      ["prix trop grand", { lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: 10_000_001 }] }, 400],
+      ["référence inconnu", { lines: [{ reference: "NOPE-1", quantity: 1 }] }, 409],
+      ["brouillon", { lines: [{ reference: "ZFLIP6", quantity: 1 }] }, 409],
+      ["stock insuffisant", { lines: [{ reference: "IP-NEW-256", quantity: 9 }] }, 409],
+      ["prix négatif", { lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: -1 }] }, 400],
+      ["prix non entier", { lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: 10.5 }] }, 400],
+      ["prix trop grand", { lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: 10_000_001 }] }, 400],
     ];
     for (const [label, over, status] of bad) {
       const response = await agent.post("/admin/sales").send(sale(over));
@@ -147,8 +147,8 @@ describe("POST /admin/sales", () => {
 
   it("dit qu'un cadeau épuisé n'est pas offert, au lieu de le faire disparaître sans rien dire", async () => {
     const { agent } = await counter();
-    await prisma.productVariant.update({ where: { sku: "CHG-20W" }, data: { stock: 0 } });
-    const response = await agent.post("/admin/sales").send(sale({ lines: [{ sku: "IP-R-DEAL", quantity: 1 }] }));
+    await prisma.productVariant.update({ where: { reference: "CHG-20W" }, data: { stock: 0 } });
+    const response = await agent.post("/admin/sales").send(sale({ lines: [{ reference: "IP-R-DEAL", quantity: 1 }] }));
     expect(response.status).toBe(201);
     expect(response.body.data.notices).toHaveLength(1);
     expect(response.body.data.notices[0]).toMatch(/Chargeur USB-C 20 W.*épuisé/);
@@ -166,8 +166,8 @@ describe("POST /admin/sales", () => {
     const response = await agent.post("/admin/sales").send(
       sale({
         lines: [
-          { sku: "IP-NEW-256", quantity: 1, unitPrice: 240_000 },
-          { sku: "IP-NEW-256", quantity: 1, unitPrice: 230_000 },
+          { reference: "IP-NEW-256", quantity: 1, unitPrice: 240_000 },
+          { reference: "IP-NEW-256", quantity: 1, unitPrice: 230_000 },
         ],
       }),
     );
@@ -186,10 +186,10 @@ describe("POST /admin/sales", () => {
         description: "Test",
         categoryId: accessories.id,
         status: "published",
-        variants: { create: Array.from({ length: 25 }, (_, index) => ({ sku: `BULK-${index}`, price: 1_000, stock: 10 })) },
+        variants: { create: Array.from({ length: 25 }, (_, index) => ({ reference: `BULK-${index}`, price: 1_000, stock: 10 })) },
       },
     });
-    const lines = Array.from({ length: 25 }, (_, index) => ({ sku: `BULK-${index}`, quantity: 10, unitPrice: 10_000_000 }));
+    const lines = Array.from({ length: 25 }, (_, index) => ({ reference: `BULK-${index}`, quantity: 10, unitPrice: 10_000_000 }));
     const response = await agent.post("/admin/sales").send(sale({ lines }));
     expect(response.status).toBe(400);
     expect(response.body.error.message).toMatch(/trop élevé/);
@@ -199,7 +199,7 @@ describe("POST /admin/sales", () => {
 
   it("de deux ventes simultanées du dernier exemplaire, une seule passe", async () => {
     const { agent } = await counter();
-    const lines = [{ sku: "IP-R-WIFI", quantity: 1 }];
+    const lines = [{ reference: "IP-R-WIFI", quantity: 1 }];
     const responses = await Promise.all([
       agent.post("/admin/sales").send(sale({ acceptLimitations: true, lines })),
       agent.post("/admin/sales").send(sale({ acceptLimitations: true, lines })),
@@ -229,10 +229,10 @@ describe("POST /admin/sales", () => {
 
 describe("une commande du site", () => {
   it("garde son prix catalogue sur chaque ligne payante, pas sur les cadeaux", async () => {
-    const placed = await previewThenOrder([{ sku: "IP-R-DEAL", quantity: 1 }]);
+    const placed = await previewThenOrder([{ reference: "IP-R-DEAL", quantity: 1 }]);
     expect(placed.status).toBe(201);
     const items = await prisma.orderItem.findMany({ orderBy: { id: "asc" } });
-    expect(items.map((item) => [item.sku, item.listPrice])).toEqual([
+    expect(items.map((item) => [item.reference, item.listPrice])).toEqual([
       ["IP-R-DEAL", 185_000],
       ["CHG-20W", null],
     ]);

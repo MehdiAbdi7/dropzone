@@ -7,7 +7,7 @@ import { byColor, groupStatus, optionsWithoutColor, variantProblems, type ColorG
 // Le contenu de la fenêtre « Neuf scellé » ou « Occasion » de la fiche produit (24/11, demande de Mehdi : la page ne
 // montre plus que des tuiles, chaque liste s'ouvre dans sa fenêtre). Les variantes sont regroupées par couleur (23/11) :
 // un en-tête avec la pastille de la teinte (celle réglée dans Listes), le nom et le stock de la couleur ; une ligne par
-// variante (autres options, SKU, prix, stock, ce qui manque). Un clic sur une ligne ouvre la fenêtre de la variante.
+// variante (autres options, référence, prix, stock, ce qui manque). Un clic sur une ligne ouvre la fenêtre de la variante.
 // Le bouton d'ajout est dans la barre de la fenêtre (`toolbar` d'EditDialog), pas ici.
 export default function VariantGroupPanel({
   group,
@@ -71,7 +71,7 @@ function ColorBlock({
   );
 }
 
-// Une ligne cliquable : les options autres que la couleur (déjà dans l'en-tête), le SKU, le prix et le stock.
+// Une ligne cliquable : les options autres que la couleur (déjà dans l'en-tête), la référence, le prix et le stock.
 function VariantRow({ variant, onEdit }: { variant: VariantDraft; onEdit: () => void }) {
   const options = optionsWithoutColor(variant);
   const noOption = Object.keys(variant.options).length === 0;
@@ -96,7 +96,7 @@ function VariantRow({ variant, onEdit }: { variant: VariantDraft; onEdit: () => 
           <span className="truncate text-sm font-semibold">{options || (noOption ? "Options à choisir" : "Sans autre option")}</span>
         </span>
         <span className="block text-xs break-words text-ink-muted">
-          {variant.sku || "SKU à écrire"}
+          {variant.reference || "référence à écrire"}
           {variant.reference ? ` · Réf. ${variant.reference}` : ""}
         </span>
       </span>

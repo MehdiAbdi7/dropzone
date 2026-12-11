@@ -82,7 +82,7 @@ export default function ColorViewer({
   }, [offers, index]);
   // La variante dont les photos et la vidéo sont montrées sous le téléphone (26/11) : celle choisie dans les offres, ou
   // celle d'un lien de story (`?variante=`). Aucune au mode couleurs : les médias suivent la variante, jamais la couleur.
-  const [shownSku, setShownSku] = useState<string | null>(() => requestedVariant(product, colors, condition, params));
+  const [shownReference, setShownReference] = useState<string | null>(() => requestedVariant(product, colors, condition, params));
   // La variante choisie dans la liste de l'écran de la couleur (null : la première). Un choix d'une autre couleur est ignoré.
   const [direction, setDirection] = useState<1 | -1>(1);
   // Deux couches pour le fondu : la nouvelle photo se charge dans la couche cachée, puis passe devant.
@@ -153,9 +153,9 @@ export default function ColorViewer({
   }
 
   // La variante choisie (Occasion 2…) est dans l'adresse : copier le lien ramène sur ce même appareil.
-  function writeVariant(sku: string) {
+  function writeVariant(reference: string) {
     const url = new URL(window.location.href);
-    url.search = withVariant(url.search.slice(1), sku);
+    url.search = withVariant(url.search.slice(1), reference);
     window.history.replaceState(null, "", url);
   }
 
@@ -166,7 +166,7 @@ export default function ColorViewer({
       return;
     }
     setCondition(next);
-    setShownSku(null);
+    setShownReference(null);
     setOffers(null);
     writeAddress(colors[index].name, false, next);
   }
@@ -175,14 +175,14 @@ export default function ColorViewer({
     // Les offres s'ouvrent sur la variante la moins chère de cet état : le choix entre les variantes (Occasion 1, 2…) se fait
     // dans les offres, une fois la couleur choisie (29/11, remarque de Mehdi), plus sur l'écran des couleurs.
     const first = colorVariants(product, colors[index].name, one)[0];
-    setShownSku(first ? first.sku : null);
+    setShownReference(first ? first.reference : null);
     setOffers(one);
     writeAddress(colors[index].name, true);
   }
 
   // Retour aux couleurs : le focus va sur la pastille de la couleur, le bouton qu'on vient de cliquer disparaît.
   function closeOffers() {
-    setShownSku(null);
+    setShownReference(null);
     setOffers(null);
     writeAddress(colors[index].name, false);
     window.setTimeout(() => dotRefs.current[index]?.focus(), 0);
@@ -234,10 +234,10 @@ export default function ColorViewer({
   const others = alternatives(colors, condition, index);
   const unavailable = !isAvailable(color, condition);
   // Les photos et la story sous le téléphone (06/12, remarque de Mehdi : une photo ajoutée n'apparaissait qu'après « Voir les
-  // offres ») : dans les offres, celles de la variante choisie (`shownSku`) ; sur l'écran des couleurs, celles de la variante
+  // offres ») : dans les offres, celles de la variante choisie (`shownReference`) ; sur l'écran des couleurs, celles de la variante
   // sur laquelle « Voir les offres » s'ouvrirait (la moins chère de la couleur dans l'état choisi), pour que rien ne change
   // en cliquant.
-  const mediaSku = offers !== null ? shownSku : (colorVariants(product, color.name, condition)[0]?.sku ?? null);
+  const mediaReference = offers !== null ? shownReference : (colorVariants(product, color.name, condition)[0]?.reference ?? null);
 
   return (
     <section
@@ -320,7 +320,7 @@ export default function ColorViewer({
           </div>
 
           {/* Sous le téléphone : les photos et la story de la variante. Les cases vides (« à venir ») seulement dans les offres. */}
-          <VariantMediaStrip media={shownMedia(product.variants, mediaSku)} label={`${product.name}, ${color.name}`} placeholder={offers !== null} />
+          <VariantMediaStrip media={shownMedia(product.variants, mediaReference)} label={`${product.name}, ${color.name}`} placeholder={offers !== null} />
         </div>
 
         <div className="viewer-info">
@@ -332,10 +332,10 @@ export default function ColorViewer({
               colorName={color.name}
               condition={offers}
               palette={palette}
-              shownSku={shownSku}
+              shownReference={shownReference}
               onShow={(variant) => {
-                setShownSku(variant.sku);
-                writeVariant(variant.sku);
+                setShownReference(variant.reference);
+                writeVariant(variant.reference);
               }}
               onBack={closeOffers}
             />

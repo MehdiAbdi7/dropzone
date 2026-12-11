@@ -61,7 +61,7 @@ export default function VariantMediaPanel({ variant, productId }: { variant: Var
   }
 
   const color = variant.options.Couleur;
-  const link = saved && product && color ? storyLink({ slug: product.slug, color, condition: variant.condition, sku: variant.sku }) : null;
+  const link = saved && product && color ? storyLink({ slug: product.slug, color, condition: variant.condition, reference: variant.reference }) : null;
 
   function move(index: number, delta: -1 | 1) {
     if (!productId || !variant.id) return;

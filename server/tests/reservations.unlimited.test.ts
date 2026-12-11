@@ -9,7 +9,7 @@ import { createCatalog, loginAs, previewThenOrder, resetDb } from "./helpers.js"
 // magasin l'appelle, lui envoie le numéro BaridiMob (un bouton), reçoit l'avance, la confirme : la réservation
 // passe « en cours » et l'avance est écrite dans l'argent. Au retrait, le client ne paie que le reste.
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 // Chaque appel est un nouvel admin (une adresse à lui) : `loginAs` crée le compte à chaque fois.
 let adminCount = 0;
@@ -22,7 +22,7 @@ async function configure(advance = 20_000, baridiNumber = "00799999 0012345678 9
 }
 
 async function reserveUnlimited(extra: Record<string, unknown> = {}) {
-  return previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", reservationMode: "unlimited", ...extra });
+  return previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", reservationMode: "unlimited", ...extra });
 }
 
 beforeEach(async () => {
@@ -98,9 +98,9 @@ describe("Commander une réservation illimitée", () => {
 
   it("la réservation de deux jours marche toujours et exige un créneau", async () => {
     await configure();
-    const without = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", reservationMode: "two_days" });
+    const without = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", reservationMode: "two_days" });
     expect(without.status).toBe(400);
-    const ok = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], {
+    const ok = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {
       fulfillment: "pickup",
       pickupDate: "2026-11-18",
       pickupTime: "15:00",
@@ -145,7 +145,7 @@ describe("Le numéro BaridiMob et l'avance", () => {
     const { order, agent } = await ordered();
     await agent.post(`/admin/orders/${order.id}/baridi-number`).send({}).expect(200);
     expect((await agent.post(`/admin/orders/${order.id}/baridi-number`).send({})).status).toBe(409);
-    const two = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", pickupDate: "2026-11-18", pickupTime: "15:00" });
+    const two = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", pickupDate: "2026-11-18", pickupTime: "15:00" });
     const twoOrder = await prisma.order.findUniqueOrThrow({ where: { number: two.body.data.number } });
     expect((await agent.post(`/admin/orders/${twoOrder.id}/baridi-number`).send({})).status).toBe(409);
   });

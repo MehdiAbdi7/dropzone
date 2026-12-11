@@ -42,7 +42,7 @@ describe("dealFacts : les lignes d'information d'un appareil", () => {
   });
 
   it("ne garde que ce qui est connu", () => {
-    expect(dealFacts({ warrantyMonths: 6, origin: null, reference: null })).toEqual(["Garantie 6 mois"]);
+    expect(dealFacts({ warrantyMonths: 6, origin: null, reference: "" })).toEqual(["Garantie 6 mois"]);
     expect(dealFacts({})).toEqual([]);
   });
 });

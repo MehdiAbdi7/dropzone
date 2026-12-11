@@ -45,7 +45,7 @@ export async function createPhoneOrder(input: PhoneOrderInput, userId: number, n
     await takeStock(tx, cart.lines, "la commande");
     // Le numéro du jour, dans la même transaction : une commande refusée plus haut n'en prend pas.
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now, offline);
-    const costs = await variantCosts(tx, cart.lines.map((line) => line.sku));
+    const costs = await variantCosts(tx, cart.lines.map((line) => line.reference));
 
     const order = await tx.order.create({
       data: {

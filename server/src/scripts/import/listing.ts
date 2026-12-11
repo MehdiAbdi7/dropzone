@@ -301,8 +301,12 @@ export function dedupe(listings: Listing[]): Listing[] {
   return listings.filter((listing) => kept.includes(listing));
 }
 
-// Le SKU d'une annonce importée : stable d'un import à l'autre, même si le relevé change
+// La référence d'une annonce importée sans référence du magasin : stable d'un import à l'autre, même si le relevé change
 // d'ordre. Le code Instagram distingue majuscules et minuscules : on le hache.
-export function importSku(code: string): string {
+export function importReference(code: string): string {
   return `IG-${createHash("sha1").update(code).digest("hex").slice(0, 10).toUpperCase()}`;
 }
+
+// La clé d'une annonce dans la base : sa référence du magasin quand l'annonce en porte une (c'est le code de l'étiquette),
+// sinon « IG- » + son code. Elle sert de référence à la variante ET de clé à la mémoire de l'import.
+export const importKey = (listing: { reference: string | null; code: string }): string => listing.reference ?? importReference(listing.code);

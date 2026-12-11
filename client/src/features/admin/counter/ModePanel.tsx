@@ -83,7 +83,7 @@ export default function ModePanel({
     }
   }
 
-  // La douchette ajoute l'article dont le SKU (étiquette du magasin), la référence (ancienne étiquette, « SMART0893 ») ou l'IMEI / numéro de série est exactement
+  // La douchette ajoute l'article dont la référence (l'étiquette du magasin, « SMART0893 ») ou l'IMEI / numéro de série est exactement
   // le code lu, sans rien ouvrir.
   const [searchByCode] = useLazySearchVariantsQuery();
   const [scanned, setScanned] = useState("");
@@ -92,10 +92,10 @@ export default function ModePanel({
     for (const code of codes) {
       const found = await searchByCode({ q: code, limit: 5 }, true).unwrap().catch(() => null);
       const wanted = code.toUpperCase();
-      const hit = found?.hits.find((item) => [item.sku, item.reference, item.serialNumber].some((own) => own?.toUpperCase() === wanted));
+      const hit = found?.hits.find((item) => [item.reference, item.serialNumber].some((own) => own?.toUpperCase() === wanted));
       if (!hit) continue;
       pick(hit);
-      setScanned(addedMessage(hit.productName, ticketQuantities(addToTicket(ticket.lines, hit))[hit.sku]));
+      setScanned(addedMessage(hit.productName, ticketQuantities(addToTicket(ticket.lines, hit))[hit.reference]));
       return;
     }
     setScanned(`Code ${codes[0]} : aucun article en stock avec cette référence ou cet IMEI.`);
@@ -308,7 +308,7 @@ export default function ModePanel({
           close();
         }}
       >
-        <ShopPicker onPick={pick} onRemove={(hit) => setLines((current) => removeFromTicket(current, hit.sku))} quantities={ticketQuantities(lines)} />
+        <ShopPicker onPick={pick} onRemove={(hit) => setLines((current) => removeFromTicket(current, hit.reference))} quantities={ticketQuantities(lines)} />
       </EditDialog>
       <VariantDetailDialog hit={detail} onClose={() => setDetail(null)} />
 
@@ -376,7 +376,7 @@ export default function ModePanel({
       <EditDialog open={open === "limitations"} title="Limitations des reconditionnés" size="sm" onClose={close}>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {ticket.limitations.map((item) => (
-            <li key={item.sku}>
+            <li key={item.reference}>
               {item.name} : {item.limitations.join(", ")}
             </li>
           ))}

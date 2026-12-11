@@ -10,7 +10,7 @@ export type Bulk = Partial<Pick<VariantDraft, "price" | "stock" | "purchasePrice
 
 // La variante vide du départ : rien n'y a été choisi ni tapé, elle peut disparaître.
 export function isBlank(v: VariantDraft): boolean {
-  return v.id === undefined && Object.keys(v.options).length === 0 && !v.sku && !v.price && !v.stock;
+  return v.id === undefined && Object.keys(v.options).length === 0 && !v.reference && !v.price && !v.stock;
 }
 
 // Les valeurs d'un choix présentes sur les versions, dans l'ordre d'apparition.

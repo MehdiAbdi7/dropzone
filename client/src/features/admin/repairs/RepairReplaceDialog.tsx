@@ -56,7 +56,7 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
     if (problem || !given) return;
     try {
       // « Espèces » quand la différence est nulle : le serveur écrit quand même le mouvement à 0 DA.
-      await replace({ id: repair.id, body: buildReplaceBody({ sku: given.sku, method: method ?? "cash", acceptLimitations: accepted, tradeIn }) }).unwrap();
+      await replace({ id: repair.id, body: buildReplaceBody({ reference: given.reference, method: method ?? "cash", acceptLimitations: accepted, tradeIn }) }).unwrap();
       onDone();
     } catch {
       // L'erreur RTK Query est affichée sous le bouton (caisse fermée, stock épuisé…) ; la fenêtre reste ouverte.

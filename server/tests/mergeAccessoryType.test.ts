@@ -21,7 +21,7 @@ const create = (name: string, brandId: number, makerId: number | null) =>
       brandId,
       makerId,
       status: "published",
-      variants: { create: [{ sku: `SKU-${name}`, price: 1000, stock: 5, options: { Longueur: "1 m" } }] },
+      variants: { create: [{ reference: `référence-${name}`, price: 1000, stock: 5, options: { Longueur: "1 m" } }] },
     },
   });
 
@@ -79,7 +79,7 @@ describe("mergeAccessoryType", () => {
 
   it("garde les variantes, les prix et les stocks des câbles", async () => {
     await run();
-    const variant = await prisma.productVariant.findFirstOrThrow({ where: { sku: "SKU-Câble Anker" } });
+    const variant = await prisma.productVariant.findFirstOrThrow({ where: { reference: "référence-Câble Anker" } });
     expect(variant).toMatchObject({ price: 1000, stock: 5 });
   });
 

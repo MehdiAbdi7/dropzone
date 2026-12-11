@@ -10,7 +10,7 @@ const verres = { name: "Verres incassables", slug: "verres" };
 function gift(id: number, over: Partial<GiftOption>): GiftOption {
   return {
     id,
-    sku: `sku-${id}`,
+    reference: `reference-${id}`,
     label: "",
     price: 1000,
     stock: 3,

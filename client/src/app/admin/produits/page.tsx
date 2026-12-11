@@ -86,7 +86,7 @@ function Stock() {
           <input
             className="input"
             type="search"
-            placeholder="Nom, SKU ou référence…"
+            placeholder="Nom, référence ou IMEI…"
             value={q}
             onChange={(event) => {
               setQ(event.target.value);

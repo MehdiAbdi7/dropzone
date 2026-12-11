@@ -39,7 +39,7 @@ export function showcaseUnit(variants: Variant[]): Variant | null {
 export type AffairSlide = { product: ProductDetail; unit: Variant };
 
 export function carouselSlides(
-  arrivals: { slug: string; arrivalSku?: string }[],
+  arrivals: { slug: string; arrivalReference?: string }[],
   details: Record<string, ProductDetail | null | undefined>,
   max = 6,
 ): AffairSlide[] {
@@ -47,9 +47,9 @@ export function carouselSlides(
   const seen = new Set<string>();
   for (const arrival of arrivals) {
     const product = details[arrival.slug];
-    const unit = product?.variants.find((variant) => variant.sku === arrival.arrivalSku && variant.condition === "refurbished" && variant.stock > 0);
-    if (!product || !unit || seen.has(unit.sku)) continue;
-    seen.add(unit.sku);
+    const unit = product?.variants.find((variant) => variant.reference === arrival.arrivalReference && variant.condition === "refurbished" && variant.stock > 0);
+    if (!product || !unit || seen.has(unit.reference)) continue;
+    seen.add(unit.reference);
     slides.push({ product, unit });
     if (slides.length === max) break;
   }

@@ -108,7 +108,7 @@ export function CostGuardProvider({ children }: { children: ReactNode }) {
 export const useCosts = () => useContext(CostGuardContext);
 
 // Le déblocage d'UN prix. Sans clé, le prix a la sienne (un identifiant propre à ce composant) ; avec une clé partagée
-// (« hit:SKU »), tous les endroits qui la portent se débloquent ensemble.
+// (« hit:SMART0893 »), tous les endroits qui la portent se débloquent ensemble.
 export function useCostReveal(key?: string) {
   const own = useId();
   const id = key ?? own;

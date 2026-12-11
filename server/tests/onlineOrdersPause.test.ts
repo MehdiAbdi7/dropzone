@@ -25,7 +25,7 @@ describe("Pause des commandes en ligne", () => {
     const status = await request(app).get("/store/online-orders");
     expect(status.status).toBe(200);
     expect(status.body.data).toEqual({ paused: false });
-    expect((await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], { fulfillment: "delivery" })).status).not.toBe(503);
+    expect((await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "delivery" })).status).not.toBe(503);
   });
 
   it("un vendeur peut mettre le site en pause, et la remettre", async () => {
@@ -53,12 +53,12 @@ describe("Pause des commandes en ligne", () => {
   });
 
   it("en pause, le serveur refuse la commande et le stock ne bouge pas", async () => {
-    const stockOf = async () => (await prisma.productVariant.findUniqueOrThrow({ where: { sku: "IP-NEW-256" } })).stock;
+    const stockOf = async () => (await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-NEW-256" } })).stock;
     const before = await stockOf();
-    const preview = await request(app).post("/orders/preview").send({ items: [{ sku: "IP-NEW-256", quantity: 1 }] });
+    const preview = await request(app).post("/orders/preview").send({ items: [{ reference: "IP-NEW-256", quantity: 1 }] });
     await setPause(true);
 
-    const blocked = await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], { fulfillment: "delivery" });
+    const blocked = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "delivery" });
     expect(blocked.status).toBe(503);
     expect(blocked.body.error.message).toMatch(/suspendues/i);
     expect(await stockOf()).toBe(before);
@@ -74,14 +74,14 @@ describe("Pause des commandes en ligne", () => {
     await agent.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);
     await agent
       .post("/admin/sales")
-      .send({ fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ sku: "IP-NEW-256", quantity: 1 }] })
+      .send({ fullName: "Amine Test", phone: "0555 12 34 56", method: "cash", lines: [{ reference: "IP-NEW-256", quantity: 1 }] })
       .expect(201);
   });
 
   it("une fois la pause levée, la commande passe", async () => {
     await setPause(true);
-    expect((await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], { fulfillment: "delivery" })).status).toBe(503);
+    expect((await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "delivery" })).status).toBe(503);
     await setPause(false);
-    expect((await previewThenOrder([{ sku: "IP-NEW-256", quantity: 1 }], { fulfillment: "delivery" })).status).toBe(201);
+    expect((await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "delivery" })).status).toBe(201);
   });
 });

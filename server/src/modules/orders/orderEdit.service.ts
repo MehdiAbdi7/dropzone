@@ -80,9 +80,9 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
     const gifts = order.items.filter((item) => item.isGift);
     const paying = order.items.filter((item) => !item.isGift);
 
-    // 1. Les lignes demandées : une existante (id) ou un nouvel article (sku).
+    // 1. Les lignes demandées : une existante (id) ou un nouvel article (reference).
     const keptIds = new Set<number>();
-    const newLines: { sku: string; quantity: number; unitPrice: number }[] = [];
+    const newLines: { reference: string; quantity: number; unitPrice: number }[] = [];
     for (const line of input.lines) {
       if ("id" in line) {
         if (!paying.some((item) => item.id === line.id) || keptIds.has(line.id)) {
@@ -93,13 +93,13 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
         newLines.push(line);
       }
     }
-    const skus = [...paying.filter((item) => keptIds.has(item.id)).map((item) => item.sku), ...newLines.map((line) => line.sku)];
-    if (new Set(skus).size !== skus.length) {
+    const references = [...paying.filter((item) => keptIds.has(item.id)).map((item) => item.reference), ...newLines.map((line) => line.reference)];
+    if (new Set(references).size !== references.length) {
       throw new AppError(400, "Un article ne peut figurer qu'une fois dans la commande");
     }
-    // Retirer un article puis le rajouter par son SKU effacerait sa ligne et son prix d'achat copié
+    // Retirer un article puis le rajouter par son référence effacerait sa ligne et son prix d'achat copié
     // à la vente (le bénéfice passé changerait) : on garde sa ligne et on en change la quantité ou le prix.
-    const alreadyThere = paying.find((item) => newLines.some((line) => line.sku === item.sku));
+    const alreadyThere = paying.find((item) => newLines.some((line) => line.reference === item.reference));
     if (alreadyThere) {
       throw new AppError(
         400,
@@ -120,12 +120,12 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
 
     // 3. Les nouveaux articles : fiche de la variante, prix d'achat du moment.
     const variants = await tx.productVariant.findMany({
-      where: { sku: { in: newLines.map((line) => line.sku) } },
+      where: { reference: { in: newLines.map((line) => line.reference) } },
       include: { product: { select: { id: true, name: true } } },
     });
-    const bySku = new Map(variants.map((variant) => [variant.sku, variant]));
+    const byReference = new Map(variants.map((variant) => [variant.reference, variant]));
     for (const line of newLines) {
-      if (!bySku.has(line.sku)) throw new AppError(400, `Article inconnu : ${line.sku}`);
+      if (!byReference.has(line.reference)) throw new AppError(400, `Article inconnu : ${line.reference}`);
     }
 
     // 4. L'état d'après, ligne par ligne.
@@ -135,16 +135,16 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
         .filter((item) => keptIds.has(item.id))
         .map((item) => {
           const line = requested.get(item.id)!;
-          return { sku: item.sku, name: item.name, quantity: line.quantity, unitPrice: line.unitPrice };
+          return { reference: item.reference, name: item.name, quantity: line.quantity, unitPrice: line.unitPrice };
         }),
       ...newLines.map((line) => ({
-        sku: line.sku,
-        name: bySku.get(line.sku)!.product.name,
+        reference: line.reference,
+        name: byReference.get(line.reference)!.product.name,
         quantity: line.quantity,
         unitPrice: line.unitPrice,
       })),
     ];
-    const before = paying.map((item) => ({ sku: item.sku, name: item.name, quantity: item.quantity, unitPrice: item.unitPrice }));
+    const before = paying.map((item) => ({ reference: item.reference, name: item.name, quantity: item.quantity, unitPrice: item.unitPrice }));
 
     // 5. Ce qui change vraiment (rien : on n'écrit rien, pas même une trace).
     const phrases = describeEdit(before, after);
@@ -190,23 +190,23 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
       await requireOpenCashDay(tx, now);
     }
 
-    // 7. Le stock : toujours dans le même ordre (par SKU) pour que deux transactions ne s'attendent pas.
+    // 7. Le stock : toujours dans le même ordre (par référence) pour que deux transactions ne s'attendent pas.
     const deltas = stockDeltas(
-      order.items.map((item) => ({ sku: item.sku, quantity: item.quantity })),
-      [...after, ...gifts].map((line) => ({ sku: line.sku, quantity: line.quantity })),
+      order.items.map((item) => ({ reference: item.reference, quantity: item.quantity })),
+      [...after, ...gifts].map((line) => ({ reference: line.reference, quantity: line.quantity })),
     );
-    const names = new Map([...order.items, ...after].map((line) => [line.sku, line.name]));
-    for (const [sku, delta] of [...deltas].sort(([a], [b]) => a.localeCompare(b))) {
+    const names = new Map([...order.items, ...after].map((line) => [line.reference, line.name]));
+    for (const [reference, delta] of [...deltas].sort(([a], [b]) => a.localeCompare(b))) {
       if (delta > 0) {
         const { count } = await tx.productVariant.updateMany({
-          where: { sku, stock: { gte: delta } },
+          where: { reference, stock: { gte: delta } },
           data: { stock: { decrement: delta } },
         });
         if (count !== 1) {
-          throw new AppError(409, `Il n'en reste pas assez de « ${names.get(sku)} » en stock`);
+          throw new AppError(409, `Il n'en reste pas assez de « ${names.get(reference)} » en stock`);
         }
       } else {
-        await tx.productVariant.updateMany({ where: { sku }, data: { stock: { increment: -delta } } });
+        await tx.productVariant.updateMany({ where: { reference }, data: { stock: { increment: -delta } } });
       }
     }
 
@@ -227,12 +227,12 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
       });
     }
     for (const line of newLines) {
-      const variant = bySku.get(line.sku)!;
+      const variant = byReference.get(line.reference)!;
       await tx.orderItem.create({
         data: {
           orderId: id,
           productId: variant.product.id,
-          sku: variant.sku,
+          reference: variant.reference,
           name: variant.product.name,
           options: variant.options ?? {},
           condition: variant.condition,

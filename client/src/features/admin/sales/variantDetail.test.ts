@@ -74,7 +74,7 @@ describe("variantDetailRows : la ligne du prix d'achat est secrète", () => {
 describe("variantDetailRows : stockage, couleur et numéros", () => {
   const phone = makeHit({
     condition: "refurbished",
-    sku: "IPHONE15PRO-128GO-BLANC-UNESIM-R1",
+    reference: "IPHONE15PRO-128GO-BLANC-UNESIM-R1",
     options: { SIM: "Une SIM", Couleur: "Titane blanc", Stockage: "128 Go" },
     serialNumber: "356938035643809",
   });
@@ -88,8 +88,8 @@ describe("variantDetailRows : stockage, couleur et numéros", () => {
     expect(valueOf(rows, "SIM")).toBe("Une SIM");
   });
 
-  it("donne le code-barres (le SKU de l'étiquette) et l'IMEI d'une occasion", () => {
-    expect(valueOf(rows, "Code-barres")).toBe("IPHONE15PRO-128GO-BLANC-UNESIM-R1");
+  it("donne la référence (le code-barres de l'étiquette) et l'IMEI d'une occasion", () => {
+    expect(valueOf(rows, "Référence")).toBe("IPHONE15PRO-128GO-BLANC-UNESIM-R1");
     expect(valueOf(rows, "IMEI / N° de série")).toBe("356938035643809");
   });
 
@@ -97,9 +97,9 @@ describe("variantDetailRows : stockage, couleur et numéros", () => {
     expect(valueOf(variantDetailRows({ ...phone, serialNumber: null }), "IMEI / N° de série")).toBe("non renseigné");
   });
 
-  it("un neuf scellé a un code-barres mais pas de ligne IMEI", () => {
+  it("un neuf scellé a une référence mais pas de ligne IMEI", () => {
     const fresh = variantDetailRows(makeHit());
-    expect(valueOf(fresh, "Code-barres")).toBe("IP-NEW-256");
+    expect(valueOf(fresh, "Référence")).toBe("IP-NEW-256");
     expect(valueOf(fresh, "IMEI / N° de série")).toBeUndefined();
   });
 
@@ -145,10 +145,10 @@ describe("variantDetailRows : les cas où l'information manque", () => {
     expect(JSON.stringify(rows)).not.toContain("NaN");
   });
 
-  it("une garantie absente dit « aucune » ; sans origine, référence, détails ni cadeaux, ces lignes n'existent pas", () => {
+  it("une garantie absente dit « aucune » ; sans origine, détails ni cadeaux, ces lignes n'existent pas", () => {
     const rows = variantDetailRows(makeHit());
     expect(valueOf(rows, "Garantie")).toBe("aucune");
-    for (const label of ["Origine", "Référence", "Détails", "Cadeaux offerts"]) {
+    for (const label of ["Origine", "Détails", "Cadeaux offerts"]) {
       expect(valueOf(rows, label), label).toBeUndefined();
     }
   });

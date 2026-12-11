@@ -49,8 +49,8 @@ function detail(report: FillNewReport): string {
   for (const d of report.devices) {
     lines.push(`### ${d.name} (${d.kind})`, "", d.text, "", Object.entries(d.specs).map(([k, v]) => `- **${k}** : ${v}`).join("\n"), "");
   }
-  lines.push("", "## Autres neufs à revoir (config différente, non touchés)", "", "| Produit | SKU | Options | Prix en base | Prix du marché (config de base) |", "|---|---|---|---|---|");
-  for (const r of report.review) lines.push(`| ${r.product} | ${r.sku} | ${r.options} | ${money(r.price)} | ${money(r.marketPrice)} |`);
+  lines.push("", "## Autres neufs à revoir (config différente, non touchés)", "", "| Produit | référence | Options | Prix en base | Prix du marché (config de base) |", "|---|---|---|---|---|");
+  for (const r of report.review) lines.push(`| ${r.product} | ${r.reference} | ${r.options} | ${money(r.price)} | ${money(r.marketPrice)} |`);
   lines.push("", "## Accessoires", "", "| Produit | Type | Variantes | Statut |", "|---|---|---|---|");
   for (const a of report.accessories) lines.push(`| ${a.name} | ${a.type} | ${a.variants} | ${a.status} |`);
   return lines.join("\n");

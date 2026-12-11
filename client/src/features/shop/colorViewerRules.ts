@@ -121,7 +121,7 @@ export type ViewerParams = {
   preview?: string | string[];
   couleur?: string | string[];
   etat?: string | string[];
-  // Le SKU d'un exemplaire précis (26/11) : le lien du bouton « Acheter » d'une story Instagram.
+  // La référence d'un exemplaire précis (26/11) : le lien du bouton « Acheter » d'une story Instagram.
   variante?: string | string[];
 };
 
@@ -153,8 +153,8 @@ export function startView(
   return { index: firstIndex(colors, condition, params.preview), offers: null };
 }
 
-// L'exemplaire visé par l'adresse (26/11, lien d'une story Instagram) : son SKU, seulement si l'adresse ouvre bien les
-// offres de sa couleur dans son état (`startView`) et qu'il est en stock. Un SKU inconnu, épuisé, en brouillon (l'API
+// L'exemplaire visé par l'adresse (26/11, lien d'une story Instagram) : son référence, seulement si l'adresse ouvre bien les
+// offres de sa couleur dans son état (`startView`) et qu'il est en stock. Une référence inconnu, épuisé, en brouillon (l'API
 // ne l'envoie pas) ou d'une autre couleur ou d'un autre état est ignoré : on retombe sur le comportement d'avant.
 export function requestedVariant(
   product: ProductDetail,
@@ -167,8 +167,8 @@ export function requestedVariant(
   if (!wanted || !view.offers) {
     return null;
   }
-  const found = offerVariants(product, colors[view.index].name, view.offers).find((variant) => variant.sku === wanted);
-  return found ? found.sku : null;
+  const found = offerVariants(product, colors[view.index].name, view.offers).find((variant) => variant.reference === wanted);
+  return found ? found.reference : null;
 }
 
 // La requête de l'adresse (sans `?`) après un changement : l'état choisi (`etat`) et soit les offres ouvertes
@@ -186,10 +186,10 @@ export function viewerSearch(current: string, colorName: string, offers: boolean
 }
 
 // La variante choisie dans les offres, écrite dans l'adresse (29/11, remarque de Mehdi : copier le lien d'« Occasion 2 » ramenait
-// toujours sur « Occasion 1 »). C'est le SKU, pas le rang : le rang change avec le stock et les prix, le SKU désigne toujours le
+// toujours sur « Occasion 1 »). C'est la référence, pas le rang : le rang change avec le stock et les prix, la référence désigne toujours le
 // même appareil. Au chargement, `requestedVariant` relit ce paramètre. Les autres paramètres sont gardés.
-export function withVariant(current: string, sku: string): string {
+export function withVariant(current: string, reference: string): string {
   const query = new URLSearchParams(current);
-  query.set("variante", sku);
+  query.set("variante", reference);
   return query.toString();
 }

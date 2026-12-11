@@ -153,7 +153,7 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
   };
   const select = {
     id: true,
-    sku: true,
+    reference: true,
     options: true,
     price: true,
     stock: true,
@@ -186,7 +186,7 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
       select,
     }),
   ]);
-  const data = variants.map(({ id, sku, options, price, stock, condition, batteryHealth, product }) => {
+  const data = variants.map(({ id, reference, options, price, stock, condition, batteryHealth, product }) => {
     const arrivalColor = getOptionString(options, "Couleur");
     const colorPhoto = arrivalColor
       ? product.deviceModel?.colorPhotos.find(
@@ -196,8 +196,8 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
     return {
       id: product.id,
       arrivalVariantId: id,
-      // Le SKU de l'exemplaire (30/11) : le carrousel d'occasions de l'accueil retrouve ainsi l'appareil exact dans la fiche du produit.
-      arrivalSku: sku,
+      // La référence de l'exemplaire (30/11) : le carrousel d'occasions de l'accueil retrouve ainsi l'appareil exact dans la fiche du produit.
+      arrivalReference: reference,
       arrivalColor,
       // Le bas de la carte (03/12) : stockage, processeur, et la batterie d'un appareil d'occasion.
       arrivalOptions: options,
@@ -367,7 +367,7 @@ export async function getProductBySlug(slug: string) {
         where: { ...SELLABLE, OR: [{ condition: "new" }, { stock: { gt: 0 } }] },
         orderBy: [{ condition: "asc" }, { price: "asc" }],
         select: {
-          sku: true,
+          reference: true,
           options: true,
           price: true,
           stock: true,
@@ -384,7 +384,6 @@ export async function getProductBySlug(slug: string) {
           details: true,
           warrantyMonths: true,
           origin: true,
-          reference: true,
           // Les photos et la vidéo de cet exemplaire (26/11), dans l'ordre choisi au back-office.
           media: { orderBy: { position: "asc" }, select: { kind: true, url: true } },
           // Les téléphones de cette variante d'accessoire (une taille de verre) : la fenêtre de la
@@ -398,7 +397,7 @@ export async function getProductBySlug(slug: string) {
               quantity: true,
               giftVariant: {
                 select: {
-                  sku: true,
+                  reference: true,
                   options: true,
                   price: true,
                   stock: true,
@@ -440,7 +439,7 @@ export async function getProductBySlug(slug: string) {
       // gardés pour le cas où l'article reviendrait en vente, mais plus personne n'a de raison de les voir.
       media: (variant.stock > 0 ? media : []).map((item) => ({ kind: item.kind, url: item.url, posterUrl: item.kind === "video" ? posterOf(item.url) : null })),
       gifts: gifts.map(({ quantity, giftVariant }) => ({
-        sku: giftVariant.sku,
+        reference: giftVariant.reference,
         name: giftVariant.product.name,
         options: giftVariant.options,
         price: giftVariant.price,

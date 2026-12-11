@@ -4,9 +4,9 @@ import type { PaymentMethod } from "@/types/api";
 // Le brouillon de la fenêtre « Modifier la commande » (15/11, lot 2). Fonctions pures : ce que la
 // fenêtre affiche (lignes payantes, total en direct) et ce qui part vers l'API.
 
-// Une ligne en cours de modification : `id` pour une ligne de la commande, `sku` pour un article
+// Une ligne en cours de modification : `id` pour une ligne de la commande, `reference` pour un article
 // ajouté ; `key` sert seulement de clé React stable.
-export type DraftLine = { key: string; id?: number; sku?: string; name: string; quantity: number; unitPrice: number };
+export type DraftLine = { key: string; id?: number; reference?: string; name: string; quantity: number; unitPrice: number };
 
 // Les cadeaux ne se modifient pas (décision du lot 2) : ils n'entrent pas dans le brouillon.
 export function draftFromItems(
@@ -48,7 +48,7 @@ export function buildEditBody(input: {
     lines: input.lines.map((line) =>
       line.id !== undefined
         ? { id: line.id, quantity: line.quantity, unitPrice: line.unitPrice }
-        : { sku: line.sku as string, quantity: line.quantity, unitPrice: line.unitPrice },
+        : { reference: line.reference as string, quantity: line.quantity, unitPrice: line.unitPrice },
     ),
     // Une commande pas encore payée n'a pas de moyen de paiement à changer (l'API le refuse).
     ...(input.paid && input.method ? { method: input.method } : {}),

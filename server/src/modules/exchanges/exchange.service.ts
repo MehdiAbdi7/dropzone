@@ -54,7 +54,7 @@ export async function createExchange(input: ExchangeInput, userId: number, now: 
 
     await takeStock(tx, cart.lines, "le ticket");
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now, offline);
-    const costs = await variantCosts(tx, cart.lines.map((line) => line.sku));
+    const costs = await variantCosts(tx, cart.lines.map((line) => line.reference));
 
     const order = await tx.order.create({
       data: {
@@ -166,7 +166,7 @@ export async function publishTradeIn(id: number, price: number, now: Date = new 
     // La fiche a été validée à l'échange : elle repasse par le même schéma que l'ajout d'un exemplaire.
     const unit = unitBodySchema.parse({
       ...sheet,
-      sku: `REP-${id}`,
+      reference: `REP-${id}`,
       options: options ?? {},
       color: tradeIn.color,
       condition: "refurbished",
@@ -177,6 +177,6 @@ export async function publishTradeIn(id: number, price: number, now: Date = new 
     });
     const { productId, variantId } = await addUnit(tradeIn.deviceModelId, unit, tx);
     await tx.tradeIn.update({ where: { id }, data: { listedAt: now, listedVariantId: variantId } });
-    return { id, productId, variantId, sku: `REP-${id}` };
+    return { id, productId, variantId, reference: `REP-${id}` };
   });
 }

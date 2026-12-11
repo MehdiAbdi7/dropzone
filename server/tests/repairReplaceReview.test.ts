@@ -7,15 +7,15 @@ import { adminAgent, device, openCash, setStatusOk, type Agent } from "./repairH
 // Les points de la relecture du 19/11 sur le remplacement sous garantie : coût inconnu, article déjà remplacé, prix
 // d'achat montré au technicien, stats, remise à zéro des commandes.
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const variantStock = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const variantStock = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 let catalog: Awaited<ReturnType<typeof createCatalog>>;
 
 beforeEach(async () => {
   await resetDb();
   catalog = await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
-  await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { purchasePrice: 120_000 } });
-  await prisma.productVariant.update({ where: { sku: "CHG-20W" }, data: { purchasePrice: 1_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { purchasePrice: 120_000 } });
+  await prisma.productVariant.update({ where: { reference: "CHG-20W" }, data: { purchasePrice: 1_000 } });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at("2026-11-16T10:00"));
 });
@@ -34,7 +34,7 @@ async function originalSale(paid: number) {
       shippingFee: 0,
       total: paid,
       createdAt: at("2026-03-01T12:00"),
-      items: { create: [{ productId: catalog.phone.id, sku: "IP-NEW-256", name: "iPhone 15 Pro Max", options: { Stockage: "256 Go" }, unitPrice: paid, quantity: 1, warrantyMonths: 12 }] },
+      items: { create: [{ productId: catalog.phone.id, reference: "IP-NEW-256", name: "iPhone 15 Pro Max", options: { Stockage: "256 Go" }, unitPrice: paid, quantity: 1, warrantyMonths: 12 }] },
     },
     select: { items: { select: { id: true } } },
   });
@@ -63,8 +63,8 @@ const brokenPhone = () => ({
   warrantyMonths: 3,
   origin: "Europe",
 });
-const body = (sku: string) => ({ method: "cash", acceptLimitations: true, line: { sku }, tradeIn: brokenPhone() });
-const replace = (agent: Agent, id: number, sku: string) => agent.post(`/admin/repairs/${id}/replace`).send(body(sku));
+const body = (reference: string) => ({ method: "cash", acceptLimitations: true, line: { reference }, tradeIn: brokenPhone() });
+const replace = (agent: Agent, id: number, reference: string) => agent.post(`/admin/repairs/${id}/replace`).send(body(reference));
 const detail = async (agent: Agent, id: number) => (await agent.get(`/admin/repairs/${id}`).expect(200)).body.data;
 
 describe("relecture du remplacement", () => {
@@ -72,7 +72,7 @@ describe("relecture du remplacement", () => {
     const agent = await adminAgent();
     const sale = await originalSale(200_000);
     const repair = await warrantyRepair(agent, sale.itemId);
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: null } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: null } });
     const before = { orders: await prisma.order.count(), movements: await prisma.moneyMovement.count(), stock: await variantStock("IP-NEW-256") };
     const response = await replace(agent, repair.id, "IP-NEW-256");
     expect(response.status).toBe(409);

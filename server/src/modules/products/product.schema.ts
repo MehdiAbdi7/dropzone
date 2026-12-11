@@ -156,11 +156,6 @@ export function checkRefurbishedSheet(
 export const variantSchema = z
   .object({
     id: z.number().int().positive().optional(),
-    sku: z
-      .string()
-      .trim()
-      .toUpperCase()
-      .regex(/^[A-Z0-9-]{3,40}$/, { error: "Majuscules, chiffres et tirets (3 à 40)" }),
     options: labelRecord(60).default({}),
     price: z.number().int().min(0).max(10_000_000),
     // Le prix d'achat du magasin (14/11), facultatif, jamais montré sur le site.
@@ -170,7 +165,8 @@ export const variantSchema = z
     status: z.enum(["draft", "published"]).default("published"),
     condition: z.enum(["new", "refurbished"]).default("new"),
     ...sheetFields,
-    // La référence interne du magasin (« 51057 »), unique quand elle existe.
+    // Le code de la variante (« SMART0893 », « 51057 »), unique dans tout le catalogue : celui de l'étiquette, de la douchette
+    // et du lien d'une story. Laissé vide, le serveur donne le numéro suivant de la famille (SMART0157…).
     reference: optionalText(20)
       .refine((reference) => reference === null || REFERENCE_PATTERN.test(reference), {
         error: "Lettres, chiffres et tirets",
@@ -226,10 +222,6 @@ export const productBodySchema = z
     variants: z.array(variantSchema).min(1, { error: "Au moins une variante" }).max(120),
   })
   .superRefine((product, ctx) => {
-    const skus = product.variants.map((variant) => variant.sku);
-    if (new Set(skus).size !== skus.length) {
-      ctx.addIssue({ code: "custom", path: ["variants"], message: "Deux variantes ont le même SKU" });
-    }
     const references = product.variants.flatMap((variant) => (variant.reference ? [variant.reference] : []));
     if (new Set(references).size !== references.length) {
       ctx.addIssue({ code: "custom", path: ["variants"], message: "Deux variantes ont la même référence" });

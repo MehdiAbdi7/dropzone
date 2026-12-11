@@ -8,7 +8,7 @@ import { createCatalog, loginAs, resetDb } from "./helpers.js";
 beforeEach(async () => {
   await resetDb();
   await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
 });
 
 const search = async (q: string, extra = "") => {
@@ -20,16 +20,16 @@ describe("GET /admin/variants", () => {
   it("trouve une variante par un morceau du nom du produit, sans tenir compte de la casse", async () => {
     const response = await search("IPHONE");
     expect(response.status).toBe(200);
-    const skus = response.body.data.map((hit: { sku: string }) => hit.sku);
-    expect(skus).toContain("IP-NEW-256");
-    expect(skus).toContain("IP-R-DEAL");
+    const references = response.body.data.map((hit: { reference: string }) => hit.reference);
+    expect(references).toContain("IP-NEW-256");
+    expect(references).toContain("IP-R-DEAL");
     expect(response.body.data[0]).toMatchObject({ productName: "iPhone 15 Pro Max" });
   });
 
-  it("trouve une variante par son SKU, et met le SKU exact en premier", async () => {
+  it("trouve une variante par son référence, et met le référence exact en premier", async () => {
     const response = await search("ip-new-256");
     expect(response.body.data[0]).toMatchObject({
-      sku: "IP-NEW-256",
+      reference: "IP-NEW-256",
       price: 245_000,
       stock: 3,
       condition: "new",
@@ -38,9 +38,9 @@ describe("GET /admin/variants", () => {
   });
 
   it("n'offre que ce qui se vend : ni brouillon, ni stock à 0", async () => {
-    const skus = (await search("galaxy")).body.data.map((hit: { sku: string }) => hit.sku);
-    expect(skus).not.toContain("ZFLIP6");
-    const sold = (await search("iphone")).body.data.map((hit: { sku: string }) => hit.sku);
+    const references = (await search("galaxy")).body.data.map((hit: { reference: string }) => hit.reference);
+    expect(references).not.toContain("ZFLIP6");
+    const sold = (await search("iphone")).body.data.map((hit: { reference: string }) => hit.reference);
     expect(sold).not.toContain("IP-R-SOLD");
   });
 
@@ -68,12 +68,12 @@ describe("GET /admin/variants", () => {
 
   it("filtre par type (marque de la catégorie) : la vente passe par Accessoires puis Coques (10/12)", async () => {
     const product = await prisma.productVariant.findUniqueOrThrow({
-      where: { sku: "IP-NEW-256" },
+      where: { reference: "IP-NEW-256" },
       select: { product: { select: { brand: { select: { slug: true } } } } },
     });
     const slug = product.product.brand!.slug;
     const response = await search("", `&type=${slug}`);
-    expect(response.body.data.map((hit: { sku: string }) => hit.sku)).toContain("IP-NEW-256");
+    expect(response.body.data.map((hit: { reference: string }) => hit.reference)).toContain("IP-NEW-256");
     expect((await search("", "&type=aucun")).body.data).toEqual([]);
   });
 
@@ -85,7 +85,7 @@ describe("GET /admin/variants", () => {
   it("liste les cadeaux offerts avec une occasion", async () => {
     // Le catalogue de test offre déjà un cadeau avec cette affaire : on compare avec ce que la base dit.
     const links = await prisma.variantGift.findMany({
-      where: { variant: { sku: "IP-R-DEAL" } },
+      where: { variant: { reference: "IP-R-DEAL" } },
       include: { giftVariant: { include: { product: true } } },
     });
     expect(links.length).toBeGreaterThan(0);
@@ -110,7 +110,7 @@ describe("GET /admin/variants", () => {
         description: "Câble",
         categoryId: accessories.id,
         status: "published",
-        variants: { create: [{ sku: "CAB-APPLE", price: 3_000, stock: 4 }] },
+        variants: { create: [{ reference: "CAB-APPLE", price: 3_000, stock: 4 }] },
       },
     });
     await prisma.product.create({
@@ -120,21 +120,21 @@ describe("GET /admin/variants", () => {
         description: "Écouteurs",
         categoryId: accessories.id,
         status: "published",
-        variants: { create: [{ sku: "ECO-1", price: 9_000, stock: 2 }] },
+        variants: { create: [{ reference: "ECO-1", price: 9_000, stock: 2 }] },
       },
     });
     for (const q of ["cable", "CÂBLE", "câble apple"]) {
-      expect((await search(q)).body.data.map((hit: { sku: string }) => hit.sku), q).toContain("CAB-APPLE");
+      expect((await search(q)).body.data.map((hit: { reference: string }) => hit.reference), q).toContain("CAB-APPLE");
     }
     for (const q of ["ecouteurs", "écouteurs", "ÉCOUTEURS"]) {
-      expect((await search(q)).body.data.map((hit: { sku: string }) => hit.sku), q).toContain("ECO-1");
+      expect((await search(q)).body.data.map((hit: { reference: string }) => hit.reference), q).toContain("ECO-1");
     }
   });
 
   // 17/11 : la recherche reconnaît aussi la marque, la catégorie et le modèle, se filtre, et dit
   // combien de résultats il y a en tout (« samsung » ne montrait qu'une liste limitée à 20).
   describe("marque, catégorie, filtres et total", () => {
-    const skusOf = (response: { body: { data: { sku: string }[] } }) => response.body.data.map((hit) => hit.sku);
+    const skusOf = (response: { body: { data: { reference: string }[] } }) => response.body.data.map((hit) => hit.reference);
 
     it("« samsung » trouve un Galaxy dont le nom ne dit pas Samsung (marque du produit)", async () => {
       const galaxy = await prisma.deviceModel.findFirstOrThrow({ where: { slug: "samsung-galaxy-s24-ultra" } });
@@ -149,7 +149,7 @@ describe("GET /admin/variants", () => {
           deviceModelId: galaxy.id,
           brandId: samsung.id,
           status: "published",
-          variants: { create: [{ sku: "S24U-256", price: 170_000, stock: 2 }] },
+          variants: { create: [{ reference: "S24U-256", price: 170_000, stock: 2 }] },
         },
       });
       expect(skusOf(await search("samsung"))).toContain("S24U-256");
@@ -191,9 +191,9 @@ describe("GET /admin/variants", () => {
   });
 
   // 17/11 : on cherche par mots, pas par phrase exacte. Chaque mot tapé doit se retrouver
-  // quelque part (nom, SKU ou options de la variante), dans n'importe quel ordre.
+  // quelque part (nom, référence ou options de la variante), dans n'importe quel ordre.
   describe("recherche par mots", () => {
-    const skusFor = async (q: string) => (await search(q)).body.data.map((hit: { sku: string }) => hit.sku);
+    const skusFor = async (q: string) => (await search(q)).body.data.map((hit: { reference: string }) => hit.reference);
 
     it("« coque iphone » trouve « Coque antichoc iPhone 15 Pro Max » : des mots en moins dans le nom", async () => {
       expect(await skusFor("coque iphone")).toContain("COQ-IP15PM");
@@ -210,9 +210,9 @@ describe("GET /admin/variants", () => {
     });
 
     it("cherche aussi dans les options de la variante, pas seulement dans le nom", async () => {
-      const skus = await skusFor("iphone 256 go");
-      expect(skus).toContain("IP-NEW-256");
-      expect(skus).not.toContain("COQ-IP15PM");
+      const references = await skusFor("iphone 256 go");
+      expect(references).toContain("IP-NEW-256");
+      expect(references).not.toContain("COQ-IP15PM");
     });
 
     it("tolère les espaces et tirets oubliés ou en trop (iphone15, iphone-15)", async () => {
@@ -230,7 +230,7 @@ describe("GET /admin/variants", () => {
           description: "Coque",
           categoryId: accessories.id,
           status: "published",
-          variants: { create: [{ sku: "COQ-SIL", price: 1_200, stock: 5 }] },
+          variants: { create: [{ reference: "COQ-SIL", price: 1_200, stock: 5 }] },
         },
       });
       expect(await skusFor("coque sillicone iphone")).toContain("COQ-SIL");
@@ -242,8 +242,8 @@ describe("GET /admin/variants", () => {
     });
 
     it("quand tous les noms contiennent les mots, le nom le plus court (le plus proche) passe en premier", async () => {
-      const skus = await skusFor("iphone pro max");
-      expect(skus.indexOf("IP-NEW-256")).toBeLessThan(skus.indexOf("COQ-IP15PM"));
+      const references = await skusFor("iphone pro max");
+      expect(references.indexOf("IP-NEW-256")).toBeLessThan(references.indexOf("COQ-IP15PM"));
     });
   });
 
@@ -253,7 +253,7 @@ describe("GET /admin/variants", () => {
     }
   });
 
-  it("classe le SKU exact, puis un nom qui commence par la recherche, puis le reste", async () => {
+  it("classe le référence exact, puis un nom qui commence par la recherche, puis le reste", async () => {
     const accessories = await prisma.category.findFirstOrThrow({ where: { slug: "accessoires" } });
     await prisma.product.create({
       data: {
@@ -262,29 +262,29 @@ describe("GET /admin/variants", () => {
         description: "Support",
         categoryId: accessories.id,
         status: "published",
-        variants: { create: [{ sku: "IPHONE", price: 1_500, stock: 3 }] },
+        variants: { create: [{ reference: "IPHONE", price: 1_500, stock: 3 }] },
       },
     });
-    const skus = (await search("iphone")).body.data.map((hit: { sku: string }) => hit.sku);
-    expect(skus[0]).toBe("IPHONE");
+    const references = (await search("iphone")).body.data.map((hit: { reference: string }) => hit.reference);
+    expect(references[0]).toBe("IPHONE");
     // « iPhone 15 Pro Max » commence par la recherche : avant « Coque antichoc iPhone… » qui la contient.
-    expect(skus.indexOf("IP-NEW-256")).toBeLessThan(skus.indexOf("COQ-IP15PM"));
+    expect(references.indexOf("IP-NEW-256")).toBeLessThan(references.indexOf("COQ-IP15PM"));
   });
 
   it("trouve une occasion par son IMEI (scan ou saisie), le classe en premier et le renvoie dans la fiche (11/12)", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { serialNumber: "356938035643809" } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { serialNumber: "356938035643809" } });
     const hits = (await search("356938035643809")).body.data;
     expect(hits).toHaveLength(1);
-    expect(hits[0]).toMatchObject({ sku: "IP-R-DEAL", serialNumber: "356938035643809" });
+    expect(hits[0]).toMatchObject({ reference: "IP-R-DEAL", serialNumber: "356938035643809" });
     // Un neuf n'a pas de numéro : la clé existe, vide.
     expect((await search("IP-NEW-256")).body.data[0].serialNumber).toBeNull();
   });
 
   it("trouve une variante par la référence de son ancienne étiquette (« SMART0893 ») et la classe en premier (11/12)", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-R-DEAL" }, data: { reference: "SMART0893" } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { reference: "SMART0893" } });
     const hits = (await search("smart0893")).body.data;
     expect(hits).toHaveLength(1);
-    expect(hits[0]).toMatchObject({ sku: "IP-R-DEAL", reference: "SMART0893" });
+    expect(hits[0]).toMatchObject({ reference: "SMART0893" });
   });
 
   it("est réservé à l'admin", async () => {

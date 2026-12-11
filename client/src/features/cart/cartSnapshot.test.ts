@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { CartLine, CartPreview } from "@/types/api";
 import { cartBarSummary, parseStoredCart, snapshotOf, toRequest, windowLines, type StoredCartItem } from "./cartSnapshot";
 
-const line = (sku: string, quantity: number, extra: Partial<CartLine> = {}): CartLine => ({
-  sku,
+const line = (reference: string, quantity: number, extra: Partial<CartLine> = {}): CartLine => ({
+  reference,
   productId: 1,
-  name: `Nom ${sku}`,
-  slug: `slug-${sku}`,
-  image: `${sku}.webp`,
+  name: `Nom ${reference}`,
+  slug: `slug-${reference}`,
+  image: `${reference}.webp`,
   options: { Couleur: "Noir" },
   condition: "new",
   conditionReport: null,
@@ -35,8 +35,8 @@ const preview = (lines: CartLine[], total: number, unavailable: string[] = []): 
   cartHash: "h",
 });
 
-const stored = (sku: string, quantity: number, withSnapshot = true): StoredCartItem =>
-  withSnapshot ? { sku, quantity, snapshot: snapshotOf(line(sku, quantity)) } : { sku, quantity };
+const stored = (reference: string, quantity: number, withSnapshot = true): StoredCartItem =>
+  withSnapshot ? { reference, quantity, snapshot: snapshotOf(line(reference, quantity)) } : { reference, quantity };
 
 describe("snapshotOf", () => {
   // La règle de Mehdi (13/11) : on garde le nom, la photo et le reste, JAMAIS le prix.
@@ -56,10 +56,10 @@ describe("snapshotOf", () => {
 });
 
 describe("toRequest", () => {
-  it("n'envoie au serveur que le SKU et la quantité", () => {
+  it("n'envoie au serveur que la référence et la quantité", () => {
     expect(toRequest([stored("IP", 2), stored("B", 1, false)])).toEqual([
-      { sku: "IP", quantity: 2 },
-      { sku: "B", quantity: 1 },
+      { reference: "IP", quantity: 2 },
+      { reference: "B", quantity: 1 },
     ]);
   });
 });
@@ -70,24 +70,24 @@ describe("parseStoredCart", () => {
     expect(parseStoredCart(JSON.stringify(items))).toEqual(items);
   });
 
-  it("relit l'ancien format (SKU et quantité seuls)", () => {
-    expect(parseStoredCart('[{"sku":"IP","quantity":2}]')).toEqual([{ sku: "IP", quantity: 2 }]);
+  it("relit l'ancien format (référence et quantité seuls)", () => {
+    expect(parseStoredCart('[{"reference":"IP","quantity":2}]')).toEqual([{ reference: "IP", quantity: 2 }]);
   });
 
   it("garde l'article mais oublie une description abîmée", () => {
-    expect(parseStoredCart('[{"sku":"IP","quantity":2,"snapshot":{"name":3}}]')).toEqual([{ sku: "IP", quantity: 2 }]);
+    expect(parseStoredCart('[{"reference":"IP","quantity":2,"snapshot":{"name":3}}]')).toEqual([{ reference: "IP", quantity: 2 }]);
   });
 
   it("ne garde jamais un prix écrit dans le stockage", () => {
-    const raw = JSON.stringify([{ sku: "IP", quantity: 1, snapshot: { ...snapshotOf(line("IP", 1)), unitPrice: 5 } }]);
+    const raw = JSON.stringify([{ reference: "IP", quantity: 1, snapshot: { ...snapshotOf(line("IP", 1)), unitPrice: 5 } }]);
     expect(JSON.stringify(parseStoredCart(raw))).not.toMatch(/unitPrice/);
   });
 
   it("écarte un contenu illisible ou des lignes invalides", () => {
     expect(parseStoredCart(null)).toEqual([]);
     expect(parseStoredCart("pas du json")).toEqual([]);
-    expect(parseStoredCart('{"sku":"IP"}')).toEqual([]);
-    expect(parseStoredCart('[{"sku":"IP","quantity":0},{"sku":"B","quantity":1.5},{"quantity":1}]')).toEqual([]);
+    expect(parseStoredCart('{"reference":"IP"}')).toEqual([]);
+    expect(parseStoredCart('[{"reference":"IP","quantity":0},{"reference":"B","quantity":1.5},{"quantity":1}]')).toEqual([]);
   });
 });
 
@@ -95,8 +95,8 @@ describe("windowLines", () => {
   it("montre tout de suite les lignes gardées, sans prix tant que le serveur n'a pas répondu", () => {
     const lines = windowLines([stored("IP", 2), stored("B", 1, false)], undefined);
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toMatchObject({ sku: "IP", quantity: 2, snapshot: { name: "Nom IP" }, lineTotal: null, gifts: [] });
-    expect(lines[1]).toMatchObject({ sku: "B", quantity: 1, snapshot: null, lineTotal: null });
+    expect(lines[0]).toMatchObject({ reference: "IP", quantity: 2, snapshot: { name: "Nom IP" }, lineTotal: null, gifts: [] });
+    expect(lines[1]).toMatchObject({ reference: "B", quantity: 1, snapshot: null, lineTotal: null });
   });
 
   it("prend le prix, le maximum, le problème et la description du serveur dès sa réponse", () => {
@@ -109,11 +109,11 @@ describe("windowLines", () => {
       problem: "Plus que 1 en stock",
       snapshot: { name: "Nouveau nom" },
     });
-    expect(first.gifts.map((g) => g.sku)).toEqual(["CHG"]);
+    expect(first.gifts.map((g) => g.reference)).toEqual(["CHG"]);
   });
 
   it("retire des lignes un article que le serveur dit indisponible", () => {
-    expect(windowLines([stored("IP", 1), stored("OLD", 1)], preview([line("IP", 1)], 1000, ["OLD"])).map((l) => l.sku)).toEqual([
+    expect(windowLines([stored("IP", 1), stored("OLD", 1)], preview([line("IP", 1)], 1000, ["OLD"])).map((l) => l.reference)).toEqual([
       "IP",
     ]);
   });

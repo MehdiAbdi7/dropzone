@@ -24,7 +24,7 @@ const hit = makeHit();
 const line = (over: Partial<TicketLine> = {}): TicketLine => ({
   hit,
   key: "IP-NEW-256",
-  sku: "IP-NEW-256",
+  reference: "IP-NEW-256",
   name: "iPhone 15 Pro Max",
   options: {},
   condition: "new",
@@ -40,7 +40,7 @@ describe("addToTicket", () => {
   it("ajoute une variante au prix catalogue, avec le stock pour limite", () => {
     const lines = addToTicket([], hit);
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ sku: "IP-NEW-256", name: "iPhone 15 Pro Max", listPrice: 245_000, unitPrice: 245_000, quantity: 1, maxQuantity: 3 });
+    expect(lines[0]).toMatchObject({ reference: "IP-NEW-256", name: "iPhone 15 Pro Max", listPrice: 245_000, unitPrice: 245_000, quantity: 1, maxQuantity: 3 });
   });
 
   it("ajoute 1 à la quantité quand la variante est déjà là, sans dépasser le stock", () => {
@@ -63,7 +63,7 @@ describe("addToTicket", () => {
 
 describe("ticketTotal et ticketReduction", () => {
   it("additionne prix accordé × quantité", () => {
-    expect(ticketTotal([line({ quantity: 2, unitPrice: 240_000 }), line({ sku: "B", key: "B", unitPrice: 1_000 })])).toBe(481_000);
+    expect(ticketTotal([line({ quantity: 2, unitPrice: 240_000 }), line({ reference: "B", key: "B", unitPrice: 1_000 })])).toBe(481_000);
   });
 
   it("compte la réduction : (prix catalogue − prix accordé) × quantité", () => {
@@ -121,19 +121,19 @@ describe("buildSaleBody", () => {
       method: "card",
       note: "Vu à l'Instagram",
       acceptLimitations: true,
-      lines: [{ sku: "IP-NEW-256", quantity: 2, unitPrice: 240_000 }],
+      lines: [{ reference: "IP-NEW-256", quantity: 2, unitPrice: 240_000 }],
     });
   });
 
   it("n'envoie le prix d'une ligne que s'il a été négocié : sinon le serveur prend le prix catalogue d'aujourd'hui", () => {
     const body = buildSaleBody({
-      lines: [line({ quantity: 1 }), line({ sku: "B", key: "B", listPrice: 1_000, unitPrice: 900 })],
+      lines: [line({ quantity: 1 }), line({ reference: "B", key: "B", listPrice: 1_000, unitPrice: 900 })],
       form,
       method: "cash",
       note: "",
       acceptLimitations: false,
     });
-    expect(body.lines).toEqual([{ sku: "IP-NEW-256", quantity: 1 }, { sku: "B", quantity: 1, unitPrice: 900 }]);
+    expect(body.lines).toEqual([{ reference: "IP-NEW-256", quantity: 1 }, { reference: "B", quantity: 1, unitPrice: 900 }]);
   });
 
   it("n'envoie pas de remarque vide", () => {
@@ -145,19 +145,19 @@ describe("buildSaleBody", () => {
 describe("syncCatalogPrices", () => {
   it("ne change rien quand le prix catalogue est toujours le même (et rend le même tableau)", () => {
     const lines = [line()];
-    const result = syncCatalogPrices(lines, [{ sku: "IP-NEW-256", unitPrice: 245_000 }]);
+    const result = syncCatalogPrices(lines, [{ reference: "IP-NEW-256", unitPrice: 245_000 }]);
     expect(result.lines).toBe(lines);
     expect(result.changed).toEqual([]);
   });
 
   it("met à jour le prix catalogue périmé, et le prix accordé quand il n'avait pas été négocié", () => {
-    const result = syncCatalogPrices([line()], [{ sku: "IP-NEW-256", unitPrice: 239_000 }]);
+    const result = syncCatalogPrices([line()], [{ reference: "IP-NEW-256", unitPrice: 239_000 }]);
     expect(result.lines[0]).toMatchObject({ listPrice: 239_000, unitPrice: 239_000 });
     expect(result.changed).toEqual(["iPhone 15 Pro Max"]);
   });
 
   it("garde le prix négocié du vendeur quand le catalogue change", () => {
-    const result = syncCatalogPrices([line({ unitPrice: 240_000 })], [{ sku: "IP-NEW-256", unitPrice: 239_000 }]);
+    const result = syncCatalogPrices([line({ unitPrice: 240_000 })], [{ reference: "IP-NEW-256", unitPrice: 239_000 }]);
     expect(result.lines[0]).toMatchObject({ listPrice: 239_000, unitPrice: 240_000 });
   });
 
@@ -231,8 +231,8 @@ describe("addToTicket : la fiche suit la ligne", () => {
 // Le retour d'un ajout (19/11) : la recherche de produit reste ouverte, chaque carte dit combien de fois
 // l'appareil est déjà dans le ticket, pour qu'un clic ne passe jamais inaperçu.
 describe("ticketQuantities", () => {
-  it("donne la quantité de chaque appareil du ticket, par SKU", () => {
-    const lines = [line({ sku: "A", quantity: 2, maxQuantity: 5 }), line({ sku: "B", quantity: 1, maxQuantity: 1 })];
+  it("donne la quantité de chaque appareil du ticket, par référence", () => {
+    const lines = [line({ reference: "A", quantity: 2, maxQuantity: 5 }), line({ reference: "B", quantity: 1, maxQuantity: 1 })];
     expect(ticketQuantities(lines)).toEqual({
       A: { quantity: 2, atLimit: false },
       B: { quantity: 1, atLimit: true },
@@ -241,7 +241,7 @@ describe("ticketQuantities", () => {
 
   it("n'a rien pour un appareil absent du ticket, et rien pour un ticket vide", () => {
     expect(ticketQuantities([])).toEqual({});
-    expect(ticketQuantities([line({ sku: "A" })]).Z).toBeUndefined();
+    expect(ticketQuantities([line({ reference: "A" })]).Z).toBeUndefined();
   });
 });
 
@@ -267,18 +267,18 @@ describe("addedMessage", () => {
 // Le « − » de la carte : retire un exemplaire, et la ligne disparaît quand il n'en reste plus.
 describe("removeFromTicket", () => {
   it("retire un exemplaire de la ligne", () => {
-    const lines = [line({ sku: "A", quantity: 3 })];
-    expect(removeFromTicket(lines, "A")).toEqual([line({ sku: "A", quantity: 2 })]);
+    const lines = [line({ reference: "A", quantity: 3 })];
+    expect(removeFromTicket(lines, "A")).toEqual([line({ reference: "A", quantity: 2 })]);
   });
 
   it("retire la ligne quand il n'en reste qu'un", () => {
-    expect(removeFromTicket([line({ sku: "A", quantity: 1 }), line({ sku: "B", key: "B", quantity: 2 })], "A")).toEqual([
-      line({ sku: "B", key: "B", quantity: 2 }),
+    expect(removeFromTicket([line({ reference: "A", quantity: 1 }), line({ reference: "B", key: "B", quantity: 2 })], "A")).toEqual([
+      line({ reference: "B", key: "B", quantity: 2 }),
     ]);
   });
 
   it("ne touche à rien pour un appareil absent du ticket", () => {
-    const lines = [line({ sku: "A" })];
+    const lines = [line({ reference: "A" })];
     expect(removeFromTicket(lines, "Z")).toBe(lines);
   });
 });

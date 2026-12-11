@@ -18,7 +18,7 @@ beforeEach(async () => {
   cases = await prisma.brand.create({ data: { categoryId: catalog.accessories.id, name: "Coques", slug: "coques", position: 2 } });
 });
 
-type Variant = { sku: string; price: number; stock: number; options?: object };
+type Variant = { reference: string; price: number; stock: number; options?: object };
 const make = (name: string, typeId: number, makerId: number | null, status: "published" | "draft", variants: Variant[]) =>
   prisma.product.create({
     data: {
@@ -39,13 +39,13 @@ async function setup() {
   const anker = await prisma.accessoryMaker.create({ data: { typeId: chargers.id, name: "Anker", slug: "anker", position: 1 } });
   await prisma.accessoryMaker.create({ data: { typeId: chargers.id, name: "Vide", slug: "vide", position: 2 } });
   await make("Bloc Anker", chargers.id, anker.id, "published", [
-    { sku: "A-20", price: 3500, stock: 10, options: { Puissance: "20 W" } },
-    { sku: "A-30", price: 4500, stock: 0, options: { Puissance: "30 W" } },
-    { sku: "A-20B", price: 3500, stock: 1, options: { Puissance: "20 W" } },
+    { reference: "A-20", price: 3500, stock: 10, options: { Puissance: "20 W" } },
+    { reference: "A-30", price: 4500, stock: 0, options: { Puissance: "30 W" } },
+    { reference: "A-20B", price: 3500, stock: 1, options: { Puissance: "20 W" } },
   ]);
-  await make("Bloc Apple", chargers.id, apple.id, "published", [{ sku: "AP-20", price: 6500, stock: 4, options: { Puissance: "20 W" } }]);
-  await make("Brouillon Anker", chargers.id, anker.id, "draft", [{ sku: "A-DRAFT", price: 100, stock: 1 }]);
-  await make("Coque sans marque", cases.id, null, "published", [{ sku: "COQ-1", price: 2500, stock: 0 }]);
+  await make("Bloc Apple", chargers.id, apple.id, "published", [{ reference: "AP-20", price: 6500, stock: 4, options: { Puissance: "20 W" } }]);
+  await make("Brouillon Anker", chargers.id, anker.id, "draft", [{ reference: "A-DRAFT", price: 100, stock: 1 }]);
+  await make("Coque sans marque", cases.id, null, "published", [{ reference: "COQ-1", price: 2500, stock: 0 }]);
 }
 
 const get = () => request(app).get("/accessories/accessoires");

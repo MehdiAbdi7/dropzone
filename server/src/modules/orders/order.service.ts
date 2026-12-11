@@ -32,7 +32,7 @@ function colorPhotoOf(variant: {
 }
 
 export type CartLine = {
-  sku: string;
+  reference: string;
   productId: number;
   name: string;
   slug: string;
@@ -58,15 +58,15 @@ export type CartLine = {
 // `db` est le client normal ou celui d'une transaction.
 // `fulfillment` : un réservation au magasin n'a pas de frais de livraison (14/11).
 export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Fulfillment = "delivery") {
-  // Le même SKU deux fois (deux onglets) : on additionne.
+  // Le même référence deux fois (deux onglets) : on additionne.
   const quantities = new Map<string, number>();
   for (const item of items) {
-    quantities.set(item.sku, (quantities.get(item.sku) ?? 0) + item.quantity);
+    quantities.set(item.reference, (quantities.get(item.reference) ?? 0) + item.quantity);
   }
 
   const image = { orderBy: { position: "asc" as const }, take: 1, select: { url: true } };
   const variants = await db.productVariant.findMany({
-    where: { sku: { in: [...quantities.keys()] } },
+    where: { reference: { in: [...quantities.keys()] } },
     include: {
       product: {
         select: {
@@ -88,18 +88,18 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
       },
     },
   });
-  const bySku = new Map(variants.map((variant) => [variant.sku, variant]));
+  const byReference = new Map(variants.map((variant) => [variant.reference, variant]));
 
   const lines: CartLine[] = [];
   const unavailable: string[] = [];
   const notices: string[] = [];
-  const limitations: { sku: string; name: string; limitations: string[] }[] = [];
+  const limitations: { reference: string; name: string; limitations: string[] }[] = [];
 
-  for (const [sku, quantity] of quantities) {
-    const variant = bySku.get(sku);
+  for (const [reference, quantity] of quantities) {
+    const variant = byReference.get(reference);
     // Une variante en brouillon (23/11) ne se vend nulle part : boutique, comptoir, téléphone et échange passent ici.
     if (!variant || variant.product.status !== "published" || variant.status !== "published") {
-      unavailable.push(sku);
+      unavailable.push(reference);
       continue;
     }
     const maxQuantity = MAX_QUANTITY;
@@ -113,7 +113,7 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
     }
 
     lines.push({
-      sku,
+      reference,
       productId: variant.product.id,
       name: variant.product.name,
       slug: variant.product.slug,
@@ -133,7 +133,7 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
     });
 
     if (variant.limitations.length > 0) {
-      limitations.push({ sku, name: variant.product.name, limitations: variant.limitations });
+      limitations.push({ reference, name: variant.product.name, limitations: variant.limitations });
     }
 
     // Les articles offerts de l'affaire, à 0 DA. Un cadeau épuisé n'est pas proposé :
@@ -151,7 +151,7 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
         continue;
       }
       lines.push({
-        sku: gift.giftVariant.sku,
+        reference: gift.giftVariant.reference,
         productId: gift.giftVariant.product.id,
         name: gift.giftVariant.product.name,
         slug: gift.giftVariant.product.slug,
@@ -166,7 +166,7 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
         maxQuantity: giftQuantity,
         lineTotal: 0,
         isGift: true,
-        giftFor: sku,
+        giftFor: reference,
         problem: null,
       });
     }
@@ -195,7 +195,7 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
 // (prix ou garantie modifiés, fiche réécrite, cadeau épuisé), la commande est refusée.
 function hashLines(lines: CartLine[]): string {
   const text = lines
-    .map((line) => JSON.stringify([line.sku, line.quantity, line.unitPrice, line.warrantyMonths, line.conditionReport]))
+    .map((line) => JSON.stringify([line.reference, line.quantity, line.unitPrice, line.warrantyMonths, line.conditionReport]))
     .sort()
     .join("|");
   return createHash("sha256").update(text).digest("hex");
@@ -230,16 +230,16 @@ export async function pickupSlot(tx: Tx, input: { pickupDate?: string; pickupTim
 
 // La baisse conditionnelle du stock : « seulement s'il en reste assez ». Deux clients qui prennent
 // le dernier article en même temps : PostgreSQL verrouille la ligne, le second relit un stock à 0 et
-// ne change rien (count = 0). Toujours dans le même ordre (par SKU) pour que deux commandes ne
+// ne change rien (count = 0). Toujours dans le même ordre (par référence) pour que deux commandes ne
 // s'attendent jamais l'une l'autre. Partagée par la commande du site et la vente au magasin.
 export async function takeStock(
   tx: Tx,
-  lines: { sku: string; quantity: number; isGift: boolean; name: string }[],
+  lines: { reference: string; quantity: number; isGift: boolean; name: string }[],
   where: string,
 ) {
-  for (const line of [...lines].sort((a, b) => a.sku.localeCompare(b.sku))) {
+  for (const line of [...lines].sort((a, b) => a.reference.localeCompare(b.reference))) {
     const { count } = await tx.productVariant.updateMany({
-      where: { sku: line.sku, stock: { gte: line.quantity } },
+      where: { reference: line.reference, stock: { gte: line.quantity } },
       data: { stock: { decrement: line.quantity } },
     });
     if (count !== 1) {
@@ -255,12 +255,12 @@ export async function takeStock(
 
 // Le prix d'achat du moment, figé sur chaque ligne vendue (14/11) : lu ici et jamais par
 // priceCart, qui sert aussi l'aperçu public.
-export async function variantCosts(tx: Tx, skus: string[]): Promise<Map<string, number | null>> {
+export async function variantCosts(tx: Tx, references: string[]): Promise<Map<string, number | null>> {
   const variants = await tx.productVariant.findMany({
-    where: { sku: { in: skus } },
-    select: { sku: true, purchasePrice: true },
+    where: { reference: { in: references } },
+    select: { reference: true, purchasePrice: true },
   });
-  return new Map(variants.map((variant) => [variant.sku, variant.purchasePrice]));
+  return new Map(variants.map((variant) => [variant.reference, variant.purchasePrice]));
 }
 
 export async function createOrder(input: CreateOrderInput, userId: number | undefined) {
@@ -287,7 +287,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
     if (!cart.canOrder) {
       throw new AppError(409, "Votre panier a changé, vérifiez-le avant de commander", {
         unavailable: cart.unavailable,
-        problems: cart.lines.filter((line) => line.problem).map((line) => ({ sku: line.sku, problem: line.problem })),
+        problems: cart.lines.filter((line) => line.problem).map((line) => ({ reference: line.reference, problem: line.problem })),
       });
     }
     // Le client confirme toujours ce qu'il a vu (loi 18-05, art. 12).
@@ -302,7 +302,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
 
     // Le numéro du jour, dans la même transaction : une commande refusée plus haut n'en prend pas.
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now);
-    const costs = await variantCosts(tx, cart.lines.map((line) => line.sku));
+    const costs = await variantCosts(tx, cart.lines.map((line) => line.reference));
     const order = await tx.order.create({
       data: {
         userId,
@@ -322,7 +322,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
         items: {
           create: cart.lines.map((line) => ({
             productId: line.productId,
-            sku: line.sku,
+            reference: line.reference,
             name: line.name,
             options: line.options ?? {},
             condition: line.condition,
@@ -334,7 +334,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
             listPrice: line.isGift ? null : line.unitPrice,
             quantity: line.quantity,
             isGift: line.isGift,
-            unitCost: costs.get(line.sku) ?? null,
+            unitCost: costs.get(line.reference) ?? null,
           })),
         },
       },
@@ -389,7 +389,7 @@ const orderDetailSelect = {
   items: {
     orderBy: { id: "asc" as const },
     select: {
-      sku: true,
+      reference: true,
       name: true,
       options: true,
       condition: true,
@@ -404,10 +404,9 @@ const orderDetailSelect = {
   },
 } satisfies Prisma.OrderSelect;
 
-// Ce que le client reçoit : chaque article avec sa photo (05/12). Le reste de la fiche (référence du magasin,
-// origine, écran) et l'identifiant du produit ne sortent pas d'ici.
+// Ce que le client reçoit : chaque article avec sa photo (05/12). Le reste de la fiche (origine, écran) et l'identifiant du produit ne sortent pas d'ici.
 async function toCustomerOrder<Order extends Prisma.OrderGetPayload<{ select: typeof orderDetailSelect }>>(order: Order) {
-  const items = (await withSheets(order.items)).map(({ productId, origin, reference, screen, ...item }) => item);
+  const items = (await withSheets(order.items)).map(({ productId, origin, screen, ...item }) => item);
   return withPickupDay({ ...order, items });
 }
 
@@ -565,11 +564,11 @@ export async function listAdminOrders(query: AdminOrderListQuery) {
 // La fiche de chaque article, pour l'appel de confirmation (03/12) : la photo (celle de l'exemplaire, sinon celle de sa
 // couleur, sinon la première du produit), le pays d'origine, la référence du magasin et l'écran. Lue sur le produit
 // d'aujourd'hui : une ligne dont la variante a été supprimée garde ce que la commande a recopié, le reste est null.
-async function withSheets<Item extends { sku: string; productId: number | null; options: unknown }>(items: Item[]) {
+async function withSheets<Item extends { reference: string; productId: number | null; options: unknown }>(items: Item[]) {
   const [variants, products] = await Promise.all([
     prisma.productVariant.findMany({
-      where: { sku: { in: items.map((item) => item.sku) } },
-      select: { sku: true, origin: true, reference: true, media: { where: { kind: "photo" }, orderBy: { position: "asc" }, take: 1, select: { url: true } } },
+      where: { reference: { in: items.map((item) => item.reference) } },
+      select: { reference: true, origin: true, media: { where: { kind: "photo" }, orderBy: { position: "asc" }, take: 1, select: { url: true } } },
     }),
     prisma.product.findMany({
       where: { id: { in: items.map((item) => item.productId).filter((value): value is number => value !== null) } },
@@ -582,7 +581,7 @@ async function withSheets<Item extends { sku: string; productId: number | null; 
     }),
   ]);
   return items.map((item) => {
-    const variant = variants.find((candidate) => candidate.sku === item.sku);
+    const variant = variants.find((candidate) => candidate.reference === item.reference);
     const product = products.find((candidate) => candidate.id === item.productId);
     return {
       ...item,

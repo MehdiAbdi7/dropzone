@@ -48,13 +48,13 @@ const orderOf = (url: string): number | null => {
 // Une commande prise par téléphone sans réseau : ce que le formulaire a envoyé, avec les noms et prix du catalogue gardé.
 function created(op: QueuedOp, known: Map<string, KnownItem>): Order {
   const body = op.body;
-  const lines = (body.lines ?? []) as { sku: string; quantity: number; unitPrice?: number }[];
+  const lines = (body.lines ?? []) as { reference: string; quantity: number; unitPrice?: number }[];
   const items = lines.map((line, index) => {
-    const item = known.get(line.sku);
+    const item = known.get(line.reference);
     return {
       id: -(index + 1),
-      sku: line.sku,
-      name: item?.productName ?? line.sku,
+      reference: line.reference,
+      name: item?.productName ?? line.reference,
       options: item?.options ?? {},
       condition: "new",
       conditionReport: null,

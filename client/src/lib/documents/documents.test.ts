@@ -52,24 +52,17 @@ describe("les documents à imprimer", () => {
   });
 
   it("le ticket imprime le code-barres de la variante sous chaque article payant, pas sous un cadeau", () => {
-    const doc = ticketDoc({ ...sale, items: [{ ...sale.items[0], code: "SMART0893" }, { ...sale.items[0], isGift: true, code: "GIFT1" }] }, shop);
+    const doc = ticketDoc({ ...sale, items: [{ ...sale.items[0], reference: "SMART0893" }, { ...sale.items[0], isGift: true, reference: "GIFT1" }] }, shop);
     const codes = doc.blocks.flatMap((block) => (block.kind === "barcode" ? [block.text] : []));
     expect(codes).toEqual(["SMART0893"]);
     expect(textOf(doc)).toContain("SMART0893");
   });
 
-  it("le ticket d'une commande déjà enregistrée retombe sur le SKU quand le code n'est pas connu", () => {
-    const doc = ticketDoc({ ...sale, items: [{ ...sale.items[0], sku: "IP-R-DEAL" }] }, shop);
-    expect(doc.blocks.flatMap((block) => (block.kind === "barcode" ? [block.text] : []))).toEqual(["IP-R-DEAL"]);
-  });
-
-  it("l'étiquette imprime la référence du magasin, et le SKU seulement quand il n'y en a pas", () => {
-    const base = { name: "iPhone 16 Pro", details: ["256 Go"], price: 173_000, sku: "IPHONE16PRO-256GO-NOIR-R1" };
-    const codesOf = (doc: Doc) => [...doc.blocks.flatMap((block) => (block.kind === "barcode" ? [block.text] : [])), textOf(doc)];
-    expect(codesOf(labelDoc({ ...base, reference: "SMART0893" }))[0]).toBe("SMART0893");
-    expect(textOf(labelDoc({ ...base, reference: "SMART0893" }))).not.toContain("IPHONE16PRO");
-    expect(codesOf(labelDoc({ ...base, reference: "" }))[0]).toBe("IPHONE16PRO-256GO-NOIR-R1");
-    expect(codesOf(labelDoc(base))[0]).toBe("IPHONE16PRO-256GO-NOIR-R1");
+  it("l'étiquette imprime la référence : code-barres, texte et nom du fichier", () => {
+    const doc = labelDoc({ name: "iPhone 16 Pro", details: ["256 Go"], price: 173_000, reference: " SMART0893 " });
+    expect(doc.blocks.flatMap((block) => (block.kind === "barcode" ? [block.text] : []))).toEqual(["SMART0893"]);
+    expect(textOf(doc)).toContain("SMART0893");
+    expect(doc.fileName).toBe("etiquette-SMART0893");
   });
 
   const deposit = {

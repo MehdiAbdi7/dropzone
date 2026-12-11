@@ -7,8 +7,8 @@ import { createCatalog, resetDb } from "./helpers.js";
 // de son modèle, pour qu'aucun ne disparaisse de la boutique.
 let catalog: Awaited<ReturnType<typeof createCatalog>>;
 
-const colorOf = async (sku: string) =>
-  ((await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).options as Record<string, string>).Couleur;
+const colorOf = async (reference: string) =>
+  ((await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).options as Record<string, string>).Couleur;
 
 beforeEach(async () => {
   await resetDb();
@@ -25,7 +25,7 @@ describe("fillVariantColors", () => {
 
   it("ne touche pas une couleur déjà posée", async () => {
     await prisma.productVariant.update({
-      where: { sku: "IP-R-WIFI" },
+      where: { reference: "IP-R-WIFI" },
       data: { options: { Stockage: "256 Go", Couleur: "Titane bleu" } },
     });
     await fillVariantColors(prisma);
@@ -44,7 +44,7 @@ describe("fillVariantColors", () => {
         categoryId: catalog.phones.id,
         deviceModelId: model.id,
         status: "published",
-        variants: { create: [{ sku: "IP15P-B", price: 1, stock: 1, options: { Couleur: "Blanc" } }] },
+        variants: { create: [{ reference: "IP15P-B", price: 1, stock: 1, options: { Couleur: "Blanc" } }] },
       },
     });
     const report = await fillVariantColors(prisma);
@@ -54,7 +54,7 @@ describe("fillVariantColors", () => {
 
   it("ajoute au modèle une couleur sans équivalent, et la signale", async () => {
     await prisma.productVariant.update({
-      where: { sku: "IP-R-WIFI" },
+      where: { reference: "IP-R-WIFI" },
       data: { options: { Stockage: "256 Go", Couleur: "Vert sapin" } },
     });
     const report = await fillVariantColors(prisma);
@@ -81,7 +81,7 @@ describe("fillVariantColors", () => {
 
 describe("fillVariantColors, l'orthographe", () => {
   it("remet l'orthographe du modèle sur une couleur écrite autrement", async () => {
-    await prisma.productVariant.update({ where: { sku: "IP-R-WIFI" }, data: { options: { Couleur: "titane BLEU" } } });
+    await prisma.productVariant.update({ where: { reference: "IP-R-WIFI" }, data: { options: { Couleur: "titane BLEU" } } });
     const report = await fillVariantColors(prisma);
     expect(await colorOf("IP-R-WIFI")).toBe("Titane bleu");
     expect(report.renamed).toBe(1);

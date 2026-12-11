@@ -38,19 +38,19 @@ async function addIphone15() {
       variants: {
         create: [
           {
-            sku: "IP15-NOIR",
+            reference: "IP15-NOIR",
             price: 165000,
             stock: 2,
             options: { Couleur: "Noir" },
           },
           {
-            sku: "IP15-ROSE",
+            reference: "IP15-ROSE",
             price: 165000,
             stock: 0,
             options: { Couleur: "Rose" },
           },
           {
-            sku: "IP15-R-BLEU",
+            reference: "IP15-R-BLEU",
             price: 99000,
             stock: 0,
             condition: "refurbished",
@@ -60,7 +60,7 @@ async function addIphone15() {
             options: { Couleur: "Bleu" },
           },
           {
-            sku: "IP15-R-VERT",
+            reference: "IP15-R-VERT",
             price: 120000,
             stock: 1,
             condition: "refurbished",
@@ -121,7 +121,7 @@ describe("GET /series : les séries d'une marque", () => {
         deviceModelId: model.id,
         brandId: catalog.iphoneBrand.id,
         status: "published",
-        variants: { create: [{ sku: "IP16", price: 190000, stock: 1 }] },
+        variants: { create: [{ reference: "IP16", price: 190000, stock: 1 }] },
       },
     });
     await fillSeries(prisma);
@@ -157,7 +157,7 @@ describe("GET /series : les séries d'une marque", () => {
           brandId: catalog.iphoneBrand.id,
           status: "published",
           variants: {
-            create: [{ sku: slug.toUpperCase(), price: 100000, stock: 1 }],
+            create: [{ reference: slug.toUpperCase(), price: 100000, stock: 1 }],
           },
         },
       });

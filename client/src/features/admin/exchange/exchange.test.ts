@@ -143,7 +143,7 @@ describe("buildTradeInBody", () => {
 describe("buildExchangeBody", () => {
   it("réunit le ticket de ce que le magasin donne et la reprise du client", () => {
     const body = buildExchangeBody({
-      lines: [{ key: "a", sku: "IP-NEW-256", name: "iPhone", options: {}, condition: "new", listPrice: 245_000, unitPrice: 240_000, quantity: 1, maxQuantity: 3, hit: makeHit() }],
+      lines: [{ key: "a", reference: "IP-NEW-256", name: "iPhone", options: {}, condition: "new", listPrice: 245_000, unitPrice: 240_000, quantity: 1, maxQuantity: 3, hit: makeHit() }],
       form: { fullName: " Amine Test ", phone: "0555 12 34 56" },
       method: "cash",
       note: "",
@@ -156,7 +156,7 @@ describe("buildExchangeBody", () => {
       method: "cash",
       acceptLimitations: false,
       // Le prix n'est envoyé que s'il a été négocié.
-      lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }],
+      lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }],
       tradeIns: [{ deviceModelId: 7, color: "Titane naturel", price: 150_000 }],
     });
     expect(body).not.toHaveProperty("note");
@@ -191,7 +191,7 @@ describe("plusieurs téléphones repris", () => {
 
   it("envoie un téléphone par entrée, dans l'ordre", () => {
     const body = buildExchangeBody({
-      lines: [{ key: "a", sku: "IP-NEW-256", name: "iPhone", options: {}, condition: "new", listPrice: 245_000, unitPrice: 245_000, quantity: 1, maxQuantity: 3, hit: makeHit() }],
+      lines: [{ key: "a", reference: "IP-NEW-256", name: "iPhone", options: {}, condition: "new", listPrice: 245_000, unitPrice: 245_000, quantity: 1, maxQuantity: 3, hit: makeHit() }],
       form: { fullName: "Amine Test", phone: "0555 12 34 56" },
       method: "cash",
       note: "",

@@ -3,8 +3,8 @@ import type { Variant } from "@/types/api";
 import { carouselSlides, showcaseUnit, slideFacts, slidePhoto } from "./showcase";
 import type { ProductDetail } from "@/types/api";
 
-const unit = (sku: string, patch: Partial<Variant> = {}): Variant => ({
-  sku,
+const unit = (reference: string, patch: Partial<Variant> = {}): Variant => ({
+  reference,
   options: {},
   price: 100000,
   stock: 1,
@@ -21,7 +21,7 @@ const unit = (sku: string, patch: Partial<Variant> = {}): Variant => ({
   ...patch,
 });
 
-const gift = { sku: "CHG", name: "Chargeur", options: {}, price: 2500, quantity: 1, image: null, available: true };
+const gift = { reference: "CHG", name: "Chargeur", options: {}, price: 2500, quantity: 1, image: null, available: true };
 
 describe("showcaseUnit : l'occasion montrée en vitrine sur l'accueil", () => {
   it("préfère une fiche complète (note, batterie, boîte) avec un article offert et sans limitation", () => {
@@ -31,17 +31,17 @@ describe("showcaseUnit : l'occasion montrée en vitrine sur l'accueil", () => {
       unit("COMPLETE"),
       unit("COMPLETE-CADEAU", { gifts: [gift] }),
     ];
-    expect(showcaseUnit(variants)?.sku).toBe("COMPLETE-CADEAU");
+    expect(showcaseUnit(variants)?.reference).toBe("COMPLETE-CADEAU");
   });
 
   it("passe une fiche complète devant un article offert sur une fiche incomplète", () => {
     const variants = [unit("IMPORTEE", { grade: null, gifts: [gift] }), unit("COMPLETE")];
-    expect(showcaseUnit(variants)?.sku).toBe("COMPLETE");
+    expect(showcaseUnit(variants)?.reference).toBe("COMPLETE");
   });
 
   it("se contente d'une fiche incomplète s'il n'y a rien d'autre, sans limitation d'abord", () => {
     const variants = [unit("LIMITEE", { grade: null, limitations: ["Wi-Fi seulement"] }), unit("IMPORTEE", { grade: null })];
-    expect(showcaseUnit(variants)?.sku).toBe("IMPORTEE");
+    expect(showcaseUnit(variants)?.reference).toBe("IMPORTEE");
   });
 
   it("ignore les neufs scellés et ne renvoie rien sans occasion", () => {
@@ -56,14 +56,14 @@ const product = (slug: string, variants: Variant[], patch: Partial<ProductDetail
 describe("carouselSlides", () => {
   it("suit l'ordre des arrivages : la dernière occasion ajoutée d'abord", () => {
     const details = { a: product("a", [unit("A1")]), b: product("b", [unit("B1")]) };
-    const slides = carouselSlides([{ slug: "b", arrivalSku: "B1" }, { slug: "a", arrivalSku: "A1" }], details);
-    expect(slides.map((slide) => slide.unit.sku)).toEqual(["B1", "A1"]);
+    const slides = carouselSlides([{ slug: "b", arrivalReference: "B1" }, { slug: "a", arrivalReference: "A1" }], details);
+    expect(slides.map((slide) => slide.unit.reference)).toEqual(["B1", "A1"]);
   });
 
   it("garde deux occasions du même modèle comme deux diapositives, chacune avec SON exemplaire", () => {
     const details = { a: product("a", [unit("A1"), unit("A2", { grade: 7 })]) };
-    const slides = carouselSlides([{ slug: "a", arrivalSku: "A2" }, { slug: "a", arrivalSku: "A1" }], details);
-    expect(slides.map((slide) => slide.unit.sku)).toEqual(["A2", "A1"]);
+    const slides = carouselSlides([{ slug: "a", arrivalReference: "A2" }, { slug: "a", arrivalReference: "A1" }], details);
+    expect(slides.map((slide) => slide.unit.reference)).toEqual(["A2", "A1"]);
   });
 
   it("saute une occasion épuisée, un neuf, ou dont la fiche manque", () => {
@@ -74,20 +74,20 @@ describe("carouselSlides", () => {
       d: null,
     };
     const slides = carouselSlides(
-      [{ slug: "a", arrivalSku: "A1" }, { slug: "b", arrivalSku: "B1" }, { slug: "d", arrivalSku: "D1" }, { slug: "c", arrivalSku: "C1" }],
+      [{ slug: "a", arrivalReference: "A1" }, { slug: "b", arrivalReference: "B1" }, { slug: "d", arrivalReference: "D1" }, { slug: "c", arrivalReference: "C1" }],
       details,
     );
-    expect(slides.map((slide) => slide.unit.sku)).toEqual(["C1"]);
+    expect(slides.map((slide) => slide.unit.reference)).toEqual(["C1"]);
   });
 
   it("ne montre jamais deux fois le même exemplaire", () => {
     const details = { a: product("a", [unit("A1")]) };
-    expect(carouselSlides([{ slug: "a", arrivalSku: "A1" }, { slug: "a", arrivalSku: "A1" }], details)).toHaveLength(1);
+    expect(carouselSlides([{ slug: "a", arrivalReference: "A1" }, { slug: "a", arrivalReference: "A1" }], details)).toHaveLength(1);
   });
 
   it("s'arrête au nombre demandé", () => {
     const details = Object.fromEntries(Array.from({ length: 9 }, (_, index) => [`p${index}`, product(`p${index}`, [unit(`U${index}`)])]));
-    const arrivals = Array.from({ length: 9 }, (_, index) => ({ slug: `p${index}`, arrivalSku: `U${index}` }));
+    const arrivals = Array.from({ length: 9 }, (_, index) => ({ slug: `p${index}`, arrivalReference: `U${index}` }));
     expect(carouselSlides(arrivals, details, 4)).toHaveLength(4);
     expect(carouselSlides(arrivals, details)).toHaveLength(6);
   });

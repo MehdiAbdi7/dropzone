@@ -9,12 +9,12 @@ import { createCatalog, loginAs, resetDb } from "./helpers.js";
 // La commande prise par téléphone (19/11) : le vendeur saisit au back-office une livraison ou une réservation
 // pour un client qui appelle. Elle démarre comme une commande du site (« À confirmer » ou « Réservée »).
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 beforeEach(async () => {
   await resetDb();
   await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
   // resetDb ne remet pas la réservation illimitée à zéro : chaque test part de « offre coupée ».
   await prisma.storeSettings.update({ where: { id: 1 }, data: { reservationAdvance: 0, baridiNumber: "" } });
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -32,7 +32,7 @@ const delivery = (over: Record<string, unknown> = {}) => ({
   wilaya: "Alger",
   commune: "Kouba",
   address: "12 rue des Frères Bouadou",
-  lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+  lines: [{ reference: "IP-NEW-256", quantity: 1 }],
   ...over,
 });
 
@@ -74,7 +74,7 @@ describe("POST /admin/orders, livraison", () => {
 
   it("refuse un reconditionné à limitations quand le client ne les a pas acceptées", async () => {
     const { agent } = await loginAs("seller");
-    const lines = [{ sku: "IP-R-WIFI", quantity: 1 }];
+    const lines = [{ reference: "IP-R-WIFI", quantity: 1 }];
     const refused = await agent.post("/admin/orders").send(delivery({ lines }));
     expect(refused.status).toBe(400);
     expect(await prisma.order.count()).toBe(0);
@@ -87,19 +87,19 @@ describe("POST /admin/orders, livraison", () => {
 
   it("refuse tout quand un article est épuisé, sans consommer de numéro du jour", async () => {
     const { agent } = await loginAs("seller");
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { stock: 0 } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { stock: 0 } });
     const refused = await agent.post("/admin/orders").send(delivery());
     expect(refused.status).toBe(409);
     expect(await prisma.order.count()).toBe(0);
 
-    await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { stock: 3 } });
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { stock: 3 } });
     const next = await agent.post("/admin/orders").send(delivery());
     expect(next.body.data.dailyNumber).toBe(1);
   });
 
   it("garde le prix catalogue et dit qui a accordé un prix négocié", async () => {
     const { agent, user } = await loginAs("seller");
-    const response = await agent.post("/admin/orders").send(delivery({ lines: [{ sku: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }] }));
+    const response = await agent.post("/admin/orders").send(delivery({ lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }] }));
     expect(response.status).toBe(201);
     expect(await prisma.orderItem.findFirstOrThrow()).toMatchObject({ unitPrice: 240_000, listPrice: 245_000, grantedById: user.id });
   });
@@ -132,7 +132,7 @@ const reservation = (over: Record<string, unknown> = {}) => {
     phone: "0555 12 34 56",
     pickupDate: day,
     pickupTime: pickupSlots(HOURS, day, NOW)[0],
-    lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+    lines: [{ reference: "IP-NEW-256", quantity: 1 }],
     ...over,
   };
 };
@@ -219,11 +219,11 @@ describe("qui a pris la commande", () => {
   });
 
   it("une commande du site n'a pas d'employé", async () => {
-    const preview = await request(app).post("/orders/preview").send({ items: [{ sku: "IP-NEW-256", quantity: 1 }] });
+    const preview = await request(app).post("/orders/preview").send({ items: [{ reference: "IP-NEW-256", quantity: 1 }] });
     const site = await request(app)
       .post("/orders")
       .send({
-        items: [{ sku: "IP-NEW-256", quantity: 1 }],
+        items: [{ reference: "IP-NEW-256", quantity: 1 }],
         fullName: "Client Site",
         phone: "0555123456",
         wilaya: "Alger",

@@ -10,7 +10,7 @@ import { createCatalog, loginAs, resetDb } from "./helpers.js";
 // et les envoie au retour du réseau, par les mêmes routes qu'en ligne, avec un bloc `offline`. Le serveur rejoue ses règles
 // (stock, caisse, prix) et garde le numéro du téléphone ; un renvoi ne crée jamais deux fois la même vente.
 const at = (algiers: string) => new Date(`${algiers}+01:00`);
-const stockOf = async (sku: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { sku } })).stock;
+const stockOf = async (reference: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { reference } })).stock;
 
 let catalog: Awaited<ReturnType<typeof createCatalog>>;
 let admin: Awaited<ReturnType<typeof loginAs>>;
@@ -18,7 +18,7 @@ let admin: Awaited<ReturnType<typeof loginAs>>;
 beforeEach(async () => {
   await resetDb();
   catalog = await createCatalog();
-  await prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+  await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at("2026-12-09T15:00"));
   admin = await loginAs("admin", "hors-ligne@test.dz");
@@ -45,7 +45,7 @@ const sale = (block: unknown) => ({
   fullName: "Amine Test",
   phone: "0555 12 34 56",
   method: "cash",
-  lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+  lines: [{ reference: "IP-NEW-256", quantity: 1 }],
   offline: block,
 });
 
@@ -181,7 +181,7 @@ describe("vente au comptoir faite hors ligne", () => {
         wilaya: "Alger",
         commune: "Kouba",
         address: "12 rue des Frères Bouadou",
-        lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+        lines: [{ reference: "IP-NEW-256", quantity: 1 }],
         offline: offline(device, 2),
       })
       .expect(201);
@@ -201,7 +201,7 @@ describe("échange, commande par téléphone et réparation faits hors ligne", (
       wilaya: "Alger",
       commune: "Kouba",
       address: "12 rue des Frères Bouadou",
-      lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+      lines: [{ reference: "IP-NEW-256", quantity: 1 }],
       offline: offline(device, 4),
     });
     expect(response.status, JSON.stringify(response.body)).toBe(201);
@@ -217,7 +217,7 @@ describe("échange, commande par téléphone et réparation faits hors ligne", (
       fullName: "Amine Test",
       phone: "0555 12 34 56",
       method: "cash",
-      lines: [{ sku: "IP-NEW-256", quantity: 1 }],
+      lines: [{ reference: "IP-NEW-256", quantity: 1 }],
       tradeIns: [
         {
           deviceModelId: catalog.iphone.id,

@@ -17,7 +17,7 @@ import {
 } from "./colorViewerRules";
 
 const variant = (condition: Variant["condition"], color: string, stock: number, price: number): Variant =>
-  ({ sku: `${condition}-${color}-${price}`, options: { Couleur: color }, price, stock, condition }) as unknown as Variant;
+  ({ reference: `${condition}-${color}-${price}`, options: { Couleur: color }, price, stock, condition }) as unknown as Variant;
 
 // Un P30 Pro : trois couleurs, seule Aurora a une occasion en stock (1 appareil, 32 000 DA) ;
 // son neuf est à 0 ; Black a un neuf épuisé ; Breathing Crystal n'a aucune variante.
@@ -248,7 +248,7 @@ describe("viewerSearch", () => {
 
 // Le lien de la story Instagram (26/11) : `variante` désigne l'exemplaire dont le client veut revoir la vidéo.
 describe("requestedVariant", () => {
-  it("rend le SKU quand la couleur, l'état et la variante de l'adresse sont en stock", () => {
+  it("rend la référence quand la couleur, l'état et la variante de l'adresse sont en stock", () => {
     expect(requestedVariant(shop, shopColors, "refurbished", { couleur: "Argent", variante: "refurbished-Argent-250000" })).toBe(
       "refurbished-Argent-250000",
     );
@@ -258,7 +258,7 @@ describe("requestedVariant", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir", variante: "new-Noir-345000" })).toBe("new-Noir-345000");
   });
 
-  it("ignore un SKU inconnu", () => {
+  it("ignore une référence inconnu", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir", variante: "inconnu" })).toBeNull();
   });
 
@@ -274,13 +274,13 @@ describe("requestedVariant", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir" })).toBeNull();
   });
 
-  it("prend le premier SKU quand l'adresse en donne deux", () => {
+  it("prend le première référence quand l'adresse en donne deux", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir", variante: ["new-Noir-345000", "x"] })).toBe("new-Noir-345000");
   });
 });
 
 describe("withVariant", () => {
-  it("ajoute le SKU de la variante choisie à l'adresse des offres", () => {
+  it("ajoute la référence de la variante choisie à l'adresse des offres", () => {
     expect(withVariant("etat=occasion&couleur=Noir", "IPH-OCC-2")).toBe("etat=occasion&couleur=Noir&variante=IPH-OCC-2");
   });
 

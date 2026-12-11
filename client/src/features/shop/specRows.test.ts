@@ -3,13 +3,14 @@ import type { ProductDetail, Variant } from "@/types/api";
 import { isLongValue, longLast, modelSpecs, unitRows, withoutRows } from "./specRows";
 
 const variant = (patch: Partial<Variant>): Variant =>
-  ({ sku: "A", options: { Couleur: "Titane noir", SIM: "Une SIM", Stockage: "256 Go" }, condition: "refurbished", stock: 1, ...patch }) as unknown as Variant;
+  ({ reference: "A", options: { Couleur: "Titane noir", SIM: "Une SIM", Stockage: "256 Go" }, condition: "refurbished", stock: 1, ...patch }) as unknown as Variant;
 
 describe("unitRows", () => {
   it("met chaque option sur sa ligne, sans la couleur, dans l'ordre des options", () => {
     expect(unitRows(variant({}))).toEqual([
       ["Stockage", "256 Go"],
       ["SIM", "Une SIM"],
+      ["Référence", "A"],
     ]);
   });
 
@@ -27,7 +28,7 @@ describe("unitRows", () => {
 
   it("n'invente aucune ligne pour ce qui manque", () => {
     const labels = unitRows(variant({ options: { Couleur: "Noir" } })).map(([label]) => label);
-    expect(labels).toEqual([]);
+    expect(labels).toEqual(["Référence"]);
   });
 });
 

@@ -40,7 +40,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
   function show(next: JourneyCondition, index: number, direction: 1 | -1) {
     setView({ condition: next, index, direction });
     const url = new URL(window.location.href);
-    url.search = variantSearch(url.search.slice(1), next, deckOf(product.variants, next)[index]?.sku ?? null);
+    url.search = variantSearch(url.search.slice(1), next, deckOf(product.variants, next)[index]?.reference ?? null);
     window.history.replaceState(null, "", url);
   }
 
@@ -97,7 +97,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
               >
                 <div className="viewer-glow" style={{ "--glow-c": swatch ?? "#888888" } as CSSProperties} />
                 {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
-                <div key={`${condition}-${current?.sku ?? ""}`} className="viewer-layer viewer-slide" data-front="">
+                <div key={`${condition}-${current?.reference ?? ""}`} className="viewer-layer viewer-slide" data-front="">
                   <Image
                     src={uniformPhoto(photo, "model")}
                     alt={product.name}
@@ -133,14 +133,14 @@ export default function VariantExplorer({ product, palette, params }: { product:
               </div>
             )}
 
-            <VariantMediaStrip key={current?.sku ?? ""} media={shownMedia(product.variants, current?.sku ?? null)} label={`${product.name}, ${title ?? ""}`} placeholder />
+            <VariantMediaStrip key={current?.reference ?? ""} media={shownMedia(product.variants, current?.reference ?? null)} label={`${product.name}, ${title ?? ""}`} placeholder />
           </div>
 
           <div className="viewer-info">
             {current ? <VariantSwitcher name="Variante" index={view.index} count={deck.length} onStep={go} /> : null}
             {current ? (
               // `key` : changer de variante repart d'une fiche neuve (quantité, défilement).
-              <div key={current.sku} className="viewer-offers">
+              <div key={current.reference} className="viewer-offers">
                 {condition === "new" ? (
                   <NewCard variant={current} palette={palette} specs={specs} />
                 ) : (

@@ -4,7 +4,7 @@
 // Les descriptions sont génériques : à adapter aux articles que DropZone achète vraiment.
 import { slugify } from "../../utils/slugify.js";
 
-export type AccessoryVariant = { sku: string; options: Record<string, string>; price: number; stock: number };
+export type AccessoryVariant = { reference: string; options: Record<string, string>; price: number; stock: number };
 
 export type AccessoryProduct = {
   name: string;
@@ -46,7 +46,7 @@ export const SAMSUNG_SERIES: Record<string, string[]> = {
   "Galaxy A3x": ["Galaxy A34", "Galaxy A35", "Galaxy A36"],
 };
 
-const sku = (prefix: string, ...parts: string[]) =>
+const reference = (prefix: string, ...parts: string[]) =>
   `${prefix}-${parts.map((part) => slugify(part).toUpperCase()).join("-")}`.slice(0, 40);
 
 const list = (models: string[]) =>
@@ -64,7 +64,7 @@ const FAMILIES: Family[] = [
 ];
 
 // Les coques, une par sorte et par famille de téléphones (refonte du 12/11 : 5 produits au lieu
-// de 37) ; le modèle se choisit dans la fenêtre de la Boutique. Mêmes prix, stocks et SKU
+// de 37) ; le modèle se choisit dans la fenêtre de la Boutique. Mêmes prix, stocks et référence
 // qu'avant, une variante par modèle (et par couleur pour la MagSafe).
 function cases(): AccessoryProduct[] {
   const out: AccessoryProduct[] = [];
@@ -72,7 +72,7 @@ function cases(): AccessoryProduct[] {
     const family = brand === "iPhone" ? "iPhone 11 à 18" : "Galaxy S21 à S25, A3x et A5x";
     const byModel = (prefix: string, price: number, list: string[], extra: Record<string, string>[] = [{}]) =>
       list.flatMap((model) =>
-        extra.map((more) => ({ sku: sku(prefix, model, ...Object.values(more)), options: { Modèle: model, ...more }, price, stock: STOCK })),
+        extra.map((more) => ({ reference: reference(prefix, model, ...Object.values(more)), options: { Modèle: model, ...more }, price, stock: STOCK })),
       );
     out.push({
       name: `Coque antichoc transparente ${brand}`,
@@ -158,7 +158,7 @@ function glasses(): AccessoryProduct[] {
     description: `${description} Choisis la taille de ton écran, ou tape le nom de ton téléphone.`,
     specs,
     variants: SCREEN_SIZES.map((size) => ({
-      sku: `VER-${code}-${size.split(" ")[0].replace(",", "")}`,
+      reference: `VER-${code}-${size.split(" ")[0].replace(",", "")}`,
       options: { "Taille de l'écran": size },
       price,
       stock: STOCK,
@@ -194,7 +194,7 @@ function chargers(): AccessoryProduct[] {
   const ankerLightning: Cable = { label: "Lightning", price: 3_200 };
   const ankerUsbC: Cable = { label: "USB-C", price: 3_000 };
   const v = (id: string, options: Record<string, string>, price: number): AccessoryVariant => ({
-    sku: id,
+    reference: id,
     options,
     price,
     stock: STOCK,

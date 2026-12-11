@@ -100,7 +100,7 @@ describe("Marque d'un accessoire", () => {
     categoryId: catalog.accessories.id,
     brandId: chargers.id,
     status: "published",
-    variants: [{ sku: "BLOC-ANKER-45W", price: 5500, stock: 10, options: { Puissance: "45 W" } }],
+    variants: [{ reference: "BLOC-ANKER-45W", price: 5500, stock: 10, options: { Puissance: "45 W" } }],
     ...extra,
   });
 
@@ -134,7 +134,7 @@ describe("Marque d'un accessoire", () => {
       deviceModelId: catalog.galaxy.id,
       brandId: catalog.samsungBrand.id,
       makerId: anker.id,
-      variants: [{ sku: "S24U", price: 215000, stock: 1, warrantyMonths: 12 }],
+      variants: [{ reference: "S24U", price: 215000, stock: 1, warrantyMonths: 12 }],
     });
     expect(response.status).toBe(400);
   });
@@ -154,7 +154,7 @@ describe("Boutique : marques d'accessoires", () => {
     const anker = await prisma.accessoryMaker.create({ data: { typeId: chargers.id, name: "Anker", slug: "anker", position: 1 } });
     const apple = await prisma.accessoryMaker.create({ data: { typeId: chargers.id, name: "Apple", slug: "apple", position: 0 } });
     await prisma.accessoryMaker.create({ data: { typeId: chargers.id, name: "Vide", slug: "vide", position: 2 } });
-    const make = (name: string, makerId: number | null, status: "published" | "draft", variants: { sku: string; price: number; stock: number; options?: object }[]) =>
+    const make = (name: string, makerId: number | null, status: "published" | "draft", variants: { reference: string; price: number; stock: number; options?: object }[]) =>
       prisma.product.create({
         data: {
           name,
@@ -172,12 +172,12 @@ describe("Boutique : marques d'accessoires", () => {
         },
       });
     await make("Bloc Anker", anker.id, "published", [
-      { sku: "A-65", price: 6000, stock: 0, options: { Puissance: "65 W" } },
-      { sku: "A-20", price: 3500, stock: 10, options: { Puissance: "20 W" } },
+      { reference: "A-65", price: 6000, stock: 0, options: { Puissance: "65 W" } },
+      { reference: "A-20", price: 3500, stock: 10, options: { Puissance: "20 W" } },
     ]);
-    await make("Bloc Apple", apple.id, "published", [{ sku: "AP-20", price: 6500, stock: 4, options: { Puissance: "20 W" } }]);
-    await make("Brouillon Anker", anker.id, "draft", [{ sku: "A-DRAFT", price: 100, stock: 1 }]);
-    await make("Chargeur sans marque", null, "published", [{ sku: "NOBRAND", price: 1000, stock: 2 }]);
+    await make("Bloc Apple", apple.id, "published", [{ reference: "AP-20", price: 6500, stock: 4, options: { Puissance: "20 W" } }]);
+    await make("Brouillon Anker", anker.id, "draft", [{ reference: "A-DRAFT", price: 100, stock: 1 }]);
+    await make("Chargeur sans marque", null, "published", [{ reference: "NOBRAND", price: 1000, stock: 2 }]);
     return { anker, apple };
   }
 

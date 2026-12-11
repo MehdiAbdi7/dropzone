@@ -61,9 +61,9 @@ export function accessoryProblems(draft: ProductDraft): string[] {
   if (noPrice) problems.push(`le prix de ${versions(noPrice)}`);
   const noStock = draft.variants.filter((v) => v.stock.trim() === "").length;
   if (noStock) problems.push(`le stock de ${versions(noStock)}`);
-  const skus = draft.variants.map((v) => v.sku.trim().toUpperCase()).filter(Boolean);
-  if (new Set(skus).size !== skus.length) problems.push("une référence en double");
-  if (skus.some((sku) => !/^[A-Z0-9-]{3,40}$/.test(sku))) {
+  const references = draft.variants.map((v) => v.reference.trim().toUpperCase()).filter(Boolean);
+  if (new Set(references).size !== references.length) problems.push("une référence en double");
+  if (references.some((reference) => !/^[A-Z0-9-]{3,40}$/.test(reference))) {
     problems.push("une référence à corriger (3 à 40 lettres, chiffres ou tirets)");
   }
   if (draft.variants.length > MAX_VERSIONS) {

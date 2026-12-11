@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalogKey, createGeneration, matchesText, searchKept, searchRepairs, variantQuery, withCatalogTimeout, type KeptHit } from "./catalogKeys";
 
-const hit = (sku: string, productName: string, condition = "new", options: unknown = {}): KeptHit => ({ sku, productName, condition, options });
+const hit = (reference: string, productName: string, condition = "new", options: unknown = {}): KeptHit => ({ reference, productName, condition, options });
 const entry = (category: string, hits: KeptHit[], extra = "") => ({
   key: `/admin/variants?category=${category}&limit=200&q=x${extra}`,
   body: { data: hits, meta: { total: hits.length } },
@@ -49,7 +49,7 @@ describe("les types d'accessoires", () => {
       { key: "/admin/variants?category=accessoires&limit=200&type=chargeurs", body: { data: [hit("CH-1", "Chargeur")], meta: { total: 1 } } },
     ];
     const query = variantQuery("/admin/variants?category=accessoires&limit=50&type=coques");
-    expect(searchKept(kept, query).data.map((item) => item.sku)).toEqual(["CQ-1"]);
+    expect(searchKept(kept, query).data.map((item) => item.reference)).toEqual(["CQ-1"]);
   });
 });
 
@@ -62,18 +62,18 @@ describe("searchKept", () => {
   ];
   const ask = (q: string, over = {}) => searchKept(kept, { q, limit: 50, ...over });
 
-  it("retrouve chaque mot tapé, sans accent ni majuscule, dans le nom, le SKU ou les options", () => {
-    expect(ask("IPHONE pro").data.map((item) => item.sku)).toEqual(["IP-1"]);
-    expect(ask("256 go").data.map((item) => item.sku)).toEqual(["IP-1"]);
-    expect(ask("ch-1").data.map((item) => item.sku)).toEqual(["CH-1"]);
+  it("retrouve chaque mot tapé, sans accent ni majuscule, dans le nom, la référence ou les options", () => {
+    expect(ask("IPHONE pro").data.map((item) => item.reference)).toEqual(["IP-1"]);
+    expect(ask("256 go").data.map((item) => item.reference)).toEqual(["IP-1"]);
+    expect(ask("ch-1").data.map((item) => item.reference)).toEqual(["CH-1"]);
   });
   it("sans mot : tout ce qui a été gardé, une fois chaque, rangé par nom", () => {
-    expect(ask("").data.map((item) => item.sku)).toEqual(["CH-1", "IP-2", "IP-1"]);
+    expect(ask("").data.map((item) => item.reference)).toEqual(["CH-1", "IP-2", "IP-1"]);
     expect(ask("").meta.total).toBe(3);
   });
   it("filtre par catégorie et par état, et borne le nombre rendu", () => {
-    expect(ask("", { category: "smartphones" }).data.map((item) => item.sku)).toEqual(["IP-2", "IP-1"]);
-    expect(ask("", { condition: "refurbished" }).data.map((item) => item.sku)).toEqual(["IP-2"]);
+    expect(ask("", { category: "smartphones" }).data.map((item) => item.reference)).toEqual(["IP-2", "IP-1"]);
+    expect(ask("", { condition: "refurbished" }).data.map((item) => item.reference)).toEqual(["IP-2"]);
     const limited = ask("", { limit: 1 });
     expect(limited.data).toHaveLength(1);
     expect(limited.meta.total).toBe(3);

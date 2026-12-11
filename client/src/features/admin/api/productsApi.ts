@@ -24,7 +24,7 @@ export type AdminProductRow = {
 
 export type AdminVariant = {
   id: number;
-  sku: string;
+  reference: string;
   options: Options;
   price: number;
   // Le prix d'achat (14/11), admin seulement ; null = inconnu.
@@ -44,7 +44,6 @@ export type AdminVariant = {
   // La garantie en mois, l'origine (« Europe ») et la référence du magasin (« 51057 »).
   warrantyMonths: number | null;
   origin: string | null;
-  reference: string | null;
   // L'IMEI ou le numéro de série d'une occasion (11/12) : absent d'une API pas encore déployée.
   serialNumber?: string | null;
   gifts: { giftVariantId: number; quantity: number }[];
@@ -105,7 +104,7 @@ export type ProductBody = {
 // (29/11) : la fenêtre du choix du cadeau les trie comme la Boutique. null : accessoire rangé sans type ou sans marque.
 export type GiftOption = {
   id: number;
-  sku: string;
+  reference: string;
   label: string;
   price: number;
   stock: number;

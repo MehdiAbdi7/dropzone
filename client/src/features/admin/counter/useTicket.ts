@@ -32,7 +32,7 @@ export function useTicket(mode: Mode, state: ModeState, setState: (next: SetStat
   const { lines, form, method, note, tradeIns } = state;
 
   // Le même calcul que la commande du site (retrait : pas de frais de livraison).
-  const items = useMemo(() => lines.map(({ sku, quantity }) => ({ sku, quantity })), [lines]);
+  const items = useMemo(() => lines.map(({ reference, quantity }) => ({ reference, quantity })), [lines]);
   const { data: preview } = useCartPreviewQuery(
     { items, fulfillment: phoneOrder ? state.phone.fulfillment : "pickup" },
     { skip: lines.length === 0 },
@@ -44,7 +44,7 @@ export function useTicket(mode: Mode, state: ModeState, setState: (next: SetStat
   const shown = synced.lines;
 
   // La case des limitations est liée aux appareils qui les ont.
-  const limitationsKey = limitations.map((item) => item.sku).join(",");
+  const limitationsKey = limitations.map((item) => item.reference).join(",");
   const accepted = limitations.length > 0 && state.acceptedFor === limitationsKey;
   const alerts = [
     ...(synced.changed.length > 0
@@ -81,7 +81,7 @@ export function useTicket(mode: Mode, state: ModeState, setState: (next: SetStat
     fullName: form.fullName,
     phone: form.phone,
     items: [
-      ...shown.map((line) => ({ name: line.name, options: line.options, condition: line.condition, quantity: line.quantity, unitPrice: line.unitPrice, isGift: false, warrantyMonths: line.hit.warrantyMonths, serialNumber: line.hit.serialNumber ?? null, code: line.hit.reference || line.sku })),
+      ...shown.map((line) => ({ name: line.name, options: line.options, condition: line.condition, quantity: line.quantity, unitPrice: line.unitPrice, isGift: false, warrantyMonths: line.hit.warrantyMonths, serialNumber: line.hit.serialNumber ?? null, reference: line.reference })),
       ...gifts.map((gift) => ({ name: gift.name, options: {}, condition: "new" as const, quantity: gift.quantity, unitPrice: 0, isGift: true })),
     ],
     shippingFee: 0,

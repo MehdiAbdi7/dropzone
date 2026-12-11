@@ -108,7 +108,7 @@ describe("GET /products", () => {
         categoryId: phones.id,
         deviceModelId: galaxyModel.id,
         status: "published",
-        variants: { create: [{ sku: "IG-SANS-NOTE", price: 150000, stock: 1, condition: "refurbished", batteryHealth: 90 }] },
+        variants: { create: [{ reference: "IG-SANS-NOTE", price: 150000, stock: 1, condition: "refurbished", batteryHealth: 90 }] },
       },
     });
     const all = await request(app).get("/products?condition=affaire");
@@ -149,11 +149,11 @@ describe("GET /products/:slug", () => {
   it("cache les reconditionnés vendus et détaille les articles offerts", async () => {
     const response = await request(app).get("/products/iphone-15-pro-max");
     expect(response.status).toBe(200);
-    const skus = response.body.data.variants.map((v: { sku: string }) => v.sku);
-    expect(skus).toEqual(["IP-NEW-256", "IP-R-WIFI", "IP-R-DEAL"]);
-    const deal = response.body.data.variants.find((v: { sku: string }) => v.sku === "IP-R-DEAL");
+    const references = response.body.data.variants.map((v: { reference: string }) => v.reference);
+    expect(references).toEqual(["IP-NEW-256", "IP-R-WIFI", "IP-R-DEAL"]);
+    const deal = response.body.data.variants.find((v: { reference: string }) => v.reference === "IP-R-DEAL");
     expect(deal.gifts).toEqual([
-      expect.objectContaining({ sku: "CHG-20W", price: 2500, quantity: 1, available: true }),
+      expect.objectContaining({ reference: "CHG-20W", price: 2500, quantity: 1, available: true }),
     ]);
     expect(response.body.data.deviceModel).toEqual({
       brand: "Apple",
@@ -184,7 +184,7 @@ describe("Le parcours de la Boutique", () => {
     name: string,
     releaseYear: number | null,
     variants: {
-      sku: string;
+      reference: string;
       price: number;
       stock: number;
       condition?: "new" | "refurbished";
@@ -228,11 +228,11 @@ describe("Le parcours de la Boutique", () => {
 
   it("range les modèles du plus récent au plus ancien, le plus cher d'abord la même année", async () => {
     await addIphone("iPhone 16 Pro", 2024, [
-      { sku: "IP16P-NEW", price: 300000, stock: 1 },
-      { sku: "IP16P-R", price: 90000, stock: 1, condition: "refurbished", grade: 9, batteryHealth: 90, withBox: false },
+      { reference: "IP16P-NEW", price: 300000, stock: 1 },
+      { reference: "IP16P-R", price: 90000, stock: 1, condition: "refurbished", grade: 9, batteryHealth: 90, withBox: false },
     ]);
-    await addIphone("iPhone 16", 2024, [{ sku: "IP16-NEW", price: 200000, stock: 1 }]);
-    await addIphone("iPhone X", null, [{ sku: "IPX-NEW", price: 50000, stock: 1 }]);
+    await addIphone("iPhone 16", 2024, [{ reference: "IP16-NEW", price: 200000, stock: 1 }]);
+    await addIphone("iPhone X", null, [{ reference: "IPX-NEW", price: 50000, stock: 1 }]);
     const response = await request(app).get("/products?category=smartphones&brand=iphone&sort=sortie");
     expect(response.status).toBe(200);
     // Le 16 Pro passe devant le 16 malgré son prix « dès » plus bas : on compare le prix le plus haut.
@@ -263,25 +263,25 @@ describe("Le parcours de la Boutique", () => {
 describe("Neuf scellé et occasions", () => {
   it("donne la boîte, les pièces compatibles et les détails d'une occasion dans la fiche", async () => {
     await prisma.productVariant.update({
-      where: { sku: "IP-R-DEAL" },
+      where: { reference: "IP-R-DEAL" },
       data: { replacedParts: ["Écran", "Batterie"], compatibleParts: ["Écran"], withBox: true, details: "Comme neuf" },
     });
     const response = await request(app).get("/products/iphone-15-pro-max");
-    const bySku = (sku: string) => response.body.data.variants.find((v: { sku: string }) => v.sku === sku);
-    expect(bySku("IP-R-DEAL")).toMatchObject({ withBox: true, compatibleParts: ["Écran"], details: "Comme neuf" });
-    expect(bySku("IP-NEW-256")).toMatchObject({ withBox: null, compatibleParts: [], details: null });
-    expect(bySku("IP-R-DEAL")).not.toHaveProperty("isDeal");
+    const byReference = (reference: string) => response.body.data.variants.find((v: { reference: string }) => v.reference === reference);
+    expect(byReference("IP-R-DEAL")).toMatchObject({ withBox: true, compatibleParts: ["Écran"], details: "Comme neuf" });
+    expect(byReference("IP-NEW-256")).toMatchObject({ withBox: null, compatibleParts: [], details: null });
+    expect(byReference("IP-R-DEAL")).not.toHaveProperty("isDeal");
   });
 
-  it("donne la garantie, l'origine et la référence de chaque variante dans la fiche", async () => {
+  it("donne la garantie et l'origine de chaque variante dans la fiche", async () => {
     await prisma.productVariant.update({
-      where: { sku: "IP-R-DEAL" },
-      data: { warrantyMonths: 6, origin: "Europe", reference: "51057" },
+      where: { reference: "IP-R-DEAL" },
+      data: { warrantyMonths: 6, origin: "Europe" },
     });
     const response = await request(app).get("/products/iphone-15-pro-max");
-    const bySku = (sku: string) => response.body.data.variants.find((v: { sku: string }) => v.sku === sku);
-    expect(bySku("IP-R-DEAL")).toMatchObject({ warrantyMonths: 6, origin: "Europe", reference: "51057" });
-    expect(bySku("IP-NEW-256")).toMatchObject({ warrantyMonths: null, origin: null, reference: null });
+    const byReference = (reference: string) => response.body.data.variants.find((v: { reference: string }) => v.reference === reference);
+    expect(byReference("IP-R-DEAL")).toMatchObject({ warrantyMonths: 6, origin: "Europe" });
+    expect(byReference("IP-NEW-256")).toMatchObject({ warrantyMonths: null, origin: null });
   });
 
   // Les CHECK des migrations : la base refuse même si le code a un bug.
@@ -289,15 +289,15 @@ describe("Neuf scellé et occasions", () => {
   // (« Boîte non précisée », annonce importée) ; un neuf scellé, jamais.
   it("la base refuse une boîte sur un neuf scellé, mais accepte une occasion sans boîte connue", async () => {
     await expect(
-      prisma.productVariant.update({ where: { sku: "IP-NEW-256" }, data: { withBox: false } }),
+      prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { withBox: false } }),
     ).rejects.toThrow();
-    const updated = await prisma.productVariant.update({ where: { sku: "IP-R-WIFI" }, data: { withBox: null } });
+    const updated = await prisma.productVariant.update({ where: { reference: "IP-R-WIFI" }, data: { withBox: null } });
     expect(updated.withBox).toBeNull();
   });
 
   it("la base refuse une pièce compatible qui n'a pas été changée", async () => {
     await expect(
-      prisma.productVariant.update({ where: { sku: "IP-R-WIFI" }, data: { compatibleParts: ["Caméra"] } }),
+      prisma.productVariant.update({ where: { reference: "IP-R-WIFI" }, data: { compatibleParts: ["Caméra"] } }),
     ).rejects.toThrow();
   });
 });
