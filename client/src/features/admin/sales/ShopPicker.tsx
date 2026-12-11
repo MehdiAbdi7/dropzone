@@ -7,7 +7,7 @@ import { CONDITION_LABELS, DEVICE_KINDS } from "@/config/catalog";
 import CategoryArt from "@/features/categories/CategoryArt";
 import SeriesCard from "@/features/shop/SeriesCard";
 import { formatPrice } from "@/lib/format";
-import type { Category, PosterModel } from "@/types/api";
+import type { Category, PosterModel, ProductKind } from "@/types/api";
 import {
   useShopAccessoriesQuery,
   useShopCategoriesQuery,
@@ -30,18 +30,21 @@ type Condition = "new" | "refurbished" | undefined;
 // pour ajouter et, avec `onRemove`, un « − » pour retirer un exemplaire : un ajout ne passe plus inaperçu. Le
 // message du haut suit les deux. Sans `quantities` (réparations), la fenêtre garde le message simple.
 // `onPickColor` (réparations, 23/11) : on ne choisit qu'un modèle et sa couleur, sans stock ni état (neuf, affaire) :
-// l'appareil du client n'a rien à voir avec ce qui est en vente. Seuls les appareils sont proposés, sans recherche
+// l'appareil du client n'a rien à voir avec ce qui est en vente : un modèle épuisé se choisit aussi (11/12). Seuls les appareils sont proposés, sans recherche
 // par mots, et `onPick` n'est pas appelé.
 export default function ShopPicker({
   onPick,
   onPickColor,
+  colorKinds = DEVICE_KINDS,
   onRemove,
   quantities,
   disabledSkus,
   addedLabel,
 }: {
   onPick?: (hit: VariantHit) => void;
-  onPickColor?: (modelName: string, color: string) => void;
+  onPickColor?: (modelName: string, color: string, kind: ProductKind) => void;
+  // En choix de couleur, les sortes d'appareils proposées (une reprise n'a pas de montre).
+  colorKinds?: ProductKind[];
   onRemove?: (hit: VariantHit) => void;
   quantities?: Record<string, OnTicket>;
   // Les SKU qu'on ne peut pas (re)choisir (modifier une commande, 04/12) : leur carte est grisée « déjà ajouté ».
@@ -95,9 +98,9 @@ export default function ShopPicker({
 
   return (
     <div className="space-y-4">
-      {/* Collée en haut : le message reste visible même quand la liste des appareils défile. */}
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-surface py-1">
-        {onPickColor ? null : (
+      {onPickColor ? null : (
+        // Collée en haut : le message reste visible même quand la liste des appareils défile.
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-surface py-1">
           <div role="group" aria-label="Façon de chercher" className="flex gap-2">
             <Tab selected={tab === "browse"} onClick={() => setTab("browse")}>
               Parcourir
@@ -106,13 +109,13 @@ export default function ShopPicker({
               Rechercher
             </Tab>
           </div>
-        )}
-        {added ? (
-          <p role="status" className="ml-auto rounded-full bg-blue-soft px-3 py-1 text-sm font-semibold">
-            {addedLabel ? `${addedLabel} : ${added.name}` : pickedMessage(added.name, added.sku, quantities)}
-          </p>
-        ) : null}
-      </div>
+          {added ? (
+            <p role="status" className="ml-auto rounded-full bg-blue-soft px-3 py-1 text-sm font-semibold">
+              {addedLabel ? `${addedLabel} : ${added.name}` : pickedMessage(added.name, added.sku, quantities)}
+            </p>
+          ) : null}
+        </div>
+      )}
 
       {tab === "search" ? (
         <VariantPicker grid onPick={onPickCard} onRemove={onRemoveCard} quantities={quantities} disabledSkus={disabledSkus} />
@@ -135,7 +138,7 @@ export default function ShopPicker({
           ) : null}
 
           {!category ? (
-            <Categories onPick={setCategory} devicesOnly={onPickColor !== undefined} />
+            <Categories onPick={setCategory} kinds={onPickColor ? colorKinds : null} />
           ) : !DEVICE_KINDS.includes(category.kind) ? (
             // Les accessoires n'ont pas de séries : on choisit le type (Coques, Chargeurs…), puis le produit.
             type ? (
@@ -154,7 +157,7 @@ export default function ShopPicker({
               <AccessoryTypes category={category} onPick={setType} />
             )
           ) : model && series && onPickColor ? (
-            <ModelColors model={model} onPick={(color) => onPickColor(model.name, color)} />
+            <ModelColors model={model} onPick={(color) => onPickColor(model.name, color, category.kind)} />
           ) : model && series ? (
             <Variants
               category={category}
@@ -165,7 +168,7 @@ export default function ShopPicker({
               disabledSkus={disabledSkus}
             />
           ) : series && brand ? (
-            <Models category={category} brand={brand} series={series.slug} onPick={setModel} />
+            <Models category={category} brand={brand} series={series.slug} onPick={setModel} anyModel={onPickColor !== undefined} />
           ) : (
             <Series
               category={category}
@@ -185,22 +188,22 @@ export default function ShopPicker({
 
 function Tab({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={selected} className={`btn ${selected ? "btn-primary" : ""} px-4 py-1.5 text-sm`} onClick={onClick}>
+    <button type="button" aria-pressed={selected} onClick={onClick}>
       {children}
     </button>
   );
 }
 
 // L'étape 1 : les catégories, comme la page /boutique du site.
-function Categories({ onPick, devicesOnly }: { onPick: (category: Category) => void; devicesOnly: boolean }) {
+function Categories({ onPick, kinds }: { onPick: (category: Category) => void; kinds: ProductKind[] | null }) {
   const { data, isError, isLoading } = useShopCategoriesQuery();
   if (isError) return <p role="alert" className="field-error">Les catégories ne répondent pas, réessayez.</p>;
   if (isLoading || !data) return <p className="text-ink-muted">Chargement…</p>;
-  const shown = devicesOnly ? data.filter((category) => DEVICE_KINDS.includes(category.kind)) : data;
+  const shown = kinds ? data.filter((category) => kinds.includes(category.kind)) : data;
   return (
     <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
       {shown.map((category) => {
-        const empty = category.productCount === 0;
+        const empty = !kinds && category.productCount === 0;
         return (
           <li key={category.slug} className="flex">
             <button
@@ -317,11 +320,14 @@ function Models({
   brand,
   series,
   onPick,
+  anyModel,
 }: {
   category: Category;
   brand: string;
   series: string;
   onPick: (model: PosterModel) => void;
+  // L'appareil d'un client : le stock et les prix du magasin ne le concernent pas.
+  anyModel: boolean;
 }) {
   const { data, isError, isLoading } = useShopPosterQuery({ category: category.slug, brand, series });
   if (isError) return <p role="alert" className="field-error">Cette série ne répond pas, réessayez.</p>;
@@ -329,7 +335,7 @@ function Models({
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
       {data.models.map((model) => {
-        const available = model.onSale && !model.soldOut;
+        const available = anyModel || (model.onSale && !model.soldOut);
         return (
           <li key={model.name} className="flex">
             <button
@@ -343,10 +349,12 @@ function Models({
                 {!available ? <span className="badge badge-out absolute left-2 top-2">Épuisé</span> : null}
               </span>
               <span className={`text-sm leading-snug font-semibold ${available ? "" : "line-through"}`}>{model.name}</span>
-              <span className="mt-auto space-y-0.5 text-xs text-ink-muted">
-                {model.newFrom !== null ? <span className="block">Neuf dès {formatPrice(model.newFrom)}</span> : null}
-                {model.dealFrom !== null ? <span className="block">Occasion dès {formatPrice(model.dealFrom)}</span> : null}
-              </span>
+              {anyModel ? null : (
+                <span className="mt-auto space-y-0.5 text-xs text-ink-muted">
+                  {model.newFrom !== null ? <span className="block">Neuf dès {formatPrice(model.newFrom)}</span> : null}
+                  {model.dealFrom !== null ? <span className="block">Occasion dès {formatPrice(model.dealFrom)}</span> : null}
+                </span>
+              )}
             </button>
           </li>
         );
@@ -363,13 +371,13 @@ function ModelColors({ model, onPick }: { model: PosterModel; onPick: (color: st
       <ul className="flex flex-wrap gap-2">
         {model.colors.map((color) => (
           <li key={color}>
-            <button type="button" className="btn px-4 py-2 text-sm" onClick={() => onPick(color)}>
+            <button type="button" className="chip" onClick={() => onPick(color)}>
               {color}
             </button>
           </li>
         ))}
         <li>
-          <button type="button" className="btn px-4 py-2 text-sm text-ink-muted" onClick={() => onPick("")}>
+          <button type="button" className="chip text-ink-muted" onClick={() => onPick("")}>
             Je ne sais pas
           </button>
         </li>
@@ -407,13 +415,12 @@ function Variants({
 
   return (
     <div className="space-y-3">
-      <div role="group" aria-label="État" className="chip-scroll">
+      <div role="group" aria-label="État" className="segmented">
         {states.map((item) => (
           <button
             key={item.label}
             type="button"
             aria-pressed={condition === item.value}
-            className={`btn ${condition === item.value ? "btn-primary" : ""} px-3 py-1 text-sm`}
             onClick={() => setCondition(item.value)}
           >
             {item.label}

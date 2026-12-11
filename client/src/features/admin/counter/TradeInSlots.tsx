@@ -3,21 +3,15 @@
 import { useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import { CloseIcon, DocumentIcon, EyeIcon } from "@/components/ui/icons";
-import { useModelColorsQuery } from "@/features/admin/api/colorsApi";
 import { emptyTradeIn, MAX_TRADE_INS, tradeInPrice, tradeInProblem, type TradeInDraft } from "@/features/admin/exchange/exchange";
 import TradeInForm from "@/features/admin/exchange/TradeInForm";
+import { useColorPhoto } from "@/features/admin/exchange/useColorPhoto";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { formatPrice } from "@/lib/format";
-import PhoneTile, { TileButton, tileGrid } from "./PhoneTile";
+import PhoneTile, { ChoosePhone, TileButton, tileGrid } from "./PhoneTile";
 import { tradeInRows } from "./tradeInRows";
 
 const nameOf = (draft: TradeInDraft) => (draft.model ? `${draft.model.brand} ${draft.model.name}` : "Produit à reprendre");
-
-// La photo officielle de la couleur choisie ; sans elle (hors ligne, ou rôle sans accès), l'icône du téléphone.
-function useColorPhoto(draft: TradeInDraft) {
-  const { data } = useModelColorsQuery(draft.model?.id ?? 0, { skip: !draft.model });
-  return data?.colors.find((color) => color.name === draft.variant.options.Couleur)?.photoUrl ?? null;
-}
 
 type Window = { index: number; kind: "sheet" | "details" } | null;
 
@@ -29,6 +23,8 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
   const canAdd = drafts.length < MAX_TRADE_INS;
   const compact = drafts.length > 1;
   const shown = open ? drafts[open.index] : undefined;
+  // Rien de repris encore : la même case à bouton central que du côté du magasin.
+  const empty = !several && !drafts[0]?.model;
   const add = () => onChange([...drafts, emptyTradeIn()]);
   // Un seul téléphone : « Retirer » le vide, il en faut toujours un à reprendre.
   const remove = (index: number) => onChange(several ? drafts.filter((_, place) => place !== index) : [emptyTradeIn()]);
@@ -36,32 +32,36 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base">Le client rend{several ? ` (${drafts.length})` : ""}</h2>
-        {several ? null : (
+        <h2 className="text-base">Ce que le client rend{several ? ` (${drafts.length})` : ""}</h2>
+        {several || empty ? null : (
           <button type="button" className="btn btn-secondary btn-small" onClick={add}>
             + Produit
           </button>
         )}
       </div>
-      <div className={tileGrid(several ? drafts.length + (canAdd ? 1 : 0) : 1)}>
-        {drafts.map((draft, index) => (
-          <Tile
-            // La clé est la place : toutes les valeurs viennent de `drafts`, aucune case n'a d'état à elle.
-            key={index}
-            draft={draft}
-            index={index}
-            compact={compact}
-            onSheet={() => setOpen({ index, kind: "sheet" })}
-            onDetails={() => setOpen({ index, kind: "details" })}
-            onRemove={() => remove(index)}
-          />
-        ))}
-        {several && canAdd ? (
-          <button type="button" className="min-h-16 rounded-lg border border-dashed border-line font-semibold text-ink-muted lg:min-h-0" onClick={add}>
-            + Produit
-          </button>
-        ) : null}
-      </div>
+      {empty ? (
+        <ChoosePhone label="Choisir le produit repris" onClick={() => setOpen({ index: 0, kind: "sheet" })} />
+      ) : (
+        <div className={tileGrid(several ? drafts.length + (canAdd ? 1 : 0) : 1)}>
+          {drafts.map((draft, index) => (
+            <Tile
+              // La clé est la place : toutes les valeurs viennent de `drafts`, aucune case n'a d'état à elle.
+              key={index}
+              draft={draft}
+              index={index}
+              compact={compact}
+              onSheet={() => setOpen({ index, kind: "sheet" })}
+              onDetails={() => setOpen({ index, kind: "details" })}
+              onRemove={() => remove(index)}
+            />
+          ))}
+          {several && canAdd ? (
+            <button type="button" className="min-h-16 rounded-lg border border-dashed border-line font-semibold text-ink-muted lg:min-h-0" onClick={add}>
+              + Produit
+            </button>
+          ) : null}
+        </div>
+      )}
 
       <EditDialog
         open={open?.kind === "sheet" && shown !== undefined}
@@ -70,7 +70,7 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
       >
         {open && shown ? (
           <TradeInForm
-            paged
+            tiles
             draft={shown}
             onChange={(next) => onChange(drafts.map((current, place) => (place === open.index ? next : current)))}
             idPrefix={`tradein-${open.index + 1}`}

@@ -105,7 +105,7 @@ export default function OrdersTable({
           <tbody>
             {orders?.map((order) => (
               // La ligne entière se clique à la souris ; le bouton « Voir » sert au clavier.
-              <tr key={order.id} onClick={() => onOpen(order.id)}>
+              <tr key={order.id} className="cursor-pointer hover:bg-surface-2" onClick={() => onOpen(order.id)}>
                 <td>
                   <span className="font-display font-bold text-blue-ink">{order.reference}</span>
                   <OfflineBadge syncedAt={order.offlineSyncedAt} soldAt={order.createdAt} />

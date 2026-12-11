@@ -1,5 +1,5 @@
-// Le parcours d'achat des pages d'un appareil (25/11, demande de Mehdi), sans React : les six
-// étapes (Catégorie, Marque, Série, Modèle, État, Couleur), laquelle est en cours, où mène le bouton
+// Le parcours d'achat des pages d'un appareil (25/11, demande de Mehdi), sans React : les
+// étapes (Catégorie, Marque et série, Modèle, État ou Couleur), laquelle est en cours, où mène le bouton
 // retour et les textes. Séparé du composant pour être testé seul.
 import { CONDITION_LABELS } from "@/config/catalog";
 import type { ProductDetail, ProductKind, SeriesPoster } from "@/types/api";
@@ -45,7 +45,8 @@ export type JourneyInput = {
 const LABELS: Record<JourneyStepKey, string> = {
   category: "Catégorie",
   brand: "Marque",
-  series: "Série",
+  // Marque et série se choisissent sur la même page (11/12, remarque de Mehdi) : une seule étape.
+  series: "Marque et série",
   model: "Modèle",
   condition: "État",
   // 25/11, demande de Mehdi : les offres s'affichent dans la visionneuse de couleurs, sans changer de page.
@@ -55,7 +56,7 @@ const LABELS: Record<JourneyStepKey, string> = {
 const TITLES: Record<JourneyStepKey | "end", string> = {
   category: "Choisissez votre catégorie",
   brand: "Choisissez votre marque",
-  series: "Choisissez votre série",
+  series: "Choisissez la marque et la série",
   model: "Choisissez votre modèle",
   condition: "Neuf scellé ou occasion ?",
   color: "Neuf ou occasion, couleur, offre",
@@ -76,7 +77,12 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
   // La dernière étape est la visionneuse (page `/couleurs`) : celle des couleurs, ou celle des variantes (PC, tablettes).
   const viewer = input.hasColors || input.byVariant === true;
   const keys = ORDER.filter(
-    (key) => (key !== "series" || input.series) && (key !== "color" || viewer) && (key !== "condition" || !viewer),
+    (key) =>
+      // La marque n'est une étape à part que sans série (« Autres ») : sinon elle se choisit avec la série.
+      (key !== "brand" || !input.series) &&
+      (key !== "series" || input.series) &&
+      (key !== "color" || viewer) &&
+      (key !== "condition" || !viewer),
   );
   // Sur la fiche finale, l'indice dépasse la dernière étape : aucune n'est en cours, toutes sont faites.
   const currentIndex = input.current === "end" ? keys.length : keys.indexOf(input.current);
@@ -162,6 +168,30 @@ export function productJourney(
     condition,
     color,
     current,
+  };
+}
+
+// Le parcours de la page d'une catégorie (11/12, demande de Mehdi : le montrer dès la catégorie choisie, sinon les
+// premières étapes étaient comptées sans avoir été vues). Marque et série se choisissent ici : une seule étape. Les
+// étapes d'après sont celles de la page d'une série, pour que le compte ne change pas en route.
+export function categoryJourney(
+  category: JourneyInput["category"],
+  brand: JourneyInput["brand"],
+  kind?: ProductKind,
+): JourneyInput {
+  // « Autres » : des produits sans marque ni série, on choisit directement le modèle.
+  const others = brand?.slug === "autres";
+  return {
+    category,
+    brand,
+    // Pas encore choisie : le nom ne s'affiche pas, il sert seulement à garder l'étape.
+    series: others ? null : { name: "", slug: "" },
+    model: null,
+    hasColors: true,
+    ...(usesVariantViewer(kind) ? { byVariant: true } : {}),
+    condition: null,
+    color: null,
+    current: others ? "model" : "series",
   };
 }
 

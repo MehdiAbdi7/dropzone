@@ -12,7 +12,7 @@ type StaffRole = Exclude<Role, "admin" | "customer">;
 const SELLER_EDITS = ["/admin/compte", "/admin/reparations", "/admin/vente", "/admin/echange", "/admin/caisse", "/admin/reglages", "/admin/facture"];
 const EDITS: Record<StaffRole, string[]> = {
   seller: SELLER_EDITS,
-  order_manager: [...SELLER_EDITS, "/admin/livraisons", "/admin/commandes"],
+  order_manager: [...SELLER_EDITS, "/admin/livraisons", "/admin/commandes", "/admin/notifications"],
   technician: ["/admin/compte", "/admin/reparations", "/admin/pieces"],
 };
 

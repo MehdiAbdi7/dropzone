@@ -24,24 +24,22 @@ export default function AdminSubNav() {
   if (tabs.length < 2) return null;
 
   return (
-    // Sur téléphone, une seule rangée qui défile sur le côté (les onglets ne s'empilent plus sur deux lignes) ; dès
-    // 768 px, ils passent à la ligne comme avant.
-    <nav data-restart aria-label={section.label} className="mb-6 flex items-center gap-2 overflow-x-auto border-b border-line pb-3 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
-      <span className="mr-2 hidden shrink-0 whitespace-nowrap admin-title font-display text-sm font-bold md:inline">{section.label}</span>
-      {tabs.map((tab) => (
-        <Link
-          key={tab.href}
-          href={tab.href}
-          aria-current={current?.href === tab.href ? "page" : undefined}
-          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${
-            current?.href === tab.href ? "bg-blue text-on-brand" : "bg-surface-2 text-ink hover:text-blue-ink"
-          }`}
-        >
-          {tab.label}
-          {tab.href === "/admin/livraisons" ? <PendingBadge count={pending} /> : null}
-          {tab.href === "/admin/commandes?type=pickup" ? <PendingBadge count={reservations} /> : null}
-        </Link>
-      ))}
+    // Le même sélecteur que le Comptoir : une seule rangée, qui défile de côté quand elle ne tient pas.
+    <nav data-restart aria-label={section.label} className="mb-6 flex items-center gap-3 border-b border-line pb-3">
+      <span className="hidden shrink-0 whitespace-nowrap admin-title font-display text-sm font-bold md:inline">{section.label}</span>
+      <div className="segmented min-w-0">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={current?.href === tab.href ? "page" : undefined}
+          >
+            {tab.label}
+            {tab.href === "/admin/livraisons" ? <PendingBadge count={pending} /> : null}
+            {tab.href === "/admin/commandes?type=pickup" ? <PendingBadge count={reservations} /> : null}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

@@ -7,6 +7,7 @@ import AdminGuard from "@/features/admin/AdminGuard";
 import AdminMemoryTracker from "@/features/admin/AdminMemoryTracker";
 import { AdminRoleProvider } from "@/features/admin/AdminRoleContext";
 import { BackStepProvider } from "@/features/admin/BackStepContext";
+import ScrollHints from "@/features/admin/ScrollHints";
 import { AdminBottomNav } from "@/features/admin/AdminNav";
 import AdminSidebar from "@/features/admin/AdminSidebar";
 import AdminSubNav from "@/features/admin/AdminSubNav";
@@ -43,6 +44,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <CashDialogProvider>
       {/* La page annonce son étape précédente au bouton retour de la barre du haut. */}
       <BackStepProvider>
+      <ScrollHints />
       {/* `admin-skin` (styles/admin.css) : l'habillage du back-office, sans toucher à celui de la boutique. */}
       {/* min-h-svh : sur une page courte, le fond (admin-glow) et la barre latérale vont jusqu'en bas de l'écran, pas seulement
           jusqu'à la fin du contenu (sinon un espace noir reste en bas). */}

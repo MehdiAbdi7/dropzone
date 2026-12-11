@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AlertIcon, BellIcon } from "@/components/ui/icons";
+import { createPortal } from "react-dom";
+import { AlertIcon, BellIcon, CloseIcon } from "@/components/ui/icons";
 import { isAudioBlocked, playNewOrderChime, subscribeAudioState, unlockAudio } from "@/lib/orderAlertSound";
-import { acknowledge, keepOnly, useAcknowledged } from "./acknowledged";
+import { keepOnly, useAcknowledged } from "./acknowledged";
 import { pruneAcknowledged, shouldRingNow, unseenIds } from "./alertLogic";
+import { NoticeItem, toNotices } from "./notices";
 import { usePendingDeliveries, useReservedPickups } from "./usePendingDeliveries";
 
 // Un rappel tant qu'une commande n'a pas été vue : assez espacé pour ne pas couvrir le comptoir, assez
 // proche pour qu'une commande ne dorme pas.
 const REPEAT_INTERVAL_MS = 30_000;
+// La fenêtre de la cloche reste courte : le reste est sur la page Notifications.
+const SHOWN = 4;
 
 // Les gestes qui comptent comme une « interaction » pour le navigateur : seul un geste débloque le son.
 // touchend en plus de click, car sur tablette un toucher ne déclenche pas toujours de clic.
@@ -78,7 +82,9 @@ export default function NewOrderAlert() {
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: MouseEvent) => {
-      if (box.current && !box.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Element;
+      // Le fond assombri ferme au clic, pas à l'appui : sinon, au doigt, le clic atteindrait ce qu'il cache.
+      if (box.current && !box.current.contains(target) && !target.hasAttribute("data-alert-backdrop")) setOpen(false);
     };
     document.addEventListener("mousedown", onPointer);
     return () => document.removeEventListener("mousedown", onPointer);
@@ -101,55 +107,51 @@ export default function NewOrderAlert() {
         {count > 0 ? label : ""}
       </span>
       {open ? (
-        // Sur téléphone la cloche n'est pas au bord : le panneau prend la largeur de l'écran.
-        <div
-          aria-label="Notifications"
-          className="fixed inset-x-3 top-[4.25rem] z-50 space-y-2 rounded-2xl border border-[var(--admin-line)] bg-surface p-2 shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80"
-        >
-          {unseenDeliveries.length > 0 ? (
-            <Notice
-              title={`${unseenDeliveries.length} nouvelle${unseenDeliveries.length > 1 ? "s" : ""} commande${unseenDeliveries.length > 1 ? "s" : ""} à confirmer`}
-              detail={unseenDeliveries.map((order) => order.reference).join(" · ")}
-              href="/admin/livraisons?status=pending"
-              onOpen={() => setOpen(false)}
-              onSeen={() => acknowledge(unseenDeliveries.map((order) => order.id))}
-            />
-          ) : null}
-          {newReservations.length > 0 ? (
-            <Notice
-              title={`${newReservations.length} nouvelle${newReservations.length > 1 ? "s" : ""} réservation${newReservations.length > 1 ? "s" : ""}`}
-              detail={newReservations.map((order) => `${order.fullName} · ${order.reference}`).join(" · ")}
-              href="/admin/commandes?type=pickup&status=reserved"
-              onOpen={() => setOpen(false)}
-              onSeen={() => acknowledge(newReservations.map((order) => order.id))}
-            />
-          ) : null}
-          {count === 0 ? <p className="px-3 py-2 text-sm text-ink-muted">Rien de nouveau.</p> : null}
-          {audioBlocked && count > 0 ? (
-            <p className="flex items-center gap-2 px-3 py-1 text-xs font-semibold">
-              <AlertIcon size={16} className="shrink-0 text-red" />
-              Son bloqué : touchez la page pour l&apos;activer.
-            </p>
-          ) : null}
-        </div>
+        <>
+          {/* La page s'assombrit sous la barre du haut (11/12) : le panneau se détache, quel que soit le thème. */}
+          {createPortal(<div aria-hidden="true" data-alert-backdrop className="fixed inset-0 z-30 bg-black/50" onClick={() => setOpen(false)} />, document.body)}
+          {/* Sur téléphone la cloche n'est pas au bord : le panneau prend la largeur de l'écran. */}
+          <div
+            role="region"
+            aria-label="Notifications"
+            className="fixed inset-x-3 top-[4.5rem] z-50 overflow-hidden rounded-2xl border border-blue bg-surface shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-3 sm:w-96"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-line py-2 pr-2 pl-4">
+              <p className="admin-title font-display text-base font-bold">Notifications</p>
+              <button type="button" className="icon-btn" aria-label="Fermer les notifications" onClick={() => setOpen(false)}>
+                <CloseIcon />
+              </button>
+            </div>
+            <div className="max-h-[calc(100dvh-12rem)] space-y-2 overflow-y-auto p-3">
+              {toNotices(unseenDeliveries, newReservations)
+                .slice(0, SHOWN)
+                .map((notice) => (
+                  <NoticeItem key={notice.order.id} notice={notice} onOpen={() => setOpen(false)} />
+                ))}
+              {count === 0 ? (
+                <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+                  <span className="grid size-14 place-items-center rounded-full bg-blue-soft text-blue-ink">
+                    <BellIcon size={26} />
+                  </span>
+                  <p className="font-display text-base font-bold">Rien de nouveau</p>
+                  <p className="text-sm text-ink-muted">Les nouvelles livraisons et réservations s&apos;affichent ici.</p>
+                </div>
+              ) : null}
+              {audioBlocked && count > 0 ? (
+                <p className="flex items-center gap-2 px-1 py-1 text-xs font-semibold">
+                  <AlertIcon size={16} className="shrink-0 text-red" />
+                  Son bloqué : touchez la page pour l&apos;activer.
+                </p>
+              ) : null}
+            </div>
+            {count > SHOWN ? (
+              <Link href="/admin/notifications" onClick={() => setOpen(false)} className="block border-t border-line p-3 text-center text-sm font-bold text-blue-ink">
+                Voir toutes les notifications ({count})
+              </Link>
+            ) : null}
+          </div>
+        </>
       ) : null}
-    </div>
-  );
-}
-
-function Notice({ title, detail, href, onOpen, onSeen }: { title: string; detail: string; href: string; onOpen: () => void; onSeen: () => void }) {
-  return (
-    <div className="space-y-2 rounded-xl bg-surface-2 p-3">
-      <p className="text-sm font-bold">{title}</p>
-      <p className="line-clamp-2 text-xs break-words text-ink-muted">{detail}</p>
-      <div className="flex gap-2">
-        <Link href={href} onClick={onOpen} className="btn btn-secondary btn-small flex-1">
-          Voir
-        </Link>
-        <button type="button" className="btn btn-primary btn-small flex-1" onClick={onSeen}>
-          Vu
-        </button>
-      </div>
     </div>
   );
 }

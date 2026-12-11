@@ -3,11 +3,11 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import type { Palette } from "@/config/colors";
-import Breadcrumb from "@/features/shop/Breadcrumb";
 import { CAPSULE_WRAP } from "@/features/shop/capsule";
 import { deviceBrandOptions, OTHERS } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
 import ModelCard from "@/features/shop/ModelCard";
+import { CategoryJourney } from "@/features/shop/ProductJourney";
 import SeriesCard from "@/features/shop/SeriesCard";
 import type { BrandSeries, Category, ProductCard } from "@/types/api";
 import ShopSearch from "./ShopSearch";
@@ -45,6 +45,8 @@ export default function DeviceBrowser({
   const currentName = showOthers ? "Autres" : group?.brand.name;
 
   const brandOptions = deviceBrandOptions(groups, others.length);
+  // Le parcours : une marque n'est « choisie » que si l'adresse la nomme.
+  const chosenBrand = showOthers ? { name: "Autres", slug: OTHERS } : wanted && group ? group.brand : null;
 
   // Choisir une marque dans la liste : l'adresse change sans recharger (la marque affichée se relit
   // dans l'adresse). La liste n'a pas de ligne « aucune marque » : `null` n'arrive jamais ici.
@@ -60,11 +62,11 @@ export default function DeviceBrowser({
   }, [currentName, category.name]);
 
   return (
-    <div className="container-page space-y-5 py-8">
-      <Breadcrumb items={[{ label: "Boutique", href: "/boutique" }, { label: category.name }]} />
+    <div className="container-page space-y-5 py-4">
+      <CategoryJourney category={category} brand={chosenBrand} />
       <header className="space-y-1">
         <h1 className="text-3xl">{category.name}</h1>
-        <p className="text-ink-muted">Choisissez votre série, de la plus récente à la plus ancienne.</p>
+        <p className="text-ink-muted">{chosenBrand ? "Choisissez votre série" : "Choisissez la marque puis la série"}, de la plus récente à la plus ancienne.</p>
       </header>
 
       {/* La capsule (25/11, demande de Mehdi) : la recherche et la liste des marques, collées sous

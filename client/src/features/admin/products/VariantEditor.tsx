@@ -153,12 +153,11 @@ export default function VariantEditor({
       {canEdit && (canBeRefurbished || onRemove) ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 sm:px-5">
           {canBeRefurbished ? (
-            <div role="group" aria-label="État" className="flex gap-1.5">
+            <div role="group" aria-label="État" className="segmented">
               {(["new", "refurbished"] as const).map((condition) => (
                 <button
                   key={condition}
                   type="button"
-                  className="chip"
                   aria-pressed={variant.condition === condition}
                   onClick={() => onChange(withCondition(variant, kind, condition))}
                 >
@@ -178,45 +177,40 @@ export default function VariantEditor({
       ) : null}
 
       {/* Sur téléphone les cinq onglets ne tiennent pas : la barre défile, sans barre de défilement visible. */}
-      <div
-        role="tablist"
-        aria-label="Parties de la variante"
-        className="flex gap-1 overflow-x-auto border-b border-line bg-surface-2/40 px-2 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {tabs.map((item) => {
-          const active = item.id === tab;
-          return (
-            <button
-              key={item.id}
-              id={id(`tab-${item.id}`)}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls={id(`panel-${item.id}`)}
-              tabIndex={active ? 0 : -1}
-              onClick={(event) => {
-                setChosenTab(item.id);
-                // L'onglet touché se centre dans la barre : sur téléphone, le suivant apparaît à demi.
-                event.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-              }}
-              onKeyDown={onTabKeyDown}
-              className={`flex shrink-0 items-center gap-2 rounded-t-lg border border-b-0 px-2.5 py-2 text-sm font-semibold transition-colors sm:px-3 ${
-                active ? "border-line bg-surface text-ink" : "border-transparent text-ink-muted hover:text-ink"
-              }`}
-            >
-              {item.label}
-              {item.problems.length > 0 ? (
-                <span
-                  aria-label={`À compléter : ${item.problems.join(", ")}`}
-                  title={`À compléter : ${item.problems.join(", ")}`}
-                  className="grid size-5 place-items-center rounded-full bg-amber text-xs font-bold text-on-brand"
-                >
-                  !
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
+      <div className="border-b border-line px-3 py-2">
+        <div role="tablist" aria-label="Parties de la variante" className="segmented">
+          {tabs.map((item) => {
+            const active = item.id === tab;
+            return (
+              <button
+                key={item.id}
+                id={id(`tab-${item.id}`)}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls={id(`panel-${item.id}`)}
+                tabIndex={active ? 0 : -1}
+                onClick={(event) => {
+                  setChosenTab(item.id);
+                  // L'onglet touché se centre dans la barre : sur téléphone, le suivant apparaît à demi.
+                  event.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+                }}
+                onKeyDown={onTabKeyDown}
+              >
+                {item.label}
+                {item.problems.length > 0 ? (
+                  <span
+                    aria-label={`À compléter : ${item.problems.join(", ")}`}
+                    title={`À compléter : ${item.problems.join(", ")}`}
+                    className="grid size-5 place-items-center rounded-full bg-amber text-xs font-bold text-on-brand"
+                  >
+                    !
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <fieldset disabled={!canEdit} className="min-w-0 p-4 sm:p-5">

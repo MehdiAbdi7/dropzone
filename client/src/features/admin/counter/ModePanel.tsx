@@ -136,15 +136,18 @@ export default function ModePanel({
       </p>
       {/* Sur ordinateur, côte à côte sur un seul écran ; sur téléphone et tablette, l'une sous l'autre. */}
       <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1">
-        <section aria-label="Ce que le magasin donne" className="card flex min-h-0 flex-col gap-2 p-3">
+        <section aria-label={exchange ? "Ce que le magasin propose" : "Ce que le magasin donne"} className="card flex min-h-0 flex-col gap-2 p-3">
+          {/* En échange, chaque côté dit toujours qui donne quoi, même vide (11/12). */}
+          {exchange || lines.length > 0 ? (
+            <h2 className="text-base">
+              {exchange ? "Ce que le magasin propose" : "Articles"}
+              {lines.length > 1 ? ` (${lines.length})` : ""}
+            </h2>
+          ) : null}
           {lines.length === 0 ? (
             <ChoosePhone onClick={() => choose(null)} />
           ) : (
             <>
-              <h2 className="text-base">
-                {exchange ? "Le client prend" : "Articles"}
-                {lines.length > 1 ? ` (${lines.length})` : ""}
-              </h2>
               <div className={tileGrid(lines.length > 1 ? lines.length + 1 : 1)}>
                 {lines.map((line) => (
                   <PhoneTile

@@ -8,11 +8,13 @@ export default function VariantStatusPicker({ status, onChange }: { status: Prod
     <fieldset className="space-y-1">
       <div className="flex flex-nowrap items-center gap-2">
         <legend className="float-left mr-1 text-sm font-semibold">Statut</legend>
-        {(["published", "draft"] as const).map((option) => (
-          <button key={option} type="button" className="chip" aria-pressed={status === option} onClick={() => onChange(option)}>
-            {option === "published" ? "Publiée" : "Brouillon"}
-          </button>
-        ))}
+        <div className="segmented">
+          {(["published", "draft"] as const).map((option) => (
+            <button key={option} type="button" aria-pressed={status === option} onClick={() => onChange(option)}>
+              {option === "published" ? "Publiée" : "Brouillon"}
+            </button>
+          ))}
+        </div>
       </div>
       {status === "draft" ? (
         <p className="text-xs text-ink-muted">Invisible dans la boutique et impossible à vendre, même au comptoir.</p>

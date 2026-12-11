@@ -1,7 +1,7 @@
 // Les deux onglets des listes de commandes (Livraisons, Réservations) : « Nouvelles commandes », celles
 // qui viennent d'arriver et attendent d'être vues, et « En cours », celles qu'on suit déjà. Une
 // commande qui arrive ne se noie plus parmi celles en cours. Le nombre de nouvelles ressort en rouge.
-// Depuis le 20/11, un rail gris où l'onglet choisi est une pastille bleue (`.admin-seg`, styles/admin.css).
+// Depuis le 20/11, le même sélecteur que le Comptoir (`.segmented`, styles/components.css).
 export type OrdersTab = "new" | "ongoing";
 
 export default function OrdersTabs({
@@ -17,7 +17,7 @@ export default function OrdersTabs({
   ongoingCount: number | undefined;
 }) {
   return (
-    <div role="group" aria-label="Commandes à voir" className="admin-seg self-start">
+    <div role="group" aria-label="Commandes à voir" className="segmented">
       <button type="button" aria-pressed={tab === "new"} onClick={() => onChange("new")}>
         Nouvelles
         <span className="hidden sm:inline">commandes</span>

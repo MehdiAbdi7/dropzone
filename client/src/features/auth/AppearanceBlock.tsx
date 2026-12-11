@@ -30,14 +30,13 @@ export default function AppearanceBlock({ panel }: { panel: string }) {
         </h2>
         <p className="text-sm text-ink-muted">Votre choix vous suit : il revient à chaque connexion, sur tous vos appareils.</p>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
+      <div className="segmented">
         {CHOICES.map((choice) => (
           <button
             key={choice.value}
             type="button"
             aria-pressed={shown === choice.value}
             onClick={() => choose(choice.value)}
-            className={`btn ${shown === choice.value ? "btn-primary" : "btn-secondary"}`}
           >
             {choice.label}
           </button>

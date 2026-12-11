@@ -81,7 +81,7 @@ const COLUMNS = ["grid-cols-1", "grid-cols-1", "grid-cols-2", THREE, "grid-cols-
 export const tileGrid = (count: number) => `grid min-h-0 flex-1 auto-rows-fr gap-2 ${COLUMNS[count] ?? THREE}`;
 
 // La case vide : toute la case se touche, avec un vrai bouton au milieu.
-export function ChoosePhone({ onClick, className = "" }: { onClick: () => void; className?: string }) {
+export function ChoosePhone({ onClick, label = "Choisir un produit", className = "" }: { onClick: () => void; label?: string; className?: string }) {
   return (
     <button
       type="button"
@@ -89,7 +89,7 @@ export function ChoosePhone({ onClick, className = "" }: { onClick: () => void; 
       onClick={onClick}
     >
       <GridIcon className="h-16 w-16 text-blue-ink/70" />
-      <span className="btn btn-primary pointer-events-none">Choisir un produit</span>
+      <span className="btn btn-primary pointer-events-none">{label}</span>
     </button>
   );
 }
