@@ -49,6 +49,7 @@ describe("réglages du magasin", () => {
         openingTime: "09:00",
         closingTime: "20:00",
         closedDays: [],
+        weekHours: {},
         reservationAdvance: 0,
         baridiNumber: "",
         costPinHash: null,

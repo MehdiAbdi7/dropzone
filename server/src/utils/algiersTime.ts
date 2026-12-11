@@ -10,14 +10,17 @@ const SLOT_MINUTES = 30;
 const MIN_NOTICE_MINUTES = 30;
 
 export type DayHours = { date: string; openingTime: string; closingTime: string };
-export type StoreHours = { openingTime: string; closingTime: string; closedDays: number[]; days?: DayHours[] };
+export type Hours = { openingTime: string; closingTime: string };
+// `week` : les horaires propres à un jour de la semaine (0 = dimanche … 6 = samedi), depuis le 11/12.
+export type StoreHours = Hours & { closedDays: number[]; week?: Record<string, Hours>; days?: DayHours[] };
 
 // Les horaires d'une date : ceux saisis pour ce jour (09/12), qui ouvrent même un jour de fermeture, sinon les horaires
-// habituels. Null quand le magasin est fermé.
+// de ce jour de la semaine. Null quand le magasin est fermé.
 export function hoursOn(hours: StoreHours, date: string): { openingTime: string; closingTime: string } | null {
   const special = hours.days?.find((day) => day.date === date);
   if (special) return special;
-  return hours.closedDays.includes(new Date(`${date}T00:00:00Z`).getUTCDay()) ? null : hours;
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return hours.closedDays.includes(weekday) ? null : (hours.week?.[weekday] ?? hours);
 }
 
 // Le jour à Alger d'un instant : « 2026-11-13 ».

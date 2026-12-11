@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, algiersDate, describePickupDay, pickupDays, pickupSlots } from "./algiersTime";
+import { hoursOn, addDays, algiersDate, describePickupDay, pickupDays, pickupSlots } from "./algiersTime";
 
 // La copie front des créneaux de retrait (14/11) : le formulaire propose ce que l'API acceptera.
 const hours = { openingTime: "09:00", closingTime: "20:00", closedDays: [] as number[] };
@@ -53,5 +53,16 @@ describe("describePickupDay", () => {
       date: "16 novembre",
       relative: null,
     });
+  });
+});
+
+describe("les horaires de chaque jour de la semaine (11/12)", () => {
+  const hours = { openingTime: "09:00", closingTime: "20:00", closedDays: [6], week: { "5": { openingTime: "16:00", closingTime: "22:00" } } };
+
+  it("prend les heures du jour, sinon les heures de base, et rien un jour fermé", () => {
+    // 11/12/2026 est un vendredi, le 12 un samedi, le 13 un dimanche.
+    expect(hoursOn(hours, "2026-12-11")).toEqual({ openingTime: "16:00", closingTime: "22:00" });
+    expect(hoursOn(hours, "2026-12-13")).toMatchObject({ openingTime: "09:00", closingTime: "20:00" });
+    expect(hoursOn(hours, "2026-12-12")).toBeNull();
   });
 });
