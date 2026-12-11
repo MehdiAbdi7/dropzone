@@ -3,10 +3,12 @@
 import { useState } from "react";
 import {
   useCreateExpenseCategoryMutation,
+  useDeleteExpenseCategoryMutation,
   useExpenseCategoriesQuery,
   useUpdateExpenseCategoryMutation,
   type ExpenseCategory,
 } from "@/features/admin/api/expensesApi";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { Cost, CostInput } from "@/features/admin/costs/CostGuard";
 import { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
 import EditDialog from "@/features/admin/products/EditDialog";
@@ -120,6 +122,7 @@ function AddCategory() {
 
 function CategoryRow({ category }: { category: ExpenseCategory }) {
   const [update, { isLoading }] = useUpdateExpenseCategoryMutation();
+  const [remove] = useDeleteExpenseCategoryMutation();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name);
   const [kind, setKind] = useState<CategoryKind>(kindOf(category));
@@ -135,6 +138,15 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
       await update({ id: category.id, name: name.trim(), ...body }).unwrap();
       setEditing(false);
       setProblem(null);
+    } catch (failure) {
+      setProblem(errorMessage(failure));
+    }
+  }
+
+  // Le serveur refuse une catégorie qui a des dépenses et le dit : le message s'affiche sous la ligne.
+  async function removeForGood() {
+    try {
+      await remove(category.id).unwrap();
     } catch (failure) {
       setProblem(errorMessage(failure));
     }
@@ -195,6 +207,15 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
           <button type="button" className="btn btn-secondary btn-small" disabled={isLoading} onClick={toggleArchive}>
             {isArchived ? "Rétablir" : "Archiver"}
           </button>
+          <ConfirmDialog
+            trigger="Supprimer"
+            triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
+            title={`Supprimer « ${category.name} » ?`}
+            confirmLabel="Supprimer"
+            onConfirm={removeForGood}
+          >
+            La catégorie disparaît pour de bon. Si elle a déjà des dépenses (même annulées), elle ne peut pas être supprimée : archive-la.
+          </ConfirmDialog>
         </div>
       )}
       {problem ? (
