@@ -2,8 +2,8 @@ import { Router } from "express";
 import { requireAuth, requireOwnPassword, requireRole, requireStaff } from "../../middlewares/auth.js";
 import { accountLimiter, forgotPasswordLimiter, loginLimiter, registerLimiter, resendCodeLimiter, resendResetLimiter, resetPasswordLimiter, verifyCodeLimiter } from "../../middlewares/rateLimiters.js";
 import { validate } from "../../middlewares/validate.js";
-import { deleteMe, getMe, patchEmail, patchMe, patchPassword, postForgotPassword, postResendReset, postResetPassword, postLogin, postLogout, postRegister, postResendCode, postVerifyCode } from "./auth.controller.js";
-import { changeEmailSchema, changePasswordSchema, deleteMeSchema, forgotPasswordSchema, loginSchema, resendResetSchema, resetPasswordSchema, registerSchema, resendCodeSchema, updateMeSchema, verifyCodeSchema } from "./auth.schema.js";
+import { deleteMe, getMe, patchEmail, patchMe, patchPassword, postForgotPassword, postResendReset, postResetPassword, postLogin, postResendLogin, postVerifyLogin, postLogout, postRegister, postResendCode, postVerifyCode } from "./auth.controller.js";
+import { changeEmailSchema, changePasswordSchema, deleteMeSchema, forgotPasswordSchema, loginSchema, resendResetSchema, resetPasswordSchema, registerSchema, resendCodeSchema, resendLoginSchema, verifyLoginSchema, updateMeSchema, verifyCodeSchema } from "./auth.schema.js";
 
 export const authRouter = Router();
 
@@ -14,6 +14,8 @@ authRouter.post("/password/forgot", forgotPasswordLimiter, validate({ body: forg
 authRouter.post("/password/forgot/resend", resendResetLimiter, validate({ body: resendResetSchema }), postResendReset);
 authRouter.post("/password/reset", resetPasswordLimiter, validate({ body: resetPasswordSchema }), postResetPassword);
 authRouter.post("/login", loginLimiter, validate({ body: loginSchema }), postLogin);
+authRouter.post("/login/resend", resendCodeLimiter, validate({ body: resendLoginSchema }), postResendLogin);
+authRouter.post("/login/verify", verifyCodeLimiter, validate({ body: verifyLoginSchema }), postVerifyLogin);
 authRouter.post("/logout", postLogout);
 authRouter.get("/me", requireAuth, getMe);
 authRouter.patch("/me", requireAuth, validate({ body: updateMeSchema }), patchMe);

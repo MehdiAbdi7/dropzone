@@ -21,6 +21,11 @@ const registrationId = z.uuid({ error: "Inscription expirée, recommencez." });
 export const resendCodeSchema = z.object({ registrationId });
 export const verifyCodeSchema = z.object({ registrationId, code: z.string().regex(/^\d{6}$/, { error: "Le code a 6 chiffres" }) });
 
+// La connexion administrateur (12/12) : l'identifiant rendu par la connexion, puis le code reçu par email.
+const loginId = z.uuid({ error: "Demande expirée, reconnectez-vous." });
+export const resendLoginSchema = z.object({ loginId });
+export const verifyLoginSchema = z.object({ loginId, code: z.string().regex(/^\d{6}$/, { error: "Le code a 6 chiffres" }) });
+
 // Mot de passe oublié : l'email, puis le code et le nouveau mot de passe en une seule requête.
 const resetId = z.uuid({ error: "Demande expirée, recommencez." });
 export const forgotPasswordSchema = z.object({ email });

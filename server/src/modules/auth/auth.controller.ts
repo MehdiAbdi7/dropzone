@@ -3,6 +3,8 @@ import { changeEmail, changePassword, deleteAccount, getProfile, login, updatePr
 import { resendResetCode, resetPassword, startPasswordReset } from "./passwordReset.service.js";
 import { resendRegistrationCode, startRegistration, verifyRegistration } from "./registration.service.js";
 import { clearTokenCookie, setTokenCookie } from "./token.js";
+import { resendAdminCode, startAdminLogin, verifyAdminCode } from "./adminLogin.service.js";
+import { env } from "../../config/env.js";
 
 // Le numéro de version des sessions va dans le cookie, jamais dans la réponse.
 export async function postRegister(req: Request, res: Response) {
@@ -37,6 +39,21 @@ export async function postResetPassword(req: Request, res: Response) {
 
 export async function postLogin(req: Request, res: Response) {
   const { tokenVersion, ...user } = await login(req.body.email, req.body.password);
+  // L'administrateur n'a pas encore de cookie : 202 « reçu, pas fini », le code part par email.
+  if (user.role === "admin" && env.ADMIN_EMAIL_CODE === "on") {
+    res.status(202).json({ data: await startAdminLogin({ id: user.id, email: user.email, tokenVersion }) });
+    return;
+  }
+  setTokenCookie(res, user.id, user.role, tokenVersion);
+  res.json({ data: user });
+}
+
+export async function postResendLogin(req: Request, res: Response) {
+  res.json({ data: await resendAdminCode(req.body.loginId) });
+}
+
+export async function postVerifyLogin(req: Request, res: Response) {
+  const { tokenVersion, ...user } = await verifyAdminCode(req.body.loginId, req.body.code);
   setTokenCookie(res, user.id, user.role, tokenVersion);
   res.json({ data: user });
 }

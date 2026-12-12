@@ -7,6 +7,7 @@ import { useResendCodeMutation, useVerifyRegistrationMutation } from "./authApi"
 import CodeInput from "./CodeInput";
 import { CODE_LENGTH, resendTime, signupStore, type PendingCode } from "./pendingCode";
 import ResendCode from "./ResendCode";
+import SpamHint from "./SpamHint";
 
 // Le deuxième temps de l'inscription (02/12) : le code reçu par email, envoyé dès le sixième chiffre.
 export default function CodeForm({ pending }: { pending: PendingCode }) {
@@ -65,9 +66,10 @@ export default function CodeForm({ pending }: { pending: PendingCode }) {
         <h1 className="text-center text-2xl">Vérifiez votre email</h1>
         <p className="text-sm text-ink-muted">
           Entrez le code à {CODE_LENGTH} chiffres envoyé à <strong className="wrap-anywhere text-ink">{pending.email}</strong>. Il est valable
-          10 minutes. Rien reçu ? Regardez dans les courriers indésirables.
+          10 minutes.
         </p>
       </div>
+      <SpamHint />
       <CodeInput ref={input} value={code} onValue={change} readOnly={isLoading || done} error={error ? errorMessage(error) : undefined} />
       <button type="submit" className="btn btn-primary w-full" disabled={isLoading || done || code.length !== CODE_LENGTH}>
         {isLoading || done ? "Vérification…" : "Valider mon compte"}

@@ -9,6 +9,9 @@ export type RegisterInput = {
   phone: string;
 };
 
+// La connexion administrateur en attente du code reçu par email.
+export type AdminChallenge = { loginId: string; email: string; resendIn: number };
+
 type ProfileInput = Partial<
   Pick<User, "firstName" | "lastName" | "phone" | "addressWilaya" | "addressCommune" | "addressLine">
 > & { theme?: "light" | "dark" };
@@ -20,8 +23,18 @@ export const authApi = api.injectEndpoints({
       transformResponse: (body: { data: User }) => body.data,
       providesTags: ["Me"],
     }),
-    login: build.mutation<User, { email: string; password: string }>({
+    // L'administrateur n'est pas connecté par son seul mot de passe (12/12) : la réponse est alors une demande de code.
+    login: build.mutation<User | AdminChallenge, { email: string; password: string }>({
       query: (body) => ({ url: "/auth/login", method: "POST", body }),
+      transformResponse: (body: { data: User | AdminChallenge }) => body.data,
+      invalidatesTags: ["Me", "MyOrders"],
+    }),
+    resendLoginCode: build.mutation<{ resendIn: number }, { loginId: string }>({
+      query: (body) => ({ url: "/auth/login/resend", method: "POST", body }),
+      transformResponse: (body: { data: { resendIn: number } }) => body.data,
+    }),
+    verifyLogin: build.mutation<User, { loginId: string; code: string }>({
+      query: (body) => ({ url: "/auth/login/verify", method: "POST", body }),
       transformResponse: (body: { data: User }) => body.data,
       invalidatesTags: ["Me", "MyOrders"],
     }),
@@ -91,6 +104,8 @@ export const authApi = api.injectEndpoints({
 export const {
   useMeQuery,
   useLoginMutation,
+  useResendLoginCodeMutation,
+  useVerifyLoginMutation,
   useRegisterMutation,
   useResendCodeMutation,
   useVerifyRegistrationMutation,
