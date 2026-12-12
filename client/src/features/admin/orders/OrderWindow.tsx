@@ -13,6 +13,7 @@ import EditOrderForm from "./EditOrderForm";
 import OrderDetails from "./OrderDetails";
 import { CallSheet } from "./OrderInfo";
 import OrderStepper from "./OrderStepper";
+import ReceiptViewer from "./ReceiptViewer";
 import StepActions from "./StepActions";
 import { takenByLabel } from "./orderLabels";
 import { initialStep, orderSteps, type OrderStep } from "./orderSteps";
@@ -111,6 +112,8 @@ function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => vo
       </header>
 
       <div className="space-y-5 p-5">
+        {/* La photo est réservée à qui traite les commandes (le serveur le vérifie). */}
+        {canEdit(role, "/admin/commandes") ? <ReceiptViewer order={order} /> : null}
         {/* La facture (lot 6) : livraison à partir de « En préparation », retrait une fois récupéré, vente et
             échange tout de suite. Préremplie avec toutes les infos de la commande. */}
         <PaperButtons paper={{ ...order, method: order.payments?.at(-1)?.method ?? null, advance: order.advancePaidAt ? (order.advanceAmount ?? undefined) : undefined }} />

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import ReceiptViewer from "./ReceiptViewer";
 import { useChangeStatusMutation, useReceiveAdvanceMutation, useShareBaridiNumberMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
 import CollectDelivery from "@/features/admin/deliveries/CollectDelivery";
 import ReturnDelivery from "@/features/admin/deliveries/ReturnDelivery";
@@ -137,7 +136,13 @@ function BaridiActions({ order }: { order: AdminOrder }) {
             Numéro envoyé au client ({order.baridiNumber}). Quand le virement de {advance} est arrivé, confirmez-le : il entre dans
             l&apos;argent du jour en BaridiMob.
           </p>
-          <ReceiptViewer order={order} />
+          <p className="text-sm font-semibold">
+            {!order.receipt
+              ? "Le client n'a pas encore envoyé de reçu."
+              : order.receipt.refusedAt
+                ? "Reçu refusé, en attente d'un autre."
+                : "Le client a envoyé son reçu : comparez-le avec « Voir le reçu », en haut, avant de confirmer."}
+          </p>
           <ConfirmDialog
             trigger="Avance reçue"
             title={`Avance reçue pour la commande ${order.reference} ?`}
