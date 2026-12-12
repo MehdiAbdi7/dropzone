@@ -53,6 +53,57 @@ describe("catégories", () => {
     expect(await prisma.expenseCategory.count()).toBe(1);
   });
 
+  it("l'admin supprime une dépense pour de bon, annulée ou non, et une charge cochée se décoche", async () => {
+    const agent = await admin();
+    const cat = await category(agent, { name: "Loyer", fixedAmount: 60000, fixedPeriod: "month" });
+    const manual = (await agent.post("/admin/expenses").send({ categoryId: cat.id, description: "x", amount: 100, spentOn: "2026-12-10" }).expect(201)).body.data;
+    await agent.post(`/admin/expenses/${manual.id}/void`).send({ reason: "erreur" }).expect(200);
+    await agent.delete(`/admin/expenses/${manual.id}`).expect(200);
+    await agent.delete(`/admin/expenses/${manual.id}`).expect(404);
+    expect(await prisma.expense.count()).toBe(0);
+    expect(await prisma.expenseChange.count()).toBe(0);
+
+    const ticked = (await agent.post("/admin/expenses/charges/tick").send({ categoryId: cat.id, period: "2026-12" }).expect(201)).body.data;
+    await agent.delete(`/admin/expenses/${ticked.id}`).expect(200);
+    const charges = (await agent.get("/admin/expenses/charges").query({ period: "2026-12" }).expect(200)).body.data;
+    expect(charges[0].expense).toBeNull();
+  });
+
+  it("l'admin supprime une catégorie avec toutes ses dépenses (force), la liste dit combien", async () => {
+    const agent = await admin();
+    const cat = await category(agent, { name: "Divers" });
+    for (const description of ["a", "b"]) {
+      await agent.post("/admin/expenses").send({ categoryId: cat.id, description, amount: 100, spentOn: "2026-12-10" }).expect(201);
+    }
+    expect((await agent.get("/admin/expense-categories").expect(200)).body.data[0].expenseCount).toBe(2);
+    await agent.delete(`/admin/expense-categories/${cat.id}`).expect(409);
+    const done = await agent.delete(`/admin/expense-categories/${cat.id}`).query({ force: "1" }).expect(200);
+    expect(done.body.data).toEqual({ id: cat.id, deletedExpenses: 2 });
+    expect(await prisma.expense.count()).toBe(0);
+    expect(await prisma.expenseCategory.count()).toBe(0);
+  });
+
+  it("l'admin vide les dépenses d'une période d'un coup, sans toucher aux autres", async () => {
+    const agent = await admin();
+    const cat = await category(agent, { name: "Divers" });
+    for (const spentOn of ["2026-11-30", "2026-12-01", "2026-12-10"]) {
+      await agent.post("/admin/expenses").send({ categoryId: cat.id, description: spentOn, amount: 100, spentOn }).expect(201);
+    }
+    const done = await agent.delete("/admin/expenses").query({ from: "2026-12-01", to: "2026-12-31" }).expect(200);
+    expect(done.body.data).toEqual({ deleted: 2 });
+    expect((await prisma.expense.findMany()).map((expense) => expense.description)).toEqual(["2026-11-30"]);
+    const { agent: seller } = await loginAs("seller", "seller-clear@test.dz");
+    await seller.delete("/admin/expenses").query({ from: "2026-11-01", to: "2026-11-30" }).expect(403);
+  });
+
+  it("supprimer une dépense est réservé à l'admin", async () => {
+    const agent = await admin();
+    const cat = await category(agent, { name: "Divers" });
+    const expense = (await agent.post("/admin/expenses").send({ categoryId: cat.id, description: "x", amount: 100, spentOn: "2026-12-10" }).expect(201)).body.data;
+    const { agent: seller } = await loginAs("seller", "seller-del-expense@test.dz");
+    await seller.delete(`/admin/expenses/${expense.id}`).expect(403);
+  });
+
   it("la suppression d'une catégorie est réservée à l'admin", async () => {
     const agent = await admin();
     const cat = await category(agent, { name: "Divers" });

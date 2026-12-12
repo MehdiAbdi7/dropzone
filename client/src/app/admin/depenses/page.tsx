@@ -3,8 +3,9 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { flushSync } from "react-dom";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PrintCopy from "@/components/ui/PrintCopy";
-import { useExpenseCategoriesQuery, useExpensesQuery, type Expense } from "@/features/admin/api/expensesApi";
+import { useClearExpensesMutation, useDeleteExpenseMutation, useExpenseCategoriesQuery, useExpensesQuery, type Expense } from "@/features/admin/api/expensesApi";
 import { useHistoryQuery } from "@/features/admin/api/historyApi";
 import { Cost, useCosts } from "@/features/admin/costs/CostGuard";
 import CategoriesDialog from "@/features/admin/expenses/CategoriesDialog";
@@ -45,6 +46,7 @@ function Expenses() {
   const { from, to } = periodRange(view.kind, view.anchor);
 
   const { data, error, isFetching } = useExpensesQuery({ from, to });
+  const [clearAll] = useClearExpensesMutation();
   const categories = useExpenseCategoriesQuery();
   // Le bénéfice des ventes de la même période (l'Historique), pour montrer le bénéfice avant et après les charges.
   const history = useHistoryQuery({ from, to });
@@ -204,9 +206,23 @@ function Expenses() {
           </section>
 
           <section aria-label="Liste des dépenses" className="card p-4">
-            <h2 className="mb-2 text-lg">
-              Dépenses <span className="text-sm font-normal text-ink-muted">({data.expenses.length})</span>
-            </h2>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg">
+                Dépenses <span className="text-sm font-normal text-ink-muted">({data.expenses.length})</span>
+              </h2>
+              {data.expenses.length > 0 ? (
+                <ConfirmDialog
+                  trigger="Tout supprimer"
+                  triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
+                  title={`Supprimer les ${data.expenses.length} dépenses de ${label} ?`}
+                  confirmLabel="Tout supprimer pour de bon"
+                  onConfirm={() => void clearAll({ from: data.from, to: data.to })}
+                >
+                  Toutes les dépenses de cette période (annulées comprises) disparaissent pour de bon, avec leurs traces. Le bénéfice de l&apos;historique est recalculé.
+                  Les catégories et les charges fixes restent. Ce clic ne se défait pas.
+                </ConfirmDialog>
+              ) : null}
+            </div>
             {data.expenses.length === 0 ? (
               <p className="text-ink-muted">Rien de saisi sur cette période. « + Dépense » pour commencer.</p>
             ) : (
@@ -255,6 +271,7 @@ function Expenses() {
 // corrections sont écrites dessous (la trace).
 function ExpenseRow({ expense, onEdit, onVoid }: { expense: Expense; onEdit: () => void; onVoid: () => void }) {
   const voided = expense.voidedAt !== null;
+  const [remove, removeState] = useDeleteExpenseMutation();
   return (
     <li className="space-y-1 py-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -272,17 +289,34 @@ function ExpenseRow({ expense, onEdit, onVoid }: { expense: Expense; onEdit: () 
             {formatPrice(expense.amount)}
           </Cost>
         </span>
-        {voided ? null : (
-          <div className="flex gap-2">
-            <button type="button" className="btn btn-secondary btn-small" onClick={onEdit}>
-              Corriger
-            </button>
-            <button type="button" className="btn btn-secondary btn-small" onClick={onVoid}>
-              Annuler
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {voided ? null : (
+            <>
+              <button type="button" className="btn btn-secondary btn-small" onClick={onEdit}>
+                Corriger
+              </button>
+              <button type="button" className="btn btn-secondary btn-small" onClick={onVoid}>
+                Annuler
+              </button>
+            </>
+          )}
+          {/* L'admin a la main totale (13/12) : supprimer efface la ligne et sa trace, sans retour. */}
+          <ConfirmDialog
+            trigger="Supprimer"
+            triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
+            title={`Supprimer « ${expense.description} » ?`}
+            confirmLabel="Supprimer pour de bon"
+            onConfirm={() => void remove(expense.id)}
+          >
+            La dépense disparaît de la liste et du bénéfice, avec sa trace de corrections. Ce clic ne se défait pas. Pour garder une trace, utilise « Annuler » à la place.
+          </ConfirmDialog>
+        </div>
       </div>
+      {removeState.error ? (
+        <p role="alert" className="field-error">
+          {errorMessage(removeState.error)}
+        </p>
+      ) : null}
       {voided ? (
         <p className="text-xs text-red">
           Annulée{expense.voidedByName ? ` par ${expense.voidedByName}` : ""} : {expense.voidReason}
