@@ -25,8 +25,8 @@
   .admin-skin .card {
     border: 1px solid var(--admin-line);
     background:
-      var(--neon-lines-red) left top / min(45%, 6.5rem) auto no-repeat,
-      var(--neon-lines-blue) right bottom / min(45%, 6.5rem) auto no-repeat,
+      var(--neon-lines-red) left top / min(32%, 4.5rem) auto no-repeat,
+      var(--neon-lines-blue) right bottom / min(32%, 4.5rem) auto no-repeat,
       radial-gradient(10rem 7.5rem at 0 0, rgb(255 46 77 / 0.1), transparent 70%),
       radial-gradient(10rem 7.5rem at 100% 100%, rgb(61 75 255 / 0.13), transparent 70%),
       var(--surface);
