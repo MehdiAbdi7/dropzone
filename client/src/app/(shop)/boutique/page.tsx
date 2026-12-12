@@ -16,17 +16,15 @@ export default async function ShopPage() {
   const categories = await publicFetch<Category[]>("/categories");
 
   return (
-    <ShopBackdrop contentMax={1200}>
-      {/* Sur ordinateur (12/12), le bloc est au milieu de l'écran : en haut, il laissait la moitié basse vide. */}
-      <div className="container-page space-y-6 py-8 lg:flex lg:min-h-[calc(100svh-var(--spacing-header))] lg:flex-col lg:justify-center">
-        <header className="flex flex-wrap items-end justify-between gap-4">
+    <ShopBackdrop contentMax={1200} top>
+      {/* Refonte « Rayons » (12/12) : titre et recherche au centre, les rayons en mosaïque, la ligne de confiance dessous. */}
+      <div className="container-page space-y-4 py-4 lg:space-y-6 lg:py-8">
+        <header className="flex flex-col items-center gap-3 text-center">
           <div className="space-y-1">
-            <h1 className="text-3xl">Boutique</h1>
-            <p className="text-ink-muted">
-              Choisissez une catégorie pour voir les marques et les modèles.
-            </p>
+            <h1 className="text-2xl sm:text-3xl">Boutique</h1>
+            <p className="hidden text-ink-muted sm:block">Choisissez un rayon, ou cherchez directement votre modèle.</p>
           </div>
-          <ShopSearch />
+          <ShopSearch className="w-full sm:w-[28rem]" placeholder="Chercher un modèle, ex. iPhone 15" />
         </header>
         {!categories ? (
           <p role="alert" className="card p-6">
@@ -40,6 +38,9 @@ export default async function ShopPage() {
         ) : (
           <CategoryGrid categories={categories} />
         )}
+        <p className="text-center text-xs text-ink-muted sm:text-sm">
+          Neuf scellé ou occasion testée · Livraison dans les 69 wilayas · Paiement à la livraison
+        </p>
       </div>
     </ShopBackdrop>
   );

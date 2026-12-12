@@ -73,7 +73,7 @@ export default function CategoriesSection() {
               title={category.name}
               meta={cardMeta(category)}
               badge={category.featured ? "Mise en avant" : undefined}
-              preview={<CategoryArt category={category} />}
+              preview={<CategoryArt category={category} stand />}
               onOpen={() => setOpenId(category.id)}
             />
           </li>
@@ -135,6 +135,14 @@ function CategoryEditor({ category }: { category: Category }) {
               decor={false}
               nameOf={photoLabel}
             />
+          </div>
+          {/* Le rendu dans la Boutique, avec le socle (12/12) : il se place sous le plus bas des appareils et suit leurs
+              déplacements. Mis à jour à l'enregistrement de la composition. */}
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-ink-muted">Rendu dans la Boutique, avec le socle</p>
+            <div className="relative h-40 rounded-2xl border border-line bg-surface">
+              <CategoryArt category={category} className="absolute inset-3" stand />
+            </div>
           </div>
           {category.photos.length === 0 ? (
             <p className="text-sm text-ink-muted">

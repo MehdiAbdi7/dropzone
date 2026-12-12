@@ -1,75 +1,113 @@
 import Link from "next/link";
 import type { Category } from "@/types/api";
 import CategoryArt from "./CategoryArt";
-import { categoryCaption } from "./labels";
+import { categoryCaption, topBrands } from "./labels";
 
-// La page `/boutique` (refonte du 12/11, décision de Mehdi) : les catégories seules, en cartes
-// (la composition de photos réglée dans Personnalisation, et le nom). Plus de marques ni de
-// types en dessous : on les choisit sur la page de la catégorie. Une catégorie sans produit
-// reste visible, grisée, barrée et sans lien (règle du parcours).
-// Refonte du 30/11 (conseils UI/UX de Claude, validés par Mehdi) : sous le nom, une ligne « 38 modèles · dès 38 000 DA » pour aider à
-// choisir, une flèche qui dit « on peut cliquer », et un survol plus net (la carte se soulève, son bord devient bleu, la photo grossit
-// un peu). Le clavier a le même retour que la souris (`focus-visible`).
+// La page `/boutique` en « Rayons » (12/12, choix de Mehdi parmi trois pistes) : la page montrait quatre noms et laissait
+// la moitié de l'écran vide.
+// - Ordinateur : une mosaïque sur 3 colonnes et 2 rangées, dont la hauteur suit celle de la fenêtre : toute la page tient
+//   sur un écran, sans défiler (demande de Mehdi). Le premier rayon (l'ordre de l'API) prend la grande colonne de gauche,
+//   le deuxième le haut à droite, les suivants une colonne chacun. Hors de la grande tuile, la photo est à droite du texte :
+//   au-dessus, elle était minuscule (sur 4 colonnes, remarque de Mehdi).
+// - Téléphone : des bandes toutes de la même hauteur (demande de Mehdi, pas de grande et de petite), le texte à gauche et
+//   la photo à droite, pour que les quatre rayons tiennent sur un écran. Trois marques au plus partout, sur une seule ligne.
+// Sur chaque rayon, ses marques les plus fournies mènent directement à la page de la marque : une étape de moins.
+//
+// Un lien ne peut pas en contenir un autre : la carte n'est donc pas un <a>. Le lien du rayon est étiré sur toute la carte
+// (`after:absolute after:inset-0`), et les marques passent au-dessus (`relative z-10`), chacune avec son propre lien.
+// Un rayon sans produit reste visible, grisé, barré et sans lien (règle du parcours).
 export default function CategoryGrid({ categories }: { categories: Category[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-      {categories.map((category) => {
-        const empty = category.productCount === 0;
-        const caption = categoryCaption(category);
-        const body = (
-          <>
-            <span className="relative mx-3 mt-3 block aspect-[5/4] overflow-hidden transition-transform duration-300 group-hover:scale-[1.03]">
-              <CategoryArt
-                category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
-                className="absolute inset-0"
-                sizes="(min-width: 768px) 260px, 45vw"
-              />
-            </span>
-            <span className="block px-3 pt-1 pb-4 text-center">
-              <span className={`flex items-center justify-center gap-1.5 font-display text-sm font-bold sm:text-base ${empty ? "line-through" : ""}`}>
-                {category.name}
-                {empty ? null : (
-                  <span aria-hidden="true" className="text-blue-ink transition-transform duration-200 group-hover:translate-x-1 group-focus-visible:translate-x-1">
-                    →
-                  </span>
-                )}
-              </span>
-              {caption ? (
-                // Téléphone : le nombre sur une ligne, le prix dessous (« dès 24 000 DA » ne se coupe jamais, `DA` seul à la
-                // ligne faisait désordre) ; dès 640 px, tout tient sur une ligne séparée par « · ».
-                <span className="mt-0.5 block text-xs text-ink-muted sm:text-sm">
-                  <span className="block sm:inline">{caption.count}</span>
-                  {caption.from ? (
-                    <>
-                      <span aria-hidden="true" className="hidden sm:inline">
-                        {" · "}
-                      </span>
-                      <span className="block whitespace-nowrap sm:inline">{caption.from}</span>
-                    </>
-                  ) : null}
-                </span>
-              ) : null}
-            </span>
-          </>
-        );
-        const frame = "neon-deco block h-full rounded-[var(--radius-block)] border bg-surface";
-        return (
-          <li key={category.slug} className="flex">
-            {empty ? (
-              <div aria-disabled="true" className={`${frame} w-full border-line opacity-45`}>
-                {body}
-              </div>
-            ) : (
-              <Link
-                href={`/boutique/${category.slug}`}
-                className={`${frame} group w-full border-line transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg focus-visible:-translate-y-1 focus-visible:border-blue-ink focus-visible:shadow-lg`}
-              >
-                {body}
-              </Link>
-            )}
-          </li>
-        );
-      })}
+    <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-4 lg:auto-rows-[clamp(9.5rem,calc((100svh-21rem)/2),15rem)] lg:grid-cols-[1.25fr_1fr_1fr]">
+      {categories.map((category, index) => (
+        <li key={category.slug} className={`flex ${tileSpan(index)}`}>
+          <CategoryTile category={category} layout={index === 0 ? "large" : index === 1 ? "wide" : "small"} />
+        </li>
+      ))}
     </ul>
+  );
+}
+
+// La place d'une tuile dans la mosaïque d'ordinateur.
+function tileSpan(index: number) {
+  if (index === 0) return "lg:row-span-2";
+  if (index === 1) return "lg:col-span-2";
+  return "";
+}
+
+function CategoryTile({ category, layout }: { category: Category; layout: "large" | "wide" | "small" }) {
+  const large = layout === "large";
+  const empty = category.productCount === 0;
+  const caption = categoryCaption(category);
+  const { shown, more } = topBrands(category.brands, 3);
+  const href = `/boutique/${category.slug}`;
+  const cut = category.name.lastIndexOf(" ") + 1;
+  const leading = category.name.slice(0, cut);
+  const last = category.name.slice(cut);
+
+  return (
+    <div
+      className={`neon-deco group relative flex h-[6.5rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:h-40 lg:h-auto ${large ? "lg:flex-col" : ""} ${
+        empty
+          ? "opacity-45"
+          : "transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg has-[a:focus-visible]:-translate-y-1 has-[a:focus-visible]:border-blue-ink"
+      }`}
+    >
+      {/* La photo : à droite sur téléphone, en haut sur ordinateur, où elle prend toute la place libre. */}
+      <span className={`relative block w-[46%] shrink-0 transition-transform duration-300 group-hover:scale-[1.04] ${large ? "lg:w-auto lg:flex-1" : layout === "wide" ? "lg:w-[55%]" : "lg:w-1/2"}`}>
+        <CategoryArt
+          category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
+          className="absolute inset-2 lg:inset-4"
+          fill={large ? 0.92 : 0.88}
+          stand
+          sizes={layout === "small" ? "(min-width: 1024px) 300px, 45vw" : "(min-width: 1024px) 600px, 45vw"}
+        />
+      </span>
+
+      <div className={`flex min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-2 ${large ? "lg:flex-none lg:p-6 lg:pt-1" : "lg:p-5"}`}>
+        <h2 className={`font-display font-bold ${large ? "text-lg lg:text-2xl" : "text-lg"} ${empty ? "line-through" : ""}`}>
+          {empty ? (
+            category.name
+          ) : (
+            <Link href={href} className="outline-none after:absolute after:inset-0 after:content-['']">
+              {/* Le dernier mot et la flèche ne se séparent jamais : la flèche seule à la ligne faisait désordre. */}
+              {leading}
+              <span className="whitespace-nowrap">
+                {last}
+                <span aria-hidden="true" className="ms-1.5 inline-block text-blue-ink transition-transform duration-200 group-hover:translate-x-1">
+                  →
+                </span>
+              </span>
+            </Link>
+          )}
+        </h2>
+        {caption ? (
+          <p className="text-sm text-ink-muted">
+            {caption.from ?? caption.count}
+            {/* Le nombre de modèles, en plus du prix, seulement là où il y a la place. */}
+            {caption.from ? <span className="hidden sm:inline">{` · ${caption.count}`}</span> : null}
+          </p>
+        ) : null}
+        {!empty && shown.length > 0 ? (
+          <ul aria-label={`Marques de ${category.name}`} className="mt-1 flex h-6 flex-wrap gap-1.5 overflow-hidden">
+            {shown.map((brand) => (
+              <li key={brand.slug}>
+                <Link
+                  href={`${href}/${brand.slug}`}
+                  className="relative z-10 inline-block rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs font-medium transition-colors hover:border-blue-ink hover:text-blue-ink"
+                >
+                  {brand.name}
+                </Link>
+              </li>
+            ))}
+            {more > 0 ? (
+              <li className="px-1 py-0.5 text-xs text-ink-muted" aria-label={`et ${more} autres`}>
+                +{more}
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+      </div>
+    </div>
   );
 }
