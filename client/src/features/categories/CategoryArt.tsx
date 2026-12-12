@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, type CSSProperties } from "react";
 import { boxStyle } from "@/features/home/DeviceStage";
 import type { Category } from "@/types/api";
-import { categoryDevices, contentBounds } from "./art";
+import { categoryDevices, contentBounds, standStyle, withStand } from "./art";
 
 // L'image d'une catégorie, dessinée de la même façon partout (11/11) : sur sa tuile de
 // l'accueil, dans la barre de la Boutique, dans Personnalisation. Ce sont toujours les mêmes
@@ -19,14 +19,15 @@ import { categoryDevices, contentBounds } from "./art";
 // son chargement : avant, chaque photo compte comme carrée.
 // Le parent doit avoir une taille à lui. Décoratif (aria-hidden) : le nom est écrit à côté.
 //
-// `stand` (12/12, demande de Mehdi pour les rayons de la Boutique) : un socle sous les appareils, un disque vu de biais au
-// liseré néon. Il entre dans la zone cadrée : la composition remonte un peu pour lui laisser la place, rien n'est coupé.
+// Le socle (12/12, demande de Mehdi) : un disque vu de biais au liseré néon, à une place fixe du cadre (STAND, art.ts),
+// la même que dans l'éditeur de Personnalisation, où le gérant pose ses photos dessus. Il entre dans la zone cadrée :
+// rien n'est coupé. `stand={false}` l'enlève.
 export default function CategoryArt({
   category,
   className = "absolute inset-0",
   fill = 0.9,
   sizes = "(min-width: 1024px) 600px, 90vw",
-  stand = false,
+  stand = true,
 }: {
   category: Pick<Category, "kind" | "photos" | "fallbackImage">;
   className?: string;
@@ -38,13 +39,7 @@ export default function CategoryArt({
   const devices = categoryDevices(category);
   const [aspects, setAspects] = useState<Record<string, number>>({});
   const content = contentBounds(devices.map((device) => ({ box: device.box, aspect: aspects[device.src] ?? 1 })));
-  // Le socle, en largeurs de cadre comme le reste : un peu plus large que les appareils, et les appareils posés à 45 % de sa hauteur.
-  const margin = content.width * 0.05;
-  const standHeight = content.width * 0.16;
-  const standBottom = content.minY - standHeight * 0.55;
-  const bounds = stand
-    ? { minX: content.minX - margin, minY: standBottom, width: content.width + 2 * margin, height: content.height + content.minY - standBottom }
-    : content;
+  const bounds = stand ? withStand(content) : content;
   const percent = fill * 100;
   // --f : la largeur du cadre. La plus grande qui fait tenir la zone occupée dans la place.
   const frame = {
@@ -58,17 +53,7 @@ export default function CategoryArt({
   return (
     <div aria-hidden="true" className={`[container-type:size] ${className}`}>
       <div className="absolute" style={frame}>
-        {stand ? (
-          <div
-            className="category-stand"
-            style={{
-              left: `calc(var(--f) * ${bounds.minX})`,
-              width: `calc(var(--f) * ${bounds.width})`,
-              height: `calc(var(--f) * ${standHeight})`,
-              bottom: `calc(var(--f) * ${standBottom})`,
-            }}
-          />
-        ) : null}
+        {stand ? <div className="category-stand" style={standStyle} /> : null}
         {devices.map((device) => (
           <div key={device.slot} className="absolute aspect-square" style={boxStyle(device.box)}>
             <Image

@@ -73,7 +73,7 @@ export default function CategoriesSection() {
               title={category.name}
               meta={cardMeta(category)}
               badge={category.featured ? "Mise en avant" : undefined}
-              preview={<CategoryArt category={category} stand />}
+              preview={<CategoryArt category={category} />}
               onOpen={() => setOpenId(category.id)}
             />
           </li>
@@ -99,8 +99,9 @@ function CategoryEditor({ category }: { category: Category }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">
-        Jusqu&apos;à {MAX_PHOTOS} photos sans fond (PNG ou WebP transparent), que tu places comme sur le socle de
-        l&apos;accueil : glisse-les, tire le rond bleu du coin (ou le curseur) pour changer leur taille.
+        Jusqu&apos;à {MAX_PHOTOS} photos sans fond (PNG ou WebP transparent), que tu poses sur le socle : glisse-les,
+        tire le rond bleu du coin (ou le curseur) pour changer leur taille. Le socle est le même partout où la catégorie
+        s&apos;affiche.
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3">
         <p className="text-sm">
@@ -133,16 +134,9 @@ function CategoryEditor({ category }: { category: Category }) {
               devices={compositionDevices(category.photos)}
               fixed={[]}
               decor={false}
+              stand
               nameOf={photoLabel}
             />
-          </div>
-          {/* Le rendu dans la Boutique, avec le socle (12/12) : il se place sous le plus bas des appareils et suit leurs
-              déplacements. Mis à jour à l'enregistrement de la composition. */}
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-ink-muted">Rendu dans la Boutique, avec le socle</p>
-            <div className="relative h-40 rounded-2xl border border-line bg-surface">
-              <CategoryArt category={category} className="absolute inset-3" stand />
-            </div>
           </div>
           {category.photos.length === 0 ? (
             <p className="text-sm text-ink-muted">

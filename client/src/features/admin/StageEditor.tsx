@@ -2,6 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { StageDecor, StageItem, boxStyle } from "@/features/home/DeviceStage";
+import { standStyle } from "@/features/categories/art";
 import { clampBox, moveBox, reorder, resizeBox, slotLabel, type Box, type StageDevice } from "@/features/home/stageLayout";
 import { errorMessage } from "@/lib/errors";
 import { useSaveStageLayoutMutation } from "@/features/admin/api/stageApi";
@@ -21,6 +22,7 @@ export default function StageEditor({
   devices,
   fixed,
   decor = true,
+  stand = false,
   nameOf = slotLabel,
 }: {
   // « hero » ou « deal » (l'accueil), ou « category-<id> » (11/11 : la composition d'une catégorie).
@@ -31,6 +33,8 @@ export default function StageEditor({
   fixed: StageDevice[];
   // Le décor néon du socle de l'accueil. Une catégorie n'en a pas : son cadre est uni.
   decor?: boolean;
+  // Le socle prédéfini des catégories (12/12) : dessiné à sa place fixe, sous les photos, pour les poser dessus.
+  stand?: boolean;
   // Le nom d'une photo dans l'éditeur (« Article en plus 2 » sur l'accueil, « Photo 2 » sur une catégorie).
   nameOf?: (slot: string, customLabel?: string | null) => string;
 }) {
@@ -108,6 +112,7 @@ export default function StageEditor({
         onPointerCancel={() => setDrag(null)}
       >
         {decor ? <StageDecor id={`editor-${stage}`} /> : null}
+        {stand ? <div aria-hidden="true" className="category-stand" style={standStyle} /> : null}
         {fixed.map((device) => (
           <div key={device.slot} className="opacity-40">
             <StageItem device={device} />

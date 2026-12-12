@@ -59,7 +59,6 @@ function CategoryTile({ category, layout }: { category: Category; layout: "large
           category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
           className="absolute inset-2 lg:inset-4"
           fill={large ? 0.92 : 0.88}
-          stand
           sizes={layout === "small" ? "(min-width: 1024px) 300px, 45vw" : "(min-width: 1024px) 600px, 45vw"}
         />
       </span>
