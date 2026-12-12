@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import { useAdminProductsQuery } from "@/features/admin/api/productsApi";
 import { useBrandsQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
+import CategoryFilter from "@/features/admin/products/CategoryFilter";
 import EditDialog from "@/features/admin/products/EditDialog";
 import StockVariants from "@/features/admin/products/StockVariants";
 import { formatPrice } from "@/lib/format";
@@ -102,33 +103,17 @@ function Stock() {
       {/* Les catégories toujours sous la main : le geste le plus courant pour retrouver un produit. */}
       <div className="space-y-2">
         {categoriesError ? <p className="field-error">Impossible de charger les catégories.</p> : null}
-        <div role="group" aria-label="Catégorie" className="segmented">
-          <button
-            type="button"
-            aria-pressed={!category}
-            onClick={() => {
-              setCategory("");
+        {categories ? (
+          <CategoryFilter
+            categories={categories}
+            value={category}
+            onChange={(slug) => {
+              setCategory(slug);
               setBrand(null);
               setPage(1);
             }}
-          >
-            Toutes
-          </button>
-          {categories?.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={category === item.slug}
-              onClick={() => {
-                setCategory(category === item.slug ? "" : item.slug);
-                setBrand(null);
-                setPage(1);
-              }}
-            >
-              {item.name}
-            </button>
-          ))}
-        </div>
+          />
+        ) : null}
         {brandsError ? <p className="field-error">Impossible de charger les marques.</p> : null}
         {/* La marque vient après la catégorie : seulement ses marques à elle. */}
         {categoryBrands.length > 0 ? (
