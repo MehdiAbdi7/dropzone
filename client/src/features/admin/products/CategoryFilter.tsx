@@ -29,7 +29,7 @@ export default function CategoryFilter({
         </span>
         <span className="w-full">Toutes</span>
       </button>
-      <div className="scrollbar-hide flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-2xl border border-line p-1 sm:flex-none sm:gap-2 sm:p-1.5">
+      <div className="scroll-hint scrollbar-hide flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-2xl border border-line p-1 sm:flex-none sm:gap-2 sm:p-1.5">
         {categories.map((item) => (
           <button
             key={item.id}

@@ -7,7 +7,8 @@ import { scrollBar } from "./scrollBar";
 // défilement. On en peint donc une, discrète, comme fond de la zone elle-même (styles/components.css, `[data-scroll-x]`) :
 // elle ne bouge pas avec le contenu, marche dans les fenêtres et ne demande rien aux écrans. À la souris, la barre du
 // navigateur suffit.
-const ZONES = ".segmented, .chip-scroll, .chip-line";
+// `.scroll-hint` : toute autre zone qui glisse de côté, comme les catégories de Stock (12/12).
+const ZONES = ".segmented, .chip-scroll, .chip-line, .scroll-hint";
 
 export default function ScrollHints() {
   useEffect(() => {
