@@ -2,15 +2,15 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Field from "@/components/ui/Field";
 import PasswordInput from "@/components/ui/PasswordInput";
-import { homeFor } from "@/features/admin/access";
 import { errorMessage } from "@/lib/errors";
-import { rememberAccount } from "./accountMemory";
-import { useLoginMutation } from "./authApi";
-import { safeNext } from "./safeNext";
+import AdminCodeForm from "./AdminCodeForm";
+import { useLoginMutation, type AdminChallenge } from "./authApi";
+import { enterAccount } from "./enterAccount";
 
 const schema = z.object({
   email: z.email({ error: "Email invalide" }),
@@ -27,23 +27,20 @@ export default function LoginForm({ onSwitch }: { onSwitch: () => void }) {
     formState: { errors },
   } = useForm<Values>({ resolver: zodResolver(schema) });
 
+  // Rempli pour un administrateur : la carte demande alors le code reçu par email.
+  const [challenge, setChallenge] = useState<AdminChallenge | null>(null);
+
   async function onSubmit(values: Values) {
     try {
-      const user = await login(values).unwrap();
-      rememberAccount(user);
-      // Un vrai chargement de page, pas router.push (06/11) : le routeur de Next garde en
-      // mémoire la réponse de /compte reçue avant la connexion, « va sur /connexion »
-      // (proxy.ts), et router.push la rejouait : on restait sur la page de connexion.
-      // Le cookie vient de changer : toute l'application se recharge avec lui (le panier
-      // est gardé dans localStorage, il ne se perd pas).
-      // `suite` est vérifié par safeNext.ts : jamais une adresse d'un autre site. Lu dans l'adresse au moment de
-      // l'envoi : la mise en page partagée avec l'inscription ne reçoit pas les paramètres.
-      const suite = new URLSearchParams(window.location.search).get("suite") ?? undefined;
-      window.location.assign(safeNext(suite, homeFor(user.role), window.location.origin));
+      const result = await login(values).unwrap();
+      if ("loginId" in result) setChallenge(result);
+      else enterAccount(result);
     } catch {
       // Le message de l'API s'affiche sous le formulaire.
     }
   }
+
+  if (challenge) return <AdminCodeForm challenge={challenge} onBack={() => setChallenge(null)} />;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco space-y-4 p-6">

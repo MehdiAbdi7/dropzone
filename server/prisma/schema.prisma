@@ -510,6 +510,7 @@ model User {
   createdAt      DateTime @default(now()) @map("created_at")
   orders         Order[]  @relation("OrderCustomer")
   takenOrders    Order[]  @relation("OrderTakenBy")
+  adminLoginCodes AdminLoginCode[]
 
   @@map("users")
 }
@@ -548,6 +549,23 @@ model PasswordReset {
   @@index([email])
   @@index([createdAt])
   @@map("password_resets")
+}
+
+// La connexion d'un administrateur en attente de son code (12/12) : le mot de passe est déjà vérifié, aucun cookie n'est
+// encore donné. `tokenVersion` : celui du compte à la demande, pour refuser le code si le mot de passe a changé depuis.
+model AdminLoginCode {
+  id           String   @id @db.Uuid
+  userId       Int      @map("user_id")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenVersion Int      @map("token_version")
+  codeHash     String   @map("code_hash")
+  expiresAt    DateTime @map("expires_at")
+  attempts     Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("admin_login_codes")
 }
 
 // Chaque email envoyé : les limites (60 s, 5 par heure et par adresse, 400 par jour) se comptent ici. En base et

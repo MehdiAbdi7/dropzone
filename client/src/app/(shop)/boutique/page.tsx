@@ -17,7 +17,8 @@ export default async function ShopPage() {
 
   return (
     <ShopBackdrop contentMax={1200}>
-      <div className="container-page space-y-6 py-8">
+      {/* Sur ordinateur (12/12), le bloc est au milieu de l'écran : en haut, il laissait la moitié basse vide. */}
+      <div className="container-page space-y-6 py-8 lg:flex lg:min-h-[calc(100svh-var(--spacing-header))] lg:flex-col lg:justify-center">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-3xl">Boutique</h1>

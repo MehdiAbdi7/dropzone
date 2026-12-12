@@ -24,6 +24,9 @@ export const envSchema = z.object({
   GMAIL_CLIENT_ID: optional(z.string()),
   GMAIL_CLIENT_SECRET: optional(z.string()),
   GMAIL_REFRESH_TOKEN: optional(z.string()),
+  // Le code par email à la connexion de l'administrateur (12/12). `off` est l'interrupteur de secours : si l'envoi
+  // d'emails tombe en panne, seul qui a la main sur l'hébergeur peut le couper.
+  ADMIN_EMAIL_CODE: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["on", "off"]).default("on")),
 });
 
 const result = envSchema.safeParse(process.env);

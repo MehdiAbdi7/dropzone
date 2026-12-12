@@ -73,3 +73,10 @@ Les journaux de l'API disent pourquoi l'email n'est pas parti.
 
 ## En local
 `MAIL_TRANSPORT=console` : rien n'est envoyé, le code s'affiche dans le terminal de l'API. À ne jamais mettre en ligne.
+
+## La connexion de l'administrateur
+Après le mot de passe, l'administrateur reçoit un code par email, à **l'adresse de son compte**. Cette adresse doit
+être une vraie boîte, protégée par la validation en deux étapes.
+
+**En secours**, si les emails ne partent plus : sur Render (**Environment**), ajouter `ADMIN_EMAIL_CODE` = `off` et
+redéployer. L'admin se connecte alors avec son mot de passe seul. Remettre `on` dès que l'envoi remarche.

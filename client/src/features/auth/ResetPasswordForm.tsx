@@ -10,6 +10,7 @@ import { useResendResetCodeMutation, useResetPasswordMutation } from "./authApi"
 import CodeInput from "./CodeInput";
 import { CODE_LENGTH, resendTime, resetStore, type PendingCode } from "./pendingCode";
 import ResendCode from "./ResendCode";
+import SpamHint from "./SpamHint";
 
 // Le code et le nouveau mot de passe partent ensemble : pas d'envoi automatique au sixième chiffre.
 export default function ResetPasswordForm({ pending }: { pending: PendingCode }) {
@@ -60,9 +61,10 @@ export default function ResetPasswordForm({ pending }: { pending: PendingCode })
         <h2 className="text-xl">Vérifiez votre email</h2>
         <p className="text-sm text-ink-muted">
           Entrez le code envoyé à <strong className="wrap-anywhere text-ink">{pending.email}</strong>, puis votre nouveau mot de passe. Le code
-          est valable 10 minutes. Rien reçu ? Regardez dans les courriers indésirables.
+          est valable 10 minutes.
         </p>
       </div>
+      <SpamHint />
       {/* L'adresse, cachée : les gestionnaires de mots de passe savent à quel compte ranger le nouveau. */}
       <input type="email" autoComplete="username" value={pending.email} readOnly className="hidden" />
       <CodeInput
