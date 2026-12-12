@@ -22,6 +22,8 @@ export default function PageRestart({ children }: { children: ReactNode }) {
       // Après le clic : le lien et les autres gestionnaires finissent leur travail d'abord.
       setTimeout(() => {
         window.scrollTo(0, 0);
+        // Au back-office sur ordinateur, c'est la page qui défile dans sa feuille, pas la fenêtre (12/12).
+        document.getElementById("contenu")?.scrollTo(0, 0);
         setRound((value) => value + 1);
       }, 0);
     }

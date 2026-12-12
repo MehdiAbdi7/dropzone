@@ -22,3 +22,10 @@ export function categoryCaption(category: {
     from: category.minPrice === null ? null : `dès ${formatPrice(category.minPrice)}`,
   };
 }
+
+// Les marques montrées sur une carte de la Boutique (12/12, refonte « Rayons ») : les plus fournies d'abord, `limit` au plus,
+// et le nombre de celles qui restent (« +3 »). Une marque sans produit publié n'est jamais proposée : son lien mènerait à une page vide.
+export function topBrands<T extends { productCount: number }>(brands: T[], limit: number): { shown: T[]; more: number } {
+  const stocked = brands.filter((brand) => brand.productCount > 0).sort((a, b) => b.productCount - a.productCount);
+  return { shown: stocked.slice(0, limit), more: Math.max(0, stocked.length - limit) };
+}

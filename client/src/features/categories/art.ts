@@ -91,3 +91,26 @@ export function categoryDevices(category: Pick<Category, "kind" | "photos" | "fa
   }
   return [{ slot: "fallback", src: category.fallbackImage ?? KIND_ICONS[category.kind], box: defaultBox(0, 1) }];
 }
+
+// Le socle prédéfini des catégories (12/12, demande de Mehdi) : toujours à la même place du cadre, dans l'éditeur de
+// Personnalisation comme sur le site. Le gérant pose ses photos dessus : son milieu est à y = 10,5 %, là où les places
+// par défaut (defaultBox) mettent déjà le bas des appareils. En % du cadre : x et w de sa largeur, y et h de sa hauteur.
+export const STAND = { x: 6, y: 2, w: 88, h: 17 };
+
+// Sa position, pour l'élément `.category-stand` (même repère que les appareils : depuis le bas à gauche).
+export const standStyle = { left: `${STAND.x}%`, bottom: `${STAND.y}%`, width: `${STAND.w}%`, height: `${STAND.h}%` };
+
+// La zone à cadrer quand le socle est dessiné : celle des appareils, agrandie pour qu'il y entre en entier.
+export function withStand(content: Bounds): Bounds {
+  const stand = {
+    minX: STAND.x / 100,
+    minY: (STAND.y / 100) * FRAME_HEIGHT,
+    maxX: (STAND.x + STAND.w) / 100,
+    maxY: ((STAND.y + STAND.h) / 100) * FRAME_HEIGHT,
+  };
+  const minX = Math.min(content.minX, stand.minX);
+  const minY = Math.min(content.minY, stand.minY);
+  const maxX = Math.max(content.minX + content.width, stand.maxX);
+  const maxY = Math.max(content.minY + content.height, stand.maxY);
+  return { minX, minY, width: maxX - minX, height: maxY - minY };
+}

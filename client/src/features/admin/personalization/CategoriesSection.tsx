@@ -99,8 +99,9 @@ function CategoryEditor({ category }: { category: Category }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">
-        Jusqu&apos;à {MAX_PHOTOS} photos sans fond (PNG ou WebP transparent), que tu places comme sur le socle de
-        l&apos;accueil : glisse-les, tire le rond bleu du coin (ou le curseur) pour changer leur taille.
+        Jusqu&apos;à {MAX_PHOTOS} photos sans fond (PNG ou WebP transparent), que tu poses sur le socle : glisse-les,
+        tire le rond bleu du coin (ou le curseur) pour changer leur taille. Le socle est le même partout où la catégorie
+        s&apos;affiche.
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3">
         <p className="text-sm">
@@ -133,6 +134,7 @@ function CategoryEditor({ category }: { category: Category }) {
               devices={compositionDevices(category.photos)}
               fixed={[]}
               decor={false}
+              stand
               nameOf={photoLabel}
             />
           </div>

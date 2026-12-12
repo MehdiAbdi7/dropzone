@@ -646,6 +646,12 @@
      (`z-index: -1` dans le contexte créé par `isolation`) : le texte reste devant et rien ne gêne le clic. La taille suit
      celle du conteneur (`min`). Pas sur un conteneur qui ouvre une liste déroulante : `isolation` l'enfermerait sous le
      bloc suivant. */
+  /* Les traits du décor, partagés par `.neon-deco` (site) et les cartes du back-office (admin.css, 12/12). */
+  :root {
+    --neon-lines-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='f' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='138'%3E%3Cstop offset='.2' stop-color='%23ff2e4d'/%3E%3Cstop offset='1' stop-color='%23ff2e4d' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='200' height='200'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='none' stroke='url%28%23f%29' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url%28%23g%29' stroke-width='4' opacity='.7'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg stroke-width='1.8'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    --neon-lines-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='f' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='138'%3E%3Cstop offset='.2' stop-color='%233d4bff'/%3E%3Cstop offset='1' stop-color='%233d4bff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='200' height='200'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3C/defs%3E%3Cg transform='rotate%28180 80 80%29' fill='none' stroke='url%28%23f%29' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url%28%23g%29' stroke-width='4' opacity='.7'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg stroke-width='1.8'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    --neon-edge: inset 10px 0 18px -16px #ff2e4d, inset -10px 0 18px -16px #3d4bff;
+  }
   .neon-deco {
     position: relative;
     isolation: isolate;
@@ -659,13 +665,11 @@
     pointer-events: none;
     opacity: 0.72;
     background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='f' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='138'%3E%3Cstop offset='.2' stop-color='%23ff2e4d'/%3E%3Cstop offset='1' stop-color='%23ff2e4d' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='200' height='200'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='none' stroke='url%28%23f%29' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url%28%23g%29' stroke-width='4' opacity='.7'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg stroke-width='1.8'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") left top / min(65%, 7.75rem) auto no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='f' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='138'%3E%3Cstop offset='.2' stop-color='%233d4bff'/%3E%3Cstop offset='1' stop-color='%233d4bff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='200' height='200'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3C/defs%3E%3Cg transform='rotate%28180 80 80%29' fill='none' stroke='url%28%23f%29' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url%28%23g%29' stroke-width='4' opacity='.7'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg stroke-width='1.8'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") right bottom / min(65%, 7.75rem) auto no-repeat,
+      var(--neon-lines-red) left top / min(65%, 7.75rem) auto no-repeat,
+      var(--neon-lines-blue) right bottom / min(65%, 7.75rem) auto no-repeat,
       radial-gradient(12.5rem 9.5rem at 0 0, rgb(255 46 77 / 0.17), transparent 70%),
       radial-gradient(12.5rem 9.5rem at 100% 100%, rgb(61 75 255 / 0.22), transparent 70%);
-    box-shadow:
-      inset 10px 0 18px -16px #ff2e4d,
-      inset -10px 0 18px -16px #3d4bff;
+    box-shadow: var(--neon-edge);
   }
   @media (min-width: 640px) {
     .neon-deco::after {
@@ -1226,6 +1230,20 @@
   [data-theme="dark"] .shop-glow {
     --glow-b: 20%;
     --glow-r: 14%;
+  }
+
+  /* Le socle sous les appareils des rayons de la Boutique (12/12, demande de Mehdi) : un disque vu de biais, son épaisseur
+     (l'ombre portée vers le bas), un liseré du bleu au rose comme le logo, et une lueur dessous. CategoryArt le place. */
+  .category-stand {
+    position: absolute;
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    background:
+      radial-gradient(70% 90% at 50% 30%, color-mix(in srgb, var(--surface-2) 80%, var(--brand-blue)), var(--surface)) padding-box,
+      linear-gradient(90deg, var(--brand-blue), var(--brand-violet), var(--brand-pink)) border-box;
+    box-shadow:
+      0 5px 0 -1px color-mix(in srgb, var(--brand-violet) 45%, var(--surface)),
+      0 12px 28px -6px color-mix(in srgb, var(--brand-blue) 55%, transparent);
   }
 
   /* La feuille « Ton parcours » : une frise verticale, un trait relie les ronds. */

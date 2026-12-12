@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPrice } from "@/lib/format";
-import { categoryCaption, countLabel } from "./labels";
+import { categoryCaption, countLabel, topBrands } from "./labels";
 
 describe("countLabel", () => {
   it("compte des modèles pour les appareils et des produits pour le reste", () => {
@@ -24,5 +24,19 @@ describe("categoryCaption", () => {
 
   it("n'a rien à dire d'une catégorie vide", () => {
     expect(categoryCaption({ kind: "tablet", productCount: 0, minPrice: null })).toBeNull();
+  });
+});
+
+describe("topBrands", () => {
+  const brand = (slug: string, productCount: number) => ({ name: slug, slug, logoUrl: null, productCount });
+
+  it("garde les marques les plus fournies et compte les autres", () => {
+    const result = topBrands([brand("hp", 4), brand("asus", 30), brand("acer", 0), brand("lenovo", 12), brand("dell", 9)], 3);
+    expect(result.shown.map((b) => b.slug)).toEqual(["asus", "lenovo", "dell"]);
+    expect(result.more).toBe(1);
+  });
+
+  it("ne montre jamais une marque sans produit", () => {
+    expect(topBrands([brand("apple", 0)], 3)).toEqual({ shown: [], more: 0 });
   });
 });

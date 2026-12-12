@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Category } from "@/types/api";
-import { categoryDevices, contentBounds, defaultBox, KIND_ICONS } from "./art";
+import { categoryDevices, contentBounds, defaultBox, KIND_ICONS, STAND, withStand } from "./art";
 
 const category = (extra: Partial<Category> = {}): Category => ({
   id: 1,
@@ -140,5 +140,20 @@ describe("defaultBox", () => {
   it("rend des places distinctes d'une photo à l'autre", () => {
     const boxes = [0, 1, 2, 3].map((index) => defaultBox(index, 4));
     expect(new Set(boxes.map((box) => box.x)).size).toBe(4);
+  });
+});
+
+describe("withStand", () => {
+  it("agrandit la zone cadrée pour que le socle prédéfini y entre en entier", () => {
+    const result = withStand({ minX: 0.3, minY: 0.2, width: 0.4, height: 0.5 });
+    expect(result.minX).toBeCloseTo(STAND.x / 100);
+    expect(result.minY).toBeCloseTo((STAND.y / 100) * 0.8);
+    expect(result.minX + result.width).toBeCloseTo((STAND.x + STAND.w) / 100);
+    expect(result.minY + result.height).toBeCloseTo(0.7);
+  });
+
+  it("garde un appareil qui dépasse du socle", () => {
+    const result = withStand({ minX: 0, minY: 0, width: 1, height: 0.8 });
+    expect(result).toEqual({ minX: 0, minY: 0, width: 1, height: 0.8 });
   });
 });

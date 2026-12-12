@@ -18,11 +18,20 @@
   }
 
   /* Les cartes : pas de flou, une surface unie, une fine bordure, une ombre douce. */
+  /* Le décor néon du site sur chaque carte (12/12, demande de Mehdi) : traits rouges en haut à gauche, bleus en bas à
+     droite, une lueur et le bord allumé. Peint dans le fond de la carte, et non sur `::after` comme `.neon-deco` : celui-ci
+     demande `isolation`, qui enfermerait sous le bloc suivant les listes déroulantes ouvertes depuis une carte.
+     Plus petit et plus doux que sur le site : un outil de travail. */
   .admin-skin .card {
     border: 1px solid var(--admin-line);
-    background: var(--surface);
+    background:
+      var(--neon-lines-red) left top / min(32%, 4.5rem) auto no-repeat,
+      var(--neon-lines-blue) right bottom / min(32%, 4.5rem) auto no-repeat,
+      radial-gradient(10rem 7.5rem at 0 0, rgb(255 46 77 / 0.1), transparent 70%),
+      radial-gradient(10rem 7.5rem at 100% 100%, rgb(61 75 255 / 0.13), transparent 70%),
+      var(--surface);
     backdrop-filter: none;
-    box-shadow: var(--admin-shadow);
+    box-shadow: var(--admin-shadow), var(--neon-edge);
   }
   /* Une carte qui se clique (ligne de commande, tuile) se soulève un peu et prend un bord bleuté. */
   .admin-skin button.card,
@@ -35,7 +44,7 @@
   .admin-skin button.card:not(:disabled):hover,
   .admin-skin a.card:hover {
     border-color: color-mix(in srgb, var(--blue) 45%, var(--admin-line));
-    box-shadow: var(--admin-shadow-hover);
+    box-shadow: var(--admin-shadow-hover), var(--neon-edge);
   }
 
   /* La barre latérale (ordinateur) : le logo en haut, qui est connecté, puis les sections. À la marque comme la barre
@@ -134,6 +143,87 @@
       var(--gradient-brand) bottom / 100% 2px no-repeat,
       var(--admin-bar);
     backdrop-filter: blur(14px) saturate(1.4);
+  }
+
+  /* Sur ordinateur, la page en feuille (12/12, idée A choisie par Mehdi) : la barre latérale et la barre du haut forment
+     un seul cadre uni, sans filet entre elles (les deux filets se croisaient en « + » dans l'angle). La page est posée
+     dans ce cadre comme une feuille aux coins arrondis, et c'est son bord qui porte le filet du bleu au rouge : une seule
+     ligne, qui tourne dans l'angle au lieu de croiser. Le bord est dessiné sur `::before` avec un masque (seul l'anneau
+     reste) : `pointer-events: none`, rien ne gêne le clic. Téléphone et tablette ne changent pas.
+     Pour que les deux barres se fondent en un cadre (remarque de Mehdi) : plus de lueur de bord propre à chacune, le décor
+     de la barre du haut retiré (il marquait la jonction), seuls restent les traits de la barre latérale, aux deux bouts du
+     cadre. La feuille garde de l'air tout autour, et le texte de la barre du haut s'aligne sur celui de la page. */
+  @media screen and (min-width: 1024px) {
+    /* Le défilement (remarque de Mehdi) : quand toute la fenêtre défilait, le haut arrondi et le filet partaient avec le
+       contenu, coupé net sous la barre du haut. Le cadre a donc la hauteur de l'écran, et seule la page (`main`) défile,
+       dans la feuille qui garde ses coins et son filet. Pas à l'impression (`screen`) : tout doit s'imprimer. */
+    .admin-skin {
+      /* `max-height` : la classe `flex-1` (utilitaire, prioritaire sur ce fichier) l'étirait à la hauteur de tout le
+         contenu ; un plafond ne lui est pas opposé. */
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .admin-column {
+      min-height: 0;
+    }
+    .admin-sheet > main {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    /* La barre de défilement (remarque de Mehdi : coupée par les coins arrondis) : sa piste s'arrête avant les coins
+       (`margin-block` = le rayon), sans fond, et le curseur est décollé du bord par une bordure transparente. */
+    .admin-sheet > main::-webkit-scrollbar {
+      width: 12px;
+    }
+    .admin-sheet > main::-webkit-scrollbar-track {
+      margin-block: 22px;
+      background: transparent;
+    }
+    .admin-sheet > main::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      background-clip: padding-box;
+    }
+    .admin-sidebar {
+      background: var(--surface);
+    }
+    .admin-topbar {
+      padding-inline: 44px 48px;
+      background: var(--surface);
+      backdrop-filter: none;
+    }
+    .admin-topbar.neon-deco::after {
+      display: none;
+    }
+    .admin-sidebar.neon-deco::after {
+      box-shadow: none;
+    }
+    .admin-sheet {
+      position: relative;
+      min-height: 0;
+      /* Collée en haut à gauche (demande de Mehdi) : son coin arrondi fait la jonction entre la barre du haut et la barre
+         latérale, le cadre tourne autour sans couture. De l'air à droite et en bas ; celui du contenu vient du `p-8`. */
+      margin: 0 14px 14px 0;
+      overflow: hidden;
+      border-radius: 22px;
+    }
+    .admin-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      padding: 1px;
+      border-radius: inherit;
+      background: var(--gradient-brand);
+      /* Discret (remarque de Mehdi : trop présent, pas pro) : un fil, à 40 %. */
+      opacity: 0.4;
+      mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+    }
   }
 
   /* L'avatar : les initiales dans un rond teinté du bleu de la marque. */
