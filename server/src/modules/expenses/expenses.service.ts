@@ -13,7 +13,14 @@ const da = (value: number) => `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, 
 
 // ---------- Les catégories ----------
 
-export const listCategories = () => prisma.expenseCategory.findMany({ orderBy: [{ archivedAt: { sort: "asc", nulls: "first" } }, { name: "asc" }] });
+// `expenseCount` (13/12) : combien de dépenses (annulées comprises) la catégorie porte, pour dire à l'admin ce que sa suppression emporte.
+export async function listCategories() {
+  const categories = await prisma.expenseCategory.findMany({
+    orderBy: [{ archivedAt: { sort: "asc", nulls: "first" } }, { name: "asc" }],
+    include: { _count: { select: { expenses: true } } },
+  });
+  return categories.map(({ _count, ...category }) => ({ ...category, expenseCount: _count.expenses }));
+}
 
 // Deux catégories du même nom : la base refuse (unique), on traduit en phrase. Une charge fixe n'est jamais un achat de marchandise.
 async function saveCategory<T>(action: () => Promise<T>): Promise<T> {
@@ -55,13 +62,18 @@ export async function updateCategory(id: number, input: UpdateCategory) {
   );
 }
 
-// Supprime une catégorie pour de bon (12/12, demande du patron : l'archivage ne la retirait jamais de la liste). Seulement
-// une catégorie sans aucune dépense, annulées comprises : une dépense n'est jamais supprimée (c'est la trace de l'argent),
-// et elle doit garder sa catégorie. Une catégorie qui a servi reste archivable.
-export async function deleteCategory(id: number) {
+// Supprime une catégorie pour de bon (12/12, demande du patron : l'archivage ne la retirait jamais de la liste). Sans `force`,
+// seulement une catégorie sans aucune dépense, annulées comprises. Avec `force` (13/12, demande du patron : la main totale
+// pour l'admin), la catégorie part AVEC toutes ses dépenses, dans une seule transaction : le bénéfice de l'historique en est
+// recalculé. L'écran dit combien de dépenses sont emportées avant de confirmer.
+export async function deleteCategory(id: number, force = false) {
   const category = await prisma.expenseCategory.findUnique({ where: { id }, select: { id: true, _count: { select: { expenses: true } } } });
   if (!category) throw new AppError(404, "Catégorie introuvable");
   const count = category._count.expenses;
+  if (count > 0 && force) {
+    await prisma.$transaction([prisma.expense.deleteMany({ where: { categoryId: id } }), prisma.expenseCategory.delete({ where: { id } })]);
+    return { id, deletedExpenses: count };
+  }
   if (count > 0) {
     throw new AppError(409, `Cette catégorie a ${count} dépense${count > 1 ? "s" : ""} (annulées comprises) : archive-la au lieu de la supprimer`);
   }
@@ -74,7 +86,7 @@ export async function deleteCategory(id: number) {
     }
     throw error;
   }
-  return { id };
+  return { id, deletedExpenses: 0 };
 }
 
 // ---------- Les dépenses ----------
@@ -177,6 +189,18 @@ export async function updateExpense(id: number, input: UpdateExpense, userId: nu
     await tx.expenseChange.create({ data: { expenseId: id, userId, kind: "edited", summary: `Corrigée : ${parts.join(", ")}` } });
     return updated;
   });
+}
+
+// Supprime une dépense pour de bon (13/12, demande du patron : l'admin a la main totale sur la page), annulée ou non. Sa
+// trace de corrections part avec elle (cascade). Une charge fixe cochée qu'on supprime se décoche : la case redevient libre.
+export async function deleteExpense(id: number) {
+  try {
+    await prisma.expense.delete({ where: { id } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") throw new AppError(404, "Dépense introuvable");
+    throw error;
+  }
+  return { id };
 }
 
 // Annuler : conditionnelle (`voidedAt: null`), comme la fermeture de caisse : seul celui qui fait passer la ligne de

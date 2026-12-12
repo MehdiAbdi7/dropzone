@@ -143,10 +143,10 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
     }
   }
 
-  // Le serveur refuse une catégorie qui a des dépenses et le dit : le message s'affiche sous la ligne.
+  // Une catégorie qui a des dépenses part avec elles (13/12) : la fenêtre de confirmation dit combien. Une erreur s'affiche sous la ligne.
   async function removeForGood() {
     try {
-      await remove(category.id).unwrap();
+      await remove({ id: category.id, force: category.expenseCount > 0 }).unwrap();
     } catch (failure) {
       setProblem(errorMessage(failure));
     }
@@ -214,7 +214,9 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
             confirmLabel="Supprimer"
             onConfirm={removeForGood}
           >
-            La catégorie disparaît pour de bon. Si elle a déjà des dépenses (même annulées), elle ne peut pas être supprimée : archive-la.
+            {category.expenseCount > 0
+              ? `La catégorie disparaît pour de bon, avec ses ${category.expenseCount} dépense${category.expenseCount > 1 ? "s" : ""} (annulées comprises). Le bénéfice de l'historique est recalculé. Ce clic ne se défait pas ; pour la garder dans les chiffres, archive-la plutôt.`
+              : "La catégorie disparaît pour de bon."}
           </ConfirmDialog>
         </div>
       )}

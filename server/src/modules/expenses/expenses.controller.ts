@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import {
-  createCategory, createExpense, deleteCategory, listCategories, listCharges, listExpenses, tickCharge, updateCategory, updateExpense, voidExpense,
+  createCategory, createExpense, deleteCategory, deleteExpense, listCategories, listCharges, listExpenses, tickCharge, updateCategory, updateExpense, voidExpense,
 } from "./expenses.service.js";
 
 const userId = (res: Response): number => res.locals.user!.id;
@@ -15,7 +15,10 @@ export async function patchCategory(req: Request, res: Response) {
   res.json({ data: await updateCategory(Number(req.params.id), req.body) });
 }
 export async function removeCategory(req: Request, res: Response) {
-  res.json({ data: await deleteCategory(Number(req.params.id)) });
+  res.json({ data: await deleteCategory(Number(req.params.id), req.query.force === "1") });
+}
+export async function removeExpense(req: Request, res: Response) {
+  res.json({ data: await deleteExpense(Number(req.params.id)) });
 }
 export async function getExpenses(_req: Request, res: Response) {
   const { from, to } = res.locals.query as { from: string; to: string };

@@ -14,6 +14,8 @@ export type ExpenseCategory = {
   fixedAmount: number | null;
   fixedPeriod: "month" | "year" | null;
   archivedAt: string | null;
+  // Combien de dépenses (annulées comprises) la catégorie porte : sa suppression les emporte (13/12).
+  expenseCount: number;
 };
 
 export type ExpenseChange = { id: number; createdAt: string; kind: "edited" | "voided"; summary: string; userName: string | null };
@@ -72,10 +74,15 @@ const expensesApi = api.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/expense-categories/${id}`, method: "PATCH", body }),
       invalidatesTags: ["Expenses"],
     }),
-    // Supprime pour de bon une catégorie sans dépense (12/12) ; le serveur refuse celle qui en a une (on l'archive).
-    deleteExpenseCategory: build.mutation<{ id: number }, number>({
-      query: (id) => ({ url: `/admin/expense-categories/${id}`, method: "DELETE" }),
-      invalidatesTags: ["Expenses"],
+    // Supprime pour de bon une catégorie (12/12). `force` (13/12) : avec toutes ses dépenses, l'historique est recalculé.
+    deleteExpenseCategory: build.mutation<{ id: number; deletedExpenses: number }, { id: number; force?: boolean }>({
+      query: ({ id, force }) => ({ url: `/admin/expense-categories/${id}`, method: "DELETE", params: force ? { force: 1 } : undefined }),
+      invalidatesTags: ["Expenses", "History"],
+    }),
+    // Supprime une dépense pour de bon, annulée ou non (13/12) : l'admin a la main totale sur la page.
+    deleteExpense: build.mutation<{ id: number }, number>({
+      query: (id) => ({ url: `/admin/expenses/${id}`, method: "DELETE" }),
+      invalidatesTags: ["Expenses", "History"],
     }),
     expenses: build.query<ExpensesPeriod, { from: string; to: string }>({
       query: (params) => ({ url: "/admin/expenses", params }),
@@ -113,6 +120,7 @@ export const {
   useCreateExpenseCategoryMutation,
   useUpdateExpenseCategoryMutation,
   useDeleteExpenseCategoryMutation,
+  useDeleteExpenseMutation,
   useExpensesQuery,
   useFixedChargesQuery,
   useCreateExpenseMutation,

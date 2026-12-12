@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useFixedChargesQuery, useTickChargeMutation, useVoidExpenseMutation, type FixedCharge } from "@/features/admin/api/expensesApi";
+import { useDeleteExpenseCategoryMutation, useExpenseCategoriesQuery, useFixedChargesQuery, useTickChargeMutation, useVoidExpenseMutation, type FixedCharge } from "@/features/admin/api/expensesApi";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { Cost, CostInput } from "@/features/admin/costs/CostGuard";
 import { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
 import { errorMessage } from "@/lib/errors";
@@ -53,6 +54,10 @@ export default function ChargesPanel({ period, label }: { period: string; label:
 function ChargeRow({ charge, period }: { charge: FixedCharge; period: string }) {
   const [tick, tickState] = useTickChargeMutation();
   const [untick, untickState] = useVoidExpenseMutation();
+  const [removeCharge] = useDeleteExpenseCategoryMutation();
+  const { data: categories } = useExpenseCategoriesQuery();
+  // Combien de paiements (tous mois, annulés compris) la suppression de la charge emporte.
+  const paidCount = categories?.find((category) => category.id === charge.categoryId)?.expenseCount ?? 0;
   const [amount, setAmount] = useState(String(charge.usualAmount));
   const [problem, setProblem] = useState<string | null>(null);
   const paid = charge.expense !== null;
@@ -91,6 +96,19 @@ function ChargeRow({ charge, period }: { charge: FixedCharge; period: string }) 
             <CostInput revealKey={PROFIT_KEY} value={amount} onChange={setAmount} />
           </div>
         )}
+      </div>
+      <div className="pl-8">
+        <ConfirmDialog
+          trigger="Supprimer cette charge"
+          triggerClassName="text-xs text-red underline"
+          title={`Supprimer la charge « ${charge.name} » ?`}
+          confirmLabel="Supprimer la charge"
+          onConfirm={() => removeCharge({ id: charge.categoryId, force: true }).unwrap().catch((failure) => setProblem(errorMessage(failure)))}
+        >
+          {paidCount > 0
+            ? `La charge disparaît pour de bon, avec ses ${paidCount} paiement${paidCount > 1 ? "s" : ""} (tous les mois et années). Le bénéfice de l'historique est recalculé. Ce clic ne se défait pas.`
+            : "La charge disparaît pour de bon."}
+        </ConfirmDialog>
       </div>
       {problem ? (
         <p role="alert" className="field-error">

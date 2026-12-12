@@ -3,8 +3,9 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { flushSync } from "react-dom";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PrintCopy from "@/components/ui/PrintCopy";
-import { useExpenseCategoriesQuery, useExpensesQuery, type Expense } from "@/features/admin/api/expensesApi";
+import { useDeleteExpenseMutation, useExpenseCategoriesQuery, useExpensesQuery, type Expense } from "@/features/admin/api/expensesApi";
 import { useHistoryQuery } from "@/features/admin/api/historyApi";
 import { Cost, useCosts } from "@/features/admin/costs/CostGuard";
 import CategoriesDialog from "@/features/admin/expenses/CategoriesDialog";
@@ -255,6 +256,7 @@ function Expenses() {
 // corrections sont écrites dessous (la trace).
 function ExpenseRow({ expense, onEdit, onVoid }: { expense: Expense; onEdit: () => void; onVoid: () => void }) {
   const voided = expense.voidedAt !== null;
+  const [remove, removeState] = useDeleteExpenseMutation();
   return (
     <li className="space-y-1 py-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -272,17 +274,34 @@ function ExpenseRow({ expense, onEdit, onVoid }: { expense: Expense; onEdit: () 
             {formatPrice(expense.amount)}
           </Cost>
         </span>
-        {voided ? null : (
-          <div className="flex gap-2">
-            <button type="button" className="btn btn-secondary btn-small" onClick={onEdit}>
-              Corriger
-            </button>
-            <button type="button" className="btn btn-secondary btn-small" onClick={onVoid}>
-              Annuler
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {voided ? null : (
+            <>
+              <button type="button" className="btn btn-secondary btn-small" onClick={onEdit}>
+                Corriger
+              </button>
+              <button type="button" className="btn btn-secondary btn-small" onClick={onVoid}>
+                Annuler
+              </button>
+            </>
+          )}
+          {/* L'admin a la main totale (13/12) : supprimer efface la ligne et sa trace, sans retour. */}
+          <ConfirmDialog
+            trigger="Supprimer"
+            triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
+            title={`Supprimer « ${expense.description} » ?`}
+            confirmLabel="Supprimer pour de bon"
+            onConfirm={() => void remove(expense.id)}
+          >
+            La dépense disparaît de la liste et du bénéfice, avec sa trace de corrections. Ce clic ne se défait pas. Pour garder une trace, utilise « Annuler » à la place.
+          </ConfirmDialog>
+        </div>
       </div>
+      {removeState.error ? (
+        <p role="alert" className="field-error">
+          {errorMessage(removeState.error)}
+        </p>
+      ) : null}
       {voided ? (
         <p className="text-xs text-red">
           Annulée{expense.voidedByName ? ` par ${expense.voidedByName}` : ""} : {expense.voidReason}
