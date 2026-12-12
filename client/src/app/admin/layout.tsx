@@ -52,11 +52,13 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         {/* Sur ordinateur, la barre latérale (logo, sections permises au rôle, qui est connecté) reste en place
             pendant le défilement. Sur téléphone et tablette, la navigation est dans la barre du bas. */}
         <AdminSidebar firstName={user.firstName} lastName={user.lastName} />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="admin-column flex min-w-0 flex-1 flex-col">
           {/* La barre du haut (titre de la section, boutique, thème, avatar) reste collée en haut. */}
           <AdminTopbar firstName={user.firstName} lastName={user.lastName} />
           {/* pb-28 sous lg : la barre du bas ne cache pas la fin de la page. */}
-          <main id="contenu" className="admin-sheet min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 admin-glow">
+          {/* La feuille (styles/admin.css) : sur ordinateur, le cadre reste fixe et seule la page défile dedans. */}
+          <div className="admin-sheet flex min-w-0 flex-1 flex-col">
+          <main id="contenu" className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 admin-glow">
             {/* useSearchParams exige un Suspense : les onglets se lisent côté navigateur. */}
             <Suspense>
               <AdminSubNav />
@@ -70,6 +72,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
               <AdminGuard>{children}</AdminGuard>
             </PageRestart>
           </main>
+          </div>
           <AdminBottomNav />
         </div>
       </div>

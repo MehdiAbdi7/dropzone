@@ -153,9 +153,24 @@
      Pour que les deux barres se fondent en un cadre (remarque de Mehdi) : plus de lueur de bord propre à chacune, le décor
      de la barre du haut retiré (il marquait la jonction), seuls restent les traits de la barre latérale, aux deux bouts du
      cadre. La feuille garde de l'air tout autour, et le texte de la barre du haut s'aligne sur celui de la page. */
-  @media (min-width: 1024px) {
+  @media screen and (min-width: 1024px) {
+    /* Le défilement (remarque de Mehdi) : quand toute la fenêtre défilait, le haut arrondi et le filet partaient avec le
+       contenu, coupé net sous la barre du haut. Le cadre a donc la hauteur de l'écran, et seule la page (`main`) défile,
+       dans la feuille qui garde ses coins et son filet. Pas à l'impression (`screen`) : tout doit s'imprimer. */
     .admin-skin {
+      /* `max-height` : la classe `flex-1` (utilitaire, prioritaire sur ce fichier) l'étirait à la hauteur de tout le
+         contenu ; un plafond ne lui est pas opposé. */
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
       background: var(--surface);
+    }
+    .admin-column {
+      min-height: 0;
+    }
+    .admin-sheet > main {
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
     .admin-sidebar {
       background: var(--surface);
@@ -173,7 +188,11 @@
     }
     .admin-sheet {
       position: relative;
-      margin: 4px 16px 16px 12px;
+      min-height: 0;
+      /* Collée en haut à gauche (demande de Mehdi) : son coin arrondi fait la jonction entre la barre du haut et la barre
+         latérale, le cadre tourne autour sans couture. De l'air à droite et en bas ; celui du contenu vient du `p-8`. */
+      margin: 0 14px 14px 0;
+      overflow: hidden;
       border-radius: 22px;
     }
     .admin-sheet::before {
@@ -181,9 +200,11 @@
       position: absolute;
       inset: 0;
       z-index: 1;
-      padding: 1.5px;
+      padding: 1px;
       border-radius: inherit;
       background: var(--gradient-brand);
+      /* Discret (remarque de Mehdi : trop présent, pas pro) : un fil, à 40 %. */
+      opacity: 0.4;
       mask:
         linear-gradient(#000 0 0) content-box,
         linear-gradient(#000 0 0);
