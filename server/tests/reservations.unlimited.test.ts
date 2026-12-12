@@ -228,7 +228,10 @@ describe("Le reçu BaridiMob du client", () => {
 
   it("le client envoie son reçu, le magasin le lit, le suivi ne montre que l'état (jamais la photo)", async () => {
     const { order, agent, phone } = await ordered();
-    expect((await send(order.number, phone)).status).toBe(201);
+    const sent = await send(order.number, phone);
+    expect(sent.status).toBe(201);
+    // Le suivi affiche « reçu envoyé » à partir de cette réponse : elle doit avoir la même forme que celle du suivi.
+    expect(sent.body.data).toMatchObject({ refusedAt: null, refusalReason: null });
 
     const read = await agent.get(`/admin/orders/${order.id}/receipt`);
     expect(read.status).toBe(200);

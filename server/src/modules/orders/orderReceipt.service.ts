@@ -37,7 +37,8 @@ export async function sendReceipt(where: Prisma.OrderWhereInput, file: Express.M
     create: { orderId: order.id, mimeType, data, uploadedAt: now },
     update: { mimeType, data, uploadedAt: now, refusedAt: null, refusalReason: null },
   });
-  return { uploadedAt: now };
+  // La même forme que dans le suivi : l'écran du client en déduit « envoyé, en cours de vérification ».
+  return { uploadedAt: now, refusedAt: null, refusalReason: null };
 }
 
 // Pour le magasin : l'image et son état, ou `null` si le client n'en a pas envoyé.

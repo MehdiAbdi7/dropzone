@@ -14,6 +14,7 @@ const digits = (text: string) => text.replace(/\D/g, "");
 
 // Le journal du stock d'une pièce : chaque arrivage et chaque correction, du plus récent au plus ancien, jamais
 // modifié. La correction du stock (le stock compté à la main) se fait ici : elle y laisse sa trace.
+// La liste s'ouvre dans sa propre sous-fenêtre (12/12) : la première ne montre que la correction et un bouton.
 export default function PartJournalDialog({ open, part, onClose }: { open: boolean; part: PartRow; onClose: () => void }) {
   return (
     <EditDialog open={open} title={`Journal : ${part.name}`} size="sm" onClose={onClose}>
@@ -29,6 +30,7 @@ function Journal({ part }: { part: PartRow }) {
   const { data, isLoading, error } = usePartMovementsQuery(part.id);
   const [counted, setCounted] = useState("");
   const [note, setNote] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [correct, { isLoading: saving, error: saveError }] = useCorrectStockMutation();
 
   const value = counted.trim() === "" ? Number.NaN : Number(counted);
@@ -73,36 +75,41 @@ function Journal({ part }: { part: PartRow }) {
       </form>
       ) : null}
 
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : isLoading ? (
-        <p className="text-ink-muted">Chargement…</p>
-      ) : data?.length ? (
-        <ul className="space-y-2">
-          {data.map((movement) => (
-            <li key={movement.id} className="rounded-lg bg-surface-2 p-3 text-sm">
-              <p className="flex flex-wrap items-baseline justify-between gap-2 font-semibold">
-                <span>{movementLabel(movement)}</span>
-                <span className="tabular-nums">En stock : {movement.stockAfter}</span>
-              </p>
-              <p className="text-ink-muted">
-                {formatDate(movement.createdAt)}
-                {movement.unitCost !== null ? (
-                  <>
-                    {" "}
-                    · à <Cost>{formatPrice(movement.unitCost)}</Cost> l&apos;unité
-                  </>
-                ) : null}
-                {movement.note ? ` · ${movement.note}` : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-ink-muted">Aucun mouvement pour cette pièce.</p>
-      )}
+      <button type="button" className="btn btn-secondary w-full" onClick={() => setHistoryOpen(true)}>
+        Historique des arrivages
+      </button>
+      <EditDialog open={historyOpen} title={`Historique : ${part.name}`} size="sm" closeLabel="Fermer" onClose={() => setHistoryOpen(false)}>
+        {error ? (
+          <p role="alert" className="field-error">
+            {errorMessage(error)}
+          </p>
+        ) : isLoading ? (
+          <p className="text-ink-muted">Chargement…</p>
+        ) : data?.length ? (
+          <ul className="space-y-2">
+            {data.map((movement) => (
+              <li key={movement.id} className="rounded-lg bg-surface-2 p-3 text-sm">
+                <p className="flex flex-wrap items-baseline justify-between gap-2 font-semibold">
+                  <span>{movementLabel(movement)}</span>
+                  <span className="tabular-nums">En stock : {movement.stockAfter}</span>
+                </p>
+                <p className="text-ink-muted">
+                  {formatDate(movement.createdAt)}
+                  {movement.unitCost !== null ? (
+                    <>
+                      {" "}
+                      · à <Cost>{formatPrice(movement.unitCost)}</Cost> l&apos;unité
+                    </>
+                  ) : null}
+                  {movement.note ? ` · ${movement.note}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-ink-muted">Aucun mouvement pour cette pièce.</p>
+        )}
+      </EditDialog>
     </div>
   );
 }
