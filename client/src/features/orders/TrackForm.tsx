@@ -14,7 +14,7 @@ const STEPS = STATUS_STEPS.map(({ status, text }) => ({ title: STATUS_LABELS[sta
 
 // Le suivi sans compte : le numéro seul se devine (061226-01, 061226-02…), il faut aussi le
 // téléphone. Les deux partent dans le corps d'une requête POST, jamais dans l'URL.
-export default function TrackForm({ initialNumber, onFound }: { initialNumber?: string; onFound: (order: OrderDetail) => void }) {
+export default function TrackForm({ initialNumber, onFound }: { initialNumber?: string; onFound: (order: OrderDetail, phone: string) => void }) {
   const [track, { error, isLoading }] = useTrackOrderMutation();
   const [number, setNumber] = useState(initialNumber ?? "");
   const [phone, setPhone] = useState("");
@@ -26,13 +26,14 @@ export default function TrackForm({ initialNumber, onFound }: { initialNumber?: 
     // Un échec s'affiche sous le formulaire, comme une saisie.
     track({ number: initialNumber, phone: knownPhone })
       .unwrap()
-      .then(onFound, () => {});
+      .then((found) => onFound(found, knownPhone), () => {});
   }, [knownPhone, initialNumber, track, onFound]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     try {
-      onFound(await track({ number: number.trim(), phone: phone.replace(/[\s.-]/g, "") }).unwrap());
+      const cleanPhone = phone.replace(/[\s.-]/g, "");
+      onFound(await track({ number: number.trim(), phone: cleanPhone }).unwrap(), cleanPhone);
     } catch {
       // L'erreur est affichée sous le formulaire.
     }

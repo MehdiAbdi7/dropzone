@@ -95,6 +95,10 @@ export const trackOrderSchema = z.object({
   phone: phoneSchema,
 });
 
+// Les champs texte d'un envoi de reçu (le fichier est lu par multer) : comme le suivi, le numéro et le téléphone.
+export const receiptBodySchema = trackOrderSchema;
+export const refuseReceiptSchema = z.object({ reason: z.string().trim().min(2, { error: "Indiquez le motif" }).max(200) });
+
 export const orderNumberParamsSchema = z.object({ number: z.coerce.number().int().min(1) });
 
 const orderStatusSchema = z.enum([

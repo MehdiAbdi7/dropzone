@@ -111,3 +111,16 @@ describe("slipAvailable", () => {
     expect(slipAvailable({ type: "exchange", status: "picked_up" })).toBe(false);
   });
 });
+
+describe("Le bon d'une réservation illimitée dont l'avance est reçue (12/12)", () => {
+  const received = { ...order({ type: "pickup", status: "reserved", reservationMode: "unlimited" }), advanceAmount: 20_000, advancePaidAt: "2026-11-16T10:00:00.000Z" };
+  it("détaille l'avance reçue et le reste à payer", () => {
+    const split = slipRows(received).split;
+    expect(split?.advance.label).toBe("Avance reçue par BaridiMob");
+    expect(split?.rest.label).toContain("Reste à payer au magasin");
+    expect(split?.advance.amount).toContain("20");
+  });
+  it("n'a pas ces lignes tant que l'avance n'est pas reçue", () => {
+    expect(slipRows({ ...received, advancePaidAt: null }).split).toBeNull();
+  });
+});

@@ -116,3 +116,12 @@ describe("les documents à imprimer", () => {
     expect(documentsFor({ ...delivery, type: "pickup", status: "picked_up", items: [] })).toEqual(["ticket"]);
   });
 });
+
+describe("bon de commande d'une réservation illimitée (12/12)", () => {
+  it("détaille l'avance BaridiMob reçue et le reste à payer au magasin", () => {
+    const text = textOf(orderFormDoc({ ...sale, type: "pickup", status: "reserved", total: 100_000, advance: 20_000 }, shop));
+    expect(text).toContain("Avance reçue par BaridiMob");
+    expect(text).toContain("Reste à payer au magasin");
+    expect(text).not.toContain("À payer au magasin");
+  });
+});

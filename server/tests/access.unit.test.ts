@@ -30,6 +30,8 @@ const MANAGER_ROUTES = [
   "POST /orders/:id/pickup",
   "POST /orders/:id/baridi-number",
   "POST /orders/:id/advance-received",
+  "GET /orders/:id/receipt",
+  "POST /orders/:id/receipt/refuse",
   "POST /orders/:id/collect",
   "POST /orders/:id/return",
 ];

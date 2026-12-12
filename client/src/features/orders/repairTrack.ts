@@ -125,6 +125,7 @@ export function repairSlipRows(tracking: RepairTracking): SlipRows {
     shipping: null,
     total: formatPrice(quote.total),
     payNote: "À payer au magasin, à la remise de l'appareil",
+    split: null,
     footer: `Ce bon n'est pas une facture : le magasin vous la remet avec l'appareil. Une question ? Appelez le magasin : ${phones}. Pour suivre la réparation, indiquez ce numéro et votre téléphone sur la page « Suivi ».`,
   };
 }

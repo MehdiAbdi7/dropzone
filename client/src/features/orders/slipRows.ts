@@ -20,6 +20,8 @@ export type SlipRows = {
   shipping: string | null;
   total: string;
   payNote: string;
+  // Réservation illimitée dont l'avance est reçue (12/12) : deux lignes sous le total, à la place de `payNote`.
+  split: { advance: { label: string; amount: string }; rest: { label: string; amount: string } } | null;
   footer: string;
 };
 
@@ -47,9 +49,17 @@ export function slipRows(order: OrderDetail): SlipRows {
     shipping: order.type === "delivery" ? (order.shippingFee === 0 ? "Offerte" : formatPrice(order.shippingFee)) : null,
     total: formatPrice(order.total),
     payNote: slipPayNote(order),
+    split: slipSplit(order),
     footer:
       "Ce bon n'est pas une facture : la facture est remise par le magasin. Pour suivre la commande, indiquez ce numéro et votre téléphone sur la page « Suivi ».",
   };
+}
+
+// L'avance et le reste en deux lignes, une fois l'avance reçue : le client montre ce bon au magasin pour payer la suite.
+export function slipSplit(order: OrderDetail): SlipRows["split"] {
+  const split = advanceSplit(order);
+  if (!split || !order.advancePaidAt) return null;
+  return { advance: { label: split.advanceLabel, amount: formatPrice(split.advance) }, rest: { label: split.restLabel, amount: formatPrice(split.rest) } };
 }
 
 // Sous le total : ce qui reste à payer, ou, commande terminée, que c'est payé (04/12, demande de Mehdi).

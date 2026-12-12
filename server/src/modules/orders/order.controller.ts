@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import type { AdminOrderListQuery } from "./order.schema.js";
+import { getReceipt, refuseReceipt, sendReceipt } from "./orderReceipt.service.js";
 import {
   changeOrderStatus,
   collectDelivery,
@@ -94,4 +95,19 @@ export async function postBaridiNumber(req: Request, res: Response) {
 
 export async function postAdvanceReceived(req: Request, res: Response) {
   res.json({ data: await receiveAdvance(Number(req.params.id), res.locals.user!.id, actedAt(res)) });
+}
+
+// Le reçu BaridiMob (12/12) : le client l'envoie (numéro + téléphone, ou depuis son compte), le magasin le lit et peut le refuser.
+export async function postReceipt(req: Request, res: Response) {
+  const { number, phone } = req.body;
+  res.status(201).json({ data: await sendReceipt({ ...number, phone, type: "pickup" }, req.file) });
+}
+export async function postMyReceipt(req: Request, res: Response) {
+  res.status(201).json({ data: await sendReceipt({ userId: res.locals.user!.id, number: Number(req.params.number) }, req.file) });
+}
+export async function getAdminReceipt(req: Request, res: Response) {
+  res.json({ data: await getReceipt(Number(req.params.id)) });
+}
+export async function postRefuseReceipt(req: Request, res: Response) {
+  res.json({ data: await refuseReceipt(Number(req.params.id), req.body.reason) });
 }

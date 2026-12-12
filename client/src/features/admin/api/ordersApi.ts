@@ -21,6 +21,8 @@ type OrderReception = {
   baridiNumber?: string | null;
   baridiSharedAt?: string | null;
   advancePaidAt?: string | null;
+  // Le reçu BaridiMob du client (12/12) : son état ; la photo se lit à part (`useOrderReceiptQuery`).
+  receipt?: { uploadedAt: string; refusedAt: string | null; refusalReason: string | null } | null;
   // null pour un retrait ou une vente au magasin.
   wilaya: string | null;
 };
@@ -178,6 +180,16 @@ const ordersApi = api.injectEndpoints({
       query: (id) => ({ url: `/admin/orders/${id}/baridi-number`, method: "POST", body: {} }),
       invalidatesTags: (_result, _error, id) => ["Orders", { type: "Orders", id }],
     }),
+    // La photo du reçu BaridiMob (12/12), lue seulement quand la fenêtre s'ouvre : elle ne voyage pas avec la commande.
+    orderReceipt: build.query<{ mimeType: string; data: string; uploadedAt: string } | null, number>({
+      query: (id) => `/admin/orders/${id}/receipt`,
+      transformResponse: (body: { data: { mimeType: string; data: string; uploadedAt: string } | null }) => body.data,
+      providesTags: (_result, _error, id) => [{ type: "Orders", id: `receipt-${id}` }],
+    }),
+    refuseReceipt: build.mutation<unknown, { id: number; reason: string }>({
+      query: ({ id, reason }) => ({ url: `/admin/orders/${id}/receipt/refuse`, method: "POST", body: { reason } }),
+      invalidatesTags: (_result, _error, { id }) => ["Orders", { type: "Orders", id }],
+    }),
     receiveAdvance: build.mutation<unknown, number>({
       query: (id) => ({ url: `/admin/orders/${id}/advance-received`, method: "POST", body: {} }),
       invalidatesTags: (_result, _error, id) => ["Orders", { type: "Orders", id }, "Stats", "Cash", "History"],
@@ -217,6 +229,8 @@ export const {
   useValidatePickupMutation,
   useShareBaridiNumberMutation,
   useReceiveAdvanceMutation,
+  useOrderReceiptQuery,
+  useRefuseReceiptMutation,
   useCollectDeliveryMutation,
   useReturnDeliveryMutation,
   useEditOrderMutation,

@@ -300,6 +300,8 @@ type OrderItem = {
   image?: string | null;
 };
 
+export type ReceiptState = { uploadedAt: string; refusedAt: string | null; refusalReason: string | null };
+
 export type OrderDetail = {
   number: number;
   reference: string;
@@ -317,6 +319,8 @@ export type OrderDetail = {
   baridiNumber?: string | null;
   baridiSharedAt?: string | null;
   advancePaidAt?: string | null;
+  // Le reçu BaridiMob envoyé par le client (12/12) : seulement son état, jamais la photo. null : rien envoyé.
+  receipt?: ReceiptState | null;
   subtotal: number;
   shippingFee: number;
   total: number;

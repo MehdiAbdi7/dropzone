@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { optionalAuth, requireAuth } from "../../middlewares/auth.js";
-import { orderLimiter, trackLimiter } from "../../middlewares/rateLimiters.js";
+import { uploadReceipt } from "../../middlewares/upload.js";
+import { orderLimiter, receiptLimiter, trackLimiter } from "../../middlewares/rateLimiters.js";
 import { validate } from "../../middlewares/validate.js";
 import { idParamsSchema } from "../../utils/idParams.js";
 import { readOffline, replayable } from "../offline/offline.middleware.js";
 import {
   getAdminOrderOne,
+  getAdminReceipt,
   getAdminOrders,
   getMine,
   getMineOne,
@@ -17,7 +19,10 @@ import {
   postAdvanceReceived,
   postBaridiNumber,
   postPickup,
+  postMyReceipt,
   postPreview,
+  postReceipt,
+  postRefuseReceipt,
   postReturn,
   postSale,
   postTrack,
@@ -32,6 +37,8 @@ import {
   phoneOrderBodySchema,
   pickupBodySchema,
   previewBodySchema,
+  receiptBodySchema,
+  refuseReceiptSchema,
   returnBodySchema,
   statusBodySchema,
   storeSaleBodySchema,
@@ -43,6 +50,9 @@ export const orderRouter = Router();
 orderRouter.post("/preview", validate({ body: previewBodySchema }), postPreview);
 orderRouter.post("/", orderLimiter, optionalAuth, validate({ body: createOrderSchema }), postOrder);
 orderRouter.post("/track", trackLimiter, validate({ body: trackOrderSchema }), postTrack);
+// Le reçu BaridiMob (12/12) : une photo en multipart, lue avant la validation des champs (numéro et téléphone).
+orderRouter.post("/receipt", receiptLimiter, uploadReceipt, validate({ body: receiptBodySchema }), postReceipt);
+orderRouter.post("/mine/:number/receipt", receiptLimiter, requireAuth, uploadReceipt, validate({ params: orderNumberParamsSchema }), postMyReceipt);
 orderRouter.get("/mine", requireAuth, getMine);
 orderRouter.get("/mine/:number", requireAuth, validate({ params: orderNumberParamsSchema }), getMineOne);
 
@@ -93,3 +103,5 @@ orderAdminRouter.post(
 // La réservation illimitée (18/11) : envoyer le numéro BaridiMob au client, puis confirmer l'avance reçue.
 orderAdminRouter.post("/orders/:id/baridi-number", replayable, validate({ params: idParamsSchema }), postBaridiNumber);
 orderAdminRouter.post("/orders/:id/advance-received", replayable, validate({ params: idParamsSchema }), postAdvanceReceived);
+orderAdminRouter.get("/orders/:id/receipt", validate({ params: idParamsSchema }), getAdminReceipt);
+orderAdminRouter.post("/orders/:id/receipt/refuse", validate({ params: idParamsSchema, body: refuseReceiptSchema }), postRefuseReceipt);
