@@ -1,4 +1,5 @@
 import type { SlipRows } from "./slipRows";
+import { saveFile } from "@/lib/saveFile";
 
 // L'image du bon de commande (lot 6) : dessinée sur un <canvas>, sans bibliothèque. Sur téléphone,
 // `window.print()` est peu fiable (navigateurs intégrés, iPhone) : le client enregistre une image, qu'il
@@ -144,30 +145,11 @@ export function drawSlip(rows: SlipRows): HTMLCanvasElement {
   return canvas;
 }
 
-// Enregistre l'image : la feuille de partage du téléphone quand elle sait envoyer un fichier (« Enregistrer
-// l'image », galerie, messagerie), sinon un téléchargement. Rend l'image en texte pour l'afficher aussi : si
-// rien ne démarre (navigateur intégré), le client appuie longuement dessus pour l'enregistrer.
+// Enregistre l'image (voir `saveFile`). Rend l'image en texte pour l'afficher aussi : si rien ne démarre (navigateur
+// intégré), le client appuie longuement dessus pour l'enregistrer.
 export async function saveSlip(canvas: HTMLCanvasElement, filename: string): Promise<string> {
   const dataUrl = canvas.toDataURL("image/png");
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) return dataUrl;
-  const file = new File([blob], filename, { type: "image/png" });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: filename });
-      return dataUrl;
-    } catch (error) {
-      // Fermer la feuille de partage n'est pas une erreur ; tout autre échec se rabat sur le téléchargement.
-      if (error instanceof Error && error.name === "AbortError") return dataUrl;
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  if (blob) await saveFile(blob, filename);
   return dataUrl;
 }

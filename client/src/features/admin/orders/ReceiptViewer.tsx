@@ -4,10 +4,12 @@ import { useState } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
+import { saveFile } from "@/lib/saveFile";
 import { useOrderReceiptQuery, useRefuseReceiptMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
 import EditDialog from "@/features/admin/products/EditDialog";
 
-// Le reçu BaridiMob envoyé par le client (12/12), sur la réservation illimitée qui attend son avance. On l'ouvre, on le
+// Le reçu BaridiMob envoyé par le client (12/12), en tête de la fenêtre de commande : il reste consultable et
+// téléchargeable après la confirmation de l'avance. Avant de confirmer, on l'ouvre, on le
 // compare à son propre BaridiMob (montant, date, numéro du reçu) puis on confirme « Avance reçue » ; s'il est illisible ou
 // faux, « Refuser le reçu » avec un motif que le client lit sur son suivi. Une photo peut être truquée : elle ne prouve rien.
 export default function ReceiptViewer({ order }: { order: AdminOrder }) {
@@ -18,19 +20,39 @@ export default function ReceiptViewer({ order }: { order: AdminOrder }) {
   // La photo n'est lue qu'à l'ouverture de la fenêtre.
   const { data: photo, isFetching, error } = useOrderReceiptQuery(order.id, { skip: !open });
 
-  if (!receipt) {
-    return <p className="text-sm text-ink-muted">Le client n&apos;a pas encore envoyé de reçu.</p>;
+  if (!receipt) return null;
+
+  // Refuser n'a de sens que tant que l'avance est attendue : le serveur refuse ensuite.
+  const canRefuse = !receipt.refusedAt && order.status === "reserved" && !order.advancePaidAt;
+
+  function download() {
+    if (!photo) return;
+    // La photo arrive en base64 (du texte) : on la retransforme en octets pour en faire un fichier.
+    const bytes = Uint8Array.from(atob(photo.data), (char) => char.charCodeAt(0));
+    void saveFile(new Blob([bytes], { type: photo.mimeType }), `recu-${order.reference}.${photo.mimeType.split("/")[1]}`);
   }
+
   return (
-    <div className="space-y-2">
-      <p className="text-sm font-semibold">
-        {receipt.refusedAt ? `Reçu refusé (${receipt.refusalReason}), en attente d'un autre` : `Reçu envoyé le ${formatDate(receipt.uploadedAt)}`}
-      </p>
+    <>
       <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen(true)}>
         Voir le reçu
       </button>
-      <EditDialog open={open} title={`Reçu de la commande ${order.reference}`} size="md" onClose={() => setOpen(false)}>
+      <EditDialog
+        open={open}
+        title={`Reçu de la commande ${order.reference}`}
+        size="md"
+        closeLabel="Fermer"
+        onClose={() => setOpen(false)}
+        toolbar={
+          <button type="button" className="btn btn-secondary btn-small" disabled={!photo} onClick={download}>
+            Télécharger
+          </button>
+        }
+      >
         <div className="space-y-3">
+          <p className="text-sm font-semibold">
+            {receipt.refusedAt ? `Reçu refusé (${receipt.refusalReason}), en attente d'un autre` : `Reçu envoyé le ${formatDate(receipt.uploadedAt)}`}
+          </p>
           {error ? (
             <p role="alert" className="field-error">
               {errorMessage(error)}
@@ -41,7 +63,7 @@ export default function ReceiptViewer({ order }: { order: AdminOrder }) {
           ) : (
             <p className="text-sm text-ink-muted">{isFetching ? "Chargement…" : "Aucune photo."}</p>
           )}
-          {!receipt.refusedAt ? (
+          {canRefuse ? (
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-48 flex-1">
                 <span className="sr-only">Motif du refus</span>
@@ -72,6 +94,6 @@ export default function ReceiptViewer({ order }: { order: AdminOrder }) {
           ) : null}
         </div>
       </EditDialog>
-    </div>
+    </>
   );
 }
