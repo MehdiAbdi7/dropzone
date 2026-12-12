@@ -149,7 +149,10 @@
      un seul cadre uni, sans filet entre elles (les deux filets se croisaient en « + » dans l'angle). La page est posée
      dans ce cadre comme une feuille aux coins arrondis, et c'est son bord qui porte le filet du bleu au rouge : une seule
      ligne, qui tourne dans l'angle au lieu de croiser. Le bord est dessiné sur `::before` avec un masque (seul l'anneau
-     reste) : `pointer-events: none`, rien ne gêne le clic. Téléphone et tablette ne changent pas. */
+     reste) : `pointer-events: none`, rien ne gêne le clic. Téléphone et tablette ne changent pas.
+     Pour que les deux barres se fondent en un cadre (remarque de Mehdi) : plus de lueur de bord propre à chacune, le décor
+     de la barre du haut retiré (il marquait la jonction), seuls restent les traits de la barre latérale, aux deux bouts du
+     cadre. La feuille garde de l'air tout autour, et le texte de la barre du haut s'aligne sur celui de la page. */
   @media (min-width: 1024px) {
     .admin-skin {
       background: var(--surface);
@@ -158,13 +161,20 @@
       background: var(--surface);
     }
     .admin-topbar {
+      padding-inline: 44px 48px;
       background: var(--surface);
       backdrop-filter: none;
     }
+    .admin-topbar.neon-deco::after {
+      display: none;
+    }
+    .admin-sidebar.neon-deco::after {
+      box-shadow: none;
+    }
     .admin-sheet {
       position: relative;
-      margin: 0 12px 12px 0;
-      border-radius: 20px;
+      margin: 4px 16px 16px 12px;
+      border-radius: 22px;
     }
     .admin-sheet::before {
       content: "";
