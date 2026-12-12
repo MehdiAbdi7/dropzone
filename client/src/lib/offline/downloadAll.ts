@@ -1,15 +1,18 @@
 import { algiersDate } from "@/lib/algiersTime";
 import type { Role } from "@/types/api";
-import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, changeCount, fetchOne, noteChange, keepOrders, keepRepairs, readKept, warmCatalog, warmState } from "./catalog";
+import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, changeCount, fetchOne, noteChange, keepOrders, keepParts, keepRepairs, readKept, warmCatalog, warmState } from "./catalog";
 import { followUps, readsFor, screensFor } from "./download";
 import { ORDER_LISTS } from "./overlayOrders";
 import { PHOTO_CACHE, keepPhoto, photoUsage } from "./photos";
 import { ADMIN_CACHE } from "./serviceWorker";
+import { areaOf, keepVersions, keptVersions, readVersions, staleAreas } from "./versions";
 
 // « Télécharger le back-office » (10/12) : en ligne, un seul bouton garde sur le téléphone tout ce que le rôle voit, pour
 // travailler sans réseau. Trois temps : le catalogue et ses photos (la tournée de catalog.ts), les données des autres
 // écrans (download.ts), puis les écrans eux-mêmes (le service worker). Une lecture manquée n'arrête pas le reste. Une
 // photo déjà gardée n'est jamais redemandée à Cloudinary (crédits de bande passante).
+// Depuis le 13/12, seules les zones qui ont changé sur le serveur depuis le dernier téléchargement complet sont refaites
+// (versions.ts) : sans changement, une seule lecture suffit.
 export type DownloadState = {
   status: "idle" | "running" | "done" | "partial" | "unavailable";
   step: "catalogue" | "données" | "écrans";
@@ -85,13 +88,18 @@ export async function downloadBackOffice(role: Role): Promise<void> {
   const forgotten = () => seen !== catalogGeneration();
   setState({ ...DOWNLOAD_IDLE, status: "running" });
   let failed = 0;
+  // Les numéros du serveur AVANT la tournée : un changement pendant la tournée sera revu au prochain téléchargement.
+  const fresh = await readVersions();
+  const stale = staleAreas(keptVersions(), fresh);
   try {
-    await warmCatalog();
-    if (warmState().status === "partial") failed += warmState().failed;
-    await keepRepairs();
-    await keepOrders();
+    if (stale.has("catalog")) {
+      await warmCatalog();
+      if (warmState().status === "partial") failed += warmState().failed;
+    }
+    if (stale.has("repairs")) failed += (await keepParts()) + (await keepRepairs());
+    if (stale.has("orders")) failed += await keepOrders();
 
-    const reads = new Set(readsFor(role, algiersDate(new Date())));
+    const reads = new Set(readsFor(role, algiersDate(new Date())).filter((read) => stale.has(areaOf(read))));
     const screens = new Set(screensFor(role));
     const photos = await caches.open(PHOTO_CACHE);
     // Un `Set` qui grandit pendant qu'on le parcourt : les trois files prennent aussi ce que les réponses font découvrir.
@@ -102,7 +110,7 @@ export async function downloadBackOffice(role: Role): Promise<void> {
         const url = next.value;
         try {
           const found = followUps(url, await fetchOne(url, seen));
-          found.reads.forEach((read) => reads.add(read));
+          found.reads.filter((read) => stale.has(areaOf(read))).forEach((read) => reads.add(read));
           found.screens.forEach((screen) => screens.add(screen));
           for (const photo of found.photos) {
             await keepPhoto(photos, photo, () => !forgotten())
@@ -136,6 +144,7 @@ export async function downloadBackOffice(role: Role): Promise<void> {
   if (failed === 0) {
     localStorage.setItem(DOWNLOADED_AT, String(Date.now()));
     localStorage.setItem(SCREENS_BUILD, BUILD);
+    if (fresh) keepVersions(fresh);
   }
   setState({ status: failed === 0 ? "done" : "partial", failed, changes: changeCount() - before });
 }

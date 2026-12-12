@@ -63,6 +63,8 @@ const CONSULTATION: AccessRule[] = [
     "/orders",
     "/orders/:id",
     "/deliveries/summary",
+    // Les versions du hors ligne (13/12) : « Télécharger le back-office » est ouvert à tout le personnel.
+    "/offline/versions",
   ].map((path): AccessRule => ({ method: "GET", path, roles: STAFF })),
 ];
 

@@ -1204,3 +1204,15 @@ model OrderReceipt {
 
   @@map("order_receipts")
 }
+
+// Le journal des changements (13/12), alimenté par des déclencheurs de la base (voir la migration) : `area` est la zone
+// touchée (catalog, orders, repairs, data). Le dernier `id` d'une zone est sa « version » ; le téléphone compare pour savoir
+// quoi retélécharger. Jamais écrit par le code : un seul lecteur, `offline.service.ts`.
+model DataChange {
+  id        Int      @id @default(autoincrement())
+  area      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([area, id])
+  @@map("data_changes")
+}

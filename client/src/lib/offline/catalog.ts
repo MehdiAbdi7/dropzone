@@ -2,6 +2,7 @@ import type { PosterModel, SeriesSummary } from "@/types/api";
 import { DELIVERY_PATHS, PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, searchRepairs, variantQuery } from "./catalogKeys";
 import { askIfChanged } from "./conditional";
 import { viewWithPending } from "./overlay";
+import { forgetVersions } from "./versions";
 import { ORDER_LISTS } from "./overlayOrders";
 import { knownItems } from "./pending";
 import { PHOTO_CACHE, keepPhoto } from "./photos";
@@ -147,8 +148,6 @@ async function tour(): Promise<void> {
     };
     const categories = (await fetchKept<{ data: { slug: string; kind: string; productCount: number }[] }>("/categories")).data;
     await fetchKept("/colors");
-    // Les pièces d'abord : trois lectures courtes, et le technicien doit pouvoir répondre au client sans réseau.
-    for (const path of PART_PATHS) await fetchKept(path).catch(() => failed++);
     const jobs: (() => Promise<unknown>)[] = [];
     for (const category of categories.filter((one) => one.productCount > 0)) {
       // Les 200 premiers appareils de la catégorie : de quoi chercher au clavier sans réseau, même dans un modèle que la
@@ -201,11 +200,21 @@ async function tour(): Promise<void> {
   }
 }
 
+// Les pièces de l'atelier (liste, catégories, appareils où elles vont) : le technicien doit pouvoir répondre au client sans
+// réseau. Rend le nombre de lectures manquées. (Avant le 13/12, la tournée du catalogue les gardait ; elles ont leur propre zone.)
+export async function keepParts(): Promise<number> {
+  if (!("caches" in window) || !navigator.onLine) return 0;
+  const seen = generation.now();
+  let failed = 0;
+  for (const path of PART_PATHS) await fetchOne(path, seen).catch(() => failed++);
+  return failed;
+}
+
 // Garde les réparations en cours : les deux onglets, les compteurs et chaque fiche. Appelé à chaque ouverture du
 // back-office en ligne et après un envoi (les fiches bougent bien plus vite que le catalogue). Un rôle sans les
-// réparations, ou une coupure en route : on garde ce qu'on a.
-export async function keepRepairs(): Promise<void> {
-  if (!("caches" in window) || !navigator.onLine) return;
+// réparations, ou une coupure en route : on garde ce qu'on a. Rend le nombre de lectures manquées (0 : tout est gardé).
+export async function keepRepairs(): Promise<number> {
+  if (!("caches" in window) || !navigator.onLine) return 0;
   const seen = generation.now();
   try {
     await fetchOne("/admin/repairs/counts", seen);
@@ -213,17 +222,20 @@ export async function keepRepairs(): Promise<void> {
       const { data } = await fetchOne<{ data: { id: number }[] }>(`/admin/repairs?stage=${stage}`, seen);
       for (const repair of data) await fetchOne(`/admin/repairs/${repair.id}`, seen);
     }
+    return 0;
   } catch (error) {
     console.warn("[hors ligne] réparations non gardées :", error);
+    return 1;
   }
 }
 
 // Garde les commandes à traiter, les ventes récentes et la caisse du jour, au même moment que les réparations. Chaque
-// lecture est tentée seule : un rôle n'a pas droit à tout.
-export async function keepOrders(): Promise<void> {
-  if (!("caches" in window) || !navigator.onLine) return;
+// lecture est tentée seule : un rôle n'a pas droit à tout. Rend le nombre de lectures manquées.
+export async function keepOrders(): Promise<number> {
+  if (!("caches" in window) || !navigator.onLine) return 0;
   const seen = generation.now();
-  const keep = <Body>(url: string) => fetchOne<Body>(url, seen).catch((error) => (console.warn("[hors ligne] non gardé :", error), null));
+  let failed = 0;
+  const keep = <Body>(url: string) => fetchOne<Body>(url, seen).catch((error) => (console.warn("[hors ligne] non gardé :", error), failed++, null));
   await Promise.all(["/admin/cash/today", "/admin/invoice-settings", ...DELIVERY_PATHS].map(keep));
   const open = new Set<number>();
   for (const url of ORDER_LISTS) {
@@ -234,12 +246,14 @@ export async function keepOrders(): Promise<void> {
     }
   }
   for (const id of open) await keep(`/admin/orders/${id}`);
+  return failed;
 }
 
 // Oublie le catalogue et les photos gardés (déconnexion, autre compte) et la date du dernier téléchargement.
 export async function forgetCatalog(): Promise<void> {
   generation.bump();
   localStorage.removeItem(DOWNLOADED_AT);
+  forgetVersions();
   setState(WARM_IDLE);
   if ("caches" in window) await Promise.all([caches.delete(CATALOG_CACHE), caches.delete(PHOTO_CACHE)]);
 }

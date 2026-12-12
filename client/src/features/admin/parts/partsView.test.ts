@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  listParts,
+  modelsLine,
   activeCategoryId,
   arrivalProblem,
   byCategory,
@@ -304,5 +306,33 @@ describe("deviceStep", () => {
     expect(step("marque=99&serie=8")).toEqual([undefined, undefined, undefined]);
     expect(step("marque=4&serie=8&modele=22")).toEqual([4, undefined, undefined]);
     expect(step("marque=3&serie=8&modele=30")).toEqual([3, 8, undefined]);
+  });
+});
+
+describe("listParts et modelsLine (13/12)", () => {
+  const labels = new Map([[1, "iPhone 13"], [2, "iPhone 14"], [3, "Samsung Galaxy S24"]]);
+  const parts = [
+    { name: "Batterie", categoryId: 10, stock: 3, modelIds: [1] },
+    { name: "Écran OLED", categoryId: 20, stock: 0, modelIds: [1, 2] },
+    { name: "Écran LCD", categoryId: 20, stock: 5, modelIds: [3] },
+  ];
+  const base = { categoryId: null, stock: "all" as const, search: "", modelLabels: labels };
+  it("filtre par disponibilité", () => {
+    expect(listParts(parts, { ...base, stock: "in" }).map((part) => part.name)).toEqual(["Batterie", "Écran LCD"]);
+    expect(listParts(parts, { ...base, stock: "out" }).map((part) => part.name)).toEqual(["Écran OLED"]);
+  });
+  it("filtre par catégorie", () => {
+    expect(listParts(parts, { ...base, categoryId: 20 }).map((part) => part.name)).toEqual(["Écran LCD", "Écran OLED"]);
+  });
+  it("trouve par le nom ou par l'appareil, sans accents ni majuscules, tous les mots", () => {
+    expect(listParts(parts, { ...base, search: "ecran" })).toHaveLength(2);
+    expect(listParts(parts, { ...base, search: "IPHONE 13" }).map((part) => part.name)).toEqual(["Batterie", "Écran OLED"]);
+    expect(listParts(parts, { ...base, search: "iphone 13 batterie" }).map((part) => part.name)).toEqual(["Batterie"]);
+    expect(listParts(parts, { ...base, search: "galaxy lcd" })).toHaveLength(1);
+  });
+  it("résume les appareils", () => {
+    expect(modelsLine([1], labels)).toBe("iPhone 13");
+    expect(modelsLine([1, 2, 3], labels)).toBe("iPhone 13, iPhone 14 et 1 autre");
+    expect(modelsLine(undefined, labels)).toBe("");
   });
 });
