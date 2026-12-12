@@ -145,6 +145,43 @@
     backdrop-filter: blur(14px) saturate(1.4);
   }
 
+  /* Sur ordinateur, la page en feuille (12/12, idée A choisie par Mehdi) : la barre latérale et la barre du haut forment
+     un seul cadre uni, sans filet entre elles (les deux filets se croisaient en « + » dans l'angle). La page est posée
+     dans ce cadre comme une feuille aux coins arrondis, et c'est son bord qui porte le filet du bleu au rouge : une seule
+     ligne, qui tourne dans l'angle au lieu de croiser. Le bord est dessiné sur `::before` avec un masque (seul l'anneau
+     reste) : `pointer-events: none`, rien ne gêne le clic. Téléphone et tablette ne changent pas. */
+  @media (min-width: 1024px) {
+    .admin-skin {
+      background: var(--surface);
+    }
+    .admin-sidebar {
+      background: var(--surface);
+    }
+    .admin-topbar {
+      background: var(--surface);
+      backdrop-filter: none;
+    }
+    .admin-sheet {
+      position: relative;
+      margin: 0 12px 12px 0;
+      border-radius: 20px;
+    }
+    .admin-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      padding: 1.5px;
+      border-radius: inherit;
+      background: var(--gradient-brand);
+      mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+  }
+
   /* L'avatar : les initiales dans un rond teinté du bleu de la marque. */
   .admin-avatar {
     display: inline-grid;
