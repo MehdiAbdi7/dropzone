@@ -173,3 +173,31 @@ export function deviceStep(brands: PartDeviceBrand[], params: { get(key: string)
   const model = series?.models.find((item) => item.id === Number(params.get("modele")));
   return { brand, series, model };
 }
+
+// La liste « Disponibles » de la page Pièces (13/12) : de quoi trouver vite ce qui est en stock. Une pièce se trouve par son
+// nom OU par l'appareil où elle va (« iphone 13 batterie » : chaque mot tapé doit être quelque part dans le nom ou les
+// appareils). `stock` : seulement celles qu'on a, seulement les épuisées, ou toutes. Triée par nom.
+export type StockFilter = "in" | "out" | "all";
+
+export function listParts<T extends { name: string; categoryId: number; stock: number; modelIds?: number[] }>(
+  parts: T[],
+  { categoryId, stock, search, modelLabels }: { categoryId: number | null; stock: StockFilter; search: string; modelLabels: Map<number, string> },
+): T[] {
+  const words = normalize(search).split(/\s+/).filter(Boolean);
+  return parts
+    .filter((part) => (categoryId === null || part.categoryId === categoryId) && (stock === "all" || (stock === "out") === isOutOfStock(part)))
+    .filter((part) => {
+      if (words.length === 0) return true;
+      const text = normalize([part.name, ...(part.modelIds ?? []).map((id) => modelLabels.get(id) ?? "")].join(" "));
+      return words.every((word) => text.includes(word));
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
+// Les appareils d'une pièce, en une ligne : « iPhone 13, iPhone 13 Pro et 2 autres ».
+export function modelsLine(modelIds: number[] | undefined, modelLabels: Map<number, string>, shown = 2): string {
+  const names = (modelIds ?? []).map((id) => modelLabels.get(id)).filter((name): name is string => Boolean(name));
+  if (names.length === 0) return "";
+  const rest = names.length - shown;
+  return rest > 0 ? `${names.slice(0, shown).join(", ")} et ${rest} autre${rest > 1 ? "s" : ""}` : names.join(", ");
+}

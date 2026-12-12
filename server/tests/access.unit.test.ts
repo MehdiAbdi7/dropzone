@@ -37,6 +37,7 @@ const MANAGER_ROUTES = [
 ];
 // La consultation (04/12) : ces lectures sont à tout le personnel, pour qu'aucun compte n'ait un back-office vide.
 const STAFF_READS = [
+  "/offline/versions",
   "/variants",
   "/models",
   "/models/screen-sizes",

@@ -6,6 +6,15 @@ import { escapeLike } from "../../utils/escapeLike.js";
 import { paginate, paginationMeta } from "../../utils/pagination.js";
 import type { CustomerListQuery } from "./user.schema.js";
 
+// L'`id` départage deux clients à égalité : sans lui, PostgreSQL ne garantit pas leur ordre et un client pourrait
+// apparaître sur deux pages et un autre sur aucune.
+const CUSTOMER_ORDER = {
+  recent: [{ createdAt: "desc" }, { id: "desc" }],
+  oldest: [{ createdAt: "asc" }, { id: "asc" }],
+  name: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
+  orders: [{ orders: { _count: "desc" } }, { createdAt: "desc" }, { id: "desc" }],
+} as const satisfies Record<CustomerListQuery["sort"], Prisma.UserOrderByWithRelationInput[]>;
+
 export async function listCustomers(query: CustomerListQuery) {
   const contains = query.q ? escapeLike(query.q) : undefined;
   const where: Prisma.UserWhereInput = {
@@ -22,7 +31,7 @@ export async function listCustomers(query: CustomerListQuery) {
     prisma.user.count({ where }),
     prisma.user.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [...CUSTOMER_ORDER[query.sort]],
       ...paginate(query.page, query.limit),
       select: {
         id: true,

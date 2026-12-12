@@ -93,3 +93,25 @@ export async function registerDevice(userId: number): Promise<{ number: number }
   const device = await prisma.posDevice.create({ data: { userId }, select: { id: true } });
   return { number: device.id };
 }
+
+// Les versions du hors ligne (13/12) : pour chaque zone (catalog, orders, repairs, data), le numéro de la dernière écriture
+// notée par les déclencheurs de la base dans `data_changes`. Le téléphone garde les numéros de son dernier téléchargement
+// complet et ne refait que les zones dont le numéro a changé. 0 : rien d'écrit dans cette zone.
+export const OFFLINE_AREAS = ["catalog", "orders", "repairs", "data"] as const;
+export type OfflineVersions = Record<(typeof OFFLINE_AREAS)[number], number>;
+
+const KEEP_DAYS = 14;
+
+export async function offlineVersions(now: Date = new Date()): Promise<OfflineVersions> {
+  // Le journal ne grossit pas sans fin : on efface l'ancien, SAUF la dernière ligne de chaque zone (le numéro d'une zone
+  // ne doit jamais redescendre, sinon un téléphone pourrait croire qu'il est à jour).
+  await prisma.$executeRaw`DELETE FROM data_changes
+    WHERE created_at < ${new Date(now.getTime() - KEEP_DAYS * 86_400_000)}
+      AND id NOT IN (SELECT max(id) FROM data_changes GROUP BY area)`;
+  const rows = await prisma.dataChange.groupBy({ by: ["area"], _max: { id: true } });
+  const versions = Object.fromEntries(OFFLINE_AREAS.map((area) => [area, 0])) as OfflineVersions;
+  for (const row of rows) {
+    if (row.area in versions) versions[row.area as keyof OfflineVersions] = row._max.id ?? 0;
+  }
+  return versions;
+}

@@ -1,31 +1,60 @@
 "use client";
 
 import { useState } from "react";
-import { useCustomersQuery } from "@/features/admin/api/ordersApi";
+import { SearchIcon } from "@/components/ui/icons";
+import { useCustomersQuery, type CustomerSort } from "@/features/admin/api/ordersApi";
 import { formatDate } from "@/lib/format";
 
-// La liste des clients, en lecture seule.
+// La liste des clients, en lecture seule. Depuis le 13/12 (demande de Mehdi), on la trie : les plus récents (par défaut), les
+// plus anciens, par nom de A à Z, ou ceux qui ont le plus de commandes.
+const SORTS: { value: CustomerSort; label: string }[] = [
+  { value: "recent", label: "Récents" },
+  { value: "oldest", label: "Anciens" },
+  { value: "name", label: "A à Z" },
+  { value: "orders", label: "Plus de commandes" },
+];
+
 export default function CustomersPage() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const { data } = useCustomersQuery({ q: q || undefined, page });
+  const [sort, setSort] = useState<CustomerSort>("recent");
+  // « Récents » ne s'envoie pas : c'est le défaut du serveur, et l'adresse reste celle gardée pour le hors ligne.
+  const { data } = useCustomersQuery({ q: q || undefined, page, sort: sort === "recent" ? undefined : sort });
 
   return (
     <div className="space-y-6">
       <h1 className="text-3xl">Clients</h1>
-      <label className="block max-w-md">
-        <span className="sr-only">Chercher un client</span>
-        <input
-          className="input"
-          type="search"
-          placeholder="Email, nom ou téléphone…"
-          value={q}
-          onChange={(event) => {
-            setQ(event.target.value);
-            setPage(1);
-          }}
-        />
-      </label>
+      <div className="card flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div role="group" aria-label="Trier les clients" className="segmented">
+          {SORTS.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              aria-pressed={sort === item.value}
+              onClick={() => {
+                setSort(item.value);
+                setPage(1);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <label className="admin-search w-full sm:ml-auto sm:w-auto sm:min-w-48 sm:max-w-xs sm:flex-1">
+          <span className="sr-only">Chercher un client</span>
+          <SearchIcon size={18} />
+          <input
+            className="input"
+            type="search"
+            placeholder="Email, nom ou téléphone…"
+            value={q}
+            onChange={(event) => {
+              setQ(event.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+      </div>
       {/* Sur téléphone, une carte par client (05/11) ; le tableau revient à partir de 768 px. */}
       <ul className="space-y-2 md:hidden">
         {data?.data.map((customer) => (
