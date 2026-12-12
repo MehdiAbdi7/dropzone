@@ -4,7 +4,9 @@ import { Suspense, useState, useSyncExternalStore } from "react";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import PendingList from "@/features/admin/PendingList";
 import { useRepairCountsQuery, useRepairsQuery } from "@/features/admin/api/repairsApi";
+import { ListIcon } from "@/components/ui/icons";
 import RepairCreateForm from "@/features/admin/repairs/RepairCreateForm";
+import RepairsTodayDialog from "@/features/admin/repairs/RepairsTodayDialog";
 import RepairWindow from "@/features/admin/repairs/RepairWindow";
 import RepairsTable from "@/features/admin/repairs/RepairsTable";
 import RepairsTabs, { type RepairsTab } from "@/features/admin/repairs/RepairsTabs";
@@ -45,16 +47,23 @@ function RepairsList() {
   const search = useDebouncedValue(parseRepairSearch(text));
   const { data, error, isFetching } = useRepairsQuery({ stage: tab, q: search }, { pollingInterval: 30_000 });
   const { data: counts } = useRepairCountsQuery(undefined, { pollingInterval: 30_000 });
+  const [listOpen, setListOpen] = useState(false);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl sm:text-3xl">Réparations</h1>
-        {caps.createsRepair ? (
-          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-            Nouvelle réparation
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn btn-secondary gap-2" onClick={() => setListOpen(true)}>
+            <ListIcon />
+            Liste des réparations
           </button>
-        ) : null}
+          {caps.createsRepair ? (
+            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+              Nouvelle réparation
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <PendingList scope="repair" q={text.trim()} />
@@ -103,6 +112,7 @@ function RepairsList() {
         />
       )}
 
+      <RepairsTodayDialog open={listOpen} onClose={() => setListOpen(false)} showMoney={caps.seesClientMoney} onOpenRepair={repairWindow.open} />
       <RepairCreateForm
         open={creating}
         onClose={() => setCreating(false)}

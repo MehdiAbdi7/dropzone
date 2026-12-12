@@ -114,7 +114,8 @@ export type RepairPatchBody = Partial<Omit<RepairBody, "laborPrice" | "originIte
 };
 
 // « new » et « ongoing » : les deux onglets de la page ; les autres étapes restent utilisables (Historique, tests).
-export type RepairStage = "open" | "new" | "ongoing" | RepairStatus;
+// « today » : les fiches rendues aujourd'hui (12/12), pour rouvrir le ticket du client.
+export type RepairStage = "open" | "new" | "ongoing" | "today" | RepairStatus;
 
 const repairsApi = api.injectEndpoints({
   endpoints: (build) => ({
