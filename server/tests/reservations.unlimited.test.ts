@@ -209,3 +209,85 @@ describe("Le numéro BaridiMob et l'avance", () => {
     expect((await seller.post(`/admin/orders/${order.id}/advance-received`).send({})).status).toBe(403);
   });
 });
+
+// Le reçu BaridiMob (12/12) : le client envoie la photo de son virement, le magasin la lit, la refuse ou confirme l'avance.
+describe("Le reçu BaridiMob du client", () => {
+  // Les premiers octets d'un vrai JPEG : le serveur lit le type dans les octets, pas dans le nom ni l'en-tête.
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]), Buffer.alloc(2000, 7)]);
+  async function ordered(shared = true) {
+    await configure();
+    const created = await reserveUnlimited();
+    const order = await prisma.order.findUniqueOrThrow({ where: { number: created.body.data.number } });
+    const { agent } = await loginAs("order_manager", "resp@test.dz");
+    if (shared) await agent.post(`/admin/orders/${order.id}/baridi-number`).send({}).expect(200);
+    return { order, agent, phone: order.phone };
+  }
+  const send = (number: number, phone: string, file: Buffer = jpeg, type = "image/jpeg") =>
+    request(app).post("/orders/receipt").field("number", String(number)).field("phone", phone).attach("image", file, { filename: "recu.jpg", contentType: type });
+  const track = (number: number, phone: string) => request(app).post("/orders/track").send({ number, phone });
+
+  it("le client envoie son reçu, le magasin le lit, le suivi ne montre que l'état (jamais la photo)", async () => {
+    const { order, agent, phone } = await ordered();
+    expect((await send(order.number, phone)).status).toBe(201);
+
+    const read = await agent.get(`/admin/orders/${order.id}/receipt`);
+    expect(read.status).toBe(200);
+    expect(read.body.data.mimeType).toBe("image/jpeg");
+    expect(Buffer.from(read.body.data.data, "base64").equals(jpeg)).toBe(true);
+    expect((await agent.get(`/admin/orders/${order.id}`)).body.data.receipt).toMatchObject({ refusedAt: null });
+    expect(JSON.stringify((await agent.get(`/admin/orders/${order.id}`)).body)).not.toContain(jpeg.toString("base64").slice(0, 40));
+
+    const tracked = await track(order.number, phone);
+    expect(tracked.body.data.receipt).toMatchObject({ refusedAt: null, refusalReason: null });
+    expect(tracked.body.data.receipt).not.toHaveProperty("data");
+  });
+
+  it("refuse un autre téléphone, un fichier qui n'est pas une image, et un reçu trop gros", async () => {
+    const { order, phone } = await ordered();
+    expect((await send(order.number, "0555000000")).status).toBe(404);
+    // Le bon téléphone avec le numéro d'une autre commande : introuvable aussi (le téléphone et le numéro vont ensemble).
+    expect((await send(order.number + 1000, phone)).status).toBe(404);
+    expect((await send(order.number, phone, Buffer.from("pas une image du tout, juste du texte"))).status).toBe(400);
+    expect((await send(order.number, phone, Buffer.concat([jpeg, Buffer.alloc(1_200_000)]))).status).toBe(413);
+    expect(await prisma.orderReceipt.count()).toBe(0);
+
+  });
+
+  it("refuse un reçu avant que le magasin ait envoyé son numéro", async () => {
+    const { order, phone } = await ordered(false);
+    expect((await send(order.number, phone)).status).toBe(409);
+  });
+
+  it("le magasin refuse avec un motif, le client le lit et renvoie : le refus disparaît", async () => {
+    const { order, agent, phone } = await ordered();
+    await send(order.number, phone).expect(201);
+    expect((await agent.post(`/admin/orders/${order.id}/receipt/refuse`).send({})).status).toBe(400);
+    await agent.post(`/admin/orders/${order.id}/receipt/refuse`).send({ reason: "Photo floue" }).expect(200);
+    expect((await agent.post(`/admin/orders/${order.id}/receipt/refuse`).send({ reason: "Photo floue" })).status).toBe(409);
+    expect((await track(order.number, phone)).body.data.receipt).toMatchObject({ refusalReason: "Photo floue" });
+
+    await send(order.number, phone).expect(201);
+    expect((await track(order.number, phone)).body.data.receipt).toMatchObject({ refusedAt: null, refusalReason: null });
+    expect(await prisma.orderReceipt.count()).toBe(1);
+  });
+
+  it("plus de reçu une fois l'avance reçue ; seul le responsable de commande le lit", async () => {
+    const { order, agent, phone } = await ordered();
+    await send(order.number, phone).expect(201);
+    const { agent: seller } = await loginAs("seller", "vendeur2@test.dz");
+    expect((await seller.get(`/admin/orders/${order.id}/receipt`)).status).toBe(403);
+    expect((await request(app).get(`/admin/orders/${order.id}/receipt`)).status).toBe(401);
+    await agent.post(`/admin/orders/${order.id}/advance-received`).send({}).expect(200);
+    expect((await send(order.number, phone)).status).toBe(409);
+    expect((await agent.post(`/admin/orders/${order.id}/receipt/refuse`).send({ reason: "Trop tard" })).status).toBe(409);
+  });
+
+  it("depuis le compte du client : son numéro de commande suffit", async () => {
+    const { order, phone } = await ordered();
+    expect(phone).toBeTruthy();
+    // Une commande d'invité n'a pas de compte : l'envoi par le compte d'un autre est introuvable.
+    const { agent: other } = await loginAs("customer", "autre-client@test.dz");
+    const response = await other.post(`/orders/mine/${order.number}/receipt`).attach("image", jpeg, { filename: "recu.jpg", contentType: "image/jpeg" });
+    expect(response.status).toBe(404);
+  });
+});

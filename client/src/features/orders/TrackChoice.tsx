@@ -4,6 +4,7 @@ import { useState } from "react";
 import NeonStage from "@/features/home/NeonStage";
 import type { OrderDetail } from "@/types/api";
 import OrderDetailView from "./OrderDetailView";
+import { useSendReceiptMutation } from "./ordersApi";
 import RepairTrackForm from "./RepairTrackForm";
 import TrackForm from "./TrackForm";
 
@@ -17,6 +18,9 @@ type Kind = "order" | "repair";
 export default function TrackChoice({ initialKind, initialNumber }: { initialKind: Kind; initialNumber?: string }) {
   const [kind, setKind] = useState<Kind>(initialKind);
   const [order, setOrder] = useState<OrderDetail | null>(null);
+  // Le téléphone tapé au suivi : il accompagne la photo du reçu (12/12).
+  const [phone, setPhone] = useState("");
+  const [sendReceipt] = useSendReceiptMutation();
   // Après « Autre recherche », le formulaire revient vide : sinon la dernière commande se rouvrirait toute seule.
   const [again, setAgain] = useState(false);
 
@@ -25,6 +29,7 @@ export default function TrackChoice({ initialKind, initialNumber }: { initialKin
       <NeonStage>
         <OrderDetailView
           order={order}
+          sendReceipt={(photo) => sendReceipt({ number: order.reference, phone, photo }).unwrap()}
           action={
             <button
               type="button"
@@ -56,7 +61,11 @@ export default function TrackChoice({ initialKind, initialNumber }: { initialKin
             Réparation
           </button>
         </div>
-        {kind === "order" ? <TrackForm key="order" initialNumber={again ? undefined : initialNumber} onFound={setOrder} /> : <RepairTrackForm key="repair" />}
+        {kind === "order" ? <TrackForm key="order" initialNumber={again ? undefined : initialNumber} onFound={(found, typed) => {
+              setPhone(typed);
+              setOrder(found);
+            }}
+          /> : <RepairTrackForm key="repair" />}
       </div>
     </NeonStage>
   );

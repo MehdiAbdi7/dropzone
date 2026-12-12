@@ -24,6 +24,8 @@ export const resendResetLimiter = rateLimit({ ...common, windowMs: 60 * 60 * 100
 export const resetPasswordLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 20 });
 export const orderLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 10 });
 export const trackLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 20 });
+// L'envoi d'un reçu BaridiMob (12/12) : une photo ne se renvoie pas vingt fois par quart d'heure.
+export const receiptLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 10 });
 // Changer son email ou son mot de passe redonne le mot de passe actuel : on limite les essais, comme au login.
 export const accountLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MINUTES, limit: 10 });
 // Le code à 4 chiffres des prix d'achat (27/11) : 10 000 possibilités seulement, donc cinq essais ratés par quart d'heure.

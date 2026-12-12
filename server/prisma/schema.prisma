@@ -604,6 +604,8 @@ model Order {
   baridiNumber        String?     @map("baridi_number")
   baridiSharedAt      DateTime?   @map("baridi_shared_at")
   advancePaidAt       DateTime?   @map("advance_paid_at")
+  // La photo du reçu BaridiMob envoyée par le client (12/12) : une seule, remplacée à chaque envoi.
+  receipt             OrderReceipt?
   subtotal            Int
   shippingFee         Int         @map("shipping_fee")
   total               Int
@@ -1185,4 +1187,20 @@ model ExpenseChange {
 
   @@index([expenseId])
   @@map("expense_changes")
+}
+
+// Le reçu BaridiMob d'une réservation illimitée (12/12) : la photo, déjà réduite par le navigateur du client (200 Ko environ),
+// gardée dans la base et non chez un service d'images (privée, sans crédits). Dans une table à part : les listes de commandes
+// ne chargent jamais l'image. Une seule par commande ; un nouvel envoi la remplace et efface le refus. `refusedAt` : le magasin
+// l'a refusée avec un motif que le client lit sur son suivi.
+model OrderReceipt {
+  orderId       Int       @id @map("order_id")
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  mimeType      String    @map("mime_type")
+  data          Bytes
+  uploadedAt    DateTime  @default(now()) @map("uploaded_at")
+  refusedAt     DateTime? @map("refused_at")
+  refusalReason String?   @map("refusal_reason")
+
+  @@map("order_receipts")
 }

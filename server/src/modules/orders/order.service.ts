@@ -381,6 +381,8 @@ const orderDetailSelect = {
   baridiNumber: true,
   baridiSharedAt: true,
   advancePaidAt: true,
+  // L'état du reçu envoyé (jamais la photo) : le client sait s'il est envoyé, en attente ou refusé (12/12).
+  receipt: { select: { uploadedAt: true, refusedAt: true, refusalReason: true } },
   subtotal: true,
   shippingFee: true,
   total: true,
@@ -598,6 +600,7 @@ export async function getAdminOrder(id: number) {
     where: { id },
     include: {
       items: { orderBy: { id: "asc" } },
+      receipt: { select: { uploadedAt: true, refusedAt: true, refusalReason: true } },
       user: { select: { id: true, email: true, firstName: true, lastName: true } },
       // L'employé qui a pris la commande par téléphone : seul son nom sort (voir `takenByName`).
       takenBy: { select: { firstName: true, lastName: true } },

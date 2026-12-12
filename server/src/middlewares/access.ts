@@ -102,6 +102,9 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "POST", path: "/orders/:id/pickup", min: "order_manager" },
   { method: "POST", path: "/orders/:id/baridi-number", min: "order_manager" },
   { method: "POST", path: "/orders/:id/advance-received", min: "order_manager" },
+  // Le reçu BaridiMob du client (12/12) : le lire et le refuser, comme confirmer l'avance.
+  { method: "GET", path: "/orders/:id/receipt", min: "order_manager" },
+  { method: "POST", path: "/orders/:id/receipt/refuse", min: "order_manager" },
   { method: "POST", path: "/orders/:id/collect", min: "order_manager" },
   { method: "POST", path: "/orders/:id/return", min: "order_manager" },
 

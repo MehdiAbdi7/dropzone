@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { formatDate, formatPrice } from "@/lib/format";
 import { pickupLabel } from "@/lib/pickupLabel";
-import type { OrderDetail } from "@/types/api";
+import type { OrderDetail, ReceiptState } from "@/types/api";
 import { advanceSplit, orderProgress, totalLabel, type OrderProgress } from "./orderProgress";
 import OrderLine from "./OrderLine";
 import OrderSlipSection from "./OrderSlipSection";
 import OrderSnake from "./OrderSnake";
+import ReceiptUpload from "./ReceiptUpload";
 import SlipDialog from "./SlipDialog";
 import { slipAvailable } from "./slipRows";
 
@@ -14,7 +15,16 @@ import { slipAvailable } from "./slipRows";
 // (réservée, récupérée), son créneau, et un message clair si la réservation a expiré.
 // Depuis le 05/12 (demande de Mehdi), le bon n'est plus affiché d'office : un bouton en tête l'ouvre dans une fenêtre,
 // l'avancement et les articles se voient à l'arrivée. `action` : le lien ou le bouton pour en sortir.
-export default function OrderDetailView({ order, action }: { order: OrderDetail; action?: ReactNode }) {
+export default function OrderDetailView({
+  order,
+  action,
+  sendReceipt,
+}: {
+  order: OrderDetail;
+  action?: ReactNode;
+  // Envoyer la photo du reçu BaridiMob (12/12) : sans lui, le bouton n'est pas proposé.
+  sendReceipt?: (photo: Blob) => Promise<ReceiptState>;
+}) {
   const pickup = order.type === "pickup";
   const progress = orderProgress(order);
   const slip = slipAvailable(order);
@@ -49,7 +59,7 @@ export default function OrderDetailView({ order, action }: { order: OrderDetail;
         ) : null}
 
         {order.type === "pickup" && order.reservationMode === "unlimited" && order.status === "reserved" ? (
-          <BaridiBlock order={order} />
+          <BaridiBlock order={order} sendReceipt={sendReceipt} />
         ) : null}
 
         <section aria-label="Articles" className="card neon-deco divide-y divide-line">
@@ -116,7 +126,7 @@ function ProgressCard({ progress }: { progress: OrderProgress }) {
 
 // La réservation illimitée vue par le client (18/11) : trois états. 1) le magasin n'a pas encore envoyé le
 // numéro : il va appeler ; 2) le numéro est là : le client envoie l'avance ; 3) l'avance est reçue : confirmée.
-function BaridiBlock({ order }: { order: OrderDetail }) {
+function BaridiBlock({ order, sendReceipt }: { order: OrderDetail; sendReceipt?: (photo: Blob) => Promise<ReceiptState> }) {
   const advance = formatPrice(order.advanceAmount ?? 0);
   if (order.advancePaidAt) {
     return (
@@ -142,6 +152,7 @@ function BaridiBlock({ order }: { order: OrderDetail }) {
           Votre réservation est confirmée dès que le magasin reçoit l&apos;avance. Cette page se mettra à jour : rechargez-la
           pour voir l&apos;état.
         </p>
+        {sendReceipt ? <ReceiptUpload receipt={order.receipt} send={sendReceipt} /> : null}
       </section>
     );
   }

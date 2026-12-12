@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { StoreHours } from "@/lib/algiersTime";
-import type { CartItem, CartPreview, OrderDetail, OrderType } from "@/types/api";
+import type { CartItem, CartPreview, OrderDetail, OrderType, ReceiptState } from "@/types/api";
 import type { RepairTracking } from "./repairTrack";
 
 // Livraison ou réservation au magasin (14/11).
@@ -36,6 +36,14 @@ export type PlacedOrder = {
   advanceAmount?: number | null;
 };
 
+function receiptForm(photo: Blob, fields: Record<string, string>): FormData {
+  const form = new FormData();
+  // Les champs texte AVANT le fichier : le serveur lit le corps dans l'ordre.
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
+  form.append("image", photo, "recu.jpg");
+  return form;
+}
+
 const ordersApi = api.injectEndpoints({
   endpoints: (build) => ({
     // Une lecture en POST : le panier part dans le corps. RTK Query met le résultat
@@ -53,6 +61,17 @@ const ordersApi = api.injectEndpoints({
     trackOrder: build.mutation<OrderDetail, { number: string | number; phone: string }>({
       query: (body) => ({ url: "/orders/track", method: "POST", body }),
       transformResponse: (body: { data: OrderDetail }) => body.data,
+    }),
+    // Le reçu BaridiMob (12/12) : la photo part en multipart, avec le numéro et le téléphone (suivi sans compte).
+    sendReceipt: build.mutation<ReceiptState, { number: string | number; phone: string; photo: Blob }>({
+      query: ({ number, phone, photo }) => ({ url: "/orders/receipt", method: "POST", body: receiptForm(photo, { number: String(number), phone }) }),
+      transformResponse: (body: { data: ReceiptState }) => body.data,
+    }),
+    // Le même envoi depuis « Mon compte » : le numéro de la commande suffit, le compte prouve qui l'envoie.
+    sendMyReceipt: build.mutation<ReceiptState, { number: number; photo: Blob }>({
+      query: ({ number, photo }) => ({ url: `/orders/mine/${number}/receipt`, method: "POST", body: receiptForm(photo, {}) }),
+      transformResponse: (body: { data: ReceiptState }) => body.data,
+      invalidatesTags: ["MyOrders"],
     }),
     // Le suivi d'une réparation (atelier, étape 4) : le numéro et le téléphone dans le corps, sans connexion.
     trackRepair: build.mutation<RepairTracking, { number: string | number; phone: string }>({
@@ -92,6 +111,8 @@ export const {
   useCartPreviewQuery,
   useCreateOrderMutation,
   useTrackOrderMutation,
+  useSendReceiptMutation,
+  useSendMyReceiptMutation,
   useTrackRepairMutation,
   useDecideRepairMutation,
   useStoreHoursQuery,

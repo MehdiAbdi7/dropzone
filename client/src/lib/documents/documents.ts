@@ -24,6 +24,8 @@ export type Paper = {
   shippingFee: number;
   total: number;
   paid?: number;
+  // L'avance BaridiMob déjà reçue d'une réservation illimitée (12/12) : le bon la détaille et ne demande que le reste.
+  advance?: number;
   method?: PaymentMethod | null;
   tradeIns?: { price: number }[];
 };
@@ -111,8 +113,10 @@ export function ticketDoc(paper: Paper, shop: Shop): Doc {
       line("text", `Nombre d'articles : ${count}`),
       ...shipping(paper),
       row("Net à payer", formatPrice(paper.total), true),
+      // Une réservation illimitée récupérée (12/12) : l'avance venue par BaridiMob, puis le reste payé ce jour-là au magasin.
+      ...(paper.advance ? [row("Avance reçue par BaridiMob", formatPrice(paper.advance)), row("Reste payé au magasin", formatPrice(paper.total - paper.advance), true)] : []),
       ...(taken > 0 ? [row("Repris au client", formatPrice(taken)), row(paper.total >= taken ? "Différence payée" : "Rendu au client", formatPrice(Math.abs(paper.total - taken)), true)] : []),
-      ...(method ? [line("text", `Payé : ${method}`)] : []),
+      ...(method ? [line("text", paper.advance ? `Reste payé : ${method}` : `Payé : ${method}`)] : []),
       ...mention(shop),
       rule,
       line("center", shop.footerNote || "Merci de votre visite, à bientôt !"),
@@ -161,7 +165,9 @@ export function orderFormDoc(paper: Paper, shop: Shop): Doc {
       rule,
       ...shipping(paper),
       row("Total", formatPrice(paper.total), true),
-      ...(paid > 0 ? [row("Déjà payé", formatPrice(paid)), row("Reste à payer", formatPrice(paper.total - paid), true)] : [line("bold", `À payer ${place}`)]),
+      ...(paper.advance
+        ? [row("Avance reçue par BaridiMob", formatPrice(paper.advance)), row("Reste à payer au magasin", formatPrice(paper.total - paper.advance), true)]
+        : paid > 0 ? [row("Déjà payé", formatPrice(paid)), row("Reste à payer", formatPrice(paper.total - paid), true)] : [line("bold", `À payer ${place}`)]),
       ...mention(shop),
       rule,
       line("center", "Ce bon n'est pas une facture : la facture est remise par le magasin."),

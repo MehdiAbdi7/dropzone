@@ -101,9 +101,17 @@ function paint(ctx: Ctx, rows: SlipRows, draw: boolean): number {
   text("Total", PAD, y, `800 38px ${FONT}`, INK);
   text(rows.total, WIDTH - PAD, y, `800 38px ${FONT}`, INK, "right");
   y += 40;
-  for (const line of wrap(ctx, rows.payNote, `400 24px ${FONT}`, INNER)) {
-    text(line, PAD, y, `400 24px ${FONT}`, GREY);
-    y += 32;
+  if (rows.split) {
+    for (const [part, weight] of [[rows.split.advance, 400], [rows.split.rest, 800]] as const) {
+      text(part.label, PAD, y, `${weight} 26px ${FONT}`, INK);
+      text(part.amount, WIDTH - PAD, y, `${weight} 26px ${FONT}`, INK, "right");
+      y += 40;
+    }
+  } else {
+    for (const line of wrap(ctx, rows.payNote, `400 24px ${FONT}`, INNER)) {
+      text(line, PAD, y, `400 24px ${FONT}`, GREY);
+      y += 32;
+    }
   }
   y += 8;
 
