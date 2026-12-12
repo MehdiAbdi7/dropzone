@@ -197,6 +197,12 @@
       display: none;
     }
     .admin-sidebar.neon-deco::after {
+      /* Seuls les traits rouges du haut, derrière le logo (remarque de Mehdi, 12/12) : les traits bleus du bas venaient
+         buter contre le coin arrondi de la feuille, coupés net ou glissés dessous, jamais propres. Le coin est entouré
+         d'un cadre uni. */
+      background:
+        var(--neon-lines-red) left top / min(65%, 11.25rem) auto no-repeat,
+        radial-gradient(12.5rem 9.5rem at 0 0, rgb(255 46 77 / 0.17), transparent 70%);
       box-shadow: none;
     }
     .admin-sheet {
