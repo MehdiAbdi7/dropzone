@@ -53,8 +53,10 @@ function CategoryTile({ category, layout }: { category: Category; layout: "large
           : "transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg has-[a:focus-visible]:-translate-y-1 has-[a:focus-visible]:border-blue-ink"
       }`}
     >
-      {/* La photo : à droite sur téléphone, en haut sur ordinateur, où elle prend toute la place libre. */}
-      <span className={`relative block w-[46%] shrink-0 transition-transform duration-300 group-hover:scale-[1.04] ${large ? "lg:w-auto lg:flex-1" : layout === "wide" ? "lg:w-[55%]" : "lg:w-1/2"}`}>
+      {/* La photo : à droite sur téléphone, en haut sur ordinateur, où elle prend toute la place libre.
+          `pointer-events-none` (remarque de Mehdi, 12/12) : les appareils, empilés au-dessus du lien étiré, prenaient le
+          clic pour eux ; seul le nom menait au rayon. Le clic traverse maintenant la photo jusqu'au lien. */}
+      <span className={`pointer-events-none relative block w-[46%] shrink-0 transition-transform duration-300 group-hover:scale-[1.04] ${large ? "lg:w-auto lg:flex-1" : layout === "wide" ? "lg:w-[55%]" : "lg:w-1/2"}`}>
         <CategoryArt
           category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
           className="absolute inset-2 lg:inset-4"
