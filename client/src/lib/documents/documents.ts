@@ -113,8 +113,10 @@ export function ticketDoc(paper: Paper, shop: Shop): Doc {
       line("text", `Nombre d'articles : ${count}`),
       ...shipping(paper),
       row("Net à payer", formatPrice(paper.total), true),
+      // Une réservation illimitée récupérée (12/12) : l'avance venue par BaridiMob, puis le reste payé ce jour-là au magasin.
+      ...(paper.advance ? [row("Avance reçue par BaridiMob", formatPrice(paper.advance)), row("Reste payé au magasin", formatPrice(paper.total - paper.advance), true)] : []),
       ...(taken > 0 ? [row("Repris au client", formatPrice(taken)), row(paper.total >= taken ? "Différence payée" : "Rendu au client", formatPrice(Math.abs(paper.total - taken)), true)] : []),
-      ...(method ? [line("text", `Payé : ${method}`)] : []),
+      ...(method ? [line("text", paper.advance ? `Reste payé : ${method}` : `Payé : ${method}`)] : []),
       ...mention(shop),
       rule,
       line("center", shop.footerNote || "Merci de votre visite, à bientôt !"),

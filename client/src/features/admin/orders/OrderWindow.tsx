@@ -113,7 +113,7 @@ function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => vo
       <div className="space-y-5 p-5">
         {/* La facture (lot 6) : livraison à partir de « En préparation », retrait une fois récupéré, vente et
             échange tout de suite. Préremplie avec toutes les infos de la commande. */}
-        <PaperButtons paper={{ ...order, method: order.payments?.[0]?.method ?? null, advance: order.advancePaidAt ? (order.advanceAmount ?? undefined) : undefined }} />
+        <PaperButtons paper={{ ...order, method: order.payments?.at(-1)?.method ?? null, advance: order.advancePaidAt ? (order.advanceAmount ?? undefined) : undefined }} />
         {seesInvoice && invoiceAvailable(order) ? (
           <Link href={`/admin/facture/${order.id}`} target="_blank" className="btn btn-secondary btn-small">
             Facture A4

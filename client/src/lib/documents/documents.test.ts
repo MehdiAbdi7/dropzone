@@ -125,3 +125,15 @@ describe("bon de commande d'une réservation illimitée (12/12)", () => {
     expect(text).not.toContain("À payer au magasin");
   });
 });
+
+describe("ticket d'une réservation illimitée récupérée (12/12)", () => {
+  it("sépare l'avance BaridiMob du reste payé au magasin", () => {
+    const text = textOf(ticketDoc({ ...sale, type: "pickup", status: "picked_up", total: 100_000, advance: 20_000, method: "cash" }, shop));
+    expect(text).toContain("Avance reçue par BaridiMob");
+    expect(text).toContain("Reste payé au magasin");
+    expect(text).toContain("Reste payé : Espèces");
+  });
+  it("offre le ticket et la garantie une fois la réservation récupérée", () => {
+    expect(documentsFor({ type: "pickup", status: "picked_up", items: sale.items })).toContain("ticket");
+  });
+});
