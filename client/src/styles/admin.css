@@ -172,6 +172,19 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
+    /* La barre de défilement (remarque de Mehdi : coupée par les coins arrondis) : sa piste s'arrête avant les coins
+       (`margin-block` = le rayon), sans fond, et le curseur est décollé du bord par une bordure transparente. */
+    .admin-sheet > main::-webkit-scrollbar {
+      width: 12px;
+    }
+    .admin-sheet > main::-webkit-scrollbar-track {
+      margin-block: 22px;
+      background: transparent;
+    }
+    .admin-sheet > main::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      background-clip: padding-box;
+    }
     .admin-sidebar {
       background: var(--surface);
     }
