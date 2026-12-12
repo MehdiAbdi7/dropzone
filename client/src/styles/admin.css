@@ -18,11 +18,20 @@
   }
 
   /* Les cartes : pas de flou, une surface unie, une fine bordure, une ombre douce. */
+  /* Le décor néon du site sur chaque carte (12/12, demande de Mehdi) : traits rouges en haut à gauche, bleus en bas à
+     droite, une lueur et le bord allumé. Peint dans le fond de la carte, et non sur `::after` comme `.neon-deco` : celui-ci
+     demande `isolation`, qui enfermerait sous le bloc suivant les listes déroulantes ouvertes depuis une carte.
+     Plus petit et plus doux que sur le site : un outil de travail. */
   .admin-skin .card {
     border: 1px solid var(--admin-line);
-    background: var(--surface);
+    background:
+      var(--neon-lines-red) left top / min(45%, 6.5rem) auto no-repeat,
+      var(--neon-lines-blue) right bottom / min(45%, 6.5rem) auto no-repeat,
+      radial-gradient(10rem 7.5rem at 0 0, rgb(255 46 77 / 0.1), transparent 70%),
+      radial-gradient(10rem 7.5rem at 100% 100%, rgb(61 75 255 / 0.13), transparent 70%),
+      var(--surface);
     backdrop-filter: none;
-    box-shadow: var(--admin-shadow);
+    box-shadow: var(--admin-shadow), var(--neon-edge);
   }
   /* Une carte qui se clique (ligne de commande, tuile) se soulève un peu et prend un bord bleuté. */
   .admin-skin button.card,
@@ -35,7 +44,7 @@
   .admin-skin button.card:not(:disabled):hover,
   .admin-skin a.card:hover {
     border-color: color-mix(in srgb, var(--blue) 45%, var(--admin-line));
-    box-shadow: var(--admin-shadow-hover);
+    box-shadow: var(--admin-shadow-hover), var(--neon-edge);
   }
 
   /* La barre latérale (ordinateur) : le logo en haut, qui est connecté, puis les sections. À la marque comme la barre
