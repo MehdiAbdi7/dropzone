@@ -45,6 +45,8 @@ function RepairsList() {
   const search = useDebouncedValue(parseRepairSearch(text));
   const { data, error, isFetching } = useRepairsQuery({ stage: tab, q: search }, { pollingInterval: 30_000 });
   const { data: counts } = useRepairCountsQuery(undefined, { pollingInterval: 30_000 });
+  // Les fiches rendues aujourd'hui (12/12) : elles quittent les onglets, mais le client peut revenir chercher son ticket.
+  const { data: today } = useRepairsQuery({ stage: "today", q: search }, { pollingInterval: 60_000 });
 
   return (
     <div className="space-y-4">
@@ -102,6 +104,13 @@ function RepairsList() {
           onOpen={repairWindow.open}
         />
       )}
+
+      {today && today.length > 0 ? (
+        <section aria-label="Réparations rendues aujourd'hui" className="space-y-2">
+          <h2 className="text-sm font-semibold">Rendues aujourd&apos;hui ({today.length}) · un clic ouvre la fiche et ses tickets</h2>
+          <RepairsTable repairs={today} busy={false} showMoney={caps.seesClientMoney} empty="" onOpen={repairWindow.open} />
+        </section>
+      ) : null}
 
       <RepairCreateForm
         open={creating}

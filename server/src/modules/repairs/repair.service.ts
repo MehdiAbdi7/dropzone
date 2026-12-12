@@ -193,16 +193,17 @@ export async function createRepair(input: RepairInput, userId: number, now: Date
 }
 
 // Les étapes qui regroupent plusieurs états ; toute autre étape est un état.
-function stageWhere(stage: RepairListQuery["stage"]): Prisma.RepairWhereInput {
+function stageWhere(stage: RepairListQuery["stage"], now: Date): Prisma.RepairWhereInput {
+  if (stage === "today") return { status: "returned", returnedOn: new Date(`${algiersDate(now)}T00:00:00Z`) };
   if (stage === "open") return { status: { not: "returned" } };
   if (stage === "new") return { status: "received" };
   if (stage === "ongoing") return { status: { notIn: ["received", "returned"] } };
   return { status: stage };
 }
 
-export async function listRepairs(query: RepairListQuery) {
+export async function listRepairs(query: RepairListQuery, now: Date = new Date()) {
   const repairs = await prisma.repair.findMany({
-    where: stageWhere(query.stage),
+    where: stageWhere(query.stage, now),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: ROW_SELECT,
   });

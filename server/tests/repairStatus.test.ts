@@ -3,7 +3,7 @@ import request from "supertest";
 import app from "../src/app.js";
 import { prisma } from "../src/config/db.js";
 import { loginAs, resetDb } from "./helpers.js";
-import { addLineOk, adminAgent, makePart, makeRepair, makeWarrantyRepair, movementsOf, setStatus, setStatusOk, stockOf } from "./repairHelpers.js";
+import { addLineOk, adminAgent, makePart, makeRepair, makeWarrantyRepair, movementsOf, readyRepair, setStatus, setStatusOk, stockOf } from "./repairHelpers.js";
 
 // Les étapes d'une fiche (18/11, étape 2) : les pièces sortent du stock à « En réparation », et seulement là.
 beforeEach(resetDb);
@@ -284,5 +284,24 @@ describe("un devis refusé", () => {
     const agent = await adminAgent();
     const repair = await makeRepair(agent);
     expect((await agent.get(`/admin/repairs/${repair.id}`).expect(200)).body.data.refused).toBe(false);
+  });
+});
+
+// Les fiches rendues aujourd'hui (12/12) : elles ne sont plus dans les onglets, mais restent listées pour la journée, afin de
+// rouvrir leur ticket si le client revient.
+describe("stage=today : les réparations rendues aujourd'hui", () => {
+  it("liste celles rendues aujourd'hui, ni celles d'un autre jour ni celles pas encore rendues", async () => {
+    const agent = await adminAgent();
+    await agent.post("/admin/cash/open").send({ openingFloat: 1_000 }).expect(201);
+    const { repair: rendered } = await readyRepair(agent);
+    const open = await makeRepair(agent, { laborPrice: 500 });
+    await setStatusOk(agent, rendered.id, "returned", "cash");
+    const idsOf = async (stage: string) => (await agent.get("/admin/repairs").query({ stage }).expect(200)).body.data.map((row: { id: number }) => row.id);
+
+    expect(await idsOf("today")).toEqual([rendered.id]);
+    expect(await idsOf("new")).toEqual([open.id]);
+    // Rendue un autre jour : elle sort de la liste du jour.
+    await prisma.repair.update({ where: { id: rendered.id }, data: { returnedOn: new Date("2020-01-02T00:00:00Z") } });
+    expect(await idsOf("today")).toEqual([]);
   });
 });
