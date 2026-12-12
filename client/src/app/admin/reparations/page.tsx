@@ -4,7 +4,7 @@ import { Suspense, useState, useSyncExternalStore } from "react";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import PendingList from "@/features/admin/PendingList";
 import { useRepairCountsQuery, useRepairsQuery } from "@/features/admin/api/repairsApi";
-import { ListIcon } from "@/components/ui/icons";
+import { ListIcon, SearchIcon } from "@/components/ui/icons";
 import RepairCreateForm from "@/features/admin/repairs/RepairCreateForm";
 import RepairsTodayDialog from "@/features/admin/repairs/RepairsTodayDialog";
 import RepairWindow from "@/features/admin/repairs/RepairWindow";
@@ -74,13 +74,12 @@ function RepairsList() {
         </p>
       )}
 
-      {/* Les deux listes et la recherche sur une ligne sur PC, l'un sous l'autre sur téléphone. */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="lg:w-[28rem]">
-          <RepairsTabs tab={tab} onChange={setTab} newCount={counts?.new} ongoingCount={counts?.ongoing} />
-        </div>
-        <label className="block lg:w-80">
+      {/* Comme la barre des commandes : une carte, les deux onglets à gauche et la recherche à droite. */}
+      <div className="card flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <RepairsTabs tab={tab} onChange={setTab} newCount={counts?.new} ongoingCount={counts?.ongoing} />
+        <label className="admin-search w-full sm:ml-auto sm:w-auto sm:min-w-48 sm:max-w-xs sm:flex-1">
           <span className="sr-only">Chercher une réparation</span>
+          <SearchIcon size={18} />
           <input
             className="input"
             type="search"
