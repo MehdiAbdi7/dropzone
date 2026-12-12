@@ -5,7 +5,7 @@ import { Suspense, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PrintCopy from "@/components/ui/PrintCopy";
-import { useDeleteExpenseMutation, useExpenseCategoriesQuery, useExpensesQuery, type Expense } from "@/features/admin/api/expensesApi";
+import { useClearExpensesMutation, useDeleteExpenseMutation, useExpenseCategoriesQuery, useExpensesQuery, type Expense } from "@/features/admin/api/expensesApi";
 import { useHistoryQuery } from "@/features/admin/api/historyApi";
 import { Cost, useCosts } from "@/features/admin/costs/CostGuard";
 import CategoriesDialog from "@/features/admin/expenses/CategoriesDialog";
@@ -46,6 +46,7 @@ function Expenses() {
   const { from, to } = periodRange(view.kind, view.anchor);
 
   const { data, error, isFetching } = useExpensesQuery({ from, to });
+  const [clearAll] = useClearExpensesMutation();
   const categories = useExpenseCategoriesQuery();
   // Le bénéfice des ventes de la même période (l'Historique), pour montrer le bénéfice avant et après les charges.
   const history = useHistoryQuery({ from, to });
@@ -205,9 +206,23 @@ function Expenses() {
           </section>
 
           <section aria-label="Liste des dépenses" className="card p-4">
-            <h2 className="mb-2 text-lg">
-              Dépenses <span className="text-sm font-normal text-ink-muted">({data.expenses.length})</span>
-            </h2>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg">
+                Dépenses <span className="text-sm font-normal text-ink-muted">({data.expenses.length})</span>
+              </h2>
+              {data.expenses.length > 0 ? (
+                <ConfirmDialog
+                  trigger="Tout supprimer"
+                  triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
+                  title={`Supprimer les ${data.expenses.length} dépenses de ${label} ?`}
+                  confirmLabel="Tout supprimer pour de bon"
+                  onConfirm={() => void clearAll({ from: data.from, to: data.to })}
+                >
+                  Toutes les dépenses de cette période (annulées comprises) disparaissent pour de bon, avec leurs traces. Le bénéfice de l&apos;historique est recalculé.
+                  Les catégories et les charges fixes restent. Ce clic ne se défait pas.
+                </ConfirmDialog>
+              ) : null}
+            </div>
             {data.expenses.length === 0 ? (
               <p className="text-ink-muted">Rien de saisi sur cette période. « + Dépense » pour commencer.</p>
             ) : (

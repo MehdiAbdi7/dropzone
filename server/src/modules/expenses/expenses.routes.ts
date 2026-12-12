@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { validate } from "../../middlewares/validate.js";
 import { idParamsSchema } from "../../utils/idParams.js";
-import { getCategories, getCharges, getExpenses, patchCategory, patchExpense, postCategory, postExpense, postTick, postVoid, removeCategory, removeExpense } from "./expenses.controller.js";
+import { getCategories, getCharges, getExpenses, patchCategory, patchExpense, postCategory, postExpense, postTick, postVoid, removeCategory, removeExpense, removeExpenses } from "./expenses.controller.js";
 import {
   chargesQuerySchema, createCategorySchema, createExpenseSchema, periodQuerySchema, tickChargeSchema, updateCategorySchema, updateExpenseSchema, voidExpenseSchema,
 } from "./expenses.schema.js";
@@ -18,6 +18,8 @@ expensesAdminRouter.patch("/expense-categories/:id", validate({ params: idParams
 expensesAdminRouter.delete("/expense-categories/:id", validate({ params: idParamsSchema }), removeCategory);
 
 expensesAdminRouter.get("/expenses", validate({ query: periodQuerySchema }), getExpenses);
+// Vider une période d'un coup : les mêmes dates que la liste.
+expensesAdminRouter.delete("/expenses", validate({ query: periodQuerySchema }), removeExpenses);
 expensesAdminRouter.get("/expenses/charges", validate({ query: chargesQuerySchema }), getCharges);
 expensesAdminRouter.post("/expenses/charges/tick", validate({ body: tickChargeSchema }), postTick);
 expensesAdminRouter.post("/expenses", validate({ body: createExpenseSchema }), postExpense);

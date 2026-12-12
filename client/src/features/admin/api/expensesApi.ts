@@ -79,6 +79,11 @@ const expensesApi = api.injectEndpoints({
       query: ({ id, force }) => ({ url: `/admin/expense-categories/${id}`, method: "DELETE", params: force ? { force: 1 } : undefined }),
       invalidatesTags: ["Expenses", "History"],
     }),
+    // Vide les dépenses d'une période d'un coup (13/12), les mêmes dates que la liste.
+    clearExpenses: build.mutation<{ deleted: number }, { from: string; to: string }>({
+      query: (params) => ({ url: "/admin/expenses", method: "DELETE", params }),
+      invalidatesTags: ["Expenses", "History"],
+    }),
     // Supprime une dépense pour de bon, annulée ou non (13/12) : l'admin a la main totale sur la page.
     deleteExpense: build.mutation<{ id: number }, number>({
       query: (id) => ({ url: `/admin/expenses/${id}`, method: "DELETE" }),
@@ -121,6 +126,7 @@ export const {
   useUpdateExpenseCategoryMutation,
   useDeleteExpenseCategoryMutation,
   useDeleteExpenseMutation,
+  useClearExpensesMutation,
   useExpensesQuery,
   useFixedChargesQuery,
   useCreateExpenseMutation,

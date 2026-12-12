@@ -203,6 +203,13 @@ export async function deleteExpense(id: number) {
   return { id };
 }
 
+// Vide la liste d'une période d'un coup (13/12) : toutes les dépenses datées entre `from` et `to` (jours inclus), annulées
+// comprises. Même effet que supprimer chaque ligne ; les catégories et les charges fixes ne bougent pas.
+export async function deleteExpensesBetween(from: string, to: string) {
+  const { count } = await prisma.expense.deleteMany({ where: { spentOn: { gte: asDate(from), lte: asDate(to) } } });
+  return { deleted: count };
+}
+
 // Annuler : conditionnelle (`voidedAt: null`), comme la fermeture de caisse : seul celui qui fait passer la ligne de
 // « comptée » à « annulée » écrit la trace, un double clic ne l'écrit pas deux fois.
 export async function voidExpense(id: number, reason: string, userId: number) {
