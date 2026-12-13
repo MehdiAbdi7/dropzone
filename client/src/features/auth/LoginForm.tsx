@@ -2,10 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Field from "@/components/ui/Field";
+import { readStaffEmail } from "./accountMemory";
 import PasswordInput from "@/components/ui/PasswordInput";
 import { errorMessage } from "@/lib/errors";
 import AdminCodeForm from "./AdminCodeForm";
@@ -24,11 +25,19 @@ export default function LoginForm({ onSwitch }: { onSwitch: () => void }) {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<Values>({ resolver: zodResolver(schema) });
 
   // Rempli pour un administrateur : la carte demande alors le code reçu par email.
   const [challenge, setChallenge] = useState<AdminChallenge | null>(null);
+
+  // Sur un appareil où un compte de travail s'est connecté, son email est prérempli et le navigateur est prié de ne pas
+  // proposer de mot de passe (`new-password`). Le serveur ne connaît pas ce stockage : il rend un champ vide.
+  const staffEmail = useSyncExternalStore(() => () => {}, readStaffEmail, () => "");
+  useEffect(() => {
+    if (staffEmail) setValue("email", staffEmail);
+  }, [staffEmail, setValue]);
 
   async function onSubmit(values: Values) {
     try {
@@ -50,7 +59,7 @@ export default function LoginForm({ onSwitch }: { onSwitch: () => void }) {
         <input id="login-email" {...register("email")} className="input" type="email" autoComplete="email" aria-invalid={!!errors.email} />
       </Field>
       <Field id="login-password" label="Mot de passe" error={errors.password?.message}>
-        <PasswordInput id="login-password" {...register("password")} autoComplete="current-password" aria-invalid={!!errors.password} />
+        <PasswordInput id="login-password" {...register("password")} autoComplete={staffEmail ? "new-password" : "current-password"} aria-invalid={!!errors.password} />
       </Field>
       <p className="-mt-2 text-right text-sm">
         <Link href="/mot-de-passe-oublie" className="text-blue-ink underline">
