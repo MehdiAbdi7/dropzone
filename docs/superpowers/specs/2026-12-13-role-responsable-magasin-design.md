@@ -1,7 +1,7 @@
 # Rôle Responsable magasin et prix d'achat protégés par le serveur (13/12)
 
 ## Pourquoi
-Le compte admin est celui du patron seul, jamais au magasin. Le magasin a besoin d'un compte qui retrouve tout pour servir
+Le compte admin est celui du patron de DropZone (le « Gérant ») seul, jamais au magasin. Mehdi aura le compte Responsable magasin. Le magasin a besoin d'un compte qui retrouve tout pour servir
 un client, sur un écran toujours connecté. S'il est volé ou piraté, il ne doit ni livrer les prix d'achat ni permettre de
 prendre le contrôle. Le sensible : les prix d'achat et les informations des clients.
 
@@ -23,11 +23,12 @@ La consultation du 04/12 reste : chaque employé peut regarder les pages qu'il v
 | Technicien | ses réparations et ses pièces | rien |
 
 **Pages sensibles**, fermées même en consultation aux autres employés : Historique (Gérant et Responsable magasin) ;
-Dépenses, Réglages et Personnalisation (Gérant seul, horaires et pause des commandes en ligne compris).
+Dépenses et Réglages (Gérant seul, horaires et pause des commandes en ligne compris) ; Personnalisation (Gérant et
+Responsable magasin : les photos du socle de l'accueil et des catégories).
 
 ## Le Responsable magasin
 - Créé par le Gérant dans Comptes, connexion par mot de passe.
-- **Ne peut pas** : comptes et mots de passe, code, Réglages et Personnalisation, Dépenses, bénéfice net (il dévoilerait les dépenses),
+- **Ne peut pas** : comptes et mots de passe, code, Réglages, Dépenses, bénéfice net (il dévoilerait les dépenses),
   supprimer une commande, un produit, un client, une marque, une série ou un modèle.
 - Voit le prix d'achat et le bénéfice de l'Historique après le code, que le Gérant lui donne.
 - L'API reste fermée par défaut : une route non listée reste au Gérant.
