@@ -19,6 +19,9 @@
    ===================================================================== */
 
 @import "tailwindcss";
+
+/* Un écran d'ordinateur peu haut (1366 × 657) : le Comptoir se resserre pour laisser la place aux photos (13/12). */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 760px));
 @import "../styles/colors.css";
 @import "../styles/theme.css";
 @import "../styles/base.css";

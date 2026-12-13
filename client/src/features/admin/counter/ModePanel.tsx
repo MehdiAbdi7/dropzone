@@ -137,20 +137,29 @@ export default function ModePanel({
         {scanned}
       </p>
       {/* Sur ordinateur, côte à côte sur un seul écran ; sur téléphone et tablette, l'une sous l'autre. */}
-      <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1">
+      {/* Hors échange, la colonne du client n'a que deux boutons : les articles prennent les deux tiers (13/12). */}
+      <div className={`grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-rows-1 ${exchange ? "lg:grid-cols-2" : "lg:grid-cols-[2fr_1fr]"}`}>
         <section aria-label={exchange ? "Ce que le magasin propose" : "Ce que le magasin donne"} className="card flex min-h-0 flex-col gap-2 p-3">
           {/* En échange, chaque côté dit toujours qui donne quoi, même vide (11/12). */}
           {exchange || lines.length > 0 ? (
-            <h2 className="text-base">
-              {exchange ? "Ce que le magasin propose" : "Articles"}
-              {lines.length > 1 ? ` (${lines.length})` : ""}
-            </h2>
+            <div className="flex min-h-9 items-center justify-between gap-2">
+              <h2 className="text-base">
+                {exchange ? "Ce que le magasin propose" : "Articles"}
+                {lines.length > 1 ? ` (${lines.length})` : ""}
+              </h2>
+              {/* Dans le titre, et non en grande case parmi les articles (13/12) : les photos gardent la place. */}
+              {lines.length > 0 ? (
+                <button type="button" className="btn btn-secondary btn-small" onClick={() => choose(null)}>
+                  + Article
+                </button>
+              ) : null}
+            </div>
           ) : null}
           {lines.length === 0 ? (
             <ChoosePhone onClick={() => choose(null)} />
           ) : (
             <>
-              <div className={tileGrid(lines.length > 1 ? lines.length + 1 : 1)}>
+              <div className={tileGrid(lines.length)}>
                 {lines.map((line) => (
                   <PhoneTile
                     key={line.key}
@@ -173,7 +182,6 @@ export default function ModePanel({
                           compact={compact}
                           onClick={() => setLines((current) => current.filter((candidate) => candidate.key !== line.key))}
                         />
-                        {lines.length === 1 ? <TileButton label="+ Article" icon="+" compact={false} onClick={() => choose(null)} /> : null}
                       </>
                     }
                   >
@@ -187,7 +195,7 @@ export default function ModePanel({
                         />
                       ) : null}
                       <input
-                        className="input w-full max-w-36 text-center font-display font-bold tabular-nums"
+                        className="input w-full min-w-0 max-w-36 text-center font-display font-bold tabular-nums short:!min-h-9 short:!py-1"
                         inputMode="numeric"
                         aria-label={`Prix accordé de ${line.name} (DA)`}
                         value={Number.isNaN(line.unitPrice) ? "" : line.unitPrice}
@@ -207,11 +215,6 @@ export default function ModePanel({
                     )}
                   </PhoneTile>
                 ))}
-                {lines.length > 1 ? (
-                  <button type="button" className="min-h-16 rounded-lg border border-dashed border-line font-semibold text-ink-muted lg:min-h-0" onClick={() => choose(null)}>
-                    + Article
-                  </button>
-                ) : null}
               </div>
             </>
           )}

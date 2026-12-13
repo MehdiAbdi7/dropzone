@@ -47,6 +47,8 @@ export default function ComptoirPage() {
 
   return (
     <div className="counter">
+      {/* Sur un écran peu haut, le titre et les onglets partagent une ligne. */}
+      <div className="flex flex-col gap-3 short:flex-row short:items-center short:gap-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl sm:text-2xl">Comptoir</h1>
         <button type="button" className="btn btn-secondary btn-small gap-2 lg:hidden" onClick={() => setListOpen(true)}>
@@ -54,7 +56,7 @@ export default function ComptoirPage() {
           {current.list}
         </button>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 short:flex-1">
         {/* Les quatre puces tiennent dès 320 px : chacune a la largeur de son mot. */}
         <div role="group" aria-label="Geste du comptoir" className="segmented">
           {MODES.map((item) => (
@@ -72,6 +74,7 @@ export default function ComptoirPage() {
           <ListIcon />
           {current.list}
         </button>
+      </div>
       </div>
 
       {done ? (
