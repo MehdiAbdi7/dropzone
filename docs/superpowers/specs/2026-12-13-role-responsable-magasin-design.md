@@ -12,19 +12,21 @@ prendre le contrôle. Le sensible : les prix d'achat et les informations des cli
 | **B, choisie par Mehdi** | le serveur n'envoie un coût qu'après le bon code | plus de travail, et rien à voir sans réseau |
 
 ## Les rôles
-| Rôle | Ce qu'il voit |
-|---|---|
-| **Gérant** (le compte admin d'aujourd'hui, renommé à l'écran) | tout ; seul à changer le code ; connexion avec code par email |
-| **Responsable magasin** (nouveau) | tout le travail du magasin et tout l'Historique |
-| Vendeur | son comptoir et la liste du jour (depuis l'ouverture de la caisse) |
-| Responsable des commandes | les commandes qui arrivent : les confirmer, imprimer |
-| Technicien | sa page Réparations et les pièces |
+La consultation du 04/12 reste : chaque employé peut regarder les pages qu'il voit déjà, mais ne modifie que les siennes.
 
-Aucun rôle sauf Gérant et Responsable magasin ne voit les commandes des jours passés (à part les commandes en cours à traiter).
+| Rôle | Modifie | Change par rapport à aujourd'hui |
+|---|---|---|
+| **Gérant** (le compte admin, renommé à l'écran) | tout ; seul à changer le code | rien, à part le nom |
+| **Responsable magasin** (nouveau) | tout le travail du magasin ; consulte tout l'Historique | nouveau |
+| Vendeur | comptoir (vente, échange, caisse, facture), saisie d'une commande par téléphone, remise d'une réparation et remplacement sous garantie | perd les réglages (horaires, pause des commandes, réglages de facture) |
+| Responsable des commandes | les commandes qui arrivent : confirmer, expédier, encaisser, imprimer | perd la vente, l'échange, la caisse et les réglages ; les consulte seulement |
+| Technicien | ses réparations et ses pièces | rien |
+
+La page Historique est au Gérant et au Responsable magasin. Les horaires et la pause des commandes aussi.
 
 ## Le Responsable magasin
 - Créé par le Gérant dans Comptes, connexion par mot de passe.
-- **Ne peut pas** : comptes et mots de passe, réglages et code, Dépenses, bénéfice net (il dévoilerait les dépenses),
+- **Ne peut pas** : comptes et mots de passe, code et réglages (sauf horaires et pause des commandes), Dépenses, bénéfice net (il dévoilerait les dépenses),
   supprimer une commande, un produit, un client, une marque, une série ou un modèle.
 - Voit le prix d'achat et le bénéfice de l'Historique après le code, que le Gérant lui donne.
 - L'API reste fermée par défaut : une route non listée reste au Gérant.
