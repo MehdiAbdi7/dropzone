@@ -57,12 +57,16 @@ export default function NotchNav({
   ariaLabel,
   className = "",
   labels = false,
+  prefetch,
 }: {
   entries: NotchEntry[];
   ariaLabel: string;
   className?: string;
   // Le nom écrit sous chaque icône (la barre du site, 02/12). Le back-office garde les icônes seules.
   labels?: boolean;
+  // Charger les pages en entier avant le clic (13/12, back-office seulement : ses pages dépendent du cookie, et Next ne précharge
+  // pas entièrement une page dynamique sans le demander). Absent : le comportement habituel de Next.
+  prefetch?: boolean;
 }) {
   const pathname = usePathname();
   const count = entries.length;
@@ -261,6 +265,7 @@ export default function NotchNav({
             <li key={entry.key} className="contents">
               {entry.href !== undefined ? (
                 <Link
+                  prefetch={prefetch}
                   href={entry.href}
                   aria-current={entry.active ? "page" : undefined}
                   onPointerDown={() => {
