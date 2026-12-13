@@ -37,7 +37,7 @@ export default function AdminNav() {
           <ul className="flex flex-col gap-1">
             {group.sections.map(({ key, href, label, icon: SectionIcon }) => (
               <li key={key}>
-                <Link href={hrefFor({ key, href })} aria-current={activeKey === key ? "page" : undefined} className="admin-nav-link">
+                <Link prefetch href={hrefFor({ key, href })} aria-current={activeKey === key ? "page" : undefined} className="admin-nav-link">
                   <SectionIcon size={20} />
                   {label}
                   {key === "commandes" ? <PendingBadge count={pending} className="ml-auto" /> : null}
@@ -108,6 +108,7 @@ export function AdminBottomNav() {
         <div className="grid grid-cols-3 gap-2">
           {more.map(({ key, href, label, short, icon: SectionIcon }) => (
             <Link
+              prefetch
               key={key}
               href={hrefFor({ key, href })}
               onClick={() => setMoreOpen(false)}
@@ -126,7 +127,7 @@ export function AdminBottomNav() {
       {/* La barre elle-même, toujours visible en bas de l'écran : la même que celle du site (NotchNav, 01/12), avec les mêmes
           boutons dans le même ordre. Le disque bleu se place sous la page affichée (« Plus » quand elle est dans le panneau).
           z-30 : sous le fond du panneau « Plus » (z-40). */}
-      <NotchNav entries={entries} ariaLabel="Back-office" className="z-30 bottom-nav--tight" labels />
+      <NotchNav entries={entries} ariaLabel="Back-office" className="z-30 bottom-nav--tight" labels prefetch />
     </>
   );
 }

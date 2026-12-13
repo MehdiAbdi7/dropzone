@@ -21,6 +21,7 @@ export default function AdminSidebar({ firstName, lastName }: { firstName: strin
         <Logo href={homeFor(role)} size="h-10" />
       </div>
       <Link
+        prefetch
         href={ACCOUNT_HREF}
         className="mx-3 mb-2 flex items-center gap-3 rounded-xl border border-[var(--admin-line)] bg-surface-2/60 p-2.5 transition-colors hover:bg-surface-2"
       >

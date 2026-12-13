@@ -30,6 +30,7 @@ export default function AdminSubNav() {
       <div className="segmented min-w-0">
         {tabs.map((tab) => (
           <Link
+            prefetch
             key={tab.href}
             href={tab.href}
             aria-current={current?.href === tab.href ? "page" : undefined}
