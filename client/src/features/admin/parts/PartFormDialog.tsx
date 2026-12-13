@@ -44,7 +44,8 @@ export function PartForm({
   const [fields, setFields] = useDraft(key, {
     name: edited?.name ?? "",
     categoryId: edited?.categoryId ?? (null as number | null),
-    purchase: edited ? String(edited.purchasePrice) : "",
+    // Absent sans le code : vide, et l'enregistrement n'y touche pas.
+    purchase: edited?.purchasePrice != null ? String(edited.purchasePrice) : "",
     sale: edited ? String(edited.salePrice) : "",
     stock: "0",
     modelIds: edited?.modelIds ?? initialModelIds,
@@ -60,7 +61,10 @@ export function PartForm({
   // En modification, on n'envoie que ce qui a changé (partPatchBody) : rien n'a changé, rien à enregistrer.
   const patch = edited ? partPatchBody(edited, { ...draft, categoryId: categoryId ?? undefined, modelIds }) : null;
   const problem = edited
-    ? (partEditProblem(draft) ?? (Object.keys(patch ?? {}).length === 0 ? "Rien n'a changé." : null))
+    ? (partEditProblem(
+        // Pas reçu et pas saisi (sans le code) : ce n'est pas une faute, il ne sera pas envoyé.
+        edited.purchasePrice === undefined && purchase === "" ? { ...draft, purchasePrice: 0 } : draft,
+      ) ?? (Object.keys(patch ?? {}).length === 0 ? "Rien n'a changé." : null))
     : (categoryChoiceProblem(categoryId) ?? partDraftProblem(draft));
 
   async function submit(event: FormEvent) {

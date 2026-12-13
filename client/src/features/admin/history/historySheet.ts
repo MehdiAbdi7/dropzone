@@ -101,10 +101,10 @@ function summaryBlock({ data, previous, versus, tab, showProfit }: SheetInput): 
     { label: "Encaissé", value: formatPrice(totals.collected), pick: (t) => t.collected },
     ...(showProfit ? [{ label: "Bénéfice", value: formatPrice(totals.profit), pick: (t: History["totals"]) => t.profit }] : []),
     // Le bénéfice net (06/12) : seulement sous Total, une dépense n'ayant pas de canal.
-    ...(showProfit && tab === undefined
+    ...(showProfit && tab === undefined && totals.expenses
       ? [
-          { label: "Charges de fonctionnement", value: formatPrice(totals.expenses.operating), pick: (t: History["totals"]) => t.expenses.operating },
-          { label: "Bénéfice net", value: formatPrice(netProfit(totals.profit, totals.expenses.operating)), pick: (t: History["totals"]) => netProfit(t.profit, t.expenses.operating) },
+          { label: "Charges de fonctionnement", value: formatPrice(totals.expenses!.operating), pick: (t: History["totals"]) => t.expenses!.operating },
+          { label: "Bénéfice net", value: formatPrice(netProfit(totals.profit, totals.expenses!.operating)), pick: (t: History["totals"]) => netProfit(t.profit, t.expenses!.operating) },
         ]
       : []),
     { label: words.salesTitle, value: String(totals.salesCount), pick: (t) => t.salesCount },

@@ -195,7 +195,7 @@ export default function VariantPicker({
           )
         ) : null}
       </div>
-      <VariantDetailDialog hit={detail} onClose={() => setDetail(null)} />
+      <VariantDetailDialog hit={data?.hits.find((item) => item.reference === detail?.reference) ?? detail} onClose={() => setDetail(null)} />
     </div>
   );
 }
@@ -265,7 +265,7 @@ export function VariantCard({
             <span className="text-xs text-ink-muted">{disabled ? "déjà ajouté" : `${hit.stock} en stock`}</span>
           </span>
           {/* La limite de la négociation : visible au vendeur, jamais sur le site. */}
-          {hit.purchasePrice != null ? (
+          {hit.purchasePrice !== null ? (
             <span className="text-xs text-ink-muted">
               Achat : <Cost>{formatPrice(hit.purchasePrice)}</Cost>
             </span>

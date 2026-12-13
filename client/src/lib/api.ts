@@ -5,10 +5,19 @@ import { actionOf, actionTitle, cashRefusal, localId, targetsLocal } from "./off
 import { enqueue, enqueueAction, getDevice, getUser, hasStorage, listOps, putOp, removeOp } from "./offline/queue";
 import { refresh } from "./offline/flush";
 import { kindOf, offlineAnswer, type QueuedOp } from "./offline/plan";
+import { UNLOCK_HEADER, unlockToken } from "./costUnlock";
 import { refreshShop } from "./refreshShop";
 import { changesShop } from "./shopCache";
 
-const send = fetchBaseQuery({ baseUrl: "/api", credentials: "include" });
+const send = fetchBaseQuery({
+  baseUrl: "/api",
+  credentials: "include",
+  prepareHeaders: (headers) => {
+    const unlock = unlockToken();
+    if (unlock) headers.set(UNLOCK_HEADER, unlock);
+    return headers;
+  },
+});
 type Send = typeof send;
 type Result = Awaited<ReturnType<Send>>;
 
@@ -105,7 +114,8 @@ const baseQuery: Send = async (args, store, extra) => {
   }
   if (key) {
     if (!result.error) {
-      keepRead(key, result.data, seen).catch(() => undefined);
+      // Des prix d'achat ouverts par le code ne restent pas sur l'appareil (13/12).
+      if (!unlockToken()) keepRead(key, result.data, seen).catch(() => undefined);
     } else if (result.error.status === 401) {
       // Session expirée : plus rien du catalogue ne reste sur le téléphone.
       forgetCatalog().catch(() => undefined);

@@ -276,6 +276,18 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
 const toNumber = (value: string) => (value.trim() === "" ? Number.NaN : Number(value));
 const toNullable = (value: string) => (value.trim() === "" ? null : Number(value));
 
+// Les prix d'achat arrivent après le code (13/12) : les champs vides d'une fiche ouverte les reprennent, le reste de la
+// saisie ne bouge pas.
+export function withKnownCosts(draft: ProductDraft, fresh: ProductDraft): ProductDraft {
+  const known = new Map(fresh.variants.flatMap((variant) => (variant.id && variant.purchasePrice ? [[variant.id, variant.purchasePrice] as const] : [])));
+  return {
+    ...draft,
+    variants: draft.variants.map((variant) =>
+      variant.purchasePrice === "" && variant.id && known.has(variant.id) ? { ...variant, purchasePrice: known.get(variant.id)! } : variant,
+    ),
+  };
+}
+
 // Après un enregistrement réussi, le stock envoyé est celui de l'API : sans cela, le prochain « Enregistrer » serait refusé.
 export function asSaved(draft: ProductDraft): ProductDraft {
   return { ...draft, variants: draft.variants.map((variant) => ({ ...variant, loadedStock: Number(variant.stock) })) };

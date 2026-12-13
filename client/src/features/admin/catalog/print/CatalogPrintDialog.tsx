@@ -81,7 +81,7 @@ export default function CatalogPrintDialog({
   const products = data ? visibleProducts(data, drafts) : [];
   const selected = picked ?? new Set(preselect(products, scope));
   // Seul l'admin reçoit des prix d'achat : sans aucun, l'option n'a pas de sens.
-  const hasCosts = products.some((product) => product.variants.some((variant) => variant.purchasePrice !== null));
+  const hasCosts = products.some((product) => product.variants.some((variant) => variant.purchasePrice != null));
   const showPurchase = purchase && hasCosts && isVisible(CATALOG_COST_KEY);
   const tree = buildTree(products);
 
