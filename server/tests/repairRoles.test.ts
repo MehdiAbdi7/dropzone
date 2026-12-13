@@ -6,7 +6,7 @@ import { addLineOk, adminAgent, device, makePart, makeRepair, makeWarrantyRepair
 // Qui fait quoi dans l'atelier (étape 5, cahier §11 et §14), essayé avec de vrais comptes.
 beforeEach(resetDb);
 
-const as = async (role: "technician" | "seller" | "order_manager") => (await loginAs(role, `${role}@roles.dz`)).agent;
+const as = async (role: "technician" | "seller" | "order_manager" | "store_manager") => (await loginAs(role, `${role}@roles.dz`)).agent;
 
 // Toutes les clés d'un JSON, à toute profondeur.
 function keysOf(value: unknown, found = new Set<string>()): Set<string> {
@@ -215,7 +215,7 @@ describe("les pièces et le technicien", () => {
 describe("le vendeur et le responsable commande", () => {
   const roles = ["seller", "order_manager"] as const;
 
-  it.each(roles)("le %s crée une fiche, fixe la main-d'œuvre, rend l'appareil et encaisse", async (role) => {
+  it.each(["seller", "store_manager"] as const)("le %s crée une fiche, fixe la main-d'œuvre, rend l'appareil et encaisse", async (role) => {
     const admin = await adminAgent();
     await openCash(admin);
     const agent = await as(role);

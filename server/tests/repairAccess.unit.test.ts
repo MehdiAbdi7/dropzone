@@ -16,12 +16,18 @@ describe("canMoveTo", () => {
     expect(canMoveTo("technician", "returned")).toBe(false);
   });
 
-  it("le vendeur, le responsable et l'admin font tous les passages", () => {
-    for (const role of ["seller", "order_manager", "admin"] as const) {
+  it("le vendeur, le responsable magasin et le Gérant font tous les passages", () => {
+    for (const role of ["seller", "store_manager", "admin"] as const) {
       for (const status of ["received", "quote", "in_repair", "ready", "to_return", "returned"] as const) {
         expect(canMoveTo(role, status), `${role} ${status}`).toBe(true);
       }
     }
+  });
+
+  it("le responsable commande consulte seulement", () => {
+    expect(canMoveTo("order_manager", "in_repair")).toBe(false);
+    expect(patchAllowed("order_manager")).toBe(false);
+    expect(createAllowed("order_manager")).toBe(false);
   });
 
   it("un client n'a aucun passage", () => {
@@ -31,7 +37,7 @@ describe("canMoveTo", () => {
 
 describe("patchAllowed et createAllowed", () => {
   it("le technicien, le vendeur, le responsable et l'admin modifient et créent toute la fiche, prix compris", () => {
-    for (const role of ["technician", "seller", "order_manager", "admin"] as const) {
+    for (const role of ["technician", "seller", "store_manager", "admin"] as const) {
       expect(patchAllowed(role), role).toBe(true);
       expect(createAllowed(role), role).toBe(true);
     }

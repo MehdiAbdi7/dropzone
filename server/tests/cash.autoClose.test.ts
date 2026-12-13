@@ -39,7 +39,8 @@ describe("fermeture automatique de la caisse", () => {
 
   it("suit les horaires propres à ce jour quand il y en a", async () => {
     const { agent } = await openedCash();
-    await agent.put("/admin/store/day-hours").send({ date: "2026-11-14", openingTime: "16:00", closingTime: "22:00" }).expect(200);
+    const { agent: boss } = await loginAs("admin", "patron@test.dz");
+    await boss.put("/admin/store/day-hours").send({ date: "2026-11-14", openingTime: "16:00", closingTime: "22:00" }).expect(200);
     setNow("2026-11-14T21:00");
     expect((await today(agent)).day.closedAt).toBeNull();
     setNow("2026-11-14T22:31");
@@ -48,9 +49,10 @@ describe("fermeture automatique de la caisse", () => {
 
   it("repousser la fin de la journée après coup ne rouvre rien : seul « Rouvrir » (admin, noté) le fait", async () => {
     const { agent } = await openedCash();
+    const { agent: boss } = await loginAs("admin", "patron@test.dz");
     setNow("2026-11-14T21:00");
     await today(agent);
-    await agent.put("/admin/store/day-hours").send({ date: "2026-11-14", openingTime: "09:00", closingTime: "23:00" }).expect(200);
+    await boss.put("/admin/store/day-hours").send({ date: "2026-11-14", openingTime: "09:00", closingTime: "23:00" }).expect(200);
     expect((await today(agent)).day.closedAt).toBe(at("2026-11-14T20:30").toISOString());
   });
 
@@ -102,7 +104,7 @@ describe("compter après la fermeture automatique", () => {
 
 describe("horaires d'un jour précis", () => {
   it("sont donnés avec les horaires habituels et peuvent être retirés", async () => {
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("admin");
     await agent.put("/admin/store/day-hours").send({ date: "2026-11-14", openingTime: "16:00", closingTime: "22:00" }).expect(200);
     let hours = (await agent.get("/store/hours").expect(200)).body.data;
     expect(hours).toMatchObject({ openingTime: "09:00", days: [{ date: "2026-11-14", openingTime: "16:00", closingTime: "22:00" }] });
@@ -113,7 +115,7 @@ describe("horaires d'un jour précis", () => {
   });
 
   it("refusent une fermeture avant l'ouverture", async () => {
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("admin");
     await agent.put("/admin/store/day-hours").send({ date: "2026-11-14", openingTime: "22:00", closingTime: "16:00" }).expect(400);
   });
 });
