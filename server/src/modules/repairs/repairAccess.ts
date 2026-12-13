@@ -9,7 +9,7 @@ import type { Status } from "./repairRules.js";
 // fixe le prix de son travail. Il crée et modifie toute la fiche, la main-d'œuvre comprise, propose le devis, enregistre
 // l'accord ou le refus du client, et fait avancer la réparation jusqu'à Prêt. Un seul geste reste à la vente : rendre
 // l'appareil, parce qu'il encaisse dans la caisse du jour.
-const WORKSHOP_ROLES: Role[] = ["technician", "seller", "order_manager", "admin"];
+const WORKSHOP_ROLES: Role[] = ["technician", "seller", "store_manager", "admin"];
 
 export function canMoveTo(role: Role, target: Status): boolean {
   if (role === "technician") return target !== "returned";

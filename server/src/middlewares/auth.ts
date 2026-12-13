@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../config/db.js";
 import type { Role } from "../generated/prisma/client.js";
-import { TOKEN_COOKIE, verifyToken } from "../modules/auth/token.js";
+import { setTokenCookie, TOKEN_COOKIE, verifyToken } from "../modules/auth/token.js";
 import { AppError } from "../utils/AppError.js";
 
 // Relit l'utilisateur en base à chaque requête : un compte supprimé ou un rôle
@@ -25,13 +25,18 @@ async function readUser(req: Request) {
   if (!user || user.disabled || user.tokenVersion !== payload.tokenVersion) {
     return null;
   }
-  return { id: user.id, role: user.role };
+  return { id: user.id, role: user.role, tokenVersion: user.tokenVersion };
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const user = await readUser(req);
   if (!user) {
     throw new AppError(401, "Connexion requise");
+  }
+  // Le compte du Responsable magasin reste ouvert sur l'écran du magasin : sa session repart à chaque requête, au lieu
+  // de tomber au bout de sept jours. Désactiver le compte la coupe quand même (relu en base ci-dessus).
+  if (user.role === "store_manager") {
+    setTokenCookie(res, user.id, user.role, user.tokenVersion);
   }
   res.locals.user = user;
   next();

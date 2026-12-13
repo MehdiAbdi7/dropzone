@@ -23,7 +23,7 @@ const newAccount = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("POST /admin/accounts", () => {
-  it.each(["seller", "order_manager", "admin"] as const)("crée un compte %s, sans jamais renvoyer le hash", async (role) => {
+  it.each(["seller", "order_manager", "store_manager"] as const)("crée un compte %s, sans jamais renvoyer le hash", async (role) => {
     const { agent } = await loginAs("admin", "boss@test.dz");
     const response = await agent.post("/admin/accounts").send(newAccount({ role }));
     expect(response.status).toBe(201);
@@ -31,6 +31,12 @@ describe("POST /admin/accounts", () => {
     expect(response.body.data.passwordHash).toBeUndefined();
     const saved = await prisma.user.findUniqueOrThrow({ where: { email: "sami@dropzone.dz" }, omit: { passwordHash: false } });
     expect(saved.passwordHash).toMatch(/^\$2[aby]\$/);
+  });
+
+  it("ne crée jamais un deuxième Gérant", async () => {
+    const { agent } = await loginAs("admin", "boss@test.dz");
+    expect((await agent.post("/admin/accounts").send(newAccount({ role: "admin" }))).status).toBe(400);
+    expect(await prisma.user.count({ where: { role: "admin" } })).toBe(1);
   });
 
   it("le nouveau vendeur se connecte, atteint la vente mais pas l'historique", async () => {

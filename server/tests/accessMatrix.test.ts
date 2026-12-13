@@ -14,7 +14,7 @@ const agents = {} as Record<Role, Agent>;
 
 beforeAll(async () => {
   await resetDb();
-  for (const role of ["customer", "technician", "seller", "order_manager", "admin"] as const) {
+  for (const role of ["customer", "technician", "seller", "order_manager", "store_manager", "admin"] as const) {
     agents[role] = (await loginAs(role, `${role}@matrix.dz`)).agent;
   }
 });
@@ -26,11 +26,11 @@ const call = (agent: Agent, method: string, path: string) => {
 };
 
 describe("matrice des droits du back-office", () => {
-  it.each(ACCESS_RULES.map((rule) => [rule.method, rule.path, rule.min ?? `rôles ${rule.roles?.join(", ")}`] as const))(
+  it.each(ACCESS_RULES.map((rule) => [rule.method, rule.path, rule.roles.join(", ")] as const))(
     "%s %s (%s)",
     async (method, path) => {
       const rule = ACCESS_RULES.find((candidate) => candidate.method === method && candidate.path === path)!;
-      for (const role of ["customer", "technician", "seller", "order_manager", "admin"] as const) {
+      for (const role of ["customer", "technician", "seller", "order_manager", "store_manager", "admin"] as const) {
         const status = (await call(agents[role], method, path)).status;
         if (ruleAllows(rule, role)) {
           expect([401, 403], `${role} devrait passer`).not.toContain(status);
@@ -41,21 +41,22 @@ describe("matrice des droits du back-office", () => {
     },
   );
 
+  // Le Gérant seul : comptes, code, Réglages, Dépenses, chiffres du tableau de bord et les grandes suppressions.
   it.each([
-    ["GET", "/history"],
     ["GET", "/stats"],
     ["GET", "/stats/overview"],
-    ["GET", "/variants/1/arrivals"],
-    ["PATCH", "/products/1"],
-    ["PATCH", "/orders/1"],
-    ["DELETE", "/orders/1"],
-    ["POST", "/cash/reopen"],
-    ["PATCH", "/trade-ins/1"],
     ["GET", "/accounts"],
-    // L'atelier (étape 5) : fermées par défaut.
-    ["POST", "/parts/1/corrections"],
-    ["DELETE", "/repairs/1"],
-    // Les dépenses du patron (06/12) : tout est pour l'admin.
+    ["POST", "/accounts"],
+    ["PATCH", "/accounts/1"],
+    ["POST", "/accounts/1/password"],
+    ["PUT", "/cost-pin"],
+    ["DELETE", "/cost-pin"],
+    ["PUT", "/invoice-settings"],
+    ["PUT", "/store/hours"],
+    ["PUT", "/store/day-hours"],
+    ["PUT", "/store/online-orders"],
+    ["GET", "/store/reservation"],
+    ["PUT", "/store/reservation"],
     ["GET", "/expenses"],
     ["POST", "/expenses"],
     ["PATCH", "/expenses/1"],
@@ -63,10 +64,51 @@ describe("matrice des droits du back-office", () => {
     ["GET", "/expense-categories"],
     ["POST", "/expense-categories"],
     ["POST", "/expenses/charges/tick"],
-  ])("%s %s est réservée à l'admin", async (method, path) => {
-    expect((await call(agents.seller, method, path)).status).toBe(403);
+    ["DELETE", "/orders/1"],
+    ["DELETE", "/products/1"],
+    ["DELETE", "/brands/1"],
+    ["DELETE", "/series/1"],
+    ["DELETE", "/models/1"],
+    ["DELETE", "/categories/1"],
+    ["DELETE", "/repairs/1"],
+  ])("%s %s est réservée au Gérant", async (method, path) => {
+    for (const role of ["technician", "seller", "order_manager", "store_manager"] as const) {
+      expect((await call(agents[role], method, path)).status, role).toBe(403);
+    }
+  });
+
+  // Le travail du responsable magasin, fermé aux autres employés.
+  it.each([
+    ["GET", "/history"],
+    ["GET", "/variants/1/arrivals"],
+    ["PATCH", "/products/1"],
+    ["PATCH", "/orders/1"],
+    ["POST", "/cash/reopen"],
+    ["PATCH", "/trade-ins/1"],
+    ["POST", "/parts/1/corrections"],
+  ])("%s %s est au responsable magasin, pas aux autres employés", async (method, path) => {
+    for (const role of ["technician", "seller", "order_manager"] as const) {
+      expect((await call(agents[role], method, path)).status, role).toBe(403);
+    }
+    expect([401, 403]).not.toContain((await call(agents.store_manager, method, path)).status);
+  });
+
+  // Le responsable des commandes consulte le comptoir sans le faire.
+  it.each([
+    ["POST", "/sales"],
+    ["POST", "/exchanges"],
+    ["POST", "/cash/open"],
+    ["POST", "/orders"],
+    ["POST", "/repairs"],
+    ["POST", "/repairs/1/replace"],
+  ])("%s %s n'est plus au responsable des commandes", async (method, path) => {
     expect((await call(agents.order_manager, method, path)).status).toBe(403);
-    expect((await call(agents.technician, method, path)).status).toBe(403);
+  });
+
+  it("la session du responsable magasin repart à chaque requête, pas celle d'un vendeur", async () => {
+    const cookie = async (role: Role) => (await agents[role].get("/admin/choices")).headers["set-cookie"];
+    expect(String(await cookie("store_manager"))).toContain("Max-Age=604800");
+    expect(await cookie("seller")).toBeUndefined();
   });
 
   it("un anonyme reçoit 401 partout", async () => {
