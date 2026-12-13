@@ -8,8 +8,12 @@ const PREFIX = "dz-draft:";
 // JSON écrit NaN comme `null` : un prix vide reviendrait en `null`, et `null` vaut 0 dans un calcul.
 const NAN = "__NaN__";
 
+// Un prix d'achat venu du serveur (un nombre) n'est jamais écrit sur l'appareil ; un prix tapé (un texte) reste.
 export const encodeDraft = (value: unknown): string =>
-  JSON.stringify(value, (_key, item) => (Number.isNaN(item) ? NAN : item));
+  JSON.stringify(value, (key, item) => {
+    if (key === "purchasePrice" && typeof item === "number" && !Number.isNaN(item)) return undefined;
+    return Number.isNaN(item) ? NAN : item;
+  });
 
 export function decodeDraft<T>(text: string | null): T | undefined {
   if (text === null) return undefined;
