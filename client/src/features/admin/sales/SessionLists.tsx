@@ -4,7 +4,7 @@ import { useState } from "react";
 import PendingList from "@/features/admin/PendingList";
 import type { PendingScope } from "@/lib/offline/pending";
 import type { OrderType } from "@/types/api";
-import OrdersSinceOpening from "./OrdersSinceOpening";
+import ChannelOrders from "./ChannelOrders";
 
 // Sous le formulaire (10/12) : ce qui attend le réseau puis ce qui est enregistré, pour CE canal seulement, avec une
 // seule recherche pour les deux (nom du client, numéro donné ou téléphone).
@@ -28,7 +28,7 @@ export default function SessionLists({ scope, type }: { scope: PendingScope; typ
         />
       </label>
       <PendingList scope={scope} q={text} />
-      <OrdersSinceOpening type={type} q={text} />
+      <ChannelOrders type={type} q={text} />
     </div>
   );
 }

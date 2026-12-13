@@ -56,6 +56,17 @@ const exchange = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+// La liste du Comptoir (13/12) : l'API refusait le filtre « exchange », elle restait vide après un échange.
+describe("GET /admin/orders?type=exchange", () => {
+  it("retrouve l'échange qu'on vient de faire", async () => {
+    const { agent } = await counter();
+    await agent.post("/admin/exchanges").send(exchange()).expect(201);
+    const response = await agent.get("/admin/orders?type=exchange").expect(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0]).toMatchObject({ type: "exchange" });
+  });
+});
+
 describe("POST /admin/exchanges", () => {
   it("le client complète : l'argent entre dans la caisse, la reprise attend hors du catalogue", async () => {
     const { agent, user } = await counter();

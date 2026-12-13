@@ -45,6 +45,14 @@ describe("les documents à imprimer", () => {
     expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["orderForm"]);
   });
 
+  // Une livraison payée garde ses papiers : le client qui les a perdus les redemande (13/12).
+  it("une livraison dont l'argent est arrivé se réimprime : ticket et garantie", () => {
+    const collected: Paper = { ...delivery, status: "collected", method: "cash", paid: 90_600 };
+    expect(documentsFor(collected)).toEqual(["ticket", "warranty"]);
+    expect(textOf(ticketDoc(collected, shop))).toContain("90 600 DA");
+    expect(documentsFor({ ...delivery, status: "returned" })).toEqual([]);
+  });
+
   it("la feuille de garantie imprime l'IMEI de l'occasion quand il est connu, et sinon une ligne à remplir", () => {
     const withSerial = { ...sale, items: sale.items.map((item) => ({ ...item, serialNumber: "356938035643809" })) };
     expect(textOf(warrantyDoc(withSerial, shop))).toContain("N° de série / IMEI : 356938035643809");
@@ -110,7 +118,7 @@ describe("les documents à imprimer", () => {
     expect(documentsFor({ ...sale, items: [] })).toEqual(["ticket"]);
     expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["orderForm"]);
     expect(documentsFor({ ...delivery, items: [] })).toEqual(["parcel", "orderForm"]);
-    expect(documentsFor({ ...delivery, status: "collected" })).toEqual([]);
+    expect(documentsFor({ ...delivery, status: "collected", items: [] })).toEqual(["ticket"]);
     expect(documentsFor({ ...delivery, status: "cancelled" })).toEqual([]);
     expect(documentsFor({ ...delivery, type: "pickup", status: "reserved" })).toEqual(["orderForm"]);
     expect(documentsFor({ ...delivery, type: "pickup", status: "picked_up", items: [] })).toEqual(["ticket"]);
