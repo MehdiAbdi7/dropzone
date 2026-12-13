@@ -161,6 +161,9 @@ export const variantSchema = z
     // Le prix d'achat du magasin (14/11), facultatif, jamais montré sur le site.
     purchasePrice: z.number().int().min(0).max(10_000_000).nullable().default(null),
     stock: z.number().int().min(0).max(10_000),
+    // Le stock que la fiche a lu à son ouverture (13/12) : s'il a changé depuis (vente, arrivage), l'enregistrement est
+    // refusé au lieu d'écraser le stock. Absent à la création et dans les imports.
+    loadedStock: z.number().int().min(0).max(10_000).optional(),
     // Brouillon ou publiée (23/11) : sans statut, une variante est publiée (anciens envois, imports).
     status: z.enum(["draft", "published"]).default("published"),
     condition: z.enum(["new", "refurbished"]).default("new"),

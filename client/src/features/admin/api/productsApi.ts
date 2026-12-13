@@ -97,7 +97,7 @@ export type ProductBody = {
   compatibleModelIds: number[];
   specs: Options;
   status: ProductStatus;
-  variants: (Omit<AdminVariant, "id"> & { id?: number })[];
+  variants: (Omit<AdminVariant, "id"> & { id?: number; loadedStock?: number })[];
 };
 
 // Une variante qu'on peut offrir. Avec son produit, son type (Coques, Verres incassables…) et sa marque dans le type

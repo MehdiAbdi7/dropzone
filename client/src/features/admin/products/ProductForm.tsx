@@ -23,6 +23,7 @@ import Breadcrumb, { type Crumb } from "@/features/shop/Breadcrumb";
 import { SheetList, SheetTile } from "./FormParts";
 import { CategoryFields, InfoFields, SpecsFields } from "./ProductFormDialogs";
 import {
+  asSaved,
   bodyFromDraft,
   emptyVariant,
   fillMissingWarranties,
@@ -194,8 +195,9 @@ export default function ProductForm({
     if (!productId || blocked(next)) return;
     try {
       await updateProduct({ id: productId, body: bodyFromDraft(next) }).unwrap();
-      setDraft(next);
-      setSaved(next);
+      const sent = asSaved(next);
+      setDraft(sent);
+      setSaved(sent);
       setRemoving(false);
       setOpen(null);
       onSaved?.();
@@ -216,7 +218,7 @@ export default function ProductForm({
       ...current,
       variants: current.variants.map((variant) =>
         variant.key === key
-          ? { ...variant, stock: String(result.stock), purchasePrice: result.purchasePrice === null ? "" : String(result.purchasePrice) }
+          ? { ...variant, stock: String(result.stock), loadedStock: result.stock, purchasePrice: result.purchasePrice === null ? "" : String(result.purchasePrice) }
           : variant,
       ),
     });
