@@ -116,8 +116,8 @@ const orderStatusSchema = z.enum([
 
 export const adminOrderListQuerySchema = z.object({
   status: orderStatusSchema.optional(),
-  // Les onglets de la page Commandes (14/11) : livraisons, retraits, ventes au magasin.
-  type: z.enum(["delivery", "pickup", "in_store"]).optional(),
+  // Les onglets de la page Commandes (14/11) et les listes du Comptoir, échanges compris (13/12).
+  type: z.enum(["delivery", "pickup", "in_store", "exchange"]).optional(),
   // `stage` sépare les deux onglets des livraisons : `new` = à confirmer par téléphone, `ongoing` =
   // confirmée, expédiée ou livrée (l'argent n'est pas encore arrivé).
   stage: z.enum(["new", "ongoing"]).optional(),

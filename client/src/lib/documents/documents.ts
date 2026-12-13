@@ -376,5 +376,7 @@ function salePapers({ type, status }: Pick<Paper, "type" | "status">): DocKind[]
   if (type === "in_store" || type === "exchange") return status === "cancelled" || status === "returned" ? [] : ["ticket"];
   if (type === "pickup") return status === "picked_up" ? ["ticket"] : status === "reserved" ? ["orderForm"] : [];
   if (status === "pending") return ["orderForm"];
+  // Argent arrivé : le client a payé, il a son ticket comme au magasin (13/12).
+  if (status === "collected") return ["ticket"];
   return status === "confirmed" || status === "shipped" || status === "delivered" ? ["parcel", "orderForm"] : [];
 }
