@@ -107,6 +107,8 @@ const baseQuery: Send = async (args, store, extra) => {
     const local = await readKept(key);
     if (local) return { data: local };
   }
+  // Noté AVANT l'appel : le laissez-passer peut expirer pendant qu'il dure, et la réponse porterait quand même les prix.
+  const unlocked = unlockToken() !== null;
   const result = await send(key ? withCatalogTimeout(args) : args, store, extra);
   // Une écriture qu'on ne sait pas garder, sans réseau : le dire clairement (la page se consulte seulement).
   if (!key && result.error?.status === "FETCH_ERROR" && typeof args !== "string" && (args.method ?? "GET").toUpperCase() !== "GET" && !navigator.onLine) {
@@ -115,7 +117,7 @@ const baseQuery: Send = async (args, store, extra) => {
   if (key) {
     if (!result.error) {
       // Des prix d'achat ouverts par le code ne restent pas sur l'appareil (13/12).
-      if (!unlockToken()) keepRead(key, result.data, seen).catch(() => undefined);
+      if (!unlocked) keepRead(key, result.data, seen).catch(() => undefined);
     } else if (result.error.status === 401) {
       // Session expirée : plus rien du catalogue ne reste sur le téléphone.
       forgetCatalog().catch(() => undefined);
