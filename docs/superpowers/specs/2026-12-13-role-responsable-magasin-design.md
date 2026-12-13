@@ -22,11 +22,12 @@ La consultation du 04/12 reste : chaque employé peut regarder les pages qu'il v
 | Responsable des commandes | les commandes qui arrivent : confirmer, expédier, encaisser, imprimer | perd la vente, l'échange, la caisse et les réglages ; les consulte seulement |
 | Technicien | ses réparations et ses pièces | rien |
 
-La page Historique est au Gérant et au Responsable magasin. Les horaires et la pause des commandes aussi.
+**Pages sensibles**, fermées même en consultation aux autres employés : Historique (Gérant et Responsable magasin) ;
+Dépenses, Réglages et Personnalisation (Gérant seul, horaires et pause des commandes en ligne compris).
 
 ## Le Responsable magasin
 - Créé par le Gérant dans Comptes, connexion par mot de passe.
-- **Ne peut pas** : comptes et mots de passe, code et réglages (sauf horaires et pause des commandes), Dépenses, bénéfice net (il dévoilerait les dépenses),
+- **Ne peut pas** : comptes et mots de passe, code, Réglages et Personnalisation, Dépenses, bénéfice net (il dévoilerait les dépenses),
   supprimer une commande, un produit, un client, une marque, une série ou un modèle.
 - Voit le prix d'achat et le bénéfice de l'Historique après le code, que le Gérant lui donne.
 - L'API reste fermée par défaut : une route non listée reste au Gérant.
