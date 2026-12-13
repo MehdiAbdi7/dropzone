@@ -11,7 +11,7 @@ import TechnicianDashboard from "@/features/admin/dashboard/TechnicianDashboard"
 export default function DashboardPage() {
   const role = useAdminRole();
   if (role === "seller") return <SellerDashboard />;
-  if (role === "order_manager") return <ManagerDashboard />;
+  if (role === "order_manager" || role === "store_manager") return <ManagerDashboard />;
   if (role === "technician") return <TechnicianDashboard />;
   return <AdminDashboard />;
 }

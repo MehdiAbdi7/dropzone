@@ -12,7 +12,7 @@ import CatalogTile from "@/features/admin/catalog/CatalogTile";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { errorMessage } from "@/lib/errors";
-import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
+import { CanEdit, OwnerOnly, useCanEdit } from "@/features/admin/ReadOnly";
 
 // Une catégorie du Catalogue : ses marques (avec leur stock) et, en dessous, l'éditeur
 // des marques (nom, logo, ordre) et le renommage de la catégorie.
@@ -116,9 +116,11 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
           >
             Renommer
           </button>
-          <ConfirmDialog trigger="Supprimer" title={`Supprimer « ${category.name} » ?`} confirmLabel="Supprimer" onConfirm={onDelete}>
-            Une catégorie qui a encore des produits ou des séries est refusée.
-          </ConfirmDialog>
+          <OwnerOnly>
+            <ConfirmDialog trigger="Supprimer" title={`Supprimer « ${category.name} » ?`} confirmLabel="Supprimer" onConfirm={onDelete}>
+              Une catégorie qui a encore des produits ou des séries est refusée.
+            </ConfirmDialog>
+          </OwnerOnly>
         </div>
         {actionError ? <p className="field-error">{errorMessage(actionError)}</p> : null}
       </EditDialog>

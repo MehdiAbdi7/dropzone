@@ -63,7 +63,8 @@ describe("todayLabel", () => {
 
 describe("roleLabel", () => {
   it("donne le libellé français de chaque rôle du back-office", () => {
-    expect(roleLabel("admin")).toBe("Administrateur");
+    expect(roleLabel("admin")).toBe("Gérant");
+    expect(roleLabel("store_manager")).toBe("Responsable magasin");
     expect(roleLabel("order_manager")).toBe("Responsable commande");
     expect(roleLabel("seller")).toBe("Vendeur");
     expect(roleLabel("technician")).toBe("Technicien");

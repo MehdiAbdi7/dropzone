@@ -24,7 +24,7 @@ export default function AccountRow({ account, selfId }: { account: Account; self
         : null;
     if (warning && !window.confirm(warning)) return;
     clearError();
-    void update({ id: account.id, role: role as "order_manager" | "seller" });
+    void update({ id: account.id, role: role as "store_manager" | "order_manager" | "seller" });
   }
 
   return (

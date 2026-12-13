@@ -60,15 +60,22 @@ describe("roleChoices : vers quel rôle on peut changer un compte", () => {
   });
 
   it("propose les rôles du dessous, sauf le rôle actuel", () => {
-    expect(roleChoices("seller")).toEqual(["order_manager", "technician"]);
-    expect(roleChoices("order_manager")).toEqual(["seller", "technician"]);
-    expect(roleChoices("admin")).toEqual(["order_manager", "seller", "technician"]);
+    expect(roleChoices("seller")).toEqual(["store_manager", "order_manager", "technician"]);
+    expect(roleChoices("order_manager")).toEqual(["store_manager", "seller", "technician"]);
+    expect(roleChoices("admin")).toEqual(["store_manager", "order_manager", "seller", "technician"]);
+  });
+});
+
+describe("la création d'un compte", () => {
+  it("ne propose jamais un deuxième Gérant", () => {
+    const check = validateAccount({ firstName: "", lastName: "", email: "a@b.dz", phone: "", role: "admin", password: "motdepasse-12" });
+    expect(check.ok).toBe(false);
   });
 });
 
 describe("ROLE_LABELS", () => {
   it("un libellé français pour chaque rôle du personnel", () => {
-    expect(ROLE_LABELS).toEqual({ admin: "Administrateur", order_manager: "Responsable commande", seller: "Vendeur", technician: "Technicien" });
+    expect(ROLE_LABELS).toEqual({ admin: "Gérant", store_manager: "Responsable magasin", order_manager: "Responsable commande", seller: "Vendeur", technician: "Technicien" });
     expect([...STAFF_ROLES].sort()).toEqual(Object.keys(ROLE_LABELS).sort());
   });
 });
@@ -81,9 +88,9 @@ describe("le rôle technicien", () => {
   });
 
   it("est proposé au changement de rôle, et jamais « admin »", () => {
-    expect(roleChoices("seller")).toEqual(["order_manager", "technician"]);
-    expect(roleChoices("order_manager")).toEqual(["seller", "technician"]);
-    expect(roleChoices("technician")).toEqual(["order_manager", "seller"]);
-    expect(roleChoices("admin")).toEqual(["order_manager", "seller", "technician"]);
+    expect(roleChoices("seller")).toEqual(["store_manager", "order_manager", "technician"]);
+    expect(roleChoices("order_manager")).toEqual(["store_manager", "seller", "technician"]);
+    expect(roleChoices("technician")).toEqual(["store_manager", "order_manager", "seller"]);
+    expect(roleChoices("admin")).toEqual(["store_manager", "order_manager", "seller", "technician"]);
   });
 });

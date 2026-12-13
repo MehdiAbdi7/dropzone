@@ -147,6 +147,7 @@ export type BottomItem = { key: string; label: string; href: string; icon: NavSe
 
 const BOTTOM_BARS: Record<Role, { keys: string[]; featured: string }> = {
   admin: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "commandes" },
+  store_manager: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "vente" },
   order_manager: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "commandes" },
   seller: { keys: ["accueil", "commandes", "vente", "catalogue"], featured: "vente" },
   technician: { keys: ["accueil", "vente", "atelier", "catalogue"], featured: "atelier" },

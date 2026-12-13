@@ -5,14 +5,19 @@ import type { Role } from "@/types/api";
 // protection est dans l'API, qui refuse (403) toute route que le rôle n'a pas, quoi qu'affiche l'écran.
 //
 // Depuis le 04/12, deux questions séparées : « voir » (canAccess) et « modifier » (canEdit). Chaque rôle modifie les
-// pages de son métier et regarde les autres, pour que personne n'ait un back-office vide. L'admin a tout.
-type StaffRole = Exclude<Role, "admin" | "customer">;
+// pages de son métier et regarde les autres, pour que personne n'ait un back-office vide.
+//
+// Depuis le 13/12 : l'admin (le « Gérant ») a tout ; le responsable magasin a tout sauf les pages sensibles ci-dessous ;
+// les autres ne touchent ni à ces pages ni à l'Historique, même en consultation.
+type StaffRole = Exclude<Role, "admin" | "store_manager" | "customer">;
+
+// Au Gérant seul.
+const OWNER_ONLY = ["/admin/reglages", "/admin/depenses", "/admin/comptes"];
 
 // Les pages que chaque rôle modifie. Le tableau de bord (« /admin » seul) est à tout le personnel.
-const SELLER_EDITS = ["/admin/compte", "/admin/reparations", "/admin/vente", "/admin/echange", "/admin/caisse", "/admin/reglages", "/admin/facture"];
 const EDITS: Record<StaffRole, string[]> = {
-  seller: SELLER_EDITS,
-  order_manager: [...SELLER_EDITS, "/admin/livraisons", "/admin/commandes", "/admin/notifications"],
+  seller: ["/admin/compte", "/admin/reparations", "/admin/vente", "/admin/echange", "/admin/caisse", "/admin/facture"],
+  order_manager: ["/admin/compte", "/admin/livraisons", "/admin/commandes", "/admin/notifications", "/admin/facture"],
   technician: ["/admin/compte", "/admin/reparations", "/admin/pieces"],
 };
 
@@ -20,7 +25,7 @@ const EDITS: Record<StaffRole, string[]> = {
 const CATALOGUE = ["/admin/catalogue", "/admin/produits", "/admin/reprises"];
 const VIEWS: Record<StaffRole, string[]> = {
   seller: [...CATALOGUE, "/admin/livraisons", "/admin/commandes", "/admin/pieces", "/admin/clients"],
-  order_manager: [...CATALOGUE, "/admin/pieces", "/admin/clients"],
+  order_manager: [...CATALOGUE, "/admin/vente", "/admin/echange", "/admin/caisse", "/admin/reparations", "/admin/pieces", "/admin/clients"],
   technician: [...CATALOGUE, "/admin/vente", "/admin/echange", "/admin/livraisons", "/admin/commandes"],
 };
 
@@ -30,7 +35,7 @@ const OFFLINE_EDITS = ["/admin/vente", "/admin/echange", "/admin/livraisons", "/
 
 export const editableOffline = (path: string): boolean => underAny(path, OFFLINE_EDITS);
 
-// Une page de création n'a rien à montrer en consultation : elle reste à l'admin.
+// Une page de création n'a rien à montrer en consultation : elle reste à qui peut créer.
 const ADMIN_ONLY = ["/admin/produits/nouveau"];
 
 // Un chemin est sous une page si c'est elle ou l'un de ses sous-chemins : « /admin/vente-x » n'est pas
@@ -44,12 +49,13 @@ export const isBackOffice = (role: Role) => role !== "customer";
 export function canEdit(role: Role, path: string): boolean {
   if (role === "customer") return false;
   if (role === "admin") return under(path, "/admin");
+  if (role === "store_manager") return under(path, "/admin") && !underAny(path, OWNER_ONLY);
   return isDashboard(path) || underAny(path, EDITS[role]);
 }
 
 export function canAccess(role: Role, path: string): boolean {
   if (canEdit(role, path)) return true;
-  if (role === "customer" || role === "admin") return false;
+  if (role === "customer" || role === "admin" || role === "store_manager") return false;
   return underAny(path, VIEWS[role]) && !underAny(path, ADMIN_ONLY);
 }
 

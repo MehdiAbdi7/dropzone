@@ -7,20 +7,21 @@ import type { Role } from "@/types/api";
 export type StaffRole = Exclude<Role, "customer">;
 
 // Du plus haut au plus bas. Le libellé est ce que l'écran affiche ; la valeur est celle de la base.
-export const STAFF_ROLES: StaffRole[] = ["admin", "order_manager", "seller", "technician"];
+export const STAFF_ROLES: StaffRole[] = ["admin", "store_manager", "order_manager", "seller", "technician"];
 export const ROLE_LABELS: Record<StaffRole, string> = {
-  admin: "Administrateur",
+  admin: "Gérant",
+  store_manager: "Responsable magasin",
   order_manager: "Responsable commande",
   seller: "Vendeur",
   technician: "Technicien",
 };
 
-// Vers quel rôle on peut changer un compte déjà créé : jamais vers « admin ». On devient administrateur à la
-// création du compte seulement (sinon un admin pourrait rétrograder un autre admin, lui donner un mot de passe,
-// puis le re-promouvoir : il connaîtrait le mot de passe d'un autre administrateur). Pour faire d'un compte
-// un administrateur, on en crée un nouveau.
+// Les rôles qu'on peut donner à un compte : jamais « admin », il n'y a qu'un Gérant (13/12).
+export const NEW_ROLES = ["store_manager", "order_manager", "seller", "technician"] as const;
+
+// Vers quel rôle on peut changer un compte déjà créé, sauf le sien.
 export function roleChoices(current: StaffRole): Exclude<StaffRole, "admin">[] {
-  return (["order_manager", "seller", "technician"] as const).filter((role) => role !== current);
+  return NEW_ROLES.filter((role) => role !== current);
 }
 
 export type AccountInput = {
@@ -51,7 +52,7 @@ export function validateAccount(input: AccountInput): AccountCheck {
 
   if (!EMAIL.test(email)) errors.email = "Saisissez un email valide, par exemple nom@exemple.dz.";
   if (phone !== "" && !PHONE.test(phone)) errors.phone = "Un numéro algérien, par exemple 0555 12 34 56 (facultatif).";
-  if (!STAFF_ROLES.includes(input.role)) errors.role = "Choisissez un rôle.";
+  if (!(NEW_ROLES as readonly string[]).includes(input.role)) errors.role = "Choisissez un rôle.";
   const passwordIssue = resetPasswordProblem(input.password);
   if (passwordIssue) errors.password = passwordIssue;
 
