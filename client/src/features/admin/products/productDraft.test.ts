@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AdminProduct } from "@/features/admin/api/productsApi";
 import {
+  asSaved,
   bodyFromDraft,
   draftFromProduct,
   emptyDraft,
@@ -454,5 +455,30 @@ describe("draftFromProduct sans les coûts", () => {
       variants: [{ id: 1, reference: "A", options: {}, price: 100, stock: 1, condition: "new", grade: null, batteryHealth: null, replacedParts: [], compatibleParts: [], defects: [], limitations: [], gifts: [], warrantyMonths: null, withBox: true, marks: [] }],
     } as unknown as AdminProduct;
     expect(draftFromProduct(product).variants[0]!.purchasePrice).toBe("");
+  });
+});
+
+// Le stock lu à l'ouverture de la fiche (13/12) : l'API refuse l'enregistrement s'il a changé entre-temps.
+describe("loadedStock", () => {
+  const product = {
+    specs: {},
+    compatibleModels: [],
+    variants: [{ id: 7, options: {}, price: 1000, stock: 3, condition: "new", replacedParts: [], compatibleParts: [], defects: [], gifts: [] }],
+  } as unknown as AdminProduct;
+
+  it("envoie le stock lu, même quand le stock est modifié dans la fiche", () => {
+    const draft = draftFromProduct(product);
+    draft.variants[0].stock = "5";
+    expect(bodyFromDraft(draft).variants[0]).toMatchObject({ stock: 5, loadedStock: 3 });
+  });
+
+  it("devient le stock envoyé après un enregistrement réussi", () => {
+    const draft = draftFromProduct(product);
+    draft.variants[0].stock = "5";
+    expect(asSaved(draft).variants[0].loadedStock).toBe(5);
+  });
+
+  it("n'existe pas pour une variante nouvelle", () => {
+    expect(bodyFromDraft(emptyDraft()).variants[0].loadedStock).toBeUndefined();
   });
 });

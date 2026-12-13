@@ -17,6 +17,8 @@ export type VariantDraft = {
   // Le prix d'achat (14/11) : vide = inconnu.
   purchasePrice: string;
   stock: string;
+  // Le stock lu à l'ouverture de la fiche (13/12), que l'API compare au sien. Absent d'une variante pas encore créée.
+  loadedStock?: number;
   grade: string;
   batteryHealth: string;
   replacedParts: string[];
@@ -246,6 +248,7 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       // `== null` : un compte sans coûts reçoit la fiche sans cette clé.
       purchasePrice: variant.purchasePrice == null ? "" : String(variant.purchasePrice),
       stock: String(variant.stock),
+      loadedStock: variant.stock,
       grade: variant.grade === null ? "" : String(variant.grade),
       batteryHealth: variant.batteryHealth === null ? "" : String(variant.batteryHealth),
       replacedParts: variant.replacedParts,
@@ -272,6 +275,11 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
 
 const toNumber = (value: string) => (value.trim() === "" ? Number.NaN : Number(value));
 const toNullable = (value: string) => (value.trim() === "" ? null : Number(value));
+
+// Après un enregistrement réussi, le stock envoyé est celui de l'API : sans cela, le prochain « Enregistrer » serait refusé.
+export function asSaved(draft: ProductDraft): ProductDraft {
+  return { ...draft, variants: draft.variants.map((variant) => ({ ...variant, loadedStock: Number(variant.stock) })) };
+}
 
 // L'état du formulaire → le corps envoyé à l'API. Le serveur revérifie tout.
 export function bodyFromDraft(draft: ProductDraft): ProductBody {
@@ -306,6 +314,7 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
     price: toNumber(variant.price),
     purchasePrice: toNullable(variant.purchasePrice),
     stock: toNumber(variant.stock),
+    loadedStock: variant.loadedStock,
     grade: toNullable(variant.grade),
     batteryHealth: toNullable(variant.batteryHealth),
     replacedParts: variant.replacedParts,

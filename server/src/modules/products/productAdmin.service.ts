@@ -292,7 +292,7 @@ export async function uniqueSlug(name: string): Promise<string> {
 }
 
 function variantData(variant: Awaited<ReturnType<typeof checkRules>>["variants"][number]) {
-  const { id: _id, gifts: _gifts, compatibleModelIds: _models, ...data } = variant;
+  const { id: _id, gifts: _gifts, compatibleModelIds: _models, loadedStock: _loadedStock, ...data } = variant;
   return data;
 }
 
@@ -358,6 +358,20 @@ export async function updateProduct(id: number, input: ProductBody) {
   const removedMedia = await mediaFilesOfVariants({ productId: id, id: { notIn: keptIds } });
 
   const result = await prisma.$transaction(async (tx) => {
+    // Le stock a-t-il bougé depuis l'ouverture de la fiche (13/12) ? FOR UPDATE bloque les variantes jusqu'à la fin de la
+    // transaction : une vente ne peut pas se glisser entre ce contrôle et l'écriture.
+    const current = await tx.$queryRaw<{ id: number; stock: number; reference: string }[]>`
+      SELECT id, stock, reference FROM product_variants WHERE product_id = ${id} FOR UPDATE`;
+    const now = new Map(current.map((row) => [row.id, row]));
+    for (const variant of rules.variants) {
+      const row = variant.id ? now.get(variant.id) : undefined;
+      if (row && variant.loadedStock !== undefined && variant.loadedStock !== row.stock) {
+        throw new AppError(
+          409,
+          `Le stock de ${row.reference} a changé (${row.stock} maintenant) pendant que la fiche était ouverte. Rien n'est enregistré : recharge la page.`,
+        );
+      }
+    }
     // Les variantes retirées du formulaire sont supprimées. Les commandes passées
     // n'en dépendent pas : elles ont recopié la référence, le nom et le prix.
     await tx.productVariant.deleteMany({ where: { productId: id, id: { notIn: keptIds } } });
