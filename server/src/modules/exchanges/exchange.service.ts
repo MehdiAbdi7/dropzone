@@ -136,7 +136,7 @@ export async function listTradeIns(status: "pending" | "listed") {
 // la fiche de son modèle (même fonction que l'ajout d'un exemplaire depuis la page d'une couleur). Le
 // prix de reprise devient son prix d'achat : le bénéfice de sa revente en découle. Dans UNE
 // transaction, la ligne verrouillée : deux clics ne créent jamais deux affaires.
-export async function updateTradeIn(id: number, input: UpdateTradeInInput) {
+export async function updateTradeIn(id: number, input: UpdateTradeInInput, { keepCosts = false } = {}) {
   return prisma.$transaction(async (tx) => {
     const [row] = await tx.$queryRaw<{ listed_at: Date | null }[]>`SELECT listed_at FROM trade_ins WHERE id = ${id} FOR UPDATE`;
     if (!row) {
@@ -147,7 +147,8 @@ export async function updateTradeIn(id: number, input: UpdateTradeInInput) {
       throw new AppError(409, "Cette reprise est déjà en vente : modifiez l'occasion dans le Catalogue");
     }
     const { color, repairCost, ...sheet } = input;
-    await tx.tradeIn.update({ where: { id }, data: { color, repairCost, sheet } });
+    // Hors du compte du Gérant, 0 veut dire « pas reçu » (13/12).
+    await tx.tradeIn.update({ where: { id }, data: { color, repairCost: keepCosts && repairCost === 0 ? undefined : repairCost, sheet } });
     return { id };
   });
 }

@@ -51,3 +51,14 @@ describe("enregistrer une fiche restée ouverte", () => {
     expect(await stockOf()).toBe(5);
   });
 });
+
+// Sans le code, la fiche arrive sans prix d'achat et repart avec `null` : l'enregistrer ne doit rien effacer (13/12).
+describe("la fiche enregistrée par le responsable magasin", () => {
+  it("garde le prix d'achat qu'elle n'a jamais reçu", async () => {
+    const { productId, variantId } = await opened();
+    await prisma.productVariant.update({ where: { id: variantId }, data: { purchasePrice: 150000 } });
+    const { agent } = await loginAs("store_manager", "magasin@test.dz");
+    await agent.patch(`/admin/products/${productId}`).send({ ...body({ id: variantId, stock: 3, loadedStock: 3 }) }).expect(200);
+    expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variantId } })).purchasePrice).toBe(150000);
+  });
+});

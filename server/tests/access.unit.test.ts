@@ -116,14 +116,6 @@ describe("le contenu de la table", () => {
 
 // L'exception au nettoyage des coûts (18/11) : le vendeur voit le prix d'achat dans la recherche de produit,
 // pour savoir jusqu'où négocier, et nulle part ailleurs.
-describe("showsCost", () => {
-  it("n'est posé que sur la recherche de variantes", () => {
-    expect(ACCESS_RULES.filter((rule) => rule.showsCost).map((rule) => `${rule.method} ${rule.path}`)).toEqual(["GET /variants"]);
-    expect(ruleFor("GET", "/variants")?.showsCost).toBe(true);
-    expect(ruleFor("GET", "/orders/5")?.showsCost).toBeUndefined();
-  });
-});
-
 describe("les adresses", () => {
   it("distingue deux routes de même adresse selon la méthode", () => {
     expect(roleCanCall("seller", "GET", "/orders/12")).toBe(true);

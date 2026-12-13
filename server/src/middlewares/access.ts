@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import type { Role } from "../generated/prisma/client.js";
 import { AppError } from "../utils/AppError.js";
-import { TECHNICIAN_COST_KEYS, withoutCosts } from "../utils/withoutCosts.js";
+import { isUnlockValid } from "../modules/costPin/costPin.service.js";
+import { OWNER_KEYS, TECHNICIAN_COST_KEYS, withoutCosts, withoutKeys } from "../utils/withoutCosts.js";
 
 // Les droits du back-office (lot 7, 17/11 ; refaits le 13/12). Une seule table dit quels rôles ouvrent chaque route ;
 // tout ce qui n'y figure pas est au Gérant (l'admin). Ainsi une route ajoutée demain sans y penser reste fermée.
@@ -14,9 +15,6 @@ export type AccessRule = {
   // Les rôles qui gardent le prix d'achat (`unitCost`, `purchasePrice`, `partsCost`) dans la réponse de cette route :
   // le technicien voit le prix d'achat des pièces. Le bénéfice et la marge restent toujours retirés.
   costFor?: Role[];
-  // Cette route garde le prix d'achat dans sa réponse même pour un non-admin (18/11). Une seule : la recherche
-  // de variantes, pour que le vendeur connaisse sa limite en négociant. Bénéfice et marge restent nettoyés.
-  showsCost?: true;
 };
 
 // Qui fait quoi (13/12). Des listes explicites et plus d'escalier : le responsable des commandes ne fait plus le travail
@@ -36,9 +34,9 @@ const PART_EDITORS: Role[] = ["technician", "store_manager"];
 const SHOP: Role[] = ["store_manager"];
 
 // Les pages que tout le personnel peut REGARDER. Que des `GET` : écrire reste à ceux dont c'est le métier. Les coûts
-// sont retirés plus bas. `/variants` garde le prix d'achat pour le vendeur (voir `showsCost`).
+// sont retirés plus bas.
 const CONSULTATION: AccessRule[] = [
-  { method: "GET", path: "/variants", roles: STAFF, showsCost: true },
+  { method: "GET", path: "/variants", roles: STAFF },
   ...[
     "/models",
     "/models/screen-sizes",
@@ -200,26 +198,42 @@ export function roleCanCall(role: Role, method: string, path: string): boolean {
   return rule ? ruleAllows(rule, role) : role === "admin";
 }
 
+// Un prix d'achat saisi dans la requête, à n'importe quelle profondeur. `null`, vide ou 0 de remise en état : rien de saisi.
+const WRITTEN_COSTS = new Set(["purchasePrice", "unitCost", "currentUnitCost"]);
+
+function writesCost(body: unknown, key = "", method = ""): boolean {
+  if (body === null || typeof body !== "object") {
+    if (WRITTEN_COSTS.has(key)) return body !== null && body !== "";
+    // La remise en état d'une reprise déjà enregistrée ; à l'échange, le vendeur l'estime lui-même.
+    return key === "repairCost" && method === "PATCH" && Number(body) > 0;
+  }
+  return Object.entries(body).some(([name, value]) => writesCost(value, name, method));
+}
+
 // Monté sous `/admin`, après requireAuth : `req.path` est l'adresse sans le préfixe.
-export function adminAccess(req: Request, res: Response, next: NextFunction) {
-  const role: Role | undefined = res.locals.user?.role;
-  if (!role) {
+export async function adminAccess(req: Request, res: Response, next: NextFunction) {
+  const user: { id: number; role: Role } | undefined = res.locals.user;
+  if (!user) {
     throw new AppError(401, "Connexion requise");
   }
+  const { id, role } = user;
   if (!roleCanCall(role, req.method, req.path)) {
     throw new AppError(403, "Accès refusé");
   }
-  // Tout ce qui sort vers un non-admin est nettoyé, ici, une seule fois : une route ouverte demain au vendeur ne
-  // peut pas laisser passer un coût par oubli. Le prix d'achat reste pour les rôles que la règle nomme (`costFor`,
-  // le technicien) et pour la recherche de variantes (`showsCost`) ; le bénéfice et la marge jamais. Le technicien
-  // voit l'argent du client de l'atelier (main-d'œuvre, prix, total) : il fixe le prix de son travail (21/11).
+  // Seul le Gérant reçoit les coûts d'office. Les autres les reçoivent avec le laissez-passer du code (13/12) ; sans lui,
+  // tout ce qui sort est nettoyé ici, une seule fois, et un coût saisi est refusé. Le technicien garde le prix d'achat des
+  // pièces (`costFor`), qu'il voit et saisit dans son atelier.
+  const token = req.get("X-Cost-Unlock");
+  const unlocked = role === "admin" || (token !== undefined && (await isUnlockValid(token, id)));
+  res.locals.seesCosts = unlocked;
   if (role !== "admin") {
-    const rule = ruleFor(req.method, req.path);
-    // `showsCost` : pour la vente seulement, pas pour le technicien qui consulte.
-    const showsAll = rule?.showsCost === true && role !== "technician";
-    const keepsPartCosts = rule?.costFor?.includes(role) ?? false;
+    const keepsPartCosts = ruleFor(req.method, req.path)?.costFor?.includes(role) ?? false;
+    if (!unlocked && !keepsPartCosts && writesCost(req.body, "", req.method)) {
+      throw new AppError(403, "Tape le code des prix d'achat avant d'enregistrer ce prix");
+    }
     const send = res.json.bind(res);
-    res.json = (body) => send(showsAll ? body : withoutCosts(body, keepsPartCosts ? TECHNICIAN_COST_KEYS : undefined));
+    res.json = (body) =>
+      send(unlocked ? withoutKeys(body, OWNER_KEYS) : withoutCosts(body, keepsPartCosts ? TECHNICIAN_COST_KEYS : undefined));
   }
   next();
 }

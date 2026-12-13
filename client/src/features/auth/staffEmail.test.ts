@@ -22,9 +22,9 @@ describe("l'email du compte de travail", () => {
     expect([...kept.values()]).toEqual(["magasin@dropzone.dz"]);
   });
 
-  it("n'est jamais gardé pour un client", () => {
+  it.each(["customer", "admin"] as const)("n'est jamais gardé pour un compte %s", (role) => {
     fakeStorage();
-    rememberAccount({ role: "customer", email: "client@test.dz" });
+    rememberAccount({ role, email: "personne@test.dz" });
     expect(readStaffEmail()).toBe("");
   });
 });

@@ -14,8 +14,8 @@ export function hasAccountHere(): boolean {
   }
 }
 
-// L'email du dernier compte de travail (13/12) : le PC du magasin le propose au matin. Jamais celui d'un client, et jamais
-// un mot de passe. La déconnexion ne l'efface pas.
+// L'email du dernier compte d'employé (13/12) : le PC du magasin le propose au matin. Jamais celui d'un client ni du
+// Gérant (le compte le plus sensible), et jamais un mot de passe. La déconnexion ne l'efface pas.
 const STAFF_EMAIL = "dropzone-staff-email";
 
 export function readStaffEmail(): string {
@@ -30,7 +30,7 @@ export function readStaffEmail(): string {
 export function rememberAccount(user: { role?: Role; email?: string; theme?: Theme | null }) {
   try {
     localStorage.setItem(KEY, "1");
-    if (user.email && user.role !== "customer") localStorage.setItem(STAFF_EMAIL, user.email);
+    if (user.email && user.role !== "customer" && user.role !== "admin") localStorage.setItem(STAFF_EMAIL, user.email);
   } catch {
     // Sans stockage, le thème du compte ne sera repris qu'à la prochaine connexion.
   }

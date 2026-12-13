@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { costPinLimiter } from "../../middlewares/rateLimiters.js";
+import { costPinDailyLimiter, costPinLimiter } from "../../middlewares/rateLimiters.js";
 import { validate } from "../../middlewares/validate.js";
 import { deleteCostPin, getCostPinStatus, postCostPinVerify, putCostPin } from "./costPin.controller.js";
 import { costPinBodySchema } from "./costPin.schema.js";
@@ -8,6 +8,6 @@ import { costPinBodySchema } from "./costPin.schema.js";
 // middlewares/access.ts). Le régler et le retirer : l'admin seul, la table ne les ouvre à personne d'autre.
 export const costPinAdminRouter = Router();
 costPinAdminRouter.get("/cost-pin", getCostPinStatus);
-costPinAdminRouter.post("/cost-pin/verify", costPinLimiter, validate({ body: costPinBodySchema }), postCostPinVerify);
+costPinAdminRouter.post("/cost-pin/verify", costPinDailyLimiter, costPinLimiter, validate({ body: costPinBodySchema }), postCostPinVerify);
 costPinAdminRouter.put("/cost-pin", validate({ body: costPinBodySchema }), putCostPin);
 costPinAdminRouter.delete("/cost-pin", deleteCostPin);

@@ -335,7 +335,8 @@ export async function createProduct(input: ProductBody) {
 }
 
 // Le slug ne change pas : une adresse partagée sur Instagram doit rester valable.
-export async function updateProduct(id: number, input: ProductBody) {
+// `keepCosts` (13/12) : hors du compte du Gérant, un prix d'achat vide veut dire « pas reçu », jamais « à effacer ».
+export async function updateProduct(id: number, input: ProductBody, { keepCosts = false } = {}) {
   const existing = await prisma.product.findUnique({
     where: { id },
     select: { variants: { select: { id: true, stock: true, reference: true, serialNumber: true } } },
@@ -400,6 +401,7 @@ export async function updateProduct(id: number, input: ProductBody) {
           where: { id: variant.id },
           data: {
             ...variantData(variant),
+            ...(keepCosts && variant.purchasePrice === null ? { purchasePrice: undefined } : {}),
             ...(stockIncreased && stockedAt ? { stockedAt } : {}),
             gifts: { deleteMany: {}, create: variant.gifts },
             compatibleModels: { set: variant.compatibleModelIds.map((modelId) => ({ id: modelId })) },

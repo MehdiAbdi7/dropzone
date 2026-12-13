@@ -87,7 +87,7 @@ describe("Le code des prix d'achat, de bout en bout", () => {
     await admin.put("/admin/cost-pin").send({ pin: "4821" });
     const good = await verify(admin, "4821");
     expect(good.status).toBe(200);
-    expect(good.body.data).toEqual({ ok: true });
+    expect(good.body.data).toEqual({ ok: true, unlock: expect.any(String) });
     const bad = await verify(admin, "0000");
     expect(bad.status).toBe(401);
     expect(bad.body.error.message).toBe("Code incorrect");

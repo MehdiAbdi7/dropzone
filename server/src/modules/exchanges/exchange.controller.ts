@@ -20,7 +20,7 @@ export async function postPublishTradeIn(req: Request, res: Response) {
 }
 
 export async function patchTradeIn(req: Request, res: Response) {
-  res.json({ data: await updateTradeIn(Number(req.params.id), req.body) });
+  res.json({ data: await updateTradeIn(Number(req.params.id), req.body, { keepCosts: res.locals.user!.role !== "admin" }) });
 }
 
 export async function postDismantleTradeIn(req: Request, res: Response) {
