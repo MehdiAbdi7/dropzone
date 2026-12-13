@@ -1,5 +1,5 @@
 import request from "supertest";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import app, { adminRouter } from "../src/app.js";
 import { ACCESS_RULES, ruleAllows } from "../src/middlewares/access.js";
 import { prisma } from "../src/config/db.js";
@@ -105,10 +105,17 @@ describe("matrice des droits du back-office", () => {
     expect((await call(agents.order_manager, method, path)).status).toBe(403);
   });
 
-  it("la session du responsable magasin repart à chaque requête, pas celle d'un vendeur", async () => {
+  it("la session du responsable magasin se prolonge après un jour, pas celle d'un vendeur", async () => {
     const cookie = async (role: Role) => (await agents[role].get("/admin/choices")).headers["set-cookie"];
-    expect(String(await cookie("store_manager"))).toContain("Max-Age=604800");
-    expect(await cookie("seller")).toBeUndefined();
+    expect(await cookie("store_manager")).toBeUndefined();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    try {
+      expect(String(await cookie("store_manager"))).toContain("Max-Age=604800");
+      expect(await cookie("seller")).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("un anonyme reçoit 401 partout", async () => {
