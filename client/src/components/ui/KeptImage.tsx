@@ -34,7 +34,8 @@ export default function KeptImage({ src, alt, unoptimized, onError, ...props }: 
       onError={(event) => {
         onError?.(event);
         if (shown) return;
-        keptPhoto(src)
+        // La copie est gardée sous l'adresse sans recadrage (lib/offline/catalog.ts).
+        keptPhoto(src.replace("/e_trim/", "/"))
           .then((photo) => {
             if (photo && mounted.current) setCopy({ src, url: URL.createObjectURL(photo) });
           })

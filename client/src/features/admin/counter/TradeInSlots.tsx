@@ -31,9 +31,9 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex min-h-9 items-center justify-between gap-2">
         <h2 className="text-base">Ce que le client rend{several ? ` (${drafts.length})` : ""}</h2>
-        {several || empty ? null : (
+        {!canAdd || empty ? null : (
           <button type="button" className="btn btn-secondary btn-small" onClick={add}>
             + Produit
           </button>
@@ -42,7 +42,7 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
       {empty ? (
         <ChoosePhone label="Choisir le produit repris" onClick={() => setOpen({ index: 0, kind: "sheet" })} />
       ) : (
-        <div className={tileGrid(several ? drafts.length + (canAdd ? 1 : 0) : 1)}>
+        <div className={tileGrid(drafts.length)}>
           {drafts.map((draft, index) => (
             <Tile
               // La clé est la place : toutes les valeurs viennent de `drafts`, aucune case n'a d'état à elle.
@@ -55,11 +55,6 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
               onRemove={() => remove(index)}
             />
           ))}
-          {several && canAdd ? (
-            <button type="button" className="min-h-16 rounded-lg border border-dashed border-line font-semibold text-ink-muted lg:min-h-0" onClick={add}>
-              + Produit
-            </button>
-          ) : null}
         </div>
       )}
 
