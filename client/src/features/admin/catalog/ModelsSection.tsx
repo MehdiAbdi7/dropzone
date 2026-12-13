@@ -6,7 +6,7 @@ import { DEVICE_KINDS, KIND_LABELS } from "@/config/catalog";
 import { useCreateModelMutation, useDeleteModelMutation, useModelsQuery, useUpdateModelMutation, type DeviceModel } from "@/features/admin/api/catalogApi";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
-import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
+import { CanEdit, OwnerOnly, useCanEdit } from "@/features/admin/ReadOnly";
 
 // ---------- Les modèles d'appareils ----------
 
@@ -101,11 +101,11 @@ export default function ModelsSection() {
                 utilisé par {model.usage} produit{model.usage > 1 ? "s" : ""}
               </span>
             ) : (
-              <CanEdit>
+              <OwnerOnly>
                 <button type="button" className="text-xs text-red underline" onClick={() => deleteModel(model.id)}>
                   Supprimer
                 </button>
-              </CanEdit>
+              </OwnerOnly>
             )}
           </li>
         ))}

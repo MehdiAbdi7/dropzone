@@ -5,6 +5,8 @@ const priceFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 })
 
 // 189000 → « 189 000 DA ». Les prix sont des dinars entiers, calculés par le serveur.
 export function formatPrice(value: number): string {
+  // Un prix d'achat pas encore reçu (le code vient d'être tapé) : des points, pas « NaN ».
+  if (!Number.isFinite(value)) return "…";
   return `${priceFormat.format(value)} DA`;
 }
 

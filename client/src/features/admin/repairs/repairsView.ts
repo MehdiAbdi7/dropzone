@@ -228,7 +228,11 @@ export function repairCapabilities(role: Role): RepairCapabilities {
   // crée et modifie la fiche, fixe le prix, voit l'argent du client et le prix d'achat des pièces. Il ne supprime pas
   // une fiche, ne remplace pas un appareil (la caisse), ne corrige pas un stock et ne gère pas les catégories.
   if (role === "technician") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, createsPart: true, editsPart: true, seesPartCost: true, seesPartJournal: true };
-  if (role === "seller" || role === "order_manager") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, replacesDevice: true };
+  // Le responsable magasin : tout l'atelier, sauf supprimer une fiche.
+  if (role === "store_manager") return { createsRepair: true, editsRepair: true, seesClientMoney: true, deletesRepair: false, replacesDevice: true, createsPart: true, editsPart: true, managesStock: true, seesPartCost: true, seesPartJournal: true };
+  // Le responsable des commandes consulte seulement (13/12).
+  if (role === "order_manager") return { ...none, seesClientMoney: true };
+  if (role === "seller") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, replacesDevice: true };
   return none;
 }
 

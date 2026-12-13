@@ -29,7 +29,7 @@ const optionsText = (variant: SheetVariant) => (Object.keys(variant.options).len
 
 // Ce que valent des variantes : stock, valeur de vente, et pour celles dont le prix d'achat est connu, valeur d'achat et marge.
 function totalsOf(variants: SheetVariant[]) {
-  const known = variants.filter((variant) => variant.purchasePrice !== null);
+  const known = variants.filter((variant) => variant.purchasePrice != null);
   return {
     stock: sum(variants.map((variant) => variant.stock)),
     sale: sum(variants.map((variant) => variant.price * variant.stock)),
@@ -40,7 +40,7 @@ function totalsOf(variants: SheetVariant[]) {
     // La vente des variantes qui ont un prix d'achat : la seule base sur laquelle l'achat et la marge sont justes.
     knownSale: sum(known.map((variant) => variant.price * variant.stock)),
     // La vente des variantes sans prix d'achat : elle est dans la valeur de vente mais pas dans la marge.
-    unknownSale: sum(variants.filter((variant) => variant.purchasePrice === null).map((variant) => variant.price * variant.stock)),
+    unknownSale: sum(variants.filter((variant) => variant.purchasePrice == null).map((variant) => variant.price * variant.stock)),
   };
 }
 
@@ -68,7 +68,7 @@ export function catalogSheet({ products, subtitle, showPurchase }: { products: S
             formatPrice(variant.price * variant.stock),
             // Achat : le prix d'achat d'UN appareil ; Marge : ce que rapporte tout le stock de la variante.
             ...(showPurchase
-              ? variant.purchasePrice === null
+              ? variant.purchasePrice == null
                 ? ["—", "—"]
                 : [formatPrice(variant.purchasePrice), formatPrice((variant.price - variant.purchasePrice) * variant.stock)]
               : []),

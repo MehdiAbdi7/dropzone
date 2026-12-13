@@ -40,6 +40,8 @@ export function arrivalProblem(variant: VariantNow, draft: ArrivalDraft): string
 export function arrivalPreview(variant: VariantNow, draft: ArrivalDraft): { stock: number; average: number } | null {
   if (arrivalProblem(variant, draft) !== null) return null;
   const quantity = toNumber(draft.quantity);
+  // Prix actuel pas reçu (sans le code) : on ne calcule pas une moyenne fausse.
+  if (variant.stock > 0 && variant.purchasePrice === undefined) return null;
   const current = variant.purchasePrice ?? toNumber(draft.currentUnitCost);
   const average = averageAfterArrival({ stock: variant.stock, purchasePrice: Number.isNaN(current) ? 0 : current }, { quantity, unitCost: toNumber(draft.unitCost) });
   return average === null ? null : { stock: variant.stock + quantity, average };

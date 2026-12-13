@@ -338,8 +338,14 @@ describe("repairCapabilities", () => {
     });
   });
 
-  it("le vendeur et le responsable : la vente, sans le stock ni le prix d'achat", () => {
-    for (const role of ["seller", "order_manager"] as const) {
+  it("le responsable magasin : tout l'atelier sauf supprimer ; le responsable des commandes consulte", () => {
+    const manager = repairCapabilities("store_manager");
+    expect(manager).toMatchObject({ createsRepair: true, managesStock: true, seesPartCost: true, deletesRepair: false });
+    expect(repairCapabilities("order_manager")).toMatchObject({ createsRepair: false, editsRepair: false, replacesDevice: false });
+  });
+
+  it("le vendeur : la vente, sans le stock ni le prix d'achat", () => {
+    for (const role of ["seller"] as const) {
       expect(repairCapabilities(role), role).toEqual({
         createsRepair: true,
         editsRepair: true,

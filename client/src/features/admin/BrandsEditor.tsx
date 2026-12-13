@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { errorMessage } from "@/lib/errors";
+import { OwnerOnly } from "@/features/admin/ReadOnly";
 import { useBrandsQuery, useCreateBrandMutation, useDeleteBrandMutation, useUpdateBrandMutation, useUploadBrandLogoMutation, type AdminBrand } from "@/features/admin/api/catalogApi";
 
 // Les marques d'une catégorie, dans l'ordre des puces de la Boutique. L'API pose
@@ -187,9 +188,11 @@ function BrandRow({
             }}
           />
         </label>
-        <button type="button" className="btn btn-danger btn-small" onClick={() => remove(brand.id)}>
-          Supprimer
-        </button>
+        <OwnerOnly>
+          <button type="button" className="btn btn-danger btn-small" onClick={() => remove(brand.id)}>
+            Supprimer
+          </button>
+        </OwnerOnly>
       </div>
       {error ? <p className="field-error">{errorMessage(error)}</p> : null}
     </div>

@@ -37,7 +37,7 @@ export function partPatchBody(
   return {
     ...(name !== part.name ? { name } : {}),
     ...(draft.categoryId !== undefined && draft.categoryId !== part.categoryId ? { categoryId: draft.categoryId } : {}),
-    ...(draft.purchasePrice !== part.purchasePrice ? { purchasePrice: draft.purchasePrice } : {}),
+    ...(!Number.isNaN(draft.purchasePrice) && draft.purchasePrice !== part.purchasePrice ? { purchasePrice: draft.purchasePrice } : {}),
     ...(draft.salePrice !== part.salePrice ? { salePrice: draft.salePrice } : {}),
     ...(draft.modelIds !== undefined && !sameIds(draft.modelIds, part.modelIds ?? []) ? { modelIds: draft.modelIds } : {}),
   };

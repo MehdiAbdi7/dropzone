@@ -60,7 +60,7 @@ export async function postProduct(req: Request, res: Response) {
 }
 
 export async function patchProduct(req: Request, res: Response) {
-  res.json({ data: await updateProduct(Number(req.params.id), req.body) });
+  res.json({ data: await updateProduct(Number(req.params.id), req.body, { keepCosts: res.locals.user!.role !== "admin" }) });
 }
 
 export async function removeProduct(req: Request, res: Response) {

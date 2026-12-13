@@ -17,8 +17,10 @@ import { useAdminRole } from "@/features/admin/AdminRoleContext";
 // les traces, et les deux actions qui valent à n'importe quelle étape : modifier (après coup, avec
 // stock, argent et trace qui suivent) et supprimer.
 export default function OrderDetails({ order, onEdit, onDeleted }: { order: AdminOrder; onEdit: () => void; onDeleted: () => void }) {
-  // Modifier et supprimer une commande restent à l'admin : l'API les refuse aux autres.
-  const isAdmin = useAdminRole() === "admin";
+  // Modifier : le Gérant et le responsable magasin. Supprimer : le Gérant seul. L'API les refuse aux autres.
+  const role = useAdminRole();
+  const isAdmin = role === "admin";
+  const canModify = isAdmin || role === "store_manager";
   const [deleteOrder, deleteState] = useDeleteOrderMutation();
   const closed = order.status === "cancelled" || order.status === "expired" || order.status === "returned";
 
@@ -33,7 +35,7 @@ export default function OrderDetails({ order, onEdit, onDeleted }: { order: Admi
 
   return (
     <div className="space-y-4">
-      {isAdmin ? (
+      {canModify ? (
         <div className="flex flex-wrap gap-3">
           {/* Un échange ne se modifie pas : il lie un téléphone donné, un téléphone repris et une différence
               d'argent. On le supprime et on le refait. */}
@@ -42,20 +44,22 @@ export default function OrderDetails({ order, onEdit, onDeleted }: { order: Admi
               Modifier
             </button>
           ) : null}
-          <ConfirmDialog
-            trigger="Supprimer"
-            title={`Supprimer la commande ${order.reference} ?`}
-            confirmLabel="Supprimer la commande"
-            onConfirm={remove}
-          >
-            Le stock de chaque article, cadeaux compris, est rendu
-            {order.status === "cancelled" || order.status === "expired" ? " (déjà fait : la commande est " + STATUS_LABELS[order.status] + ")" : ""}.
-            {order.paid !== 0
-              ? ` Les ${formatPrice(order.paid)} encaissés sont rendus dans la caisse d'aujourd'hui, qui doit être ouverte.`
-              : " Rien n'a été encaissé."}{" "}
-            {order.tradeIns.length > 0 ? " Les produits repris sont retirés de la liste des reprises (impossible si l'un d'eux est déjà en vente)." : ""}{" "}
-            La commande disparaît, une trace reste dans l&apos;historique.
-          </ConfirmDialog>
+          {isAdmin ? (
+            <ConfirmDialog
+              trigger="Supprimer"
+              title={`Supprimer la commande ${order.reference} ?`}
+              confirmLabel="Supprimer la commande"
+              onConfirm={remove}
+            >
+              Le stock de chaque article, cadeaux compris, est rendu
+              {order.status === "cancelled" || order.status === "expired" ? " (déjà fait : la commande est " + STATUS_LABELS[order.status] + ")" : ""}.
+              {order.paid !== 0
+                ? ` Les ${formatPrice(order.paid)} encaissés sont rendus dans la caisse d'aujourd'hui, qui doit être ouverte.`
+                : " Rien n'a été encaissé."}{" "}
+              {order.tradeIns.length > 0 ? " Les produits repris sont retirés de la liste des reprises (impossible si l'un d'eux est déjà en vente)." : ""}{" "}
+              La commande disparaît, une trace reste dans l&apos;historique.
+            </ConfirmDialog>
+          ) : null}
         </div>
       ) : null}
       {deleteState.error ? (

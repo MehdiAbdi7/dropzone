@@ -26,7 +26,7 @@ import {
   asSaved,
   bodyFromDraft,
   emptyVariant,
-  fillMissingWarranties,
+  fillMissingWarranties, withKnownCosts,
   invalidWarranty,
   isDeviceKind,
   missingBox,
@@ -149,6 +149,15 @@ export default function ProductForm({
       // La même chose sur ce qui est enregistré : ce remplissage n'est pas une modification à enregistrer.
       setSaved((current) => fillMissingWarranties(current, kind));
     }
+  }
+
+  // Le code tapé, la fiche est relue avec les prix d'achat : on les reprend, saisie en cours comprise.
+  const costs = initial.variants.map((variant) => variant.purchasePrice).join();
+  const [seenCosts, setSeenCosts] = useState(costs);
+  if (costs !== seenCosts) {
+    setSeenCosts(costs);
+    setDraft((current) => withKnownCosts(current, initial));
+    setSaved((current) => withKnownCosts(current, initial));
   }
 
   function chooseCategory(id: number) {

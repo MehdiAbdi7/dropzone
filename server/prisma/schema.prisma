@@ -74,6 +74,8 @@ enum Role {
   // Le technicien de l'atelier (étape 5) : il voit Réparations et Pièces, avec le prix d'achat des pièces, jamais
   // l'argent du client. Il n'est PAS au-dessus du vendeur : voir `roles` dans middlewares/access.ts.
   technician
+  // Le responsable du magasin (13/12) : tout le travail et l'Historique ; ni comptes, ni code, ni Réglages, ni Dépenses.
+  store_manager
 }
 
 // Une réservation au magasin : deux jours au plus sans avance, ou illimitée contre une avance BaridiMob (18/11).

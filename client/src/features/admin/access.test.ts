@@ -9,12 +9,12 @@ type Right = "E" | "V" | "";
 const PAGES: [string, Right, Right, Right][] = [
   ["/admin", "E", "E", "E"],
   ["/admin/compte", "E", "E", "E"],
-  ["/admin/reparations/3", "E", "E", "E"],
-  ["/admin/vente", "E", "E", "V"],
-  ["/admin/echange", "E", "E", "V"],
-  ["/admin/reglages", "E", "E", ""],
+  ["/admin/reparations/3", "E", "V", "E"],
+  ["/admin/vente", "E", "V", "V"],
+  ["/admin/echange", "E", "V", "V"],
+  ["/admin/reglages", "", "", ""],
   ["/admin/facture/12", "E", "E", ""],
-  ["/admin/caisse", "E", "E", ""],
+  ["/admin/caisse", "E", "V", ""],
   ["/admin/livraisons", "V", "E", "V"],
   ["/admin/commandes/12", "V", "E", "V"],
   ["/admin/catalogue/modeles/3", "V", "V", "V"],
@@ -46,6 +46,12 @@ describe("voir et modifier", () => {
     expect(canEdit("admin", path)).toBe(true);
   });
 
+  it.each(PAGES.map(([path]) => path))("le responsable magasin, sur %s : tout sauf Réglages, Dépenses et Comptes", (path) => {
+    const open = !["/admin/reglages", "/admin/depenses", "/admin/comptes"].includes(path);
+    expect(canAccess("store_manager", path)).toBe(open);
+    expect(canEdit("store_manager", path)).toBe(open);
+  });
+
   it("un client n'ouvre rien du back-office", () => {
     for (const [path] of PAGES) {
       expect(canAccess("customer", path), path).toBe(false);
@@ -62,7 +68,7 @@ describe("voir et modifier", () => {
 
 describe("homeFor", () => {
   it("envoie tout le personnel sur le tableau de bord, qui lui est ouvert", () => {
-    for (const role of [...STAFF, "admin"] as const) {
+    for (const role of [...STAFF, "store_manager", "admin"] as const) {
       expect(homeFor(role), role).toBe("/admin");
       expect(canAccess(role, homeFor(role)), role).toBe(true);
     }
@@ -72,7 +78,7 @@ describe("homeFor", () => {
 
 describe("isBackOffice", () => {
   it("vrai pour le personnel, faux pour un client", () => {
-    for (const role of [...STAFF, "admin"] as const) expect(isBackOffice(role), role).toBe(true);
+    for (const role of [...STAFF, "store_manager", "admin"] as const) expect(isBackOffice(role), role).toBe(true);
     expect(isBackOffice("customer")).toBe(false);
   });
 });

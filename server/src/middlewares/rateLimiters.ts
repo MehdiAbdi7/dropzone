@@ -38,3 +38,11 @@ export const costPinLimiter = rateLimit({
   skipSuccessfulRequests: true,
   keyGenerator: (req, res) => `user:${res.locals.user?.id ?? ipKeyGenerator(req.ip ?? "")}`,
 });
+// Et vingt par jour (13/12) : depuis que le code ouvre les prix côté serveur, on ne le devine pas en patientant.
+export const costPinDailyLimiter = rateLimit({
+  ...common,
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: 20,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req, res) => `user:${res.locals.user?.id ?? ipKeyGenerator(req.ip ?? "")}`,
+});

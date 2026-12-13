@@ -6,6 +6,7 @@ import { CONDITION_LABELS, PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useLazySearchVariantsQuery } from "@/features/admin/api/salesApi";
 import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
 import { Cost, useCosts } from "@/features/admin/costs/CostGuard";
+import FillCost from "@/features/admin/sales/FillCost";
 import { differenceText, tradeInsTotal } from "@/features/admin/exchange/exchange";
 import EditDialog from "@/features/admin/products/EditDialog";
 import PhoneOrderForm from "@/features/admin/sales/PhoneOrderForm";
@@ -206,9 +207,12 @@ export default function ModePanel({
                       <p className="text-xs text-ink-muted">
                         Catalogue : {formatPrice(line.listPrice)}
                         {/* La limite de la négociation : ce que l'appareil a coûté au magasin, derrière le code. */}
-                        {line.hit.purchasePrice == null ? null : (
+                        {line.hit.purchasePrice === null ? null : (
                           <>
                             {" · "}Achat : <Cost id={`ticket:${line.key}`}>{formatPrice(line.hit.purchasePrice)}</Cost>
+                            {line.hit.purchasePrice === undefined && isVisible(`ticket:${line.key}`) ? (
+                              <FillCost reference={line.hit.reference} onCost={(purchasePrice) => ticket.patchLine(line.key, { hit: { ...line.hit, purchasePrice } })} />
+                            ) : null}
                           </>
                         )}
                       </p>

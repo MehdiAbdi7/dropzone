@@ -1,47 +1,42 @@
 import type { NextFunction, Request, Response } from "express";
 import type { Role } from "../generated/prisma/client.js";
 import { AppError } from "../utils/AppError.js";
-import { TECHNICIAN_COST_KEYS, withoutCosts } from "../utils/withoutCosts.js";
+import { isUnlockValid } from "../modules/costPin/costPin.service.js";
+import { OWNER_KEYS, TECHNICIAN_COST_KEYS, withoutCosts, withoutKeys } from "../utils/withoutCosts.js";
 
-// Les droits du back-office (lot 7, 17/11). Trois rôles en escalier : chacun a tout ce que le précédent a.
-// Une seule table dit à partir de quel rôle chaque route est ouverte ; tout ce qui n'y figure pas est pour
-// l'admin. Ainsi une route ajoutée demain sans y penser reste fermée au vendeur et au responsable.
-//
-// Le technicien (atelier, étape 5) n'est PAS dans l'escalier : rang 0, comme un client, donc aucune règle à `min` ne
-// le laisse passer. Ses routes sont des règles à liste explicite de rôles (`roles`).
-export const ROLE_RANK: Record<Role, number> = {
-  customer: 0,
-  technician: 0,
-  seller: 1,
-  order_manager: 2,
-  admin: 3,
-};
-
+// Les droits du back-office (lot 7, 17/11 ; refaits le 13/12). Une seule table dit quels rôles ouvrent chaque route ;
+// tout ce qui n'y figure pas est au Gérant (l'admin). Ainsi une route ajoutée demain sans y penser reste fermée.
 export type AccessRule = {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   // L'adresse telle que la route la déclare, sans le préfixe `/admin` ; `:id` vaut un numéro.
   path: string;
-  // Un rôle minimum dans l'escalier (vendeur < responsable < admin)...
-  min?: Role;
-  // ... ou une liste explicite de rôles, hors escalier (le technicien). L'admin passe toujours.
-  roles?: Role[];
+  // Les rôles qui passent. L'admin passe toujours.
+  roles: Role[];
   // Les rôles qui gardent le prix d'achat (`unitCost`, `purchasePrice`, `partsCost`) dans la réponse de cette route :
   // le technicien voit le prix d'achat des pièces. Le bénéfice et la marge restent toujours retirés.
   costFor?: Role[];
-  // Cette route garde le prix d'achat dans sa réponse même pour un non-admin (18/11). Une seule : la recherche
-  // de variantes, pour que le vendeur connaisse sa limite en négociant. Bénéfice et marge restent nettoyés.
-  showsCost?: true;
 };
 
+// Qui fait quoi (13/12). Des listes explicites et plus d'escalier : le responsable des commandes ne fait plus le travail
+// du vendeur, il le consulte seulement. L'admin (le « Gérant ») passe toujours.
 // La consultation (04/12) : aucun compte du personnel ne doit avoir un back-office vide.
-const STAFF: Role[] = ["technician", "seller", "order_manager"];
-// Le comptoir : le vendeur et le responsable commande.
-const COUNTER: Role[] = ["seller", "order_manager"];
+const STAFF: Role[] = ["technician", "seller", "order_manager", "store_manager"];
+// Le comptoir : le vendeur et le responsable magasin.
+const COUNTER: Role[] = ["seller", "store_manager"];
+// Les clients, les documents : tous ceux qui ont affaire au client.
+const CLIENT_DESK: Role[] = ["seller", "order_manager", "store_manager"];
+// Les commandes qui arrivent.
+const ORDERS: Role[] = ["order_manager", "store_manager"];
+// L'atelier : le technicien, et le comptoir qui reçoit et rend les appareils.
+const WORKSHOP: Role[] = ["technician", "seller", "store_manager"];
+const PART_EDITORS: Role[] = ["technician", "store_manager"];
+// Le reste du travail du magasin et tout l'Historique.
+const SHOP: Role[] = ["store_manager"];
 
 // Les pages que tout le personnel peut REGARDER. Que des `GET` : écrire reste à ceux dont c'est le métier. Les coûts
-// sont retirés plus bas. `/variants` garde le prix d'achat pour le vendeur (voir `showsCost`).
+// sont retirés plus bas.
 const CONSULTATION: AccessRule[] = [
-  { method: "GET", path: "/variants", roles: STAFF, showsCost: true },
+  { method: "GET", path: "/variants", roles: STAFF },
   ...[
     "/models",
     "/models/screen-sizes",
@@ -70,84 +65,116 @@ const CONSULTATION: AccessRule[] = [
 
 export const ACCESS_RULES: AccessRule[] = [
   ...CONSULTATION,
-  // Vendeur : le comptoir (vente, échange, caisse), les réglages du magasin et la facture d'une vente.
-  { method: "GET", path: "/cash/today", min: "seller" },
-  { method: "POST", path: "/cash/open", min: "seller" },
-  { method: "POST", path: "/cash/close", min: "seller" },
-  { method: "POST", path: "/sales", min: "seller" },
-  { method: "POST", path: "/exchanges", min: "seller" },
-  // Une commande reçue par téléphone (19/11) : le vendeur la saisit, la page Commandes reste au responsable.
-  { method: "POST", path: "/orders", min: "seller" },
-  // Les clients, et le téléphone repris en échange (04/12) : ajouter un modèle ou une valeur qui manque. Les renommer
-  // et les supprimer restent à l'admin.
-  { method: "GET", path: "/customers", roles: COUNTER },
+  // La caisse : le comptoir l'ouvre et la ferme, le responsable des commandes la consulte.
+  { method: "GET", path: "/cash/today", roles: CLIENT_DESK },
+  { method: "POST", path: "/cash/open", roles: COUNTER },
+  { method: "POST", path: "/cash/close", roles: COUNTER },
+  { method: "POST", path: "/sales", roles: COUNTER },
+  { method: "POST", path: "/exchanges", roles: COUNTER },
+  // Une commande reçue par téléphone (19/11) est saisie au comptoir.
+  { method: "POST", path: "/orders", roles: COUNTER },
+  // Les clients, et le téléphone repris en échange (04/12) : ajouter un modèle ou une valeur qui manque.
+  { method: "GET", path: "/customers", roles: CLIENT_DESK },
   { method: "POST", path: "/models", roles: COUNTER },
   { method: "POST", path: "/choices", roles: COUNTER },
-  // Le code des prix d'achat (27/11) : tout le back-office sait si un code existe et peut le taper, y compris le technicien
-  // (qui voit le prix des pièces). Le régler ou le retirer reste à l'admin : ces routes ne sont pas dans la table.
-  { method: "GET", path: "/cost-pin", roles: ["technician", "seller", "order_manager"] },
-  { method: "POST", path: "/cost-pin/verify", roles: ["technician", "seller", "order_manager"] },
-  { method: "GET", path: "/invoice-settings", min: "seller" },
-  { method: "PUT", path: "/invoice-settings", min: "seller" },
-  { method: "PUT", path: "/store/hours", min: "seller" },
-  { method: "PUT", path: "/store/day-hours", min: "seller" },
-  { method: "DELETE", path: "/store/day-hours", min: "seller" },
-  // La pause des commandes en ligne (09/12) : en cas de panne, c'est celui qui a encore du réseau qui doit pouvoir la poser.
-  { method: "PUT", path: "/store/online-orders", min: "seller" },
-  // Un téléphone du personnel reçoit son numéro (H1, H2…) une fois, pour numéroter ses ventes hors ligne (09/12).
-  { method: "POST", path: "/devices", min: "seller" },
+  // Le code des prix d'achat (27/11) : tout le back-office sait si un code existe et peut le taper. Le régler ou le
+  // retirer reste au Gérant : ces routes ne sont pas dans la table.
+  { method: "GET", path: "/cost-pin", roles: STAFF },
+  { method: "POST", path: "/cost-pin/verify", roles: STAFF },
+  // Lire les réglages de facture sert à imprimer les documents ; les changer est au Gérant (page Réglages).
+  { method: "GET", path: "/invoice-settings", roles: CLIENT_DESK },
+  // Un téléphone du personnel reçoit son numéro (H1, H2…) une fois, pour numéroter ses saisies hors ligne (09/12).
+  { method: "POST", path: "/devices", roles: CLIENT_DESK },
   // Un vendeur n'ouvre que la facture d'une vente ou d'un échange du comptoir : le service le vérifie.
-  { method: "POST", path: "/orders/:id/invoice", min: "seller" },
-  // Responsable commande : tout le vendeur, plus la page Commandes. Modifier et supprimer une commande
-  // restent à l'admin (elles ne sont pas dans la table).
-  { method: "PATCH", path: "/orders/:id/status", min: "order_manager" },
-  { method: "POST", path: "/orders/:id/pickup", min: "order_manager" },
-  { method: "POST", path: "/orders/:id/baridi-number", min: "order_manager" },
-  { method: "POST", path: "/orders/:id/advance-received", min: "order_manager" },
-  // Le reçu BaridiMob du client (12/12) : le lire et le refuser, comme confirmer l'avance.
-  { method: "GET", path: "/orders/:id/receipt", min: "order_manager" },
-  { method: "POST", path: "/orders/:id/receipt/refuse", min: "order_manager" },
-  { method: "POST", path: "/orders/:id/collect", min: "order_manager" },
-  { method: "POST", path: "/orders/:id/return", min: "order_manager" },
+  { method: "POST", path: "/orders/:id/invoice", roles: CLIENT_DESK },
+  // La page Commandes. Supprimer une commande reste au Gérant.
+  { method: "PATCH", path: "/orders/:id/status", roles: ORDERS },
+  { method: "POST", path: "/orders/:id/pickup", roles: ORDERS },
+  { method: "POST", path: "/orders/:id/baridi-number", roles: ORDERS },
+  { method: "POST", path: "/orders/:id/advance-received", roles: ORDERS },
+  { method: "GET", path: "/orders/:id/receipt", roles: ORDERS },
+  { method: "POST", path: "/orders/:id/receipt/refuse", roles: ORDERS },
+  { method: "POST", path: "/orders/:id/collect", roles: ORDERS },
+  { method: "POST", path: "/orders/:id/return", roles: ORDERS },
 
-  // L'atelier (étape 5, cahier §11 et §14). Le technicien, le vendeur et le responsable voient les réparations et
-  // choisissent leurs pièces ; QUEL passage d'étape et QUEL champ de la fiche sont permis à chacun se décide dans
-  // le service (repairAccess.ts), la route étant la même. Supprimer une fiche, corriger un
-  // stock : absents de la table, donc pour l'admin.
-  // Créer une fiche et chercher la garantie de l'appareil : le technicien aussi (décision de Mehdi, 19/11). Il ne fixe
-  // pas ce que le client paiera à la création : le contrôleur refuse la main-d'œuvre et « hors garantie forcé ».
-  { method: "POST", path: "/repairs", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  { method: "GET", path: "/repairs/warranty", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  { method: "GET", path: "/repairs", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  { method: "GET", path: "/repairs/counts", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  { method: "GET", path: "/repairs/:id", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  { method: "PATCH", path: "/repairs/:id", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  { method: "POST", path: "/repairs/:id/status", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  // Remplacer l'appareil sous garantie (étape 6) : un geste de vente, l'argent et la reprise en dépendent. Le technicien
-  // en est exclu parce qu'il n'est pas dans l'escalier `min: "seller"`.
-  { method: "POST", path: "/repairs/:id/replace", min: "seller" },
-  { method: "POST", path: "/repairs/:id/parts", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  { method: "PATCH", path: "/repairs/:id/parts/:lineId", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  { method: "DELETE", path: "/repairs/:id/parts/:lineId", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  // Les pièces : le vendeur et le responsable voient la liste (nom, prix de vente, stock) pour établir un devis,
-  // sans le prix d'achat ; le technicien le voit, crée et modifie une pièce (03/12) et enregistre un arrivage.
-  { method: "GET", path: "/parts", roles: ["technician", "seller", "order_manager"], costFor: ["technician"] },
-  // Les catégories de pièces (21/11) : ceux qui lisent les pièces lisent les catégories ; créer, renommer et supprimer
-  // une catégorie est admin seul (aucune règle).
-  { method: "GET", path: "/part-categories", roles: ["technician", "seller", "order_manager"] },
-  // L'arbre marque, série, modèle des pièces (03/12) : les mêmes lecteurs.
-  { method: "GET", path: "/part-devices", roles: ["technician", "seller", "order_manager"] },
-  { method: "POST", path: "/parts", roles: ["technician"], costFor: ["technician"] },
-  { method: "PATCH", path: "/parts/:id", roles: ["technician"], costFor: ["technician"] },
-  { method: "POST", path: "/parts/:id/arrivals", roles: ["technician"], costFor: ["technician"] },
-  { method: "GET", path: "/parts/:id/movements", roles: ["technician"], costFor: ["technician"] },
+  // L'atelier (cahier §11 et §14). QUEL passage d'étape et QUEL champ sont permis à chacun se décide dans le service
+  // (repairAccess.ts). Supprimer une fiche reste au Gérant.
+  { method: "GET", path: "/repairs/warranty", roles: STAFF, costFor: ["technician"] },
+  { method: "GET", path: "/repairs", roles: STAFF, costFor: ["technician"] },
+  { method: "GET", path: "/repairs/counts", roles: STAFF, costFor: ["technician"] },
+  { method: "GET", path: "/repairs/:id", roles: STAFF, costFor: ["technician"] },
+  { method: "POST", path: "/repairs", roles: WORKSHOP, costFor: ["technician"] },
+  { method: "POST", path: "/repairs/:id/status", roles: WORKSHOP, costFor: ["technician"] },
+  { method: "POST", path: "/repairs/:id/parts", roles: WORKSHOP, costFor: ["technician"] },
+  { method: "PATCH", path: "/repairs/:id", roles: WORKSHOP, costFor: ["technician"] },
+  { method: "PATCH", path: "/repairs/:id/parts/:lineId", roles: WORKSHOP, costFor: ["technician"] },
+  { method: "DELETE", path: "/repairs/:id/parts/:lineId", roles: WORKSHOP, costFor: ["technician"] },
+  // Remplacer l'appareil sous garantie : un geste de vente, l'argent et la reprise en dépendent.
+  { method: "POST", path: "/repairs/:id/replace", roles: COUNTER },
+  // Les pièces : tout le monde les lit pour un devis ; le technicien et le responsable magasin les tiennent.
+  { method: "GET", path: "/parts", roles: STAFF, costFor: ["technician"] },
+  { method: "GET", path: "/part-categories", roles: STAFF },
+  { method: "GET", path: "/part-devices", roles: STAFF },
+  { method: "GET", path: "/parts/:id/movements", roles: PART_EDITORS, costFor: ["technician"] },
+  { method: "POST", path: "/parts", roles: PART_EDITORS, costFor: ["technician"] },
+  { method: "POST", path: "/parts/:id/arrivals", roles: PART_EDITORS, costFor: ["technician"] },
+  { method: "PATCH", path: "/parts/:id", roles: PART_EDITORS, costFor: ["technician"] },
+
+  // Le responsable magasin : le reste du travail du magasin. Jamais les comptes, le code, les Réglages, les Dépenses,
+  // ni la suppression d'une commande, d'un produit, d'une marque, d'une série, d'un modèle ou d'une catégorie.
+  { method: "GET", path: "/history", roles: SHOP },
+  { method: "GET", path: "/variants/:id/arrivals", roles: SHOP },
+  { method: "POST", path: "/cash/reopen", roles: SHOP },
+  { method: "POST", path: "/products", roles: SHOP },
+  { method: "POST", path: "/products/:id/images", roles: SHOP },
+  { method: "POST", path: "/variants/:id/arrivals", roles: SHOP },
+  { method: "POST", path: "/variants/:id/media", roles: SHOP },
+  { method: "POST", path: "/variants/:id/media/story", roles: SHOP },
+  { method: "POST", path: "/categories", roles: SHOP },
+  { method: "POST", path: "/categories/:id/brands", roles: SHOP },
+  { method: "POST", path: "/brands/:id/logo", roles: SHOP },
+  { method: "POST", path: "/brands/:id/makers", roles: SHOP },
+  { method: "POST", path: "/brands/:id/series", roles: SHOP },
+  { method: "POST", path: "/series/:id/cover", roles: SHOP },
+  { method: "POST", path: "/models/:id/variants", roles: SHOP },
+  { method: "POST", path: "/models/:id/colors/:color/photo", roles: SHOP },
+  { method: "POST", path: "/accessory-makers/:id/logo", roles: SHOP },
+  { method: "POST", path: "/choice-lists", roles: SHOP },
+  { method: "POST", path: "/stage/:stage/:slot/photo", roles: SHOP },
+  { method: "POST", path: "/trade-ins/:id/dismantle", roles: SHOP },
+  { method: "POST", path: "/trade-ins/:id/parts", roles: SHOP },
+  { method: "POST", path: "/trade-ins/:id/publish", roles: SHOP },
+  { method: "POST", path: "/parts/:id/corrections", roles: SHOP },
+  { method: "POST", path: "/part-categories", roles: SHOP },
+  { method: "PATCH", path: "/orders/:id", roles: SHOP },
+  { method: "PATCH", path: "/products/:id", roles: SHOP },
+  { method: "PATCH", path: "/categories/:id", roles: SHOP },
+  { method: "PATCH", path: "/brands/:id", roles: SHOP },
+  { method: "PATCH", path: "/series/:id", roles: SHOP },
+  { method: "PATCH", path: "/models/:id", roles: SHOP },
+  { method: "PATCH", path: "/accessory-makers/:id", roles: SHOP },
+  { method: "PATCH", path: "/choices/:id", roles: SHOP },
+  { method: "PATCH", path: "/choice-lists/:id", roles: SHOP },
+  { method: "PATCH", path: "/trade-ins/:id", roles: SHOP },
+  { method: "PATCH", path: "/stage/:stage/:slot/label", roles: SHOP },
+  { method: "PATCH", path: "/part-categories/:id", roles: SHOP },
+  { method: "PUT", path: "/products/:id/main-image", roles: SHOP },
+  { method: "PUT", path: "/variants/:id/media/order", roles: SHOP },
+  { method: "PUT", path: "/series/:id/models", roles: SHOP },
+  { method: "PUT", path: "/stage/:stage/layout", roles: SHOP },
+  { method: "DELETE", path: "/products/:id/images/:imageId", roles: SHOP },
+  { method: "DELETE", path: "/variants/:id/media/:mediaId", roles: SHOP },
+  { method: "DELETE", path: "/models/:id/colors/:color/photo", roles: SHOP },
+  { method: "DELETE", path: "/accessory-makers/:id", roles: SHOP },
+  { method: "DELETE", path: "/choices/:id", roles: SHOP },
+  { method: "DELETE", path: "/choice-lists/:id", roles: SHOP },
+  { method: "DELETE", path: "/stage/:stage/:slot/photo", roles: SHOP },
+  { method: "DELETE", path: "/part-categories/:id", roles: SHOP },
 ];
 
-// Une règle laisse-t-elle passer ce rôle ? Une liste explicite d'abord (l'admin passe toujours), sinon l'escalier.
+// Une règle laisse-t-elle passer ce rôle ?
 export function ruleAllows(rule: AccessRule, role: Role): boolean {
-  if (role === "admin") return true;
-  if (rule.roles) return rule.roles.includes(role);
-  return rule.min !== undefined && ROLE_RANK[role] >= ROLE_RANK[rule.min];
+  return role === "admin" || rule.roles.includes(role);
 }
 
 // Chaque règle devient une expression : `:id` vaut un NUMÉRO (jamais un mot : « /repairs/warranty » n'est pas une
@@ -165,36 +192,48 @@ export function ruleFor(method: string, path: string): AccessRule | undefined {
   return COMPILED.find(({ rule, pattern }) => rule.method === method.toUpperCase() && pattern.test(path))?.rule;
 }
 
-export function minRoleFor(method: string, path: string): Role {
-  return ruleFor(method, path)?.min ?? "admin";
-}
-
 // Le rôle peut-il appeler cette route ? Une route absente de la table est pour l'admin.
 export function roleCanCall(role: Role, method: string, path: string): boolean {
   const rule = ruleFor(method, path);
   return rule ? ruleAllows(rule, role) : role === "admin";
 }
 
+// Un prix d'achat saisi dans la requête, à n'importe quelle profondeur. `null`, vide ou 0 de remise en état : rien de saisi.
+const WRITTEN_COSTS = new Set(["purchasePrice", "unitCost", "currentUnitCost"]);
+
+function writesCost(body: unknown, key = "", method = ""): boolean {
+  if (body === null || typeof body !== "object") {
+    if (WRITTEN_COSTS.has(key)) return body !== null && body !== "";
+    // La remise en état d'une reprise déjà enregistrée ; à l'échange, le vendeur l'estime lui-même.
+    return key === "repairCost" && method === "PATCH" && Number(body) > 0;
+  }
+  return Object.entries(body).some(([name, value]) => writesCost(value, name, method));
+}
+
 // Monté sous `/admin`, après requireAuth : `req.path` est l'adresse sans le préfixe.
-export function adminAccess(req: Request, res: Response, next: NextFunction) {
-  const role: Role | undefined = res.locals.user?.role;
-  if (!role) {
+export async function adminAccess(req: Request, res: Response, next: NextFunction) {
+  const user: { id: number; role: Role } | undefined = res.locals.user;
+  if (!user) {
     throw new AppError(401, "Connexion requise");
   }
+  const { id, role } = user;
   if (!roleCanCall(role, req.method, req.path)) {
     throw new AppError(403, "Accès refusé");
   }
-  // Tout ce qui sort vers un non-admin est nettoyé, ici, une seule fois : une route ouverte demain au vendeur ne
-  // peut pas laisser passer un coût par oubli. Le prix d'achat reste pour les rôles que la règle nomme (`costFor`,
-  // le technicien) et pour la recherche de variantes (`showsCost`) ; le bénéfice et la marge jamais. Le technicien
-  // voit l'argent du client de l'atelier (main-d'œuvre, prix, total) : il fixe le prix de son travail (21/11).
+  // Seul le Gérant reçoit les coûts d'office. Les autres les reçoivent avec le laissez-passer du code (13/12) ; sans lui,
+  // tout ce qui sort est nettoyé ici, une seule fois, et un coût saisi est refusé. Le technicien garde le prix d'achat des
+  // pièces (`costFor`), qu'il voit et saisit dans son atelier.
+  const token = req.get("X-Cost-Unlock");
+  const unlocked = role === "admin" || (token !== undefined && (await isUnlockValid(token, id)));
+  res.locals.seesCosts = unlocked;
   if (role !== "admin") {
-    const rule = ruleFor(req.method, req.path);
-    // `showsCost` : pour la vente seulement (rang du vendeur et au-dessus), pas pour le technicien qui consulte.
-    const showsAll = rule?.showsCost === true && ROLE_RANK[role] >= ROLE_RANK.seller;
-    const keepsPartCosts = rule?.costFor?.includes(role) ?? false;
+    const keepsPartCosts = ruleFor(req.method, req.path)?.costFor?.includes(role) ?? false;
+    if (!unlocked && !keepsPartCosts && writesCost(req.body, "", req.method)) {
+      throw new AppError(403, "Tape le code des prix d'achat avant d'enregistrer ce prix");
+    }
     const send = res.json.bind(res);
-    res.json = (body) => send(showsAll ? body : withoutCosts(body, keepsPartCosts ? TECHNICIAN_COST_KEYS : undefined));
+    res.json = (body) =>
+      send(unlocked ? withoutKeys(body, OWNER_KEYS) : withoutCosts(body, keepsPartCosts ? TECHNICIAN_COST_KEYS : undefined));
   }
   next();
 }

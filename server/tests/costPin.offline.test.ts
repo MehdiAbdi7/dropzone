@@ -23,13 +23,11 @@ describe("l'empreinte du code des prix d'achat", () => {
     ({ agent: admin } = await loginAs("admin"));
   });
 
-  it("est donnée au comptoir et à l'admin, pas au technicien", async () => {
+  it("est donnée au Gérant seul", async () => {
     await admin.put("/admin/cost-pin").send({ pin: "4821" }).expect(200);
-    for (const role of ["seller", "order_manager"] as const) {
-      const { agent } = await loginAs(role, `${role}@exemple.dz`);
-      const { fingerprint } = await status(agent);
-      expect(matches("4821", fingerprint), role).toBe(true);
-      expect(matches("4822", fingerprint), role).toBe(false);
+    for (const role of ["seller", "order_manager", "store_manager"] as const) {
+      const { agent } = await loginAs(role, `${role}@test.dz`);
+      expect((await status(agent)).fingerprint, role).toBeUndefined();
     }
     expect(matches("4821", (await status(admin)).fingerprint)).toBe(true);
     const technician = await loginAs("technician", "tech@exemple.dz");

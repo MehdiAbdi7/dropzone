@@ -275,7 +275,7 @@ export default function VariantEditor({
               <Field
                 id={id("purchase")}
                 label="Prix d'achat (DA)"
-                hint="Facultatif. Visible par l'admin seulement : sert au calcul du bénéfice."
+                hint="Facultatif. Caché derrière le code : sert au calcul du bénéfice."
               >
                 {/* Caché sans le code, mais la valeur du formulaire reste : rien n'est effacé. */}
                 <CostInput id={id("purchase")} revealKey={costKey} value={variant.purchasePrice} onChange={(purchasePrice) => set({ purchasePrice })} />

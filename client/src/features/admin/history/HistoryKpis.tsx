@@ -76,7 +76,7 @@ export default function HistoryKpis({
       />
       {/* Le bénéfice net (06/12) : le bénéfice moins les charges de la période (loyer, électricité…). Seulement sous Total :
           une dépense n'a pas de canal. Les achats de marchandise n'y entrent pas (leur coût est dans le bénéfice des ventes). */}
-      {tab === undefined ? (
+      {tab === undefined && totals.expenses ? (
         <Tile
           title="Bénéfice net"
           value={
@@ -86,7 +86,7 @@ export default function HistoryKpis({
           }
           delta={
             <Cost label="Écart du bénéfice net" id={PROFIT_KEY}>
-              {delta((t) => netProfit(t.profit, t.expenses.operating))}
+              {delta((t) => netProfit(t.profit, t.expenses!.operating))}
             </Cost>
           }
           note={

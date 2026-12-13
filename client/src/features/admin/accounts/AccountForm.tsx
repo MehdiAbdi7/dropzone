@@ -5,7 +5,7 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { useCreateAccountMutation } from "@/features/admin/api/accountsApi";
 import { generatePassword } from "@/features/admin/customers/resetPassword";
 import { errorMessage } from "@/lib/errors";
-import { ROLE_LABELS, STAFF_ROLES, validateAccount, type AccountInput } from "./accountRules";
+import { NEW_ROLES, ROLE_LABELS, validateAccount, type AccountInput } from "./accountRules";
 
 const EMPTY: AccountInput = { firstName: "", lastName: "", email: "", phone: "", role: "seller", password: "" };
 
@@ -82,7 +82,7 @@ export default function AccountForm() {
         <label className="block text-sm font-semibold">
           <span className="label">Rôle</span>
           <select className="input" value={values.role} onChange={(event) => set("role", event.target.value)}>
-            {STAFF_ROLES.slice()
+            {NEW_ROLES.slice()
               .reverse()
               .map((role) => (
                 <option key={role} value={role}>

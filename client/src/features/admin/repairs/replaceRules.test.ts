@@ -100,10 +100,11 @@ describe("une fiche rendue par un remplacement", () => {
     expect(refund).toContain(`Rendu au client ${formatPrice(15_000)}`);
     expect(refund).not.toContain("-");
   });
-  it("le vendeur, le responsable et l'admin remplacent ; le technicien non", () => {
+  it("le vendeur, le responsable magasin et le Gérant remplacent ; le technicien et les commandes non", () => {
     expect(repairCapabilities("admin").replacesDevice).toBe(true);
     expect(repairCapabilities("seller").replacesDevice).toBe(true);
-    expect(repairCapabilities("order_manager").replacesDevice).toBe(true);
+    expect(repairCapabilities("store_manager").replacesDevice).toBe(true);
+    expect(repairCapabilities("order_manager").replacesDevice).toBe(false);
     expect(repairCapabilities("technician").replacesDevice).toBe(false);
     expect(repairCapabilities("customer").replacesDevice).toBe(false);
   });

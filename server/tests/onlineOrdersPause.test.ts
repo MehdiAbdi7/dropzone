@@ -28,8 +28,10 @@ describe("Pause des commandes en ligne", () => {
     expect((await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "delivery" })).status).not.toBe(503);
   });
 
-  it("un vendeur peut mettre le site en pause, et la remettre", async () => {
-    const { agent } = await loginAs("seller", "pause-vendeur@test.dz");
+  it("le Gérant met le site en pause, et la remet ; un employé ne peut pas", async () => {
+    const { agent } = await loginAs("admin", "pause-patron@test.dz");
+    const { agent: seller } = await loginAs("seller", "pause-vendeur@test.dz");
+    expect((await seller.put("/admin/store/online-orders").send({ paused: true })).status).toBe(403);
     const paused = await agent.put("/admin/store/online-orders").send({ paused: true });
     expect(paused.status).toBe(200);
     expect(paused.body.data).toEqual({ paused: true });
@@ -47,7 +49,7 @@ describe("Pause des commandes en ligne", () => {
   });
 
   it("refuse une valeur qui n'est pas vrai ou faux", async () => {
-    const { agent } = await loginAs("seller", "pause-valeur@test.dz");
+    const { agent } = await loginAs("admin", "pause-valeur@test.dz");
     expect((await agent.put("/admin/store/online-orders").send({ paused: "oui" })).status).toBe(400);
     expect((await agent.put("/admin/store/online-orders").send({})).status).toBe(400);
   });

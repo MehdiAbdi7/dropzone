@@ -1,5 +1,7 @@
 import { pbkdf2Sync, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import jwt from "jsonwebtoken";
 import { prisma } from "../../config/db.js";
+import { env } from "../../config/env.js";
 import { AppError } from "../../utils/AppError.js";
 
 // Le code à 4 chiffres des prix d'achat (27/11, demande de Mehdi). Le back-office cache par défaut tout ce qui révèle un
@@ -75,4 +77,25 @@ export async function checkCostPin(pin: string): Promise<void> {
     where: { id: 1, costPinHash: stored, costPinOfflineHash: null },
     data: { costPinOfflineHash: offlineFingerprint(pin) },
   });
+}
+
+// Le laissez-passer (13/12) : un code juste rend un jeton court, que le navigateur renvoie pour recevoir les prix d'achat.
+// Il est lié au compte et au code en cours (un morceau de son empreinte) : changer le code les annule tous. Une autre clé
+// que celle des sessions, pour qu'il ne puisse jamais servir de cookie de connexion.
+const unlockSecret = () => `${env.JWT_SECRET}:cost-unlock`;
+const codeMark = (stored: string) => stored.slice(-16);
+
+export async function signUnlock(userId: number): Promise<string> {
+  const stored = await storedHash();
+  return jwt.sign({ code: codeMark(stored!) }, unlockSecret(), { subject: String(userId), expiresIn: "10m" });
+}
+
+export async function isUnlockValid(token: string, userId: number): Promise<boolean> {
+  try {
+    const payload = jwt.verify(token, unlockSecret()) as { sub: string; code: string };
+    const stored = await storedHash();
+    return stored !== null && payload.sub === String(userId) && payload.code === codeMark(stored);
+  } catch {
+    return false;
+  }
 }

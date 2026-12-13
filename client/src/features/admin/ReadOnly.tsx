@@ -34,3 +34,8 @@ export function ReadOnlyBanner() {
     </p>
   );
 }
+
+// Les grandes suppressions (commande, produit, marque, série, modèle, catégorie) : au Gérant seul (13/12).
+export function OwnerOnly({ children }: { children: React.ReactNode }) {
+  return useAdminRole() === "admin" ? <CanEdit>{children}</CanEdit> : null;
+}

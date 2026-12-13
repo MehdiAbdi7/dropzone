@@ -48,8 +48,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   const toCount = uncountedDays(useCashTodayQuery(undefined, { skip: !hasCash, pollingInterval: 300_000 }).data);
   const cashLabel = toCount > 0 ? `Caisse, ${toCount} journée${toCount > 1 ? "s" : ""} à compter` : "Caisse";
   const menuSections = MENU_SECTIONS.filter(isVisibleTo(role));
-  // La pause des commandes en ligne (09/12) : tout le comptoir, pas le technicien (comme la route du serveur : vendeur et au-dessus).
-  const canPauseOnlineOrders = canEdit(role, "/admin/caisse");
+  // La pause des commandes en ligne fait partie des Réglages : au Gérant seul (13/12).
+  const canPauseOnlineOrders = canEdit(role, "/admin/reglages");
 
   useEffect(() => {
     if (!open) return;

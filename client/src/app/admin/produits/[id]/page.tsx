@@ -12,7 +12,7 @@ import { productParent, productTrail } from "@/features/admin/products/productTr
 import ProductForm from "@/features/admin/products/ProductForm";
 import { draftFromProduct } from "@/features/admin/products/productDraft";
 import { errorMessage } from "@/lib/errors";
-import { CanEdit } from "@/features/admin/ReadOnly";
+import { OwnerOnly } from "@/features/admin/ReadOnly";
 
 export default function EditProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -57,7 +57,7 @@ export default function EditProductPage() {
               Voir sur la boutique
             </Link>
           ) : null}
-          <CanEdit>
+          <OwnerOnly>
             <ConfirmDialog
               trigger="Supprimer"
               triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
@@ -75,7 +75,7 @@ export default function EditProductPage() {
               Ses variantes et ses photos seront supprimées. Les commandes passées restent intactes : elles ont recopié le nom, la
               référence et le prix. Cette action ne se défait pas.
             </ConfirmDialog>
-          </CanEdit>
+          </OwnerOnly>
         </div>
       </div>
       {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}

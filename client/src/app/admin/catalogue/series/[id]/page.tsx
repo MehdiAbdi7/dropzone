@@ -14,7 +14,7 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { glowColor } from "@/features/shop/series";
 import { errorMessage } from "@/lib/errors";
-import { CanEdit } from "@/features/admin/ReadOnly";
+import { CanEdit, OwnerOnly } from "@/features/admin/ReadOnly";
 
 // Écran 3 du Catalogue : une série. Son image, son nom, puis ses modèles dans l'ordre de
 // l'affiche, avec leur lueur, leur stock et les raccourcis vers le formulaire produit.
@@ -156,19 +156,21 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
                 </form>
               </div>
               <div className="flex items-end sm:justify-end">
-                <ConfirmDialog
-                  trigger="Supprimer la série"
-                  triggerClassName="btn btn-danger min-h-10 w-full justify-center sm:w-auto"
-                  title={`Supprimer « ${series.name} » ?`}
-                  confirmLabel="Supprimer"
-                  onConfirm={onDelete}
-                >
-                  {models.length === 0
-                    ? "Elle n'a aucun modèle."
-                    : models.length === 1
-                      ? "Son modèle redeviendra sans série."
-                      : `Ses ${models.length} modèles redeviendront sans série.`}
-                </ConfirmDialog>
+                <OwnerOnly>
+                  <ConfirmDialog
+                    trigger="Supprimer la série"
+                    triggerClassName="btn btn-danger min-h-10 w-full justify-center sm:w-auto"
+                    title={`Supprimer « ${series.name} » ?`}
+                    confirmLabel="Supprimer"
+                    onConfirm={onDelete}
+                  >
+                    {models.length === 0
+                      ? "Elle n'a aucun modèle."
+                      : models.length === 1
+                        ? "Son modèle redeviendra sans série."
+                        : `Ses ${models.length} modèles redeviendront sans série.`}
+                  </ConfirmDialog>
+                </OwnerOnly>
               </div>
             </div>
           </details>
