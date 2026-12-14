@@ -96,6 +96,10 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
         {/* Pendant une pause des commandes en ligne, une pastille rouge le rappelle à tout le comptoir. */}
         <OfflineSync />
         {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="bar" /> : null}
+        {/* L'application installée n'a pas de bouton « actualiser » du navigateur : celui-ci le remplace (15/12, sorti du menu). */}
+        <button type="button" className="icon-btn" aria-label="Actualiser la page" title="Actualiser la page" onClick={() => window.location.reload()}>
+          <RefreshIcon size={20} />
+        </button>
         {/* Les nouvelles commandes, pour ceux qui les traitent : une cloche et son compteur. */}
         {canEdit(role, "/admin/commandes") ? <NewOrderAlert /> : null}
         <ThemeToggle />
@@ -207,16 +211,6 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   </span>
                 </button>
               ) : null}
-              {/* L'application installée n'a pas de bouton « actualiser » du navigateur : celui-ci le remplace. */}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => window.location.reload()}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-surface-2"
-              >
-                <RefreshIcon size={18} />
-                Actualiser la page
-              </button>
               <InstallHint onDone={() => setOpen(false)} />
               <p className="admin-nav-title">Mon compte</p>
               <Link

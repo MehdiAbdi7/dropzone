@@ -63,8 +63,8 @@ export function catalogKey(args: string | FetchArgs): string | null {
 // Sans ce délai, une 5G « connectée » où rien ne passe laisserait l'écran sur « Chargement… » sans fin.
 export const CATALOG_TIMEOUT_MS = 10_000;
 
-export function withCatalogTimeout(args: string | FetchArgs): FetchArgs {
-  return typeof args === "string" ? { url: args, timeout: CATALOG_TIMEOUT_MS } : { ...args, timeout: CATALOG_TIMEOUT_MS };
+export function withCatalogTimeout(args: string | FetchArgs, timeout: number = CATALOG_TIMEOUT_MS): FetchArgs {
+  return typeof args === "string" ? { url: args, timeout } : { ...args, timeout };
 }
 
 // La « génération » du catalogue gardé : elle avance à chaque oubli (déconnexion, autre compte, session expirée). Une écriture
