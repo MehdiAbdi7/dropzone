@@ -1,4 +1,4 @@
-import type { FixedCharge } from "@/features/admin/api/expensesApi";
+import type { CategoryInput, FixedCharge } from "@/features/admin/api/expensesApi";
 
 // Les petits calculs de la page Dépenses (06/12), sans écran. Testés dans expensesView.test.ts.
 
@@ -14,34 +14,32 @@ export function parseAmount(text: string): number | null {
   return value > 0 ? value : null;
 }
 
-// Le mois et l'année d'un jour : « 2026-12-10 » → « 2026-12 » et « 2026 » (les clés d'une charge fixe).
-export const monthOf = (day: string): string => day.slice(0, 7);
-export const yearOf = (day: string): string => day.slice(0, 4);
-
-// « 2026-12 » est un mois, « 2026 » une année.
-export const periodUnit = (period: string): "month" | "year" => (period.length === 4 ? "year" : "month");
-
-// Les sortes de catégories (CategoriesDialog) et ce qu'on envoie à l'API pour chacune. Une charge fixe a besoin de son montant
-// habituel ET de sa périodicité ; un achat de marchandise n'est jamais une charge fixe. Texte : le problème à afficher.
-export type CategoryKind = "ordinary" | "monthly" | "yearly" | "goods";
-export type FixedBody = { isGoods: boolean; fixedAmount: number | null; fixedPeriod: "month" | "year" | null };
-export function fixedBody(kind: CategoryKind, amount: string): FixedBody | string {
-  if (kind === "monthly" || kind === "yearly") {
-    const value = parseAmount(amount);
-    if (value === null) return "Une charge fixe a besoin de son montant habituel (modifiable à chaque période).";
-    return { isGoods: false, fixedAmount: value, fixedPeriod: kind === "monthly" ? "month" : "year" };
-  }
-  return { isGoods: kind === "goods", fixedAmount: null, fixedPeriod: null };
+// Le rythme d'une charge fixe, écrit comme on le dit : « tous les mois », « tous les 6 mois », « tous les 2 ans ».
+export function rhythmLabel(every: number, unit: "month" | "year"): string {
+  if (every === 1) return unit === "month" ? "tous les mois" : "tous les ans";
+  return `tous les ${every} ${unit === "month" ? "mois" : "ans"}`;
 }
 
-// Où en sont les charges fixes d'une période (un mois ou une année) : combien de cases cochées, et ce qui reste à payer (au montant habituel).
-export function chargesProgress(charges: FixedCharge[]): { paid: number; total: number; remaining: number } {
-  const open = charges.filter((charge) => charge.expense === null);
-  return {
-    paid: charges.length - open.length,
-    total: charges.length,
-    remaining: open.reduce((sum, charge) => sum + charge.usualAmount, 0),
-  };
+// Les sortes de catégories (CategoriesDialog) et ce qu'on envoie à l'API pour chacune. Une charge fixe a besoin de son
+// montant, de son rythme ET de sa première échéance ; un achat de marchandise n'est jamais une charge fixe. Texte : le
+// problème à afficher.
+export type CategoryKind = "ordinary" | "fixed" | "goods";
+export type FixedFields = { amount: string; every: string; unit: "month" | "year"; start: string };
+export type FixedBody = Pick<CategoryInput, "isGoods" | "fixedAmount" | "fixedPeriod" | "fixedEvery" | "fixedStart">;
+export function fixedBody(kind: CategoryKind, fields: FixedFields): FixedBody | string {
+  if (kind !== "fixed") return { isGoods: kind === "goods", fixedAmount: null, fixedPeriod: null, fixedEvery: null, fixedStart: null };
+  const amount = parseAmount(fields.amount);
+  if (amount === null) return "Une charge fixe a besoin de son montant habituel (modifiable à chaque paiement).";
+  const every = parseAmount(fields.every);
+  if (every === null || every > 120) return "« Tous les » : un nombre entre 1 et 120.";
+  if (!fields.start) return "Choisis la date de la première échéance.";
+  return { isGoods: false, fixedAmount: amount, fixedPeriod: fields.unit, fixedEvery: every, fixedStart: fields.start };
+}
+
+// Les charges en retard : combien, et ce qu'elles coûtent au montant habituel (une échéance comptée par charge).
+export function overdueCharges(charges: FixedCharge[]): { count: number; amount: number } {
+  const late = charges.filter((charge) => charge.overdue);
+  return { count: late.length, amount: late.reduce((sum, charge) => sum + charge.usualAmount, 0) };
 }
 
 // L'adresse de la page Dépenses pour une période : « /admin/depenses?p=month&d=2026-12-10 » (comme l'Historique, la vue vit

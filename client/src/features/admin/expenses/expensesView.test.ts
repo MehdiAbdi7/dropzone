@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FixedCharge } from "@/features/admin/api/expensesApi";
-import { chargesProgress, expensesHref, fixedBody, monthOf, netProfit, parseAmount, periodUnit, yearOf } from "./expensesView";
+import { expensesHref, fixedBody, netProfit, overdueCharges, parseAmount, rhythmLabel } from "./expensesView";
 
 describe("netProfit", () => {
   it("retranche les charges du bénéfice des ventes", () => {
@@ -24,47 +24,37 @@ describe("parseAmount", () => {
   });
 });
 
-describe("monthOf", () => {
-  it("donne le mois d'un jour : 2026-12-10 → 2026-12", () => {
-    expect(monthOf("2026-12-10")).toBe("2026-12");
-  });
-});
-
-describe("yearOf et periodUnit", () => {
-  it("donnent l'année d'un jour et disent si une période est un mois ou une année", () => {
-    expect(yearOf("2026-12-10")).toBe("2026");
-    expect(periodUnit("2026-12")).toBe("month");
-    expect(periodUnit("2026")).toBe("year");
+describe("rhythmLabel", () => {
+  it("écrit le rythme comme on le dit", () => {
+    expect(rhythmLabel(1, "month")).toBe("tous les mois");
+    expect(rhythmLabel(6, "month")).toBe("tous les 6 mois");
+    expect(rhythmLabel(1, "year")).toBe("tous les ans");
+    expect(rhythmLabel(4, "year")).toBe("tous les 4 ans");
   });
 });
 
 describe("fixedBody", () => {
-  it("une charge mensuelle ou annuelle envoie son montant ET sa périodicité", () => {
-    expect(fixedBody("monthly", "60 000")).toEqual({ isGoods: false, fixedAmount: 60000, fixedPeriod: "month" });
-    expect(fixedBody("yearly", "720000")).toEqual({ isGoods: false, fixedAmount: 720000, fixedPeriod: "year" });
+  const fields = { amount: "600 000", every: "6", unit: "month" as const, start: "2026-03-15" };
+  it("une charge fixe envoie son montant, son rythme et sa première échéance", () => {
+    expect(fixedBody("fixed", fields)).toEqual({ isGoods: false, fixedAmount: 600000, fixedPeriod: "month", fixedEvery: 6, fixedStart: "2026-03-15" });
   });
-  it("une charge fixe sans montant est refusée avec une phrase", () => {
-    expect(fixedBody("yearly", "")).toEqual(expect.any(String));
+  it("une charge fixe incomplète est refusée avec une phrase", () => {
+    expect(fixedBody("fixed", { ...fields, amount: "" })).toEqual(expect.any(String));
+    expect(fixedBody("fixed", { ...fields, every: "0" })).toEqual(expect.any(String));
+    expect(fixedBody("fixed", { ...fields, start: "" })).toEqual(expect.any(String));
   });
-  it("un achat de marchandise et une charge ordinaire n'ont ni montant ni périodicité", () => {
-    expect(fixedBody("goods", "999")).toEqual({ isGoods: true, fixedAmount: null, fixedPeriod: null });
-    expect(fixedBody("ordinary", "")).toEqual({ isGoods: false, fixedAmount: null, fixedPeriod: null });
+  it("un achat de marchandise et une charge ordinaire n'ont rien de fixe", () => {
+    const none = { fixedAmount: null, fixedPeriod: null, fixedEvery: null, fixedStart: null };
+    expect(fixedBody("goods", fields)).toEqual({ isGoods: true, ...none });
+    expect(fixedBody("ordinary", fields)).toEqual({ isGoods: false, ...none });
   });
 });
 
-describe("chargesProgress", () => {
-  const charge = (usualAmount: number, paid: number | null): FixedCharge => ({
-    categoryId: usualAmount,
-    name: "x",
-    usualAmount,
-    expense: paid === null ? null : { id: 1, amount: paid, spentOn: "2026-12-01" },
-  });
-  it("compte les cases cochées et ce qui reste à payer au montant habituel", () => {
-    expect(chargesProgress([charge(60000, 60000), charge(8000, null), charge(5000, null)])).toEqual({ paid: 1, total: 3, remaining: 13000 });
-  });
-  it("rien à payer quand tout est coché ou qu'il n'y a aucune charge", () => {
-    expect(chargesProgress([charge(60000, 62000)])).toEqual({ paid: 1, total: 1, remaining: 0 });
-    expect(chargesProgress([])).toEqual({ paid: 0, total: 0, remaining: 0 });
+describe("overdueCharges", () => {
+  const charge = (usualAmount: number, overdue: boolean): FixedCharge => ({ categoryId: usualAmount, name: "x", usualAmount, every: 1, unit: "month", nextDue: "2026-12-01", overdue, lastPayment: null });
+  it("compte les charges en retard et leur montant", () => {
+    expect(overdueCharges([charge(60000, true), charge(8000, false), charge(5000, true)])).toEqual({ count: 2, amount: 65000 });
+    expect(overdueCharges([])).toEqual({ count: 0, amount: 0 });
   });
 });
 

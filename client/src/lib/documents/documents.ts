@@ -86,6 +86,12 @@ const client = (paper: Paper): Block[] => {
 export function ticketDoc(paper: Paper, shop: Shop): Doc {
   const taken = (paper.tradeIns ?? []).reduce((sum, tradeIn) => sum + tradeIn.price, 0);
   const method = paper.method ? PAYMENT_METHOD_LABELS[paper.method] : null;
+  // Une livraison (14/12) : le ticket remplace le bon de commande. Il l'annonce, donne l'adresse, et tant que l'argent
+  // n'est pas arrivé il dit ce qui reste à payer au lieu de « Net à payer ».
+  const delivered = paper.type === "delivery";
+  const unpaid = delivered && paper.status !== "collected";
+  const place = [paper.address, paper.commune, paper.wilaya].filter(Boolean).join(", ");
+  const paid = paper.paid ?? 0;
   const count = paper.items.reduce((sum, item) => sum + item.quantity, 0);
   // Ce que le client a rendu (14/12) : chaque appareil, son état, et le prix que le magasin lui en a donné.
   const returned = paper.tradeIns ?? [];
@@ -121,18 +127,22 @@ export function ticketDoc(paper: Paper, shop: Shop): Doc {
       { kind: "logo", text: shop.shopName },
       line("center", `Ticket N° ${paper.reference}`),
       line("center", formatDate(paper.createdAt)),
+      ...(delivered ? [line("title", "LIVRAISON")] : []),
       ...client(paper),
+      ...(delivered && place ? [line("text", place)] : []),
       rule,
       ...items,
       rule,
       ...tradedIn,
       line("text", `Nombre d'articles : ${count}`),
       ...shipping(paper),
-      row("Net à payer", formatPrice(paper.total), true),
+      ...(unpaid
+        ? [...(paid > 0 ? [row("Déjà payé", formatPrice(paid))] : []), row("À payer à la livraison", formatPrice(paper.total - paid), true)]
+        : [row("Net à payer", formatPrice(paper.total), true)]),
       // Une réservation illimitée récupérée (12/12) : l'avance venue par BaridiMob, puis le reste payé ce jour-là au magasin.
       ...(paper.advance ? [row("Avance reçue par BaridiMob", formatPrice(paper.advance)), row("Reste payé au magasin", formatPrice(paper.total - paper.advance), true)] : []),
       ...(taken > 0 ? [row("Repris au client", formatPrice(taken)), row(paper.total >= taken ? "Différence payée" : "Rendu au client", formatPrice(Math.abs(paper.total - taken)), true)] : []),
-      ...(method ? [line("text", paper.advance ? `Reste payé : ${method}` : `Payé : ${method}`)] : []),
+      ...(method && !unpaid ? [line("text", paper.advance ? `Reste payé : ${method}` : `Payé : ${method}`)] : []),
       ...mention(shop),
       rule,
       line("center", shop.footerNote || "Merci de votre visite, à bientôt !"),
@@ -379,20 +389,19 @@ const covered = (paper: Pick<Paper, "items">) => paper.items.filter((item) => (i
 
 export const BUILDERS = { ticket: ticketDoc, parcel: parcelDoc, orderForm: orderFormDoc, warranty: warrantyDoc } as const;
 
-// Quel document remettre : le ticket une fois payé au magasin, le bon tant que ce n'est pas payé, et la fiche à poser sur le
-// colis dès que la livraison est confirmée avec le client.
+// Quel document remettre : le ticket une fois payé au magasin, et dès la commande pour une livraison (avec la fiche à poser
+// sur le colis une fois confirmée avec le client). Le bon de commande reste celui d'une réservation pas encore récupérée.
 // La feuille de garantie accompagne le ticket et le colis, dès qu'un article est garanti.
 export function documentsFor(paper: Pick<Paper, "type" | "status"> & { items?: Paper["items"] }): DocKind[] {
   const kinds = salePapers(paper);
-  const handedOver = kinds.includes("ticket") || kinds.includes("parcel");
+  // Pas avant que la livraison soit confirmée avec le client : rien n'est encore vendu.
+  const handedOver = paper.status !== "pending" && (kinds.includes("ticket") || kinds.includes("parcel"));
   return handedOver && covered({ items: paper.items ?? [] }).length > 0 ? [...kinds, "warranty"] : kinds;
 }
 
 function salePapers({ type, status }: Pick<Paper, "type" | "status">): DocKind[] {
   if (type === "in_store" || type === "exchange") return status === "cancelled" || status === "returned" ? [] : ["ticket"];
   if (type === "pickup") return status === "picked_up" ? ["ticket"] : status === "reserved" ? ["orderForm"] : [];
-  if (status === "pending") return ["orderForm"];
-  // Argent arrivé : le client a payé, il a son ticket comme au magasin (13/12).
-  if (status === "collected") return ["ticket"];
-  return status === "confirmed" || status === "shipped" || status === "delivered" ? ["parcel", "orderForm"] : [];
+  if (status === "pending" || status === "collected") return ["ticket"];
+  return status === "confirmed" || status === "shipped" || status === "delivered" ? ["parcel", "ticket"] : [];
 }

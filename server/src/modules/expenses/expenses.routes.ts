@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { validate } from "../../middlewares/validate.js";
 import { idParamsSchema } from "../../utils/idParams.js";
-import { getCategories, getCharges, getExpenses, patchCategory, patchExpense, postCategory, postExpense, postTick, postVoid, removeCategory, removeExpense, removeExpenses } from "./expenses.controller.js";
+import { getCategories, getCharges, getExpenses, patchCategory, patchExpense, postCategory, postExpense, postPayment, postVoid, removeCategory, removeExpense, removeExpenses } from "./expenses.controller.js";
 import {
-  chargesQuerySchema, createCategorySchema, createExpenseSchema, periodQuerySchema, tickChargeSchema, updateCategorySchema, updateExpenseSchema, voidExpenseSchema,
+  createCategorySchema, createExpenseSchema, periodQuerySchema, payChargeSchema, updateCategorySchema, updateExpenseSchema, voidExpenseSchema,
 } from "./expenses.schema.js";
 
 // Monté sous /admin. Aucune de ces routes n'est dans la table des droits (middlewares/access.ts) : elles sont donc pour
@@ -20,8 +20,8 @@ expensesAdminRouter.delete("/expense-categories/:id", validate({ params: idParam
 expensesAdminRouter.get("/expenses", validate({ query: periodQuerySchema }), getExpenses);
 // Vider une période d'un coup : les mêmes dates que la liste.
 expensesAdminRouter.delete("/expenses", validate({ query: periodQuerySchema }), removeExpenses);
-expensesAdminRouter.get("/expenses/charges", validate({ query: chargesQuerySchema }), getCharges);
-expensesAdminRouter.post("/expenses/charges/tick", validate({ body: tickChargeSchema }), postTick);
+expensesAdminRouter.get("/expenses/charges", getCharges);
+expensesAdminRouter.post("/expenses/charges/pay", validate({ body: payChargeSchema }), postPayment);
 expensesAdminRouter.post("/expenses", validate({ body: createExpenseSchema }), postExpense);
 expensesAdminRouter.patch("/expenses/:id", validate({ params: idParamsSchema, body: updateExpenseSchema }), patchExpense);
 expensesAdminRouter.delete("/expenses/:id", validate({ params: idParamsSchema }), removeExpense);

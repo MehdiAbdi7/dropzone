@@ -14,23 +14,53 @@ import { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
-import { fixedBody, type CategoryKind } from "./expensesView";
+import { fixedBody, rhythmLabel, type CategoryKind, type FixedFields } from "./expensesView";
 
 // Les trois sortes de catégories que le patron nomme comme il veut :
 //  - une charge ordinaire (électricité, entretien) : on y ajoute des dépenses à la main ;
-//  - une charge fixe (loyer), chaque mois ou chaque année : elle revient à chaque période avec une case à cocher, à son
-//    montant habituel (modifiable) ; la dépense compte à sa date exacte, comme toute dépense ;
+//  - une charge fixe (loyer, salaire), tous les N mois ou ans à partir d'une date : elle se paie à chaque échéance, et le
+//    bénéfice la répartit sur les mois qu'elle couvre ;
 //  - un achat de marchandise (PC, smartphones, pièces) : compté à part, il ne diminue pas le bénéfice net.
 const KIND_LABELS: Record<CategoryKind, string> = {
   ordinary: "Charge ordinaire",
-  monthly: "Charge fixe chaque mois",
-  yearly: "Charge fixe chaque année",
+  fixed: "Charge fixe (loyer, salaire…)",
   goods: "Achat de marchandise",
 };
 const KINDS = Object.keys(KIND_LABELS) as CategoryKind[];
-const isFixed = (kind: CategoryKind) => kind === "monthly" || kind === "yearly";
-const kindOf = (category: ExpenseCategory): CategoryKind =>
-  category.isGoods ? "goods" : category.fixedPeriod === "year" ? "yearly" : category.fixedPeriod === "month" ? "monthly" : "ordinary";
+const kindOf = (category: ExpenseCategory): CategoryKind => (category.isGoods ? "goods" : category.fixedPeriod ? "fixed" : "ordinary");
+const fieldsOf = (category?: ExpenseCategory): FixedFields => ({
+  amount: category?.fixedAmount ? String(category.fixedAmount) : "",
+  every: String(category?.fixedEvery ?? 1),
+  unit: category?.fixedPeriod ?? "month",
+  start: category?.fixedStart ?? "",
+});
+
+// Les trois réglages d'une charge fixe, les mêmes à la création et à la modification.
+function FixedInputs({ fields, onChange }: { fields: FixedFields; onChange: (next: FixedFields) => void }) {
+  const patch = (next: Partial<FixedFields>) => onChange({ ...fields, ...next });
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <div>
+        <span className="label">Montant habituel (DA)</span>
+        <CostInput revealKey={PROFIT_KEY} value={fields.amount} onChange={(amount) => patch({ amount })} />
+      </div>
+      <div>
+        <span className="label">Tous les</span>
+        <div className="flex gap-2">
+          <input className="input w-20" aria-label="Nombre de mois ou d'ans" inputMode="numeric" maxLength={3} value={fields.every} onChange={(event) => patch({ every: event.target.value })} />
+          <select className="input" aria-label="Mois ou ans" value={fields.unit} onChange={(event) => patch({ unit: event.target.value as FixedFields["unit"] })}>
+            <option value="month">mois</option>
+            <option value="year">ans</option>
+          </select>
+        </div>
+      </div>
+      <label className="sm:col-span-2">
+        <span className="label">Première échéance</span>
+        <input type="date" className="input" value={fields.start} onChange={(event) => patch({ start: event.target.value })} />
+      </label>
+    </div>
+  );
+}
 
 export default function CategoriesDialog({ onClose }: { onClose: () => void }) {
   const { data: categories = [], error } = useExpenseCategoriesQuery();
@@ -71,17 +101,17 @@ function AddCategory() {
   const [create, { isLoading }] = useCreateExpenseCategoryMutation();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<CategoryKind>("ordinary");
-  const [amount, setAmount] = useState("");
+  const [fields, setFields] = useState(() => fieldsOf());
   const [problem, setProblem] = useState<string | null>(null);
 
   async function submit() {
     if (!name.trim()) return setProblem("Donne un nom à la catégorie.");
-    const body = fixedBody(kind, amount);
+    const body = fixedBody(kind, fields);
     if (typeof body === "string") return setProblem(body);
     try {
       await create({ name: name.trim(), ...body }).unwrap();
       setName("");
-      setAmount("");
+      setFields(fieldsOf());
       setProblem(null);
     } catch (failure) {
       setProblem(errorMessage(failure));
@@ -101,12 +131,7 @@ function AddCategory() {
           ))}
         </select>
       </div>
-      {isFixed(kind) ? (
-        <div>
-          <span className="label">Montant habituel {kind === "monthly" ? "par mois" : "par an"} (DA)</span>
-          <CostInput revealKey={PROFIT_KEY} value={amount} onChange={setAmount} />
-        </div>
-      ) : null}
+      {kind === "fixed" ? <FixedInputs fields={fields} onChange={setFields} /> : null}
       {kind === "goods" ? <p className="text-xs text-ink-muted">Compté à part : ne diminue pas le bénéfice net, car le prix d&apos;achat des produits vendus y est déjà retranché.</p> : null}
       {problem ? (
         <p role="alert" className="field-error">
@@ -126,13 +151,13 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name);
   const [kind, setKind] = useState<CategoryKind>(kindOf(category));
-  const [amount, setAmount] = useState(category.fixedAmount ? String(category.fixedAmount) : "");
+  const [fields, setFields] = useState(() => fieldsOf(category));
   const [problem, setProblem] = useState<string | null>(null);
   const isArchived = category.archivedAt !== null;
 
   async function save() {
     if (!name.trim()) return setProblem("Donne un nom à la catégorie.");
-    const body = fixedBody(kind, amount);
+    const body = fixedBody(kind, fields);
     if (typeof body === "string") return setProblem(body);
     try {
       await update({ id: category.id, name: name.trim(), ...body }).unwrap();
@@ -172,7 +197,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
               </option>
             ))}
           </select>
-          {isFixed(kind) ? <CostInput revealKey={PROFIT_KEY} value={amount} onChange={setAmount} /> : null}
+          {kind === "fixed" ? <FixedInputs fields={fields} onChange={setFields} /> : null}
           <div className="flex gap-2">
             <button type="button" className="btn btn-primary btn-small" disabled={isLoading} onClick={save}>
               Enregistrer
@@ -187,7 +212,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
           <div className="min-w-0 flex-1 basis-48">
             <p className="truncate font-semibold">{category.name}</p>
             <p className="text-xs text-ink-muted">
-              {KIND_LABELS[kindOf(category)]}
+              {category.fixedPeriod && category.fixedEvery ? `Charge fixe ${rhythmLabel(category.fixedEvery, category.fixedPeriod)}` : KIND_LABELS[kindOf(category)]}
               {category.fixedAmount !== null ? (
                 <>
                   {" · "}

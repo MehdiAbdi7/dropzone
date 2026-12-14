@@ -52,8 +52,18 @@ describe("les documents à imprimer", () => {
     expect(text).not.toContain("Coque");
     expect(textOf(warrantyDoc(sale, { ...shop, warrantyTerms: "Texte du magasin" }))).toContain("Texte du magasin");
     expect(documentsFor(sale)).toEqual(["ticket", "warranty"]);
-    expect(documentsFor(delivery)).toEqual(["parcel", "orderForm", "warranty"]);
-    expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["orderForm"]);
+    expect(documentsFor(delivery)).toEqual(["parcel", "ticket", "warranty"]);
+    expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["ticket"]);
+  });
+
+  it("le ticket d'une livraison pas encore payée le dit : livraison, adresse, à payer à la livraison", () => {
+    const text = textOf(ticketDoc(delivery, shop));
+    for (const part of ["LIVRAISON", "Cité 1, Kouba, Alger", "À payer à la livraison 90 600 DA"]) expect(text).toContain(part);
+    expect(text).not.toContain("Net à payer");
+    const collected = textOf(ticketDoc({ ...delivery, status: "collected", method: "cash", paid: 90_600 }, shop));
+    expect(collected).toContain("LIVRAISON");
+    expect(collected).toContain("Net à payer 90 600 DA");
+    expect(textOf(ticketDoc(sale, shop))).not.toContain("LIVRAISON");
   });
 
   // Une livraison payée garde ses papiers : le client qui les a perdus les redemande (13/12).
@@ -127,8 +137,8 @@ describe("les documents à imprimer", () => {
   it("propose le bon document selon la commande", () => {
     // Sans article garanti : pas de feuille de garantie (voir le test suivant sur la garantie).
     expect(documentsFor({ ...sale, items: [] })).toEqual(["ticket"]);
-    expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["orderForm"]);
-    expect(documentsFor({ ...delivery, items: [] })).toEqual(["parcel", "orderForm"]);
+    expect(documentsFor({ ...delivery, status: "pending" })).toEqual(["ticket"]);
+    expect(documentsFor({ ...delivery, items: [] })).toEqual(["parcel", "ticket"]);
     expect(documentsFor({ ...delivery, status: "collected", items: [] })).toEqual(["ticket"]);
     expect(documentsFor({ ...delivery, status: "cancelled" })).toEqual([]);
     expect(documentsFor({ ...delivery, type: "pickup", status: "reserved" })).toEqual(["orderForm"]);
