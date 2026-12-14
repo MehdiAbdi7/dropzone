@@ -17,6 +17,7 @@ import ReceiptViewer from "./ReceiptViewer";
 import StepActions from "./StepActions";
 import { takenByLabel } from "./orderLabels";
 import { initialStep, orderSteps, type OrderStep } from "./orderSteps";
+import { returnedDevice } from "./OrderTradeIn";
 import { canAccess, canEdit } from "@/features/admin/access";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import PaperButtons from "@/features/admin/documents/PaperButtons";
@@ -116,7 +117,7 @@ function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => vo
         {canEdit(role, "/admin/commandes") ? <ReceiptViewer order={order} /> : null}
         {/* La facture (lot 6) : livraison à partir de « En préparation », retrait une fois récupéré, vente et
             échange tout de suite. Préremplie avec toutes les infos de la commande. */}
-        <PaperButtons paper={{ ...order, method: order.payments?.at(-1)?.method ?? null, advance: order.advancePaidAt ? (order.advanceAmount ?? undefined) : undefined }} />
+        <PaperButtons paper={{ ...order, tradeIns: order.tradeIns.map(returnedDevice), method: order.payments?.at(-1)?.method ?? null, advance: order.advancePaidAt ? (order.advanceAmount ?? undefined) : undefined }} />
         {seesInvoice && invoiceAvailable(order) ? (
           <Link href={`/admin/facture/${order.id}`} target="_blank" className="btn btn-secondary btn-small">
             Facture A4

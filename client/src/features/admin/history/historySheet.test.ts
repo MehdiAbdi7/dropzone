@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { History, HistoryOrder } from "@/features/admin/api/historyApi";
 import { formatPrice } from "@/lib/format";
 import { buildHistoryPdf } from "./historyPdf";
-import { historySheet, pdfFileName, type SheetInput } from "./historySheet";
+import { historySheet, pdfFileName, productsText, type SheetInput } from "./historySheet";
 
 // Le contenu de la feuille de l'Historique (06/12), lu par la feuille imprimée ET par le PDF téléchargé.
 
@@ -13,6 +13,7 @@ const order = (over: Partial<HistoryOrder> = {}): HistoryOrder => ({
   dailyNumber: 3,
   payments: [{ method: "cash", amount: 100_000 }],
   products: [{ name: "iPhone 15", options: { Stockage: "128 Go", Couleur: "Noir" }, quantity: 1, gift: false }],
+  tradeIns: [],
   reservationMode: null,
   advanceAmount: null,
   businessDate: "2026-12-05",
@@ -149,5 +150,12 @@ describe("buildHistoryPdf", () => {
     expect(doc.getNumberOfPages()).toBeGreaterThan(1);
     // Un fichier PDF commence toujours par « %PDF ».
     expect(doc.output().startsWith("%PDF")).toBe(true);
+  });
+});
+
+describe("un échange sur la feuille", () => {
+  it("dit ce qui a été vendu, puis l'appareil repris et le prix donné au client", () => {
+    const text = productsText(order({ type: "exchange", tradeIns: [{ modelName: "Apple iPhone 12", price: 40_000, received: { color: "Noir", options: { Stockage: "64 Go" }, grade: 8 } }] }));
+    expect(text).toBe(`iPhone 15, 128 Go, Noir ×1\nRepris : Apple iPhone 12 · 64 Go, Noir (8/10) : ${formatPrice(40_000)}`);
   });
 });

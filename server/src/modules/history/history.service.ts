@@ -1,6 +1,7 @@
 import { prisma } from "../../config/db.js";
 import { expensesForPeriod } from "../expenses/expenses.service.js";
 import type { MovementKind, OrderType, PaymentMethod, Prisma } from "../../generated/prisma/client.js";
+import { receivedDevice } from "../exchanges/received.js";
 import { priceReduction } from "../orders/negotiation.js";
 import { normalizeText } from "../../utils/normalizeText.js";
 import { matchesRepairNumber, numberFilters } from "../../utils/reference.js";
@@ -237,7 +238,10 @@ export async function getHistory(query: HistoryQuery) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     // La feuille imprimée demande tout (`full`) ; l'écran s'arrête à 500 et le dit.
     ...(query.full ? {} : { take: MAX_ORDERS + 1 }),
-    include: { items: { select: { name: true, options: true, isGift: true, unitPrice: true, unitCost: true, listPrice: true, quantity: true } } },
+    include: {
+      items: { select: { name: true, options: true, isGift: true, unitPrice: true, unitCost: true, listPrice: true, quantity: true } },
+      tradeIns: { orderBy: { id: "asc" }, select: { price: true, color: true, sheet: true, received: true, deviceModel: { select: { brand: true, name: true } } } },
+    },
   });
   const ordersTruncated = !query.full && found.length > MAX_ORDERS;
   const rows = query.full ? found : found.slice(0, MAX_ORDERS);
@@ -270,6 +274,8 @@ export async function getHistory(query: HistoryQuery) {
       payments: paymentsOf(own),
       // Ce qui a été vendu (06/12) : la feuille imprimée et le PDF l'écrivent à la place du nom du client.
       products: order.items.map((item) => ({ name: item.name, options: item.options, quantity: item.quantity, gift: item.isGift })),
+      // Ce que le client a rendu dans un échange, et le prix que le magasin lui en a donné (14/12).
+      tradeIns: order.tradeIns.map((tradeIn) => ({ modelName: `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`, price: tradeIn.price, received: receivedDevice(tradeIn) })),
       reservationMode: order.reservationMode,
       advanceAmount: order.advanceAmount,
       cashedOn: [...new Set(saleDates)],

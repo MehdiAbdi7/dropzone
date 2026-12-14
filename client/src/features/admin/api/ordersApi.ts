@@ -1,3 +1,4 @@
+import type { ReceivedSheet } from "@/lib/tradeIn";
 import { api } from "@/lib/api";
 import type { OrdersSort } from "@/features/admin/orders/ordersView";
 import type { Condition, Options, OrderStatus, OrderType, Page, PaymentMethod } from "@/types/api";
@@ -102,6 +103,8 @@ export type AdminOrder = OrderReception & {
     color: string;
     listedAt: string | null;
     deviceModel: { id: number; brand: string; name: string };
+    // La fiche telle que le client a rendu l'appareil (14/12) ; absente d'une réponse gardée d'avant.
+    received?: ReceivedSheet;
   }[];
 };
 

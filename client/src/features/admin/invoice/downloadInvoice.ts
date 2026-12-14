@@ -4,6 +4,7 @@ import type { Invoice } from "@/features/admin/api/invoiceApi";
 import { invoiceDoc } from "@/lib/documents/documents";
 import { downloadDoc } from "@/lib/documents/pdf";
 import { formatOptions, formatPrice } from "@/lib/format";
+import { tradeInName, tradeInState } from "@/lib/tradeIn";
 import { customerAddress, exchangeText, legalLines, paymentText } from "./invoiceView";
 
 // La facture en fichier (10/12) : les mêmes informations que la feuille A4 à l'écran.
@@ -12,7 +13,8 @@ export function downloadInvoice(invoice: Invoice) {
   const totals: [string, string][] = [["Sous-total", formatPrice(invoice.subtotal)]];
   if (invoice.order.type === "delivery") totals.push(["Livraison", invoice.shippingFee === 0 ? "Offerte" : formatPrice(invoice.shippingFee)]);
   if (invoice.discount > 0) totals.push(["Réduction accordée (déjà déduite)", `−${formatPrice(invoice.discount)}`]);
-  for (const tradeIn of invoice.tradeIns) totals.push([`Repris : ${tradeIn.modelName} · ${tradeIn.color}`, formatPrice(tradeIn.price)]);
+  const returned = invoice.tradeIns.map((tradeIn) => ({ ...tradeIn, received: tradeIn.received ?? { color: tradeIn.color } }));
+  for (const device of returned) totals.push([`Repris : ${tradeInName(device)}`, formatPrice(device.price)]);
   const vatAmount = vat?.amount ?? 0;
   totals.push(["Total hors taxe", formatPrice(invoice.total - vatAmount)], [vat ? `TVA ${vat.rate} %` : "TVA", formatPrice(vatAmount)]);
   totals.push([vat ? "Total TTC" : "Total", formatPrice(invoice.total)]);
@@ -37,6 +39,10 @@ export function downloadInvoice(invoice: Invoice) {
       totalInWords: invoice.totalInWords,
       payment: paymentText(invoice),
       notes: [
+        ...returned.map((device) => {
+          const state = tradeInState(device.received);
+          return state.length ? `${tradeInName(device)} : ${state.join(". ")}` : "";
+        }),
         invoice.difference === null ? "" : exchangeText(invoice.difference),
         invoice.limitationsAccepted ? "Le client a pris connaissance des limitations des appareils reconditionnés et les accepte." : "",
         invoice.note ? `Remarque : ${invoice.note}` : "",

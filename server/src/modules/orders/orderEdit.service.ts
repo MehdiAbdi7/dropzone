@@ -1,3 +1,4 @@
+import { receivedDevice } from "../exchanges/received.js";
 import { prisma, type Tx } from "../../config/db.js";
 import type { OrderStatus, PaymentMethod } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
@@ -337,6 +338,12 @@ export async function deleteOrder(id: number, userId: number, now: Date = new Da
         },
       });
     }
+    // La reprise part avec la commande (cascade) : la trace garde l'appareil repris et son prix.
+    const taken = await tx.tradeIn.findMany({ where: { orderId: id }, orderBy: { id: "asc" }, include: { deviceModel: { select: { brand: true, name: true } } } });
+    const takenText = taken.map((tradeIn) => {
+      const { color, options } = receivedDevice(tradeIn);
+      return `, repris : ${[tradeIn.deviceModel.brand, tradeIn.deviceModel.name, color, ...Object.values(options ?? {})].join(" ")} à ${groupThousands(tradeIn.price)} DA`;
+    });
     await tx.order.delete({ where: { id } });
     await tx.orderEvent.create({
       data: {
@@ -346,7 +353,7 @@ export async function deleteOrder(id: number, userId: number, now: Date = new Da
         orderNumber: order.number,
         reference: order.reference,
         userId,
-        summary: `Commande supprimée : ${order.fullName}, ${groupThousands(order.total)} DA, ${order.items.length} ligne(s)`,
+        summary: `Commande supprimée : ${order.fullName}, ${groupThousands(order.total)} DA, ${order.items.length} ligne(s)${takenText.join("")}`,
         amountDelta: -money.total,
       },
     });

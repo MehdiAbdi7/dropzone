@@ -2,6 +2,7 @@ import { prisma } from "../../config/db.js";
 import type { Role } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
+import { receivedDevice } from "../exchanges/received.js";
 import { priceReduction } from "../orders/negotiation.js";
 import { lockOrder } from "../orders/orderLock.js";
 import { refuseIfReplacement } from "../repairs/replacementGuard.js";
@@ -137,8 +138,9 @@ export async function issueInvoice(id: number, now: Date = new Date(), role?: Ro
       // Les téléphones repris (jusqu'à cinq depuis le 30/11), chacun à son prix ; la différence est calculée sur leur CUMUL.
       tradeIns: order.tradeIns.map((tradeIn) => ({
         modelName: `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`,
-        color: tradeIn.color,
+        color: receivedDevice(tradeIn).color,
         price: tradeIn.price,
+        received: receivedDevice(tradeIn),
       })),
       difference: order.tradeIns.length > 0 ? order.total - order.tradeIns.reduce((sum, tradeIn) => sum + tradeIn.price, 0) : null,
       limitationsAccepted: order.limitationsAccepted,

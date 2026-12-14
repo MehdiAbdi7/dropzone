@@ -4,6 +4,7 @@ import type { HistoryOrder } from "@/features/admin/api/historyApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
 import { invoiceAvailable } from "@/features/admin/invoice/invoiceRules";
 import { formatPrice } from "@/lib/format";
+import { tradeInLine } from "@/lib/tradeIn";
 import type { OrderType } from "@/types/api";
 import { PROFIT_KEY } from "./HistoryKpis";
 
@@ -45,6 +46,11 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
                   {TYPE_SHORT[order.type]} · {STATUS_LABELS[order.status]}
                 </span>
                 <span className="block truncate text-xs text-ink-muted">{methodsText(order)}</span>
+                {order.tradeIns?.map((device, index) => (
+                  <span key={index} className="block text-xs">
+                    {tradeInLine(device)}
+                  </span>
+                ))}
               </span>
               <span className="shrink-0 text-right text-sm">
                 <span className="block font-bold tabular-nums">{formatPrice(order.total)}</span>
@@ -110,7 +116,14 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
                   <span className="block max-w-40 truncate font-semibold">{order.fullName}</span>
                   <span className="text-xs text-ink-muted">{order.phone}</span>
                 </td>
-                <td className="whitespace-nowrap">{TYPE_SHORT[order.type]}</td>
+                <td>
+                  <span className="whitespace-nowrap">{TYPE_SHORT[order.type]}</span>
+                  {order.tradeIns?.map((device, index) => (
+                    <span key={index} className="block max-w-56 text-xs text-ink-muted">
+                      {tradeInLine(device)}
+                    </span>
+                  ))}
+                </td>
                 <td className="whitespace-nowrap">{STATUS_LABELS[order.status]}</td>
                 <td className="hidden 2xl:table-cell">{methodsText(order)}</td>
                 <td className="whitespace-nowrap text-right font-bold tabular-nums">{formatPrice(order.total)}</td>

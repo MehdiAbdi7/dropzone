@@ -444,3 +444,49 @@ describe("PATCH /admin/trade-ins/:id", () => {
     expect((await agent.patch(`/admin/trade-ins/${pending.id}`).send(sheetOf())).status).toBe(409);
   });
 });
+
+// 14/12 : le ticket, la facture et l'Historique disent ce que le client a rendu, tel qu'il l'a rendu.
+describe("La reprise gardée telle que le client l'a rendue", () => {
+  const rendered = {
+    color: "Titane naturel",
+    options: { Stockage: "256 Go" },
+    grade: 8,
+    batteryHealth: 88,
+    defects: ["Rayure légère au dos"],
+    withBox: false,
+    details: "Rendu avec son chargeur",
+  };
+
+  async function exchanged() {
+    const { agent } = await counter();
+    const id = (await agent.post("/admin/exchanges").send(exchange()).expect(201)).body.data.id as number;
+    const tradeInId = (await prisma.tradeIn.findFirstOrThrow()).id;
+    return { agent, id, tradeInId };
+  }
+
+  it("la remise en état change la fiche, jamais ce que le client a rendu", async () => {
+    const { agent, id, tradeInId } = await exchanged();
+    const { price, deviceModelId, ...sheet } = tradeIn({ color: "Titane noir", batteryHealth: 100, defects: [] });
+    await agent.patch(`/admin/trade-ins/${tradeInId}`).send({ ...sheet, repairCost: 3_000 }).expect(200);
+
+    const order = (await agent.get(`/admin/orders/${id}`).expect(200)).body.data;
+    expect(order.tradeIns[0].received).toMatchObject(rendered);
+    expect(order.tradeIns[0].price).toBe(price);
+    expect(deviceModelId).toBe(catalog.iphone.id);
+  });
+
+  it("l'Historique donne l'appareil repris et le prix donné au client", async () => {
+    const { agent } = await exchanged();
+    const history = (await agent.get("/admin/history?from=2026-11-16&to=2026-11-16").expect(200)).body.data;
+    expect(history.orders[0].tradeIns).toEqual([
+      { modelName: "Apple iPhone 15 Pro Max", price: 150_000, received: expect.objectContaining(rendered) },
+    ]);
+  });
+
+  it("la trace d'un échange supprimé garde l'appareil repris et son prix", async () => {
+    const { agent, id } = await exchanged();
+    await agent.delete(`/admin/orders/${id}`).expect(200);
+    const event = await prisma.orderEvent.findFirstOrThrow({ where: { kind: "deleted" } });
+    expect(event.summary).toContain("repris : Apple iPhone 15 Pro Max Titane naturel 256 Go à 150 000 DA");
+  });
+});

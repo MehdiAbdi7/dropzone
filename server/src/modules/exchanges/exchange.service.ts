@@ -72,7 +72,7 @@ export async function createExchange(input: ExchangeInput, userId: number, now: 
         limitationsAccepted: cart.limitations.length > 0,
         items: { create: ticketItems(ticket, costs, userId) },
         tradeIns: {
-          create: input.tradeIns.map(({ deviceModelId, color, price, ...sheet }) => ({ deviceModelId, color, price, sheet })),
+          create: input.tradeIns.map(({ deviceModelId, color, price, ...sheet }) => ({ deviceModelId, color, price, sheet, received: { ...sheet, color } })),
         },
       },
       select: { id: true, number: true, reference: true, dailyNumber: true, total: true, status: true, tradeIns: { select: { id: true }, orderBy: { id: "asc" } } },
