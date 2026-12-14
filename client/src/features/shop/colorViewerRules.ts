@@ -41,6 +41,11 @@ export function viewerColors(product: ProductDetail): ViewerColor[] {
   });
 }
 
+// Le nombre d'exemplaires en stock d'un état, toutes couleurs et configurations (le nombre à côté de Neuf / Occasion).
+export function unitsInStock(variants: Variant[], condition: JourneyCondition): number {
+  return variants.filter((variant) => variant.condition === condition).reduce((sum, variant) => sum + variant.stock, 0);
+}
+
 // Dans l'état demandé ; sans état connu (entrée de référence), dans au moins un des deux.
 export function isAvailable(color: ViewerColor, condition: JourneyCondition | null): boolean {
   return condition ? color[condition] !== null : color.new !== null || color.refurbished !== null;

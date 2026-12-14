@@ -106,6 +106,11 @@
     background: linear-gradient(135deg, var(--brand-blue), var(--brand-blue));
     color: #fff;
   }
+  /* Rien en stock dans cet état (14/12) : le texte est barré, le bouton reste cliquable pour voir le modèle. */
+  .viewer-switch-btn[data-empty] {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
   .viewer-switch-btn[data-empty]:not([aria-checked="true"]) {
     opacity: 0.55;
   }
@@ -334,9 +339,22 @@
     border-color: var(--on-panel-solid);
     box-shadow: 0 0 0 3px rgb(61 75 255 / 0.7);
   }
-  /* Indisponible : un peu assombrie, comme la photo. */
+  /* Indisponible : un peu assombrie, comme la photo, et barrée (14/12). Le trait blanc bordé de noir se voit sur toutes
+     les teintes. */
   .viewer-dot[data-dim] {
-    filter: brightness(0.78);
+    filter: brightness(0.85);
+  }
+  .viewer-dot[data-dim]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -5px;
+    right: -5px;
+    height: 2px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.75);
+    transform: rotate(-45deg);
   }
   .viewer-dot:focus-visible {
     outline: 2px solid var(--on-panel-solid);
@@ -436,29 +454,52 @@
     text-transform: uppercase;
     color: rgb(var(--on-panel) / 0.62);
   }
+  /* La disponibilité (14/12, demande de Mehdi : plus lisible) : vert avec un point qui pulse, rouge avec une croix. La
+     couleur est mêlée à celle du texte, pour rester lisible en thème clair comme sombre. */
   .viewer-badge {
+    --state: var(--green);
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 5px 12px;
+    gap: 9px;
+    padding: 7px 14px;
+    border: 1px solid color-mix(in srgb, var(--state) 55%, transparent);
     border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 700;
+    background: color-mix(in srgb, var(--state) 16%, transparent);
+    color: color-mix(in srgb, var(--state) 60%, var(--on-panel-solid));
+    font-size: 0.85rem;
+    font-weight: 800;
   }
   .viewer-badge::before {
     content: "";
-    width: 8px;
-    height: 8px;
+    flex: none;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
-    background: currentColor;
-  }
-  .viewer-badge[data-ok] {
-    background: rgb(61 75 255 / 0.14);
-    color: var(--blue-ink);
+    background: var(--state);
+    animation: viewer-pulse 1.8s ease-out infinite;
   }
   .viewer-badge:not([data-ok]) {
-    background: rgb(var(--on-panel) / 0.08);
-    color: var(--ink-muted);
+    --state: var(--red);
+  }
+  .viewer-badge:not([data-ok])::before {
+    content: "✕";
+    width: auto;
+    height: auto;
+    background: none;
+    animation: none;
+  }
+  @keyframes viewer-pulse {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--state) 70%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 7px transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .viewer-badge::before {
+      animation: none;
+    }
   }
   .viewer-text {
     font-size: 0.875rem;

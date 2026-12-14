@@ -12,6 +12,7 @@ import {
   requestedVariant,
   startCondition,
   startView,
+  unitsInStock,
   type ViewerParams,
   viewerColors,
   viewerSearch,
@@ -256,10 +257,10 @@ export default function ColorViewer({
             role="radio"
             aria-checked={condition === one}
             className="viewer-switch-btn"
-            data-empty={colors.some((item) => item[one] !== null) ? undefined : ""}
+            data-empty={unitsInStock(product.variants, one) > 0 ? undefined : ""}
             onClick={() => chooseCondition(one)}
           >
-            {CONDITION_LABELS[one]}
+            {CONDITION_LABELS[one]} · {unitsInStock(product.variants, one)}
           </button>
         ))}
       </div>
