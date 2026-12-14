@@ -9,7 +9,9 @@ Ensuite, chaque pull request fusionnée dans `main` est testée, construite et m
 | `deploy/Caddyfile` | Le relais HTTPS, avec le certificat Let's Encrypt automatique. |
 | `deploy/bootstrap-vps.sh` | Prépare un VPS neuf : mises à jour, swap, Docker, pare-feu, SSH sécurisé. À lancer une fois. |
 | `deploy/deploy.sh` | Déploie une version : sauvegarde, démarrage, tests de santé, retour arrière automatique si ça échoue. |
-| `deploy/backup.sh` | La sauvegarde de la base, chaque nuit. |
+| `deploy/backup.sh` | La sauvegarde de la base sur le VPS, chaque nuit. |
+| `deploy/db/Dockerfile`, `deploy/sauvegarde-distante.sh` | La sauvegarde chiffrée hors du serveur (pgBackRest). |
+| `deploy/test-sauvegarde.sh` | La preuve que cette sauvegarde se remonte, lancée par la CI. |
 | `deploy/env.production.example` | Le modèle du fichier `.env` des secrets (jamais dans Git). |
 | `.github/workflows/deploy.yml` | Construit les images et déploie après chaque fusion. Inactif tant que `DEPLOY_ENABLED` n'est pas `true`. |
 
@@ -51,12 +53,15 @@ ssh deploy@IP "chmod 600 /opt/dropzone/.env && nano /opt/dropzone/.env"
 Remplis : `DOMAIN`, `ACME_EMAIL`, `POSTGRES_PASSWORD`, `JWT_SECRET` (génère-les avec `openssl rand -hex 48` sur le serveur), les trois valeurs
 `CLOUDINARY_*` (les mêmes que sur Vercel). **Garde `JWT_SECRET` dans ton gestionnaire de mots de passe.**
 
+Les valeurs `BACKUP_*` sont celles du coffre : remplis-les **avant le premier déploiement** (voir l'étape 10).
+
 Pour que les clients puissent créer un compte, ajoute aussi les valeurs d'envoi d'email : voir [GMAIL.md](GMAIL.md).
 
 ### 6. Les secrets GitHub
 Dépôt GitHub > Settings > Secrets and variables > Actions :
 - **Secrets :** `VPS_HOST` (l'adresse IP), `VPS_USER` (`deploy`), `VPS_SSH_KEY` (le contenu **complet** du fichier `dropzone_deploy`, avec les lignes BEGIN et END), et `VPS_KNOWN_HOSTS` (l'identité du serveur, voir ci-dessous).
-- **Variable** (onglet Variables) : `DEPLOY_ENABLED` = `true`.
+- **Variables** (onglet Variables) : `DEPLOY_ENABLED` = `true`, `SITE_URL` = `https://TON-DOMAINE`, et `SITE_INDEXABLE` = `false` tant que
+  la boutique n'est pas lancée.
 
 **`VPS_KNOWN_HOSTS` : l'identité du serveur.** Elle empêche GitHub de se connecter à un faux serveur qui se ferait passer pour le tien. Relève-la **une seule fois, depuis ton PC** :
 
@@ -95,16 +100,29 @@ docker compose -f docker-compose.prod.yml --env-file .env run --rm migrate npm r
 (La commande `import:dropzone` sans `--apply` est une simulation : elle montre ce qu'elle ferait, sans rien écrire.)
 
 ### 9. Le basculement
-Une fois la boutique vérifiée sur le VPS (connexion au back-office, une commande d'essai, les photos) : passe `SITE_INDEXABLE=true` dans
-`/opt/dropzone/.env` si c'est le jour du lancement, puis relance le déploiement. Le domaine de la vraie boutique pointe ensuite sur le VPS
+Une fois la boutique vérifiée sur le VPS (connexion au back-office, une commande d'essai, les photos) : passe la variable GitHub `SITE_INDEXABLE` à `true`
+si c'est le jour du lancement, puis relance le déploiement (le site doit être reconstruit). Le domaine de la vraie boutique pointe ensuite sur le VPS
 (enregistrement A). Garde Vercel quelques jours comme filet.
 
-### 10. La copie des sauvegardes hors du serveur
-Les sauvegardes de la nuit sont dans `/opt/dropzone/backups` (14 jours). Un serveur qui tombe en panne les emporte avec lui : récupère-les
-régulièrement sur ton PC.
+### 10. Le coffre hors du serveur (à faire avant le premier déploiement)
+Le VPS garde une sauvegarde par nuit dans `/opt/dropzone/backups`, mais un serveur perdu l'emporte avec lui. Le coffre est un bucket
+**Backblaze B2** : il reçoit, chiffrés, le journal de la base (au plus tard chaque minute) et une sauvegarde chaque nuit, gardés 30 jours.
 
-```powershell
-scp "deploy@IP:/opt/dropzone/backups/*" C:\sauvegardes-dropzone\
+1. Le bucket : **Private**, chiffrement activé.
+2. Sur la page du bucket, **Paramètres de cycle de vie** : « Keep prior versions for this number of days » = **30**. Un fichier
+   supprimé reste alors récupérable 30 jours, puis libère vraiment la place.
+3. **Application Keys** > Add a New Application Key : accès à **ce seul bucket**, lecture et écriture. Recopie `keyID` et
+   `applicationKey` dans `BACKUP_S3_KEY` et `BACKUP_S3_SECRET` (dans le `.env` du VPS, jamais ailleurs).
+4. `BACKUP_CIPHER_PASS` : `openssl rand -hex 32`, **recopiée dans ton gestionnaire de mots de passe**.
+5. Facultatif : un contrôle gratuit sur healthchecks.io (période : 1 jour), son adresse dans `BACKUP_PING_URL`.
+
+Après le premier déploiement, vérifie que la première sauvegarde est partie (`info` doit montrer un « full backup »), et lance un essai :
+
+```bash
+cd /opt/dropzone
+C="docker compose -f docker-compose.prod.yml --env-file .env"
+$C exec sauvegarde-distante pgbackrest info
+$C exec sauvegarde-distante bash /sauvegarde-distante.sh essai
 ```
 
 ## Au quotidien
@@ -125,7 +143,22 @@ gunzip -c backups/dropzone-AAAAMMJJ-HHMMSS.sql.gz | docker compose -f docker-com
 - **Le VPS redémarre :** tout repart seul (`restart: unless-stopped`).
 - **Ne jamais lancer `docker compose down -v` :** le `-v` supprime le volume de la base.
 
+## Remonter la base depuis le coffre
+Pour un serveur perdu, ou une suppression par erreur. Sur un **VPS neuf** : fais les étapes 4 à 7 avec le **même** `.env` (la même
+`BACKUP_CIPHER_PASS`), mais sans lancer la boutique avant la restauration (copie seulement le compose et le dossier `deploy/`).
+
+```bash
+cd /opt/dropzone
+C="docker compose -f docker-compose.prod.yml --env-file .env"
+$C stop web api sauvegarde-distante db
+$C run --rm --no-deps --entrypoint bash sauvegarde-distante -c 'mkdir -p "$PGBACKREST_PG1_PATH" && chmod 700 "$PGBACKREST_PG1_PATH" && pgbackrest --delta restore'
+$C up -d
+```
+
+**Revenir à une minute précise** (juste avant une mauvaise manipulation ; tout ce qui a été saisi après est perdu) : remplace la fin
+`pgbackrest --delta restore` par `pgbackrest --delta --type=time --target="2026-12-20 14:05:00+01" --target-action=promote restore`.
+
 ## Ce que cette préparation ne remplace pas
-- Une panne de Hostarts coupe la boutique : les sauvegardes sur ton PC et l'alerte limitent le dégât, pas la panne elle-même.
+- Une panne de Hostarts coupe la boutique : le coffre distant et l'alerte limitent le dégât, pas la panne elle-même.
 - Il n'y a **pas d'aperçu par branche** (Vercel en donnait un) : les essais se font en local.
 - Docker et ces fichiers n'ont pas été lancés sur un vrai serveur avant l'achat : prévois de tester le premier déploiement avec Vercel encore en ligne.
