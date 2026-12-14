@@ -5,7 +5,8 @@
 
 export const AREAS = ["catalog", "orders", "repairs", "data"] as const;
 export type Area = (typeof AREAS)[number];
-export type Versions = Record<Area, number>;
+// `changes` : ce qui a changé dans le catalogue depuis le numéro envoyé (targeted.ts). Jamais gardé sur le téléphone.
+export type Versions = Record<Area, number> & { changes?: unknown };
 
 export const VERSIONS_KEY = "dropzone-offline-versions";
 
@@ -38,13 +39,14 @@ export function keptVersions(): Versions | null {
   }
 }
 
-export const keepVersions = (versions: Versions) => localStorage.setItem(VERSIONS_KEY, JSON.stringify(versions));
+export const keepVersions = (versions: Versions) =>
+  localStorage.setItem(VERSIONS_KEY, JSON.stringify(Object.fromEntries(AREAS.map((area) => [area, versions[area]]))));
 export const forgetVersions = () => localStorage.removeItem(VERSIONS_KEY);
 
 // Les numéros du serveur, ou null s'il ne répond pas : on retombe alors sur le téléchargement complet.
-export async function readVersions(fetcher: typeof fetch = fetch): Promise<Versions | null> {
+export async function readVersions(fetcher: typeof fetch = fetch, since?: number): Promise<Versions | null> {
   try {
-    const response = await fetcher("/api/admin/offline/versions", { credentials: "include" });
+    const response = await fetcher(`/api/admin/offline/versions${since ? `?since=${since}` : ""}`, { credentials: "include" });
     if (!response.ok) return null;
     return parseVersions(((await response.json()) as { data: unknown }).data);
   } catch {

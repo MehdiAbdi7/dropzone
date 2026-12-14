@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 // garde.
 const ORIGIN = "https://dropzone.local";
 
-function loadWorker() {
+function loadWorker(fetch: (path: string) => Promise<Response> = async () => new Response("<html></html>")) {
   const listeners: Record<string, (event: unknown) => void> = {};
   const kept = new Map<string, Response>();
   const urlOf = (request: Request | string) => new URL(typeof request === "string" ? request : request.url, ORIGIN).href;
@@ -20,7 +20,6 @@ function loadWorker() {
     clients: { claim: async () => {} },
   };
   const caches = { open: async () => cache, keys: async () => [], delete: async () => true };
-  const fetch = async () => new Response("<html></html>");
   const FakeRequest = class {
     constructor(public url: string) {}
   };
@@ -61,6 +60,26 @@ describe("les écrans gardés pour le hors ligne", () => {
     expect(worker.screens()).toContain("/admin/clients?__html");
     expect(worker.screens()).toContain("/admin/produits/7?__html");
     expect(replies).toEqual([{ failed: 0 }]);
+  });
+
+  // Demandés un par un, des centaines de fiches prenaient plusieurs minutes (15/12).
+  it("demande les écrans six à la fois, sans en oublier, et compte les manqués", async () => {
+    let running = 0;
+    let most = 0;
+    const worker = loadWorker(async (path) => {
+      if (!path.startsWith("/admin/produits/")) return new Response("<html></html>");
+      most = Math.max(most, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      running--;
+      return new Response("<html></html>", { status: path.endsWith("/3") ? 500 : 200 });
+    });
+    const screens = Array.from({ length: 15 }, (_one, index) => `/admin/produits/${index}`);
+    const replies: unknown[] = [];
+    const port = { postMessage: (message: unknown) => void replies.push(message) };
+    await worker.send("message", { data: { type: "download-screens", screens }, ports: [port] });
+    expect(most).toBe(6);
+    expect(worker.screens().filter((screen) => screen.startsWith("/admin/produits/"))).toHaveLength(14);
+    expect(replies).toEqual([{ failed: 1 }]);
   });
 
   it("garde aussi un autre écran du back-office dès qu'on l'ouvre", async () => {

@@ -8,6 +8,8 @@ offlineAdminRouter.post("/devices", async (_req, res) => {
 });
 
 // Les versions des zones gardées sur le téléphone (13/12) : une lecture, pour savoir quoi retélécharger. Tout le personnel.
-offlineAdminRouter.get("/offline/versions", async (_req, res) => {
-  res.json({ data: await offlineVersions() });
+// `since` : le numéro du catalogue gardé par le téléphone, pour ne lui désigner que les pages à reprendre.
+offlineAdminRouter.get("/offline/versions", async (req, res) => {
+  const since = Number(req.query.since);
+  res.json({ data: await offlineVersions(new Date(), Number.isInteger(since) && since > 0 ? since : undefined) });
 });

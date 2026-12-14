@@ -15,6 +15,8 @@ const CACHE = "dropzone-admin-v6";
 // Les écrans de travail, gardés sans qu'on demande rien.
 const SCREENS = ["/admin/vente", "/admin/echange", "/admin/reparations", "/admin/livraisons", "/admin/commandes", "/admin/pieces"];
 const OFFLINE_PAGE = "/hors-ligne";
+// Le nombre d'écrans demandés en même temps : ce qu'un navigateur ouvre d'habitude vers un même site.
+const PARALLEL = 6;
 // Les fichiers publics du site (logo, icônes, images, polices) : gardés pour que le back-office garde son visage sans réseau.
 // Ils ne montrent aucune donnée de client. Pré-chargés : le logo de la barre du haut.
 const PUBLIC_FILES = ["/logo-dropzone.svg", "/icons/icon-192.png"];
@@ -57,10 +59,16 @@ async function precache(screens) {
       if (response && response.ok) await cache.put(file, response);
     }),
   );
+  // Plusieurs écrans à la fois (15/12) : demandés un par un, des centaines de fiches prenaient plusieurs minutes. Les files
+  // se partagent la même liste : chacune prend le suivant dès qu'elle a fini.
+  const queue = [OFFLINE_PAGE, ...screens].values();
   let failed = 0;
-  for (const path of [OFFLINE_PAGE, ...screens]) {
-    if (!(await keepScreen(cache, path))) failed++;
-  }
+  const keepNext = async () => {
+    for (const path of queue) {
+      if (!(await keepScreen(cache, path))) failed++;
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, keepNext));
   return failed;
 }
 

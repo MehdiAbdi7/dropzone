@@ -90,12 +90,17 @@ let changes = 0;
 export const changeCount = () => changes;
 export const noteChange = () => void changes++;
 
+// « Cette adresse n'a sûrement pas changé » : la copie gardée suffit.
+export type Skip = (url: string) => boolean;
+
 // Lit une adresse de l'API et la garde pour le hors ligne. Lève une erreur si la lecture échoue. Une réponse déjà gardée et
 // inchangée sur le serveur n'est pas retéléchargée (conditional.ts).
-export async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
+export async function fetchOne<Body>(url: string, seen: number, skip?: Skip): Promise<Body> {
   const key = catalogKey(url);
   const kept = key && "caches" in window ? await (await caches.open(CATALOG_CACHE)).match(REQUEST(key)) : undefined;
   const before = kept ? await kept.clone().text() : null;
+  // Une page que le serveur sait inchangée n'est même pas redemandée (targeted.ts). Jamais gardée : elle l'est.
+  if (before !== null && skip?.(url)) return JSON.parse(before) as Body;
   const { response, unchanged } = await askIfChanged(`/api${url}`, kept);
   if (response.status === 401) await forgetCatalog();
   if (!unchanged && !response.ok) throw new Error(`${url} : ${response.status}`);
@@ -114,19 +119,19 @@ export async function fetchOne<Body>(url: string, seen: number): Promise<Body> {
 // en ligne, sans bloquer l'écran (3 lectures à la fois). Une lecture qui échoue n'arrête pas la tournée : elle est comptée,
 // le reste est gardé, et la tournée suivante reprend.
 // Une tournée déjà en cours est rendue telle quelle : on l'attend au lieu d'en lancer une seconde.
-export function warmCatalog(): Promise<void> {
+export function warmCatalog(skip?: Skip): Promise<void> {
   if (warming) return warming;
   if (!("caches" in window) || !navigator.onLine) return Promise.resolve();
-  warming = tour().finally(() => {
+  warming = tour(skip).finally(() => {
     warming = null;
   });
   return warming;
 }
 
-async function tour(): Promise<void> {
+async function tour(skip?: Skip): Promise<void> {
   // La génération au départ : si le catalogue est oublié en route (déconnexion, autre compte), la tournée s'arrête.
   const seen = generation.now();
-  const fetchKept = <Body>(url: string) => fetchOne<Body>(url, seen);
+  const fetchKept = <Body>(url: string) => fetchOne<Body>(url, seen, skip);
   let failed = 0;
   setState({ status: "running", done: 0, total: 0, failed: 0 });
   try {
