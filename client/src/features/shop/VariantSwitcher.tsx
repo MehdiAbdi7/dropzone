@@ -5,12 +5,15 @@ export default function VariantSwitcher({
   name,
   index,
   count,
+  detail,
   onStep,
 }: {
   // « Variante » ou « Occasion ».
   name: string;
   index: number;
   count: number;
+  // Une ligne sous le titre : ce qui distingue l'appareil montré.
+  detail?: string;
   onStep: (delta: 1 | -1) => void;
 }) {
   if (count < 2) return null;
@@ -27,6 +30,8 @@ export default function VariantSwitcher({
       <button type="button" aria-label={`${name} suivante`} onClick={() => onStep(1)}>
         ›
       </button>
+      {/* Sur sa propre rangée, toute la largeur du cadre : entre les flèches, elle ne tenait pas sur téléphone. */}
+      {detail ? <small>{detail}</small> : null}
     </div>
   );
 }
