@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma, type Tx } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
+import { catalogChanges, type CatalogChanges } from "./catalogChanges.js";
 
 // Les ventes faites sans réseau (09/12). Un téléphone du personnel garde ses ventes dans sa mémoire, les numérote lui-même
 // pendant la coupure et les envoie au retour du réseau, par les MÊMES routes que d'habitude (vente, échange, commande par
@@ -102,7 +103,7 @@ export type OfflineVersions = Record<(typeof OFFLINE_AREAS)[number], number>;
 
 const KEEP_DAYS = 14;
 
-export async function offlineVersions(now: Date = new Date()): Promise<OfflineVersions> {
+export async function offlineVersions(now: Date = new Date(), since?: number): Promise<OfflineVersions & { changes?: CatalogChanges | null }> {
   // Le journal ne grossit pas sans fin : on efface l'ancien, SAUF la dernière ligne de chaque zone (le numéro d'une zone
   // ne doit jamais redescendre, sinon un téléphone pourrait croire qu'il est à jour).
   await prisma.$executeRaw`DELETE FROM data_changes
@@ -113,5 +114,5 @@ export async function offlineVersions(now: Date = new Date()): Promise<OfflineVe
   for (const row of rows) {
     if (row.area in versions) versions[row.area as keyof OfflineVersions] = row._max.id ?? 0;
   }
-  return versions;
+  return since === undefined ? versions : { ...versions, changes: await catalogChanges(since) };
 }

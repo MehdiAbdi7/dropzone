@@ -1247,6 +1247,8 @@ model OrderReceipt {
 model DataChange {
   id        Int      @id @default(autoincrement())
   area      String
+  // Catalogue seulement : le produit qui a changé, ou rien s'il faut tout revérifier (15/12).
+  productId Int?     @map("product_id")
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([area, id])

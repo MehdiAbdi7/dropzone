@@ -4,6 +4,7 @@ import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, changeCount, fetchOne,
 import { followUps, readsFor, screensFor } from "./download";
 import { ORDER_LISTS } from "./overlayOrders";
 import { PHOTO_CACHE, keepPhoto, photoUsage } from "./photos";
+import { isUntouched, parseChanges } from "./targeted";
 import { ADMIN_CACHE } from "./serviceWorker";
 import { areaOf, keepVersions, keptVersions, readVersions, staleAreas } from "./versions";
 
@@ -46,6 +47,9 @@ export async function downloadedBytes(): Promise<number> {
 
 // Trois tours de six (sw.js, PARALLEL) : des paquets assez petits pour que la barre avance.
 const CHUNK = 18;
+// L'heure de la dernière vérification complète du catalogue.
+const FULL_CHECK_AT = "dropzone-offline-full-check";
+const WEEK = 7 * 24 * 60 * 60 * 1000;
 // La version du site dont les écrans sont gardés : ils ne changent qu'avec elle.
 const SCREENS_BUILD = "dropzone-screens-build";
 const BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "";
@@ -90,11 +94,16 @@ export async function downloadBackOffice(role: Role): Promise<void> {
   setState({ ...DOWNLOAD_IDLE, status: "running" });
   let failed = 0;
   // Les numéros du serveur AVANT la tournée : un changement pendant la tournée sera revu au prochain téléchargement.
-  const fresh = await readVersions();
-  const stale = staleAreas(keptVersions(), fresh);
+  const kept = keptVersions();
+  const fresh = await readVersions(undefined, kept?.catalog);
+  const stale = staleAreas(kept, fresh);
+  // Les seules pages à reprendre, si le serveur sait les désigner. Une fois par semaine, tout est revérifié quand même.
+  const checkedLately = Date.now() - Number(localStorage.getItem(FULL_CHECK_AT) ?? 0) < WEEK;
+  const changes = kept && checkedLately ? parseChanges(fresh?.changes) : null;
+  const skip = changes ? (url: string) => isUntouched(url, changes) : undefined;
   try {
     if (stale.has("catalog")) {
-      await warmCatalog();
+      await warmCatalog(skip);
       if (warmState().status === "partial") failed += warmState().failed;
     }
     if (stale.has("repairs")) failed += (await keepParts()) + (await keepRepairs());
@@ -110,7 +119,7 @@ export async function downloadBackOffice(role: Role): Promise<void> {
       for (let next = queue.next(); !next.done && !forgotten(); next = queue.next()) {
         const url = next.value;
         try {
-          const found = followUps(url, await fetchOne(url, seen));
+          const found = followUps(url, await fetchOne(url, seen, skip));
           found.reads.filter((read) => stale.has(areaOf(read))).forEach((read) => reads.add(read));
           found.screens.forEach((screen) => screens.add(screen));
           for (const photo of found.photos) {
@@ -146,6 +155,7 @@ export async function downloadBackOffice(role: Role): Promise<void> {
     localStorage.setItem(DOWNLOADED_AT, String(Date.now()));
     localStorage.setItem(SCREENS_BUILD, BUILD);
     if (fresh) keepVersions(fresh);
+    if (stale.has("catalog") && !changes) localStorage.setItem(FULL_CHECK_AT, String(Date.now()));
   }
   setState({ status: failed === 0 ? "done" : "partial", failed, changes: changeCount() - before });
 }

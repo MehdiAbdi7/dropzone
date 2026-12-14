@@ -90,6 +90,16 @@ function rank(
   return words.every((word) => name.includes(word)) ? 2 : 3;
 }
 
+// La même règle que `wordCondition`, sur un texte déjà en mémoire : « cette recherche trouverait-elle ce produit ? »
+// (catalogChanges.ts, hors ligne).
+export function searchFinds(text: string, q: string): boolean {
+  const plain = normalize(text);
+  const [tight, collapsed] = [compact(plain), collapseLetters(plain)];
+  return wordsOf(normalize(q).trim()).every(
+    (word) => plain.includes(word) || (/^[a-z0-9]+$/.test(word) && (tight.includes(word) || collapsed.includes(collapseLetters(word)))),
+  );
+}
+
 export type VariantSearch = { q: string; category?: string; type?: string; condition?: Condition; limit?: number };
 
 // `hits` : les `limit` meilleurs résultats ; `total` : combien de variantes correspondent en tout
