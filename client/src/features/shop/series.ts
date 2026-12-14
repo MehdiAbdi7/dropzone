@@ -38,11 +38,6 @@ export function glowColor(colorName: string | null, palette: Palette): string {
   return `rgba(${r}, ${g}, ${b}, 0.6)`;
 }
 
-// Sur ordinateur, jusqu'à 4 colonnes côte à côte ; au-delà, on glisse comme sur téléphone.
-export function posterLayout(count: number): "columns" | "slider" {
-  return count <= 4 ? "columns" : "slider";
-}
-
 type SpecIcon =
   | "screen"
   | "chip"

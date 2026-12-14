@@ -2,7 +2,7 @@ import type { Palette } from "@/config/colors";
 import type { SeriesPoster as Poster } from "@/types/api";
 import PosterColumn from "./PosterColumn";
 import PosterSlider from "./PosterSlider";
-import { glowColor, posterLayout } from "./series";
+import { glowColor } from "./series";
 import Logo from "@/components/ui/Logo";
 
 // L'affiche d'une série : un bloc toujours sombre, comme une affiche de lancement, avec
@@ -45,7 +45,7 @@ export default function SeriesPoster({
       <div className="poster-body relative">
         <PosterSlider
           names={poster.models.map((model) => model.name)}
-          layout={posterLayout(count)}
+          layout="slider"
         >
           {poster.models.map((model, index) => (
             // La clé : le nom du modèle (un modèle pas encore en vente n'a pas de slug produit).

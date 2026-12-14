@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   glowColor,
   moveIndex,
-  posterLayout,
   posterStatus,
   specIcon,
 } from "./series";
@@ -69,14 +68,6 @@ describe("glowColor", () => {
     expect(glowColor("Couleur inconnue", palette)).toBe(
       "rgba(155, 77, 255, 0.35)",
     );
-  });
-});
-
-describe("posterLayout", () => {
-  it("met jusqu'à 4 modèles en colonnes, et fait glisser au-delà", () => {
-    expect(posterLayout(1)).toBe("columns");
-    expect(posterLayout(4)).toBe("columns");
-    expect(posterLayout(5)).toBe("slider");
   });
 });
 
