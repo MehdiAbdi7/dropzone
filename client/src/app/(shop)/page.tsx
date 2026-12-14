@@ -5,6 +5,7 @@ import ScrollToHash from "@/components/ui/ScrollToHash";
 import HomeCategories from "@/features/categories/HomeCategories";
 import { NeonSides, fadeToward } from "@/features/home/NeonLines";
 import { StageLoading } from "@/features/home/DeviceStage";
+import GoogleReviews from "@/features/home/GoogleReviews";
 import Guarantees from "@/features/home/Guarantees";
 import Reveal from "@/features/home/Reveal";
 import TypedText from "@/features/home/TypedText";
@@ -259,7 +260,12 @@ export default function HomePage() {
         </Suspense>
       </Reveal>
 
-      {/* 7. Les garanties du bas. */}
+      {/* 7. Les avis Google des clients. */}
+      <Reveal>
+        <GoogleReviews />
+      </Reveal>
+
+      {/* 8. Les garanties du bas. */}
       <Reveal>
         <section aria-label="DropZone en bref" className="container-page">
           <div className="neon-deco rounded-[var(--radius-block)] border border-line bg-surface px-6 py-7 shadow-[var(--shadow)] sm:px-8">
