@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery, type FetchArgs } from "@reduxjs/toolkit/query/react";
 import { catalogGeneration, forgetCatalog, keepRead, readKept } from "./offline/catalog";
 import { catalogKey, withCatalogTimeout } from "./offline/catalogKeys";
+import { KEPT_TIMEOUT_MS, createSlowNetwork } from "./offline/slowNetwork";
 import { actionOf, actionTitle, cashRefusal, localId, targetsLocal } from "./offline/actions";
 import { enqueue, enqueueAction, getDevice, getUser, hasStorage, listOps, putOp, removeOp } from "./offline/queue";
 import { refresh } from "./offline/flush";
@@ -95,6 +96,8 @@ async function actOrQueue(args: string | FetchArgs, ...rest: Parameters<Send> ex
 
 // Après une écriture réussie du back-office, les pages de la boutique sont refaites (04/12). Sans attendre : l'écran du
 // personnel ne ralentit pas, et si l'appel échoue, le renouvellement des 60 s prend le relais.
+const network = createSlowNetwork();
+
 const baseQuery: Send = async (args, store, extra) => {
   const queued = (await sendOrQueue(args, store, extra)) ?? (await actOrQueue(args, store, extra));
   if (queued) return queued;
@@ -107,9 +110,13 @@ const baseQuery: Send = async (args, store, extra) => {
     const local = await readKept(key);
     if (local) return { data: local };
   }
+  // La copie gardée, s'il y en a une : sur un réseau qui traîne, on n'attend pas longtemps pour la montrer.
+  const kept = key ? await readKept(key) : null;
+  if (kept && network.isSlow()) return { data: kept };
   // Noté AVANT l'appel : le laissez-passer peut expirer pendant qu'il dure, et la réponse porterait quand même les prix.
   const unlocked = unlockToken() !== null;
-  const result = await send(key ? withCatalogTimeout(args) : args, store, extra);
+  const result = await send(key ? withCatalogTimeout(args, kept ? KEPT_TIMEOUT_MS : undefined) : args, store, extra);
+  if (key) network.note(result.error?.status === "TIMEOUT_ERROR");
   // Une écriture qu'on ne sait pas garder, sans réseau : le dire clairement (la page se consulte seulement).
   if (!key && result.error?.status === "FETCH_ERROR" && typeof args !== "string" && (args.method ?? "GET").toUpperCase() !== "GET" && !navigator.onLine) {
     return { error: { status: 503, data: { error: { message: "Hors ligne : cette modification demande du réseau. Réessaie quand il revient." } } } };
@@ -122,7 +129,6 @@ const baseQuery: Send = async (args, store, extra) => {
       // Session expirée : plus rien du catalogue ne reste sur le téléphone.
       forgetCatalog().catch(() => undefined);
     } else if (result.error.status === "FETCH_ERROR" || result.error.status === "TIMEOUT_ERROR") {
-      const kept = await readKept(key);
       if (kept) return { data: kept };
     }
   }

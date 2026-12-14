@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Le service worker (public/sw.js) exécuté avec un faux navigateur : on lui envoie ses événements et on regarde ce qu'il
 // garde.
@@ -31,7 +31,13 @@ function loadWorker(fetch: (path: string) => Promise<Response> = async () => new
     await pending;
   };
   const screens = () => [...kept.keys()].map((url) => url.slice(ORIGIN.length)).filter((path) => path.includes("?__"));
-  return { send, screens };
+  // La réponse que le service worker donne à une demande (undefined : laissée au navigateur). Sans attendre qu'elle arrive.
+  const answer = (request: object) => {
+    let reply: Promise<Response> | undefined;
+    listeners.fetch?.({ waitUntil: () => {}, respondWith: (one: Promise<Response>) => (reply = one), request });
+    return reply;
+  };
+  return { send, screens, answer };
 }
 
 describe("les écrans gardés pour le hors ligne", () => {
@@ -46,10 +52,13 @@ describe("les écrans gardés pour le hors ligne", () => {
   // clic ne faisait rien. Laissée au réseau, elle échoue hors ligne et Next ouvre alors la page entière, elle gardée.
   it("laisse passer les navigations de Next, sans les garder ni les rejouer", async () => {
     const worker = loadWorker();
-    let answered = false;
+    await worker.send("message", { data: { type: "keep-screens" } });
+    const before = worker.screens();
     const request = { method: "GET", mode: "cors", url: `${ORIGIN}/admin/reparations?reparation=2&_rsc=abc`, headers: new Headers({ RSC: "1" }) };
-    await worker.send("fetch", { request, respondWith: () => void (answered = true) });
-    expect(answered).toBe(false);
+    // La réponse est celle du réseau, jamais la page entière gardée, et rien de plus n'est gardé.
+    const reply = await worker.answer(request)!;
+    expect(await reply.text()).toBe("<html></html>");
+    expect(worker.screens()).toEqual(before);
   });
 
   it("garde les écrans demandés par « Télécharger le back-office » et répond combien ont échoué", async () => {
@@ -86,6 +95,46 @@ describe("les écrans gardés pour le hors ligne", () => {
     const worker = loadWorker();
     await worker.send("fetch", { request: { method: "GET", mode: "navigate", url: `${ORIGIN}/admin/depenses`, headers: new Headers() } });
     expect(worker.screens()).toContain("/admin/depenses?__html");
+  });
+
+  // Un réseau « connecté » où rien ne passe (15/12) : un clic ne faisait rien, la page gardée attendait sans fin.
+  describe("sur un réseau qui ne répond pas", () => {
+    afterEach(() => vi.useRealTimers());
+    const rsc = { method: "GET", mode: "cors", url: `${ORIGIN}/admin/pieces?_rsc=abc`, headers: new Headers({ RSC: "1" }) };
+    const page = { method: "GET", mode: "navigate", url: `${ORIGIN}/admin/pieces`, headers: new Headers() };
+
+    async function mute() {
+      let silent = false;
+      const worker = loadWorker((_path) => (silent ? new Promise<Response>(() => {}) : Promise.resolve(new Response("<html>gardée</html>"))));
+      await worker.send("message", { data: { type: "download-screens", screens: ["/admin/pieces"] }, ports: [{ postMessage: () => {} }] });
+      silent = true;
+      vi.useFakeTimers();
+      return worker;
+    }
+
+    it("abandonne la demande de Next après 3 secondes, puis donne la page gardée", async () => {
+      const worker = await mute();
+      const next = worker.answer(rsc)!;
+      await vi.advanceTimersByTimeAsync(3000);
+      expect((await next).type).toBe("error");
+      // Le réseau vient d'être trouvé muet : la page gardée est donnée tout de suite, sans réattendre.
+      expect(await (await worker.answer(page)!).text()).toBe("<html>gardée</html>");
+    });
+
+    it("donne la page gardée après 3 secondes à la première navigation", async () => {
+      const worker = await mute();
+      const reply = worker.answer(page)!;
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await (await reply).text()).toBe("<html>gardée</html>");
+    });
+
+    it("sans page gardée, ne coupe pas la demande de Next", async () => {
+      const worker = await mute();
+      let done = false;
+      worker.answer({ ...rsc, url: `${ORIGIN}/admin/jamais-vue?_rsc=abc` })?.then(() => (done = true));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(done).toBe(false);
+    });
   });
 
   it("ne prend pas un préchargement partiel de Next pour l'écran", async () => {

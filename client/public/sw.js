@@ -105,17 +105,50 @@ async function offlineFallback(request) {
   return (await cache.match(keyFor(self.location.origin, OFFLINE_PAGE), { ignoreVary: true })) ?? Response.error();
 }
 
-// Le réseau d'abord ; s'il échoue, la dernière version gardée, sinon la page de secours.
+// Un réseau « connecté » où rien ne passe (15/12) : sans limite, un clic ne faisait rien alors que la page était gardée.
+// Quand une copie existe, le réseau a 3 secondes ; ensuite, pendant 30 secondes, la copie est donnée tout de suite.
+const SLOW_AFTER = 3000;
+const STAY_SLOW = 30_000;
+let slowUntil = 0;
+
+// La réponse du réseau, ou null s'il n'a pas répondu à temps (ou pas du tout).
+async function quickly(network) {
+  const late = network.then(
+    (response) => response,
+    () => null,
+  );
+  if (Date.now() < slowUntil) return null;
+  let timer;
+  const response = await Promise.race([late, new Promise((resolve) => (timer = setTimeout(resolve, SLOW_AFTER, undefined)))]);
+  clearTimeout(timer);
+  if (response === undefined) {
+    slowUntil = Date.now() + STAY_SLOW;
+    return null;
+  }
+  if (response) slowUntil = 0;
+  return response;
+}
+
+// Le réseau d'abord ; s'il échoue ou traîne, la dernière version gardée, sinon la page de secours.
 async function networkFirst(request, key) {
   const cache = await caches.open(CACHE);
-  try {
-    const response = await fetch(request);
+  const kept = await cache.match(key, { ignoreVary: true });
+  const network = fetch(request).then(async (response) => {
     if (response.status === 401) await caches.delete(CACHE);
-    else if (response.ok && !response.redirected) cache.put(key, response.clone());
+    else if (response.ok && !response.redirected) await cache.put(key, response.clone());
     return response;
-  } catch {
-    return (await cache.match(key, { ignoreVary: true })) ?? offlineFallback(request);
-  }
+  });
+  // Sans copie, attendre le réseau : lent vaut mieux que rien.
+  if (!kept) return network.catch(() => offlineFallback(request));
+  return (await quickly(network)) ?? kept;
+}
+
+// La demande que Next fait quand on change d'écran sans recharger. Si elle traîne et que l'écran est gardé, on la fait
+// échouer : Next ouvre alors la page entière, que `networkFirst` sert depuis le téléphone.
+async function nextNavigation(request, pathname) {
+  const cache = await caches.open(CACHE);
+  if (!(await cache.match(keyFor(self.location.origin, pathname), { ignoreVary: true }))) return fetch(request);
+  return (await quickly(fetch(request))) ?? Response.error();
 }
 
 async function cacheFirst(request) {
@@ -149,7 +182,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   // Les navigations et préchargements de Next (en-tête RSC) : au réseau, jamais gardés (voir keyFor).
-  if (request.headers.get("RSC")) return;
+  if (request.headers.get("RSC")) {
+    if (url.pathname.startsWith("/admin")) event.respondWith(nextNavigation(request, url.pathname));
+    return;
+  }
 
   if (url.pathname.startsWith("/_next/static/") && !isPublicFile(url)) {
     event.respondWith(cacheFirst(request));
