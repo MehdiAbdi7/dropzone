@@ -29,8 +29,7 @@ describe("les données à télécharger", () => {
   it("l'admin garde le mois en cours des dépenses et de l'historique", () => {
     const reads = readsFor("admin", TODAY);
     expect(reads).toContain("/admin/expenses?from=2026-12-01&to=2026-12-31");
-    expect(reads).toContain("/admin/expenses/charges?period=2026-12");
-    expect(reads).toContain("/admin/expenses/charges?period=2026");
+    expect(reads).toContain("/admin/expenses/charges");
     expect(reads).toContain("/admin/history?from=2026-12-01&to=2026-12-31");
     expect(reads).toContain("/admin/history?from=2026-11-01&to=2026-11-30");
   });

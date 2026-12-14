@@ -49,7 +49,7 @@ export function readsFor(role: Role, today: string): string[] {
   // La vente (formulaire de commande).
   when(canEdit(role, "/admin/vente"), "/store/hours", "/store/reservation");
   when(canAccess(role, "/admin/clients"), "/admin/customers?page=1");
-  when(canAccess(role, "/admin/depenses"), `/admin/expenses?from=${month.from}&to=${month.to}`, "/admin/expense-categories", `/admin/expenses/charges?period=${today.slice(0, 7)}`, `/admin/expenses/charges?period=${today.slice(0, 4)}`);
+  when(canAccess(role, "/admin/depenses"), `/admin/expenses?from=${month.from}&to=${month.to}`, "/admin/expense-categories", "/admin/expenses/charges");
   // Le mois en cours et le précédent : la page compare les deux.
   when(canAccess(role, "/admin/historique"), history(month), history(before));
   when(canAccess(role, "/admin/catalogue"), "/admin/catalog", "/admin/catalog/sheet");

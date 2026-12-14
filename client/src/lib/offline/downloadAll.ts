@@ -44,7 +44,8 @@ export async function downloadedBytes(): Promise<number> {
   return bytes;
 }
 
-const CHUNK = 10;
+// Trois tours de six (sw.js, PARALLEL) : des paquets assez petits pour que la barre avance.
+const CHUNK = 18;
 // La version du site dont les écrans sont gardés : ils ne changent qu'avec elle.
 const SCREENS_BUILD = "dropzone-screens-build";
 const BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "";
