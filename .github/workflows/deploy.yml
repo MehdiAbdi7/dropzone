@@ -3,7 +3,7 @@
 # Le mode d'emploi du jour de l'achat (secrets à créer, premier déploiement) est dans deploy/README.md.
 #
 # Ce que fait le workflow :
-#   1. construit les trois images (API, outils, site) sur les serveurs de GitHub, qui ont la mémoire qu'il faut (le VPS n'a que 4 Go) ;
+#   1. construit les quatre images (base, API, outils, site) sur les serveurs de GitHub, qui ont la mémoire qu'il faut (le VPS n'a que 4 Go) ;
 #   2. les envoie au registre de GitHub (ghcr.io) avec l'étiquette du commit ;
 #   3. copie sur le VPS le compose de production et les scripts ;
 #   4. lance deploy.sh : sauvegarde, démarrage, tests de santé, retour automatique à la version précédente si ça échoue.
@@ -70,6 +70,29 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Le site lit son adresse publique à la construction : sans elle, il garderait celle de Vercel.
+      - name: Vérifier l'adresse publique du site
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "La variable GitHub SITE_URL manque (voir deploy/README.md, étape 6)." >&2
+            exit 1
+          fi
+
+      # PostgreSQL avec pgBackRest, pour la sauvegarde distante.
+      - name: Image de la base
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: deploy/db
+          push: true
+          tags: |
+            ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-db:${{ steps.vars.outputs.tag }}
+            ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-db:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=db
+          cache-to: type=gha,mode=max,scope=db
+
       # L'API seule (l'image de production, légère).
       - name: Image de l'API
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -104,7 +127,10 @@ jobs:
           context: client
           push: true
           # L'adresse de l'API est figée au build (relais /api de next.config.ts) : le nom du service dans le compose.
-          build-args: API_URL=http://api:5000
+          build-args: |
+            API_URL=http://api:5000
+            SITE_URL=${{ vars.SITE_URL }}
+            SITE_INDEXABLE=${{ vars.SITE_INDEXABLE }}
           tags: |
             ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-web:${{ steps.vars.outputs.tag }}
             ghcr.io/${{ steps.vars.outputs.owner }}/dropzone-web:latest

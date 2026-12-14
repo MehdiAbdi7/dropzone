@@ -7,6 +7,8 @@
 #  - `restart: unless-stopped` : tout repart seul après un redémarrage du VPS ;
 #  - des tests de santé : Docker relance un service bloqué, et un déploiement n'est valide que si l'API et le site répondent ;
 #  - une sauvegarde de la base chaque nuit (dossier ./backups) ;
+#  - une sauvegarde HORS DU SERVEUR, chiffrée, dans un coffre S3 (Backblaze B2) : le journal de la base part au plus tard
+#    chaque minute, une copie chaque nuit, 30 jours gardés, un essai de restauration chaque semaine ;
 #  - des journaux de taille limitée (sinon ils finissent par remplir le disque) ;
 #  - des images déjà construites par GitHub Actions (aucune construction sur le serveur : elle demande trop de mémoire à 4 Go).
 # Les secrets viennent du fichier .env à côté de ce fichier (modèle : deploy/env.production.example).
@@ -18,6 +20,30 @@ x-logging: &logging
   options:
     max-size: "10m"
     max-file: "5"
+
+# Les réglages de pgBackRest, partagés par la base (qui envoie son journal) et par le service qui fait les sauvegardes.
+x-coffre: &coffre
+  PGBACKREST_STANZA: dropzone
+  PGBACKREST_PG1_PATH: /var/lib/postgresql/18/docker
+  PGBACKREST_PG1_USER: dropzone
+  PGBACKREST_PG1_DATABASE: dropzone
+  PGBACKREST_REPO1_TYPE: s3
+  PGBACKREST_REPO1_PATH: /dropzone
+  PGBACKREST_REPO1_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?BACKUP_S3_ENDPOINT manquant dans .env}
+  PGBACKREST_REPO1_S3_REGION: ${BACKUP_S3_REGION:?BACKUP_S3_REGION manquant dans .env}
+  PGBACKREST_REPO1_S3_BUCKET: ${BACKUP_S3_BUCKET:?BACKUP_S3_BUCKET manquant dans .env}
+  PGBACKREST_REPO1_S3_KEY: ${BACKUP_S3_KEY:?BACKUP_S3_KEY manquant dans .env}
+  PGBACKREST_REPO1_S3_KEY_SECRET: ${BACKUP_S3_SECRET:?BACKUP_S3_SECRET manquant dans .env}
+  # Tout est chiffré avant de partir : sans cette phrase, les sauvegardes sont illisibles (pour nous aussi).
+  PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+  PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?BACKUP_CIPHER_PASS manquant dans .env}
+  # On peut revenir à n'importe quelle minute des 30 derniers jours.
+  PGBACKREST_REPO1_RETENTION_FULL_TYPE: time
+  PGBACKREST_REPO1_RETENTION_FULL: "30"
+  # Si le coffre reste injoignable, le journal s'accumule sur le disque : au-delà, il est abandonné pour que la base continue.
+  PGBACKREST_ARCHIVE_PUSH_QUEUE_MAX: 4GiB
+  PGBACKREST_START_FAST: "y"
+  PGBACKREST_LOG_LEVEL_FILE: "off"
 
 # Les images sont dans le registre de GitHub (ghcr.io), au nom du propriétaire du dépôt (GHCR_OWNER, en minuscules). `tools` est l'image
 # de l'API AVEC les outils de développement : elle sert aux migrations, à l'import du catalogue et à la création du compte admin.
@@ -45,17 +71,23 @@ services:
     logging: *logging
 
   # La base PostgreSQL 18. Jamais exposée : seuls les services de ce réseau l'atteignent.
+  # L'image ajoute pgBackRest (deploy/db/Dockerfile) : chaque morceau de journal terminé part au coffre, et un morceau est
+  # terminé au plus tard toutes les 60 secondes.
   db:
-    image: postgres:18-alpine
+    image: ghcr.io/${GHCR_OWNER:-mehdiabdi7}/dropzone-db:${TAG:-latest}
     restart: unless-stopped
     shm_size: 256mb
+    command: ["postgres", "-c", "archive_mode=on", "-c", "archive_command=pgbackrest archive-push %p", "-c", "archive_timeout=60"]
     environment:
+      <<: *coffre
       POSTGRES_USER: dropzone
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
       POSTGRES_DB: dropzone
     volumes:
       # Ses données vivent dans ce volume : elles survivent à `docker compose down`, mais PAS à `down -v`. Ne jamais lancer `down -v`.
       - db-data:/var/lib/postgresql
+      # La connexion locale, partagée avec le service de sauvegarde distante.
+      - pg-socket:/var/run/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U dropzone -d dropzone"]
       interval: 10s
@@ -116,9 +148,6 @@ services:
     restart: unless-stopped
     environment:
       API_URL: http://api:5000
-      # L'adresse publique et l'indexation par Google (robots.txt, sitemap) : « false » tant que la boutique n'est pas lancée.
-      SITE_URL: https://${DOMAIN}
-      SITE_INDEXABLE: ${SITE_INDEXABLE:-false}
     depends_on:
       api:
         condition: service_healthy
@@ -150,7 +179,27 @@ services:
         condition: service_healthy
     logging: *logging
 
+  # La sauvegarde HORS DU SERVEUR (deploy/sauvegarde-distante.sh). Une panne du coffre ne bloque ni le site ni un déploiement.
+  sauvegarde-distante:
+    image: ghcr.io/${GHCR_OWNER:-mehdiabdi7}/dropzone-db:${TAG:-latest}
+    restart: unless-stopped
+    user: postgres
+    shm_size: 256mb
+    entrypoint: ["/bin/bash", "/sauvegarde-distante.sh"]
+    environment:
+      <<: *coffre
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - pg-socket:/var/run/postgresql
+      - ./deploy/sauvegarde-distante.sh:/sauvegarde-distante.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
 volumes:
   db-data:
+  pg-socket:
   caddy-data:
   caddy-config:

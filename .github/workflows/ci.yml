@@ -81,19 +81,28 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
 
   # Les fichiers de déploiement (30/11) : le compose de production se lit sans erreur, et les scripts du VPS passent shellcheck
-  # (la quasi-totalité des pannes de script bash se voit ici, avant d'avoir un serveur). Rien n'est lancé ni construit.
+  # (la quasi-totalité des pannes de script bash se voit ici, avant d'avoir un serveur), et la sauvegarde distante est essayée.
   deploy-files:
     name: Fichiers de déploiement (compose et scripts)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: docker-compose.prod.yml
-        # Les quatre variables obligatoires du compose, avec des valeurs factices : `config` ne se connecte à rien.
+        # Les variables obligatoires du compose, avec des valeurs factices : `config` ne se connecte à rien.
         run: docker compose -f docker-compose.prod.yml config --quiet
         env:
           DOMAIN: exemple.dz
           ACME_EMAIL: test@exemple.dz
           POSTGRES_PASSWORD: factice
           JWT_SECRET: factice-factice-factice-factice-factice
+          BACKUP_S3_ENDPOINT: s3.exemple.com
+          BACKUP_S3_REGION: factice
+          BACKUP_S3_BUCKET: factice
+          BACKUP_S3_KEY: factice
+          BACKUP_S3_SECRET: factice
+          BACKUP_CIPHER_PASS: factice
       - name: Scripts du VPS (shellcheck)
         run: shellcheck deploy/*.sh
+      # La sauvegarde distante pour de vrai, avec un faux coffre : envoyer, détruire la base, la remonter.
+      - name: Sauvegarde et restauration
+        run: ./deploy/test-sauvegarde.sh

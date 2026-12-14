@@ -1,0 +1,21 @@
+# Seulement pour deploy/test-sauvegarde.sh (CI) : l'image de la base est construite ici, et un faux coffre (MinIO, qui parle
+# le même langage S3 que Backblaze) remplace le vrai.
+services:
+  db:
+    build: ./deploy/db
+    image: dropzone-db:essai
+    environment: &faux-coffre
+      PGBACKREST_REPO1_S3_URI_STYLE: path
+      # Le faux coffre a un certificat fait maison.
+      PGBACKREST_REPO1_STORAGE_VERIFY_TLS: "n"
+  sauvegarde-distante:
+    image: dropzone-db:essai
+    environment: *faux-coffre
+  coffre:
+    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/dropzone && exec minio server /data --certs-dir /certs"]
+    environment:
+      MINIO_ROOT_USER: ${BACKUP_S3_KEY}
+      MINIO_ROOT_PASSWORD: ${BACKUP_S3_SECRET}
+    volumes:
+      - ${CERTS_DIR}:/certs:ro
