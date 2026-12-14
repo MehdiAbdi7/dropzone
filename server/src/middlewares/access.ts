@@ -32,6 +32,8 @@ const WORKSHOP: Role[] = ["technician", "seller", "store_manager"];
 const PART_EDITORS: Role[] = ["technician", "store_manager"];
 // Le reste du travail du magasin et tout l'Historique.
 const SHOP: Role[] = ["store_manager"];
+// Les reprises (14/12) : le technicien remet les appareils en état, il a la page en entier comme le responsable magasin.
+const TRADE_INS: Role[] = ["technician", "store_manager"];
 
 // Les pages que tout le personnel peut REGARDER. Que des `GET` : écrire reste à ceux dont c'est le métier. Les coûts
 // sont retirés plus bas.
@@ -76,7 +78,8 @@ export const ACCESS_RULES: AccessRule[] = [
   // Les clients, et le téléphone repris en échange (04/12) : ajouter un modèle ou une valeur qui manque.
   { method: "GET", path: "/customers", roles: CLIENT_DESK },
   { method: "POST", path: "/models", roles: COUNTER },
-  { method: "POST", path: "/choices", roles: COUNTER },
+  // Une valeur qui manque s'ajoute aussi en modifiant la fiche d'une reprise, donc par le technicien.
+  { method: "POST", path: "/choices", roles: [...COUNTER, "technician"] },
   // Le code des prix d'achat (27/11) : tout le back-office sait si un code existe et peut le taper. Le régler ou le
   // retirer reste au Gérant : ces routes ne sont pas dans la table.
   { method: "GET", path: "/cost-pin", roles: STAFF },
@@ -120,8 +123,17 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "POST", path: "/parts/:id/arrivals", roles: PART_EDITORS, costFor: ["technician"] },
   { method: "PATCH", path: "/parts/:id", roles: PART_EDITORS, costFor: ["technician"] },
 
+  // Les reprises : modifier la fiche, poser une pièce, démonter, mettre en vente.
+  { method: "PATCH", path: "/trade-ins/:id", roles: TRADE_INS },
+  { method: "POST", path: "/trade-ins/:id/dismantle", roles: TRADE_INS },
+  { method: "POST", path: "/trade-ins/:id/parts", roles: TRADE_INS },
+  { method: "POST", path: "/trade-ins/:id/publish", roles: TRADE_INS },
+
   // Le responsable magasin : le reste du travail du magasin. Jamais les comptes, le code, les Réglages, les Dépenses,
   // ni la suppression d'une commande, d'un produit, d'une marque, d'une série, d'un modèle ou d'une catégorie.
+  // Le même tableau de bord que le Gérant (14/12) ; le bénéfice reste derrière le code.
+  { method: "GET", path: "/stats", roles: SHOP },
+  { method: "GET", path: "/stats/overview", roles: SHOP },
   { method: "GET", path: "/history", roles: SHOP },
   { method: "GET", path: "/variants/:id/arrivals", roles: SHOP },
   { method: "POST", path: "/cash/reopen", roles: SHOP },
@@ -141,9 +153,6 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "POST", path: "/accessory-makers/:id/logo", roles: SHOP },
   { method: "POST", path: "/choice-lists", roles: SHOP },
   { method: "POST", path: "/stage/:stage/:slot/photo", roles: SHOP },
-  { method: "POST", path: "/trade-ins/:id/dismantle", roles: SHOP },
-  { method: "POST", path: "/trade-ins/:id/parts", roles: SHOP },
-  { method: "POST", path: "/trade-ins/:id/publish", roles: SHOP },
   { method: "POST", path: "/parts/:id/corrections", roles: SHOP },
   { method: "POST", path: "/part-categories", roles: SHOP },
   { method: "PATCH", path: "/orders/:id", roles: SHOP },
@@ -155,7 +164,6 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "PATCH", path: "/accessory-makers/:id", roles: SHOP },
   { method: "PATCH", path: "/choices/:id", roles: SHOP },
   { method: "PATCH", path: "/choice-lists/:id", roles: SHOP },
-  { method: "PATCH", path: "/trade-ins/:id", roles: SHOP },
   { method: "PATCH", path: "/stage/:stage/:slot/label", roles: SHOP },
   { method: "PATCH", path: "/part-categories/:id", roles: SHOP },
   { method: "PUT", path: "/products/:id/main-image", roles: SHOP },

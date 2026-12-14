@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paymentMethodSchema, phoneSchema, staffClientName } from "../orders/order.schema.js";
+import { partBodySchema } from "../parts/part.schema.js";
 import { checkRefurbishedSheet, labelRecord, sheetFields } from "../products/product.schema.js";
 
 // Les échanges (lot 5, 15/11) : le client rend un téléphone et en prend un autre.
@@ -97,13 +98,23 @@ export const publishTradeInBodySchema = z.object({
   price: z.number({ error: "Saisissez le prix de revente, en dinars" }).int({ error: "Un montant en dinars, sans virgule" }).min(0).max(10_000_000),
 });
 
-// Démonter une reprise à 0 DA pour pièces (atelier, étape 6) : les pièces récupérées, chacune une fois.
+// Démonter une reprise à 0 DA pour pièces (atelier, étape 6) : les pièces récupérées, chacune une fois. Une pièce est
+// soit celle de la liste (`partId`), soit une pièce qui n'y est pas encore : sa catégorie, son nom et son prix de
+// revente, avec les mêmes règles que sur la page Pièces. Elle n'a rien coûté, son prix d'achat n'est pas demandé.
+const salvageQuantity = z.number().int().min(1, { error: "Une quantité d'au moins 1" }).max(100);
 export const dismantleBodySchema = z.object({
   parts: z
-    .array(z.object({ partId: z.number().int().positive(), quantity: z.number().int().min(1, { error: "Une quantité d'au moins 1" }).max(100) }))
+    .array(
+      z.union([
+        z.object({ partId: z.number().int().positive(), quantity: salvageQuantity }),
+        partBodySchema.pick({ name: true, categoryId: true, salePrice: true }).extend({ quantity: salvageQuantity }),
+      ]),
+    )
     .min(1, { error: "Choisissez au moins une pièce récupérée" })
     .max(20)
-    .refine((parts) => new Set(parts.map((part) => part.partId)).size === parts.length, { error: "Une pièce ne figure qu'une fois : additionnez les quantités" }),
+    .refine((parts) => new Set(parts.map((part) => ("partId" in part ? part.partId : part.name.toLowerCase()))).size === parts.length, {
+      error: "Une pièce ne figure qu'une fois : additionnez les quantités",
+    }),
 });
 export type DismantleInput = z.infer<typeof dismantleBodySchema>;
 

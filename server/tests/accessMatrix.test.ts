@@ -41,10 +41,8 @@ describe("matrice des droits du back-office", () => {
     },
   );
 
-  // Le Gérant seul : comptes, code, Réglages, Dépenses, chiffres du tableau de bord et les grandes suppressions.
+  // Le Gérant seul : comptes, code, Réglages, Dépenses et les grandes suppressions.
   it.each([
-    ["GET", "/stats"],
-    ["GET", "/stats/overview"],
     ["GET", "/accounts"],
     ["POST", "/accounts"],
     ["PATCH", "/accounts/1"],
@@ -79,18 +77,34 @@ describe("matrice des droits du back-office", () => {
 
   // Le travail du responsable magasin, fermé aux autres employés.
   it.each([
+    ["GET", "/stats"],
+    ["GET", "/stats/overview"],
     ["GET", "/history"],
     ["GET", "/variants/1/arrivals"],
     ["PATCH", "/products/1"],
     ["PATCH", "/orders/1"],
     ["POST", "/cash/reopen"],
-    ["PATCH", "/trade-ins/1"],
     ["POST", "/parts/1/corrections"],
   ])("%s %s est au responsable magasin, pas aux autres employés", async (method, path) => {
     for (const role of ["technician", "seller", "order_manager"] as const) {
       expect((await call(agents[role], method, path)).status, role).toBe(403);
     }
     expect([401, 403]).not.toContain((await call(agents.store_manager, method, path)).status);
+  });
+
+  // Les reprises : le technicien et le responsable magasin (14/12).
+  it.each([
+    ["PATCH", "/trade-ins/1"],
+    ["POST", "/trade-ins/1/dismantle"],
+    ["POST", "/trade-ins/1/parts"],
+    ["POST", "/trade-ins/1/publish"],
+  ])("%s %s est au technicien et au responsable magasin", async (method, path) => {
+    for (const role of ["seller", "order_manager"] as const) {
+      expect((await call(agents[role], method, path)).status, role).toBe(403);
+    }
+    for (const role of ["technician", "store_manager"] as const) {
+      expect([401, 403], role).not.toContain((await call(agents[role], method, path)).status);
+    }
   });
 
   // Le responsable des commandes consulte le comptoir sans le faire.

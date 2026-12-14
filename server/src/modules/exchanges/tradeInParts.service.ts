@@ -1,16 +1,18 @@
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
+import { nameConflict } from "../parts/part.service.js";
 import { weightedAveragePrice } from "../parts/partMath.js";
 import { insufficientStock, lockPartRow } from "../repairs/repairStock.js";
+import type { DismantleInput } from "./exchange.schema.js";
 
 // Les pièces d'une reprise (atelier, étape 6, cahier §8). Chaque geste se fait dans UNE transaction, la reprise
 // verrouillée d'abord (`FOR UPDATE`, comme `publishTradeIn`), puis ses pièces par numéro croissant : deux gestes en
 // même temps passent l'un après l'autre, et deux fiches qui veulent les mêmes pièces ne s'attendent pas en rond.
 
-type TradeInLock = { price: number; repair_cost: number; listed_at: Date | null };
+type TradeInLock = { device_model_id: number; price: number; repair_cost: number; listed_at: Date | null };
 
 async function lockTradeIn(tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0], id: number): Promise<TradeInLock> {
-  const [row] = await tx.$queryRaw<TradeInLock[]>`SELECT price, repair_cost, listed_at FROM trade_ins WHERE id = ${id} FOR UPDATE`;
+  const [row] = await tx.$queryRaw<TradeInLock[]>`SELECT device_model_id, price, repair_cost, listed_at FROM trade_ins WHERE id = ${id} FOR UPDATE`;
   if (!row) {
     throw new AppError(404, "Reprise introuvable");
   }
@@ -18,11 +20,13 @@ async function lockTradeIn(tx: Parameters<Parameters<typeof prisma.$transaction>
 }
 
 // Démonter une reprise à 0 DA pour pièces : l'appareil en panne n'est plus réparable, on récupère ce qui sert. Les
-// pièces entrent au stock à 0 DA l'unité (le prix d'achat devient la moyenne pondérée), la reprise disparaît des
+// pièces entrent au stock à 0 DA l'unité (le prix d'achat devient la moyenne pondérée), une pièce qui n'était pas dans
+// la liste est créée pour l'appareil démonté, la reprise disparaît des
 // Reprises, sa commande d'échange reste. Refusé pour une reprise payée au client (son prix de reprise disparaîtrait
 // du bénéfice sans trace : elle se répare puis se revend), déjà remise en état ou déjà en vente.
-export async function dismantleTradeIn(id: number, parts: { partId: number; quantity: number }[], userId: number) {
-  return prisma.$transaction(async (tx) => {
+export async function dismantleTradeIn(id: number, parts: DismantleInput["parts"], userId: number) {
+  // `nameConflict` : un nom de pièce déjà pris devient un message clair, et la transaction entière est annulée.
+  return nameConflict(() => prisma.$transaction(async (tx) => {
     const tradeIn = await lockTradeIn(tx, id);
     if (tradeIn.listed_at) {
       throw new AppError(409, "Cette reprise est déjà en vente : retirez l'occasion du catalogue d'abord");
@@ -39,21 +43,30 @@ export async function dismantleTradeIn(id: number, parts: { partId: number; quan
     const note = `Démontage de la reprise ${id} (réparation ${repair.reference})`;
 
     let added = 0;
-    for (const line of [...parts].sort((a, b) => a.partId - b.partId)) {
+    const movement = (partId: number, quantity: number, stockAfter: number) =>
+      tx.partMovement.create({ data: { partId, kind: "salvage", delta: quantity, unitCost: 0, stockAfter, userId, tradeInId: id, note } });
+    // Les pièces déjà au stock d'abord, par numéro croissant (l'ordre des verrous), puis les nouvelles.
+    for (const line of parts.filter((line) => "partId" in line).sort((a, b) => a.partId - b.partId)) {
       const part = await lockPartRow(tx, line.partId);
       const stock = part.stock + line.quantity;
       await tx.part.update({
         where: { id: part.id },
         data: { stock, purchasePrice: weightedAveragePrice({ stock: part.stock, price: part.purchasePrice }, { quantity: line.quantity, unitCost: 0 }) },
       });
-      await tx.partMovement.create({
-        data: { partId: part.id, kind: "salvage", delta: line.quantity, unitCost: 0, stockAfter: stock, userId, tradeInId: id, note },
-      });
+      await movement(part.id, line.quantity, stock);
       added += line.quantity;
+    }
+    for (const { quantity, ...line } of parts.filter((line) => "name" in line)) {
+      const part = await tx.part.create({
+        data: { ...line, purchasePrice: 0, stock: quantity, compatibleModels: { connect: { id: tradeIn.device_model_id } } },
+        select: { id: true },
+      });
+      await movement(part.id, quantity, quantity);
+      added += quantity;
     }
     await tx.tradeIn.delete({ where: { id } });
     return { id, added };
-  });
+  }));
 }
 
 // Utiliser une pièce du stock pour remettre une reprise en état : la pièce sort du stock et son prix d'achat s'ajoute aux

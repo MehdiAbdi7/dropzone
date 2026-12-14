@@ -55,11 +55,15 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
         </div>
       </div>
       <p className="text-sm">{sheetSummary(tradeIn.sheet) || "Fiche d'état sans détail"}</p>
-      {tradeIn.repairCost > 0 ? (
-        <p className="text-sm font-semibold">
-          Remise en état : <Cost label="Frais de remise en état">{formatPrice(tradeIn.repairCost)}</Cost>
-        </p>
-      ) : null}
+      {/* Ce que l'appareil a coûté au magasin : la reprise, plus les pièces et la remise en état. Toujours affiché, car sans
+          le code le serveur n'envoie pas la remise en état. */}
+      <p className="text-sm font-semibold">
+        Coût de l&apos;appareil :{" "}
+        <Cost label="Coût de l'appareil">
+          {formatPrice(tradeIn.price + tradeIn.repairCost)}
+          {tradeIn.repairCost > 0 ? ` (dont pièces et remise en état ${formatPrice(tradeIn.repairCost)})` : ""}
+        </Cost>
+      </p>
       <p className="text-sm text-ink-muted">
         Échange {tradeIn.orderReference} du {dayLabel(tradeIn.businessDate)} · {tradeIn.customerName} · {tradeIn.customerPhone}
       </p>

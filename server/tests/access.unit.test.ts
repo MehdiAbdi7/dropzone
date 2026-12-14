@@ -40,6 +40,11 @@ const MANAGER_WRITES = [
   "POST /orders/:id/return",
 ];
 const TECHNICIAN_WRITES = [
+  "POST /choices",
+  "PATCH /trade-ins/:id",
+  "POST /trade-ins/:id/dismantle",
+  "POST /trade-ins/:id/parts",
+  "POST /trade-ins/:id/publish",
   "POST /cost-pin/verify",
   "POST /repairs",
   "POST /repairs/:id/status",
@@ -88,7 +93,7 @@ describe("le contenu de la table", () => {
     for (const rule of ACCESS_RULES) expect(ruleAllows(rule, "store_manager"), `${rule.method} ${rule.path}`).toBe(true);
   });
 
-  it.each(["PUT /cost-pin", "GET /accounts", "PUT /store/hours", "PUT /invoice-settings", "GET /expenses", "GET /stats/overview", "DELETE /orders/:id", "DELETE /products/:id"])(
+  it.each(["PUT /cost-pin", "GET /accounts", "PUT /store/hours", "PUT /invoice-settings", "GET /expenses", "DELETE /orders/:id", "DELETE /products/:id"])(
     "ne donne pas %s au responsable magasin",
     (key) => expect(openTo("store_manager", key)).toBe(false),
   );

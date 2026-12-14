@@ -71,11 +71,11 @@ export function activeCategoryId(categories: { id: number }[], wanted: number | 
 const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
 // Ce que montre la page : les pièces de la catégorie ouverte ; dès qu'on tape une recherche, celles de TOUTES les
-// catégories (une pièce rangée ailleurs reste trouvable).
+// catégories (une pièce rangée ailleurs reste trouvable). `null` : toutes les catégories.
 export function visibleParts<T extends { name: string; categoryId: number }>(parts: T[], categoryId: number | null, search: string): T[] {
   const needle = normalize(search.trim());
   if (needle) return parts.filter((part) => normalize(part.name).includes(needle));
-  return parts.filter((part) => part.categoryId === categoryId);
+  return parts.filter((part) => categoryId === null || part.categoryId === categoryId);
 }
 
 // Les pièces rangées par téléphone (03/12) : l'arbre marque, série, modèle donné par l'API.

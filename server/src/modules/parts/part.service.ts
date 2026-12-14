@@ -33,7 +33,7 @@ const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(
 // L'index unique `lower(btrim(name))` de la migration refuse deux pièces au même nom, et la clé étrangère refuse une
 // catégorie qui n'existe pas ; Prisma refuse de lier un modèle inconnu : les erreurs de la base deviennent un message
 // qui dit quoi faire.
-async function nameConflict<T>(action: () => Promise<T>): Promise<T> {
+export async function nameConflict<T>(action: () => Promise<T>): Promise<T> {
   try {
     return await action();
   } catch (error) {

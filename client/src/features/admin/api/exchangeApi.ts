@@ -87,7 +87,7 @@ const exchangeApi = api.injectEndpoints({
       invalidatesTags: ["TradeIns"],
     }),
     // Démonter une reprise à 0 DA : les pièces récupérées entrent au stock de l'atelier, la reprise disparaît.
-    dismantleTradeIn: build.mutation<{ id: number; added: number }, { id: number; parts: { partId: number; quantity: number }[] }>({
+    dismantleTradeIn: build.mutation<{ id: number; added: number }, { id: number; parts: ({ partId: number; quantity: number } | { name: string; categoryId: number; salePrice: number; quantity: number })[] }>({
       query: ({ id, parts }) => ({ url: `/admin/trade-ins/${id}/dismantle`, method: "POST", body: { parts } }),
       transformResponse: data<{ id: number; added: number }>,
       invalidatesTags: ["TradeIns", "Parts"],
