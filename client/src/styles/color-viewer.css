@@ -803,6 +803,17 @@
     font-weight: 800;
     animation: viewer-switcher-pop 0.26s ease;
   }
+  .viewer-switcher:has(small) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .viewer-switcher small {
+    width: 100%;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(var(--on-panel) / 0.85);
+  }
   @keyframes viewer-switcher-pop {
     from {
       opacity: 0.3;

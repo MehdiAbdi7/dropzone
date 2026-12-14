@@ -7,6 +7,7 @@ import { wrapIndex } from "./colorViewerRules";
 import RefurbishedCard from "./RefurbishedCard";
 import type { SpecRow } from "./specRows";
 import VariantSwitcher from "./VariantSwitcher";
+import { unitLine } from "./variantViewerRules";
 
 // Les reconditionnés en stock d'un modèle (dans la couleur choisie) : des FLÈCHES pour passer d'un appareil à l'autre (10/12,
 // comme les PC et tablettes), et la carte de celui qui est affiché (prix, schéma, caractéristiques, panier), rien d'autre : pas
@@ -45,7 +46,7 @@ export default function RefurbishedList({
 
   return (
     <div className="viewer-units space-y-4">
-      <VariantSwitcher name="Occasion" index={index} count={sorted.length} onStep={(delta) => setReference(sorted[wrapIndex(sorted.length, index, delta)].reference)} />
+      <VariantSwitcher name="Occasion" index={index} count={sorted.length} detail={unitLine(current)} onStep={(delta) => setReference(sorted[wrapIndex(sorted.length, index, delta)].reference)} />
       {/* `key` : changer d'appareil repart d'une fiche neuve (quantité, défilement). */}
       <RefurbishedCard key={current.reference} variant={current} kind={kind} palette={palette} specs={specs} />
     </div>

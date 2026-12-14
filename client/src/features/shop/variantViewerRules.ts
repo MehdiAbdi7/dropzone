@@ -1,6 +1,7 @@
 // La visionneuse des variantes (05/12, demande de Mehdi), sans React. Sur un PC ou une tablette la couleur compte peu : on
 // glisse entre nos variantes en stock, neuves ou d'occasion, et tout suit la variante affichée (la couleur n'en est qu'une
 // information). Les smartphones gardent la visionneuse de couleurs (colorViewerRules.ts).
+import { formatPrice } from "@/lib/format";
 import { DEVICE_KINDS, OPTION_ORDER_BY_KIND } from "@/config/catalog";
 import { orderedEntries } from "@/lib/format";
 import type { ProductDetail, ProductKind, Variant } from "@/types/api";
@@ -55,6 +56,18 @@ export function variantLine(variant: Variant, kind: ProductKind): string {
   const others = Object.fromEntries(Object.entries(variant.options).filter(([label]) => label !== "Couleur"));
   return orderedEntries(others, OPTION_ORDER_BY_KIND[kind])
     .map(([label, value]) => `${label} ${value}`)
+    .join(" · ");
+}
+
+// Sous « Occasion 1 sur 2 » (14/12) : ce qui change d'un appareil à l'autre, sur une ligne, visible sans descendre.
+export function unitLine(variant: Variant): string {
+  return [
+    variant.options.Stockage,
+    typeof variant.grade === "number" ? `${variant.grade}/10` : null,
+    typeof variant.batteryHealth === "number" ? `Batterie ${variant.batteryHealth} %` : null,
+    formatPrice(variant.price),
+  ]
+    .filter(Boolean)
     .join(" · ");
 }
 

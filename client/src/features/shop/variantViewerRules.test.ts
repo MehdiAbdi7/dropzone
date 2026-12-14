@@ -1,6 +1,7 @@
+import { formatPrice } from "@/lib/format";
 import { describe, expect, it } from "vitest";
 import type { ProductDetail, Variant } from "@/types/api";
-import { deckOf, hasViewer, mainPhoto, startDeck, usesVariantViewer, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
+import { deckOf, hasViewer, mainPhoto, startDeck, unitLine, usesVariantViewer, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
 const variant = (reference: string, over: Partial<Variant> = {}): Variant =>
   ({ reference, options: {}, price: 100, stock: 1, condition: "refurbished", ...over }) as Variant;
@@ -88,5 +89,16 @@ describe("variantSearch", () => {
 
   it("sans variante, ne garde que l'état", () => {
     expect(variantSearch("variante=x", "new", null)).toBe("etat=neuf");
+  });
+});
+
+describe("unitLine", () => {
+  it("résume ce qui change d'une occasion à l'autre", () => {
+    const one = variant("a", { price: 142000, grade: 9, batteryHealth: 88, options: { Couleur: "Noir", Stockage: "256 Go" } });
+    expect(unitLine(one)).toBe(`256 Go · 9/10 · Batterie 88 % · ${formatPrice(142000)}`);
+  });
+
+  it("n'invente rien quand une valeur manque", () => {
+    expect(unitLine(variant("a", { price: 100 }))).toBe(formatPrice(100));
   });
 });
