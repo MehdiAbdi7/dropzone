@@ -1,32 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { addSalvage, dismantleBody, newPartProblem, setSalvageQuantity, type SalvageLine } from "./tradeInPartsRules";
+import { addLine, dismantleBody, guessReplacedPart, recoveredTotal, type DismantleLine } from "./tradeInPartsRules";
 
-// Démonter une reprise à 0 DA pour pièces (atelier, étape 6) : ce que la fenêtre garde et ce qui part vers l'API.
-const battery: SalvageLine = { partId: 3, name: "Batterie iPhone 13", quantity: 1 };
-const camera: SalvageLine = { name: "Caméra arrière", categoryId: 2, salePrice: 12_000, quantity: 1 };
+const battery: DismantleLine = { key: 1, isNew: false, name: "Batterie iPhone 13", categoryId: 1, compatible: false, health: "90", salePrice: "9000", unitCost: "6000", quantity: 1 };
 
 describe("les pièces récupérées", () => {
-  it("additionne la même pièce touchée deux fois, stock ou nouvelle", () => {
-    expect(addSalvage([battery], battery)).toEqual([{ ...battery, quantity: 2 }]);
-    expect(addSalvage([battery, camera], { ...camera, name: " caméra  ARRIÈRE " })).toEqual([battery, { ...camera, quantity: 2 }]);
+  it("additionne la même pièce touchée deux fois, pas un autre état", () => {
+    expect(addLine([battery], { ...battery, key: 2 })).toEqual([{ ...battery, quantity: 2 }]);
+    expect(addLine([battery], { ...battery, key: 2, health: "80" })).toHaveLength(2);
   });
-  it("règle la quantité, bornée à 100, et retire la ligne à 0", () => {
-    expect(setSalvageQuantity([battery, camera], 0, 101)[0]?.quantity).toBe(100);
-    expect(setSalvageQuantity([battery, camera], 0, 0)).toEqual([camera]);
+  it("additionne la valeur d'achat", () => {
+    expect(recoveredTotal([{ ...battery, quantity: 2 }, { ...battery, unitCost: "" }])).toBe(12_000);
   });
-  it("envoie la pièce du stock sans son nom, la nouvelle en entier", () => {
-    expect(dismantleBody([battery, camera])).toEqual([{ partId: 3, quantity: 1 }, camera]);
+  it("envoie des nombres, la santé vide devient « sans objet »", () => {
+    expect(dismantleBody([{ ...battery, health: "" }]).parts).toEqual([
+      { name: "Batterie iPhone 13", categoryId: 1, compatible: false, batteryHealth: null, salePrice: 9000, unitCost: 6000, quantity: 1 },
+    ]);
+  });
+  it("dit ce qui manque", () => {
+    expect(dismantleBody([]).error).toContain("au moins une pièce");
+    expect(dismantleBody([{ ...battery, unitCost: "" }]).error).toContain("prix d'achat");
+    expect(dismantleBody([{ ...battery, salePrice: "" }]).error).toContain("prix de vente");
+    expect(dismantleBody([{ ...battery, health: "120" }]).error).toContain("santé");
+    expect(dismantleBody([battery, { ...battery, key: 2 }]).error).toContain("deux fois");
   });
 });
 
-describe("newPartProblem", () => {
-  const parts = [{ name: "Batterie iPhone 13" }];
-  it("demande un nom puis un prix de revente", () => {
-    expect(newPartProblem("", "1000", parts)).toContain("nom");
-    expect(newPartProblem("Caméra", "", parts)).toContain("prix");
-    expect(newPartProblem("Caméra", "1000", parts)).toBeNull();
-  });
-  it("renvoie vers la pièce qui existe déjà", () => {
-    expect(newPartProblem("batterie  iphone 13", "1000", parts)).toContain("existe déjà");
+describe("guessReplacedPart", () => {
+  const labels = ["Écran", "Batterie", "Caméra arrière", "Cache arrière"];
+  it("reconnaît la pièce par son nom ou le mot du magasin", () => {
+    expect(guessReplacedPart(labels, "Batterie iPhone 13", "Batterie")).toBe("Batterie");
+    expect(guessReplacedPart(labels, "Afficheur OLED", "Afficheur")).toBe("Écran");
+    expect(guessReplacedPart(labels, "Vitre arrière Titane", "Autres")).toBe("Cache arrière");
+    expect(guessReplacedPart(labels, "Vis", "Divers")).toBeNull();
   });
 });

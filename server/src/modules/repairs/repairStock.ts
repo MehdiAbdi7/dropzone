@@ -25,15 +25,15 @@ export async function lockRepair(tx: Prisma.TransactionClient, id: number): Prom
   return { id: row.id, number: row.number, reference: row.reference, status: row.status, underWarranty: row.under_warranty, laborPrice: row.labor_price };
 }
 
-export type LockedPart = { id: number; name: string; stock: number; purchasePrice: number; salePrice: number };
+export type LockedPart = { id: number; name: string; stock: number; purchasePrice: number; salePrice: number; salvaged: boolean; compatible: boolean; batteryHealth: number | null };
 
 export async function lockPartRow(tx: Tx, id: number): Promise<LockedPart> {
-  const [row] = await tx.$queryRaw<{ id: number; name: string; stock: number; purchase_price: number; sale_price: number }[]>`
-    SELECT id, name, stock, purchase_price, sale_price FROM parts WHERE id = ${id} FOR UPDATE`;
+  const [row] = await tx.$queryRaw<{ id: number; name: string; stock: number; purchase_price: number; sale_price: number; salvaged: boolean; compatible: boolean; battery_health: number | null }[]>`
+    SELECT id, name, stock, purchase_price, sale_price, salvaged, compatible, battery_health FROM parts WHERE id = ${id} FOR UPDATE`;
   if (!row) {
     throw new AppError(404, "Pièce introuvable");
   }
-  return { id: row.id, name: row.name, stock: row.stock, purchasePrice: row.purchase_price, salePrice: row.sale_price };
+  return { id: row.id, name: row.name, stock: row.stock, purchasePrice: row.purchase_price, salePrice: row.sale_price, salvaged: row.salvaged, compatible: row.compatible, batteryHealth: row.battery_health };
 }
 
 export const insufficientStock = (name: string, stock: number, needed: number) =>

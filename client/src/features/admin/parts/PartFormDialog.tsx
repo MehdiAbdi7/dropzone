@@ -7,7 +7,8 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { discardDraft, useDraft } from "@/lib/useStoredState";
 import ModelPicker from "./ModelPicker";
-import { categoryChoiceProblem, partDraftProblem, partEditProblem, partPatchBody } from "./partsView";
+import PartStateFields from "./PartStateFields";
+import { categoryChoiceProblem, isBatteryCategory, partDraftProblem, partEditProblem, partPatchBody } from "./partsView";
 
 // Un nombre vide reste vide (NaN) : on ne l'envoie jamais comme 0.
 const toNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
@@ -49,23 +50,29 @@ export function PartForm({
     sale: edited ? String(edited.salePrice) : "",
     stock: "0",
     modelIds: edited?.modelIds ?? initialModelIds,
+    salvaged: edited?.salvaged ?? false,
+    compatible: edited?.compatible ?? false,
+    health: edited?.batteryHealth != null ? String(edited.batteryHealth) : "",
   });
   const patchFields = (next: Partial<typeof fields>) => setFields((current) => ({ ...current, ...next }));
-  const { name, categoryId, purchase, sale, stock, modelIds } = fields;
+  const { name, categoryId, purchase, sale, stock, modelIds, salvaged = false, compatible = false, health = "" } = fields;
   const { data: categories } = usePartCategoriesQuery();
   const [create, creating] = useCreatePartMutation();
   const [update, updating] = useUpdatePartMutation();
   const { isLoading, error } = edited ? updating : creating;
 
+  const battery = isBatteryCategory(categories?.find((category) => category.id === categoryId)?.name);
+  const state = { salvaged, compatible, batteryHealth: battery && health !== "" ? Number(health) : null };
   const draft = { name, purchasePrice: toNumber(purchase), salePrice: toNumber(sale), stock: toNumber(stock) };
   // En modification, on n'envoie que ce qui a changé (partPatchBody) : rien n'a changé, rien à enregistrer.
-  const patch = edited ? partPatchBody(edited, { ...draft, categoryId: categoryId ?? undefined, modelIds }) : null;
-  const problem = edited
+  const patch = edited ? partPatchBody(edited, { ...draft, ...state, categoryId: categoryId ?? undefined, modelIds }) : null;
+  const healthProblem = (state.batteryHealth ?? 0) > 100 ? "La santé de la batterie va de 0 à 100 %." : null;
+  const problem = healthProblem ?? (edited
     ? (partEditProblem(
         // Pas reçu et pas saisi (sans le code) : ce n'est pas une faute, il ne sera pas envoyé.
         edited.purchasePrice === undefined && purchase === "" ? { ...draft, purchasePrice: 0 } : draft,
       ) ?? (Object.keys(patch ?? {}).length === 0 ? "Rien n'a changé." : null))
-    : (categoryChoiceProblem(categoryId) ?? partDraftProblem(draft));
+    : (categoryChoiceProblem(categoryId) ?? partDraftProblem(draft)));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -74,7 +81,7 @@ export function PartForm({
       if (edited) {
         await update({ id: edited.id, body: patch! }).unwrap();
       } else {
-        await create({ name: name.trim(), categoryId, purchasePrice: draft.purchasePrice, salePrice: draft.salePrice, stock: draft.stock, modelIds }).unwrap();
+        await create({ name: name.trim(), categoryId, purchasePrice: draft.purchasePrice, salePrice: draft.salePrice, stock: draft.stock, modelIds, ...state }).unwrap();
       }
       if (key) discardDraft(key);
       onDone(name.trim());
@@ -100,6 +107,7 @@ export function PartForm({
         <span className="label">Nom de la pièce</span>
         <input className="input" autoComplete="off" maxLength={80} placeholder="Batterie iPhone 13" value={name} onChange={(event) => patchFields({ name: event.target.value })} />
       </label>
+      <PartStateFields value={{ salvaged, compatible, health }} onChange={patchFields} battery={battery} />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm font-semibold">
           <span className="label">Prix d&apos;achat (DA)</span>

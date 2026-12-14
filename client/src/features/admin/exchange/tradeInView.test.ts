@@ -50,7 +50,6 @@ const row = {
   id: 7,
   repairNumber: null,
   repairReference: null,
-  dismantlable: false,
   orderId: 1,
   orderNumber: 1,
   orderReference: "181126-01",

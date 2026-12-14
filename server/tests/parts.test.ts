@@ -49,7 +49,7 @@ describe("POST /admin/parts", () => {
     await createPart(agent);
     const response = await agent.post("/admin/parts").send({ ...battery, name: "  batterie IPHONE 13 " });
     expect(response.status).toBe(409);
-    expect(response.body.error.message).toBe("Une pièce porte déjà ce nom");
+    expect(response.body.error.message).toBe("Une pièce porte déjà ce nom avec le même état");
   });
 });
 

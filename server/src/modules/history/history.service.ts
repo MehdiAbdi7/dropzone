@@ -178,6 +178,11 @@ export async function getHistory(query: HistoryQuery) {
   channels.repair.profit = repairRows.reduce((sum, repair) => sum + repair.profit, 0);
   channels.repair.revenue = repairRows.reduce((sum, repair) => sum + repair.paidAmount, 0);
 
+  // Démontage d'une reprise (14/12) : la perte se retranche du bénéfice des échanges, à sa date.
+  const { _sum } = await prisma.tradeIn.aggregate({ where: { dismantledOn: range }, _sum: { dismantleLoss: true } });
+  const dismantleLoss = _sum.dismantleLoss ?? 0;
+  channels.exchange.profit -= dismantleLoss;
+
   // Un retour est une perte : les frais payés se retranchent du bénéfice de leur canal.
   for (const channel of CHANNELS) channels[channel].profit -= channels[channel].returnFees;
   const sales = allSales.filter((sale) => inTab(sale.type));
@@ -324,7 +329,8 @@ export async function getHistory(query: HistoryQuery) {
       // Sous l'onglet Réparations, « ventes » = les réparations rendues (leur propre canal) ; ailleurs, les commandes.
       salesCount: query.type === "repair" ? channels.repair.salesCount : sales.length,
       revenue: sales.reduce((sum, sale) => sum + Number(sale.revenue), 0) + (inTab("repair") ? channels.repair.revenue : 0),
-      profit: known.reduce((sum, sale) => sum + Number(sale.profit), 0) - tabReturnFees + (inTab("repair") ? channels.repair.profit : 0),
+      profit: known.reduce((sum, sale) => sum + Number(sale.profit), 0) - tabReturnFees + (inTab("repair") ? channels.repair.profit : 0) - (inTab("exchange") ? dismantleLoss : 0),
+      dismantleLoss: inTab("exchange") ? dismantleLoss : 0,
       returnFees: tabReturnFees,
       unknownCostSales: sales.length - known.length,
       // Les réductions accordées sur les ventes de la période (lot 3).

@@ -98,21 +98,21 @@ export const publishTradeInBodySchema = z.object({
   price: z.number({ error: "Saisissez le prix de revente, en dinars" }).int({ error: "Un montant en dinars, sans virgule" }).min(0).max(10_000_000),
 });
 
-// Démonter une reprise à 0 DA pour pièces (atelier, étape 6) : les pièces récupérées, chacune une fois. Une pièce est
-// soit celle de la liste (`partId`), soit une pièce qui n'y est pas encore : sa catégorie, son nom et son prix de
-// revente, avec les mêmes règles que sur la page Pièces. Elle n'a rien coûté, son prix d'achat n'est pas demandé.
-const salvageQuantity = z.number().int().min(1, { error: "Une quantité d'au moins 1" }).max(100);
+// Démonter une reprise pour pièces (14/12) : chaque pièce récupérée dit son nom, son état, son prix de revente et son
+// prix d'achat habituel (`unitCost`). La même pièce au même état rejoint sa ligne de stock, sinon la ligne est créée. La
+// somme des prix d'achat ne dépasse pas ce que l'appareil a coûté : le reste est la perte du jour.
+const salvagedPart = partBodySchema.pick({ name: true, categoryId: true, salePrice: true }).extend({
+  compatible: z.boolean().default(false),
+  batteryHealth: z.number().int().min(0).max(100).nullable().default(null),
+  quantity: z.number().int().min(1, { error: "Une quantité d'au moins 1" }).max(100),
+  unitCost: z.number().int().min(0).max(10_000_000),
+});
 export const dismantleBodySchema = z.object({
   parts: z
-    .array(
-      z.union([
-        z.object({ partId: z.number().int().positive(), quantity: salvageQuantity }),
-        partBodySchema.pick({ name: true, categoryId: true, salePrice: true }).extend({ quantity: salvageQuantity }),
-      ]),
-    )
+    .array(salvagedPart)
     .min(1, { error: "Choisissez au moins une pièce récupérée" })
-    .max(20)
-    .refine((parts) => new Set(parts.map((part) => ("partId" in part ? part.partId : part.name.toLowerCase()))).size === parts.length, {
+    .max(30)
+    .refine((parts) => new Set(parts.map((part) => `${part.name.toLowerCase()}|${part.compatible}|${part.batteryHealth}`)).size === parts.length, {
       error: "Une pièce ne figure qu'une fois : additionnez les quantités",
     }),
 });
@@ -122,4 +122,7 @@ export type DismantleInput = z.infer<typeof dismantleBodySchema>;
 export const useTradeInPartBodySchema = z.object({
   partId: z.number().int().positive(),
   quantity: z.number().int().min(1, { error: "Une quantité d'au moins 1" }).max(100),
+  // La « pièce remplacée » à noter sur la fiche de l'appareil (« Batterie », « Écran ») ; absente : la fiche ne change pas.
+  replacedPart: z.string().trim().min(1).max(60).optional(),
 });
+export type UseTradeInPartInput = z.infer<typeof useTradeInPartBodySchema>;

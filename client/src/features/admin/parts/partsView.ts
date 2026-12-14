@@ -30,11 +30,14 @@ export function partEditProblem(draft: { name: string; purchasePrice: number; sa
 // recalcule ; l'envoyer à chaque enregistrement écraserait un arrivage fait pendant que la fenêtre était ouverte,
 // sans aucune trace dans le journal. `{}` : rien n'a changé. La catégorie (21/11) change une pièce de rayon.
 export function partPatchBody(
-  part: { name: string; purchasePrice: number; salePrice: number; categoryId?: number; modelIds?: number[] },
-  draft: { name: string; purchasePrice: number; salePrice: number; categoryId?: number; modelIds?: number[] },
-): { name?: string; purchasePrice?: number; salePrice?: number; categoryId?: number; modelIds?: number[] } {
+  part: { name: string; purchasePrice: number; salePrice: number; categoryId?: number; modelIds?: number[]; salvaged?: boolean; compatible?: boolean; batteryHealth?: number | null },
+  draft: { name: string; purchasePrice: number; salePrice: number; categoryId?: number; modelIds?: number[]; salvaged?: boolean; compatible?: boolean; batteryHealth?: number | null },
+): { name?: string; purchasePrice?: number; salePrice?: number; categoryId?: number; modelIds?: number[]; salvaged?: boolean; compatible?: boolean; batteryHealth?: number | null } {
   const name = draft.name.trim();
   return {
+    ...(draft.salvaged !== undefined && draft.salvaged !== (part.salvaged ?? false) ? { salvaged: draft.salvaged } : {}),
+    ...(draft.compatible !== undefined && draft.compatible !== (part.compatible ?? false) ? { compatible: draft.compatible } : {}),
+    ...(draft.batteryHealth !== undefined && draft.batteryHealth !== (part.batteryHealth ?? null) ? { batteryHealth: draft.batteryHealth } : {}),
     ...(name !== part.name ? { name } : {}),
     ...(draft.categoryId !== undefined && draft.categoryId !== part.categoryId ? { categoryId: draft.categoryId } : {}),
     ...(!Number.isNaN(draft.purchasePrice) && draft.purchasePrice !== part.purchasePrice ? { purchasePrice: draft.purchasePrice } : {}),
@@ -54,6 +57,15 @@ export function categoryNameProblem(name: string): string | null {
   if (length > 40) return "Le nom de la catégorie : 40 caractères au maximum.";
   return null;
 }
+
+// L'état d'une pièce, sous son nom. Une pièce neuve d'origine sans santé n'a rien à dire.
+export function partState(part: { salvaged?: boolean; compatible?: boolean; batteryHealth?: number | null }): string {
+  return [part.salvaged ? "Récupérée" : null, part.compatible ? "Compatible" : null, part.batteryHealth != null ? `Santé ${part.batteryHealth} %` : null]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export const isBatteryCategory = (name: string | undefined) => (name ?? "").toLowerCase().includes("batterie");
 
 // Créer une pièce commence par le choix de sa catégorie.
 export function categoryChoiceProblem(categoryId: number | null): string | null {

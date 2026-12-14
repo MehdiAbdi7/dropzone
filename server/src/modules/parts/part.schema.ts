@@ -20,6 +20,9 @@ export const partCategoryBodySchema = z.object({
 // Les appareils sur lesquels va la pièce (03/12) : leur existence est vérifiée à l'écriture.
 const modelIds = z.array(z.number().int().positive()).max(60);
 
+// La santé d'une batterie, en pourcentage ; `null` : sans objet.
+const batteryHealth = z.number().int().min(0).max(100).nullable();
+
 export const partBodySchema = z.object({
   name,
   categoryId,
@@ -28,6 +31,9 @@ export const partBodySchema = z.object({
   // Le stock de départ : s'il y en a, il s'écrit comme un arrivage au prix d'achat donné.
   stock: stock.optional(),
   modelIds: modelIds.optional(),
+  salvaged: z.boolean().optional(),
+  compatible: z.boolean().optional(),
+  batteryHealth: batteryHealth.optional(),
 });
 export type PartBody = z.infer<typeof partBodySchema>;
 
@@ -39,6 +45,9 @@ export const partPatchSchema = z.object({
   purchasePrice: price.optional(),
   salePrice: price.optional(),
   modelIds: modelIds.optional(),
+  salvaged: z.boolean().optional(),
+  compatible: z.boolean().optional(),
+  batteryHealth: batteryHealth.optional(),
 });
 export type PartPatch = z.infer<typeof partPatchSchema>;
 

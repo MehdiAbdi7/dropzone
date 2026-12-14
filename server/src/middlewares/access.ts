@@ -56,13 +56,14 @@ const CONSULTATION: AccessRule[] = [
     "/catalog/series/:id",
     "/products",
     "/products/:id",
-    "/trade-ins",
     "/orders",
     "/orders/:id",
     "/deliveries/summary",
     // Les versions du hors ligne (13/12) : « Télécharger le back-office » est ouvert à tout le personnel.
     "/offline/versions",
   ].map((path): AccessRule => ({ method: "GET", path, roles: STAFF })),
+  // Les reprises : le technicien voit ce que l'appareil a coûté, pour démonter et calculer la perte (14/12).
+  { method: "GET", path: "/trade-ins", roles: STAFF, costFor: ["technician"] },
 ];
 
 export const ACCESS_RULES: AccessRule[] = [
@@ -125,7 +126,8 @@ export const ACCESS_RULES: AccessRule[] = [
 
   // Les reprises : modifier la fiche, poser une pièce, démonter, mettre en vente.
   { method: "PATCH", path: "/trade-ins/:id", roles: TRADE_INS },
-  { method: "POST", path: "/trade-ins/:id/dismantle", roles: TRADE_INS },
+  // Le technicien saisit le prix d'achat des pièces qu'il récupère (`costFor`).
+  { method: "POST", path: "/trade-ins/:id/dismantle", roles: TRADE_INS, costFor: ["technician"] },
   { method: "POST", path: "/trade-ins/:id/parts", roles: TRADE_INS },
   { method: "POST", path: "/trade-ins/:id/publish", roles: TRADE_INS },
 

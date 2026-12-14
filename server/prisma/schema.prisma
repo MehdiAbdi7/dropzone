@@ -683,9 +683,14 @@ model TradeIn {
   // Mise en vente : la date, et la variante créée (sans clé étrangère : la trace survit à sa suppression).
   listedAt        DateTime?   @map("listed_at")
   listedVariantId Int?        @map("listed_variant_id")
+  // Démontée pour pièces (14/12) : quand, et la perte du jour (coût de l'appareil moins la valeur des pièces).
+  dismantledAt    DateTime?   @map("dismantled_at")
+  dismantledOn    DateTime?   @map("dismantled_on") @db.Date
+  dismantleLoss   Int?        @map("dismantle_loss")
 
   @@index([orderId])
   @@index([listedAt])
+  @@index([dismantledOn])
   @@index([deviceModelId])
   @@map("trade_ins")
 }
@@ -994,6 +999,11 @@ model Part {
   purchasePrice Int            @map("purchase_price")
   salePrice     Int            @map("sale_price")
   stock         Int            @default(0)
+  // L'état (14/12) : récupérée sur un appareil ou neuve, compatible ou d'origine, santé pour une batterie. Une ligne de
+  // stock par état (index unique écrit dans la migration).
+  salvaged      Boolean        @default(false)
+  compatible    Boolean        @default(false)
+  batteryHealth Int?           @map("battery_health")
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at")
   movements     PartMovement[]

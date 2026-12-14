@@ -78,11 +78,9 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
           <button type="button" className="btn btn-secondary" onClick={() => setOpen("usePart")}>
             Utiliser une pièce
           </button>
-          {tradeIn.dismantlable ? (
-            <button type="button" className="btn btn-secondary" onClick={() => setOpen("dismantle")}>
-              Démonter pour pièces
-            </button>
-          ) : null}
+          <button type="button" className="btn btn-secondary" onClick={() => setOpen("dismantle")}>
+            Démonter pour pièces
+          </button>
           <button type="button" className="btn btn-primary" onClick={() => setOpen("publish")}>
             Mettre en vente
           </button>

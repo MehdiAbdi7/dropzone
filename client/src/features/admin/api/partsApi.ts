@@ -14,6 +14,10 @@ export type PartRow = {
   purchasePrice: number;
   salePrice: number;
   stock: number;
+  // L'état (14/12). Absent tant que l'API en ligne n'est pas à jour.
+  salvaged?: boolean;
+  compatible?: boolean;
+  batteryHealth?: number | null;
   // Les appareils sur lesquels elle va (03/12). Absent tant que l'API en ligne n'est pas à jour.
   modelIds?: number[];
   createdAt: string;
@@ -31,8 +35,8 @@ export type PartMovementRow = {
   userId: number | null;
 };
 
-export type PartBody = { name: string; categoryId: number; purchasePrice: number; salePrice: number; stock?: number; modelIds?: number[] };
-export type PartPatchBody = { name?: string; categoryId?: number; purchasePrice?: number; salePrice?: number; modelIds?: number[] };
+export type PartBody = { name: string; categoryId: number; purchasePrice: number; salePrice: number; stock?: number; modelIds?: number[]; salvaged?: boolean; compatible?: boolean; batteryHealth?: number | null };
+export type PartPatchBody = { name?: string; categoryId?: number; purchasePrice?: number; salePrice?: number; modelIds?: number[]; salvaged?: boolean; compatible?: boolean; batteryHealth?: number | null };
 
 export type { PartCategoryRow, PartDeviceBrand };
 

@@ -190,8 +190,15 @@ describe("aucun coût dans les pages en consultation", () => {
 
   const READS = ["/orders", "/orders/:exchange", "/products", "/products/:product", "/trade-ins"];
 
-  it.each([...READS, "/variants"])("le technicien lit %s sans aucun coût", async (path) => {
+  it.each([...READS.filter((path) => path !== "/trade-ins"), "/variants"])("le technicien lit %s sans aucun coût", async (path) => {
     expect(await read("technician", path)).not.toMatch(COSTS);
+  });
+
+  // Il démonte les reprises : il voit ce que les pièces posées ont coûté (14/12), jamais un bénéfice.
+  it("le technicien voit sur les reprises la remise en état, pas de bénéfice", async () => {
+    const body = await read("technician", "/trade-ins");
+    expect(body).toMatch(/"repairCost":/);
+    expect(body).not.toMatch(/"(profit|margin)":/);
   });
 
   it.each(READS)("le vendeur lit %s sans aucun coût", async (path) => {

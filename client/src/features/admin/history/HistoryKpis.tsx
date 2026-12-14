@@ -69,9 +69,13 @@ export default function HistoryKpis({
           </Cost>
         }
         note={
-          totals.unknownCostSales > 0
-            ? `${totals.unknownCostSales} vente${totals.unknownCostSales > 1 ? "s" : ""} sans prix d'achat, non comptée${totals.unknownCostSales > 1 ? "s" : ""}`
-            : undefined
+          totals.unknownCostSales > 0 ? (
+            `${totals.unknownCostSales} vente${totals.unknownCostSales > 1 ? "s" : ""} sans prix d'achat, non comptée${totals.unknownCostSales > 1 ? "s" : ""}`
+          ) : totals.dismantleLoss ? (
+            <Cost label="Perte au démontage" id={PROFIT_KEY}>
+              Après {formatPrice(totals.dismantleLoss)} de perte au démontage
+            </Cost>
+          ) : undefined
         }
       />
       {/* Le bénéfice net (06/12) : le bénéfice moins les charges de la période (loyer, électricité…). Seulement sous Total :

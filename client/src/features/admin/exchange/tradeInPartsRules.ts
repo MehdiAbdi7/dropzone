@@ -4,38 +4,64 @@
 const MAX_QUANTITY = 100;
 const MAX_PRICE = 10_000_000;
 
-// Une pièce récupérée au démontage : soit une pièce du stock, soit une nouvelle (catégorie, nom, prix de revente).
-export type SalvageLine = { name: string; quantity: number } & ({ partId: number } | { categoryId: number; salePrice: number });
+// Une pièce récupérée au démontage, telle qu'on la tape. `isNew` : elle n'est pas dans la liste, son nom se saisit.
+export type DismantleLine = {
+  key: number;
+  isNew: boolean;
+  name: string;
+  categoryId: number;
+  compatible: boolean;
+  health: string;
+  salePrice: string;
+  unitCost: string;
+  quantity: number;
+};
 
-// Deux noms qui ne diffèrent que par la casse ou les espaces sont la même pièce (comme pour l'API).
 const clean = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+const identity = (line: Pick<DismantleLine, "name" | "compatible" | "health">) => `${clean(line.name)}|${line.compatible}|${line.health}`;
+const price = (text: string) => (/^\d+$/.test(text) && Number(text) <= MAX_PRICE ? Number(text) : null);
 
-export const salvageKey = (line: SalvageLine) => ("partId" in line ? String(line.partId) : clean(line.name));
-
-// Toucher deux fois la même pièce l'additionne.
-export function addSalvage(lines: SalvageLine[], added: SalvageLine): SalvageLine[] {
-  const key = salvageKey(added);
-  if (!lines.some((line) => salvageKey(line) === key)) return [...lines, added];
-  return lines.map((line) => (salvageKey(line) === key ? { ...line, quantity: Math.min(line.quantity + added.quantity, MAX_QUANTITY) } : line));
+// Toucher deux fois la même pièce de la liste l'additionne.
+export function addLine(lines: DismantleLine[], added: DismantleLine): DismantleLine[] {
+  const same = added.isNew ? undefined : lines.find((line) => !line.isNew && identity(line) === identity(added));
+  if (!same) return [...lines, added];
+  return lines.map((line) => (line === same ? { ...line, quantity: Math.min(line.quantity + 1, MAX_QUANTITY) } : line));
 }
 
-// À 0, la ligne s'en va.
-export function setSalvageQuantity(lines: SalvageLine[], index: number, quantity: number): SalvageLine[] {
-  if (quantity < 1) return lines.filter((_, at) => at !== index);
-  return lines.map((line, at) => (at === index ? { ...line, quantity: Math.min(quantity, MAX_QUANTITY) } : line));
+// La valeur d'achat de tout ce qui est récupéré ; un prix pas encore saisi compte pour 0.
+export const recoveredTotal = (lines: DismantleLine[]) => lines.reduce((sum, line) => sum + line.quantity * (price(line.unitCost) ?? 0), 0);
+
+// Ce qui part vers l'API, ou pourquoi on ne peut pas encore valider.
+export function dismantleBody(lines: DismantleLine[]) {
+  const fail = (error: string) => ({ parts: [], error });
+  if (lines.length === 0) return fail("Choisis au moins une pièce récupérée.");
+  for (const line of lines) {
+    const name = line.name.trim();
+    if (!name || name.length > 80) return fail("Chaque pièce a un nom, de 80 caractères au maximum.");
+    if (price(line.salePrice) === null) return fail(`« ${name} » : le prix de vente, en dinars.`);
+    if (price(line.unitCost) === null) return fail(`« ${name} » : le prix d'achat, en dinars.`);
+    if (line.health !== "" && Number(line.health) > 100) return fail(`« ${name} » : la santé va de 0 à 100 %.`);
+  }
+  if (new Set(lines.map(identity)).size !== lines.length) return fail("La même pièce au même état figure deux fois : change la quantité.");
+  const parts = lines.map((line) => ({
+    name: line.name.trim(),
+    categoryId: line.categoryId,
+    compatible: line.compatible,
+    batteryHealth: line.health === "" ? null : Number(line.health),
+    salePrice: Number(line.salePrice),
+    unitCost: Number(line.unitCost),
+    quantity: line.quantity,
+  }));
+  return { parts, error: null };
 }
 
-// Ce qui part vers l'API : le nom d'une pièce du stock ne sert qu'à l'écran.
-export function dismantleBody(lines: SalvageLine[]) {
-  return lines.map((line) => ("partId" in line ? { partId: line.partId, quantity: line.quantity } : line));
-}
+const simple = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+// Les mots du magasin qui ne sont pas ceux de la fiche.
+const SHEET_WORDS: Record<string, string> = { ecran: "afficheur", "cache arriere": "vitre arriere", "connecteur de charge": "nappe de charge" };
 
-// Une pièce à créer : un nom que la liste n'a pas déjà, et son prix de revente.
-export function newPartProblem(name: string, salePrice: string, parts: { name: string }[]): string | null {
-  const wanted = clean(name);
-  if (wanted.length < 1 || wanted.length > 80) return "Le nom de la pièce : 1 à 80 caractères.";
-  const same = parts.find((part) => clean(part.name) === wanted);
-  if (same) return `« ${same.name} » existe déjà : choisis-la dans la liste.`;
-  if (!/^\d+$/.test(salePrice) || Number(salePrice) > MAX_PRICE) return "Le prix de revente : un nombre entier de dinars.";
-  return null;
+// La « pièce remplacée » de la fiche qui correspond le mieux à la pièce choisie : son libellé (ou son synonyme) doit être
+// dans le nom ou la catégorie de la pièce. Rien de sûr : rien n'est coché.
+export function guessReplacedPart(labels: string[], partName: string, categoryName: string): string | null {
+  const text = simple(`${categoryName} ${partName}`);
+  return labels.find((label) => [simple(label), SHEET_WORDS[simple(label)]].some((word) => word && text.includes(word))) ?? null;
 }

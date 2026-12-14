@@ -100,7 +100,8 @@ export async function createExchange(input: ExchangeInput, userId: number, now: 
 // qui attendent (on les met en vente dans l'ordre), la plus récente d'abord pour les autres.
 export async function listTradeIns(status: "pending" | "listed") {
   const rows = await prisma.tradeIn.findMany({
-    where: { listedAt: status === "listed" ? { not: null } : null },
+    // Une reprise démontée n'attend plus rien.
+    where: { listedAt: status === "listed" ? { not: null } : null, dismantledAt: null },
     orderBy: { id: status === "listed" ? "desc" : "asc" },
     include: {
       deviceModel: { select: { id: true, brand: true, name: true, kind: true } },
@@ -112,8 +113,6 @@ export async function listTradeIns(status: "pending" | "listed") {
     id: row.id,
     repairNumber: row.order.replacementOf?.number ?? null,
     repairReference: row.order.replacementOf?.reference ?? null,
-    // Se démonte pour pièces : à 0 DA, sans remise en état commencée, pas encore en vente.
-    dismantlable: row.order.replacementOf !== null && row.price === 0 && row.repairCost === 0 && row.listedAt === null,
     orderId: row.orderId,
     orderNumber: row.order.number,
     orderReference: row.order.reference,
@@ -138,9 +137,12 @@ export async function listTradeIns(status: "pending" | "listed") {
 // transaction, la ligne verrouillée : deux clics ne créent jamais deux affaires.
 export async function updateTradeIn(id: number, input: UpdateTradeInInput, { keepCosts = false } = {}) {
   return prisma.$transaction(async (tx) => {
-    const [row] = await tx.$queryRaw<{ listed_at: Date | null }[]>`SELECT listed_at FROM trade_ins WHERE id = ${id} FOR UPDATE`;
+    const [row] = await tx.$queryRaw<{ listed_at: Date | null; dismantled_at: Date | null }[]>`SELECT listed_at, dismantled_at FROM trade_ins WHERE id = ${id} FOR UPDATE`;
     if (!row) {
       throw new AppError(404, "Reprise introuvable");
+    }
+    if (row.dismantled_at) {
+      throw new AppError(409, "Cette reprise a été démontée pour pièces");
     }
     // Une reprise déjà en vente est devenue une affaire du catalogue : on la modifie là-bas.
     if (row.listed_at) {
@@ -155,9 +157,12 @@ export async function updateTradeIn(id: number, input: UpdateTradeInInput, { kee
 
 export async function publishTradeIn(id: number, price: number, now: Date = new Date()) {
   return prisma.$transaction(async (tx) => {
-    const [row] = await tx.$queryRaw<{ listed_at: Date | null }[]>`SELECT listed_at FROM trade_ins WHERE id = ${id} FOR UPDATE`;
+    const [row] = await tx.$queryRaw<{ listed_at: Date | null; dismantled_at: Date | null }[]>`SELECT listed_at, dismantled_at FROM trade_ins WHERE id = ${id} FOR UPDATE`;
     if (!row) {
       throw new AppError(404, "Reprise introuvable");
+    }
+    if (row.dismantled_at) {
+      throw new AppError(409, "Cette reprise a été démontée pour pièces");
     }
     if (row.listed_at) {
       throw new AppError(409, "Cette reprise est déjà en vente");

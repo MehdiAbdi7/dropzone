@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { usePartCategoriesQuery, usePartsQuery, type PartRow } from "@/features/admin/api/partsApi";
-import { activeCategoryId, partsOfModel, visibleParts } from "./partsView";
+import { activeCategoryId, partsOfModel, partState, visibleParts } from "./partsView";
 
 // Choisir une pièce du stock : les catégories en pastilles, une recherche dans toutes les catégories, puis la liste avec
 // le stock. Partagé par les réparations et les reprises : chaque écran dit seulement ce qu'il écrit sous le nom
@@ -83,6 +83,7 @@ export default function PartPicker({
                 <div className="min-w-0">
                   {searching || active === null ? <p className="text-xs font-semibold uppercase tracking-wide text-blue-ink">{categoryName(part.categoryId)}</p> : null}
                   <p className="font-semibold leading-snug">{part.name}</p>
+                  {partState(part) ? <p className="text-xs font-semibold">{partState(part)}</p> : null}
                   <p className="text-xs text-ink-muted">{details(part)}</p>
                 </div>
                 {action(part)}
