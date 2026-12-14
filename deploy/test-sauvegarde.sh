@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 export DOMAIN=exemple.dz ACME_EMAIL=test@exemple.dz POSTGRES_PASSWORD=factice JWT_SECRET=factice-factice-factice-factice-factice
-export BACKUP_S3_ENDPOINT=coffre:9000 BACKUP_S3_REGION=us-east-1 BACKUP_S3_BUCKET=dropzone
+export BACKUP_S3_ENDPOINT=coffre:8443 BACKUP_S3_REGION=us-east-1 BACKUP_S3_BUCKET=dropzone
 export BACKUP_S3_KEY=cle-factice BACKUP_S3_SECRET=secret-factice BACKUP_CIPHER_PASS=phrase-factice
 CERTS_DIR="$(mktemp -d)"
 export CERTS_DIR
@@ -38,7 +38,14 @@ has_backup() { "${COMPOSE[@]}" exec -T sauvegarde-distante pgbackrest info --out
 archived() { [ "$(sql "SELECT last_archived_wal >= '$1' FROM pg_stat_archiver")" = "t" ]; }
 
 "${COMPOSE[@]}" build db
-"${COMPOSE[@]}" up -d coffre db sauvegarde-distante
+"${COMPOSE[@]}" up -d coffre
+# Le bucket du faux coffre (chez Backblaze, il est créé à la main).
+bucket_ready() {
+  echo "s3.bucket.create -name dropzone" | "${COMPOSE[@]}" exec -T coffre weed shell
+  echo "s3.bucket.list" | "${COMPOSE[@]}" exec -T coffre weed shell | grep -q dropzone
+}
+wait_for "le faux coffre" bucket_ready
+"${COMPOSE[@]}" up -d db sauvegarde-distante
 wait_for "la première sauvegarde" has_backup
 
 # Une ligne écrite APRÈS la sauvegarde complète : seul le journal envoyé chaque minute peut la ramener.

@@ -1,4 +1,4 @@
-# Seulement pour deploy/test-sauvegarde.sh (CI) : l'image de la base est construite ici, et un faux coffre (MinIO, qui parle
+# Seulement pour deploy/test-sauvegarde.sh (CI) : l'image de la base est construite ici, et un faux coffre (SeaweedFS, qui parle
 # le même langage S3 que Backblaze) remplace le vrai.
 services:
   db:
@@ -12,10 +12,8 @@ services:
     image: dropzone-db:essai
     environment: *faux-coffre
   coffre:
-    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
-    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/dropzone && exec minio server /data --certs-dir /certs"]
-    environment:
-      MINIO_ROOT_USER: ${BACKUP_S3_KEY}
-      MINIO_ROOT_PASSWORD: ${BACKUP_S3_SECRET}
+    image: chrislusf/seaweedfs:3.97
+    command: ["server", "-dir=/data", "-master.volumeSizeLimitMB=100", "-volume.max=100", "-s3", "-s3.port.https=8443",
+      "-s3.cert.file=/certs/public.crt", "-s3.key.file=/certs/private.key"]
     volumes:
       - ${CERTS_DIR}:/certs:ro
