@@ -95,7 +95,7 @@ export default function HistoryKpis({
           }
           note={
             <Cost label="Charges de la période" id={PROFIT_KEY}>
-              Après {formatPrice(totals.expenses.operating)} de charges
+              Après {formatPrice(totals.expenses.operating)} de charges (fixes réparties par mois)
             </Cost>
           }
         />

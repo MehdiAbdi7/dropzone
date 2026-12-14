@@ -8,6 +8,7 @@ import { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { discardDraft, useDraft } from "@/lib/useStoredState";
+import { fullDate } from "@/features/admin/history/historySheet";
 import { parseAmount } from "./expensesView";
 
 // La fenêtre où le patron saisit une dépense (catégorie, description, date, montant, note) ou en corrige une. Elle n'existe
@@ -90,7 +91,7 @@ export default function ExpenseFormDialog({
         <Field id="expense-note" label="Note (facultatif)">
           <textarea id="expense-note" className="input" rows={2} maxLength={500} value={note} onChange={(event) => patch({ note: event.target.value })} />
         </Field>
-        {expense?.chargePeriod ? <p className="text-xs text-ink-muted">Charge fixe de {expense.chargePeriod} : la corriger garde sa case cochée.</p> : null}
+        {expense?.chargePeriod ? <p className="text-xs text-ink-muted">Charge fixe, échéance du {fullDate(expense.chargePeriod)} : la corriger la laisse payée.</p> : null}
         {!expense && (description || amount || note) ? (
           <button type="button" className="btn btn-secondary btn-small" onClick={() => discardDraft("depense")}>
             Tout effacer

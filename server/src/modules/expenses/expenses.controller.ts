@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import {
-  createCategory, createExpense, deleteCategory, deleteExpense, deleteExpensesBetween, listCategories, listCharges, listExpenses, tickCharge, updateCategory, updateExpense, voidExpense,
+  createCategory, createExpense, deleteCategory, deleteExpense, deleteExpensesBetween, listCategories, listCharges, listExpenses, payCharge, updateCategory, updateExpense, voidExpense,
 } from "./expenses.service.js";
 
 const userId = (res: Response): number => res.locals.user!.id;
@@ -29,7 +29,7 @@ export async function removeExpenses(_req: Request, res: Response) {
   res.json({ data: await deleteExpensesBetween(from, to) });
 }
 export async function getCharges(_req: Request, res: Response) {
-  res.json({ data: await listCharges((res.locals.query as { period: string }).period) });
+  res.json({ data: await listCharges() });
 }
 export async function postExpense(req: Request, res: Response) {
   res.status(201).json({ data: await createExpense(req.body, userId(res)) });
@@ -40,6 +40,6 @@ export async function patchExpense(req: Request, res: Response) {
 export async function postVoid(req: Request, res: Response) {
   res.json({ data: await voidExpense(Number(req.params.id), req.body.reason, userId(res)) });
 }
-export async function postTick(req: Request, res: Response) {
-  res.status(201).json({ data: await tickCharge(req.body.categoryId, req.body.period, req.body.amount, userId(res)) });
+export async function postPayment(req: Request, res: Response) {
+  res.status(201).json({ data: await payCharge(req.body, userId(res)) });
 }

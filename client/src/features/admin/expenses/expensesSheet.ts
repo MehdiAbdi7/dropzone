@@ -35,8 +35,8 @@ export function expensesSheet({ sections, subtitle, data, profit, showAmounts }:
         head: ["Indicateur", "Montant"],
         rows: [
           ...(profit === null ? [] : [["Bénéfice avant charges", money(profit)]]),
-          ["Charges de fonctionnement", money(totals.operating)],
-          ...(profit === null ? [] : [["Bénéfice net après charges", money(netProfit(profit, totals.operating))]]),
+          ["Charges de la période (fixes réparties)", money(data.counted)],
+          ...(profit === null ? [] : [["Bénéfice net après charges", money(netProfit(profit, data.counted))]]),
           ["Achats de marchandise (pas dans le bénéfice net)", money(totals.stock)],
           ["Total sorti", money(totals.total)],
         ],

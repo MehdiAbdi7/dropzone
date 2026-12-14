@@ -25,6 +25,8 @@ const expense = (over: Partial<Expense>): Expense => ({
 const data = (expenses: Expense[], total = 568000): ExpensesPeriod => ({
   from: "2026-12-01",
   to: "2026-12-31",
+  counted: 68000,
+  shares: [],
   expenses,
   totals: {
     total,
@@ -44,7 +46,7 @@ describe("expensesSheet", () => {
     const sheet = expensesSheet({ ...input, sections: ["summary"], data: data([expense({})]) });
     const rows = sheet.blocks[0].tables[0].rows;
     expect(rows).toContainEqual(["Bénéfice avant charges", formatPrice(250000)]);
-    expect(rows).toContainEqual(["Charges de fonctionnement", formatPrice(68000)]);
+    expect(rows).toContainEqual(["Charges de la période (fixes réparties)", formatPrice(68000)]);
     expect(rows).toContainEqual(["Bénéfice net après charges", formatPrice(182000)]);
     expect(rows).toContainEqual(["Achats de marchandise (pas dans le bénéfice net)", formatPrice(500000)]);
     expect(sheet.blocks[0].tables[1].rows[0]).toEqual(["Achat PC", "Achat de marchandise", "1", formatPrice(500000)]);

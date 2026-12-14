@@ -1,18 +1,20 @@
 import { api } from "@/lib/api";
 import { data } from "./shared";
 
-// Les dépenses du patron (06/12) : des catégories libres, des dépenses saisies à la main, les charges fixes cochées chaque
-// mois. Tout est réservé à l'admin (le serveur refuse les autres rôles).
+// Les dépenses du patron (06/12) : des catégories libres, des dépenses saisies à la main, les charges fixes payées à
+// leur échéance. Tout est réservé à l'admin (le serveur refuse les autres rôles).
 
 export type ExpenseCategory = {
   id: number;
   name: string;
   // Un achat de marchandise : compté à part, il ne diminue pas le bénéfice net (le prix d'achat est déjà retranché à la vente).
   isGoods: boolean;
-  // Une charge fixe : son montant habituel et sa périodicité (chaque mois ou chaque année), avec une case à cocher à chaque
-  // période. Les deux ensemble, ou null : une catégorie ordinaire.
+  // Une charge fixe (loyer, salaire) : son montant habituel, son rythme (tous les `fixedEvery` mois ou ans) et sa première
+  // échéance. Les quatre ensemble, ou null : une catégorie ordinaire.
   fixedAmount: number | null;
   fixedPeriod: "month" | "year" | null;
+  fixedEvery: number | null;
+  fixedStart: string | null;
   archivedAt: string | null;
   // Combien de dépenses (annulées comprises) la catégorie porte : sa suppression les emporte (13/12).
   expenseCount: number;
@@ -29,7 +31,7 @@ export type Expense = {
   amount: number;
   spentOn: string;
   note: string | null;
-  // « 2026-12 » ou « 2026 » : cette dépense est la charge fixe de ce mois ou de cette année (créée en cochant sa case).
+  // L'échéance (« 2026-12-15 ») d'une charge fixe que cette dépense paie.
   chargePeriod: string | null;
   createdAt: string;
   voidedAt: string | null;
@@ -43,21 +45,29 @@ export type CategoryTotal = { categoryId: number; name: string; isGoods: boolean
 export type ExpensesPeriod = {
   from: string;
   to: string;
+  // Les charges qui pèsent sur le résultat de la période (les fixes réparties sur les mois qu'elles couvrent), et la part de
+  // chaque charge fixe.
+  counted: number;
+  shares: { name: string; amount: number }[];
   expenses: Expense[];
   // total : tout l'argent sorti ; operating : les charges, retranchées du bénéfice ; stock : les achats de marchandise.
   totals: { total: number; operating: number; stock: number; byCategory: CategoryTotal[] };
 };
 
-// Une charge fixe d'un mois ou d'une année : cochée quand `expense` existe.
+// Une charge fixe : sa prochaine échéance (la première pas encore payée) et son dernier paiement.
 export type FixedCharge = {
   categoryId: number;
   name: string;
   usualAmount: number;
-  expense: { id: number; amount: number; spentOn: string } | null;
+  every: number;
+  unit: "month" | "year";
+  nextDue: string;
+  overdue: boolean;
+  lastPayment: { id: number; amount: number; paidOn: string; dueOn: string } | null;
 };
 
 export type ExpenseInput = { categoryId: number; description: string; amount: number; spentOn: string; note: string | null };
-export type CategoryInput = { name: string; isGoods: boolean; fixedAmount: number | null; fixedPeriod: "month" | "year" | null };
+export type CategoryInput = Pick<ExpenseCategory, "name" | "isGoods" | "fixedAmount" | "fixedPeriod" | "fixedEvery" | "fixedStart">;
 
 const expensesApi = api.injectEndpoints({
   endpoints: (build) => ({
@@ -94,9 +104,8 @@ const expensesApi = api.injectEndpoints({
       transformResponse: data<ExpensesPeriod>,
       providesTags: ["Expenses"],
     }),
-    // `period` : un mois « 2026-12 » (les charges mensuelles) ou une année « 2026 » (les charges annuelles).
-    fixedCharges: build.query<FixedCharge[], string>({
-      query: (period) => ({ url: "/admin/expenses/charges", params: { period } }),
+    fixedCharges: build.query<FixedCharge[], void>({
+      query: () => "/admin/expenses/charges",
       transformResponse: data<FixedCharge[]>,
       providesTags: ["Expenses"],
     }),
@@ -113,8 +122,8 @@ const expensesApi = api.injectEndpoints({
       query: ({ id, reason }) => ({ url: `/admin/expenses/${id}/void`, method: "POST", body: { reason } }),
       invalidatesTags: ["Expenses", "History"],
     }),
-    tickCharge: build.mutation<Expense, { categoryId: number; period: string; amount?: number }>({
-      query: (body) => ({ url: "/admin/expenses/charges/tick", method: "POST", body }),
+    payCharge: build.mutation<Expense, { categoryId: number; dueOn: string; paidOn: string; amount: number }>({
+      query: (body) => ({ url: "/admin/expenses/charges/pay", method: "POST", body }),
       invalidatesTags: ["Expenses", "History"],
     }),
   }),
@@ -132,5 +141,5 @@ export const {
   useCreateExpenseMutation,
   useUpdateExpenseMutation,
   useVoidExpenseMutation,
-  useTickChargeMutation,
+  usePayChargeMutation,
 } = expensesApi;

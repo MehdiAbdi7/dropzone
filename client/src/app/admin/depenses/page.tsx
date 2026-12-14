@@ -12,7 +12,7 @@ import CategoriesDialog from "@/features/admin/expenses/CategoriesDialog";
 import ChargesPanel from "@/features/admin/expenses/ChargesPanel";
 import ExpenseFormDialog from "@/features/admin/expenses/ExpenseFormDialog";
 import { EXPENSE_PRINT_SECTIONS, expensesSheet, type ExpensePrintSection } from "@/features/admin/expenses/expensesSheet";
-import { expensesHref, monthOf, netProfit, yearOf } from "@/features/admin/expenses/expensesView";
+import { expensesHref, netProfit } from "@/features/admin/expenses/expensesView";
 import VoidExpenseDialog from "@/features/admin/expenses/VoidExpenseDialog";
 import HistoryPrintDialog from "@/features/admin/history/HistoryPrintDialog";
 import HistoryPrintSheet from "@/features/admin/history/HistoryPrintSheet";
@@ -35,7 +35,7 @@ export default function ExpensesPage() {
 
 // Les dépenses du patron (06/12) : il enregistre CHAQUE dépense (électricité, loyer, retour, pièces, achat de PC…) dans une
 // catégorie qu'il a nommée lui-même, avec une description, une date, un montant. La période (jour, mois, année) donne les
-// totaux et le cumul par catégorie. Les charges fixes du mois (loyer…) se cochent. Une dépense ne se supprime jamais :
+// totaux et le cumul par catégorie. Les charges fixes (loyer, salaires…) se paient à leur échéance. Une dépense ne se supprime jamais :
 // elle se corrige ou s'annule, avec une trace. Les achats de marchandise sont comptés à part : ils ne diminuent pas le
 // bénéfice net, le prix d'achat des produits vendus étant déjà retranché dans le bénéfice des ventes. Admin seulement.
 function Expenses() {
@@ -125,9 +125,7 @@ function Expenses() {
         </p>
       ) : null}
 
-      {/* Les charges du mois (loyer…) dans les vues Jour et Mois ; celles de l'année (assurance…) dans toutes les vues. */}
-      {view.kind !== "year" ? <ChargesPanel period={monthOf(view.anchor)} label={periodLabel("month", view.anchor).toLowerCase()} /> : null}
-      <ChargesPanel period={yearOf(view.anchor)} label={`l'année ${yearOf(view.anchor)}`} />
+      <ChargesPanel today={today} />
 
       {data && totals ? (
         <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4 transition-opacity"} aria-busy={isFetching}>
@@ -145,16 +143,16 @@ function Expenses() {
               title="Charges"
               value={
                 <Cost label="Charges" id={PROFIT_KEY}>
-                  {formatPrice(totals.operating)}
+                  {formatPrice(data.counted)}
                 </Cost>
               }
-              delta={<span className="text-ink-muted">Retranchées du bénéfice</span>}
+              delta={<span className="text-ink-muted">Loyer et charges fixes répartis par mois</span>}
             />
             <Tile
               title="Bénéfice net après charges"
               value={
                 <Cost label="Bénéfice net" id={PROFIT_KEY}>
-                  {profit === null ? "…" : formatPrice(netProfit(profit, totals.operating))}
+                  {profit === null ? "…" : formatPrice(netProfit(profit, data.counted))}
                 </Cost>
               }
               delta={<span className="text-ink-muted">{label}</span>}
@@ -179,8 +177,27 @@ function Expenses() {
             />
           </section>
 
+          {data.shares.length > 0 ? (
+            <section aria-label="Parts des charges fixes" className="card p-4">
+              <h2 className="text-lg">Charges fixes comptées sur la période</h2>
+              <p className="mb-2 text-xs text-ink-muted">La part de chaque paiement qui revient à {label}, même payé avant.</p>
+              <ul className="divide-y divide-line">
+                {data.shares.map((share) => (
+                  <li key={share.name} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                    <span className="font-semibold">{share.name}</span>
+                    <span className="font-display font-bold tabular-nums">
+                      <Cost label={`Part de ${share.name}`} id={PROFIT_KEY}>
+                        {formatPrice(share.amount)}
+                      </Cost>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           <section aria-label="Cumul par catégorie" className="card p-4">
-            <h2 className="mb-2 text-lg">Par catégorie</h2>
+            <h2 className="mb-2 text-lg">Payé par catégorie</h2>
             {totals.byCategory.length === 0 ? (
               <p className="text-ink-muted">Aucune dépense sur cette période.</p>
             ) : (
