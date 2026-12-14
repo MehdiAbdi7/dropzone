@@ -9,8 +9,8 @@ import { useListDismiss } from "./useListDismiss";
 
 // Un bouton de filtre de la capsule de la Boutique (« Type », « Marque ») et sa liste (25/11,
 // demande de Mehdi : des listes plutôt que des puces). Sur ordinateur, la liste s'ouvre sous le
-// bouton ; sur téléphone, c'est une feuille du bas, comme le sélecteur de modèles des séries
-// (ModelPicker). Les lignes sont les mêmes des deux côtés : coche devant le choix, logo, nom,
+// bouton ; sur téléphone, c'est une feuille du bas, avec le fond assombri.
+// Les lignes sont les mêmes des deux côtés : coche devant le choix, logo, nom,
 // nombre à droite.
 export default function FilterPicker({
   label,

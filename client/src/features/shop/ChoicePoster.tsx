@@ -3,7 +3,7 @@ import type { Palette } from "@/config/colors";
 import ChoiceColumn from "./ChoiceColumn";
 import type { ChoiceColumnData } from "./choiceColumns";
 import PosterSlider from "./PosterSlider";
-import { glowColor, posterLayout } from "./series";
+import { glowColor } from "./series";
 
 // L'affiche de choix (05/11) : l'étape Couleur, puis Neuf scellé / Affaire, au style de
 // l'affiche de la série (SeriesPoster) : bloc toujours sombre, colonnes à glisser sur
@@ -50,8 +50,7 @@ export default function ChoicePoster({
               ? CONDITION_LABELS[column.badge === "new" ? "new" : "refurbished"]
               : column.title,
           )}
-          unavailable={columns.map((column) => column.href === null)}
-          layout={posterLayout(columns.length)}
+          layout="columns"
         >
           {columns.map((column, index) => (
             <ChoiceColumn

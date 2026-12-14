@@ -2,53 +2,53 @@
 
 import { Children, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import EdgeHint from "@/components/ui/EdgeHint";
-import ModelPicker from "./ModelPicker";
 import { usePosterFit } from "./usePosterFit";
 
-// Les modèles d'une affiche, qu'on fait glisser de gauche à droite sur téléphone (et sur
-// ordinateur à partir de 5 modèles). Pour qu'on ne rate pas qu'il y en a d'autres, trois
-// indices : le sélecteur en haut (flèches ‹ ›, nom, liste de tous les modèles, compteur),
-// les voisins qui dépassent et une petite poussée à l'arrivée. Le nom du sélecteur suit le
-// défilement, et un clic dans le sélecteur fait défiler la piste (goTo).
-// Le modèle affiché est toujours au centre, du premier au dernier (06/11) : les marges de
-// chaque côté sont calculées en CSS (.poster-track dans styles/series-posters.css), sans JavaScript.
-// Avec 4 modèles ou moins, l'ordinateur les montre en colonnes et cache les contrôles.
+// Les modèles d'une affiche, qu'on fait glisser de gauche à droite : sur téléphone, un à la fois ; sur ordinateur, trois à la
+// fois pour une série (`slider`), tous de la même taille, même quand il n'y en a qu'un ou deux. Une flèche de chaque côté, seulement s'il reste un modèle par là : elle avance d'un seul modèle.
+// (14/12, demande de Mehdi : la liste déroulante et le compteur de l'ordinateur sont retirés, et la série s'ouvre sur les
+// trois premiers au lieu d'un seul au centre.) Le choix Neuf / Occasion (`columns`) reste en deux colonnes.
 export default function PosterSlider({
   names,
-  unavailable,
   layout,
   children,
 }: {
   names: string[];
-  unavailable?: boolean[];
   layout: "columns" | "slider";
   children: ReactNode;
 }) {
   const trackRef = useRef<HTMLUListElement>(null);
   // Toute l'affiche dans la fenêtre sur ordinateur : la photo s'ajuste à la place qui reste (usePosterFit).
   usePosterFit(trackRef);
+  // Le premier modèle visible, et s'il en reste après les derniers visibles.
   const [index, setIndex] = useState(0);
+  const [more, setMore] = useState(true);
   const items = Children.toArray(children);
   const count = items.length;
   const many = count > 1;
-  // Le sélecteur (flèches, liste des modèles, compteur) est retiré sur téléphone (02/12, demande de Mehdi, pour gagner ~80 px) :
-  // on passe d'un modèle à l'autre en glissant le doigt. Sur ordinateur, il reste seulement quand il y a trop de modèles pour
-  // les montrer en colonnes.
-  const desktop = layout === "columns" ? "hidden" : "max-md:hidden";
+  const window3 = layout === "slider";
 
-  // L'index affiché suit le défilement : la position divisée par la largeur d'un pas.
+  // Tout suit le défilement : la position divisée par la largeur d'un pas.
   useEffect(() => {
     const track = trackRef.current;
     if (!track || !many) {
       return;
     }
-    const onScroll = () => {
+    const update = () => {
       const [first, second] = track.children as HTMLCollectionOf<HTMLElement>;
       const step = second ? second.offsetLeft - first.offsetLeft : track.clientWidth;
       setIndex(Math.max(0, Math.min(count - 1, Math.round(track.scrollLeft / step))));
+      // Sur le dernier modèle et non sur la fin du défilement : la lueur d'une photo dépasse un peu, la piste est plus longue.
+      const last = track.children[count - 1] as HTMLElement;
+      setMore(last.offsetLeft + last.offsetWidth > track.scrollLeft + track.clientWidth + 2);
     };
-    track.addEventListener("scroll", onScroll, { passive: true });
-    return () => track.removeEventListener("scroll", onScroll);
+    update();
+    track.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      track.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
   }, [count, many]);
 
   function goTo(target: number) {
@@ -62,35 +62,26 @@ export default function PosterSlider({
     track.scrollTo({ left: item.offsetLeft - first.offsetLeft, behavior: reduced ? "auto" : "smooth" });
   }
 
-  return (
-    <div className="space-y-4">
-      {many ? (
-        <ModelPicker names={names} unavailable={unavailable} index={index} onSelect={goTo} className={desktop} />
-      ) : null}
+  // En colonnes (ordinateur), tout est déjà visible : les flèches ne servent qu'au téléphone.
+  const arrows = window3 ? "" : "md:hidden";
 
-      <div className="poster-frame relative">
-        <ul
-          ref={trackRef}
-          className={`poster-track ${layout === "columns" ? "poster-track-fit" : ""} ${many ? "" : "poster-track-single"}`}
-          style={{ "--cols": count } as CSSProperties}
-        >
-          {items.map((item, i) => (
-            <li key={names[i]} data-active={i === index ? "true" : undefined} className={many ? "poster-slide" : "poster-single"}>
-              {item}
-            </li>
-          ))}
-          {many ? <li aria-hidden="true" className="poster-spacer" /> : null}
-        </ul>
-        {/* Sur téléphone (02/12, demande de Mehdi), plus de morceau du voisin qui dépasse : une flèche timide, au milieu de
-            chaque bord, dit qu'il y a un autre modèle de ce côté (à droite sur le premier, des deux côtés au milieu, à gauche
-            sur le dernier). Un toucher y mène aussi. */}
-        {many ? (
-          <>
-            {index > 0 ? <EdgeHint side="left" onClick={() => goTo(index - 1)} label={`Modèle précédent : ${names[index - 1]}`} className="md:hidden" /> : null}
-            {index < count - 1 ? <EdgeHint side="right" onClick={() => goTo(index + 1)} label={`Modèle suivant : ${names[index + 1]}`} className="md:hidden" /> : null}
-          </>
-        ) : null}
-      </div>
+  return (
+    <div className={`poster-frame relative ${window3 ? "poster-frame-window" : ""}`}>
+      <ul
+        ref={trackRef}
+        className={`poster-track ${window3 ? "poster-track-window" : "poster-track-fit"} ${many ? "" : "poster-track-single"}`}
+        style={{ "--cols": count } as CSSProperties}
+      >
+        {items.map((item, i) => (
+          <li key={names[i]} data-active={i === index ? "true" : undefined} className={many ? "poster-slide" : "poster-single"}>
+            {item}
+          </li>
+        ))}
+        {many ? <li aria-hidden="true" className="poster-spacer" /> : null}
+      </ul>
+      {/* Plus de morceau du voisin qui dépasse sur téléphone (02/12) : la flèche dit qu'il y a un autre modèle de ce côté. */}
+      {many && index > 0 ? <EdgeHint side="left" onClick={() => goTo(index - 1)} label="Modèle précédent" className={arrows} /> : null}
+      {many && more ? <EdgeHint side="right" onClick={() => goTo(index + 1)} label="Modèle suivant" className={arrows} /> : null}
     </div>
   );
 }
