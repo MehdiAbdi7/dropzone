@@ -16,6 +16,13 @@ type Totals = { sales: number; orders: number; profit: number; collected: number
 // L'instant d'une vente : celui de son premier encaissement (comme `validSales` pour le jour), sinon la création de la commande.
 // Les dates sont stockées en UTC sans fuseau : on les déclare UTC, puis on les ramène à l'heure d'Alger (UTC+1).
 const hourOf = (instant: Prisma.Sql) => Prisma.sql`EXTRACT(HOUR FROM ((${instant} AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Algiers'))::int`;
+// Les pertes de démontage d'une période, par jour (14/12) : elles se retranchent du bénéfice.
+const lossesByDay = (from: string, to: string) => prisma.$queryRaw<{ day: string; hour: number; loss: bigint }[]>`
+  SELECT dismantled_on::text AS day, ${hourOf(Prisma.sql`dismantled_at`)} AS hour, SUM(dismantle_loss) AS loss
+  FROM trade_ins
+  WHERE dismantled_on BETWEEN ${from}::date AND ${to}::date
+  GROUP BY 1, 2`;
+
 const saleInstants = (today: string) => Prisma.sql`
   SELECT s.id, s.total,
          COALESCE((SELECT MIN(m.created_at) FROM money_movements m
@@ -51,6 +58,7 @@ async function getHourly(today: string) {
   const byHour = Array.from({ length: 24 }, (_, hour) => ({ date: today, hour, sales: 0, orders: 0, profit: 0, collected: 0 }));
   for (const row of salesRows) Object.assign(byHour[row.hour], { sales: Number(row.sales), orders: Number(row.orders) });
   for (const row of profitRows) Object.assign(byHour[row.hour], { profit: Number(row.profit) });
+  for (const row of await lossesByDay(today, today)) byHour[row.hour].profit -= Number(row.loss);
   for (const row of collectedRows) Object.assign(byHour[row.hour], { collected: Number(row.collected) });
   return byHour;
 }
@@ -121,6 +129,10 @@ export async function getOverview(days: OverviewDays, now: Date = new Date()) {
   }
   for (const row of salesRows) Object.assign(byDay.get(row.day) ?? {}, { sales: Number(row.sales), orders: Number(row.orders) });
   for (const row of profitRows) Object.assign(byDay.get(row.day) ?? {}, { profit: Number(row.profit) });
+  for (const row of await lossesByDay(from, today)) {
+    const day = byDay.get(row.day);
+    if (day) day.profit -= Number(row.loss);
+  }
   for (const row of collectedRows) Object.assign(byDay.get(row.day) ?? {}, { collected: Number(row.collected) });
 
   // Aujourd'hui seulement : un point par HEURE (24), au lieu d'un seul point pour la journée.

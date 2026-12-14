@@ -14,6 +14,9 @@ const PART = {
   purchasePrice: true,
   salePrice: true,
   stock: true,
+  salvaged: true,
+  compatible: true,
+  batteryHealth: true,
   createdAt: true,
   updatedAt: true,
   compatibleModels: { select: { id: true }, orderBy: { id: "asc" } },
@@ -38,7 +41,7 @@ export async function nameConflict<T>(action: () => Promise<T>): Promise<T> {
     return await action();
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2002") throw new AppError(409, "Une pièce porte déjà ce nom");
+      if (error.code === "P2002") throw new AppError(409, "Une pièce porte déjà ce nom avec le même état");
       if (error.code === "P2003") throw new AppError(400, "Cette catégorie n'existe pas");
       if (error.code === "P2025") throw new AppError(400, "Ce modèle n'existe pas");
     }

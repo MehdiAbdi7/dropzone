@@ -2,14 +2,14 @@
 // responsable commande (lot 7). On retire ces clés, à n'importe quelle profondeur d'une réponse.
 // `partsCost` : ce que les pièces d'une réparation ont coûté (atelier, étape 3). `repairCost` : la remise en état d'un
 // téléphone repris (04/12, les reprises sont consultables).
-const COST_KEYS = new Set(["unitCost", "purchasePrice", "profit", "margin", "partsCost", "repairCost"]);
+const COST_KEYS = new Set(["unitCost", "purchasePrice", "profit", "margin", "partsCost", "repairCost", "dismantleLoss"]);
 
 // Ce qui ne sort jamais du compte du Gérant, même avec le code : les dépenses du magasin (13/12).
 export const OWNER_KEYS: ReadonlySet<string> = new Set(["expenses"]);
 
 // Ce que le technicien garde (atelier, étape 5) : le prix d'achat des pièces, jamais le bénéfice ni la marge. Depuis le
 // 21/11 il voit aussi l'argent du client (main-d'œuvre, prix, total) : ce n'est pas un coût, rien n'est retiré.
-export const TECHNICIAN_COST_KEYS: ReadonlySet<string> = new Set(["unitCost", "purchasePrice", "partsCost"]);
+export const TECHNICIAN_COST_KEYS: ReadonlySet<string> = new Set(["unitCost", "purchasePrice", "partsCost", "repairCost"]);
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;

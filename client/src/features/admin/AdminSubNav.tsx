@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import PendingBadge from "./alerts/PendingBadge";
+import { useTradeInsQuery } from "./api/exchangeApi";
 import { usePendingDeliveries, useReservedPickups } from "./alerts/usePendingDeliveries";
 import { useAdminRole } from "./AdminRoleContext";
 import { activeTab, sectionFor, visibleTabs } from "./navConfig";
@@ -17,9 +18,12 @@ export default function AdminSubNav() {
   const reservations = useReservedPickups().todo.length;
   const role = useAdminRole();
   const section = sectionFor(path);
+  const tabs = section ? visibleTabs(section, role) : [];
+  // Les reprises pas encore mises en vente (ni démontées) : interrogées seulement quand leur onglet est à l'écran.
+  const { data: tradeIns } = useTradeInsQuery("pending", { skip: !tabs.some((tab) => tab.href === "/admin/reprises"), pollingInterval: 60_000 });
+  const reprises = tradeIns?.length ?? 0;
   if (!section?.tabs) return null;
   const current = activeTab(section, path, params);
-  const tabs = visibleTabs(section, role);
   // Un seul onglet permis (le vendeur dans l'Atelier) : une rangée d'un bouton ne sert à rien.
   if (tabs.length < 2) return null;
 
@@ -38,6 +42,7 @@ export default function AdminSubNav() {
             {tab.label}
             {tab.href === "/admin/livraisons" ? <PendingBadge count={pending} /> : null}
             {tab.href === "/admin/commandes?type=pickup" ? <PendingBadge count={reservations} /> : null}
+            {tab.href === "/admin/reprises" ? <PendingBadge count={reprises} label={`${reprises} reprise${reprises > 1 ? "s" : ""} à traiter`} /> : null}
           </Link>
         ))}
       </div>

@@ -91,6 +91,8 @@ export type History = {
     // Les réductions accordées sur les ventes de la période (lot 3).
     discount: number;
     returnFees: number;
+    // La perte des reprises démontées (14/12), déjà retranchée du bénéfice. Absente sans le code.
+    dismantleLoss?: number;
     // Les dépenses du patron sur la période (06/12) : `operating` (charges) se retranche du bénéfice pour donner le bénéfice
     // net ; `stock` (achats de marchandise) est montré à part, leur coût étant déjà dans le bénéfice des ventes.
     // Absent hors du compte du Gérant (13/12) : pas de bénéfice net.

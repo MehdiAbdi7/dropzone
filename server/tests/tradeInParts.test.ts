@@ -58,158 +58,148 @@ async function tradeInRow(over: { price?: number; repairCost?: number; listedAt?
 }
 
 const dismantle = (agent: Agent, id: number, parts: object[]) => agent.post(`/admin/trade-ins/${id}/dismantle`).send({ parts });
-const usePart = (agent: Agent, id: number, partId: number, quantity: number) => agent.post(`/admin/trade-ins/${id}/parts`).send({ partId, quantity });
+const usePart = (agent: Agent, id: number, partId: number, quantity: number, replacedPart?: string) =>
+  agent.post(`/admin/trade-ins/${id}/parts`).send({ partId, quantity, ...(replacedPart ? { replacedPart } : {}) });
 const partRow = (id: number) => prisma.part.findUniqueOrThrow({ where: { id } });
+const row = (id: number) => prisma.tradeIn.findUniqueOrThrow({ where: { id } });
+const recovered = async (over: Record<string, unknown> = {}) => ({
+  name: "Batterie iPhone 15 Pro Max",
+  categoryId: await partCategoryId(),
+  salePrice: 9_000,
+  batteryHealth: 90,
+  quantity: 1,
+  unitCost: 6_000,
+  ...over,
+});
 
 describe("POST /admin/trade-ins/:id/dismantle", () => {
-  it("les pièces entrent au stock à 0 DA, le prix d'achat devient la moyenne, la reprise disparaît", async () => {
+  it("répartit le prix entre les pièces, note la perte et garde la reprise hors de la liste", async () => {
     const agent = await adminAgent();
-    const battery = await makePart("Batterie iPhone 13", 2, 3_500, 6_000);
-    const camera = await makePart("Caméra iPhone 13", 0, 9_999, 12_000);
-    const reprise = await tradeInRow();
+    const reprise = await tradeInRow({ price: 90_000, linked: false });
 
     const response = await dismantle(agent, reprise.id, [
-      { partId: battery.id, quantity: 2 },
-      { partId: camera.id, quantity: 1 },
+      await recovered(),
+      await recovered({ name: "Caméra arrière iPhone 15 Pro Max", batteryHealth: null, unitCost: 15_000 }),
+      await recovered({ name: "Écran iPhone 15 Pro Max", batteryHealth: null, unitCost: 45_000 }),
     ]);
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     expect(response.body.data).toEqual({ id: reprise.id, added: 3 });
+    expect(await row(reprise.id)).toMatchObject({ dismantleLoss: 24_000 });
+    expect((await agent.get("/admin/trade-ins")).body.data).toEqual([]);
 
-    // 2 à 3 500 plus 2 à 0 : prix d'achat 1 750. Sans stock, le prix devient celui de l'arrivage : 0.
-    expect(await partRow(battery.id)).toMatchObject({ stock: 4, purchasePrice: 1_750 });
-    expect(await partRow(camera.id)).toMatchObject({ stock: 1, purchasePrice: 0 });
-    const movements = await prisma.partMovement.findMany({ where: { kind: "salvage" }, orderBy: { id: "asc" } });
-    expect(movements).toHaveLength(2);
-    expect(movements[0]).toMatchObject({ partId: battery.id, delta: 2, unitCost: 0, stockAfter: 4, tradeInId: reprise.id });
-    expect(movements[0].note).toContain("Démontage");
+    const battery = await prisma.part.findFirstOrThrow({ where: { name: { startsWith: "Batterie" } }, include: { compatibleModels: true } });
+    expect(battery).toMatchObject({ salvaged: true, compatible: false, batteryHealth: 90, stock: 1, purchasePrice: 6_000, salePrice: 9_000 });
+    expect(battery.compatibleModels.map((model) => model.id)).toEqual([catalog.iphone.id]);
 
-    expect(await prisma.tradeIn.findUnique({ where: { id: reprise.id } })).toBeNull();
-    // La commande de l'échange reste : seule la reprise disparaît.
-    expect(await prisma.order.findUnique({ where: { id: reprise.orderId } })).not.toBeNull();
+    // La perte se retranche du bénéfice : au tableau de bord et dans l'Historique.
+    const overview = (await agent.get("/admin/stats/overview").query({ days: 7 })).body.data;
+    expect(overview.series.at(-1).profit).toBe(-24_000);
+    const today = overview.series.at(-1).date;
+    const history = (await agent.get("/admin/history").query({ from: today, to: today })).body.data;
+    expect(history.totals.profit).toBe(-24_000);
+    expect(history.totals.dismantleLoss).toBe(24_000);
+    expect(await prisma.moneyMovement.count()).toBe(0);
   });
 
-  it("une pièce absente de la liste est créée à 0 DA, avec son prix de revente, liée à l'appareil démonté", async () => {
+  it("une neuve et une récupérée du même nom restent deux lignes ; le même état s'additionne au prix moyen", async () => {
     const agent = await adminAgent();
-    const categoryId = await partCategoryId("Caméra");
-    const reprise = await tradeInRow();
+    const fresh = await makePart("Batterie iPhone 15 Pro Max", 2, 8_000, 12_000);
+    const first = await tradeInRow({ price: 90_000 });
+    const second = await tradeInRow({ price: 90_000 });
+    expect((await dismantle(agent, first.id, [await recovered({ unitCost: 4_000 })])).status).toBe(200);
+    expect((await dismantle(agent, second.id, [await recovered({ unitCost: 6_000 })])).status).toBe(200);
 
-    const response = await dismantle(agent, reprise.id, [{ name: "Caméra  arrière iPhone 15 Pro Max", categoryId, salePrice: 12_000, quantity: 2 }]);
-    expect(response.status, JSON.stringify(response.body)).toBe(200);
-    expect(response.body.data).toEqual({ id: reprise.id, added: 2 });
-
-    const part = await prisma.part.findFirstOrThrow({ include: { compatibleModels: true } });
-    expect(part).toMatchObject({ name: "Caméra arrière iPhone 15 Pro Max", categoryId, salePrice: 12_000, purchasePrice: 0, stock: 2 });
-    expect(part.compatibleModels.map((model) => model.id)).toEqual([catalog.iphone.id]);
-    const movement = await prisma.partMovement.findFirstOrThrow({ where: { partId: part.id } });
-    expect(movement).toMatchObject({ kind: "salvage", delta: 2, unitCost: 0, stockAfter: 2, tradeInId: reprise.id });
+    expect(await partRow(fresh.id)).toMatchObject({ stock: 2, purchasePrice: 8_000, salvaged: false });
+    expect(await prisma.part.findMany({ where: { salvaged: true } })).toMatchObject([{ stock: 2, purchasePrice: 5_000, batteryHealth: 90 }]);
   });
 
   describe("refus : rien n'est écrit", () => {
-    it("une pièce nouvelle au nom déjà pris : les autres pièces ne bougent pas", async () => {
-      const agent = await adminAgent();
-      const part = await makePart("Batterie iPhone 13", 2);
-      const reprise = await tradeInRow();
-      const response = await dismantle(agent, reprise.id, [
-        { partId: part.id, quantity: 1 },
-        { name: "batterie iphone 13", categoryId: part.categoryId, salePrice: 1_000, quantity: 1 },
-      ]);
-      expect(response.status).toBe(409);
-      expect(await stockOf(part.id)).toBe(2);
-      expect(await prisma.part.count()).toBe(1);
-      expect(await prisma.tradeIn.count()).toBe(1);
-    });
-    it("une reprise payée au client", async () => {
-      const agent = await adminAgent();
-      const part = await makePart("Batterie iPhone 13", 2);
-      const reprise = await tradeInRow({ price: 150_000 });
-      expect((await dismantle(agent, reprise.id, [{ partId: part.id, quantity: 1 }])).status).toBe(409);
-      expect(await stockOf(part.id)).toBe(2);
-      expect(await prisma.tradeIn.count()).toBe(1);
-    });
+    const untouched = async (id: number) => {
+      expect(await prisma.part.count()).toBe(0);
+      expect((await row(id)).dismantledAt).toBeNull();
+    };
 
-    it("une reprise à 0 DA qui ne vient pas d'un remplacement sous garantie", async () => {
+    it("des pièces qui valent plus que l'appareil", async () => {
       const agent = await adminAgent();
-      const part = await makePart("Batterie iPhone 13", 2);
-      const reprise = await tradeInRow({ linked: false });
-      expect((await dismantle(agent, reprise.id, [{ partId: part.id, quantity: 1 }])).status).toBe(409);
-      expect(await stockOf(part.id)).toBe(2);
-      expect(await prisma.tradeIn.count()).toBe(1);
-    });
-
-    it("une reprise déjà remise en état (frais saisis)", async () => {
-      const agent = await adminAgent();
-      const part = await makePart("Batterie iPhone 13", 2);
-      const reprise = await tradeInRow({ repairCost: 3_000 });
-      expect((await dismantle(agent, reprise.id, [{ partId: part.id, quantity: 1 }])).status).toBe(409);
-      expect(await stockOf(part.id)).toBe(2);
+      const reprise = await tradeInRow({ price: 5_000 });
+      expect((await dismantle(agent, reprise.id, [await recovered()])).status).toBe(409);
+      await untouched(reprise.id);
     });
 
     it("une reprise déjà en vente", async () => {
       const agent = await adminAgent();
-      const part = await makePart("Batterie iPhone 13", 2);
-      const reprise = await tradeInRow({ listedAt: new Date() });
-      expect((await dismantle(agent, reprise.id, [{ partId: part.id, quantity: 1 }])).status).toBe(409);
-      expect(await stockOf(part.id)).toBe(2);
+      const reprise = await tradeInRow({ price: 90_000, listedAt: new Date() });
+      expect((await dismantle(agent, reprise.id, [await recovered()])).status).toBe(409);
+      await untouched(reprise.id);
     });
 
-    it("une pièce inconnue : les autres pièces ne bougent pas non plus", async () => {
+    it("une reprise inconnue, ou un corps invalide", async () => {
       const agent = await adminAgent();
-      const part = await makePart("Batterie iPhone 13", 2);
-      const reprise = await tradeInRow();
-      const response = await dismantle(agent, reprise.id, [
-        { partId: part.id, quantity: 1 },
-        { partId: 999_999, quantity: 1 },
-      ]);
-      expect(response.status).toBe(404);
-      expect(await stockOf(part.id)).toBe(2);
-      expect(await prisma.partMovement.count()).toBe(0);
-      expect(await prisma.tradeIn.count()).toBe(1);
-    });
-
-    it("une reprise inconnue", async () => {
-      const agent = await adminAgent();
-      const part = await makePart("Batterie iPhone 13", 2);
-      expect((await dismantle(agent, 999_999, [{ partId: part.id, quantity: 1 }])).status).toBe(404);
-    });
-
-    it("un corps invalide : aucune pièce, quantité 0, même pièce deux fois", async () => {
-      const agent = await adminAgent();
-      const part = await makePart("Batterie iPhone 13", 2);
-      const reprise = await tradeInRow();
+      const reprise = await tradeInRow({ price: 90_000 });
+      expect((await dismantle(agent, 999_999, [await recovered()])).status).toBe(404);
       expect((await dismantle(agent, reprise.id, [])).status).toBe(400);
-      expect((await dismantle(agent, reprise.id, [{ partId: part.id, quantity: 0 }])).status).toBe(400);
-      expect(
-        (
-          await dismantle(agent, reprise.id, [
-            { partId: part.id, quantity: 1 },
-            { partId: part.id, quantity: 1 },
-          ])
-        ).status,
-      ).toBe(400);
-      expect(await stockOf(part.id)).toBe(2);
+      expect((await dismantle(agent, reprise.id, [await recovered({ quantity: 0 })])).status).toBe(400);
+      expect((await dismantle(agent, reprise.id, [await recovered(), await recovered()])).status).toBe(400);
+      await untouched(reprise.id);
+    });
+
+    it("démontée une fois, elle ne se démonte, ne se répare ni ne se vend plus, et son échange reste", async () => {
+      const agent = await adminAgent();
+      const part = await makePart("Nappe", 2);
+      const reprise = await tradeInRow({ price: 90_000, linked: false });
+      expect((await dismantle(agent, reprise.id, [await recovered()])).status).toBe(200);
+      expect((await dismantle(agent, reprise.id, [await recovered()])).status).toBe(409);
+      expect((await usePart(agent, reprise.id, part.id, 1)).status).toBe(409);
+      expect((await agent.post(`/admin/trade-ins/${reprise.id}/publish`).send({ price: 100_000 })).status).toBe(409);
+      expect((await agent.delete(`/admin/orders/${reprise.orderId}`)).status).toBe(409);
     });
   });
 
-  it("deux démontages en même temps : un seul passe, le stock n'est pas doublé", async () => {
+  it("deux démontages en même temps : un seul passe", async () => {
     const agent = await adminAgent();
-    const part = await makePart("Batterie iPhone 13", 2);
-    const reprise = await tradeInRow();
-    const results = await Promise.all([dismantle(agent, reprise.id, [{ partId: part.id, quantity: 1 }]), dismantle(agent, reprise.id, [{ partId: part.id, quantity: 1 }])]);
-    expect(results.map((result) => result.status).sort()).toEqual([200, 404]);
-    expect(await stockOf(part.id)).toBe(3);
+    const reprise = await tradeInRow({ price: 90_000 });
+    const line = await recovered();
+    const results = await Promise.all([dismantle(agent, reprise.id, [line]), dismantle(agent, reprise.id, [line])]);
+    expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
+    expect(await prisma.part.findMany()).toMatchObject([{ stock: 1 }]);
   });
 
   it("au technicien aussi, pas au vendeur", async () => {
-    const part = await makePart("Batterie iPhone 13", 2);
-    const reprise = await tradeInRow();
+    const reprise = await tradeInRow({ price: 90_000 });
+    await prisma.tradeIn.update({ where: { id: reprise.id }, data: { repairCost: 5_500 } });
     const seller = (await loginAs("seller", "vendeur@test.dz")).agent;
-    expect((await dismantle(seller, reprise.id, [{ partId: part.id, quantity: 1 }])).status).toBe(403);
+    expect((await dismantle(seller, reprise.id, [await recovered()])).status).toBe(403);
     const technician = (await loginAs("technician", "tech@test.dz")).agent;
-    expect((await dismantle(technician, reprise.id, [{ partId: part.id, quantity: 1 }])).status).toBe(200);
+    // Le technicien voit ce que les pièces posées ont coûté, sinon sa perte serait fausse ; le vendeur non.
+    expect((await technician.get("/admin/trade-ins")).body.data[0].repairCost).toBe(5_500);
+    expect((await seller.get("/admin/trade-ins")).body.data[0]).not.toHaveProperty("repairCost");
+    expect((await dismantle(technician, reprise.id, [await recovered()])).status).toBe(200);
   });
 });
 
 describe("POST /admin/trade-ins/:id/parts", () => {
+  it("la fiche dit la pièce remplacée, compatible ou non, et la santé de la batterie posée", async () => {
+    const agent = await adminAgent();
+    const reprise = await tradeInRow({ price: 150_000 });
+    const used = await makePart("Batterie occasion", 2);
+    await prisma.part.update({ where: { id: used.id }, data: { salvaged: true, compatible: true, batteryHealth: 90 } });
+    expect((await usePart(agent, reprise.id, used.id, 1, "Batterie")).status).toBe(200);
+    expect((await row(reprise.id)).sheet).toMatchObject({ replacedParts: ["Batterie"], compatibleParts: ["Batterie"], batteryHealth: 90 });
+
+    // Une neuve d'origine sans pourcentage : la batterie redevient à 100 % et n'est plus « compatible ».
+    const fresh = await makePart("Batterie neuve", 2);
+    expect((await usePart(agent, reprise.id, fresh.id, 1, "Batterie")).status).toBe(200);
+    expect((await row(reprise.id)).sheet).toMatchObject({ replacedParts: ["Batterie"], compatibleParts: [], batteryHealth: 100 });
+  });
+
+  it("sans pièce remplacée à noter, la fiche ne change pas", async () => {
+    const agent = await adminAgent();
+    const reprise = await tradeInRow({ price: 150_000 });
+    const part = await makePart("Vis", 5);
+    expect((await usePart(agent, reprise.id, part.id, 1)).status).toBe(200);
+    expect((await row(reprise.id)).sheet).toEqual({});
+  });
+
   it("la pièce sort du stock et son prix d'achat s'ajoute aux frais de remise en état", async () => {
     const agent = await adminAgent();
     const part = await makePart("Batterie iPhone 13", 5, 3_500, 6_000);
@@ -262,7 +252,7 @@ describe("POST /admin/trade-ins/:id/parts", () => {
 });
 
 describe("GET /admin/trade-ins", () => {
-  it("dit d'où vient une reprise (la réparation R-…) et si elle se démonte", async () => {
+  it("dit d'où vient une reprise (la réparation R-…)", async () => {
     const agent = await adminAgent();
     const plain = await tradeInRow({ price: 150_000, linked: false });
     const free = await tradeInRow({ linked: false });
@@ -285,15 +275,9 @@ describe("GET /admin/trade-ins", () => {
       },
     });
 
-    const rows = (await agent.get("/admin/trade-ins").expect(200)).body.data as { id: number; repairNumber: number | null; dismantlable: boolean }[];
-    expect(rows.find((row) => row.id === plain.id)).toMatchObject({ repairNumber: null, dismantlable: false });
-    // À 0 DA mais sans fiche : pas démontable (seul un remplacement sous garantie l'est).
-    expect(rows.find((row) => row.id === unlinkedFree.id)).toMatchObject({ repairNumber: null, dismantlable: false });
-    expect(rows.find((row) => row.id === free.id)).toMatchObject({ repairNumber: repair.number, dismantlable: true });
-
-    // Remise en état commencée : on ne la démonte plus.
-    await prisma.tradeIn.update({ where: { id: free.id }, data: { repairCost: 2_000 } });
-    const after = (await agent.get("/admin/trade-ins").expect(200)).body.data as { id: number; dismantlable: boolean }[];
-    expect(after.find((row) => row.id === free.id)!.dismantlable).toBe(false);
+    const rows = (await agent.get("/admin/trade-ins").expect(200)).body.data as { id: number; repairNumber: number | null }[];
+    expect(rows.find((row) => row.id === plain.id)).toMatchObject({ repairNumber: null });
+    expect(rows.find((row) => row.id === unlinkedFree.id)).toMatchObject({ repairNumber: null });
+    expect(rows.find((row) => row.id === free.id)).toMatchObject({ repairNumber: repair.number });
   });
 });

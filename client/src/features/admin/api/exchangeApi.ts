@@ -32,7 +32,6 @@ export type TradeInRow = {
   // Étape 6 : la réparation d'où vient une reprise à 0 DA (remplacement sous garantie), et si elle se démonte pour pièces.
   repairNumber: number | null;
   repairReference: string | null;
-  dismantlable: boolean;
   orderId: number;
   orderNumber: number;
   orderReference: string;
@@ -87,13 +86,13 @@ const exchangeApi = api.injectEndpoints({
       invalidatesTags: ["TradeIns"],
     }),
     // Démonter une reprise à 0 DA : les pièces récupérées entrent au stock de l'atelier, la reprise disparaît.
-    dismantleTradeIn: build.mutation<{ id: number; added: number }, { id: number; parts: ({ partId: number; quantity: number } | { name: string; categoryId: number; salePrice: number; quantity: number })[] }>({
+    dismantleTradeIn: build.mutation<{ id: number; added: number }, { id: number; parts: { name: string; categoryId: number; salePrice: number; unitCost: number; quantity: number; compatible: boolean; batteryHealth: number | null }[] }>({
       query: ({ id, parts }) => ({ url: `/admin/trade-ins/${id}/dismantle`, method: "POST", body: { parts } }),
       transformResponse: data<{ id: number; added: number }>,
       invalidatesTags: ["TradeIns", "Parts"],
     }),
     // Utiliser une pièce du stock pour remettre une reprise en état : ses frais augmentent du prix d'achat de la pièce.
-    useTradeInPart: build.mutation<{ id: number; repairCost: number }, { id: number; partId: number; quantity: number }>({
+    useTradeInPart: build.mutation<{ id: number; repairCost: number }, { id: number; partId: number; quantity: number; replacedPart?: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/trade-ins/${id}/parts`, method: "POST", body }),
       transformResponse: data<{ id: number; repairCost: number }>,
       invalidatesTags: ["TradeIns", "Parts"],

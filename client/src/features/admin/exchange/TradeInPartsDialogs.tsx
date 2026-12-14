@@ -1,25 +1,28 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { useChoicesQuery } from "@/features/admin/api/choicesApi";
 import { useDismantleTradeInMutation, useUseTradeInPartMutation, type TradeInRow } from "@/features/admin/api/exchangeApi";
-import { usePartsQuery, type PartRow } from "@/features/admin/api/partsApi";
-import { Cost } from "@/features/admin/costs/CostGuard";
+import { usePartCategoriesQuery, type PartRow } from "@/features/admin/api/partsApi";
+import { Cost, CostInput } from "@/features/admin/costs/CostGuard";
 import PartPicker, { Stepper, StockText } from "@/features/admin/parts/PartPicker";
+import PartStateFields from "@/features/admin/parts/PartStateFields";
+import { isBatteryCategory } from "@/features/admin/parts/partsView";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
-import { addSalvage, dismantleBody, newPartProblem, salvageKey, setSalvageQuantity, type SalvageLine } from "./tradeInPartsRules";
+import { addLine, dismantleBody, guessReplacedPart, recoveredTotal, type DismantleLine } from "./tradeInPartsRules";
 
 const nameOf = (tradeIn: TradeInRow) => `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`;
 // Le bas d'une fenêtre : le choix fait et son bouton restent visibles pendant qu'on fait défiler.
 const BAR = "sticky bottom-0 -mx-4 -mb-4 space-y-3 border-t border-line bg-surface p-4 sm:-mx-5 sm:-mb-5 sm:px-5";
 
-// « Démonter pour pièces » (étape 6, cahier §8) : l'appareil en panne laissé par un remplacement sous garantie n'est plus
-// réparable. On touche la catégorie, puis les pièces récupérées ; une pièce qui n'est pas encore dans la liste se crée
-// sur place (nom et prix de revente). Elles entrent au stock à 0 DA et la reprise disparaît : le dire avant de valider.
+// « Démonter pour pièces » (14/12) : on tire des pièces de l'appareil, chacune avec son état et le prix d'achat auquel on
+// l'achète d'habitude. Ce que l'appareil a coûté moins ce total est la perte du jour. Sur ordinateur, la liste du stock à
+// gauche et les pièces récupérées à droite.
 export function DismantleDialog({ open, tradeIn, onClose }: { open: boolean; tradeIn: TradeInRow; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Démonter pour pièces : ${nameOf(tradeIn)}`} size="md" onClose={onClose} closeLabel="Annuler">
+    <EditDialog open={open} title={`Démonter pour pièces : ${nameOf(tradeIn)}`} onClose={onClose} closeLabel="Annuler">
       <DismantleForm tradeIn={tradeIn} onDone={onClose} />
     </EditDialog>
   );
@@ -27,14 +30,26 @@ export function DismantleDialog({ open, tradeIn, onClose }: { open: boolean; tra
 
 // Monté seulement fenêtre ouverte : la liste des pièces récupérées repart vide à chaque ouverture.
 function DismantleForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => void }) {
-  const [lines, setLines] = useState<SalvageLine[]>([]);
+  const [lines, setLines] = useState<DismantleLine[]>([]);
+  // La clé de chaque ligne : elle ne change pas quand on tape son nom.
+  const nextKey = useRef(0);
+  const { data: categories } = usePartCategoriesQuery();
   const [dismantle, { isLoading, error }] = useDismantleTradeInMutation();
+  const { parts, error: problem } = dismantleBody(lines);
+  const cost = tradeIn.price + (tradeIn.repairCost ?? 0);
+  const loss = cost - recoveredTotal(lines);
+  // Un seul code débloque les prix d'achat de cette fenêtre.
+  const costKey = `dismantle:${tradeIn.id}`;
+
+  const add = (line: Omit<DismantleLine, "key" | "quantity" | "health">) =>
+    setLines((current) => addLine(current, { ...line, key: (nextKey.current += 1), quantity: 1, health: "" }));
+  const change = (key: number, patch: Partial<DismantleLine>) => setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (lines.length === 0) return;
+    if (problem || loss < 0) return;
     try {
-      await dismantle({ id: tradeIn.id, parts: dismantleBody(lines) }).unwrap();
+      await dismantle({ id: tradeIn.id, parts }).unwrap();
       onDone();
     } catch {
       // L'erreur RTK Query est affichée au-dessus du bouton ; la saisie reste telle quelle.
@@ -43,103 +58,131 @@ function DismantleForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () =>
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <p className="text-sm text-ink-muted">
-        Les pièces récupérées entrent au stock à 0 DA l&apos;unité et la reprise disparaît de cette liste : cela ne s&apos;annule pas.
-      </p>
-      <PartPicker
-        modelId={tradeIn.deviceModel.id}
-        details={(part) => (
-          <>
-            {formatPrice(part.salePrice)} · <StockText stock={part.stock} />
-          </>
-        )}
-        action={(part) => (
-          <button
-            type="button"
-            className="btn btn-secondary btn-small shrink-0"
-            aria-label={`Récupérer ${part.name}`}
-            onClick={() => setLines((current) => addSalvage(current, { partId: part.id, name: part.name, quantity: 1 }))}
-          >
-            + Récupérer
-          </button>
-        )}
-        footer={(categoryId) => <NewPartFields categoryId={categoryId} onAdd={(line) => setLines((current) => addSalvage(current, line))} />}
-      />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <PartPicker
+          modelId={tradeIn.deviceModel.id}
+          details={(part) => (
+            <>
+              {formatPrice(part.salePrice)} · <StockText stock={part.stock} />
+            </>
+          )}
+          action={(part) => (
+            <button
+              type="button"
+              className="btn btn-secondary btn-small shrink-0"
+              aria-label={`Récupérer ${part.name}`}
+              onClick={() =>
+                add({
+                  isNew: false,
+                  name: part.name,
+                  categoryId: part.categoryId,
+                  compatible: part.compatible ?? false,
+                  salePrice: String(part.salePrice),
+                  // Absent sans le code : à saisir.
+                  unitCost: part.purchasePrice != null ? String(part.purchasePrice) : "",
+                })
+              }
+            >
+              + Récupérer
+            </button>
+          )}
+          footer={(categoryId) => (
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              onClick={() => add({ isNew: true, name: "", categoryId, compatible: false, salePrice: "", unitCost: "" })}
+            >
+              + Une pièce qui n&apos;est pas dans la liste
+            </button>
+          )}
+        />
 
-      <div className={BAR}>
         {lines.length ? (
-          <ul className="max-h-40 space-y-2 overflow-y-auto" aria-label="Pièces récupérées">
-            {lines.map((line, index) => (
-              <li key={salvageKey(line)} className="flex items-center justify-between gap-2">
-                <p className="min-w-0 text-sm font-semibold leading-snug">
-                  {line.name}
-                  {"salePrice" in line ? <span className="block text-xs font-normal text-ink-muted">Nouvelle pièce · {formatPrice(line.salePrice)}</span> : null}
-                </p>
-                <div className="flex shrink-0 items-center gap-2">
-                  {/* « − » à 1 retire la ligne. */}
-                  <Stepper name={line.name} value={line.quantity} min={0} onChange={(quantity) => setLines((current) => setSalvageQuantity(current, index, quantity))} />
+          <ul className="space-y-2 lg:max-h-[50dvh] lg:overflow-y-auto" aria-label="Pièces récupérées">
+            {lines.map((line) => (
+              <li key={line.key} className="space-y-2 rounded-lg border border-line bg-surface p-3">
+                <div className="flex items-center justify-between gap-2">
+                  {line.isNew ? (
+                    <input
+                      className="input min-w-0 flex-1"
+                      maxLength={80}
+                      aria-label="Nom de la pièce"
+                      placeholder="Nom de la nouvelle pièce"
+                      value={line.name}
+                      onChange={(event) => change(line.key, { name: event.target.value })}
+                    />
+                  ) : (
+                    <p className="min-w-0 font-semibold leading-snug">{line.name}</p>
+                  )}
+                  <div className="flex shrink-0 items-center gap-2">
+                    {/* « − » à 1 retire la ligne. */}
+                    <Stepper
+                      name={line.name || "pièce"}
+                      value={line.quantity}
+                      min={0}
+                      onChange={(quantity) =>
+                        quantity < 1 ? setLines((current) => current.filter((other) => other.key !== line.key)) : change(line.key, { quantity })
+                      }
+                    />
+                  </div>
+                </div>
+                <PartStateFields
+                  salvagedOnly
+                  battery={isBatteryCategory(categories?.find((category) => category.id === line.categoryId)?.name)}
+                  value={{ salvaged: true, compatible: line.compatible, health: line.health }}
+                  onChange={({ compatible, health }) => change(line.key, { compatible, health })}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-sm font-semibold">
+                    <span className="label">Prix d&apos;achat (DA)</span>
+                    <CostInput revealKey={costKey} value={line.unitCost} onChange={(unitCost) => change(line.key, { unitCost })} />
+                  </label>
+                  <label className="text-sm font-semibold">
+                    <span className="label">Prix de vente (DA)</span>
+                    <input className="input" inputMode="numeric" value={line.salePrice} onChange={(event) => change(line.key, { salePrice: event.target.value.replace(/\D/g, "") })} />
+                  </label>
                 </div>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">Aucune pièce récupérée pour l&apos;instant.</p>
+          <p className="rounded-lg border border-dashed border-line p-4 text-sm text-ink-muted">
+            Touche « Récupérer » sur chaque pièce tirée de l&apos;appareil. Elle entre au stock, la reprise quitte la liste, et cela ne
+            s&apos;annule pas.
+          </p>
         )}
+      </div>
+
+      <div className={BAR}>
+        <p className="text-sm" aria-live="polite">
+          Coût de l&apos;appareil{" "}
+          <Cost id={costKey} label="Coût de l'appareil">
+            {formatPrice(cost)}
+          </Cost>{" "}
+          · Pièces récupérées{" "}
+          <Cost id={costKey} label="Valeur des pièces">
+            {formatPrice(recoveredTotal(lines))}
+          </Cost>{" "}
+          ·{" "}
+          <span className="font-bold">
+            {loss < 0 ? "Trop " : "Perte "}
+            <Cost id={costKey} label="Perte">
+              {formatPrice(Math.abs(loss))}
+            </Cost>
+          </span>
+        </p>
+        {loss < 0 ? <p className="field-error">Les pièces valent plus que l&apos;appareil : baisse leurs prix d&apos;achat.</p> : null}
+        {problem && lines.length ? <p className="text-sm text-ink-muted">{problem}</p> : null}
         {error ? (
           <p role="alert" className="field-error">
             {errorMessage(error)}
           </p>
         ) : null}
-        <button type="submit" className="btn btn-primary w-full" disabled={isLoading || lines.length === 0}>
-          {isLoading ? "Enregistrement…" : "Démonter et récupérer les pièces"}
+        <button type="submit" className="btn btn-primary w-full" disabled={isLoading || problem !== null || loss < 0}>
+          {isLoading ? "Enregistrement…" : "Démonter et compter la perte"}
         </button>
       </div>
     </form>
-  );
-}
-
-// La pièce récupérée n'est pas dans la liste : son nom et son prix de revente, dans la catégorie ouverte au-dessus.
-function NewPartFields({ categoryId, onAdd }: { categoryId: number; onAdd: (line: SalvageLine) => void }) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [price, setPrice] = useState("");
-  const { data: parts } = usePartsQuery("");
-  const problem = newPartProblem(name, price, parts ?? []);
-
-  if (!open) {
-    return (
-      <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen(true)}>
-        + Une pièce qui n&apos;est pas dans la liste
-      </button>
-    );
-  }
-
-  function add() {
-    if (problem) return;
-    onAdd({ name: name.trim(), categoryId, salePrice: Number(price), quantity: 1 });
-    setName("");
-    setPrice("");
-    setOpen(false);
-  }
-
-  return (
-    <fieldset className="space-y-2 rounded-lg border border-line bg-surface p-3">
-      <legend className="label">Nouvelle pièce, dans la catégorie ouverte</legend>
-      <div className="grid gap-2 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
-        <label className="text-sm font-semibold">
-          <span className="label">Nom de la pièce</span>
-          <input className="input" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label className="text-sm font-semibold">
-          <span className="label">Prix de revente (DA)</span>
-          <input className="input" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value.replace(/\D/g, ""))} />
-        </label>
-        <button type="button" className="btn btn-primary" disabled={problem !== null} onClick={add}>
-          Ajouter
-        </button>
-      </div>
-      {problem && (name || price) ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-    </fieldset>
   );
 }
 
@@ -156,6 +199,13 @@ export function UsePartDialog({ open, tradeIn, onClose }: { open: boolean; trade
 function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => void }) {
   const [chosen, setChosen] = useState<PartRow | null>(null);
   const [quantity, setQuantity] = useState(1);
+  // La ligne à noter sur la fiche : `undefined`, on propose ; `""`, ne rien noter.
+  const [picked, setPicked] = useState<string | undefined>(undefined);
+  const { data: categories } = usePartCategoriesQuery();
+  const { data: choices } = useChoicesQuery();
+  const labels = (choices?.values.replaced_part ?? []).map((choice) => choice.label);
+  const guess = chosen ? guessReplacedPart(labels, chosen.name, categories?.find((category) => category.id === chosen.categoryId)?.name ?? "") : null;
+  const replacedPart = picked ?? guess ?? "";
   const [spendPart, { isLoading, error }] = useUseTradeInPartMutation();
   const cost = chosen ? chosen.purchasePrice * quantity : 0;
 
@@ -163,7 +213,7 @@ function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
     event.preventDefault();
     if (!chosen) return;
     try {
-      await spendPart({ id: tradeIn.id, partId: chosen.id, quantity }).unwrap();
+      await spendPart({ id: tradeIn.id, partId: chosen.id, quantity, replacedPart: replacedPart || undefined }).unwrap();
       onDone();
     } catch {
       // L'erreur RTK Query est affichée au-dessus du bouton ; le choix reste.
@@ -190,6 +240,7 @@ function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
             onClick={() => {
               setChosen(part);
               setQuantity(1);
+              setPicked(undefined);
             }}
           >
             {chosen?.id === part.id ? "Choisie" : "Choisir"}
@@ -206,6 +257,17 @@ function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
                 <Stepper name={chosen.name} value={quantity} max={Math.min(chosen.stock, 100)} onChange={setQuantity} />
               </div>
             </div>
+            <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+              Sur la fiche, pièce remplacée
+              <select className="input w-auto min-w-48" value={replacedPart} onChange={(event) => setPicked(event.target.value)}>
+                <option value="">Ne rien noter</option>
+                {labels.map((label) => (
+                  <option key={label} value={label}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <p className="text-sm" aria-live="polite">
               S&apos;ajoute au coût de l&apos;appareil : <Cost label="Prix d'achat de la pièce">{formatPrice(cost)}</Cost>, soit{" "}
               <Cost label="Coût de l'appareil">{formatPrice(tradeIn.price + tradeIn.repairCost + cost)}</Cost> en tout.

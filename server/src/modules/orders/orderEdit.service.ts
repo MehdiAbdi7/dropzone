@@ -297,6 +297,10 @@ export async function deleteOrder(id: number, userId: number, now: Date = new Da
     // catalogue (en vente, ou déjà vendue) : la supprimer à la place de l'admin serait une surprise.
     // Une affaire retirée du catalogue ne bloque plus.
     if (order.type === "exchange") {
+      // Démontée pour pièces (14/12) : les pièces sont au stock et la perte est comptée, l'échange reste.
+      if (await tx.tradeIn.findFirst({ where: { orderId: id, dismantledAt: { not: null } }, select: { id: true } })) {
+        throw new AppError(409, "Une reprise de cet échange a été démontée pour pièces : l'échange ne se supprime plus");
+      }
       // Plusieurs téléphones repris possibles (30/11) : un seul encore en vente suffit à bloquer.
       const tradeIns = await tx.tradeIn.findMany({ where: { orderId: id, listedVariantId: { not: null } }, select: { listedVariantId: true } });
       const stillListed = await tx.productVariant.findFirst({

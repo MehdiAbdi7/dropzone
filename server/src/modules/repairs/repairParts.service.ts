@@ -1,3 +1,4 @@
+import { partLabel } from "../parts/partState.js";
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { getRepair } from "./repair.service.js";
@@ -34,7 +35,7 @@ export async function addLine(repairId: number, input: { partId: number; quantit
       await tx.repairPart.update({ where: { id: existing.id }, data: { quantity } });
     } else {
       await tx.repairPart.create({
-        data: { repairId, partId: part.id, name: part.name, quantity, unitCost: part.purchasePrice, unitPrice: part.salePrice, consumed },
+        data: { repairId, partId: part.id, name: partLabel(part), quantity, unitCost: part.purchasePrice, unitPrice: part.salePrice, consumed },
       });
     }
     if (consumed) {
