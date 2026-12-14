@@ -52,6 +52,8 @@ echo "==> Essai de restauration à part"
 echo "==> Catastrophe : la base du serveur est détruite, on la remonte depuis le coffre"
 "${COMPOSE[@]}" rm -sf sauvegarde-distante db
 docker volume rm dropzone-essai_db-data
+# La variable doit être lue DANS le conteneur : les guillemets simples sont voulus.
+# shellcheck disable=SC2016
 "${COMPOSE[@]}" run --rm --no-deps --entrypoint bash sauvegarde-distante -c \
   'mkdir -p "$PGBACKREST_PG1_PATH" && chmod 700 "$PGBACKREST_PG1_PATH" && pgbackrest --delta restore'
 "${COMPOSE[@]}" up -d db
