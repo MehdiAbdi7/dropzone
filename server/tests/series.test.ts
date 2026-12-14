@@ -445,3 +445,16 @@ describe("GET /products/:slug, la série du produit", () => {
     expect(response.body.data.series).toBeNull();
   });
 });
+
+// Le tri par usage des PC portables (14/12) : la liste et l'affiche disent l'usage de chaque modèle.
+describe("l'usage des modèles d'une série", () => {
+  it("la série liste les usages de ses modèles en vente, chaque modèle dit le sien", async () => {
+    const { product } = await addIphone15();
+    await prisma.product.update({ where: { id: product.id }, data: { specs: { Usage: "Gaming" } } });
+    await fillSeries(prisma);
+    const list = await request(app).get("/series?category=smartphones&brand=iphone").expect(200);
+    expect(list.body.data[0].usages).toEqual(["Gaming"]);
+    const poster = await request(app).get(`/series/smartphones/iphone/${list.body.data[0].slug}`).expect(200);
+    expect(poster.body.data.models.find((model: { name: string }) => model.name === "iPhone 15").usage).toBe("Gaming");
+  });
+});

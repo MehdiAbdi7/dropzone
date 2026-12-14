@@ -15,6 +15,7 @@ import { useListDismiss } from "./useListDismiss";
 export default function FilterPicker({
   label,
   emptyText,
+  mobileEmptyText,
   options,
   value,
   onChange,
@@ -23,6 +24,8 @@ export default function FilterPicker({
   // Le texte du bouton quand rien n'est choisi, sur ordinateur (« Tous », « Toutes »). Sur
   // téléphone le bouton dit son nom : l'étiquette est cachée par manque de place.
   emptyText: string;
+  // Sur téléphone, quand rien n'est choisi : le nom du filtre par défaut.
+  mobileEmptyText?: string;
   options: PickerOption[];
   value: string | null;
   onChange: (value: string | null) => void;
@@ -99,7 +102,7 @@ export default function FilterPicker({
         <span className="flex min-w-0 items-center gap-2">
           <BrandLogo url={chosen?.logoUrl ?? null} size={16} width={chosen?.logoUrl?.startsWith("/brands/") ? 34 : 16} />
           <span className="truncate">{chosen && value !== null ? chosen.label : <span className="max-sm:hidden">{emptyText}</span>}</span>
-          {value === null ? <span className="sm:hidden">{label}</span> : null}
+          {value === null ? <span className="sm:hidden">{mobileEmptyText ?? label}</span> : null}
         </span>
         <ChevronDownIcon size={16} className="filter-chevron" />
       </button>

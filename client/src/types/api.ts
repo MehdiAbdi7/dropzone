@@ -209,6 +209,8 @@ export type SeriesSummary = {
   coverUrl: string | null;
   // Tous les modèles de la série, dans l'ordre de l'affiche, ceux pas encore en vente compris.
   models: string[];
+  // Les usages des modèles en vente (PC portables) ; absent d'une API pas encore à jour.
+  usages?: string[];
   // Le plus bas en stock, neuf scellé ou affaire ; null = série épuisée.
   fromPrice: number | null;
   soldOut: boolean;
@@ -230,6 +232,7 @@ export type PosterModel = {
   productSlug: string | null;
   onSale: boolean;
   image: string | null;
+  usage?: string | null;
   specs: [string, string][];
   // Les couleurs officielles du modèle dans le monde, sans rapport avec le stock (le stock
   // par couleur est sur la page Neuf scellé).

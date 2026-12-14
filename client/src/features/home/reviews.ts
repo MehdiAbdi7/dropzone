@@ -6,7 +6,7 @@ export type Review = { author: string; date?: string; text: string };
 export const GOOGLE_RATING = {
   score: "5,0",
   count: 503,
-  url: "https://www.google.com/maps/place/DropZone/@36.7289484,3.0731358,17z/data=!4m8!3m7!1s0x128fadbb7a250a83:0x527242fa64f1f469!8m2!3d36.7289484!4d3.0731358!9m1!1b1",
+  url: "https://search.google.com/local/reviews?placeid=ChIJgwolerutjxIRafTxZPpCclI&hl=fr",
 };
 
 // Toutes les cartes sont à cinq étoiles : ne coller que des avis qui le sont.
