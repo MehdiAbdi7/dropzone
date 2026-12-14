@@ -10,6 +10,7 @@ import ModelCard from "@/features/shop/ModelCard";
 import { CategoryJourney } from "@/features/shop/ProductJourney";
 import SeriesCard from "@/features/shop/SeriesCard";
 import type { BrandSeries, Category, ProductCard } from "@/types/api";
+import { filterByUsage, hasUsages, usageLabel, usageOptions } from "@/features/shop/usage";
 import ShopSearch from "./ShopSearch";
 import { brandSlugFromPath, pickBrand, tabTitle } from "./tiles";
 
@@ -31,20 +32,29 @@ export default function DeviceBrowser({
   groups,
   others,
   palette,
+  usage,
 }: {
   category: Category;
   groups: BrandSeries[];
   others: ProductCard[];
   palette: Palette;
+  // Le tri par usage (PC portables, 14/12), lu dans l'adresse ; `null` : tous.
+  usage: string | null;
 }) {
   const pathname = usePathname();
   const wanted = brandSlugFromPath(pathname, category.slug);
-  const showOthers = wanted === OTHERS && others.length > 0;
-  const group = showOthers ? undefined : pickBrand(groups, wanted);
+  // Les produits sans marque n'ont pas d'usage : ils sortent du tri.
+  const showOthers = !usage && wanted === OTHERS && others.length > 0;
+  const shown = filterByUsage(groups, usage);
+  // La marque de l'adresse reste affichée même sans série de cet usage ; sinon la première qui en a.
+  const group = showOthers ? undefined : pickBrand(wanted && wanted !== OTHERS ? groups : shown, wanted);
+  const series = shown.find((one) => one.brand.slug === group?.brand.slug)?.series ?? [];
+  const byUsage = category.kind === "laptop" && hasUsages(groups);
+  const query = usage ? `?usage=${usage}` : "";
   const current = showOthers ? OTHERS : group?.brand.slug;
   const currentName = showOthers ? "Autres" : group?.brand.name;
 
-  const brandOptions = deviceBrandOptions(groups, others.length);
+  const brandOptions = deviceBrandOptions(shown, usage ? 0 : others.length);
   // Le parcours : une marque n'est « choisie » que si l'adresse la nomme.
   const chosenBrand = showOthers ? { name: "Autres", slug: OTHERS } : wanted && group ? group.brand : null;
 
@@ -52,8 +62,12 @@ export default function DeviceBrowser({
   // dans l'adresse). La liste n'a pas de ligne « aucune marque » : `null` n'arrive jamais ici.
   function select(slug: string | null) {
     if (slug) {
-      window.history.pushState(null, "", `/boutique/${category.slug}/${slug}`);
+      window.history.pushState(null, "", `/boutique/${category.slug}/${slug}${query}`);
     }
+  }
+
+  function selectUsage(next: string | null) {
+    window.history.pushState(null, "", next ? `${pathname}?usage=${next}` : pathname);
   }
 
   // Le titre de l'onglet suit la marque : la page ne se recharge pas, Next ne le recalcule pas.
@@ -79,12 +93,15 @@ export default function DeviceBrowser({
           {brandOptions.length > 0 ? (
             <FilterPicker label="Marque" emptyText="Marque" options={brandOptions} value={current ?? null} onChange={select} />
           ) : null}
+          {byUsage ? (
+            <FilterPicker label="Usage" emptyText="Tous" mobileEmptyText="Tout usage" options={usageOptions(group?.series ?? [])} value={usage} onChange={selectUsage} />
+          ) : null}
         </div>
       </div>
 
       {/* Dit aux lecteurs d'écran que la liste a changé : l'adresse et les séries changent, sans rechargement. */}
       <p role="status" className="sr-only">
-        {showOthers ? `Autres : ${others.length} modèles` : group ? `${group.brand.name} : ${group.series.length} séries` : ""}
+        {showOthers ? `Autres : ${others.length} modèles` : group ? `${group.brand.name} : ${series.length} séries` : ""}
       </p>
 
       {showOthers ? (
@@ -95,14 +112,14 @@ export default function DeviceBrowser({
             </li>
           ))}
         </ul>
-      ) : group ? (
+      ) : group && series.length > 0 ? (
         // Deux affiches par ligne sur téléphone, trois sur grand écran.
         <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-          {group.series.map((one, index) => (
+          {series.map((one, index) => (
             <li key={one.slug}>
               <SeriesCard
                 series={one}
-                href={`/boutique/${category.slug}/${group.brand.slug}/${one.slug}`}
+                href={`/boutique/${category.slug}/${group.brand.slug}/${one.slug}${query}`}
                 palette={palette}
                 priority={index === 0}
               />
@@ -110,7 +127,9 @@ export default function DeviceBrowser({
           ))}
         </ul>
       ) : (
-        <p className="card p-6">Aucun appareil de cette catégorie pour le moment.</p>
+        <p className="card p-6">
+          {usage && group ? `Aucun PC « ${usageLabel(usage)} » chez ${group.brand.name} pour le moment.` : "Aucun appareil de cette catégorie pour le moment."}
+        </p>
       )}
     </div>
   );

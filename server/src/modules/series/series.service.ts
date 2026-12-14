@@ -118,6 +118,15 @@ const SERIES_SELECT = {
 
 type SeriesRow = Prisma.SeriesGetPayload<{ select: typeof SERIES_SELECT }>;
 
+const usageOf = (specs: Prisma.JsonValue): { usage?: string } => {
+  const usage = (specs as Record<string, string> | null)?.["Usage"];
+  return usage ? { usage } : {};
+};
+const usagesOf = (models: { name: string; usage?: string }[]): { usages?: string[] } => {
+  const usages = [...new Set(models.flatMap((model) => (model.usage ? [model.usage] : [])))];
+  return usages.length > 0 ? { usages } : {};
+};
+
 // Tous les modèles de la série, dans l'ordre du Catalogue, prêts pour l'affiche. Un modèle
 // sans produit publié (aucune fiche, ou un brouillon) reste à sa place, grisé et sans lien,
 // comme une carte Neuf ou Affaire barrée (règle de Mehdi du 05/11) : `onSale` vaut false,
@@ -152,6 +161,8 @@ function posterModels(series: SeriesRow) {
       releaseYear: model.releaseYear,
       productSlug: product.slug,
       image: product.images[0]?.url ?? null,
+      // Le tri des PC par usage (14/12) ; absent quand la fiche n'en a pas (téléphones).
+      ...usageOf(product.specs),
       specs: posterSpecs(product.specs as Record<string, string>, series.brand.category.kind === "phone" ? 5 : 4, series.brand.category.kind),
       colors,
       newFrom,
@@ -188,6 +199,7 @@ export async function listSeries(category: string, brand: string) {
           slug: row.slug,
           coverUrl: row.coverUrl,
           models: models.map((model) => model.name),
+          ...usagesOf(onSale),
           fromPrice,
           soldOut: fromPrice === null,
           // La lueur de secours : celle du premier modèle en vente (un modèle pas en vente n'en a pas).

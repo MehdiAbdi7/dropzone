@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import { SeriesJourney } from "@/features/shop/ProductJourney";
 import SeriesPoster from "@/features/shop/SeriesPoster";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
+import UsagePoster from "@/features/shop/UsagePoster";
 import { accessoryRedirect } from "@/lib/legacyRedirect";
 import { getPalette } from "@/lib/palette";
 import { publicFetch } from "@/lib/publicFetch";
@@ -75,7 +77,10 @@ export default async function ShopSeriesPage({
       <div className="container-page space-y-4 py-4">
         {/* Le parcours d'achat (25/11) : on choisit ici le modèle (étape 4). */}
         <SeriesJourney poster={poster} kind={categories?.find((item) => item.slug === categorie)?.kind} />
-        <SeriesPoster poster={poster} palette={palette} />
+        {/* Le tri par usage se lit dans l'adresse, côté navigateur : l'affiche entière en attendant. */}
+        <Suspense fallback={<SeriesPoster poster={poster} palette={palette} />}>
+          <UsagePoster poster={poster} palette={palette} />
+        </Suspense>
       </div>
     </ShopBackdrop>
   );
