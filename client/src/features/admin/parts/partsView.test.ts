@@ -69,6 +69,10 @@ describe("visibleParts", () => {
     { id: 3, name: "Écran iPhone 13", categoryId: 4 },
   ];
 
+  it("« Toutes » (null) : les pièces de toutes les catégories", () => {
+    expect(visibleParts(parts, null, "")).toEqual(parts);
+  });
+
   it("sans recherche : les pièces de la catégorie ouverte", () => {
     expect(visibleParts(parts, 7, "").map((part) => part.id)).toEqual([1, 2]);
     expect(visibleParts(parts, 4, "").map((part) => part.id)).toEqual([3]);

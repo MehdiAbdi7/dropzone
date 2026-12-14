@@ -2,36 +2,40 @@
 // (server/src/modules/exchanges/exchange.schema.ts) ; l'API reste la référence.
 
 const MAX_QUANTITY = 100;
+const MAX_PRICE = 10_000_000;
 
-// Une ligne de la fenêtre de démontage : la pièce choisie (null tant qu'on n'a pas choisi) et la quantité tapée.
-export type SalvageLine = { partId: number | null; quantity: string };
+// Une pièce récupérée au démontage : soit une pièce du stock, soit une nouvelle (catégorie, nom, prix de revente).
+export type SalvageLine = { name: string; quantity: number } & ({ partId: number } | { categoryId: number; salePrice: number });
 
-// Ce que « Démonter pour pièces » envoie : les lignes remplies, la même pièce additionnée. `error` dit pourquoi on ne peut
-// pas valider (une quantité hors bornes, ou aucune pièce).
-export function dismantleBody(lines: SalvageLine[]): { parts: { partId: number; quantity: number }[]; error: string | null } {
-  const totals = new Map<number, number>();
-  for (const line of lines) {
-    if (line.partId === null && line.quantity.trim() === "") continue;
-    const quantity = /^\d+$/.test(line.quantity.trim()) ? Number(line.quantity) : Number.NaN;
-    if (line.partId === null || Number.isNaN(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
-      return { parts: [], error: `Chaque pièce récupérée : une pièce et une quantité de 1 à ${MAX_QUANTITY}.` };
-    }
-    totals.set(line.partId, (totals.get(line.partId) ?? 0) + quantity);
-  }
-  const parts = [...totals.entries()].map(([partId, quantity]) => ({ partId, quantity }));
-  // Deux lignes de la même pièce peuvent dépasser la borne une fois additionnées.
-  if (parts.some((part) => part.quantity > MAX_QUANTITY)) {
-    return { parts: [], error: `Une pièce récupérée : une quantité de 1 à ${MAX_QUANTITY} en tout.` };
-  }
-  if (parts.length === 0) return { parts: [], error: "Choisissez au moins une pièce récupérée." };
-  return { parts, error: null };
+// Deux noms qui ne diffèrent que par la casse ou les espaces sont la même pièce (comme pour l'API).
+const clean = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+export const salvageKey = (line: SalvageLine) => ("partId" in line ? String(line.partId) : clean(line.name));
+
+// Toucher deux fois la même pièce l'additionne.
+export function addSalvage(lines: SalvageLine[], added: SalvageLine): SalvageLine[] {
+  const key = salvageKey(added);
+  if (!lines.some((line) => salvageKey(line) === key)) return [...lines, added];
+  return lines.map((line) => (salvageKey(line) === key ? { ...line, quantity: Math.min(line.quantity + added.quantity, MAX_QUANTITY) } : line));
 }
 
-// « Utiliser une pièce » pour remettre une reprise en état : la pièce, une quantité entière, pas plus que le stock.
-export function usePartProblem(part: { name: string; stock: number } | null, quantityText: string): string | null {
-  if (!part) return "Choisissez la pièce utilisée.";
-  const quantity = /^\d+$/.test(quantityText.trim()) ? Number(quantityText) : Number.NaN;
-  if (Number.isNaN(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return `La quantité : un nombre entier de 1 à ${MAX_QUANTITY}.`;
-  if (quantity > part.stock) return `Stock insuffisant : « ${part.name} » (il en reste ${part.stock}, il en faut ${quantity}).`;
+// À 0, la ligne s'en va.
+export function setSalvageQuantity(lines: SalvageLine[], index: number, quantity: number): SalvageLine[] {
+  if (quantity < 1) return lines.filter((_, at) => at !== index);
+  return lines.map((line, at) => (at === index ? { ...line, quantity: Math.min(quantity, MAX_QUANTITY) } : line));
+}
+
+// Ce qui part vers l'API : le nom d'une pièce du stock ne sert qu'à l'écran.
+export function dismantleBody(lines: SalvageLine[]) {
+  return lines.map((line) => ("partId" in line ? { partId: line.partId, quantity: line.quantity } : line));
+}
+
+// Une pièce à créer : un nom que la liste n'a pas déjà, et son prix de revente.
+export function newPartProblem(name: string, salePrice: string, parts: { name: string }[]): string | null {
+  const wanted = clean(name);
+  if (wanted.length < 1 || wanted.length > 80) return "Le nom de la pièce : 1 à 80 caractères.";
+  const same = parts.find((part) => clean(part.name) === wanted);
+  if (same) return `« ${same.name} » existe déjà : choisis-la dans la liste.`;
+  if (!/^\d+$/.test(salePrice) || Number(salePrice) > MAX_PRICE) return "Le prix de revente : un nombre entier de dinars.";
   return null;
 }

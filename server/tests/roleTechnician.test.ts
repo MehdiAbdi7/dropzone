@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { loginAs, resetDb } from "./helpers.js";
 
-// Le technicien n'agit que sur l'atelier : ni vente, ni caisse, ni modification des commandes, des produits ou des
-// reprises, ni historique, ni comptes. Depuis le 04/12 il CONSULTE ces pages. Fermé par défaut, essayé sur l'application réelle.
+// Le technicien n'agit que sur l'atelier et les reprises : ni vente, ni caisse, ni modification des commandes ou des
+// produits, ni historique, ni comptes. Depuis le 04/12 il CONSULTE ces pages. Fermé par défaut, essayé sur l'application réelle.
 beforeEach(resetDb);
 
 const FORBIDDEN: [string, string][] = [
@@ -18,7 +18,6 @@ const FORBIDDEN: [string, string][] = [
   ["GET", "/customers"],
   ["GET", "/accounts"],
   ["PATCH", "/products/1"],
-  ["POST", "/trade-ins/1/publish"],
   ["GET", "/brands/1"],
 ];
 
