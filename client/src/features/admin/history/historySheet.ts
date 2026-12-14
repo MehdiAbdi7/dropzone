@@ -1,6 +1,7 @@
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import type { History, HistoryOrder } from "@/features/admin/api/historyApi";
 import { formatDate, formatPrice } from "@/lib/format";
+import { tradeInLine } from "@/lib/tradeIn";
 import type { PaymentMethod } from "@/types/api";
 import { CHANNEL_LABELS, CHANNEL_ORDER } from "./HistoryChannels";
 import { discountText, profitText, TYPE_SHORT } from "./HistoryOrders";
@@ -18,13 +19,11 @@ export const fullDate = (iso: string) => iso.slice(0, 10).split("-").reverse().j
 // Ce qui a été vendu, une ligne par article : « iPhone 15, 128 Go, Noir ×1 » (« offert » pour un cadeau). Le nom du client
 // n'y est jamais : la feuille est la liste de ce qui s'est vendu (demande de Mehdi, 06/12).
 export function productsText(order: HistoryOrder): string {
-  if (order.products.length === 0) return "—";
-  return order.products
-    .map((item) => {
-      const options = item.options ? Object.values(item.options).join(", ") : "";
-      return `${item.name}${options ? `, ${options}` : ""} ×${item.quantity}${item.gift ? " (offert)" : ""}`;
-    })
-    .join("\n");
+  const sold = order.products.map((item) => {
+    const options = item.options ? Object.values(item.options).join(", ") : "";
+    return `${item.name}${options ? `, ${options}` : ""} ×${item.quantity}${item.gift ? " (offert)" : ""}`;
+  });
+  return [...sold, ...(order.tradeIns ?? []).map(tradeInLine)].join("\n") || "—";
 }
 
 // Le canal, avec pour une réservation sa durée : « Réservation illimitée » ou « Réservation 2 jours ».

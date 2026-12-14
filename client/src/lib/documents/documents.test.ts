@@ -24,6 +24,17 @@ describe("les documents à imprimer", () => {
     expect(ticketDoc(sale, shop).widthMm).toBe(80);
   });
 
+  it("le ticket d'un échange dit l'appareil repris, son état et le prix donné au client", () => {
+    const paper: Paper = {
+      ...sale, type: "exchange", total: 90_000,
+      tradeIns: [{ modelName: "Apple iPhone 12", price: 40_000, received: { color: "Noir", options: { Stockage: "64 Go" }, grade: 8, batteryHealth: 82, defects: ["Rayure au dos"], replacedParts: ["Écran"], compatibleParts: ["Écran"], withBox: false, details: "Avec chargeur" } }],
+    };
+    const text = textOf(ticketDoc(paper, shop));
+    for (const part of ["PRODUIT REPRIS", "Apple iPhone 12 · 64 Go, Noir", "8/10 · batterie 82 % · sans boîte", "Défauts : Rayure au dos", "Pièces changées : Écran (compatible)", "Avec chargeur", "Prix donné au client 40 000 DA", "Différence payée 50 000 DA"]) {
+      expect(text).toContain(part);
+    }
+  });
+
   it("la fiche colis dit à qui, où, et ce qu'il reste à encaisser", () => {
     const text = textOf(parcelDoc(delivery, shop));
     for (const part of ["FICHE COLIS", "Amine", "0551", "Cité 1, Kouba, Alger", "À ENCAISSER", "90 600 DA", "1 × iPhone 13"]) expect(text).toContain(part);

@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { ReturnedDevice } from "@/lib/tradeIn";
 import type { OrderStatus, OrderType, PaymentMethod } from "@/types/api";
 import { data } from "./shared";
 
@@ -61,6 +62,8 @@ export type HistoryOrder = {
   payments: { method: PaymentMethod; amount: number }[];
   // Ce qui a été vendu (06/12) : la feuille l'écrit à la place du nom du client.
   products: { name: string; options: Record<string, string> | null; quantity: number; gift: boolean }[];
+  // Ce que le client a rendu dans un échange (14/12) ; absent d'une réponse gardée d'avant.
+  tradeIns?: ReturnedDevice[];
   reservationMode: "two_days" | "unlimited" | null;
   advanceAmount: number | null;
 };

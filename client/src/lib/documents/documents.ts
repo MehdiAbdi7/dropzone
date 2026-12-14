@@ -1,6 +1,7 @@
 import { CONDITION_LABELS, PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { warrantyLabel } from "@/config/warranty";
 import { formatDate, formatOptions, formatPrice } from "@/lib/format";
+import { tradeInName, tradeInState, type ReturnedDevice } from "@/lib/tradeIn";
 import type { Condition, Options, OrderStatus, OrderType, PaymentMethod } from "@/types/api";
 
 // Ce que disent les documents du magasin (10/12) : ticket de caisse, fiche colis, bon de commande. Sans dessin : une suite
@@ -27,7 +28,7 @@ export type Paper = {
   // L'avance BaridiMob déjà reçue d'une réservation illimitée (12/12) : le bon la détaille et ne demande que le reste.
   advance?: number;
   method?: PaymentMethod | null;
-  tradeIns?: { price: number }[];
+  tradeIns?: ReturnedDevice[];
 };
 
 export type Block =
@@ -86,6 +87,20 @@ export function ticketDoc(paper: Paper, shop: Shop): Doc {
   const taken = (paper.tradeIns ?? []).reduce((sum, tradeIn) => sum + tradeIn.price, 0);
   const method = paper.method ? PAYMENT_METHOD_LABELS[paper.method] : null;
   const count = paper.items.reduce((sum, item) => sum + item.quantity, 0);
+  // Ce que le client a rendu (14/12) : chaque appareil, son état, et le prix que le magasin lui en a donné.
+  const returned = paper.tradeIns ?? [];
+  const tradedIn: Block[] =
+    returned.length === 0
+      ? []
+      : [
+          line("bold", returned.length > 1 ? "PRODUITS REPRIS" : "PRODUIT REPRIS"),
+          ...returned.flatMap((device) => [
+            line("bold", tradeInName(device)),
+            ...tradeInState(device.received).map((text) => line("text", text)),
+            row("Prix donné au client", formatPrice(device.price)),
+          ]),
+          rule,
+        ];
   const items = paper.items.flatMap((item) => {
     const details = [CONDITION_LABELS[item.condition], Object.keys(item.options).length ? formatOptions(item.options) : null].filter(Boolean).join(" · ");
     const warranty = warrantyLabel(item.warrantyMonths ?? null);
@@ -110,6 +125,7 @@ export function ticketDoc(paper: Paper, shop: Shop): Doc {
       rule,
       ...items,
       rule,
+      ...tradedIn,
       line("text", `Nombre d'articles : ${count}`),
       ...shipping(paper),
       row("Net à payer", formatPrice(paper.total), true),

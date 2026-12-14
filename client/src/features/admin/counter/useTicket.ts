@@ -6,8 +6,8 @@ import { useCreatePhoneOrderMutation, type PhoneOrderDone } from "@/features/adm
 import { useCreateSaleMutation, type SaleDone } from "@/features/admin/api/salesApi";
 import {
   buildExchangeBody,
+  buildTradeInBody,
   exchangeDifference,
-  tradeInPrice,
   tradeInsProblem,
   tradeInsTotal,
 } from "@/features/admin/exchange/exchange";
@@ -15,11 +15,18 @@ import { buildPhoneOrderBody, phoneOrderProblem, phoneOrderShipping, phoneOrderT
 import { buildSaleBody, syncCatalogPrices, ticketProblem, ticketTotal, type TicketLine } from "@/features/admin/sales/ticket";
 import { useCartPreviewQuery } from "@/features/orders/ordersApi";
 import type { Paper } from "@/lib/documents/documents";
+import type { ReturnedDevice } from "@/lib/tradeIn";
 import type { CartLine } from "@/types/api";
 import type { Mode, ModeState } from "./counter";
 
 // L'écran de fin : un seul des trois, selon le mode.
 export type Done = { sale: SaleDone } | { order: PhoneOrderDone } | { exchange: ExchangeDone };
+
+// L'appareil rendu tel que le ticket l'écrit, depuis la fiche qui vient d'être saisie (y compris hors ligne).
+function returnedDevice(draft: ModeState["tradeIns"][number]): ReturnedDevice {
+  const { price, ...received } = buildTradeInBody(draft);
+  return { modelName: `${draft.model!.brand} ${draft.model!.name}`, price, received };
+}
 
 // Le ticket d'un mode du comptoir : ce que le serveur en dit (cadeaux, limitations, stock), ce qui manque, le
 // total, et l'envoi. La même logique pour les quatre modes ; l'écran, lui, est dans ModePanel.
@@ -73,7 +80,7 @@ export function useTicket(mode: Mode, state: ModeState, setState: (next: SetStat
   const accept = (value: boolean) => setState((current) => ({ ...current, acceptedFor: value ? limitationsKey : null }));
 
   // Ce qui s'imprime sur le ticket : les lignes encaissées et les cadeaux.
-  const paperOf = (type: "in_store" | "exchange", reference: string, taken?: { price: number }[]): Paper => ({
+  const paperOf = (type: "in_store" | "exchange", reference: string, taken?: ReturnedDevice[]): Paper => ({
     reference,
     createdAt: new Date().toISOString(),
     type,
@@ -97,7 +104,7 @@ export function useTicket(mode: Mode, state: ModeState, setState: (next: SetStat
       const ticket = { lines: shown, form, method, note, acceptLimitations: accepted };
       if (mode === "exchange") {
         const done = await createExchange(buildExchangeBody({ ...ticket, tradeIns })).unwrap();
-        return { exchange: { ...done, paper: paperOf("exchange", done.reference, tradeIns.map((draft) => ({ price: tradeInPrice(draft) }))) } };
+        return { exchange: { ...done, paper: paperOf("exchange", done.reference, tradeIns.map(returnedDevice)) } };
       }
       if (phoneOrder) return { order: await createPhoneOrder(buildPhoneOrderBody(ticket, state.phone)).unwrap() };
       const done = await createSale(buildSaleBody(ticket)).unwrap();

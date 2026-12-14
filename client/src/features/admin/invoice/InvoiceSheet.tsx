@@ -3,6 +3,7 @@ import PrintCopy from "@/components/ui/PrintCopy";
 import { warrantyLabel } from "@/config/warranty";
 import type { Invoice } from "@/features/admin/api/invoiceApi";
 import { formatOptions, formatPrice } from "@/lib/format";
+import { tradeInName, tradeInState } from "@/lib/tradeIn";
 import { customerAddress, exchangeText, invoiceDate, invoiceTypeLabel, legalLines, paymentText } from "./invoiceView";
 
 // La facture A4 (lot 6). Papier blanc, texte noir, quel que soit le thème : c'est un document qu'on donne au
@@ -89,9 +90,12 @@ function Sheet({ invoice }: { invoice: Invoice }) {
           </p>
           {invoice.tradeIns.map((tradeIn, index) => (
             <div key={index} className="space-y-0.5">
-              <p className="font-semibold">
-                {tradeIn.modelName} · {tradeIn.color}
-              </p>
+              <p className="font-semibold">{tradeInName({ ...tradeIn, received: tradeIn.received ?? { color: tradeIn.color } })}</p>
+              {tradeInState(tradeIn.received).map((text) => (
+                <p key={text} className="text-xs text-neutral-700">
+                  {text}
+                </p>
+              ))}
               <p>Repris à {formatPrice(tradeIn.price)}</p>
             </div>
           ))}

@@ -162,7 +162,7 @@ describe("POST /admin/orders/:id/invoice", () => {
       .expect(201);
     const invoice = (await invoiceOf(agent, exchange.body.data.id)).body.data;
     expect(invoice.order.type).toBe("exchange");
-    expect(invoice.tradeIns).toEqual([{ modelName: "Apple iPhone 15 Pro Max", color: "Titane naturel", price: 150_000 }]);
+    expect(invoice.tradeIns).toEqual([{ modelName: "Apple iPhone 15 Pro Max", color: "Titane naturel", price: 150_000, received: expect.objectContaining({ options: { Stockage: "256 Go" }, withBox: false }) }]);
     expect(invoice.difference).toBe(95_000);
     expect(invoice.total).toBe(245_000);
     expect(invoice.payment.paid).toBe(95_000);

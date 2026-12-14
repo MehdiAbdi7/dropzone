@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { ReceivedSheet } from "@/lib/tradeIn";
 import type { Condition, Options, OrderStatus, OrderType, PaymentMethod } from "@/types/api";
 import { data } from "./shared";
 
@@ -53,7 +54,7 @@ export type Invoice = {
   // La TVA à ajouter si on l'active ; null sur une facture sans TVA.
   vat: { rate: number; amount: number; totalInWords: string } | null;
   // Les téléphones repris (plusieurs depuis le 30/11) ; liste vide hors échange.
-  tradeIns: { modelName: string; color: string; price: number }[];
+  tradeIns: { modelName: string; color: string; price: number; received?: ReceivedSheet }[];
   difference: number | null;
   limitationsAccepted: boolean;
   note: string | null;

@@ -108,7 +108,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
         total: priced.subtotal,
         limitationsAccepted: cart.limitations.length > 0,
         items: { create: items },
-        tradeIns: { create: [{ deviceModelId, color, price: 0, sheet }] },
+        tradeIns: { create: [{ deviceModelId, color, price: 0, sheet, received: { ...sheet, color } }] },
       },
       select: { id: true, number: true, reference: true, tradeIns: { select: { id: true } } },
     });

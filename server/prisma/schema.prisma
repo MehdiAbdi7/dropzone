@@ -673,6 +673,9 @@ model TradeIn {
   // La fiche d'état saisie à l'échange (note, batterie, pièces, défauts, limitations, boîte, garantie,
   // origine, détails, options), validée par l'API : recopiée telle quelle sur l'affiche à la mise en vente.
   sheet           Json        @default("{}")
+  // La couleur et la fiche telles que le client a rendu l'appareil (14/12) : `color` et `sheet` changent à la remise en
+  // état, ceci jamais. C'est ce que disent le ticket, la facture et l'Historique.
+  received        Json?
   // Le prix de reprise, saisi à la main par le magasin : ce que le client reçoit pour son téléphone,
   // et le prix d'achat de l'affaire une fois en vente.
   price           Int

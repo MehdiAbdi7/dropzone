@@ -1,3 +1,4 @@
+import { receivedDevice } from "../exchanges/received.js";
 import { createHash } from "node:crypto";
 import { prisma, type Tx } from "../../config/db.js";
 import { computeShippingFee } from "../../config/shipping.js";
@@ -628,6 +629,7 @@ export async function getAdminOrder(id: number) {
   const { takenBy, ...rest } = order;
   return {
     ...rest,
+    tradeIns: order.tradeIns.map((tradeIn) => ({ ...tradeIn, received: receivedDevice(tradeIn) })),
     takenByName: takenBy ? `${takenBy.firstName} ${takenBy.lastName}` : null,
     items: await withSheets(order.items.map((item) => ({ ...item, grantedByName: grantorName(item.grantedById) }))),
     allowedTransitions: TRANSITIONS[order.status],
