@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatPrice } from "@/lib/format";
 import type { ProductDetail, Variant } from "@/types/api";
 import {
+  unitsInStock,
   alternatives,
   availabilityLines,
   firstIndex,
@@ -294,5 +295,19 @@ describe("withVariant", () => {
     expect(viewerSearch(withVariant("couleur=Noir&etat=occasion", "IPH-OCC-2"), "Noir", false, "refurbished")).toBe(
       "etat=occasion&apercu=Noir",
     );
+  });
+});
+
+describe("unitsInStock", () => {
+  it("compte les exemplaires en stock de l'état demandé", () => {
+    const variants = [
+      { condition: "new", stock: 3 },
+      { condition: "new", stock: 0 },
+      { condition: "new", stock: 2 },
+      { condition: "refurbished", stock: 1 },
+    ] as Variant[];
+    expect(unitsInStock(variants, "new")).toBe(5);
+    expect(unitsInStock(variants, "refurbished")).toBe(1);
+    expect(unitsInStock([], "new")).toBe(0);
   });
 });

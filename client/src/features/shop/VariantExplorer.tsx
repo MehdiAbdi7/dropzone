@@ -5,7 +5,7 @@ import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
-import { type ViewerParams, wrapIndex } from "./colorViewerRules";
+import { type ViewerParams, unitsInStock, wrapIndex } from "./colorViewerRules";
 import type { JourneyCondition } from "./journey";
 import NewCard from "./NewCard";
 import { uniformPhoto } from "./photos";
@@ -64,7 +64,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
         <p className="viewer-sub">NOS APPAREILS EN STOCK</p>
         <div className="viewer-switch" role="radiogroup" aria-label="Neuf scellé ou occasion">
           {CONDITIONS.map((one) => {
-            const count = deckOf(product.variants, one).length;
+            const count = unitsInStock(product.variants, one);
             return (
               <button
                 key={one}
@@ -75,8 +75,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 data-empty={count > 0 ? undefined : ""}
                 onClick={() => (one === condition ? undefined : show(one, 0, 1))}
               >
-                {CONDITION_LABELS[one]}
-                {count > 0 ? ` · ${count}` : ""}
+                {CONDITION_LABELS[one]} · {count}
               </button>
             );
           })}
