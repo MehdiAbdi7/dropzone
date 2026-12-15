@@ -204,7 +204,7 @@ export type RepairCapabilities = {
   replacesDevice: boolean;
   createsPart: boolean;
   editsPart: boolean;
-  // Corriger un stock compté et gérer les catégories de pièces : admin seul.
+  // Corriger un stock compté, gérer les catégories et supprimer une pièce : Gérant et responsable magasin.
   managesStock: boolean;
   seesPartCost: boolean;
   seesPartJournal: boolean;

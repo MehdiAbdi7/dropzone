@@ -85,6 +85,7 @@ describe("matrice des droits du back-office", () => {
     ["PATCH", "/orders/1"],
     ["POST", "/cash/reopen"],
     ["POST", "/parts/1/corrections"],
+    ["DELETE", "/parts/1"],
   ])("%s %s est au responsable magasin, pas aux autres employés", async (method, path) => {
     for (const role of ["technician", "seller", "order_manager"] as const) {
       expect((await call(agents[role], method, path)).status, role).toBe(403);
