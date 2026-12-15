@@ -50,7 +50,11 @@ export type RepairPatch = z.infer<typeof repairPatchSchema>;
 // Les pièces d'une fiche : une quantité de 1 à 100 par ligne.
 const lineQuantity = z.number().int().min(1).max(100);
 export const repairLineBodySchema = z.object({ partId: z.number().int().positive(), quantity: lineQuantity });
-export const repairLinePatchSchema = z.object({ quantity: lineQuantity });
+// La quantité, ou le prix que le client paie pour CETTE ligne (15/12, pour l'arranger) : la pièce garde son prix.
+export const repairLinePatchSchema = z
+  .object({ quantity: lineQuantity.optional(), unitPrice: laborPrice.optional() })
+  .refine((body) => body.quantity !== undefined || body.unitPrice !== undefined, { error: "Rien à changer" });
+export type RepairLinePatch = z.infer<typeof repairLinePatchSchema>;
 export const repairLineParamsSchema = z.object({ id: z.coerce.number().int().positive(), lineId: z.coerce.number().int().positive() });
 
 // Le moyen de paiement ne sert qu'au Rendu, et seulement s'il y a de l'argent à encaisser (le service tranche).

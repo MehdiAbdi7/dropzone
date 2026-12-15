@@ -59,7 +59,7 @@ export async function postRepairLine(req: Request, res: Response) {
 }
 
 export async function patchRepairLine(req: Request, res: Response) {
-  res.json({ data: forRole(await updateLine(Number(req.params.id), Number(req.params.lineId), req.body.quantity, userId(res)), res) });
+  res.json({ data: forRole(await updateLine(Number(req.params.id), Number(req.params.lineId), req.body, userId(res)), res) });
 }
 
 export async function deleteRepairLine(req: Request, res: Response) {

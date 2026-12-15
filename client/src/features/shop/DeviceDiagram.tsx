@@ -66,7 +66,7 @@ export default function DeviceDiagram({
   kind: DiagramKind;
   replaced: Zone[];
   defects: Zone[];
-  // Les points posés à la main (27/11) : un point bleu pour une pièce hors de toute zone, un point rouge pour un défaut.
+  // Les points posés à la main (27/11) : un point bleu pour une pièce hors de toute zone, un point jaune pour un défaut (la couleur de la rubrique « Défauts visibles », 15/12).
   replacedDots?: DiagramPoint[];
   defectDots?: DiagramPoint[];
   // Le back-office : le dessin devient cliquable pour placer un point (27/11). Sur la boutique, il reste décoratif.
@@ -103,14 +103,14 @@ export default function DeviceDiagram({
       {defects.map((zone) => {
         const dot = dotOf(zone);
         return dot ? (
-          <circle key={zone} cx={dot[0]} cy={dot[1]} r={6} fill="var(--red)" stroke="var(--surface)" strokeWidth={2} />
+          <circle key={zone} cx={dot[0]} cy={dot[1]} r={6} fill="var(--amber)" stroke="var(--surface)" strokeWidth={2} />
         ) : null;
       })}
       {replacedDots.map((dot) => (
         <circle key={`part-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={6} fill="var(--blue)" stroke="var(--surface)" strokeWidth={2} />
       ))}
       {defectDots.map((dot) => (
-        <circle key={`defect-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={6} fill="var(--red)" stroke="var(--surface)" strokeWidth={2} />
+        <circle key={`defect-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={6} fill="var(--amber)" stroke="var(--surface)" strokeWidth={2} />
       ))}
       {activeDot ? (
         <circle cx={activeDot.x} cy={activeDot.y} r={10} fill="none" stroke="var(--ink)" strokeWidth={2} strokeDasharray="3 2" />

@@ -52,6 +52,7 @@ export default function RepairParts({ repair }: { repair: RepairDetail }) {
             }
             busy={updating.isLoading || removing.isLoading}
             onQuantity={(quantity) => update({ id: repair.id, lineId: line.id, quantity })}
+            onPrice={caps.seesClientMoney ? (unitPrice) => update({ id: repair.id, lineId: line.id, unitPrice }) : undefined}
             onRemove={() => remove({ id: repair.id, lineId: line.id })}
           />
         ))}
@@ -72,6 +73,7 @@ function Line({
   priceText,
   busy,
   onQuantity,
+  onPrice,
   onRemove,
 }: {
   line: RepairLine;
@@ -79,8 +81,18 @@ function Line({
   priceText: ReactNode;
   busy: boolean;
   onQuantity: (quantity: number) => void;
+  // Absent : le compte ne voit pas l'argent du client, donc ne change pas le prix.
+  onPrice?: (unitPrice: number) => void;
   onRemove: () => void;
 }) {
+  // Le prix en cours de saisie ; `null` : le champ est fermé.
+  const [price, setPrice] = useState<string | null>(null);
+
+  function savePrice() {
+    if (price) onPrice?.(Number(price));
+    setPrice(null);
+  }
+
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 p-3">
       <p className="min-w-0 font-semibold">
@@ -103,6 +115,36 @@ function Line({
           <span className="font-bold tabular-nums">× {line.quantity}</span>
         )}
       </div>
+      {editable && onPrice ? (
+        price === null ? (
+          <button type="button" className="btn btn-secondary btn-small w-full sm:w-auto" disabled={busy} onClick={() => setPrice(String(line.unitPrice))}>
+            Changer le prix
+          </button>
+        ) : (
+          <div className="flex w-full items-center gap-2">
+            <input
+              className="input min-w-0 flex-1"
+              inputMode="numeric"
+              autoFocus
+              aria-label={`Prix client de « ${line.name} », en DA l'unité`}
+              value={price}
+              onChange={(event) => setPrice(event.target.value.replace(/\D/g, "").slice(0, 8))}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  savePrice();
+                }
+              }}
+            />
+            <button type="button" className="btn btn-primary btn-small" disabled={busy || price === ""} onClick={savePrice}>
+              OK
+            </button>
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => setPrice(null)}>
+              Annuler
+            </button>
+          </div>
+        )
+      ) : null}
     </li>
   );
 }

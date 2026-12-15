@@ -88,6 +88,21 @@ describe("POST /admin/repairs/:id/parts", () => {
 });
 
 describe("PATCH et DELETE /admin/repairs/:id/parts/:lineId", () => {
+  // Arranger un client (15/12) : le prix de LA ligne change, pas celui de la pièce au stock.
+  it("change le prix d'une ligne sans toucher au prix de la pièce ni à la quantité", async () => {
+    const agent = await adminAgent();
+    const part = await makePart("Batterie iPhone 13", 3, 3_500, 6_000);
+    const repair = await makeRepair(agent);
+    const line = (await addLineOk(agent, repair.id, part.id, 2)).parts[0];
+    const changed = (await agent.patch(`/admin/repairs/${repair.id}/parts/${line.id}`).send({ unitPrice: 5000 }).expect(200)).body.data;
+    expect(changed.parts[0]).toMatchObject({ unitPrice: 5000, quantity: 2 });
+    expect((await prisma.part.findUniqueOrThrow({ where: { id: part.id } })).salePrice).toBe(6000);
+    const more = (await agent.patch(`/admin/repairs/${repair.id}/parts/${line.id}`).send({ quantity: 3 }).expect(200)).body.data;
+    expect(more.parts[0]).toMatchObject({ unitPrice: 5000, quantity: 3 });
+    expect((await agent.patch(`/admin/repairs/${repair.id}/parts/${line.id}`).send({})).status).toBe(400);
+    expect((await agent.patch(`/admin/repairs/${repair.id}/parts/${line.id}`).send({ unitPrice: -1 })).status).toBe(400);
+  });
+
   it("change la quantité et retire une ligne non sortie, sans toucher au stock", async () => {
     const agent = await adminAgent();
     const part = await makePart();

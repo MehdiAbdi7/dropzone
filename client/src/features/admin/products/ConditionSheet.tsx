@@ -77,7 +77,7 @@ function FamilyField({
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[9rem] flex-1">
         <p className={`font-semibold ${FAMILY_TONES[field]}`}>{label}</p>
         <p className={`mt-0.5 break-words text-sm ${incomplete ? "font-semibold text-red" : "text-ink-muted"}`}>
           {values.length > 0 ? (summary ?? values.join(", ")) : "Aucune"}
@@ -87,8 +87,12 @@ function FamilyField({
         {values.length > 0 ? `Modifier (${values.length})` : "Choisir ou ajouter"}
       </button>
       <EditDialog open={open} title={label} size="md" onClose={() => setOpen(false)}>
-        <ChoicePicker multiple dropdown group={group} label={label} value={values} onChange={onChange} />
-        {children}
+        {/* Une hauteur réservée (15/12) : sans elle, la fenêtre grandissait à l'ouverture de la liste et remontait sous le
+            doigt, qui choisissait alors une valeur sans le vouloir. */}
+        <div className="min-h-[28rem] space-y-4">
+          <ChoicePicker multiple dropdown inline group={group} label={label} value={values} onChange={onChange} />
+          {children}
+        </div>
       </EditDialog>
     </div>
   );

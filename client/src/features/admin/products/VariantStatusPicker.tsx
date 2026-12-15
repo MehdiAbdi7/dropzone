@@ -5,10 +5,11 @@ import type { ProductStatus } from "@/types/api";
 // a une explication, la publiée n'en a pas besoin.
 export default function VariantStatusPicker({ status, onChange }: { status: ProductStatus; onChange: (status: ProductStatus) => void }) {
   return (
-    <fieldset className="space-y-1">
+    <fieldset className="w-full min-w-0 space-y-1 sm:w-auto">
       <div className="flex flex-nowrap items-center gap-2">
         <legend className="float-left mr-1 text-sm font-semibold">Statut</legend>
-        <div className="segmented">
+        {/* Il prend la place qui reste à côté de « Statut » : sans ça il dépassait de la fenêtre sur téléphone (15/12). */}
+        <div className="segmented min-w-0 flex-1">
           {(["published", "draft"] as const).map((option) => (
             <button key={option} type="button" aria-pressed={status === option} onClick={() => onChange(option)}>
               {option === "published" ? "Publiée" : "Brouillon"}

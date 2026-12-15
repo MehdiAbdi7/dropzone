@@ -321,7 +321,7 @@ function FactMark({ tone }: { tone: SlideFact["tone"] }): ReactNode {
   ) : (
     <span
       aria-hidden="true"
-      className="inline-block size-3 shrink-0 rounded-full bg-red"
+      className={`inline-block size-3 shrink-0 rounded-full ${tone === "defect" ? "bg-amber" : "bg-red"}`}
     />
   );
 }
