@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { negotiationState } from "./negotiation";
+import { negotiationProfit, negotiationState } from "./negotiation";
 
 // La négociation des prix d'une commande pas encore payée (16/11, lot 3) : ce que la page montre et
 // ce qu'elle envoie avec « Valider la réservation » ou « Confirmer ».
@@ -45,5 +45,23 @@ describe("negotiationState", () => {
     const state = negotiationState(items, { 1: 0 }, 0);
     expect(state.problem).toBeNull();
     expect(state.toSend).toEqual([{ id: 1, unitPrice: 0 }]);
+  });
+});
+
+describe("negotiationProfit", () => {
+  const line = { id: 1, name: "iPhone", quantity: 2, unitPrice: 200_000, unitCost: 150_000, listPrice: 200_000, isGift: false };
+  const gift = { id: 2, name: "Coque", quantity: 1, unitPrice: 0, unitCost: 500, listPrice: 1_500, isGift: true };
+
+  it("suit le prix accordé, ligne par ligne, et retranche le cadeau du total", () => {
+    expect(negotiationProfit([line, gift], {})).toEqual({ lines: { 1: 100_000 }, total: 99_500 });
+    expect(negotiationProfit([line, gift], { 1: 180_000 })).toEqual({ lines: { 1: 60_000 }, total: 59_500 });
+    // Sous le prix d'achat : le bénéfice est négatif, il se voit.
+    expect(negotiationProfit([line], { 1: 140_000 })).toEqual({ lines: { 1: -20_000 }, total: -20_000 });
+  });
+
+  it("ne donne jamais un faux chiffre : prix d'achat manquant ou prix vidé", () => {
+    expect(negotiationProfit([{ ...line, unitCost: null }], {})).toEqual({ lines: { 1: null }, total: null });
+    expect(negotiationProfit([line], { 1: Number.NaN })).toEqual({ lines: { 1: null }, total: null });
+    expect(negotiationProfit([line, { ...gift, unitCost: null }], {})).toEqual({ lines: { 1: 100_000 }, total: null });
   });
 });
