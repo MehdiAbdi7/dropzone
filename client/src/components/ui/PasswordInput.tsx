@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type CSSProperties } from "react";
 import { EyeIcon, EyeOffIcon } from "./icons";
 
 // Un champ mot de passe avec son œil (02/12) : on vérifie ce qu'on a tapé au lieu de le retaper. Caché par défaut.
@@ -8,8 +8,10 @@ import { EyeIcon, EyeOffIcon } from "./icons";
 export default function PasswordInput({
   className = "input",
   what = "le mot de passe",
+  code = false,
+  style,
   ...props
-}: Omit<ComponentProps<"input">, "type"> & { what?: string }) {
+}: Omit<ComponentProps<"input">, "type"> & { what?: string; code?: boolean }) {
   const [visible, setVisible] = useState(false);
   const label = `${visible ? "Masquer" : "Afficher"} ${what}`;
 
@@ -17,7 +19,11 @@ export default function PasswordInput({
     <div className="relative">
       <input
         {...props}
-        type={visible ? "text" : "password"}
+        // `code` (15/12) : un code masqué qui n'est PAS un mot de passe. Devant un champ mot de passe, le téléphone remplit
+        // l'email enregistré dans le champ texte au-dessus (la recherche de la page), même derrière une fenêtre.
+        type={visible || code ? "text" : "password"}
+        {...(code ? { autoComplete: "off", "data-1p-ignore": true, "data-lpignore": "true" } : {})}
+        style={code && !visible ? ({ ...style, WebkitTextSecurity: "disc" } as CSSProperties) : style}
         // Une fois visible, le champ est un texte : le téléphone ne doit ni mettre de majuscule ni corriger.
         autoCapitalize="none"
         autoCorrect="off"

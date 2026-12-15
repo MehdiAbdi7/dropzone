@@ -74,9 +74,9 @@ function PinForm({ onSubmit }: { onSubmit: (pin: string) => Promise<void> }) {
         <PasswordInput
           id="cost-pin"
           what="le code"
+          code
           ref={input}
           inputMode="numeric"
-          autoComplete="off"
           maxLength={COST_PIN_LENGTH}
           disabled={busy}
           value={pin}
