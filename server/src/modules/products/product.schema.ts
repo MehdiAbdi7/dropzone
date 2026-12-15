@@ -144,6 +144,11 @@ export function checkRefurbishedSheet(
   if (sheet.withBox === null) {
     ctx.addIssue({ code: "custom", path: ["withBox"], message: "Dites si l'occasion a sa boîte d'origine" });
   }
+  checkParts(sheet, ctx);
+}
+
+// La fiche produit ne passe que par ici : la boîte y dépend de ce que la base sait déjà (checkBoxes, productAdmin.service).
+function checkParts(sheet: { compatibleParts: string[]; replacedParts: string[] }, ctx: z.RefinementCtx) {
   if (sheet.compatibleParts.some((part) => !sheet.replacedParts.includes(part))) {
     ctx.addIssue({
       code: "custom",
@@ -203,7 +208,7 @@ export const variantSchema = z
       }
       return;
     }
-    checkRefurbishedSheet(variant, ctx);
+    checkParts(variant, ctx);
   });
 
 export const productBodySchema = z

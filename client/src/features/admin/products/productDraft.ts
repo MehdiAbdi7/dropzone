@@ -129,6 +129,15 @@ export function missingBox(variant: VariantDraft): boolean {
   return variant.condition === "refurbished" && variant.withBox === null;
 }
 
+// Les références à compléter avant d'envoyer. `saved` : les variantes déjà enregistrées (vide à la création). Une occasion
+// importée dont on ne s'occupe pas peut rester « non précisée » ; seule la fenêtre ouverte (`openKey`) et les variantes
+// nouvelles doivent choisir : les exiger toutes empêchait d'en corriger une seule (15/12).
+export function boxesToChoose(variants: VariantDraft[], saved: VariantDraft[], openKey: string | null): string[] {
+  return variants
+    .filter((variant) => missingBox(variant) && (variant.key === openKey || !saved.some((one) => one.key === variant.key)))
+    .map((variant) => variant.reference);
+}
+
 // La règle de l'API pour la garantie : 1 à 36 mois. Vérifiée avant l'envoi, pour que le
 // gérant voie tout de suite quelle variante corriger. Un champ vide passe ici : un
 // accessoire n'annonce pas forcément de garantie (l'API exige celle d'un appareil).
