@@ -2,7 +2,7 @@ import { emptyTradeIn, type TradeInDraft } from "@/features/admin/exchange/excha
 import { emptyPhoneDraft, type PhoneOrderDraft } from "@/features/admin/sales/phoneOrder";
 import type { SaleForm, TicketLine } from "@/features/admin/sales/ticket";
 import type { PendingScope } from "@/lib/offline/pending";
-import type { OrderType, PaymentMethod } from "@/types/api";
+import type { OrderType, PaymentMethod, Role } from "@/types/api";
 
 // Le comptoir (10/12) : quatre gestes sur une seule page. Chacun garde SA saisie.
 export type Mode = "sale" | "delivery" | "pickup" | "exchange";
@@ -14,7 +14,12 @@ export const MODES: { mode: Mode; label: string; list: string; scope: PendingSco
   { mode: "exchange", label: "Échange", list: "Liste des échanges", scope: "exchange", type: "exchange" },
 ];
 
-export const modeFrom = (value: string | null): Mode => MODES.find((item) => item.mode === value)?.mode ?? "sale";
+// Le responsable des commandes (15/12) saisit une livraison ou une réservation : la vente et l'échange encaissent.
+export const counterModes = (role: Role) =>
+  role === "order_manager" ? MODES.filter((item) => item.mode === "delivery" || item.mode === "pickup") : MODES;
+
+// Un mode absent de la liste du rôle mène à son premier mode.
+export const modeFrom = (value: string | null, allowed = MODES): Mode => (allowed.find((item) => item.mode === value) ?? allowed[0]).mode;
 
 export type ModeState = {
   lines: TicketLine[];

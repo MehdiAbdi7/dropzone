@@ -270,17 +270,15 @@ export default function VariantEditor({
                 onChange={(event) => set({ price: event.target.value.replace(/\D/g, "") })}
               />
             </Field>
-            {/* Un compte en consultation ne reçoit pas le prix d'achat : le champ vide tromperait. */}
-            {canEdit ? (
-              <Field
-                id={id("purchase")}
-                label="Prix d'achat (DA)"
-                hint="Facultatif. Caché derrière le code : sert au calcul du bénéfice."
-              >
-                {/* Caché sans le code, mais la valeur du formulaire reste : rien n'est effacé. */}
-                <CostInput id={id("purchase")} revealKey={costKey} value={variant.purchasePrice} onChange={(purchasePrice) => set({ purchasePrice })} />
-              </Field>
-            ) : null}
+            {/* Aussi en consultation (15/12) : le responsable commande le lit avec le code. */}
+            <Field
+              id={id("purchase")}
+              label="Prix d'achat (DA)"
+              hint="Facultatif. Caché derrière le code : sert au calcul du bénéfice."
+            >
+              {/* Caché sans le code, mais la valeur du formulaire reste : rien n'est effacé. */}
+              <CostInput id={id("purchase")} revealKey={costKey} value={variant.purchasePrice} onChange={(purchasePrice) => set({ purchasePrice })} />
+            </Field>
             <Field id={id("stock")} label={refurbished ? "Stock de cette occasion" : "Stock"}>
               <input
                 id={id("stock")}

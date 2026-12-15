@@ -104,15 +104,15 @@ describe("POST /admin/orders, livraison", () => {
     expect(await prisma.orderItem.findFirstOrThrow()).toMatchObject({ unitPrice: 240_000, listPrice: 245_000, grantedById: user.id });
   });
 
-  it("n'est ouverte qu'au vendeur et au-dessus", async () => {
-    for (const role of ["technician", "customer", "order_manager"] as const) {
+  it("n'est ouverte qu'à ceux qui ont affaire au client", async () => {
+    for (const role of ["technician", "customer"] as const) {
       const { agent } = await loginAs(role);
       expect((await agent.post("/admin/orders").send(delivery())).status, role).toBe(403);
     }
     expect((await request(app).post("/admin/orders").send(delivery())).status).toBe(401);
     expect(await prisma.order.count()).toBe(0);
 
-    for (const role of ["store_manager", "admin"] as const) {
+    for (const role of ["order_manager", "store_manager", "admin"] as const) {
       const { agent } = await loginAs(role);
       expect((await agent.post("/admin/orders").send(delivery())).status, role).toBe(201);
     }

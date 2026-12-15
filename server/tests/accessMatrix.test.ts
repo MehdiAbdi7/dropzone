@@ -108,12 +108,16 @@ describe("matrice des droits du back-office", () => {
     }
   });
 
-  // Le responsable des commandes consulte le comptoir sans le faire.
+  // Le responsable des commandes saisit une livraison ou une réservation au comptoir (15/12), sans rien encaisser.
+  it("POST /orders est aussi au responsable des commandes, pas au technicien", async () => {
+    expect([401, 403]).not.toContain((await call(agents.order_manager, "POST", "/orders")).status);
+    expect((await call(agents.technician, "POST", "/orders")).status).toBe(403);
+  });
+
   it.each([
     ["POST", "/sales"],
     ["POST", "/exchanges"],
     ["POST", "/cash/open"],
-    ["POST", "/orders"],
     ["POST", "/repairs"],
     ["POST", "/repairs/1/replace"],
   ])("%s %s n'est plus au responsable des commandes", async (method, path) => {

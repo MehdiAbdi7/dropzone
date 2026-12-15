@@ -17,7 +17,7 @@ const OWNER_ONLY = ["/admin/reglages", "/admin/depenses", "/admin/comptes"];
 // Les pages que chaque rôle modifie. Le tableau de bord (« /admin » seul) est à tout le personnel.
 const EDITS: Record<StaffRole, string[]> = {
   seller: ["/admin/compte", "/admin/reparations", "/admin/vente", "/admin/echange", "/admin/caisse", "/admin/facture"],
-  order_manager: ["/admin/compte", "/admin/livraisons", "/admin/commandes", "/admin/notifications", "/admin/facture"],
+  order_manager: ["/admin/compte", "/admin/vente", "/admin/livraisons", "/admin/commandes", "/admin/notifications", "/admin/facture"],
   technician: ["/admin/compte", "/admin/reparations", "/admin/pieces", "/admin/reprises"],
 };
 
@@ -25,7 +25,7 @@ const EDITS: Record<StaffRole, string[]> = {
 const CATALOGUE = ["/admin/catalogue", "/admin/produits", "/admin/reprises"];
 const VIEWS: Record<StaffRole, string[]> = {
   seller: [...CATALOGUE, "/admin/livraisons", "/admin/commandes", "/admin/pieces", "/admin/clients"],
-  order_manager: [...CATALOGUE, "/admin/vente", "/admin/echange", "/admin/caisse", "/admin/reparations", "/admin/pieces", "/admin/clients"],
+  order_manager: [...CATALOGUE, "/admin/echange", "/admin/caisse", "/admin/reparations", "/admin/pieces", "/admin/clients"],
   technician: [...CATALOGUE, "/admin/vente", "/admin/echange", "/admin/livraisons", "/admin/commandes"],
 };
 

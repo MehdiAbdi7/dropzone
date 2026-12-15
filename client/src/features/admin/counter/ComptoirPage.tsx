@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ListIcon } from "@/components/ui/icons";
+import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import ExchangeDone from "@/features/admin/exchange/ExchangeDone";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { useCanEdit } from "@/features/admin/ReadOnly";
@@ -11,7 +12,7 @@ import SaleDone from "@/features/admin/sales/SaleDone";
 import SessionLists from "@/features/admin/sales/SessionLists";
 import ShopPicker from "@/features/admin/sales/ShopPicker";
 import { useStoredState } from "@/lib/useStoredState";
-import { EMPTY_MODES, modeFrom, MODES, type Mode } from "./counter";
+import { counterModes, EMPTY_MODES, modeFrom, MODES, type Mode } from "./counter";
 import ModePanel from "./ModePanel";
 import { ChoosePhone } from "./PhoneTile";
 import type { Done } from "./useTicket";
@@ -21,7 +22,8 @@ import type { Done } from "./useTicket";
 // Le mode vit dans l'adresse (`?mode=`) sans recharger la page (donc aussi sans réseau), la saisie de chaque
 // mode sur le téléphone (useStoredState) : la page quittée puis reprise est telle qu'on l'a laissée.
 export default function ComptoirPage() {
-  const mode = modeFrom(useSearchParams().get("mode"));
+  const allowed = counterModes(useAdminRole());
+  const mode = modeFrom(useSearchParams().get("mode"), allowed);
   const canEdit = useCanEdit();
   const [modes, setModes] = useStoredState("comptoir", EMPTY_MODES);
   const [done, setDone] = useState<Done | null>(null);
@@ -57,9 +59,9 @@ export default function ComptoirPage() {
         </button>
       </div>
       <div className="flex items-center gap-2 short:flex-1">
-        {/* Les quatre puces tiennent dès 320 px : chacune a la largeur de son mot. */}
+        {/* Les puces tiennent dès 320 px : chacune a la largeur de son mot. */}
         <div role="group" aria-label="Geste du comptoir" className="segmented">
-          {MODES.map((item) => (
+          {allowed.map((item) => (
             <button
               key={item.mode}
               type="button"

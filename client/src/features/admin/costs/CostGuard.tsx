@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { isNetworkError } from "@/lib/errors";
+import { formatPrice } from "@/lib/format";
+import { useCanEdit } from "../ReadOnly";
 import { MASKED_COST, isCostVisible, nextExpiry, stillRevealed, withReveal, withoutReveal, type Revealed } from "./costVisibility";
 import CostPinDialog from "./CostPinDialog";
 import { checkPinOffline, keepPin, readKeptPin } from "./offlinePin";
@@ -183,6 +185,15 @@ export function CostInput({
   revealKey?: string;
 }) {
   const { visible, reveal, keepAlive } = useCostReveal(revealKey);
+  // En consultation (15/12), un `fieldset disabled` entoure la fiche et désactive boutons et champs : le prix s'affiche
+  // alors comme partout (`Cost`, qui reste touchable), sans champ pour le saisir.
+  if (!useCanEdit()) {
+    return (
+      <p id={id} className={className}>
+        <Cost id={revealKey}>{value ? formatPrice(Number(value)) : "Non renseigné"}</Cost>
+      </p>
+    );
+  }
   if (visible) {
     return (
       <input
