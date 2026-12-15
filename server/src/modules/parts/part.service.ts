@@ -93,6 +93,22 @@ async function lockPart(tx: Prisma.TransactionClient, id: number) {
   return { stock: row.stock, purchasePrice: row.purchase_price };
 }
 
+// Supprimer une pièce (15/12) : seulement si aucune réparation ne l'a utilisée, sinon la fiche du client perdrait sa
+// trace. Son journal part avec elle : ces mouvements ne comptent dans aucun chiffre d'argent. `lockPart` d'abord : une
+// réparation qui la prendrait au même moment attend.
+export async function deletePart(id: number) {
+  await prisma.$transaction(async (tx) => {
+    await lockPart(tx, id);
+    const used = await tx.repairPart.count({ where: { partId: id } });
+    if (used > 0) {
+      throw new AppError(409, `Cette pièce est dans ${used} réparation${used > 1 ? "s" : ""} : elle ne peut pas être supprimée. Mets son stock à zéro, elle ira dans « Épuisées ».`);
+    }
+    await tx.partMovement.deleteMany({ where: { partId: id } });
+    await tx.part.delete({ where: { id } });
+  });
+  return { ok: true as const };
+}
+
 export async function addArrival(id: number, input: { quantity: number; unitCost: number }, userId: number) {
   return prisma.$transaction(async (tx) => {
     const before = await lockPart(tx, id);

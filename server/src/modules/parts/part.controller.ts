@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import type { PartSearchQuery } from "./part.schema.js";
-import { addArrival, correctStock, createPart, listMovements, listParts, updatePart } from "./part.service.js";
+import { addArrival, correctStock, createPart, deletePart, listMovements, listParts, updatePart } from "./part.service.js";
 import { listPartDevices } from "./partDevices.service.js";
 import { createCategory, deleteCategory, listCategories, renameCategory } from "./partCategory.service.js";
 
@@ -21,6 +21,10 @@ export async function patchPartCategory(req: Request, res: Response) {
 
 export async function deletePartCategory(req: Request, res: Response) {
   res.json({ data: await deleteCategory(Number(req.params.id)) });
+}
+
+export async function removePart(req: Request, res: Response) {
+  res.json({ data: await deletePart(Number(req.params.id)) });
 }
 
 export async function getPartDevices(_req: Request, res: Response) {

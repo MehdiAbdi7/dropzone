@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { PartRow } from "@/features/admin/api/partsApi";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { useDeletePartMutation, type PartRow } from "@/features/admin/api/partsApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
+import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import ArrivalDialog from "./ArrivalDialog";
 import PartFormDialog from "./PartFormDialog";
@@ -22,6 +24,14 @@ export default function PartCard({ part, categoryName, line = false, models }: {
   const out = isOutOfStock(part);
   // L'admin et le technicien créent, modifient et réapprovisionnent les pièces ; le vendeur et le responsable les lisent.
   const caps = repairCapabilities(useAdminRole());
+  const [deletePart] = useDeletePartMutation();
+  // Le refus du serveur (pièce utilisée dans une réparation), montré sous les boutons.
+  const [problem, setProblem] = useState<string | null>(null);
+  const remove = () =>
+    deletePart(part.id)
+      .unwrap()
+      .then(() => setProblem(null))
+      .catch((error) => setProblem(errorMessage(error)));
 
   const dialogs = (
     <>
@@ -52,6 +62,23 @@ export default function PartCard({ part, categoryName, line = false, models }: {
           Journal
         </button>
       ) : null}
+      {/* Supprimer (15/12) : Gérant et responsable magasin, les mêmes que pour corriger un stock. */}
+      {caps.managesStock ? (
+        <ConfirmDialog
+          trigger="Supprimer"
+          triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
+          title={`Supprimer « ${part.name} » ?`}
+          confirmLabel="Supprimer"
+          onConfirm={remove}
+        >
+          La pièce disparaît pour de bon, avec son journal{part.stock > 0 ? ` et ses ${part.stock} en stock` : ""}. Ce clic ne se défait pas.
+        </ConfirmDialog>
+      ) : null}
+      {problem ? (
+        <p role="alert" className="field-error w-full">
+          {problem}
+        </p>
+      ) : null}
     </>
   );
 
@@ -72,7 +99,7 @@ export default function PartCard({ part, categoryName, line = false, models }: {
             </span>
           ) : null}
         </p>
-        <div className="flex shrink-0 flex-wrap gap-1.5">{actions}</div>
+        <div className="flex flex-wrap gap-1.5">{actions}</div>
         {dialogs}
       </li>
     );

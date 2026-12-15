@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/app.js";
 import { prisma } from "../src/config/db.js";
 import { loginAs, partCategoryId, resetDb } from "./helpers.js";
+import { addLineOk, makeRepair } from "./repairHelpers.js";
 
 // Les pièces de l'atelier (18/11, étape 1) : le stock, les arrivages (prix d'achat moyen) et les corrections.
 // Depuis le 21/11, une pièce est rangée dans une catégorie : celle de `battery` est créée avant chaque test.
@@ -200,5 +201,31 @@ describe("les droits des pièces", () => {
       const response = await (request(app) as unknown as Record<string, (path: string) => request.Test>)[method](url).send(body);
       expect(response.status, `${method} ${url}`).toBe(401);
     }
+  });
+});
+
+describe("DELETE /admin/parts/:id", () => {
+  it("supprime une pièce jamais utilisée, avec son journal : sa catégorie peut alors partir", async () => {
+    const agent = await admin();
+    const part = await createPart(agent, { stock: 2 });
+    await agent.delete(`/admin/parts/${part.id}`).expect(200);
+    expect(await prisma.part.count()).toBe(0);
+    expect(await prisma.partMovement.count()).toBe(0);
+    await agent.delete(`/admin/part-categories/${battery.categoryId}`).expect(200);
+  });
+
+  it("refuse une pièce utilisée dans une réparation, et ne touche à rien", async () => {
+    const agent = await admin();
+    const part = await createPart(agent, { stock: 2 });
+    const repair = await makeRepair(agent);
+    await addLineOk(agent, repair.id, part.id);
+    const response = await agent.delete(`/admin/parts/${part.id}`).expect(409);
+    expect(response.body.error.message).toContain("1 réparation");
+    expect(await prisma.part.count()).toBe(1);
+    expect(await prisma.partMovement.count()).toBe(1);
+  });
+
+  it("une pièce inconnue : introuvable", async () => {
+    await (await admin()).delete("/admin/parts/999").expect(404);
   });
 });
