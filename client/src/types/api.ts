@@ -296,6 +296,8 @@ type OrderItem = {
   // La garantie au jour de la commande (null pour un accessoire ou une commande d'avant).
   warrantyMonths?: number | null;
   unitPrice: number;
+  // Le prix d'achat au jour de la commande : envoyé au back-office seulement, après le code.
+  unitCost?: number | null;
   quantity: number;
   isGift: boolean;
   product?: { slug: string } | null;
