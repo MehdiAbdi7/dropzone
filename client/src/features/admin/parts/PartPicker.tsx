@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { usePartCategoriesQuery, usePartsQuery, type PartRow } from "@/features/admin/api/partsApi";
 import { activeCategoryId, partsOfModel, partState, visibleParts } from "./partsView";
 
-// Choisir une pièce du stock : les catégories en pastilles, une recherche dans toutes les catégories, puis la liste avec
+// Choisir une pièce du stock : les catégories en pastilles, une recherche dans la catégorie choisie, puis la liste avec
 // le stock. Partagé par les réparations et les reprises : chaque écran dit seulement ce qu'il écrit sous le nom
 // (`details`) et quel bouton il met au bout de la ligne (`action`).
 export default function PartPicker({
@@ -34,7 +34,9 @@ export default function PartPicker({
   const restricted = modelId !== undefined && (onlyDevice ?? forDevice.length > 0);
   const active = allCategories && wanted === null ? null : activeCategoryId(categories ?? [], wanted);
   const searching = text.trim() !== "";
-  const shown = visibleParts(restricted ? forDevice : (parts ?? []), active, text);
+  // Tant qu'aucune pastille n'a été touchée, la recherche cherche partout ; ensuite, dans la catégorie choisie.
+  const open = searching && wanted === null ? null : active;
+  const shown = visibleParts(restricted ? forDevice : (parts ?? []), open, text);
   const categoryName = (id: number) => categories?.find((category) => category.id === id)?.name;
   const chips = [...(allCategories ? [{ id: null, name: "Toutes" }] : []), ...(categories ?? [])];
 
@@ -58,11 +60,8 @@ export default function PartPicker({
               key={category.id ?? "all"}
               type="button"
               className="chip shrink-0 whitespace-nowrap"
-              aria-pressed={!searching && active === category.id}
-              onClick={() => {
-                setWanted(category.id);
-                setText("");
-              }}
+              aria-pressed={open === category.id && (!searching || wanted !== null)}
+              onClick={() => setWanted(category.id)}
             >
               {category.name}
             </button>
@@ -81,7 +80,7 @@ export default function PartPicker({
             {shown.map((part) => (
               <li key={part.id} className="flex items-center justify-between gap-3 px-3 py-2">
                 <div className="min-w-0">
-                  {searching || active === null ? <p className="text-xs font-semibold uppercase tracking-wide text-blue-ink">{categoryName(part.categoryId)}</p> : null}
+                  {open === null ? <p className="text-xs font-semibold uppercase tracking-wide text-blue-ink">{categoryName(part.categoryId)}</p> : null}
                   <p className="font-semibold leading-snug">{part.name}</p>
                   {partState(part) ? <p className="text-xs font-semibold">{partState(part)}</p> : null}
                   <p className="text-xs text-ink-muted">{details(part)}</p>
@@ -92,7 +91,7 @@ export default function PartPicker({
           </ul>
         ) : (
           <p className="text-sm text-ink-muted">
-            {searching ? "Aucune pièce ne correspond à cette recherche." : "Aucune pièce ici."}
+            {searching ? `Aucune pièce ne correspond à cette recherche${open === null ? "" : ` dans « ${categoryName(open)} »`}.` : "Aucune pièce ici."}
             {restricted ? " « Toutes les pièces » montre aussi celles des autres appareils." : ""}
           </p>
         )

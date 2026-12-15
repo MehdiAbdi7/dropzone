@@ -117,6 +117,23 @@ describe("Produits", () => {
     expect(response.status).toBe(400);
   });
 
+  // Deux occasions importées sans boîte précisée (15/12) : exiger les deux d'un coup empêchait d'en corriger une seule.
+  it("laisse corriger la boîte d'une occasion pendant qu'une autre reste non précisée, sans permettre d'en effacer une", async () => {
+    const two = [refurbished, { ...refurbished, reference: "S24U-R-002" }];
+    const created = await admin.post("/admin/products").send({ ...body(), variants: two }).expect(201);
+    const id = created.body.data.id as number;
+    await prisma.productVariant.updateMany({ where: { productId: id }, data: { withBox: null } });
+    const [first, second] = await prisma.productVariant.findMany({ where: { productId: id }, orderBy: { reference: "asc" } });
+    const send = (a: boolean | null, b: boolean | null) =>
+      admin.patch(`/admin/products/${id}`).send({ ...body(), variants: [{ ...two[0], id: first.id, withBox: a }, { ...two[1], id: second.id, withBox: b }] });
+
+    expect((await send(false, null)).status).toBe(200);
+    expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: first.id } })).withBox).toBe(false);
+    const refused = await send(null, null);
+    expect(refused.status).toBe(400);
+    expect(refused.body.error.message).toContain("S24U-R-001");
+  });
+
   it("refuse une pièce compatible qui n'a pas été changée", async () => {
     const response = await admin.post("/admin/products").send({
       ...body(),

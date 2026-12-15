@@ -60,7 +60,7 @@ export default function MarkPlacer({
             aria-pressed={itemKey(item) === itemKey(current)}
             onClick={() => setChosen(itemKey(item))}
           >
-            <span aria-hidden="true" className={`mr-1.5 inline-block size-2.5 rounded-full ring-1 ring-white/70 ${item.group === "parts" ? "bg-blue" : "bg-red"}`} />
+            <span aria-hidden="true" className={`mr-1.5 inline-block size-2.5 rounded-full ring-1 ring-white/70 ${item.group === "parts" ? "bg-blue" : "bg-amber"}`} />
             {item.label}
             {placed(item) ? <span className="text-ink-muted"> (placé)</span> : <span className="font-bold text-red"> (à placer)</span>}
           </button>

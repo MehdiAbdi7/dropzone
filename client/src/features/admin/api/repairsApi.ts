@@ -156,8 +156,8 @@ const repairsApi = api.injectEndpoints({
       transformResponse: data<RepairDetail>,
       invalidatesTags: ["Repairs", "Parts"],
     }),
-    updateRepairPart: build.mutation<RepairDetail, { id: number; lineId: number; quantity: number }>({
-      query: ({ id, lineId, quantity }) => ({ url: `/admin/repairs/${id}/parts/${lineId}`, method: "PATCH", body: { quantity } }),
+    updateRepairPart: build.mutation<RepairDetail, { id: number; lineId: number; quantity?: number; unitPrice?: number }>({
+      query: ({ id, lineId, ...body }) => ({ url: `/admin/repairs/${id}/parts/${lineId}`, method: "PATCH", body }),
       transformResponse: data<RepairDetail>,
       invalidatesTags: ["Repairs", "Parts"],
     }),

@@ -1,6 +1,7 @@
 import { partLabel } from "../parts/partState.js";
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
+import type { RepairLinePatch } from "./repair.schema.js";
 import { getRepair } from "./repair.service.js";
 import { afterQuoteChange, assertEditable, insufficientStock, lockPartRow, lockRepair, moveStock } from "./repairStock.js";
 
@@ -54,22 +55,23 @@ async function lockedLine(tx: Parameters<Parameters<typeof prisma.$transaction>[
   return line;
 }
 
-export async function updateLine(repairId: number, lineId: number, quantity: number, userId: number) {
+export async function updateLine(repairId: number, lineId: number, input: RepairLinePatch, userId: number) {
   await prisma.$transaction(async (tx) => {
     const repair = await lockRepair(tx, repairId);
     assertEditable(repair);
     const line = await lockedLine(tx, repairId, lineId);
     const part = await lockPartRow(tx, line.partId);
+    const quantity = input.quantity ?? line.quantity;
     const difference = quantity - line.quantity;
 
     if (line.consumed) {
       if (difference !== 0) {
         await moveStock(tx, { partId: line.partId, delta: -difference, repair, userId });
       }
-    } else if (quantity > part.stock) {
+    } else if (difference > 0 && quantity > part.stock) {
       throw insufficientStock(line.name, part.stock, quantity);
     }
-    await tx.repairPart.update({ where: { id: line.id }, data: { quantity } });
+    await tx.repairPart.update({ where: { id: line.id }, data: { quantity, unitPrice: input.unitPrice } });
     await afterQuoteChange(tx, repair, userId);
   });
   return getRepair(repairId);

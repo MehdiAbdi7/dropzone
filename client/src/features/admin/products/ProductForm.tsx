@@ -29,7 +29,7 @@ import {
   fillMissingWarranties, withKnownCosts,
   invalidWarranty,
   isDeviceKind,
-  missingBox,
+  boxesToChoose,
   missingPartOrigins,
   unitDraft,
   type ProductDraft,
@@ -190,7 +190,8 @@ export default function ProductForm({
   // n'a pas sa boîte (« Non précisée, à corriger ») ou qu'une garantie sort de 1 à 36 mois (l'API la refuserait).
   function blocked(next: ProductDraft): boolean {
     const missing = [...new Set(next.variants.flatMap((variant) => missingPartOrigins(variant)))];
-    const boxes = next.variants.filter(missingBox).map((variant) => variant.reference);
+    const openKey = open?.startsWith("variant:") ? open.slice("variant:".length) : null;
+    const boxes = boxesToChoose(next.variants, productId ? saved.variants : [], openKey);
     const warranties = next.variants.filter(invalidWarranty).map((variant) => variant.reference);
     setMissingOrigins(missing);
     setMissingBoxes(boxes);

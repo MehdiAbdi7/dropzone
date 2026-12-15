@@ -135,6 +135,8 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
       </header>
 
       <div className="space-y-4 p-5">
+        {/* Ce qui s'imprime est en haut de la fenêtre, comme sur une commande (15/12). */}
+        <RepairReceipt repair={repair} />
         {/* La réponse du client à son devis, tant que le magasin n'a pas pris la suite : on le voit en ouvrant la fiche. */}
         {answer ? (
           <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 text-sm font-semibold">
@@ -276,7 +278,7 @@ function StepActions({ repair }: { repair: RepairDetail }) {
   );
 }
 
-// L'onglet Détails : le client, la panne, les pièces et le prix, l'historique des étapes, puis le bon de dépôt, la
+// L'onglet Détails : le client, la panne, les pièces et le prix, l'historique des étapes, puis la
 // modification et la suppression de la fiche.
 function Details({ repair, onDeleted }: { repair: RepairDetail; onDeleted: () => void }) {
   const role = useAdminRole();
@@ -325,7 +327,6 @@ function Details({ repair, onDeleted }: { repair: RepairDetail; onDeleted: () =>
       </section>
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-        <RepairReceipt repair={repair} />
         {repair.status !== "returned" && (caps.editsRepair || role === "technician") ? (
           <button type="button" className="btn btn-secondary btn-small" onClick={() => setEditing(true)}>
             Modifier

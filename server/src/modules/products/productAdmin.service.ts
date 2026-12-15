@@ -296,7 +296,17 @@ function variantData(variant: Awaited<ReturnType<typeof checkRules>>["variants"]
   return data;
 }
 
+// Une occasion dit si elle a sa boîte. Celles importées d'une annonce qui n'en parlait pas (`unknown`) peuvent le rester :
+// les exiger toutes d'un coup empêchait d'en corriger une seule (15/12). Une réponse donnée ne s'efface pas.
+function checkBoxes(variants: ProductBody["variants"], unknown = new Set<number>()) {
+  const missing = variants.find((variant) => variant.condition === "refurbished" && variant.withBox === null && !(variant.id && unknown.has(variant.id)));
+  if (missing) {
+    throw new AppError(400, `Dites si l'occasion ${missing.reference ?? ""} a sa boîte d'origine`.replace("  ", " "));
+  }
+}
+
 export async function createProduct(input: ProductBody) {
+  checkBoxes(input.variants);
   const rules = await checkRules(input);
   const slug = await uniqueSlug(input.name);
   return prisma.$transaction(async (tx) => {
@@ -339,11 +349,12 @@ export async function createProduct(input: ProductBody) {
 export async function updateProduct(id: number, input: ProductBody, { keepCosts = false } = {}) {
   const existing = await prisma.product.findUnique({
     where: { id },
-    select: { variants: { select: { id: true, stock: true, reference: true, serialNumber: true } } },
+    select: { variants: { select: { id: true, stock: true, reference: true, serialNumber: true, condition: true, withBox: true } } },
   });
   if (!existing) {
     throw new AppError(404, "Produit introuvable");
   }
+  checkBoxes(input.variants, new Set(existing.variants.filter((variant) => variant.condition === "refurbished" && variant.withBox === null).map((variant) => variant.id)));
   const rules = await checkRules(input, id);
   const existingIds = new Set(existing.variants.map((variant) => variant.id));
   const keptIds = rules.variants.flatMap((variant) => (variant.id ? [variant.id] : []));

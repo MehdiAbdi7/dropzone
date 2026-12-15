@@ -16,8 +16,7 @@ import {
   withCondition,
   withDefects,
   withMark,
-  withReplacedParts,
-} from "./productDraft";
+  withReplacedParts, boxesToChoose } from "./productDraft";
 
 // « Créer la fiche » depuis le Catalogue : la catégorie est déjà choisie, mais sa sorte
 // n'est connue qu'une fois les catégories chargées (relecture du 04/11).
@@ -480,5 +479,21 @@ describe("loadedStock", () => {
 
   it("n'existe pas pour une variante nouvelle", () => {
     expect(bodyFromDraft(emptyDraft()).variants[0].loadedStock).toBeUndefined();
+  });
+});
+
+describe("boxesToChoose", () => {
+  const deal = (key: string, withBox: boolean | null) => ({ key, reference: key, condition: "refurbished", withBox }) as VariantDraft;
+  const imported = [deal("A", null), deal("B", null)];
+
+  it("ne réclame que la boîte de la variante ouverte, pas celle des autres déjà enregistrées", () => {
+    expect(boxesToChoose([deal("A", false), deal("B", null)], imported, "A")).toEqual([]);
+    expect(boxesToChoose(imported, imported, "A")).toEqual(["A"]);
+    expect(boxesToChoose(imported, imported, null)).toEqual([]);
+  });
+
+  it("réclame celle de toute variante nouvelle, et de toutes à la création", () => {
+    expect(boxesToChoose([...imported, deal("C", null)], imported, null)).toEqual(["C"]);
+    expect(boxesToChoose(imported, [], null)).toEqual(["A", "B"]);
   });
 });

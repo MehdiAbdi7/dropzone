@@ -78,9 +78,10 @@ describe("visibleParts", () => {
     expect(visibleParts(parts, 4, "").map((part) => part.id)).toEqual([3]);
   });
 
-  it("avec une recherche : toutes les catégories (une pièce rangée ailleurs reste trouvable)", () => {
-    expect(visibleParts(parts, 7, "ecran").map((part) => part.id)).toEqual([3]);
-    expect(visibleParts(parts, 4, "iphone 13").map((part) => part.id)).toEqual([1, 3]);
+  it("la recherche reste dans la catégorie choisie ; sans catégorie, elle cherche partout", () => {
+    expect(visibleParts(parts, 7, "iphone 13").map((part) => part.id)).toEqual([1]);
+    expect(visibleParts(parts, 7, "ecran")).toEqual([]);
+    expect(visibleParts(parts, null, "iphone 13").map((part) => part.id)).toEqual([1, 3]);
   });
 });
 

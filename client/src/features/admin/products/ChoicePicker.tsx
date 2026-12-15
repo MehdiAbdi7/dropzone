@@ -21,6 +21,9 @@ type Props = Selector & {
   // Toujours la recherche avec sa liste déroulante, même pour une liste courte (01/12 : limitations, pièces et défauts
   // s'affichent pareil, alors que les limitations, peu nombreuses, restaient en puces).
   dropdown?: boolean;
+  // La liste s'ouvre DANS la fenêtre, sous le champ, et la fait grandir (15/12) : flottante, elle n'avait que quelques
+  // lignes de haut dans une fenêtre qui ne contient que ce champ. Elle se referme dès qu'une valeur est choisie.
+  inline?: boolean;
 } & (
   | { multiple?: false; value: string; onChange: (value: string) => void }
   | { multiple: true; value: string[]; onChange: (value: string[]) => void }
@@ -35,7 +38,7 @@ const SUGGESTIONS = 8;
 // Une liste du formulaire produit : les valeurs de la table `choices`, et l'ajout d'une valeur
 // qui manque (elle entre dans la liste pour les produits suivants, et se choisit tout de suite).
 export default function ChoicePicker(props: Props) {
-  const { group, listId, label, row = false } = props;
+  const { group, listId, label, row = false, inline = false } = props;
   // Le cadre de la liste : en ligne, une grille « nom | valeurs » ; le <legend> reste pour les lecteurs d'écran et
   // le nom visible est un texte à part, aligné sur la première ligne de valeurs.
   const frame = row ? "gap-2 md:grid md:grid-cols-[9rem_minmax(0,1fr)] md:gap-x-4" : "space-y-2";
@@ -50,6 +53,7 @@ export default function ChoicePicker(props: Props) {
     </>
   );
   const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const inputListId = useId();
   const { data: choices } = useChoicesQuery();
   const [createChoice, { isLoading, error, reset }] = useCreateChoiceMutation();
@@ -84,9 +88,11 @@ export default function ChoicePicker(props: Props) {
     setDraft("");
     setActive(0);
     // Une seule valeur possible : la liste se referme ; plusieurs : elle reste pour la suivante.
-    if (!props.multiple) {
+    if (!props.multiple || inline) {
       setListOpen(false);
     }
+    // Le champ perd aussi le curseur : le clavier du téléphone se range, et un toucher sur le champ rouvre la liste.
+    if (inline) inputRef.current?.blur();
   }
 
   async function add() {
@@ -118,7 +124,7 @@ export default function ChoicePicker(props: Props) {
 
   // Les propositions : sans ce qui est déjà choisi, ni les puces des couleurs du modèle.
   const pool = all.filter((value) => !selected.includes(value) && !only.includes(value));
-  const suggestions = matchChoices(pool, draft, SUGGESTIONS);
+  const suggestions = matchChoices(pool, draft, inline ? pool.length : SUGGESTIONS);
   const canAdd = draft.trim().length > 0 && !exactChoice(all, draft);
   // Les lignes de la liste, dans l'ordre des flèches : les valeurs, puis « Ajouter ».
   const rows = [...suggestions, ...(canAdd ? [null] : [])];
@@ -129,13 +135,13 @@ export default function ChoicePicker(props: Props) {
   const fieldRef = useRef<HTMLDivElement>(null);
   const [placement, setPlacement] = useState<DropdownPlacement>({ direction: "down", maxHeight: 288 });
   useLayoutEffect(() => {
-    if (!showList || !fieldRef.current) return;
+    if (inline || !showList || !fieldRef.current) return;
     const field = fieldRef.current;
     const measure = () => setPlacement(dropdownPlacement(spaceAround(field)));
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [showList, rows.length]);
+  }, [inline, showList, rows.length]);
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -246,13 +252,14 @@ export default function ChoicePicker(props: Props) {
         </div>
       ) : null}
 
-      <div ref={fieldRef} className="relative max-w-sm">
+      <div ref={fieldRef} className={inline ? "" : "relative max-w-sm"}>
         <div className="flex gap-2">
           {hueField}
           <label htmlFor={inputId} className="sr-only">
             Rechercher ou ajouter dans « {label} »
           </label>
           <input
+            ref={inputRef}
             id={inputId}
             role="combobox"
             aria-expanded={showList}
@@ -281,9 +288,9 @@ export default function ChoicePicker(props: Props) {
             aria-label={label}
             // Ouverte vers le haut quand il n'y a pas la place dessous (champ tout en bas de la fenêtre), et jamais plus
             // haute que la place disponible : elle défile au lieu d'être coupée par le cadre de la fenêtre.
-            style={{ maxHeight: placement.maxHeight }}
-            className={`absolute inset-x-0 z-20 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow)] ${
-              placement.direction === "up" ? "bottom-full mb-1" : "top-full mt-1"
+            style={inline ? undefined : { maxHeight: placement.maxHeight }}
+            className={`overflow-y-auto rounded-xl border border-line bg-surface p-1 ${
+              inline ? "mt-2 max-h-[22rem]" : `absolute inset-x-0 z-20 shadow-[var(--shadow)] ${placement.direction === "up" ? "bottom-full mb-1" : "top-full mt-1"}`
             }`}
           >
             {rows.map((row, index) => (
