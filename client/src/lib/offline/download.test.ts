@@ -8,13 +8,12 @@ const ROLES = ["admin", "order_manager", "seller", "technician"] as const;
 describe("les écrans à télécharger", () => {
   it("l'admin a tous les écrans de travail et de gestion", () => {
     const screens = screensFor("admin");
-    for (const path of ["/admin", "/admin/caisse", "/admin/depenses", "/admin/historique", "/admin/clients", "/admin/comptes"]) {
+    for (const path of ["/admin", "/admin/caisse", "/admin/historique", "/admin/clients", "/admin/comptes"]) {
       expect(screens).toContain(path);
     }
   });
   it("un rôle n'a que les siens", () => {
     expect(screensFor("technician")).not.toContain("/admin/caisse");
-    expect(screensFor("technician")).not.toContain("/admin/depenses");
     expect(screensFor("seller")).not.toContain("/admin/comptes");
     expect(screensFor("seller")).toContain("/admin/vente");
   });
@@ -26,10 +25,8 @@ describe("les données à télécharger", () => {
       for (const url of readsFor(role, TODAY)) expect(catalogKey(url), url).not.toBeNull();
     }
   });
-  it("l'admin garde le mois en cours des dépenses et de l'historique", () => {
+  it("l'admin garde le mois en cours et le précédent de l'historique", () => {
     const reads = readsFor("admin", TODAY);
-    expect(reads).toContain("/admin/expenses?from=2026-12-01&to=2026-12-31");
-    expect(reads).toContain("/admin/expenses/charges");
     expect(reads).toContain("/admin/history?from=2026-12-01&to=2026-12-31");
     expect(reads).toContain("/admin/history?from=2026-11-01&to=2026-11-30");
   });

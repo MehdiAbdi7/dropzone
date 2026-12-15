@@ -1,7 +1,7 @@
 import { prisma, type Tx } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
-import { autoCloseCashDays, autoCloseTime } from "./autoClose.js";
+import { autoCloseCashDays } from "./autoClose.js";
 import { cashSummary } from "./cashSummary.js";
 
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
@@ -109,23 +109,13 @@ export async function closeCashDay(countedCash: number, userId: number, now: Dat
   return getTodayCash(now);
 }
 
-// Pour les ventes, retraits et échanges : la caisse du jour doit être ouverte et pas fermée.
-// `FOR SHARE` : la ligne de la caisse est verrouillée en lecture jusqu'à la fin de la transaction.
-// Une fermeture de caisse (un UPDATE de cette ligne) qui arrive entre ce contrôle et l'écriture de
-// l'argent attend le commit : l'argent n'est jamais daté d'une caisse déjà fermée, dont le
-// comptage et l'écart ne doivent plus bouger.
-export async function requireOpenCashDay(tx: Tx, now: Date) {
-  const [day] = await tx.$queryRaw<
-    { id: number; date: Date; opened_at: Date; closed_at: Date | null; counted_cash: number | null }[]
-  >`SELECT id, date, opened_at, closed_at, counted_cash FROM cash_days WHERE date = ${algiersDate(now)}::date FOR SHARE`;
-  if (!day) {
-    throw new AppError(409, "Ouvrez la journée de caisse d'abord");
-  }
-  // `now` est l'heure de la vente : une vente faite hors ligne avant la fermeture automatique passe encore, tant que le
-  // tiroir n'a pas été compté. Une caisse pas encore fermée en base l'est déjà si son heure est passée.
-  const closedAt = day.closed_at ?? (await autoCloseTime(tx, { date: day.date, openedAt: day.opened_at }));
-  if (now >= closedAt || (day.closed_at && day.counted_cash !== null)) {
-    throw new AppError(409, "La journée de caisse est fermée : rouvrez-la dans Caisse, puis recommencez");
-  }
+// Copie « en ligne » (15/12) : la caisse du magasin est tenue par leur logiciel de caisse, pas ici. Toute écriture d'argent
+// (vente, échange, livraison encaissée, réparation rendue) a pourtant besoin d'une journée pour se ranger. La journée du
+// jour est donc créée toute seule, fond de caisse à 0, et elle ne se ferme jamais : plus d'ouverture ni de fermeture à faire.
+// `ON CONFLICT DO NOTHING` : deux ventes simultanées qui arrivent les premières ne se gênent pas, une seule crée la ligne.
+// `FOR SHARE` : la ligne reste verrouillée en lecture jusqu'à la fin de la transaction, comme avant.
+export async function ensureCashDay(tx: Tx, now: Date) {
+  await tx.$executeRaw`INSERT INTO cash_days (date, opening_float, opened_at) VALUES (${algiersDate(now)}::date, 0, ${now}) ON CONFLICT (date) DO NOTHING`;
+  const [day] = await tx.$queryRaw<{ id: number; date: Date }[]>`SELECT id, date FROM cash_days WHERE date = ${algiersDate(now)}::date FOR SHARE`;
   return day;
 }

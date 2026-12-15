@@ -79,22 +79,6 @@ describe("DELETE /admin/repairs/:id sur une fiche rendue", () => {
     expect((await prisma.moneyMovement.findMany({ where: { orderId: order.id } })).map((row) => row.amount)).toEqual([5_000]);
   });
 
-  it("refuse quand la caisse du jour n'est pas ouverte et qu'il y a de l'argent à rendre, sans rien changer", async () => {
-    const agent = await adminAgent();
-    await openCash(agent);
-    const { repair, part } = await readyRepair(agent);
-    await setStatusOk(agent, repair.id, "returned", "cash");
-    await agent.post("/admin/cash/close").send({ countedCash: 18_000 }).expect(200);
-
-    const response = await agent.delete(`/admin/repairs/${repair.id}`);
-
-    expect(response.status).toBe(409);
-    expect(await prisma.repair.count()).toBe(1);
-    expect(await stockOf(part.id)).toBe(4);
-    expect(await moneyRows()).toHaveLength(1);
-    expect(await prisma.orderEvent.count()).toBe(0);
-  });
-
   it("sous garantie : rien à rendre, pas de caisse exigée, pièces remises, trace à 0 DA", async () => {
     const agent = await adminAgent();
     const part = await makePart("Batterie iPhone 13", 5, 3_500, 6_000);

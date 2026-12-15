@@ -2,7 +2,7 @@ import { prisma } from "../../config/db.js";
 import type { PaymentMethod } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
-import { requireOpenCashDay } from "../cash/cash.service.js";
+import { ensureCashDay } from "../cash/cash.service.js";
 import { getRepair } from "./repair.service.js";
 import { hasQuote, nextStatuses, quoteTotal, repairAmount, STATUS_LABELS, type Status } from "./repairRules.js";
 import { lockRepair, moveStock, setStatus } from "./repairStock.js";
@@ -91,7 +91,7 @@ async function collect(
     if (!method) {
       throw new AppError(400, "Choisissez le moyen de paiement");
     }
-    await requireOpenCashDay(tx, now);
+    await ensureCashDay(tx, now);
     await tx.moneyMovement.create({
       data: { businessDate: day, amount, method, kind: "repair", repairId: repair.id, userId, note: `Réparation ${repair.reference}` },
     });
@@ -138,7 +138,7 @@ export async function deleteRepair(repairId: number, userId: number, now: Date =
       }
       const refunds = [...net.entries()].filter(([, amount]) => amount !== 0);
       if (refunds.length > 0) {
-        await requireOpenCashDay(tx, now);
+        await ensureCashDay(tx, now);
       }
       for (const [method, amount] of refunds) {
         await tx.moneyMovement.create({

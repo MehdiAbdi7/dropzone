@@ -3,7 +3,7 @@ import { prisma, type Tx } from "../../config/db.js";
 import type { OrderStatus, PaymentMethod } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
-import { requireOpenCashDay } from "../cash/cash.service.js";
+import { ensureCashDay } from "../cash/cash.service.js";
 import { buildConditionReport, refreshMinPrice } from "../products/product.service.js";
 import type { EditOrderInput } from "./order.schema.js";
 import { lockOrder } from "./orderLock.js";
@@ -188,7 +188,7 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
     }
     // L'argent d'une livraison n'est jamais dans le tiroir : la corriger n'exige pas de caisse ouverte.
     if (corrections.length > 0 && order.type !== "delivery") {
-      await requireOpenCashDay(tx, now);
+      await ensureCashDay(tx, now);
     }
 
     // 7. Le stock : toujours dans le même ordre (par référence) pour que deux transactions ne s'attendent pas.
@@ -318,7 +318,7 @@ export async function deleteOrder(id: number, userId: number, now: Date = new Da
     const money = await paidByMethod(tx, id);
     const refunds = (Object.entries(money.paid) as [PaymentMethod, number][]).filter(([, amount]) => amount !== 0);
     if (refunds.length > 0 && order.type !== "delivery") {
-      await requireOpenCashDay(tx, now);
+      await ensureCashDay(tx, now);
     }
 
     if (!STOCK_ALREADY_RETURNED.includes(order.status)) {

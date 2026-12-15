@@ -61,19 +61,6 @@ describe("valider un retrait avec un prix négocié", () => {
     expect((await prisma.moneyMovement.findFirstOrThrow()).amount).toBe(245_000);
     expect(await prisma.orderEvent.count()).toBe(0);
   });
-
-  it("n'a rien changé du tout quand la validation échoue (caisse fermée)", async () => {
-    const order = await pickupOrder();
-    const { agent } = await loginAs("admin");
-    const response = await agent
-      .post(`/admin/orders/${order.id}/pickup`)
-      .send({ method: "cash", prices: [{ id: order.items[0].id, unitPrice: 1 }] });
-    expect(response.status).toBe(409);
-    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { items: true } });
-    expect(after.total).toBe(245_000);
-    expect(after.items[0]).toMatchObject({ unitPrice: 245_000, grantedById: null });
-    expect(await prisma.orderEvent.count()).toBe(0);
-  });
 });
 
 describe("une négociation refusée pendant une validation ne laisse aucune trace", () => {

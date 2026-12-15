@@ -56,25 +56,6 @@ describe("hors garantie : le Rendu encaisse", () => {
     expect(await stockOf(part.id)).toBe(4);
   });
 
-  it("refuse quand la caisse n'est pas ouverte, et ne change rien", async () => {
-    const agent = await adminAgent();
-    const { repair } = await readyRepair(agent);
-    const response = await setStatus(agent, repair.id, "returned", "cash");
-    expect(response.status).toBe(409);
-    expect(response.body.error.message).toContain("caisse");
-    expect((await agent.get(`/admin/repairs/${repair.id}`).expect(200)).body.data).toMatchObject({ status: "ready", paidAmount: null });
-    expect(await movements()).toHaveLength(0);
-  });
-
-  it("refuse quand la caisse du jour est fermée", async () => {
-    const agent = await adminAgent();
-    await openCash(agent);
-    await agent.post("/admin/cash/close").send({ countedCash: 10_000 }).expect(200);
-    const { repair } = await readyRepair(agent);
-    expect((await setStatus(agent, repair.id, "returned", "cash")).status).toBe(409);
-    expect(await movements()).toHaveLength(0);
-  });
-
   it("rendre deux fois en même temps : un seul mouvement", async () => {
     const agent = await adminAgent();
     await openCash(agent);

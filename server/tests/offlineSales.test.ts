@@ -157,14 +157,6 @@ describe("vente au comptoir faite hors ligne", () => {
     expect(order.createdAt.getTime()).toBeLessThanOrEqual(Date.now());
   });
 
-  it("garde les règles du serveur : une vente hors ligne sans journée de caisse ouverte est refusée", async () => {
-    const device = await newDevice();
-    // La vente a eu lieu un jour où la caisse n'a pas été ouverte.
-    const response = await admin.agent.post("/admin/sales").send(sale(offline(device, 1, { soldAt: "2026-12-08T11:00:00+01:00" })));
-    expect(response.status).toBe(409);
-    expect(await prisma.order.count()).toBe(0);
-  });
-
   it("refuse un bloc hors ligne mal formé", async () => {
     const response = await admin.agent.post("/admin/sales").send(sale({ clientId: "pas-un-uuid", device: 1, seq: 1, soldAt: "hier" }));
     expect(response.status).toBe(400);

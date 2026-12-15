@@ -152,16 +152,6 @@ describe("POST /admin/exchanges", () => {
     expect(await prisma.orderItem.findFirstOrThrow()).toMatchObject({ unitPrice: 240_000, listPrice: 245_000, grantedById: user.id });
   });
 
-  it("refuse sans journée de caisse ouverte, rien n'est écrit", async () => {
-    const { agent } = await loginAs("admin");
-    const before = await stockOf("IP-NEW-256");
-    const response = await agent.post("/admin/exchanges").send(exchange());
-    expect(response.status).toBe(409);
-    expect(await prisma.order.count()).toBe(0);
-    expect(await prisma.tradeIn.count()).toBe(0);
-    expect(await stockOf("IP-NEW-256")).toBe(before);
-  });
-
   it("refuse un modèle repris qui n'a ni fiche ni série (l'occasion ne pourrait pas être publiée)", async () => {
     const { agent } = await counter();
     const response = await agent.post("/admin/exchanges").send(exchange({ tradeIns: [tradeIn({ deviceModelId: catalog.galaxy.id })] }));

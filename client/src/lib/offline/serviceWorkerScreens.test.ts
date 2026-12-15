@@ -93,8 +93,8 @@ describe("les écrans gardés pour le hors ligne", () => {
 
   it("garde aussi un autre écran du back-office dès qu'on l'ouvre", async () => {
     const worker = loadWorker();
-    await worker.send("fetch", { request: { method: "GET", mode: "navigate", url: `${ORIGIN}/admin/depenses`, headers: new Headers() } });
-    expect(worker.screens()).toContain("/admin/depenses?__html");
+    await worker.send("fetch", { request: { method: "GET", mode: "navigate", url: `${ORIGIN}/admin/historique`, headers: new Headers() } });
+    expect(worker.screens()).toContain("/admin/historique?__html");
   });
 
   // Un réseau « connecté » où rien ne passe (15/12) : un clic ne faisait rien, la page gardée attendait sans fin.

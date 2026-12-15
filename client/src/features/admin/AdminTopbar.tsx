@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CashIcon, ClipboardCheckIcon, CloseIcon, LogoutIcon, RefreshIcon, SoundIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
+import { ClipboardCheckIcon, CloseIcon, LogoutIcon, RefreshIcon, SoundIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
 import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { forgetAccount } from "@/features/auth/accountMemory";
@@ -12,9 +12,6 @@ import { forgetOfflineCaches } from "@/lib/offline/serviceWorker";
 import { playTestChime } from "@/lib/orderAlertSound";
 import { useHydrated } from "@/lib/useHydrated";
 import { canAccess, canEdit, homeFor } from "./access";
-import { useCashTodayQuery } from "./api/cashApi";
-import { useCashDialog } from "./cash/CashDialogContext";
-import { uncountedDays } from "./cash/uncounted";
 import { roleLabel, todayLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
 import { useAdminHref } from "./useAdminHref";
@@ -42,11 +39,6 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   const menuRef = useRef<HTMLDivElement>(null);
   // La date n'existe qu'une fois la page montée dans le navigateur (le serveur n'a pas la même heure).
   const today = useHydrated() ? todayLabel(new Date()) : "";
-  const { openCash } = useCashDialog();
-  // La pastille de la Caisse : une journée oubliée attend son comptage. Relue toutes les 5 minutes.
-  const hasCash = canAccess(role, "/admin/caisse");
-  const toCount = uncountedDays(useCashTodayQuery(undefined, { skip: !hasCash, pollingInterval: 300_000 }).data);
-  const cashLabel = toCount > 0 ? `Caisse, ${toCount} journée${toCount > 1 ? "s" : ""} à compter` : "Caisse";
   const menuSections = MENU_SECTIONS.filter(isVisibleTo(role));
   // La pause des commandes en ligne fait partie des Réglages : au Gérant seul (13/12).
   const canPauseOnlineOrders = canEdit(role, "/admin/reglages");
@@ -107,18 +99,12 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
           <button
             type="button"
             className="admin-avatar relative cursor-pointer transition-transform hover:scale-105"
-            aria-label={`Menu de ${firstName} ${lastName}`.trim() + (toCount > 0 ? ` (${cashLabel})` : "")}
+            aria-label={`Menu de ${firstName} ${lastName}`.trim()}
             aria-expanded={open}
             aria-haspopup="menu"
             onClick={() => setOpen((value) => !value)}
           >
             {open ? <CloseIcon size={18} /> : <UserIcon size={20} />}
-            {/* Une journée de caisse oubliée : la Caisse est dans ce menu, sa pastille se voit d'ici. */}
-            {toCount > 0 && !open ? (
-              <span aria-hidden="true" className="icon-btn__badge">
-                {toCount}
-              </span>
-            ) : null}
           </button>
           {open ? (
             <div
@@ -139,22 +125,6 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                 </span>
               </div>
               <p className="admin-nav-title">Boutique</p>
-              {/* La Caisse, pour ceux qui y ont droit (le technicien non) : une fenêtre, pas une page. */}
-              {hasCash ? (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpen(false);
-                    openCash();
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-surface-2"
-                >
-                  <CashIcon size={18} />
-                  Caisse
-                  {toCount > 0 ? <span className="ml-auto rounded-full bg-red px-2 text-xs font-bold text-white">{toCount} à compter</span> : null}
-                </button>
-              ) : null}
               <Link
                 role="menuitem"
                 href="/"

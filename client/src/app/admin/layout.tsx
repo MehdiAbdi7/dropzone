@@ -12,7 +12,6 @@ import { AdminBottomNav } from "@/features/admin/AdminNav";
 import AdminSidebar from "@/features/admin/AdminSidebar";
 import AdminSubNav from "@/features/admin/AdminSubNav";
 import AdminTopbar from "@/features/admin/AdminTopbar";
-import { CashDialogProvider } from "@/features/admin/cash/CashDialogContext";
 import { CostGuardProvider } from "@/features/admin/costs/CostGuard";
 import { ReadOnlyBanner } from "@/features/admin/ReadOnly";
 import { getCurrentUser } from "@/lib/serverFetch";
@@ -41,7 +40,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <AdminRoleProvider role={user.role}>
       {/* Le verrou des prix d'achat (27/11) : tout le back-office cache ce qui révèle un prix d'achat tant que le code n'est pas tapé. */}
       <CostGuardProvider>
-      <CashDialogProvider>
       {/* La page annonce son étape précédente au bouton retour de la barre du haut. */}
       <BackStepProvider>
       <ScrollHints />
@@ -77,7 +75,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </div>
       </div>
       </BackStepProvider>
-      </CashDialogProvider>
       </CostGuardProvider>
     </AdminRoleProvider>
   );

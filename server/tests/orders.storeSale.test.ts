@@ -36,6 +36,16 @@ const sale = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("POST /admin/sales", () => {
+  it("enregistre une vente sans qu'aucune caisse n'ait été ouverte : la journée est créée toute seule (copie en ligne)", async () => {
+    const { agent } = await loginAs("admin");
+    expect(await prisma.cashDay.count()).toBe(0);
+    await agent.post("/admin/sales").send(sale()).expect(201);
+    const days = await prisma.cashDay.findMany();
+    expect(days).toHaveLength(1);
+    expect(days[0]).toMatchObject({ openingFloat: 0, closedAt: null });
+    expect(await prisma.moneyMovement.count({ where: { kind: "sale" } })).toBe(1);
+  });
+
   it("encaisse une vente en espèces : commande du magasin, stock, journal, prix d'achat copié", async () => {
     const { agent, user } = await counter();
     const before = await stockOf("IP-NEW-256");
@@ -123,23 +133,6 @@ describe("POST /admin/sales", () => {
       const response = await agent.post("/admin/sales").send(sale(over));
       expect(response.status, label).toBe(status);
     }
-    expect(await prisma.order.count()).toBe(0);
-    expect(await prisma.moneyMovement.count()).toBe(0);
-    expect(await stockOf("IP-NEW-256")).toBe(stock);
-  });
-
-  it("refuse quand la caisse du jour n'est pas ouverte ou est fermée, sans rien changer", async () => {
-    const { agent } = await loginAs("admin");
-    const stock = await stockOf("IP-NEW-256");
-    const closed = await agent.post("/admin/sales").send(sale());
-    expect(closed.status).toBe(409);
-    expect(closed.body.error.message).toBe("Ouvrez la journée de caisse d'abord");
-
-    await agent.post("/admin/cash/open").send({ openingFloat: 0 }).expect(201);
-    await agent.post("/admin/cash/close").send({ countedCash: 0 }).expect(200);
-    const afterClose = await agent.post("/admin/sales").send(sale());
-    expect(afterClose.status).toBe(409);
-    expect(afterClose.body.error.message).toMatch(/^La journée de caisse est fermée/);
     expect(await prisma.order.count()).toBe(0);
     expect(await prisma.moneyMovement.count()).toBe(0);
     expect(await stockOf("IP-NEW-256")).toBe(stock);
