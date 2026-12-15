@@ -28,6 +28,7 @@ const SELLER_WRITES = [
   "POST /repairs/:id/replace",
 ];
 const MANAGER_WRITES = [
+  "POST /orders",
   "POST /devices",
   "POST /orders/:id/invoice",
   "POST /cost-pin/verify",

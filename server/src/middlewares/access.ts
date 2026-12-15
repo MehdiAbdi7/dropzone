@@ -74,8 +74,9 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "POST", path: "/cash/close", roles: COUNTER },
   { method: "POST", path: "/sales", roles: COUNTER },
   { method: "POST", path: "/exchanges", roles: COUNTER },
-  // Une commande reçue par téléphone (19/11) est saisie au comptoir.
-  { method: "POST", path: "/orders", roles: COUNTER },
+  // Une commande reçue par téléphone (19/11) est saisie au comptoir, aussi par le responsable des commandes (15/12) :
+  // elle n'encaisse rien à la saisie.
+  { method: "POST", path: "/orders", roles: CLIENT_DESK },
   // Les clients, et le téléphone repris en échange (04/12) : ajouter un modèle ou une valeur qui manque.
   { method: "GET", path: "/customers", roles: CLIENT_DESK },
   { method: "POST", path: "/models", roles: COUNTER },
