@@ -85,6 +85,11 @@ const partsApi = api.injectEndpoints({
       transformResponse: data<PartRow>,
       invalidatesTags: ["Parts"],
     }),
+    deletePart: build.mutation<{ ok: true }, number>({
+      query: (id) => ({ url: `/admin/parts/${id}`, method: "DELETE" }),
+      transformResponse: data<{ ok: true }>,
+      invalidatesTags: ["Parts"],
+    }),
     addArrival: build.mutation<PartRow, { id: number; quantity: number; unitCost: number }>({
       query: ({ id, ...body }) => ({ url: `/admin/parts/${id}/arrivals`, method: "POST", body }),
       transformResponse: data<PartRow>,
@@ -108,6 +113,7 @@ export const {
   usePartsQuery,
   usePartCategoriesQuery,
   usePartDevicesQuery,
+  useDeletePartMutation,
   useCreatePartCategoryMutation,
   useRenamePartCategoryMutation,
   useDeletePartCategoryMutation,

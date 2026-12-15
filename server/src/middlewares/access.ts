@@ -180,6 +180,7 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "DELETE", path: "/choice-lists/:id", roles: SHOP },
   { method: "DELETE", path: "/stage/:stage/:slot/photo", roles: SHOP },
   { method: "DELETE", path: "/part-categories/:id", roles: SHOP },
+  { method: "DELETE", path: "/parts/:id", roles: SHOP },
 ];
 
 // Une règle laisse-t-elle passer ce rôle ?
