@@ -61,7 +61,12 @@ function Statistics() {
   // La recherche attend une pause dans la saisie : chaque touche relancerait tout l'historique.
   const search = useDebouncedValue(q.trim());
   // Toute la liste, sans la coupe à 500 : les graphiques et le détail des meilleures ventes comptent chaque vente.
-  const { currentData: data, error, isFetching } = useHistoryQuery({ from, to, type: view.type, q: search || undefined, full: "true" });
+  const { currentData: data, error, isFetching } = useHistoryQuery({ from, to, type: view.type, full: "true" });
+  // La recherche est une demande à part, pour la liste seule : avec celle de la page, chaque recherche remplaçait tout par
+  // « Chargement… », barre de recherche comprise, et le clavier se fermait. `found.data` garde les derniers résultats
+  // pendant que les suivants arrivent.
+  const found = useHistoryQuery({ from, to, type: view.type, q: search, full: "true" }, { skip: !search });
+  const listData = search ? (found.data ?? data) : data;
   const statistics = useStatisticsQuery({ from, to, type: view.type });
   // La période d'avant, pour les écarts des chiffres clés (la recherche ne change pas les chiffres : elle n'y est pas).
   const previous = useHistoryQuery({ ...previousRange, type: view.type });
@@ -107,7 +112,7 @@ function Statistics() {
       title: `Statistiques · ${channelText}`,
       subtitle: viewTitle(view),
       filters: filterParts.length > 0 ? filterParts.join(", ") : null,
-      data,
+      data: search ? (found.currentData ?? data) : data,
       previous: previous.data?.totals,
       versus: versusText(previousView),
       tab: view.type,
@@ -151,7 +156,7 @@ function Statistics() {
 
   const details: { key: Detail; label: string; count?: number }[] = [
     { key: "overview", label: "Résumé" },
-    { key: "orders", label: repairTab ? "Réparations" : "Toutes les ventes", count: data ? (repairTab ? data.repairs.length : filterOrders(data.orders, list).length) : undefined },
+    { key: "orders", label: repairTab ? "Réparations" : "Toutes les ventes", count: listData ? (repairTab ? listData.repairs.length : filterOrders(listData.orders, list).length) : undefined },
   ];
 
   return (
@@ -179,13 +184,13 @@ function Statistics() {
         </p>
       ) : null}
 
-      {error ? (
+      {error || found.error ? (
         <p role="alert" className="field-error">
-          {errorMessage(error)}
+          {errorMessage(error ?? found.error)}
         </p>
       ) : null}
 
-      {data ? (
+      {data && listData ? (
         <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4 transition-opacity"} aria-busy={isFetching}>
           <div className="flex items-center gap-2">
           <div role="group" aria-label="Ce qu'on regarde" className="segmented min-w-0 flex-1 max-[359px]:[&>button]:px-1 sm:flex-none">
@@ -225,7 +230,7 @@ function Statistics() {
           ) : null}
           {detail === "orders" ? (
             <HistoryOrdersPanel
-              data={data}
+              data={listData}
               type={view.type}
               onType={(type) => go({ type })}
               list={list}
