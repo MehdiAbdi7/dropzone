@@ -6,7 +6,7 @@ import { invoiceAvailable } from "@/features/admin/invoice/invoiceRules";
 import { formatPrice } from "@/lib/format";
 import { tradeInLine } from "@/lib/tradeIn";
 import type { OrderType } from "@/types/api";
-import { PROFIT_KEY } from "./HistoryKpis";
+import { PROFIT_KEY } from "./historyStats";
 
 // Le bénéfice d'une commande : « — » tant qu'elle n'est pas vendue, « inconnu » quand un prix
 // d'achat manque (jamais un faux chiffre).

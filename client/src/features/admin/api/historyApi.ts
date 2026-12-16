@@ -52,6 +52,9 @@ export type HistoryOrder = {
   cashedOn: string[];
   // Le jour de la vente (premier paiement) ; null tant que rien n'est encaissé.
   saleDate: string | null;
+  // L'instant du premier encaissement (16/12), pour ranger les ventes d'une journée par heure ; absent d'une réponse gardée
+  // d'avant.
+  saleAt?: string | null;
   // null : pas encore vendue, ou prix d'achat inconnu sur une ligne.
   profit: number | null;
   // La réduction accordée sur la commande (lot 3) : 0 sans prix catalogue connu.

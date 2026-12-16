@@ -3,6 +3,8 @@
 import { useState } from "react";
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
 import type { StatLine } from "@/features/admin/api/statisticsApi";
+import { useCostReveal } from "@/features/admin/costs/CostGuard";
+import { PROFIT_KEY } from "@/features/admin/history/historyStats";
 import { dayText, TYPE_SHORT } from "@/features/admin/history/HistoryOrders";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { formatPrice } from "@/lib/format";
@@ -26,21 +28,29 @@ const TITLE = "mb-2 block border-l-4 border-blue pl-2 font-display text-lg font-
 
 const unique = (names: string[]) => [...new Set(names)].sort((a, b) => a.localeCompare(b, "fr"));
 
-// Les meilleures ventes. Sur la page : les 5 premiers seulement, pour qu'elle reste courte ; « Voir tout » ouvre la liste
-// entière dans une fenêtre, où toucher une ligne montre ses ventes. « Trier et filtrer » ouvre la fenêtre de tri.
-export default function BestSellers({ lines, orders, showProfit, onOpen }: { lines: StatLine[]; orders: HistoryOrder[]; showProfit: boolean; onOpen: (id: number) => void }) {
+// Ce qui se vend le plus (refait le 16/12). Sur la page : les 5 premiers modèles, et combien de neufs et d'occasions. « Voir
+// tout » ouvre la liste entière dans une fenêtre, avec « Trier et filtrer » ; toucher une ligne montre qui a acheté.
+export default function BestSellers({
+  lines,
+  orders,
+  onOpen,
+  split,
+}: {
+  lines: StatLine[];
+  orders: HistoryOrder[];
+  onOpen: (id: number) => void;
+  split: { new: number; used: number };
+}) {
+  const showProfit = useCostReveal(PROFIT_KEY).visible;
   const [open, setOpen] = useState(false);
   const [sorting, setSorting] = useState(false);
-  const [level, setLevel] = useState<StatLevel>("variant");
+  const [level, setLevel] = useState<StatLevel>("model");
   const [sort, setSort] = useState<StatSort>("units");
   const [category, setCategory] = useState("");
   const [brand, setBrand] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [selected, setSelected] = useState<StatRow | null>(null);
 
-  if (lines.length === 0) {
-    return <p className="card p-6 text-ink-muted">Aucun article vendu sur cette période. Choisis une période plus large (mois, année ou dates).</p>;
-  }
 
   const categoryOf = (line: StatLine) => line.category ?? NO_CATEGORY;
   // Un filtre choisi peut ne rien avoir sur la période suivante : on repart alors de « Toutes ».
@@ -76,24 +86,38 @@ export default function BestSellers({ lines, orders, showProfit, onOpen }: { lin
   };
 
   return (
-    <section aria-label="Meilleures ventes" className="card space-y-3 p-3 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg">Meilleures ventes</h2>
-        <button type="button" className="btn btn-primary btn-small" onClick={() => setOpen(true)}>
-          Voir tout ({rows.length})
-        </button>
+    <section aria-labelledby="best-sellers" className="card flex min-w-0 flex-col gap-3 p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 id="best-sellers" className="text-lg">
+            Ce qui se vend le plus
+          </h2>
+          <p className="text-sm text-ink-muted">
+            {split.new} neuf{split.new > 1 ? "s" : ""} et {split.used} occasion{split.used > 1 ? "s" : ""} vendus
+          </p>
+        </div>
+        {lines.length > 0 ? (
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen(true)}>
+            Voir tout
+          </button>
+        ) : null}
       </div>
-      {sortBar}
-      <Ranking
-        rows={rows.slice(0, 5)}
-        showProfit={showProfit}
-        onPick={(row) => {
-          setSelected(row);
-          setOpen(true);
-        }}
-      />
+      {lines.length === 0 ? (
+        <p className="text-ink-muted">Aucun article vendu sur cette période.</p>
+      ) : (
+        <Ranking
+          rows={rankLines(lines, "model", "units").slice(0, 5)}
+          showProfit={false}
+          compact
+          onPick={(row) => {
+            setLevel("model");
+            setSelected(row);
+            setOpen(true);
+          }}
+        />
+      )}
 
-      <EditDialog open={open} title={selected ? selected.label : "Meilleures ventes"} size="md" onClose={close} closeLabel="Fermer">
+      <EditDialog open={open} title={selected ? selected.label : "Ce qui se vend le plus"} size="md" onClose={close} closeLabel="Fermer">
         {selected ? (
           <>
             <button type="button" className="btn btn-secondary btn-small" onClick={() => setSelected(null)}>
@@ -144,7 +168,36 @@ export default function BestSellers({ lines, orders, showProfit, onOpen }: { lin
   );
 }
 
-function Ranking({ rows, showProfit, onPick }: { rows: StatRow[]; showProfit: boolean; onPick: (row: StatRow) => void }) {
+// `compact` : la version de la page, une ligne par article avec une barre proportionnelle au premier.
+function Ranking({ rows, showProfit, onPick, compact = false }: { rows: StatRow[]; showProfit: boolean; onPick: (row: StatRow) => void; compact?: boolean }) {
+  if (compact) {
+    const top = Math.max(1, ...rows.map((row) => row.units));
+    return (
+      <ol className="space-y-1">
+        {rows.map((row, index) => (
+          <li key={row.key}>
+            <button type="button" onClick={() => onPick(row)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-surface-2">
+              <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 font-display font-extrabold text-blue-ink tabular-nums">
+                {index + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 font-bold break-words">{row.label}</span>
+                  <span className="shrink-0 font-extrabold tabular-nums">
+                    {row.units} vendu{row.units > 1 ? "s" : ""}
+                  </span>
+                </span>
+                <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                  <span className="stats-grow block h-full rounded-full bg-blue" style={{ width: `${(row.units / top) * 100}%` }} />
+                </span>
+                <span className="mt-0.5 block text-sm text-ink-muted tabular-nums">{formatPrice(row.revenue)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    );
+  }
   return (
     <ol className="divide-y divide-line">
       {rows.map((row, index) => (

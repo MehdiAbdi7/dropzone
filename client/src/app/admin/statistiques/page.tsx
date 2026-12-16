@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { flushSync } from "react-dom";
@@ -10,32 +9,24 @@ import { useHistoryQuery, type HistoryChannelType } from "@/features/admin/api/h
 import { useStatisticsQuery } from "@/features/admin/api/statisticsApi";
 import { useCosts } from "@/features/admin/costs/CostGuard";
 import HistoryChanges from "@/features/admin/history/HistoryChanges";
-import { CHANNEL_LABELS, CHANNEL_ORDER } from "@/features/admin/history/HistoryChannels";
-import HistoryDays from "@/features/admin/history/HistoryDays";
-import { PROFIT_KEY } from "@/features/admin/history/HistoryKpis";
+import { CHANNEL_LABELS } from "@/features/admin/history/HistoryChannels";
 import HistoryOrdersPanel, { FIRST_LIST, type ListView } from "@/features/admin/history/HistoryOrdersPanel";
 import HistoryPrintDialog from "@/features/admin/history/HistoryPrintDialog";
 import HistoryPrintSheet from "@/features/admin/history/HistoryPrintSheet";
 import { historySheet, pdfFileName, PRINT_SECTIONS, type PrintSection, type Sheet } from "@/features/admin/history/historySheet";
 import PeriodBar from "@/features/admin/history/PeriodBar";
-import { ALL, filterOrders } from "@/features/admin/history/historyStats";
-import { historyHref, parseHistoryView, shiftView, viewRange, viewTitle, type HistoryView } from "@/features/admin/history/historyView";
+import { ALL, filterOrders, PROFIT_KEY } from "@/features/admin/history/historyStats";
+import { compareText, historyHref, parseHistoryView, shiftView, viewRange, viewTitle, type HistoryView } from "@/features/admin/history/historyView";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
-import BestSellers from "@/features/admin/statistics/BestSellers";
-import Board from "@/features/admin/statistics/Board";
-import { soldBetween } from "@/features/admin/statistics/statisticsView";
+import Summary from "@/features/admin/statistics/Summary";
 import { algiersDate } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
-// Les canaux (17/11, lot 4) : le Total, puis ce que rapporte chaque canal. Chaque canal change tous les chiffres de la page.
-const TABS: { type: HistoryChannelType | undefined; label: string }[] = [
-  { type: undefined, label: "Total" },
-  ...CHANNEL_ORDER.map((type) => ({ type, label: CHANNEL_LABELS[type] })),
-];
-
-type Detail = "overview" | "best" | "orders" | "days" | "changes";
+// Trois onglets seulement (16/12) : le résumé, toutes les ventes, les modifications. Le jour par jour se lit sur le
+// graphique du résumé, et reste dans la feuille imprimée.
+type Detail = "overview" | "orders" | "changes";
 
 // « vs novembre 2026 », « vs 2025 », « vs la veille » : la période à laquelle on compare.
 function versusText(previous: HistoryView): string {
@@ -52,9 +43,10 @@ export default function StatisticsPage() {
   );
 }
 
-// La page Statistiques (16/12), qui a repris l'Historique : une période et un canal, puis la vue d'ensemble (chiffres et
-// graphiques), les meilleures ventes, chaque vente, le jour par jour et les modifications. « Imprimer » sort une feuille A4
-// choisie. Pour le patron et le responsable magasin ; le bénéfice reste derrière le code.
+// La page Statistiques (16/12, refaite le même jour pour les gérants) : une période, puis le résumé (ce qu'on a vendu,
+// l'argent reçu, le bénéfice, le graphique, où et quoi), toutes les ventes et les modifications. Toucher un canal dans le
+// résumé ne garde que lui ; une étiquette en haut le dit et le retire. « Imprimer » sort une feuille A4 choisie. Pour le
+// patron et le responsable magasin ; le bénéfice reste derrière le code.
 function Statistics() {
   const router = useRouter();
   const params = useSearchParams();
@@ -97,8 +89,7 @@ function Statistics() {
   // `currentData` : la liste de la période et des filtres affichés, jamais celle d'avant pendant un rechargement.
   const full = useHistoryQuery({ from, to, type: view.type, q: search || undefined, full: "true" }, { skip: !printOpen || repairTab });
 
-  const go = (next: Partial<typeof view>) => router.replace(historyHref({ ...view, ...next }));
-  const hrefFor = (type: HistoryChannelType | undefined) => historyHref({ ...view, type });
+  const go = (next: Partial<typeof view>) => router.replace(historyHref({ ...view, ...next }), { scroll: false });
 
   const channelText = view.type ? CHANNEL_LABELS[view.type] : "Tous les canaux";
   const filterParts = [
@@ -164,13 +155,10 @@ function Statistics() {
     void import("@/features/admin/history/historyPdf");
   }
 
-  const lines = statistics.currentData?.lines ?? [];
-  const hasCosts = lines.some((line) => line.units > line.unknownCostUnits);
-  const details: { key: Detail; label: string; count?: number }[] = [
-    { key: "overview", label: "Vue d'ensemble" },
-    { key: "best", label: "Meilleures ventes" },
-    { key: "orders", label: repairTab ? "Réparations" : "Ventes et commandes", count: data ? (repairTab ? data.repairs.length : data.orders.length) : undefined },
-    { key: "days", label: "Jour par jour", count: data?.days.length },
+  // `long` : les mots en plus sur un écran large (« Toutes les ventes ») ; sur téléphone, les trois onglets tiennent sur une ligne.
+  const details: { key: Detail; label: string; long?: string; count?: number }[] = [
+    { key: "overview", label: "Résumé" },
+    { key: "orders", label: repairTab ? "Réparations" : "Ventes", long: repairTab ? undefined : "Toutes les ", count: data ? (repairTab ? data.repairs.length : data.orders.length) : undefined },
     { key: "changes", label: "Modifications", count: data?.changes.length },
   ];
 
@@ -178,29 +166,25 @@ function Statistics() {
     <div className="stats min-w-0 max-w-7xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl sm:text-3xl">Statistiques</h1>
-        <div className="flex flex-wrap gap-2">
-          {hasCosts && !isVisible(PROFIT_KEY) ? (
-            <button type="button" className="btn btn-secondary btn-small" onClick={() => reveal(PROFIT_KEY)}>
-              Afficher le bénéfice
-            </button>
-          ) : null}
-          <button type="button" className="btn btn-primary btn-small" disabled={!data} onClick={openPrint}>
-            Imprimer
-          </button>
-        </div>
+        <button type="button" className="btn btn-secondary btn-small" disabled={!data} onClick={openPrint}>
+          Imprimer
+        </button>
       </div>
 
       <PeriodBar view={view} today={today} onChange={go} />
 
-      {/* Un lien et non un bouton : l'animation de page se prépare au clic sur un lien (ShopPageTransition). Sur
-          téléphone, le rail passe à la ligne : tous les canaux restent visibles, sans barre de défilement. */}
-      <nav aria-label="Canal de vente" className="segmented">
-        {TABS.map((tab) => (
-          <Link key={tab.type ?? "total"} replace scroll={false} href={hrefFor(tab.type)} aria-current={view.type === tab.type ? "page" : undefined}>
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      {/* Le canal choisi en touchant « Où on a vendu » : dit clairement, et retiré d'un geste. */}
+      {view.type ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-ink-muted">Seulement :</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-blue-soft py-1 pr-1 pl-3 font-bold text-blue-ink">
+            {CHANNEL_LABELS[view.type]}
+            <button type="button" className="grid h-7 w-7 place-items-center rounded-full hover:bg-surface" aria-label="Retirer ce filtre" onClick={() => go({ type: undefined })}>
+              ✕
+            </button>
+          </span>
+        </p>
+      ) : null}
 
       {error ? (
         <p role="alert" className="field-error">
@@ -210,30 +194,37 @@ function Statistics() {
 
       {data ? (
         <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4 transition-opacity"} aria-busy={isFetching}>
-          <div role="group" aria-label="Ce qu'on regarde" className="segmented max-w-full overflow-x-auto">
+          <div role="group" aria-label="Ce qu'on regarde" className="segmented max-[399px]:[&>button]:px-1.5">
             {details.map((item) => (
               <button key={item.key} type="button" aria-pressed={detail === item.key} onClick={() => setDetail(item.key)}>
-                {item.label}
+                {item.long ? (
+                  <>
+                    <span className="sm:hidden">{item.label}</span>
+                    <span className="hidden sm:inline">{item.long + item.label.toLowerCase()}</span>
+                  </>
+                ) : (
+                  item.label
+                )}
                 {item.count !== undefined ? <span className="text-xs tabular-nums opacity-80">{item.count}</span> : null}
               </button>
             ))}
           </div>
 
           {detail === "overview" && statistics.currentData ? (
-            <Board
+            <Summary
               history={data}
               statistics={statistics.currentData}
               previous={previous.currentData?.totals}
               range={range}
-              tab={view.type}
-              versus={versusText(previousView)}
-              hrefFor={hrefFor}
+              view={view}
+              today={today}
+              compare={compareText(view, today)}
+              onChannel={(type: HistoryChannelType) => go({ type: view.type === type ? undefined : type })}
+              onOpenOrder={orderWindow.open}
+              onPrevious={() => go(shiftView(view, -1))}
             />
           ) : null}
-          {detail === "best" && statistics.currentData ? (
-            <BestSellers lines={lines} orders={soldBetween(data.orders, from, to)} showProfit={isVisible(PROFIT_KEY)} onOpen={orderWindow.open} />
-          ) : null}
-          {(detail === "overview" || detail === "best") && !statistics.currentData ? (
+          {detail === "overview" && !statistics.currentData ? (
             statistics.error ? (
               <p role="alert" className="field-error">
                 {errorMessage(statistics.error)}
@@ -244,9 +235,6 @@ function Statistics() {
           ) : null}
           {detail === "orders" ? (
             <HistoryOrdersPanel data={data} repairTab={repairTab} list={list} onList={changeList} q={q} onQ={setQ} onOpen={orderWindow.open} />
-          ) : null}
-          {detail === "days" ? (
-            data.days.length === 0 ? <p className="card p-6 text-ink-muted">Aucun mouvement sur cette période.</p> : <HistoryDays days={data.days} tab={view.type} />
           ) : null}
           {detail === "changes" ? (
             data.changes.length === 0 ? <p className="card p-6 text-ink-muted">Aucune modification sur cette période.</p> : <HistoryChanges changes={data.changes} />

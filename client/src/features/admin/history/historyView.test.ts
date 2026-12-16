@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { historyHref, parseHistoryView, shiftView, summaryWords, viewRange, viewTitle } from "./historyView";
+import { compareText, friendlyTitle, historyHref, parseHistoryView, reachesToday, shiftView, summaryWords, viewRange, viewTitle } from "./historyView";
 
 // La vue de la page Historique vit dans l'adresse : recharger ou revenir en arrière garde la période.
 const today = "2026-11-14";
@@ -85,5 +85,31 @@ describe("les périodes", () => {
     const custom = view("p=custom&d=2026-12-10&f=2026-12-06");
     expect(historyHref(custom)).toContain("f=2026-12-06");
     expect(viewTitle(custom)).toBe("Du 06/12/2026 au 10/12/2026");
+  });
+});
+
+describe("la période en clair (16/12)", () => {
+  const at = (query: string) => parseHistoryView(new URLSearchParams(query), today);
+  it("dit aujourd'hui, hier, ce mois-ci, avec la date exacte dessous", () => {
+    expect(friendlyTitle(at("p=day&d=2026-11-14"), today)).toEqual({ title: "Aujourd'hui", detail: "Samedi 14 novembre 2026" });
+    expect(friendlyTitle(at("p=day&d=2026-11-13"), today).title).toBe("Hier");
+    expect(friendlyTitle(at("p=day&d=2026-11-10"), today)).toEqual({ title: "Mardi 10 novembre 2026", detail: null });
+    expect(friendlyTitle(at("p=week&d=2026-11-14"), today).title).toBe("Les 7 derniers jours");
+    expect(friendlyTitle(at("p=month&d=2026-11-02"), today)).toEqual({ title: "Ce mois-ci", detail: "Novembre 2026" });
+    expect(friendlyTitle(at("p=year&d=2026-01-05"), today).title).toBe("Cette année");
+  });
+
+  it("bloque l'avance quand la période contient déjà aujourd'hui", () => {
+    expect(reachesToday(at("p=day&d=2026-11-14"), today)).toBe(true);
+    expect(reachesToday(at("p=day&d=2026-11-13"), today)).toBe(false);
+    expect(reachesToday(at("p=month&d=2026-11-02"), today)).toBe(true);
+    expect(reachesToday(at("p=month&d=2026-10-02"), today)).toBe(false);
+  });
+
+  it("compare en mots simples", () => {
+    expect(compareText(at("p=day&d=2026-11-14"), today)).toBe("par rapport à hier");
+    expect(compareText(at("p=day&d=2026-11-10"), today)).toBe("par rapport à la veille");
+    expect(compareText(at("p=month&d=2026-11-02"), today)).toBe("par rapport à octobre 2026");
+    expect(compareText(at("p=year&d=2026-11-02"), today)).toBe("par rapport à 2025");
   });
 });
