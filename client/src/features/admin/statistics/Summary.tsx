@@ -24,7 +24,6 @@ type Props = {
   today: string;
   compare: string;
   onChannel: (type: HistoryChannelType) => void;
-  onOpenOrder: (id: number) => void;
   onPrevious: () => void;
 };
 
@@ -41,7 +40,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "
 // Le résumé de la page Statistiques (refait le 16/12, pour les gérants) : ce qu'on a vendu, l'argent reçu et le bénéfice en
 // gros, le graphique des ventes, où on a vendu et ce qui se vend le plus, puis les commandes en ligne. Des mots de tous les
 // jours, rien en double. Une période sans rien affiche une seule phrase, pas dix cartes à zéro.
-export default function Summary({ history, statistics, previous, range, view, today, compare, onChannel, onOpenOrder, onPrevious }: Props) {
+export default function Summary({ history, statistics, previous, range, view, today, compare, onChannel, onPrevious }: Props) {
   const { totals, channels } = history;
   const repairs = view.type === "repair";
   const words = summaryWords(view.type);
@@ -69,15 +68,13 @@ export default function Summary({ history, statistics, previous, range, view, to
   }
 
   const day = range.from === range.to;
-  // Le graphique s'arrête à aujourd'hui : les jours à venir du mois ne seraient que des barres vides.
-  const shown = { from: range.from, to: range.to > today ? today : range.to };
-  const points = day ? hourly(sold) : trend(sold.map((order) => ({ date: order.saleDate as string, amount: order.total })), shown, history.days);
+  // Tous les jours du mois, même ceux à venir (demande de Mehdi, 16/12) : le mois se lit en entier.
+  const points = day ? hourly(sold) : trend(sold.map((order) => ({ date: order.saleDate as string, amount: order.total })), range, history.days);
   const monthly = points.length > 0 && points[0].key.length === 7;
   const chartTitle = day ? "Les ventes de la journée, heure par heure" : monthly ? "Les ventes mois par mois" : "Les ventes jour par jour";
   const bestWord = day ? "Le meilleur moment" : monthly ? "Le meilleur mois" : "Le meilleur jour";
   const delta = (pick: (t: Totals) => number) => (previous ? evolution(pick(totals), pick(previous)) : null);
   const methods = METHODS.filter((method) => totals.byMethod[method] > 0);
-  const units = (condition: "new" | "refurbished") => statistics.lines.filter((line) => line.condition === condition).reduce((sum, line) => sum + line.units, 0);
 
   return (
     <div className="space-y-4">
@@ -112,14 +109,15 @@ export default function Summary({ history, statistics, previous, range, view, to
 
       {repairs ? null : <SalesChart title={chartTitle} points={points} bestWord={bestWord} />}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <WhereSold channels={channels} current={view.type} onChannel={onChannel} />
-        {repairs ? null : (
-          <BestSellers lines={statistics.lines} orders={sold} onOpen={onOpenOrder} split={{ new: units("new"), used: units("refurbished") }} />
-        )}
-      </div>
+      {repairs ? null : <BestSellers lines={statistics.lines} />}
 
-      {online.length > 0 ? <OnlineOrders rows={online} /> : null}
+      {/* Où on a vendu et les commandes en ligne côte à côte sur grand écran ; seul, « Où on a vendu » prend la largeur. */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className={online.length > 0 ? "min-w-0" : "min-w-0 lg:col-span-2"}>
+          <WhereSold channels={channels} current={view.type} onChannel={onChannel} />
+        </div>
+        {online.length > 0 ? <OnlineOrders rows={online} /> : null}
+      </div>
     </div>
   );
 }
@@ -269,7 +267,7 @@ function OnlineOrders({ rows }: { rows: OnlineRow[] }) {
       <h2 id="online" className="text-lg">
         Commandes en ligne
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         {rows.map((row) => (
           <div key={row.name} className="rounded-xl bg-surface-2 p-3">
             <h3 className="font-bold">{row.name}</h3>

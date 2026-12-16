@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // garde.
 const ORIGIN = "https://dropzone.local";
 
-function loadWorker(fetch: (path: string) => Promise<Response> = async () => new Response("<html></html>")) {
+function loadWorker(fetch: (path: string) => Promise<Response> = async () => new Response("<html></html>"), pages: { url: string; postMessage: (message: unknown) => void }[] = []) {
   const listeners: Record<string, (event: unknown) => void> = {};
   const kept = new Map<string, Response>();
   const urlOf = (request: Request | string) => new URL(typeof request === "string" ? request : request.url, ORIGIN).href;
@@ -17,7 +17,7 @@ function loadWorker(fetch: (path: string) => Promise<Response> = async () => new
     location: { origin: ORIGIN },
     addEventListener: (type: string, listener: (event: unknown) => void) => void (listeners[type] = listener),
     skipWaiting: () => {},
-    clients: { claim: async () => {} },
+    clients: { claim: async () => {}, matchAll: async () => pages },
   };
   const caches = { open: async () => cache, keys: async () => [], delete: async () => true };
   const FakeRequest = class {
@@ -32,9 +32,9 @@ function loadWorker(fetch: (path: string) => Promise<Response> = async () => new
   };
   const screens = () => [...kept.keys()].map((url) => url.slice(ORIGIN.length)).filter((path) => path.includes("?__"));
   // La réponse que le service worker donne à une demande (undefined : laissée au navigateur). Sans attendre qu'elle arrive.
-  const answer = (request: object) => {
+  const answer = (request: object, waitUntil: (one: Promise<unknown>) => void = () => {}) => {
     let reply: Promise<Response> | undefined;
-    listeners.fetch?.({ waitUntil: () => {}, respondWith: (one: Promise<Response>) => (reply = one), request });
+    listeners.fetch?.({ waitUntil, respondWith: (one: Promise<Response>) => (reply = one), request });
     return reply;
   };
   return { send, screens, answer };
@@ -134,6 +134,51 @@ describe("les écrans gardés pour le hors ligne", () => {
       worker.answer({ ...rsc, url: `${ORIGIN}/admin/jamais-vue?_rsc=abc` })?.then(() => (done = true));
       await vi.advanceTimersByTimeAsync(60_000);
       expect(done).toBe(false);
+    });
+  });
+
+  // Après une mise en ligne (16/12), un réseau lent faisait travailler sur l'ancienne page sans le dire.
+  describe("une copie plus vieille que le site en ligne", () => {
+    afterEach(() => vi.useRealTimers());
+    const url = `${ORIGIN}/admin/pieces`;
+    const request = { method: "GET", mode: "navigate", url, headers: new Headers() };
+    const html = (version: string) => `<script src="/_next/static/chunks/${version}.js"></script>`;
+
+    // La copie gardée est « ancienne » ; le réseau met 5 secondes à répondre avec `served`.
+    async function open(served: string) {
+      let online = "ancienne";
+      let delay = 0;
+      const messages: unknown[] = [];
+      const page = { url, postMessage: (message: unknown) => void messages.push(message) };
+      const worker = loadWorker(
+        (path) => new Promise((resolve) => setTimeout(() => resolve(new Response(String(path).startsWith("/_next") ? "" : html(online))), delay)),
+        [page],
+      );
+      await worker.send("message", { data: { type: "download-screens", screens: ["/admin/pieces"] }, ports: [{ postMessage: () => {} }] });
+      online = served;
+      delay = 5000;
+      vi.useFakeTimers();
+      let after: Promise<unknown> = Promise.resolve();
+      const reply = worker.answer(request, (one) => (after = one))!;
+      await vi.advanceTimersByTimeAsync(3000);
+      const shown = await (await reply).text();
+      await vi.advanceTimersByTimeAsync(2000);
+      await after;
+      return { worker, page, messages, shown };
+    }
+
+    it("est donnée tout de suite, puis la page est prévenue, même si elle pose la question après", async () => {
+      const { worker, page, messages, shown } = await open("nouvelle");
+      expect(shown).toBe(html("ancienne"));
+      expect(messages).toEqual([{ type: "new-version" }]);
+      await worker.send("message", { data: { type: "check-version" }, source: page });
+      expect(messages).toHaveLength(2);
+    });
+
+    it("ne dit rien quand le site n'a pas changé", async () => {
+      const { worker, page, messages } = await open("ancienne");
+      await worker.send("message", { data: { type: "check-version" }, source: page });
+      expect(messages).toEqual([]);
     });
   });
 

@@ -27,6 +27,11 @@ const isPublicFile = (url) => /\.(?:svg|png|jpe?g|webp|avif|ico|woff2?)$/i.test(
 // fiche ouverte ; rejouée ailleurs, le clic ne faisait rien. Sans réseau, cette demande échoue et Next ouvre la page entière.
 const keyFor = (origin, pathname) => new Request(`${origin}${pathname}?__html`);
 
+// Les fichiers du site qu'une page demande. Leurs noms changent à chaque mise en ligne : deux pages qui n'en demandent pas
+// les mêmes viennent de deux versions du site.
+const siteFiles = (html) => [...new Set(html.match(/\/_next\/static\/[^"'\\\s)]+\.(?:js|css|woff2)/g) ?? [])];
+const versionOf = (html) => siteFiles(html).sort().join(" ");
+
 // Garde un écran et les fichiers dont il a besoin. Rend faux s'il n'a pas pu l'être : pas de réseau, ou une réponse
 // redirigée (session absente), qui n'est pas l'écran.
 async function keepScreen(cache, path) {
@@ -35,9 +40,8 @@ async function keepScreen(cache, path) {
     if (!response.ok || response.redirected) return false;
     const html = await response.clone().text();
     await cache.put(keyFor(self.location.origin, path), response);
-    const files = new Set(html.match(/\/_next\/static\/[^"'\\\s)]+\.(?:js|css|woff2)/g) ?? []);
     await Promise.all(
-      [...files].map(async (file) => {
+      siteFiles(html).map(async (file) => {
         if (await cache.match(file)) return;
         const fileResponse = await fetch(file).catch(() => null);
         if (fileResponse && fileResponse.ok) await cache.put(file, fileResponse);
@@ -83,6 +87,9 @@ self.addEventListener("install", (event) => {
 // travaille trop longtemps d'un seul coup) et attend la réponse de chacun.
 self.addEventListener("message", (event) => {
   if (event.data?.type === "keep-screens") event.waitUntil(precache(SCREENS));
+  if (event.data?.type === "check-version" && outdated.has(new URL(event.source.url).pathname)) {
+    event.source.postMessage({ type: "new-version" });
+  }
   if (event.data?.type === "download-screens") {
     event.waitUntil(precache(event.data.screens).then((failed) => event.ports[0].postMessage({ failed })));
   }
@@ -129,8 +136,22 @@ async function quickly(network) {
   return response;
 }
 
-// Le réseau d'abord ; s'il échoue ou traîne, la dernière version gardée, sinon la page de secours.
-async function networkFirst(request, key) {
+// Les écrans montrés depuis une copie plus vieille que le site en ligne (16/12). La page le demande aussi à son ouverture
+// (« check-version ») : le message envoyé pendant qu'elle se chargeait encore serait perdu.
+const outdated = new Set();
+
+async function tellNewVersion(pathname) {
+  outdated.add(pathname);
+  const pages = await self.clients.matchAll({ type: "window" });
+  for (const page of pages) if (new URL(page.url).pathname === pathname) page.postMessage({ type: "new-version" });
+}
+
+// Le réseau d'abord ; s'il échoue ou traîne, la dernière version gardée, sinon la page de secours. Quand la copie gardée
+// part à la place du réseau trop lent, et que le réseau finit par répondre avec une autre version du site (une mise en
+// ligne depuis), la page est prévenue : sinon on travaillait sur l'ancienne version sans le savoir (16/12).
+async function networkFirst(request, key, event) {
+  const { pathname } = new URL(request.url);
+  outdated.delete(pathname);
   const cache = await caches.open(CACHE);
   const kept = await cache.match(key, { ignoreVary: true });
   const network = fetch(request).then(async (response) => {
@@ -140,7 +161,18 @@ async function networkFirst(request, key) {
   });
   // Sans copie, attendre le réseau : lent vaut mieux que rien.
   if (!kept) return network.catch(() => offlineFallback(request));
-  return (await quickly(network)) ?? kept;
+  const keptVersion = kept.clone().text().then(versionOf);
+  const fresh = await quickly(network);
+  if (fresh) return fresh;
+  event.waitUntil(
+    network
+      .then(async (response) => {
+        if (!response.ok || response.redirected) return;
+        if (versionOf(await response.text()) !== (await keptVersion)) await tellNewVersion(pathname);
+      })
+      .catch(() => undefined),
+  );
+  return kept;
 }
 
 // La demande que Next fait quand on change d'écran sans recharger. Si elle traîne et que l'écran est gardé, on la fait
@@ -192,6 +224,6 @@ self.addEventListener("fetch", (event) => {
   } else if (isPublicFile(url)) {
     event.respondWith(staleWhileRevalidate(request));
   } else if (request.mode === "navigate" && url.pathname.startsWith("/admin")) {
-    event.respondWith(networkFirst(request, keyFor(url.origin, url.pathname)));
+    event.respondWith(networkFirst(request, keyFor(url.origin, url.pathname), event));
   }
 });

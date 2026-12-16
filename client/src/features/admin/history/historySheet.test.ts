@@ -71,8 +71,8 @@ const input = (over: Partial<SheetInput> = {}): SheetInput => ({
 
 describe("historySheet", () => {
   it("range les parties dans un ordre fixe, quel que soit l'ordre des cases cochées", () => {
-    const sheet = historySheet(input({ sections: ["changes", "orders", "summary"] }));
-    expect(sheet.blocks.map((block) => block.title)).toEqual(["Bilan", "Ventes (1)", "Modifications et suppressions"]);
+    const sheet = historySheet(input({ sections: ["orders", "summary"] }));
+    expect(sheet.blocks.map((block) => block.title)).toEqual(["Bilan", "Ventes (1)"]);
   });
 
   it("sans le code des prix d'achat : aucune colonne ni ligne de bénéfice, et la feuille le dit", () => {
@@ -142,7 +142,7 @@ describe("pdfFileName", () => {
 describe("buildHistoryPdf", () => {
   it("fabrique un vrai PDF, sur plusieurs feuilles quand il y a beaucoup de commandes", () => {
     const many = Array.from({ length: 120 }, (_, index) => order({ id: index + 1, number: 1000 + index }));
-    const doc = buildHistoryPdf(historySheet(input({ orders: many, sections: ["summary", "orders", "days", "changes"] })));
+    const doc = buildHistoryPdf(historySheet(input({ orders: many, sections: ["summary", "orders", "days"] })));
     // 120 commandes ne tiennent pas sur une feuille : le tableau continue sur les suivantes.
     expect(doc.getNumberOfPages()).toBeGreaterThan(1);
     // Un fichier PDF commence toujours par « %PDF ».

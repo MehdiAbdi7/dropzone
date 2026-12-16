@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StatLine } from "@/features/admin/api/statisticsApi";
-import { bestPoint, hourly, rankLines, trend } from "./statisticsView";
+import { bestPoint, choicesAt, hourly, inPath, rankLevel, rankLines, trend } from "./statisticsView";
 
 const line = (over: Partial<StatLine>): StatLine => ({
   category: "Smartphones",
@@ -87,5 +87,37 @@ describe("hourly", () => {
     expect(points.find((point) => point.label === "14h")).toMatchObject({ amount: 150_000, count: 2, full: "De 14h à 15h" });
     expect(bestPoint(points)?.label).toBe("14h");
     expect(bestPoint(hourly([]))).toBeNull();
+  });
+});
+
+describe("le chemin du classement (16/12)", () => {
+  const lines = [
+    line({ brand: "Apple", series: "iPhone 15", model: "iPhone 15 Pro", units: 3 }),
+    line({ brand: "Apple", series: "iPhone 13", model: "iPhone 13", units: 1, condition: "refurbished" }),
+    line({ brand: "Samsung", series: "Galaxy S", model: "Galaxy S24", units: 2 }),
+    line({ category: "Ordinateurs portables", brand: "HP", series: "EliteBook", model: "EliteBook 840", units: 5 }),
+  ];
+
+  it("classe le niveau sous le dernier choisi", () => {
+    expect(rankLevel({})).toBe("category");
+    expect(rankLevel({ category: "Smartphones" })).toBe("brand");
+    expect(rankLevel({ category: "Smartphones", brand: "Apple" })).toBe("series");
+    expect(rankLevel({ category: "Smartphones", brand: "Apple", series: "iPhone 15", model: "iPhone 15 Pro" })).toBe("variant");
+  });
+
+  it("ne mélange pas les téléphones et les ordinateurs : Samsung contre Apple en smartphones seulement", () => {
+    const phones = inPath(lines, { category: "Smartphones" });
+    expect(rankLines(phones, "brand").map((row) => [row.label, row.units])).toEqual([
+      ["Apple", 4],
+      ["Samsung", 2],
+    ]);
+  });
+
+  it("propose seulement ce qui s'est vendu sous le choix d'au-dessus, et suit l'état choisi", () => {
+    expect(choicesAt(lines, { category: "Smartphones" }, "brand")).toEqual(["Apple", "Samsung"]);
+    expect(choicesAt(lines, { category: "Smartphones", brand: "Apple" }, "series")).toEqual(["iPhone 13", "iPhone 15"]);
+    expect(choicesAt(lines, { category: "Smartphones" }, "brand", "refurbished")).toEqual(["Apple"]);
+    // Changer la catégorie ne garde pas une marque d'une autre catégorie dans les choix.
+    expect(choicesAt(lines, { category: "Ordinateurs portables", brand: "Apple" }, "brand")).toEqual(["HP"]);
   });
 });

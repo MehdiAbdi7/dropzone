@@ -106,6 +106,8 @@ describe("GET /admin/history", () => {
     expect(fourteenth.orders[0]).toMatchObject({ id: order.id, paid: 100, saleDate: "2026-11-14", cashedOn: ["2026-11-14"] });
     // L'heure du premier encaissement, pour le graphique d'une journée.
     expect(typeof fourteenth.orders[0].saleAt).toBe("string");
+    // Le détail de chaque article : la référence et l'état, l'IMEI et la batterie (inconnus ici : pas de variante).
+    expect(fourteenth.orders[0].products[0]).toMatchObject({ reference: expect.any(String), condition: "new", serialNumber: null, batteryHealth: null });
   });
 
   it("calcule le bénéfice : cadeaux comptés, livraison exclue, prix d'achat inconnu mis à part", async () => {

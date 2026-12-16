@@ -1,6 +1,6 @@
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
 import type { OrdersSort } from "@/features/admin/orders/ordersView";
-import type { OrderStatus, PaymentMethod } from "@/types/api";
+import type { OrderStatus } from "@/types/api";
 
 // Les calculs de l'Historique « version patron » (06/12), sans écran : l'écart avec la période d'avant, le panier moyen,
 // les filtres et la pagination de la liste. Tout est testé dans historyStats.test.ts.
@@ -19,17 +19,18 @@ export const PROFIT_KEY = "history:profit";
 // Le panier moyen : ce que rapporte une vente en moyenne.
 export const averageBasket = (revenue: number, salesCount: number): number => (salesCount === 0 ? 0 : Math.round(revenue / salesCount));
 
-// « Tous » dans les listes déroulantes de filtre.
-export const ALL = "all";
-export type OrderFilters = { status: OrderStatus | typeof ALL; method: PaymentMethod | typeof ALL; sort: OrdersSort };
+export type OrderFilters = { sort: OrdersSort };
 
-// Les commandes de la liste après les filtres. Le serveur les envoie déjà les plus récentes d'abord : « plus anciennes
-// d'abord » est donc la liste à l'envers. `[...list]` copie avant `reverse()`, qui modifierait la liste reçue (celle du
-// cache de RTK Query, partagée avec le reste de la page).
+// Une vente terminée (16/12) : payée et partie avec le client. Récupérée au magasin (vente, échange, réservation) ou
+// livrée et encaissée. Une réservation dont seule l'avance est payée, une annulée ou un colis retourné n'en sont pas.
+const FINISHED: OrderStatus[] = ["picked_up", "collected"];
+export const isFinished = (order: HistoryOrder) => FINISHED.includes(order.status);
+
+// Les ventes de la liste : seulement les terminées. Le serveur les envoie déjà les plus récentes d'abord : « plus
+// anciennes d'abord » est donc la liste à l'envers. `[...list]` copie avant `reverse()`, qui modifierait la liste reçue
+// (celle du cache de RTK Query, partagée avec le reste de la page).
 export function filterOrders(orders: HistoryOrder[], filters: OrderFilters): HistoryOrder[] {
-  const kept = orders.filter(
-    (order) => (filters.status === ALL || order.status === filters.status) && (filters.method === ALL || order.methods.includes(filters.method)),
-  );
+  const kept = orders.filter(isFinished);
   return filters.sort === "oldest" ? [...kept].reverse() : kept;
 }
 

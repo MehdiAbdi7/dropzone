@@ -47,12 +47,11 @@ export function paymentText(order: HistoryOrder): string {
 }
 
 // Ce que le patron peut choisir de mettre sur la feuille.
-export type PrintSection = "summary" | "orders" | "days" | "changes";
+export type PrintSection = "summary" | "orders" | "days";
 export const PRINT_SECTIONS: { key: PrintSection; label: string }[] = [
   { key: "summary", label: "Bilan (chiffres, canaux, moyens de paiement)" },
-  { key: "orders", label: "Liste des commandes" },
+  { key: "orders", label: "Liste des ventes" },
   { key: "days", label: "Jour par jour (caisses)" },
-  { key: "changes", label: "Modifications et suppressions" },
 ];
 
 // Un tableau : l'en-tête, les lignes, la ligne de total éventuelle. Une cellule peut tenir sur deux lignes (« \n »).
@@ -237,25 +236,6 @@ function daysBlock({ data, tab }: SheetInput): SheetBlock {
   };
 }
 
-function changesBlock({ data }: SheetInput): SheetBlock {
-  return {
-    title: "Modifications et suppressions",
-    tables: [
-      {
-        head: ["Quand", "Qui", "Quoi"],
-        rows: data.changes.map((change) => [
-          formatDate(change.createdAt),
-          change.userName ?? "—",
-          `${change.kind === "deleted" ? "Supprimée" : "Modifiée"} ${change.repairNumber !== null ? `réparation ${change.reference ?? `R-${change.repairNumber}`}` : `commande ${change.reference ?? `n° ${change.orderNumber}`}`} : ${change.summary}`,
-        ]),
-        numeric: [],
-      },
-    ],
-    notes: [],
-    empty: data.changes.length === 0 ? "Aucune modification sur cette période." : null,
-  };
-}
-
 // Le nom du fichier PDF : « historique-decembre-2026-livraisons.pdf ». Sans accents ni espaces, pour qu'il s'ouvre et
 // se range partout (téléphone, WhatsApp, ordinateur). `prefix` : « depenses » pour la feuille des Dépenses.
 export function pdfFileName(parts: string[], prefix = "historique"): string {
@@ -276,7 +256,6 @@ export function historySheet(input: SheetInput): Sheet {
   if (has("summary")) blocks.push(summaryBlock(input));
   if (has("orders")) blocks.push(input.tab === "repair" ? repairsBlock(input) : ordersBlock(input));
   if (has("days")) blocks.push(daysBlock(input));
-  if (has("changes")) blocks.push(changesBlock(input));
   return {
     title: input.title,
     subtitle: input.subtitle,

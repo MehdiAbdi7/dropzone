@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
-import { ALL, averageBasket, evolution, filterOrders, pageOf } from "./historyStats";
+import { averageBasket, evolution, filterOrders, pageOf } from "./historyStats";
 
 // Les calculs de l'Historique « version patron » (06/12), sans écran.
 
@@ -59,18 +59,12 @@ describe("filterOrders", () => {
   const orders = [order(3, "picked_up", ["cash"]), order(2, "cancelled", []), order(1, "collected", ["ccp", "cash"])];
   const ids = (list: HistoryOrder[]) => list.map((item) => item.id);
 
-  it("garde tout, les plus récentes d'abord, sans filtre", () => {
-    expect(ids(filterOrders(orders, { status: ALL, method: ALL, sort: "newest" }))).toEqual([3, 2, 1]);
-  });
-
-  it("filtre par statut et par moyen de paiement, même payé en deux fois", () => {
-    expect(ids(filterOrders(orders, { status: "cancelled", method: ALL, sort: "newest" }))).toEqual([2]);
-    expect(ids(filterOrders(orders, { status: ALL, method: "cash", sort: "newest" }))).toEqual([3, 1]);
-    expect(ids(filterOrders(orders, { status: ALL, method: "ccp", sort: "newest" }))).toEqual([1]);
+  it("ne garde que les ventes terminées, les plus récentes d'abord", () => {
+    expect(ids(filterOrders([...orders, order(4, "reserved", ["baridimob"])], { sort: "newest" }))).toEqual([3, 1]);
   });
 
   it("met les plus anciennes d'abord sur demande, sans toucher à la liste reçue", () => {
-    expect(ids(filterOrders(orders, { status: ALL, method: ALL, sort: "oldest" }))).toEqual([1, 2, 3]);
+    expect(ids(filterOrders(orders, { sort: "oldest" }))).toEqual([1, 3]);
     expect(ids(orders)).toEqual([3, 2, 1]);
   });
 });

@@ -12,6 +12,7 @@ import { AdminBottomNav } from "@/features/admin/AdminNav";
 import AdminSidebar from "@/features/admin/AdminSidebar";
 import AdminSubNav from "@/features/admin/AdminSubNav";
 import AdminTopbar from "@/features/admin/AdminTopbar";
+import NewVersion from "@/features/admin/NewVersion";
 import { CostGuardProvider } from "@/features/admin/costs/CostGuard";
 import { ReadOnlyBanner } from "@/features/admin/ReadOnly";
 import { getCurrentUser } from "@/lib/serverFetch";
@@ -72,6 +73,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </main>
           </div>
           <AdminBottomNav />
+          <NewVersion />
         </div>
       </div>
       </BackStepProvider>

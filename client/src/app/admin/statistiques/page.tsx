@@ -3,19 +3,17 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { flushSync } from "react-dom";
-import { PAYMENT_METHOD_LABELS, STATUS_LABELS } from "@/config/catalog";
 import PrintCopy from "@/components/ui/PrintCopy";
 import { useHistoryQuery, type HistoryChannelType } from "@/features/admin/api/historyApi";
 import { useStatisticsQuery } from "@/features/admin/api/statisticsApi";
 import { useCosts } from "@/features/admin/costs/CostGuard";
-import HistoryChanges from "@/features/admin/history/HistoryChanges";
 import { CHANNEL_LABELS } from "@/features/admin/history/HistoryChannels";
 import HistoryOrdersPanel, { FIRST_LIST, type ListView } from "@/features/admin/history/HistoryOrdersPanel";
 import HistoryPrintDialog from "@/features/admin/history/HistoryPrintDialog";
 import HistoryPrintSheet from "@/features/admin/history/HistoryPrintSheet";
 import { historySheet, pdfFileName, PRINT_SECTIONS, type PrintSection, type Sheet } from "@/features/admin/history/historySheet";
 import PeriodBar from "@/features/admin/history/PeriodBar";
-import { ALL, filterOrders, PROFIT_KEY } from "@/features/admin/history/historyStats";
+import { filterOrders, PROFIT_KEY } from "@/features/admin/history/historyStats";
 import { compareText, historyHref, parseHistoryView, shiftView, viewRange, viewTitle, type HistoryView } from "@/features/admin/history/historyView";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
@@ -24,9 +22,9 @@ import { algiersDate } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
-// Trois onglets seulement (16/12) : le résumé, toutes les ventes, les modifications. Le jour par jour se lit sur le
-// graphique du résumé, et reste dans la feuille imprimée.
-type Detail = "overview" | "orders" | "changes";
+// Deux onglets (16/12) : le résumé et toutes les ventes. Le jour par jour se lit sur le graphique du résumé, et reste dans
+// la feuille imprimée ; les modifications ne servent plus aux gérants.
+type Detail = "overview" | "orders";
 
 // « vs novembre 2026 », « vs 2025 », « vs la veille » : la période à laquelle on compare.
 function versusText(previous: HistoryView): string {
@@ -92,11 +90,7 @@ function Statistics() {
   const go = (next: Partial<typeof view>) => router.replace(historyHref({ ...view, ...next }), { scroll: false });
 
   const channelText = view.type ? CHANNEL_LABELS[view.type] : "Tous les canaux";
-  const filterParts = [
-    list.status !== ALL ? `statut ${STATUS_LABELS[list.status]}` : null,
-    list.method !== ALL ? `paiement ${PAYMENT_METHOD_LABELS[list.method]}` : null,
-    search ? `recherche « ${search} »` : null,
-  ].filter((part): part is string => part !== null);
+  const filterParts = search ? [`recherche « ${search} »`] : [];
   const printSummary = [channelText, viewTitle(view), ...filterParts].join(" · ");
 
   // Tout se passe dans le clic, sans attente : la feuille est posée dans la page (PrintCopy) avec `flushSync`, qui l'écrit
@@ -155,11 +149,9 @@ function Statistics() {
     void import("@/features/admin/history/historyPdf");
   }
 
-  // `long` : les mots en plus sur un écran large (« Toutes les ventes ») ; sur téléphone, les trois onglets tiennent sur une ligne.
-  const details: { key: Detail; label: string; long?: string; count?: number }[] = [
+  const details: { key: Detail; label: string; count?: number }[] = [
     { key: "overview", label: "Résumé" },
-    { key: "orders", label: repairTab ? "Réparations" : "Ventes", long: repairTab ? undefined : "Toutes les ", count: data ? (repairTab ? data.repairs.length : data.orders.length) : undefined },
-    { key: "changes", label: "Modifications", count: data?.changes.length },
+    { key: "orders", label: repairTab ? "Réparations" : "Toutes les ventes", count: data ? (repairTab ? data.repairs.length : filterOrders(data.orders, list).length) : undefined },
   ];
 
   return (
@@ -194,17 +186,10 @@ function Statistics() {
 
       {data ? (
         <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4 transition-opacity"} aria-busy={isFetching}>
-          <div role="group" aria-label="Ce qu'on regarde" className="segmented max-[399px]:[&>button]:px-1.5">
+          <div role="group" aria-label="Ce qu'on regarde" className="segmented">
             {details.map((item) => (
               <button key={item.key} type="button" aria-pressed={detail === item.key} onClick={() => setDetail(item.key)}>
-                {item.long ? (
-                  <>
-                    <span className="sm:hidden">{item.label}</span>
-                    <span className="hidden sm:inline">{item.long + item.label.toLowerCase()}</span>
-                  </>
-                ) : (
-                  item.label
-                )}
+                {item.label}
                 {item.count !== undefined ? <span className="text-xs tabular-nums opacity-80">{item.count}</span> : null}
               </button>
             ))}
@@ -220,7 +205,6 @@ function Statistics() {
               today={today}
               compare={compareText(view, today)}
               onChannel={(type: HistoryChannelType) => go({ type: view.type === type ? undefined : type })}
-              onOpenOrder={orderWindow.open}
               onPrevious={() => go(shiftView(view, -1))}
             />
           ) : null}
@@ -234,10 +218,16 @@ function Statistics() {
             )
           ) : null}
           {detail === "orders" ? (
-            <HistoryOrdersPanel data={data} repairTab={repairTab} list={list} onList={changeList} q={q} onQ={setQ} onOpen={orderWindow.open} />
-          ) : null}
-          {detail === "changes" ? (
-            data.changes.length === 0 ? <p className="card p-6 text-ink-muted">Aucune modification sur cette période.</p> : <HistoryChanges changes={data.changes} />
+            <HistoryOrdersPanel
+              data={data}
+              type={view.type}
+              onType={(type) => go({ type })}
+              list={list}
+              onList={changeList}
+              q={q}
+              onQ={setQ}
+              onOpen={orderWindow.open}
+            />
           ) : null}
         </div>
       ) : (
