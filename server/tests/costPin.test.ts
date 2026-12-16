@@ -45,15 +45,14 @@ describe("Le code des prix d'achat, de bout en bout", () => {
 
   const verify = (agent: typeof admin, pin: string) => agent.post("/admin/cost-pin/verify").send({ pin });
 
-  it("sans code réglé, l'état dit « pas de code » à tous les rôles du back-office", async () => {
+  it("sans code réglé, l'état dit « pas de code » au Gérant ; les autres comptes n'y ont plus accès", async () => {
     expect((await admin.get("/admin/cost-pin")).body.data).toEqual({ configured: false });
-    for (const role of ["seller", "order_manager", "technician"] as const) {
+    for (const role of ["seller", "order_manager", "store_manager", "technician"] as const) {
       const { agent } = await loginAs(role, `${role}@exemple.dz`);
-      const response = await agent.get("/admin/cost-pin");
-      expect(response.status).toBe(200);
-      expect(response.body.data).toEqual({ configured: false });
+      expect((await agent.get("/admin/cost-pin")).status, role).toBe(403);
     }
   });
+
 
   it("l'admin règle le code, puis l'état dit qu'il existe ; le code n'est jamais renvoyé ni rangé en clair", async () => {
     const set = await admin.put("/admin/cost-pin").send({ pin: "4821" });
@@ -103,18 +102,18 @@ describe("Le code des prix d'achat, de bout en bout", () => {
     expect((await verify(admin, "abcd")).status).toBe(400);
   });
 
-  it("le vendeur, le responsable commande et le technicien peuvent taper le code, pas le régler ni le retirer", async () => {
+  it("aucun autre compte que le Gérant ne tape, ne règle ni ne retire le code", async () => {
     await admin.put("/admin/cost-pin").send({ pin: "4821" });
-    for (const role of ["seller", "order_manager", "technician"] as const) {
+    for (const role of ["seller", "order_manager", "store_manager", "technician"] as const) {
       const { agent } = await loginAs(role, `${role}@exemple.dz`);
-      expect((await verify(agent, "4821")).status).toBe(200);
-      expect((await verify(agent, "0000")).status).toBe(401);
+      expect((await verify(agent, "4821")).status, role).toBe(403);
       expect((await agent.put("/admin/cost-pin").send({ pin: "9999" })).status).toBe(403);
       expect((await agent.delete("/admin/cost-pin")).status).toBe(403);
     }
     // Le code n'a pas bougé.
     expect((await verify(admin, "4821")).status).toBe(200);
   });
+
 
   it("un client ou un visiteur n'accède à rien (403 et 401)", async () => {
     await admin.put("/admin/cost-pin").send({ pin: "4821" });

@@ -1,3 +1,5 @@
+import { AppError } from "../../utils/AppError.js";
+import type { PickupFindQuery } from "./order.schema.js";
 import type { Request, Response } from "express";
 import type { AdminOrderListQuery } from "./order.schema.js";
 import { getReceipt, refuseReceipt, sendReceipt } from "./orderReceipt.service.js";
@@ -6,7 +8,9 @@ import {
   collectDelivery,
   createOrder,
   returnDelivery,
+  findPickup,
   getAdminOrder,
+  storeCanRead,
   getMyOrder,
   listAdminOrders,
   listMyOrders,
@@ -58,7 +62,15 @@ export async function getAdminOrders(_req: Request, res: Response) {
 }
 
 export async function getAdminOrderOne(req: Request, res: Response) {
-  res.json({ data: await getAdminOrder(Number(req.params.id)) });
+  const id = Number(req.params.id);
+  if (res.locals.user!.role === "store_manager" && !(await storeCanRead(id))) {
+    throw new AppError(403, "Accès refusé");
+  }
+  res.json({ data: await getAdminOrder(id) });
+}
+
+export async function getPickupByNumber(_req: Request, res: Response) {
+  res.json({ data: await findPickup((res.locals.query as PickupFindQuery).number) });
 }
 
 export async function postPickup(req: Request, res: Response) {

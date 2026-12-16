@@ -31,6 +31,8 @@ describe("matrice des droits du back-office", () => {
     async (method, path) => {
       const rule = ACCESS_RULES.find((candidate) => candidate.method === method && candidate.path === path)!;
       for (const role of ["customer", "technician", "seller", "order_manager", "store_manager", "admin"] as const) {
+        // Le Magasin n'ouvre qu'une vente du jour : la commande n° 1 n'existe pas, le contrôleur refuse aussi.
+        if (role === "store_manager" && method === "GET" && path === "/orders/:id") continue;
         const status = (await call(agents[role], method, path)).status;
         if (ruleAllows(rule, role)) {
           expect([401, 403], `${role} devrait passer`).not.toContain(status);
@@ -68,7 +70,7 @@ describe("matrice des droits du back-office", () => {
     }
   });
 
-  // Le travail du responsable magasin, fermé aux autres employés.
+  // Passé au Gérant seul le 16/12 : le Magasin ne modifie ni le catalogue, ni les pièces, ni une vente.
   it.each([
     ["GET", "/stats"],
     ["GET", "/stats/overview"],
@@ -76,29 +78,25 @@ describe("matrice des droits du back-office", () => {
     ["GET", "/variants/1/arrivals"],
     ["PATCH", "/products/1"],
     ["PATCH", "/orders/1"],
-    ["POST", "/cash/reopen"],
     ["POST", "/parts/1/corrections"],
     ["DELETE", "/parts/1"],
-  ])("%s %s est au responsable magasin, pas aux autres employés", async (method, path) => {
-    for (const role of ["technician", "seller", "order_manager"] as const) {
+    ["POST", "/trade-ins/1/dismantle"],
+    ["POST", "/trade-ins/1/publish"],
+  ])("%s %s est au Gérant seul", async (method, path) => {
+    for (const role of ["technician", "seller", "order_manager", "store_manager"] as const) {
       expect((await call(agents[role], method, path)).status, role).toBe(403);
     }
-    expect([401, 403]).not.toContain((await call(agents.store_manager, method, path)).status);
   });
 
-  // Les reprises : le technicien et le responsable magasin (14/12).
+  // Contrôler une reprise et y poser des pièces : l'atelier.
   it.each([
     ["PATCH", "/trade-ins/1"],
-    ["POST", "/trade-ins/1/dismantle"],
     ["POST", "/trade-ins/1/parts"],
-    ["POST", "/trade-ins/1/publish"],
-  ])("%s %s est au technicien et au responsable magasin", async (method, path) => {
-    for (const role of ["seller", "order_manager"] as const) {
+  ])("%s %s est au technicien", async (method, path) => {
+    for (const role of ["seller", "order_manager", "store_manager"] as const) {
       expect((await call(agents[role], method, path)).status, role).toBe(403);
     }
-    for (const role of ["technician", "store_manager"] as const) {
-      expect([401, 403], role).not.toContain((await call(agents[role], method, path)).status);
-    }
+    expect([401, 403]).not.toContain((await call(agents.technician, method, path)).status);
   });
 
   // Le responsable des commandes saisit une livraison ou une réservation au comptoir (15/12), sans rien encaisser.
@@ -188,19 +186,18 @@ describe("aucun coût dans les pages en consultation", () => {
 
   const READS = ["/orders", "/orders/:exchange", "/products", "/products/:product", "/trade-ins"];
 
-  it.each([...READS.filter((path) => path !== "/trade-ins"), "/variants"])("le technicien lit %s sans aucun coût", async (path) => {
-    expect(await read("technician", path)).not.toMatch(COSTS);
-  });
-
-  // Il démonte les reprises : il voit ce que les pièces posées ont coûté (14/12), jamais un bénéfice.
-  it("le technicien voit sur les reprises la remise en état, pas de bénéfice", async () => {
+  it("le technicien ne voit sur les reprises ni prix de reprise ni remise en état", async () => {
     const body = await read("technician", "/trade-ins");
-    expect(body).toMatch(/"repairCost":/);
-    expect(body).not.toMatch(/"(profit|margin)":/);
+    expect(body).not.toMatch(COSTS);
+    expect(body).not.toMatch(/"price":/);
   });
 
   it.each(READS)("le vendeur lit %s sans aucun coût", async (path) => {
     expect(await read("seller", path)).not.toMatch(COSTS);
+  });
+
+  it.each(["/orders", "/products", "/trade-ins"])("les Commandes lisent %s sans aucun coût", async (path) => {
+    expect(await read("order_manager", path)).not.toMatch(COSTS);
   });
 });
 

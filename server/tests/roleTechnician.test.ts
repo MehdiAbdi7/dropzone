@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { loginAs, resetDb } from "./helpers.js";
 
 // Le technicien n'agit que sur l'atelier et les reprises : ni vente, ni caisse, ni modification des commandes ou des
-// produits, ni historique, ni comptes. Depuis le 04/12 il CONSULTE ces pages. Fermé par défaut, essayé sur l'application réelle.
+// produits, ni historique, ni comptes. Depuis le 16/12 il n'a que sa page : réparations, pièces, reprises. Fermé par défaut, essayé sur l'application réelle.
 beforeEach(resetDb);
 
 const FORBIDDEN: [string, string][] = [
@@ -19,6 +19,11 @@ const FORBIDDEN: [string, string][] = [
   ["GET", "/accounts"],
   ["PATCH", "/products/1"],
   ["GET", "/brands/1"],
+  ["GET", "/variants"],
+  ["GET", "/orders"],
+  ["GET", "/deliveries/summary"],
+  ["GET", "/products"],
+  ["POST", "/parts"],
 ];
 
 describe("le technicien", () => {
@@ -28,7 +33,7 @@ describe("le technicien", () => {
     expect((await agent[verb](`/admin${path}`).send({})).status).toBe(403);
   });
 
-  it.each(["/variants", "/orders", "/deliveries/summary", "/trade-ins", "/products"])("GET %s : consultable", async (path) => {
+  it.each(["/trade-ins", "/parts", "/repairs"])("GET %s : consultable", async (path) => {
     const { agent } = await loginAs("technician", "tech5@test.dz");
     expect((await agent.get(`/admin${path}`)).status).toBe(200);
   });

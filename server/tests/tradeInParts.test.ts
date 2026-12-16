@@ -164,16 +164,17 @@ describe("POST /admin/trade-ins/:id/dismantle", () => {
     expect(await prisma.part.findMany()).toMatchObject([{ stock: 1 }]);
   });
 
-  it("au technicien aussi, pas au vendeur", async () => {
+  it("au Gérant seul : démonter demande le prix d'achat des pièces", async () => {
     const reprise = await tradeInRow({ price: 90_000 });
     await prisma.tradeIn.update({ where: { id: reprise.id }, data: { repairCost: 5_500 } });
-    const seller = (await loginAs("seller", "vendeur@test.dz")).agent;
-    expect((await dismantle(seller, reprise.id, [await recovered()])).status).toBe(403);
-    const technician = (await loginAs("technician", "tech@test.dz")).agent;
-    // Le technicien voit ce que les pièces posées ont coûté, sinon sa perte serait fausse ; le vendeur non.
-    expect((await technician.get("/admin/trade-ins")).body.data[0].repairCost).toBe(5_500);
-    expect((await seller.get("/admin/trade-ins")).body.data[0]).not.toHaveProperty("repairCost");
-    expect((await dismantle(technician, reprise.id, [await recovered()])).status).toBe(200);
+    for (const role of ["seller", "store_manager", "technician"] as const) {
+      const { agent } = await loginAs(role, `${role}@test.dz`);
+      expect((await dismantle(agent, reprise.id, [await recovered()])).status, role).toBe(403);
+      // Ni le prix de reprise ni la remise en état ne leur sortent.
+      const listed = (await agent.get("/admin/trade-ins")).body.data[0];
+      expect(listed, role).not.toHaveProperty("repairCost");
+      expect(listed, role).not.toHaveProperty("price");
+    }
   });
 });
 

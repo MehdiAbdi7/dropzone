@@ -8,6 +8,7 @@ import { readOffline, replayable } from "../offline/offline.middleware.js";
 import {
   getAdminOrderOne,
   getAdminReceipt,
+  getPickupByNumber,
   getAdminOrders,
   getMine,
   getMineOne,
@@ -36,6 +37,7 @@ import {
   orderNumberParamsSchema,
   phoneOrderBodySchema,
   pickupBodySchema,
+  pickupFindQuerySchema,
   previewBodySchema,
   receiptBodySchema,
   refuseReceiptSchema,
@@ -62,6 +64,7 @@ orderAdminRouter.get("/orders", validate({ query: adminOrderListQuerySchema }), 
 // Une commande reçue par téléphone, saisie par le vendeur (19/11) : « À confirmer » comme une commande du site.
 // `readOffline` (09/12) : la même saisie, faite sans réseau et envoyée au retour de la connexion.
 orderAdminRouter.post("/orders", readOffline("order"), validate({ body: phoneOrderBodySchema }), postPhoneOrder);
+orderAdminRouter.get("/pickups/find", validate({ query: pickupFindQuerySchema }), getPickupByNumber);
 orderAdminRouter.get("/orders/:id", validate({ params: idParamsSchema }), getAdminOrderOne);
 // Modifier une commande après coup (15/11, lot 2) : stock, argent et trace suivent.
 orderAdminRouter.patch(

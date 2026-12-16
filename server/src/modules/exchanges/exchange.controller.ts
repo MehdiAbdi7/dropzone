@@ -12,7 +12,9 @@ export async function postExchange(req: Request, res: Response) {
 
 export async function getTradeIns(_req: Request, res: Response) {
   const { status } = res.locals.query as z.infer<typeof tradeInListQuerySchema>;
-  res.json({ data: await listTradeIns(status) });
+  const rows = await listTradeIns(status);
+  // Le prix de reprise est un coût au nom trop courant pour être retiré partout : il l'est ici (16/12).
+  res.json({ data: res.locals.seesCosts ? rows : rows.map((row) => ({ ...row, price: undefined })) });
 }
 
 export async function postPublishTradeIn(req: Request, res: Response) {

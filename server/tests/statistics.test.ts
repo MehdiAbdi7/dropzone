@@ -108,16 +108,12 @@ describe("GET /admin/statistics", () => {
     expect((await statistics("from=2026-11-01&to=2026-11-30&type=in_store")).body.data.lines).toHaveLength(2);
   });
 
-  it("est ouverte au patron et au responsable magasin, sans le bénéfice pour lui, et refuse une période à l'envers", async () => {
-    const manager = await loginAs("store_manager", "responsable@test.dz");
-    await makeOrder("in_store", "picked_up", "2026-11-10", [{ name: "A", unitPrice: 500, unitCost: 100 }]);
-    const res = await manager.agent.get("/admin/statistics?from=2026-11-01&to=2026-11-30");
-    expect(res.status).toBe(200);
-    expect(JSON.stringify(res.body)).not.toContain('"profit"');
-    for (const role of ["seller", "technician"] as const) {
+  it("est ouverte au Gérant seul, et refuse une période à l'envers", async () => {
+    for (const role of ["seller", "technician", "store_manager", "order_manager"] as const) {
       const { agent } = await loginAs(role, `${role}@test.dz`);
-      expect((await agent.get("/admin/statistics?from=2026-11-01&to=2026-11-30")).status).toBe(403);
+      expect((await agent.get("/admin/statistics?from=2026-11-01&to=2026-11-30")).status, role).toBe(403);
     }
     expect((await statistics("from=2026-11-30&to=2026-11-01")).status).toBe(400);
   });
+
 });

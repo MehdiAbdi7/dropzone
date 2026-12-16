@@ -97,6 +97,9 @@ export const trackOrderSchema = z.object({
 export const receiptBodySchema = trackOrderSchema;
 export const refuseReceiptSchema = z.object({ reason: z.string().trim().min(2, { error: "Indiquez le motif" }).max(200) });
 
+export const pickupFindQuerySchema = z.object({ number: orderNumberInput });
+export type PickupFindQuery = z.infer<typeof pickupFindQuerySchema>;
+
 export const orderNumberParamsSchema = z.object({ number: z.coerce.number().int().min(1) });
 
 const orderStatusSchema = z.enum([

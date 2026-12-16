@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../src/config/db.js";
-import { loginAs, partCategoryId, resetDb } from "./helpers.js";
+import { loginAs, resetDb } from "./helpers.js";
 import { addLineOk, adminAgent, device, makePart, makeRepair, makeWarrantyRepair, openCash, readyRepair, setStatusOk, type Agent } from "./repairHelpers.js";
 
 // Qui fait quoi dans l'atelier (étape 5, cahier §11 et §14), essayé avec de vrais comptes.
@@ -163,7 +163,7 @@ describe("le technicien dans une fiche", () => {
     expect((await tech.delete(`/admin/repairs/${repair.id}/parts/${line.id}`)).status).toBe(200);
   });
 
-  it("reçoit l'argent du client ET le prix d'achat de son travail, jamais le bénéfice ni la marge", async () => {
+  it("reçoit l'argent du client, jamais un prix d'achat, un bénéfice ni une marge", async () => {
     const admin = await adminAgent();
     await openCash(admin);
     const tech = await as("technician");
@@ -182,33 +182,27 @@ describe("le technicien dans une fiche", () => {
     ];
     // Le bénéfice et la marge ne sortent jamais vers un non-admin ; le reste est à lui.
     for (const body of bodies) {
-      for (const key of ["profit", "margin"]) expect(keysOf(body).has(key), key).toBe(false);
+      for (const key of ["profit", "margin", "unitCost", "purchasePrice", "partsCost"]) expect(keysOf(body).has(key), key).toBe(false);
     }
     const detail = bodies[3].data;
     expect(detail).toMatchObject({ laborPrice: 500, total: 2_000 });
-    expect(detail.parts[0]).toMatchObject({ unitCost: 700, unitPrice: 1_500 });
-    expect(bodies[2].data).toMatchObject({ partsCost: 3_500, paidAmount: expect.any(Number) });
+    expect(detail.parts[0]).toMatchObject({ unitPrice: 1_500 });
+    expect(bodies[2].data).toMatchObject({ paidAmount: expect.any(Number) });
   });
 });
 
 describe("les pièces et le technicien", () => {
-  it("voit la liste avec le prix d'achat, crée une pièce, enregistre un arrivage et lit le journal", async () => {
-    const tech = await as("technician");
-    const created = await tech.post("/admin/parts").send({ name: "Batterie iPhone 13", categoryId: await partCategoryId(), purchasePrice: 3_500, salePrice: 6_000, stock: 2 });
-    expect(created.status).toBe(201);
-    const id = created.body.data.id as number;
-    expect((await tech.get("/admin/parts").expect(200)).body.data[0]).toMatchObject({ purchasePrice: 3_500, salePrice: 6_000 });
-    expect((await tech.post(`/admin/parts/${id}/arrivals`).send({ quantity: 2, unitCost: 3_000 })).status).toBe(200);
-    const movements = (await tech.get(`/admin/parts/${id}/movements`).expect(200)).body.data;
-    expect(movements[0]).toMatchObject({ kind: "arrival", unitCost: 3_000 });
-  });
-
-  it("modifie le nom et les prix d'une pièce, mais ne corrige pas un stock", async () => {
-    const tech = await as("technician");
+  it("voit le prix de vente et le stock, jamais le prix d'achat ; il ne crée ni ne modifie rien", async () => {
     const part = await makePart();
-    const changed = await tech.patch(`/admin/parts/${part.id}`).send({ name: "Batterie iPhone 13 mini", salePrice: 6_500 }).expect(200);
-    expect(changed.body.data).toMatchObject({ name: "Batterie iPhone 13 mini", salePrice: 6_500, purchasePrice: expect.any(Number) });
-    expect((await tech.post(`/admin/parts/${part.id}/corrections`).send({ stock: 1 })).status).toBe(403);
+    const tech = await as("technician");
+    const [listed] = (await tech.get("/admin/parts").expect(200)).body.data;
+    expect(listed).toHaveProperty("salePrice");
+    expect(listed).toHaveProperty("stock");
+    expect(listed).not.toHaveProperty("purchasePrice");
+    expect((await tech.post("/admin/parts").send({})).status).toBe(403);
+    expect((await tech.post(`/admin/parts/${part.id}/arrivals`).send({})).status).toBe(403);
+    expect((await tech.patch(`/admin/parts/${part.id}`).send({ salePrice: 6_500 })).status).toBe(403);
+    expect((await tech.get(`/admin/parts/${part.id}/movements`)).status).toBe(403);
   });
 });
 
