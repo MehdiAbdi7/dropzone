@@ -20,6 +20,10 @@ export type SheetVariant = {
   origin: string | null;
   withBox: boolean | null;
   replacedParts: string[];
+  // Les pièces changées qui ne sont pas d'origine (une partie de replacedParts).
+  compatibleParts: string[];
+  // L'IMEI d'un téléphone ou le numéro de série d'un PC.
+  serialNumber: string | null;
   defects: string[];
   limitations: string[];
   details: string | null;
@@ -35,6 +39,8 @@ export type SheetProduct = {
   maker: string | null;
   series: { id: number; name: string } | null;
   model: { id: number; name: string } | null;
+  // La fiche technique (« Écran » : « 6,1 pouces »), pareille pour toutes les variantes du produit.
+  specs: Record<string, string>;
   variants: SheetVariant[];
 };
 

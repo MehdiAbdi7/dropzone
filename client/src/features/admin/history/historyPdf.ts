@@ -24,18 +24,24 @@ function drawTable(doc: jsPDF, table: SheetTable, startY: number) {
     startY,
     margin: { left: MARGIN, right: MARGIN },
     head: [table.head.map(clean)],
-    body: table.rows.map((row) => row.map(clean)),
+    // Une première case étalée (`spans`) couvre les cases suivantes de sa ligne : elles ne sont pas écrites.
+    body: table.rows.map((row, index) => {
+      const span = table.spans?.[index] ?? 1;
+      return span > 1 ? [{ content: clean(row[0]), colSpan: span }, ...row.slice(span).map(clean)] : row.map(clean);
+    }),
     foot: table.foot ? [table.foot.map(clean)] : undefined,
     // La ligne de total seulement à la fin du tableau, pas en bas de chaque feuille.
     showFoot: "lastPage",
     theme: "plain",
-    styles: { font: "helvetica", fontSize: 8, cellPadding: table.title ? 3 : 1.2, textColor: 0, lineColor: 210, lineWidth: { bottom: 0.2 } },
-    headStyles: { fillColor: 240, fontStyle: "bold", fontSize: 7 },
+    styles: { font: "helvetica", fontSize: table.dense ? 6.5 : 8, cellPadding: table.dense ? 1 : table.title ? 3 : 1.2, textColor: 0, lineColor: 210, lineWidth: { bottom: 0.2 } },
+    headStyles: { fillColor: 240, fontStyle: "bold", fontSize: table.dense ? 6 : 7 },
     footStyles: { fontStyle: "bold" },
     // L'en-tête et le total ne reçoivent pas les `columnStyles` (ils ne valent que pour le corps) : sans ceci, le titre d'une
     // colonne de chiffres restait à gauche, décalé de ses valeurs.
     didParseCell: (hook) => {
       if (hook.section !== "body" && table.numeric.includes(hook.column.index)) hook.cell.styles.halign = "right";
+      if (hook.section === "body" && table.boldRows?.includes(hook.row.index)) hook.cell.styles.fontStyle = "bold";
+      if (hook.section === "body" && table.shadedRows?.includes(hook.row.index)) hook.cell.styles.fillColor = [220, 227, 255];
     },
     // Les colonnes de chiffres à droite et sans retour à la ligne, la valeur d'un indicateur en gras.
     columnStyles: Object.fromEntries(

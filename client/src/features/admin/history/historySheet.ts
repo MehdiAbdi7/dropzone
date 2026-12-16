@@ -60,7 +60,22 @@ export const PRINT_SECTIONS: { key: PrintSection; label: string }[] = [
 // `title` : une ligne en gras au-dessus du tableau (le catalogue : « iPhone · iPhone 15 »).
 // `widths` : la largeur de chaque colonne en % de la page, pour que des tableaux qui se suivent (le catalogue) aient leurs
 // colonnes pile au même endroit ; sans elle, chaque tableau se cale sur son contenu.
-export type SheetTable = { title?: string; head: string[]; rows: string[][]; foot?: string[]; numeric: number[]; bold?: number[]; widths?: number[] };
+// `bold` : des COLONNES en gras ; `boldRows` et `shadedRows` : des LIGNES en gras ou sur fond clair (bandes et totaux du stock).
+// `spans` : pour chaque ligne, sur combien de colonnes s'étale sa première case (1 par défaut ; le titre d'une partie prend
+// toute la ligne, comme dans l'Excel). `dense` : un tableau à beaucoup de colonnes, écrit plus petit.
+export type SheetTable = {
+  title?: string;
+  head: string[];
+  rows: string[][];
+  foot?: string[];
+  numeric: number[];
+  bold?: number[];
+  widths?: number[];
+  boldRows?: number[];
+  shadedRows?: number[];
+  spans?: number[];
+  dense?: boolean;
+};
 // Une partie de la feuille : son titre, ses tableaux, ses notes, et la phrase à écrire quand elle est vide.
 export type SheetBlock = { title: string; tables: SheetTable[]; notes: string[]; empty: string | null };
 export type Sheet = { title: string; subtitle: string; filters: string | null; printedAt: string; notes: string[]; blocks: SheetBlock[] };

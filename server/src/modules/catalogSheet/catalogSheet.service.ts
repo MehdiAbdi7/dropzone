@@ -24,6 +24,8 @@ export async function getCatalogSheet() {
     maker: product.maker?.name ?? null,
     series: product.deviceModel?.series ?? null,
     model: product.deviceModel ? { id: product.deviceModel.id, name: product.deviceModel.name } : null,
+    // La fiche technique du produit (écran, puce, processeur…), pour l'export détaillé du stock (16/12).
+    specs: product.specs,
     variants: product.variants.map((variant) => ({
       id: variant.id,
       reference: variant.reference,
@@ -39,6 +41,9 @@ export async function getCatalogSheet() {
       origin: variant.origin,
       withBox: variant.withBox,
       replacedParts: variant.replacedParts,
+      // Les pièces changées qui ne sont pas d'origine, et l'IMEI ou le numéro de série (export détaillé du stock, 16/12).
+      compatibleParts: variant.compatibleParts,
+      serialNumber: variant.serialNumber,
       defects: variant.defects,
       limitations: variant.limitations,
       details: variant.details,

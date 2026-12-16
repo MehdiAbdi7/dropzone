@@ -55,6 +55,9 @@ describe("GET /admin/catalog/sheet", () => {
     const phone = products.find((product) => product.name === "iPhone 15 Pro")!;
     expect(phone).toMatchObject({ status: "published", category: { name: "Smartphones" }, brand: { name: "iPhone" }, series: { name: "iPhone 15" }, model: { name: "iPhone 15 Pro" } });
     expect(phone.variants).toHaveLength(2);
+    expect(phone).toHaveProperty("specs");
+    expect(phone.variants[0]).toHaveProperty("serialNumber");
+    expect(phone.variants[0]).toHaveProperty("compatibleParts");
     expect(phone.variants.find((variant) => variant.reference === "IP15-128")).toMatchObject({ price: 180000, purchasePrice: 150000, stock: 3, options: { Stockage: "128 Go" } });
     expect(phone.variants.find((variant) => variant.status === "draft")).toBeDefined();
     const cable = products.find((product) => product.name === "Câble USB-C")!;
