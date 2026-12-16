@@ -28,7 +28,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
     <div className="space-y-5">
       <div className="no-print flex flex-wrap items-center gap-3">
         {/* L'Historique est à l'admin : les autres rôles reviennent sur leur première page. */}
-        <Link href={canAccess(role, "/admin/historique") ? "/admin/historique" : homeFor(role)} className="btn btn-secondary">
+        <Link href={canAccess(role, "/admin/statistiques") ? "/admin/statistiques?voir=ventes" : homeFor(role)} className="btn btn-secondary">
           ← Retour
         </Link>
         {/* Sur ordinateur, la feuille A4 telle qu'à l'écran ; le téléchargement marche partout. */}

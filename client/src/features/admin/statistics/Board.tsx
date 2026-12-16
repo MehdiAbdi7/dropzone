@@ -1,11 +1,10 @@
-import type { History } from "@/features/admin/api/historyApi";
+import type { History, HistoryChannelType } from "@/features/admin/api/historyApi";
 import type { Statistics } from "@/features/admin/api/statisticsApi";
-import BestSellers from "./BestSellers";
-import Headline, { type Figures } from "./Headline";
-import SalesList, { soldBetween } from "./SalesList";
+import { ChannelsBreakdown, MethodsBreakdown } from "@/features/admin/history/HistoryBreakdown";
+import HistoryKpis from "@/features/admin/history/HistoryKpis";
 import ShareDonut from "./ShareDonut";
 import Splits from "./Splits";
-import { byWeekday, trend } from "./statisticsView";
+import { byWeekday, soldBetween, trend } from "./statisticsView";
 import TrendChart from "./TrendChart";
 import WeekdayChart from "./WeekdayChart";
 
@@ -18,29 +17,21 @@ const ACTIVITIES = [
   { key: "repair", label: "Réparations", color: "var(--chart-5)" },
 ] as const;
 
-// Les chiffres d'une période, pour la comparer à la suivante.
-export function figures(history: History, statistics: Statistics): Figures {
-  return {
-    revenue: ACTIVITIES.reduce((sum, activity) => sum + history.channels[activity.key].revenue, 0),
-    count: ACTIVITIES.reduce((sum, activity) => sum + history.channels[activity.key].salesCount, 0),
-    units: statistics.lines.reduce((sum, line) => sum + line.units, 0),
-  };
-}
-
 type Props = {
   history: History;
   statistics: Statistics;
-  previous: Figures | undefined;
+  previous: History["totals"] | undefined;
   range: { from: string; to: string };
-  showProfit: boolean;
-  onOpen: (id: number) => void;
+  tab: HistoryChannelType | undefined;
+  versus: string;
+  hrefFor: (type: HistoryChannelType | undefined) => string;
 };
 
-// Le tableau de la page : les grands chiffres, les graphiques, les meilleures ventes, puis chaque vente.
-export default function Board({ history, statistics, previous, range, showProfit, onOpen }: Props) {
+// La vue d'ensemble : les chiffres clés comparés à la période d'avant, puis les graphiques.
+export default function Board({ history, statistics, previous, range, tab, versus, hrefFor }: Props) {
   const { channels } = history;
-  const sold = soldBetween(history.orders, range.from, range.to);
-  const sales = sold.map((order) => ({ date: order.saleDate as string, amount: order.total }));
+  // Sous l'onglet Réparations, les commandes de la réponse ne sont pas des réparations : aucune vente à dessiner.
+  const sales = tab === "repair" ? [] : soldBetween(history.orders, range.from, range.to).map((order) => ({ date: order.saleDate as string, amount: order.total }));
   const units = (condition: "new" | "refurbished") =>
     statistics.lines.filter((line) => line.condition === condition).reduce((sum, line) => sum + line.units, 0);
   const { delivery, pickup, tradeIns, repairsReceived } = statistics;
@@ -58,11 +49,11 @@ export default function Board({ history, statistics, previous, range, showProfit
 
   return (
     <>
-      <Headline now={figures(history, statistics)} before={previous} />
+      <HistoryKpis totals={history.totals} previous={previous} tab={tab} versus={versus} />
       <div className="grid gap-4 xl:grid-cols-3">
         {oneDay ? null : (
           <div className="min-w-0 xl:col-span-2">
-            <TrendChart points={trend(sales, range)} />
+            <TrendChart points={trend(sales, range, history.days)} />
           </div>
         )}
         <ShareDonut
@@ -71,6 +62,8 @@ export default function Board({ history, statistics, previous, range, showProfit
         />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
+        <ChannelsBreakdown channels={channels} current={tab} hrefFor={hrefFor} />
+        <MethodsBreakdown totals={history.totals} />
         <Splits
           title="Ce qui se vend"
           rows={[
@@ -99,13 +92,11 @@ export default function Board({ history, statistics, previous, range, showProfit
           ].map((item) => (
             <p key={item.label}>
               <span className="block font-display text-3xl font-extrabold">{item.value}</span>
-              <span className="block text-xs text-ink-muted">{item.label}</span>
+              <span className="block text-sm text-ink-muted">{item.label}</span>
             </p>
           ))}
         </section>
       </div>
-      <BestSellers lines={statistics.lines} showProfit={showProfit} />
-      <SalesList orders={sold} onOpen={onOpen} />
     </>
   );
 }

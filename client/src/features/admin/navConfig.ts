@@ -1,7 +1,6 @@
 import type { ComponentType } from "react";
 import {
-  CashIcon,
-  DocumentIcon,
+  ChartIcon,
   GridIcon,
   HomeIcon,
   PackageIcon,
@@ -109,9 +108,8 @@ export const SECTIONS: NavSection[] = [
       { label: "Pièces", href: "/admin/pieces", match: (path) => under(path, "/admin/pieces") },
     ],
   },
-  { key: "historique", group: "follow", label: "Historique", icon: DocumentIcon, href: "/admin/historique", owns: (path) => under(path, "/admin/historique") },
-  // Les meilleures ventes et le détail de chaque vente (16/12, demande du patron). Admin seulement.
-  { key: "statistiques", group: "follow", label: "Statistiques", icon: GridIcon, href: "/admin/statistiques", owns: (path) => under(path, "/admin/statistiques") },
+  // Tout le suivi (16/12, a repris l'Historique) : chiffres, meilleures ventes, ventes, caisses et modifications.
+  { key: "statistiques", group: "follow", label: "Statistiques", icon: ChartIcon, href: "/admin/statistiques", owns: (path) => under(path, "/admin/statistiques") },
   { key: "clients", group: "follow", label: "Clients", icon: UsersIcon, href: "/admin/clients", owns: (path) => under(path, "/admin/clients") },
   {
     key: "personnalisation",
@@ -207,8 +205,8 @@ export function activeTab(section: NavSection, path: string, params: URLSearchPa
 export function ordersListHref(type: "delivery" | "pickup" | "in_store" | "exchange"): string {
   if (type === "delivery") return "/admin/livraisons";
   if (type === "pickup") return "/admin/commandes?type=pickup";
-  if (type === "exchange") return "/admin/historique?type=exchange";
-  return "/admin/historique?type=in_store";
+  if (type === "exchange") return "/admin/statistiques?voir=ventes&type=exchange";
+  return "/admin/statistiques?voir=ventes&type=in_store";
 }
 
 const PICKUP_STATUSES = ["reserved", "picked_up", "expired"];

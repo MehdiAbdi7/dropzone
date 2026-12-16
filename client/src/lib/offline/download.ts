@@ -15,7 +15,7 @@ const SCREENS = [
   "/admin/reparations",
   "/admin/pieces",
   "/admin/caisse",
-  "/admin/historique",
+  "/admin/statistiques",
   "/admin/clients",
   "/admin/catalogue",
   "/admin/produits",
@@ -49,7 +49,7 @@ export function readsFor(role: Role, today: string): string[] {
   when(canEdit(role, "/admin/vente"), "/store/hours", "/store/reservation");
   when(canAccess(role, "/admin/clients"), "/admin/customers?page=1");
   // Le mois en cours et le précédent : la page compare les deux.
-  when(canAccess(role, "/admin/historique"), history(month), history(before));
+  when(canAccess(role, "/admin/statistiques"), `${history(month)}&full=true`, history(before), `/admin/statistics?from=${month.from}&to=${month.to}`);
   when(canAccess(role, "/admin/catalogue"), "/admin/catalog", "/admin/catalog/sheet");
   when(
     canAccess(role, "/admin/produits"),

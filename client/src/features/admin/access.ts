@@ -8,11 +8,11 @@ import type { Role } from "@/types/api";
 // pages de son métier et regarde les autres, pour que personne n'ait un back-office vide.
 //
 // Depuis le 13/12 : l'admin (le « Gérant ») a tout ; le responsable magasin a tout sauf les pages sensibles ci-dessous ;
-// les autres ne touchent ni à ces pages ni à l'Historique, même en consultation.
+// les autres ne touchent ni à ces pages ni aux Statistiques, même en consultation.
 type StaffRole = Exclude<Role, "admin" | "store_manager" | "customer">;
 
 // Au Gérant seul.
-const OWNER_ONLY = ["/admin/reglages", "/admin/comptes", "/admin/statistiques"];
+const OWNER_ONLY = ["/admin/reglages", "/admin/comptes"];
 
 // Les pages que chaque rôle modifie. Le tableau de bord (« /admin » seul) est à tout le personnel.
 const EDITS: Record<StaffRole, string[]> = {

@@ -8,7 +8,7 @@ const ROLES = ["admin", "order_manager", "seller", "technician"] as const;
 describe("les écrans à télécharger", () => {
   it("l'admin a tous les écrans de travail et de gestion", () => {
     const screens = screensFor("admin");
-    for (const path of ["/admin", "/admin/caisse", "/admin/historique", "/admin/clients", "/admin/comptes"]) {
+    for (const path of ["/admin", "/admin/caisse", "/admin/statistiques", "/admin/clients", "/admin/comptes"]) {
       expect(screens).toContain(path);
     }
   });
@@ -27,7 +27,7 @@ describe("les données à télécharger", () => {
   });
   it("l'admin garde le mois en cours et le précédent de l'historique", () => {
     const reads = readsFor("admin", TODAY);
-    expect(reads).toContain("/admin/history?from=2026-12-01&to=2026-12-31");
+    expect(reads).toContain("/admin/history?from=2026-12-01&to=2026-12-31&full=true");
     expect(reads).toContain("/admin/history?from=2026-11-01&to=2026-11-30");
   });
   it("aucune lecture refusée par l'API aux autres rôles", () => {

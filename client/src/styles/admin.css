@@ -471,3 +471,17 @@
     }
   }
 }
+
+/* Le texte de la page Statistiques est plus grand (16/12) : on la lit de loin, au comptoir. Hors des couches pour
+   passer devant les tailles de Tailwind, y compris celles des morceaux repris de l'Historique. */
+.stats .text-xs {
+  font-size: 0.875rem;
+  line-height: 1.35rem;
+}
+.stats .text-sm,
+.stats .segmented button,
+.stats .admin-table,
+.stats .input {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}

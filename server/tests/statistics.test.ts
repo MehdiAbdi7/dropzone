@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 let counter = 0;
-type Line = { name: string; quantity?: number; unitPrice: number; unitCost?: number | null; isGift?: boolean; productId?: number };
+type Line = { options?: Record<string, string>; name: string; quantity?: number; unitPrice: number; unitCost?: number | null; isGift?: boolean; productId?: number };
 async function makeOrder(type: OrderType, status: OrderStatus, date: string, lines: Line[]) {
   counter += 1;
   const total = lines.reduce((sum, line) => sum + line.unitPrice * (line.quantity ?? 1), 0);
@@ -98,7 +98,22 @@ describe("GET /admin/statistics", () => {
     expect(res.body.data.tradeIns).toEqual({ count: 0, total: 0 });
   });
 
-  it("est réservée à l'admin et refuse une période à l'envers", async () => {
+  it("sépare les variantes et suit l'onglet de canal", async () => {
+    await makeOrder("in_store", "picked_up", "2026-11-10", [{ name: "iPhone 15", unitPrice: 100, options: { Stockage: "128 Go" } }]);
+    await makeOrder("in_store", "picked_up", "2026-11-10", [{ name: "iPhone 15", unitPrice: 120, options: { Stockage: "256 Go" } }]);
+
+    const all = await statistics();
+    expect(all.body.data.lines.map((line: { options: { Stockage: string } }) => line.options.Stockage).sort()).toEqual(["128 Go", "256 Go"]);
+    expect((await statistics("from=2026-11-01&to=2026-11-30&type=delivery")).body.data.lines).toEqual([]);
+    expect((await statistics("from=2026-11-01&to=2026-11-30&type=in_store")).body.data.lines).toHaveLength(2);
+  });
+
+  it("est ouverte au patron et au responsable magasin, sans le bénéfice pour lui, et refuse une période à l'envers", async () => {
+    const manager = await loginAs("store_manager", "responsable@test.dz");
+    await makeOrder("in_store", "picked_up", "2026-11-10", [{ name: "A", unitPrice: 500, unitCost: 100 }]);
+    const res = await manager.agent.get("/admin/statistics?from=2026-11-01&to=2026-11-30");
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(res.body)).not.toContain('"profit"');
     for (const role of ["seller", "technician"] as const) {
       const { agent } = await loginAs(role, `${role}@test.dz`);
       expect((await agent.get("/admin/statistics?from=2026-11-01&to=2026-11-30")).status).toBe(403);

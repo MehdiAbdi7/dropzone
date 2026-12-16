@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
-import { ALL, averageBasket, chartPoints, evolution, filterOrders, pageOf } from "./historyStats";
+import { ALL, averageBasket, evolution, filterOrders, pageOf } from "./historyStats";
 
 // Les calculs de l'Historique « version patron » (06/12), sans écran.
 
@@ -28,35 +28,6 @@ describe("averageBasket", () => {
 
   it("vaut 0 sans vente", () => {
     expect(averageBasket(0, 0)).toBe(0);
-  });
-});
-
-describe("chartPoints", () => {
-  const days = [
-    { date: "2026-11-03", collected: 500 },
-    { date: "2026-11-01", collected: 200 },
-  ];
-
-  it("un mois : un point par jour, sans trou, dans l'ordre", () => {
-    const points = chartPoints("month", "2026-11-01", "2026-11-30", days);
-    expect(points).toHaveLength(30);
-    expect(points.slice(0, 4)).toEqual([
-      { key: "2026-11-01", label: "1", value: 200 },
-      { key: "2026-11-02", label: "2", value: 0 },
-      { key: "2026-11-03", label: "3", value: 500 },
-      { key: "2026-11-04", label: "4", value: 0 },
-    ]);
-  });
-
-  it("une année : douze mois, chacun la somme de ses jours", () => {
-    const points = chartPoints("year", "2026-01-01", "2026-12-31", [...days, { date: "2026-02-10", collected: 40 }]);
-    expect(points).toHaveLength(12);
-    expect(points[1]).toEqual({ key: "2026-02", label: "févr.", value: 40 });
-    expect(points[10]).toEqual({ key: "2026-11", label: "nov.", value: 700 });
-  });
-
-  it("un jour : pas de graphique", () => {
-    expect(chartPoints("day", "2026-11-03", "2026-11-03", days)).toEqual([]);
   });
 });
 

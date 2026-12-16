@@ -12,7 +12,7 @@ export function isSwitchWithinPath(current: URL, destination: URL): boolean {
   }
   // Les onglets de l'Historique (Total, Magasin, Livraisons…, 18/11) : chacun change tous les chiffres de la
   // page, donc une petite animation. Changer la période (jour, mois, date) ne touche pas `type` : pas d'animation.
-  if (destination.pathname === "/admin/commandes" || destination.pathname === "/admin/historique") {
+  if (destination.pathname === "/admin/commandes" || destination.pathname === "/admin/statistiques") {
     return destination.searchParams.get("type") !== current.searchParams.get("type");
   }
   return false;

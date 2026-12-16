@@ -52,7 +52,7 @@ function OrdersList() {
   // rien) mène à l'endroit où l'on gère cette commande.
   useEffect(() => {
     if (type) return;
-    router.replace(rawType === "in_store" ? "/admin/historique?type=in_store" : ordersHref(params.get("status") ?? undefined));
+    router.replace(rawType === "in_store" ? "/admin/statistiques?voir=ventes&type=in_store" : ordersHref(params.get("status") ?? undefined));
   }, [type, rawType, params, router]);
 
   if (!type) return <p className="text-ink-muted">Chargement…</p>;

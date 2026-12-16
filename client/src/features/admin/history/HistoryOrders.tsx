@@ -26,6 +26,10 @@ export const dayText = (iso: string) => iso.split("-").reverse().join("/");
 // Le canal en un mot (« Réservation » plutôt que « Réservation au magasin ») : la colonne reste étroite.
 export const TYPE_SHORT: Record<OrderType, string> = { in_store: "Magasin", delivery: "Livraison", pickup: "Réservation", exchange: "Échange" };
 
+// Un article vendu, avec ce qui le distingue (stockage, couleur…).
+export const productText = (product: HistoryOrder["products"][number]) =>
+  [`${product.quantity} × ${product.name}`, ...Object.values(product.options ?? {}), product.gift ? "cadeau" : ""].filter(Boolean).join(" · ");
+
 // Une page de la liste des commandes de l'Historique (refaite le 06/12). Chaque ligne ouvre la commande, où se trouvent
 // Modifier et Supprimer. Un vrai tableau à partir de 1280 px ; en dessous, une carte par commande (deux colonnes dès la
 // tablette), comme la page Commandes : la barre latérale prend de la place et onze colonnes n'y tiennent pas avant.
@@ -41,7 +45,14 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
             <button type="button" onClick={() => onOpen(order.id)} className="flex w-full flex-1 items-start gap-3 p-3.5 text-left">
               <span className="min-w-0 flex-1">
                 <span className="font-display font-bold text-blue-ink">{order.reference}</span>
-                <span className="block truncate text-sm font-semibold">{order.fullName}</span>
+                <span className="block text-sm font-semibold">
+                  {order.fullName} · {order.phone}
+                </span>
+                {order.products.map((product, index) => (
+                  <span key={index} className="block text-sm">
+                    {productText(product)}
+                  </span>
+                ))}
                 <span className="block truncate text-xs text-ink-muted">
                   {TYPE_SHORT[order.type]} · {STATUS_LABELS[order.status]}
                 </span>
@@ -115,6 +126,11 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
                 <td>
                   <span className="block max-w-40 truncate font-semibold">{order.fullName}</span>
                   <span className="text-xs text-ink-muted">{order.phone}</span>
+                  {order.products.map((product, index) => (
+                    <span key={index} className="block max-w-72 text-xs">
+                      {productText(product)}
+                    </span>
+                  ))}
                 </td>
                 <td>
                   <span className="whitespace-nowrap">{TYPE_SHORT[order.type]}</span>

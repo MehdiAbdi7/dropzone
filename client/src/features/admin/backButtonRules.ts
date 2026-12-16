@@ -14,7 +14,7 @@ export type BackStep = string | (() => void);
 const PARENTS: { page: RegExp; parent: string }[] = [
   { page: /^\/admin\/catalogue\/.+/, parent: "/admin/catalogue" },
   { page: /^\/admin\/produits\/.+/, parent: "/admin/produits" },
-  { page: /^\/admin\/facture\/.+/, parent: "/admin/historique" },
+  { page: /^\/admin\/facture\/.+/, parent: "/admin/statistiques" },
   { page: /^\/admin\/commandes\/.+/, parent: "/admin/livraisons" },
 ];
 

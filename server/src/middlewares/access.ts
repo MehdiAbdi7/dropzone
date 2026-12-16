@@ -138,6 +138,7 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "GET", path: "/stats", roles: SHOP },
   { method: "GET", path: "/stats/overview", roles: SHOP },
   { method: "GET", path: "/history", roles: SHOP },
+  { method: "GET", path: "/statistics", roles: SHOP },
   { method: "GET", path: "/variants/:id/arrivals", roles: SHOP },
   { method: "POST", path: "/cash/reopen", roles: SHOP },
   { method: "POST", path: "/products", roles: SHOP },
