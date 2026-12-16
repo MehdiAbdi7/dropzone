@@ -1,10 +1,7 @@
-import Link from "next/link";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
-import { invoiceAvailable } from "@/features/admin/invoice/invoiceRules";
-import { formatPrice } from "@/lib/format";
-import { tradeInLine } from "@/lib/tradeIn";
+import { formatPrice, orderedEntries } from "@/lib/format";
 import type { OrderType } from "@/types/api";
 import { PROFIT_KEY } from "./historyStats";
 
@@ -32,111 +29,126 @@ const algiersTime = (instant: string) => {
   return `${date.getUTCHours()}h${String(date.getUTCMinutes()).padStart(2, "0")}`;
 };
 
-// « Mer. 16 déc. · 14h05 » : le jour de la vente, et son heure quand on la connaît.
-function saleWhen(order: HistoryOrder): string {
+// « Mer. 16 déc. » : le jour de la vente.
+function saleDay(order: HistoryOrder): string {
   const day = order.saleDate ?? order.businessDate;
   const date = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
-  const when = date.charAt(0).toUpperCase() + date.slice(1);
-  return order.saleAt ? `${when} · ${algiersTime(order.saleAt)}` : when;
+  return date.charAt(0).toUpperCase() + date.slice(1);
 }
 
-// Ce qui décrit un appareil vendu, après son nom : stockage, couleur, neuf ou occasion, batterie.
+// Ce qui décrit un appareil vendu, après son nom : stockage, RAM (écrite : sinon on la confond avec le stockage), couleur,
+// neuf ou occasion.
 function productDetails(product: HistoryOrder["products"][number]): string {
   return [
-    ...Object.values(product.options ?? {}),
+    ...orderedEntries(product.options ?? {}, ["Stockage", "RAM", "Couleur"]).map(([key, value]) => (key === "RAM" ? `RAM ${value}` : value)),
     product.condition === "refurbished" ? "Occasion" : product.condition === "new" ? "Neuf" : "",
-    product.batteryHealth != null ? `Batterie ${product.batteryHealth} %` : "",
     product.gift ? "Cadeau" : "",
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
-// La liste des ventes (refaite le 16/12, pour les gérants) : une carte par vente, qui dit tout sans rien ouvrir. Quand et
-// où, ce qui a été vendu (chaque appareil avec sa référence, son IMEI, sa batterie), qui l'a acheté (nom, téléphone,
-// wilaya), comment il a payé. « Voir la vente » ouvre la commande entière ; la facture est à côté.
+// La référence, et l'IMEI ou le numéro de série quand on le connaît.
+const productCodes = (product: HistoryOrder["products"][number]) =>
+  [product.reference ? `Réf. ${product.reference}` : "", product.serialNumber ? `IMEI ${product.serialNumber}` : ""].filter(Boolean).join(" · ");
+
+// Les appareils d'une vente, les uns sous les autres.
+function Products({ order }: { order: HistoryOrder }) {
+  return order.products.map((product, index) => (
+    <span key={index} className="block min-w-0">
+      <span className="block font-bold break-words">
+        {product.quantity > 1 ? `${product.quantity} × ` : ""}
+        {product.name}
+      </span>
+      {productDetails(product) ? <span className="block text-sm break-words">{productDetails(product)}</span> : null}
+      {productCodes(product) ? <span className="block text-xs break-all text-ink-muted">{productCodes(product)}</span> : null}
+    </span>
+  ));
+}
+
+// La liste des ventes (16/12, demande de Mehdi) : un tableau, une ligne par vente, pour en parcourir des centaines. Toucher
+// une ligne ouvre la vente avec tout son détail et ses documents (ticket, garantie, facture). Sur téléphone, le tableau ne
+// tient pas : chaque vente y est une ligne resserrée.
 export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder[]; onOpen: (id: number) => void }) {
   if (orders.length === 0) return <p className="card p-6 text-ink-muted">Aucune vente sur cette période.</p>;
   return (
-    <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-      {orders.map((order) => {
-        const place = [order.wilaya, order.commune].filter(Boolean).join(", ");
-        return (
-          <li key={order.id} className="card flex min-w-0 flex-col gap-3 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <span className="inline-block rounded-full bg-blue-soft px-2.5 py-0.5 text-sm font-bold text-blue-ink">{TYPE_SHORT[order.type]}</span>
-                <p className="mt-1 text-sm text-ink-muted">{saleWhen(order)}</p>
-              </div>
-              <p className="shrink-0 font-display text-xl font-extrabold tabular-nums">{formatPrice(order.total)}</p>
-            </div>
-
-            <ul className="space-y-2">
-              {order.products.map((product, index) => (
-                <li key={index} className="rounded-xl bg-surface-2 px-3 py-2">
-                  <p className="font-bold break-words">
-                    {product.quantity > 1 ? `${product.quantity} × ` : ""}
-                    {product.name}
-                  </p>
-                  {productDetails(product) ? <p className="text-sm break-words">{productDetails(product)}</p> : null}
-                  {product.reference || product.serialNumber ? (
-                    <p className="text-sm break-all text-ink-muted">
-                      {product.reference ? `Réf. ${product.reference}` : ""}
-                      {product.reference && product.serialNumber ? " · " : ""}
-                      {product.serialNumber ? `IMEI / N° de série ${product.serialNumber}` : ""}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-              {order.tradeIns?.map((device, index) => (
-                <li key={`reprise-${index}`} className="text-sm">
-                  <span className="font-semibold">Reprise : </span>
-                  {tradeInLine(device)}
-                </li>
-              ))}
-            </ul>
-
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-ink-muted">Client</dt>
-              <dd className="min-w-0 font-semibold break-words">{order.fullName}</dd>
-              <dt className="text-ink-muted">Téléphone</dt>
-              <dd>
-                <a href={`tel:${order.phone}`} className="font-semibold text-blue-ink underline tabular-nums">
-                  {order.phone}
-                </a>
-              </dd>
-              {place ? (
-                <>
-                  <dt className="text-ink-muted">Adresse</dt>
-                  <dd className="min-w-0 break-words">{[place, order.address].filter(Boolean).join(" · ")}</dd>
-                </>
-              ) : null}
-              <dt className="text-ink-muted">Payé</dt>
-              <dd className="min-w-0 break-words">
-                {methodsText(order)}
-                {order.discount > 0 ? <span className="text-ink-muted"> · réduction {formatPrice(order.discount)}</span> : null}
-              </dd>
-              <dt className="text-ink-muted">Bénéfice</dt>
-              <dd>
-                <Cost label="Bénéfice" id={PROFIT_KEY}>
-                  {profitText(order)}
-                </Cost>
-              </dd>
-            </dl>
-
-            <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
-              <button type="button" onClick={() => onOpen(order.id)} className="font-semibold text-blue-ink underline">
-                Voir la vente {order.reference}
-              </button>
-              {invoiceAvailable(order) ? (
-                <Link href={`/admin/facture/${order.id}`} target="_blank" className="font-semibold text-blue-ink underline">
-                  Facture
-                </Link>
-              ) : null}
-            </div>
+    <>
+      <ul className="card divide-y divide-line md:hidden">
+        {orders.map((order) => (
+          <li key={order.id}>
+            <button type="button" onClick={() => onOpen(order.id)} className="block w-full space-y-1 p-3 text-left">
+              <span className="flex items-center justify-between gap-3">
+                <span className="min-w-0 text-sm text-ink-muted">
+                  {saleDay(order)}
+                  {order.saleAt ? ` · ${algiersTime(order.saleAt)}` : ""} · {TYPE_SHORT[order.type]}
+                </span>
+                <span className="shrink-0 font-extrabold tabular-nums">{formatPrice(order.total)}</span>
+              </span>
+              <Products order={order} />
+              <span className="flex items-center justify-between gap-3 text-sm">
+                <span className="min-w-0 break-words">
+                  {order.fullName} · <span className="tabular-nums">{order.phone}</span>
+                </span>
+                <span aria-hidden="true" className="shrink-0 text-lg text-blue-ink">
+                  ›
+                </span>
+              </span>
+            </button>
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+
+      <div className="card hidden overflow-x-auto md:block">
+        <table className="admin-table w-full">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Appareil</th>
+              <th scope="col">Client</th>
+              <th scope="col">Vente</th>
+              <th scope="col" className="text-right">
+                Total
+              </th>
+              <th scope="col" className="hidden text-right xl:table-cell">
+                Bénéfice
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((order) => (
+              <tr key={order.id} className="cursor-pointer hover:bg-surface-2" onClick={() => onOpen(order.id)}>
+                <td className="whitespace-nowrap">
+                  <span className="block font-semibold">{saleDay(order)}</span>
+                  {order.saleAt ? <span className="block text-sm text-ink-muted">{algiersTime(order.saleAt)}</span> : null}
+                </td>
+                <td>
+                  <Products order={order} />
+                </td>
+                <td>
+                  <span className="block font-semibold break-words">{order.fullName}</span>
+                  <span className="block text-sm whitespace-nowrap text-ink-muted tabular-nums">{order.phone}</span>
+                  {order.wilaya ? <span className="block text-sm text-ink-muted">{[order.wilaya, order.commune].filter(Boolean).join(", ")}</span> : null}
+                </td>
+                <td className="whitespace-nowrap">
+                  <span className="block font-semibold">{TYPE_SHORT[order.type]}</span>
+                  <span className="block text-sm text-ink-muted">{methodsText(order)}</span>
+                </td>
+                <td className="text-right whitespace-nowrap">
+                  <button type="button" onClick={() => onOpen(order.id)} aria-label={`Voir la vente ${order.reference} : ${formatPrice(order.total)}`} className="font-extrabold tabular-nums">
+                    {formatPrice(order.total)}
+                  </button>
+                  <span className="block text-sm text-blue-ink">Détails ›</span>
+                </td>
+                <td className="hidden text-right whitespace-nowrap tabular-nums xl:table-cell" onClick={(event) => event.stopPropagation()}>
+                  <Cost label="Bénéfice" id={PROFIT_KEY}>
+                    {profitText(order)}
+                  </Cost>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

@@ -571,7 +571,7 @@ async function withSheets<Item extends { reference: string; productId: number | 
   const [variants, products] = await Promise.all([
     prisma.productVariant.findMany({
       where: { reference: { in: items.map((item) => item.reference) } },
-      select: { reference: true, origin: true, media: { where: { kind: "photo" }, orderBy: { position: "asc" }, take: 1, select: { url: true } } },
+      select: { reference: true, origin: true, serialNumber: true, batteryHealth: true, media: { where: { kind: "photo" }, orderBy: { position: "asc" }, take: 1, select: { url: true } } },
     }),
     prisma.product.findMany({
       where: { id: { in: items.map((item) => item.productId).filter((value): value is number => value !== null) } },
@@ -590,6 +590,9 @@ async function withSheets<Item extends { reference: string; productId: number | 
       ...item,
       image: variant?.media[0]?.url ?? (product ? (colorPhotoOf({ options: item.options, product }) ?? product.images[0]?.url ?? null) : null),
       origin: variant?.origin ?? null,
+      // L'IMEI (ou le numéro de série) et la batterie, pour relire une vente (16/12).
+      serialNumber: variant?.serialNumber ?? null,
+      batteryHealth: variant?.batteryHealth ?? null,
       reference: variant?.reference ?? null,
       screen: (product?.specs as Record<string, string> | undefined)?.["Écran"] ?? null,
     };

@@ -27,7 +27,7 @@ import OfflineBadge from "@/features/admin/OfflineBadge";
 // feuille qui monte du bas sur téléphone (`.order-window`). Elle s'ouvre sur l'étape où en est la
 // commande ; la frise permet de voir les autres étapes. L'élément natif <dialog> gère le fond, le
 // focus et la touche Échap. `id` vient de l'adresse (`?commande=12`) : null = fermée.
-export default function OrderWindow({ id, onClose }: { id: number | null; onClose: () => void }) {
+export default function OrderWindow({ id, onClose, details = false }: { id: number | null; onClose: () => void; details?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const open = id !== null;
 
@@ -49,12 +49,12 @@ export default function OrderWindow({ id, onClose }: { id: number | null; onClos
       className="order-window border border-line bg-surface p-0 text-ink backdrop:bg-black/70"
     >
       {/* Le contenu n'est monté que fenêtre ouverte : chaque ouverture repart de la commande telle qu'elle est. */}
-      {id !== null ? <OrderWindowBody id={id} onClose={onClose} /> : null}
+      {id !== null ? <OrderWindowBody id={id} onClose={onClose} details={details} /> : null}
     </dialog>
   );
 }
 
-function OrderWindowBody({ id, onClose }: { id: number; onClose: () => void }) {
+function OrderWindowBody({ id, onClose, details }: { id: number; onClose: () => void; details: boolean }) {
   const { data: order, isError } = useAdminOrderQuery(id);
 
   if (isError) {
@@ -71,12 +71,13 @@ function OrderWindowBody({ id, onClose }: { id: number; onClose: () => void }) {
 
   // `key` = l'état : quand la commande change d'étape (le bouton vient de servir), la fenêtre se
   // replace sur la nouvelle étape en cours, au lieu de rester sur l'ancienne.
-  return <OrderContent key={order.status} order={order} onClose={onClose} />;
+  return <OrderContent key={order.status} order={order} onClose={onClose} details={details} />;
 }
 
 type View = "steps" | "details" | "edit";
 
-function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => void }) {
+// `details` : une vente relue depuis les Statistiques s'ouvre sur son détail, pas sur ses étapes (16/12).
+function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose: () => void; details: boolean }) {
   const role = useAdminRole();
   // Qui ne traite pas les commandes ne reçoit que les factures du comptoir (le serveur le vérifie).
   const counterSale = order.type === "in_store" || order.type === "exchange";
@@ -84,7 +85,7 @@ function OrderContent({ order, onClose }: { order: AdminOrder; onClose: () => vo
   const steps = orderSteps(order.type, order.status);
   const [selected, setSelected] = useState(() => initialStep(steps));
   // Sans étapes (une vente au magasin), seul « Détails » existe.
-  const [view, setView] = useState<View>(steps.length === 0 ? "details" : "steps");
+  const [view, setView] = useState<View>(details || steps.length === 0 ? "details" : "steps");
 
   // Ouvrir une commande en attente, c'est l'avoir vue : l'alerte (son et bannière) se tait pour elle.
   const { id, status } = order;
