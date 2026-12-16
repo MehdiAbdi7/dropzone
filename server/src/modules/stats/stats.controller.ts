@@ -14,6 +14,6 @@ export async function getDashboardOverview(_req: Request, res: Response) {
 }
 
 export async function getStatisticsPage(_req: Request, res: Response) {
-  const { from, to } = res.locals.query as { from: string; to: string };
-  res.json({ data: await getStatistics({ from, to }) });
+  const { from, to, type } = res.locals.query as { from: string; to: string; type?: string };
+  res.json({ data: await getStatistics({ from, to, type }) });
 }

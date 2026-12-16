@@ -8,6 +8,8 @@ export type StatLine = {
   series: string | null;
   model: string | null;
   name: string;
+  // Stockage, couleur… recopiés sur la ligne de commande.
+  options: Record<string, string> | null;
   condition: "new" | "refurbished";
   units: number;
   revenue: number;
@@ -29,7 +31,7 @@ export type Statistics = {
 
 const statisticsApi = api.injectEndpoints({
   endpoints: (build) => ({
-    statistics: build.query<Statistics, { from: string; to: string }>({
+    statistics: build.query<Statistics, { from: string; to: string; type?: string }>({
       query: (params) => ({ url: "/admin/statistics", params }),
       transformResponse: data<Statistics>,
       // Les mêmes gestes que ceux qui périment l'Historique périment ces chiffres.

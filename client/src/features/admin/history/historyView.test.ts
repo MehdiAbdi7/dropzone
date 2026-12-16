@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { historyHref, parseHistoryView, summaryWords } from "./historyView";
+import { historyHref, parseHistoryView, shiftView, summaryWords, viewRange, viewTitle } from "./historyView";
 
 // La vue de la page Historique vit dans l'adresse : recharger ou revenir en arrière garde la période.
 const today = "2026-11-14";
@@ -16,7 +16,7 @@ describe("parseHistoryView", () => {
   });
 
   it("retombe sur les valeurs par défaut quand l'adresse est truquée ou mal écrite", () => {
-    expect(parse("p=semaine&d=pas-une-date&type=autre")).toEqual({ kind: "month", anchor: today, type: undefined });
+    expect(parse("p=siecle&d=pas-une-date&type=autre")).toEqual({ kind: "month", anchor: today, type: undefined });
     expect(parse("d=2026-02-30").anchor).toBe(today);
   });
 
@@ -30,10 +30,10 @@ describe("parseHistoryView", () => {
 describe("historyHref", () => {
   it("écrit l'adresse de la vue, sans type quand il n'y en a pas", () => {
     expect(historyHref({ kind: "month", anchor: "2026-11-14", type: undefined })).toBe(
-      "/admin/historique?p=month&d=2026-11-14",
+      "/admin/statistiques?p=month&d=2026-11-14",
     );
     expect(historyHref({ kind: "day", anchor: "2026-11-14", type: "delivery" })).toBe(
-      "/admin/historique?p=day&d=2026-11-14&type=delivery",
+      "/admin/statistiques?p=day&d=2026-11-14&type=delivery",
     );
   });
 
@@ -63,5 +63,27 @@ describe("summaryWords", () => {
     expect(words.salesTitle).toBe("Réparations rendues");
     expect(words.salesNote).toMatch(/Rendu/);
     expect(words.profitNote).toMatch(/pièces/);
+  });
+});
+
+describe("les périodes", () => {
+  const view = (search: string) => parse(search);
+
+  it("donne les jours inclus, et remet des dates libres dans l'ordre", () => {
+    expect(viewRange(view("p=week&d=2026-12-03"))).toEqual({ from: "2026-11-27", to: "2026-12-03" });
+    expect(viewRange(view("p=month&d=2026-12-16"))).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+    expect(viewRange(view("p=custom&d=2026-12-01&f=2026-12-10"))).toEqual({ from: "2026-12-01", to: "2026-12-10" });
+  });
+
+  it("recule d'une période de même durée", () => {
+    expect(viewRange(shiftView(view("p=week&d=2026-12-16"), -1))).toEqual({ from: "2026-12-03", to: "2026-12-09" });
+    expect(viewRange(shiftView(view("p=custom&d=2026-12-10&f=2026-12-06"), -1))).toEqual({ from: "2026-12-01", to: "2026-12-05" });
+    expect(viewRange(shiftView(view("p=month&d=2026-12-16"), -1))).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+  });
+
+  it("garde les dates libres dans l'adresse et écrit la période en clair", () => {
+    const custom = view("p=custom&d=2026-12-10&f=2026-12-06");
+    expect(historyHref(custom)).toContain("f=2026-12-06");
+    expect(viewTitle(custom)).toBe("Du 06/12/2026 au 10/12/2026");
   });
 });

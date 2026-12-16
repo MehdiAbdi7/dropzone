@@ -4,7 +4,7 @@ import { backTarget, parentFromTrail, parentPath } from "./backButtonRules";
 // Le bouton retour du back-office (02/12) : il remonte d'une étape DANS la page, sans regarder le chemin parcouru.
 describe("parentPath", () => {
   it("ne propose rien sur la première page d'une section", () => {
-    for (const path of ["/admin", "/admin/catalogue", "/admin/produits", "/admin/historique", "/admin/reglages"]) {
+    for (const path of ["/admin", "/admin/catalogue", "/admin/produits", "/admin/statistiques", "/admin/reglages"]) {
       expect(parentPath(path)).toBeNull();
     }
   });
@@ -20,7 +20,7 @@ describe("parentPath", () => {
   });
 
   it("remonte à la liste depuis une facture ou une ancienne page de commande", () => {
-    expect(parentPath("/admin/facture/7")).toBe("/admin/historique");
+    expect(parentPath("/admin/facture/7")).toBe("/admin/statistiques");
     expect(parentPath("/admin/commandes/7")).toBe("/admin/livraisons");
   });
 

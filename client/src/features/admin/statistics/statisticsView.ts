@@ -1,42 +1,20 @@
-// Les calculs de la page Statistiques (16/12), sans React : les périodes et le classement des meilleures ventes.
+// Les calculs de la page Statistiques (16/12), sans React : le classement des meilleures ventes et les graphiques.
+import type { HistoryOrder } from "@/features/admin/api/historyApi";
 import type { StatLine } from "@/features/admin/api/statisticsApi";
-import { periodRange, shiftPeriod } from "@/lib/period";
-
-export type StatPeriod = "today" | "week" | "month" | "year" | "custom";
-
-export const PERIODS: { key: StatPeriod; label: string }[] = [
-  { key: "today", label: "Aujourd'hui" },
-  { key: "week", label: "7 jours" },
-  { key: "month", label: "Ce mois" },
-  { key: "year", label: "Cette année" },
-  { key: "custom", label: "Dates" },
-];
 
 type Range = { from: string; to: string };
 
-export function statRange(period: StatPeriod, today: string, custom?: Range): Range {
-  if (period === "custom" && custom) {
-    return custom.from <= custom.to ? custom : { from: custom.to, to: custom.from };
-  }
-  if (period === "month") return periodRange("month", today);
-  if (period === "year") return periodRange("year", today);
-  if (period === "week") {
-    // En UTC, comme lib/period : le fuseau du téléphone ne doit pas faire glisser le jour.
-    const start = new Date(`${today}T00:00:00Z`);
-    start.setUTCDate(start.getUTCDate() - 6);
-    return { from: start.toISOString().slice(0, 10), to: today };
-  }
-  return { from: today, to: today };
-}
-
-export type StatLevel = "category" | "brand" | "series" | "model";
+export type StatLevel = "category" | "brand" | "series" | "model" | "variant";
 
 export const LEVELS: { key: StatLevel; label: string }[] = [
-  { key: "category", label: "Catégorie" },
-  { key: "brand", label: "Marque" },
-  { key: "series", label: "Série" },
+  { key: "variant", label: "Variante" },
   { key: "model", label: "Modèle" },
+  { key: "series", label: "Série" },
+  { key: "brand", label: "Marque" },
+  { key: "category", label: "Catégorie" },
 ];
+
+export type StatSort = "units" | "revenue" | "profit";
 
 export const NO_CATEGORY = "Hors catalogue";
 
@@ -49,65 +27,50 @@ export type StatRow = {
   revenue: number;
   profit: number;
   unknownCostUnits: number;
-  orders: number;
+  orderIds: number[];
 };
 
-export function groupLines(lines: StatLine[], level: StatLevel): StatRow[] {
-  const groups = new Map<string, StatRow & { orderIds: Set<number> }>();
+const variantLabel = (line: StatLine) =>
+  [line.name, ...Object.values(line.options ?? {}), line.condition === "new" ? "Neuf" : "Occasion"].filter(Boolean).join(" · ");
+
+// Le classement à plat : on regroupe au niveau choisi, puis on trie. À égalité, l'autre chiffre départage.
+export function rankLines(lines: StatLine[], level: StatLevel, sort: StatSort = "units"): StatRow[] {
+  const groups = new Map<string, StatRow>();
   for (const line of lines) {
     const category = line.category ?? NO_CATEGORY;
-    const label = level === "category" ? category : (line[level] ?? line.name);
+    const label = level === "category" ? category : level === "variant" ? variantLabel(line) : (line[level] ?? line.name);
     const parents = level === "category" ? [] : level === "brand" ? [category] : [category, line.brand];
     const detail = parents.filter(Boolean).join(" · ");
     const key = `${detail}|${label}`;
-    const group = groups.get(key) ?? {
-      key,
-      label,
-      detail,
-      units: 0,
-      revenue: 0,
-      profit: 0,
-      unknownCostUnits: 0,
-      orders: 0,
-      orderIds: new Set<number>(),
-    };
+    const group = groups.get(key) ?? { key, label, detail, units: 0, revenue: 0, profit: 0, unknownCostUnits: 0, orderIds: [] };
     group.units += line.units;
     group.revenue += line.revenue;
     group.profit += line.profit;
     group.unknownCostUnits += line.unknownCostUnits;
-    for (const id of line.orderIds) group.orderIds.add(id);
-    group.orders = group.orderIds.size;
+    group.orderIds = [...new Set([...group.orderIds, ...line.orderIds])];
     groups.set(key, group);
   }
-  return [...groups.values()]
-    .map(({ orderIds: _orderIds, ...row }) => row)
-    .sort((a, b) => b.units - a.units || b.revenue - a.revenue || a.label.localeCompare(b.label, "fr"));
+  return [...groups.values()].sort((a, b) => b[sort] - a[sort] || b.units - a.units || b.revenue - a.revenue || a.label.localeCompare(b.label, "fr"));
+}
+
+// Les ventes de la période parmi les commandes de l'Historique (qui contient aussi celles créées ou encaissées dedans).
+const UNSOLD = ["cancelled", "expired", "returned"];
+export function soldBetween(orders: HistoryOrder[], from: string, to: string): HistoryOrder[] {
+  return orders.filter((order) => order.saleDate !== null && order.saleDate >= from && order.saleDate <= to && !UNSOLD.includes(order.status));
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const asDay = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-// La période d'avant, de même durée : la veille, les 7 jours d'avant, le mois ou l'année d'avant.
-export function previousRange(period: StatPeriod, range: Range): Range {
-  if (period === "month") return periodRange("month", shiftPeriod("month", range.from, -1));
-  if (period === "year") return periodRange("year", shiftPeriod("year", range.from, -1));
-  const start = asDate(range.from).getTime();
-  const length = asDate(range.to).getTime() - start + DAY_MS;
-  return { from: asDay(start - length), to: asDay(start - DAY_MS) };
-}
-
-// L'évolution en pourcentage ; null quand il n'y avait rien avant (« +∞ % » ne dirait rien).
-export const change = (now: number, before: number): number | null => (before === 0 ? null : Math.round(((now - before) / before) * 100));
-
 export type Sale = { date: string; amount: number };
-export type TrendPoint = { key: string; label: string; full: string; amount: number; count: number };
+export type TrendPoint = { key: string; label: string; full: string; amount: number; count: number; collected: number };
 
 const format = (day: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" }).format(asDate(day));
 
 // Un point par jour, ou par mois au-delà de deux mois ; les jours sans vente y sont, à zéro.
-export function trend(sales: Sale[], { from, to }: Range): TrendPoint[] {
+export function trend(sales: Sale[], { from, to }: Range, days: { date: string; collected: number }[] = []): TrendPoint[] {
   const monthly = (asDate(to).getTime() - asDate(from).getTime()) / DAY_MS > 62;
   const points = new Map<string, TrendPoint>();
   for (let time = asDate(from).getTime(); time <= asDate(to).getTime(); time += DAY_MS) {
@@ -116,13 +79,18 @@ export function trend(sales: Sale[], { from, to }: Range): TrendPoint[] {
     if (points.has(key)) continue;
     const label = monthly ? format(day, { month: "short" }) : String(Number(day.slice(8)));
     const full = monthly ? format(day, { month: "long", year: "numeric" }) : format(day, { weekday: "long", day: "numeric", month: "long" });
-    points.set(key, { key, label, full, amount: 0, count: 0 });
+    points.set(key, { key, label, full, amount: 0, count: 0, collected: 0 });
   }
   for (const sale of sales) {
     const point = points.get(monthly ? sale.date.slice(0, 7) : sale.date);
     if (!point) continue;
     point.amount += sale.amount;
     point.count += 1;
+  }
+  // L'argent encaissé compte le jour où il est arrivé, réparations comprises.
+  for (const day of days) {
+    const point = points.get(monthly ? day.date.slice(0, 7) : day.date);
+    if (point) point.collected += day.collected;
   }
   return [...points.values()];
 }

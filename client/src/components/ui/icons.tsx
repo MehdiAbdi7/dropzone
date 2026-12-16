@@ -191,6 +191,13 @@ export const PackageIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const ChartIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 4v16h16" />
+    <path d="M8 16v-4M12 16V8M16 16v-6" />
+  </Icon>
+);
+
 export const DocumentIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M7 3h7l5 5v13H7z" />

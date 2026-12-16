@@ -23,7 +23,7 @@ const PAGES: [string, Right, Right, Right][] = [
   ["/admin/pieces", "V", "V", "E"],
   ["/admin/clients", "V", "V", ""],
   ["/admin/produits/nouveau", "", "", ""],
-  ["/admin/historique", "", "", ""],
+  ["/admin/statistiques", "", "", ""],
   ["/admin/comptes", "", "", ""],
   ["/admin/accueil", "", "", ""],
   ["/admin/listes", "", "", ""],

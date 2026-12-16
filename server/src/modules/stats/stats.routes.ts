@@ -13,5 +13,5 @@ statsAdminRouter.get("/stats", getDashboard);
 const overviewQuerySchema = z.object({ days: z.enum(["1", "7", "30"]).default("7").transform(Number) });
 statsAdminRouter.get("/stats/overview", validate({ query: overviewQuerySchema }), getDashboardOverview);
 
-// La page Statistiques (16/12) : la même période que l'Historique (un an au plus). Admin seul.
+// La page Statistiques (16/12), qui a repris l'Historique : la même période et le même canal (un an au plus).
 statsAdminRouter.get("/statistics", validate({ query: historyQuerySchema }), getStatisticsPage);

@@ -10,6 +10,7 @@ type LineRow = {
   series: string | null;
   model: string | null;
   name: string;
+  options: Record<string, string> | null;
   condition: "new" | "refurbished";
   units: bigint;
   revenue: bigint;
@@ -22,14 +23,16 @@ type LineRow = {
 const PENDING = ["pending", "confirmed", "shipped", "delivered", "reserved"];
 const LOST = ["returned", "expired"];
 
-export async function getStatistics({ from, to }: { from: string; to: string }) {
+// `type` : l'onglet de canal de la page. « repair » ne garde aucune ligne (une réparation ne vend pas d'article).
+export async function getStatistics({ from, to, type }: { from: string; to: string; type?: string }) {
+  const channel = type ?? null;
   // Des jours sans heure, comme `business_date`.
   const range = { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) };
   const [lines, statuses, repairsReceived, tradeIns] = await Promise.all([
     // LEFT JOIN : un produit supprimé du catalogue garde ses ventes, sous le nom recopié sur la ligne.
     // SUM ignore les NULL : le bénéfice ne porte que sur les lignes dont le prix d'achat est connu.
     prisma.$queryRaw<LineRow[]>`
-      SELECT c.name AS category, b.name AS brand, se.name AS series, dm.name AS model, i.name, i.condition::text AS condition,
+      SELECT c.name AS category, b.name AS brand, se.name AS series, dm.name AS model, i.name, i.options, i.condition::text AS condition,
              SUM(i.quantity) AS units,
              SUM(i.unit_price * i.quantity) AS revenue,
              COALESCE(SUM((i.unit_price - i.unit_cost) * i.quantity), 0) AS profit,
@@ -43,7 +46,8 @@ export async function getStatistics({ from, to }: { from: string; to: string }) 
       LEFT JOIN device_models dm ON dm.id = p.device_model_id
       LEFT JOIN series se ON se.id = dm.series_id
       WHERE s.sale_date BETWEEN ${from}::date AND ${to}::date AND NOT i.is_gift
-      GROUP BY c.name, b.name, se.name, dm.name, i.name, i.condition`,
+        AND (${channel}::text IS NULL OR s.type = ${channel})
+      GROUP BY c.name, b.name, se.name, dm.name, i.name, i.options, i.condition`,
     prisma.order.groupBy({
       by: ["type", "status"],
       where: { businessDate: range, type: { in: ["delivery", "pickup"] } },
@@ -55,7 +59,8 @@ export async function getStatistics({ from, to }: { from: string; to: string }) 
       SELECT COUNT(*) AS count, COALESCE(SUM(t.price), 0) AS total
       FROM (${validSales}) s
       JOIN trade_ins t ON t.order_id = s.id
-      WHERE s.sale_date BETWEEN ${from}::date AND ${to}::date`,
+      WHERE s.sale_date BETWEEN ${from}::date AND ${to}::date
+        AND (${channel}::text IS NULL OR s.type = ${channel})`,
   ]);
 
   const unfinished = (type: "delivery" | "pickup") => {
