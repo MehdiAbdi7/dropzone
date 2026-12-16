@@ -110,7 +110,8 @@ export const SECTIONS: NavSection[] = [
     ],
   },
   { key: "historique", group: "follow", label: "Historique", icon: DocumentIcon, href: "/admin/historique", owns: (path) => under(path, "/admin/historique") },
-  // Les dépenses du patron (06/12) : charges du mois, achats de marchandise, bénéfice net. Admin seulement.
+  // Les meilleures ventes et le détail de chaque vente (16/12, demande du patron). Admin seulement.
+  { key: "statistiques", group: "follow", label: "Statistiques", icon: GridIcon, href: "/admin/statistiques", owns: (path) => under(path, "/admin/statistiques") },
   { key: "clients", group: "follow", label: "Clients", icon: UsersIcon, href: "/admin/clients", owns: (path) => under(path, "/admin/clients") },
   {
     key: "personnalisation",

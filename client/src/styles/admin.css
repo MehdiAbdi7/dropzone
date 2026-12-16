@@ -428,3 +428,46 @@
     gap: 0.5rem;
   }
 }
+
+/* La page Statistiques (16/12). Les cinq activités ont toujours la même couleur ; les suites sont vérifiées pour les
+   daltoniens (clair sur blanc, sombre sur la surface). */
+@layer components {
+  .stats {
+    --chart-1: #2b37e0;
+    --chart-2: #c27c00;
+    --chart-3: #0f9d8a;
+    --chart-4: #8a2be2;
+    --chart-5: #d4143a;
+  }
+  [data-theme="dark"] .stats {
+    --chart-1: #4d5aff;
+    --chart-2: #c98500;
+    --chart-3: #0fa595;
+    --chart-4: #a855f7;
+    --chart-5: #e8425f;
+  }
+  .stats-bar {
+    transform-origin: bottom;
+    animation: stats-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .stats-grow {
+    transform-origin: left;
+    animation: stats-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes stats-rise {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes stats-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stats-bar,
+    .stats-grow {
+      animation: none;
+    }
+  }
+}
