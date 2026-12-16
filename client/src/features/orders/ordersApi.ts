@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { StoreHours } from "@/lib/algiersTime";
-import type { CartItem, CartPreview, OrderDetail, OrderType, ReceiptState } from "@/types/api";
+import type { CartItem, CartPreview, OrderDetail, OrderPhoto, OrderType, ReceiptState } from "@/types/api";
 import type { RepairTracking } from "./repairTrack";
 
 // Livraison ou réservation au magasin (14/11).
@@ -62,6 +62,17 @@ const ordersApi = api.injectEndpoints({
       query: (body) => ({ url: "/orders/track", method: "POST", body }),
       transformResponse: (body: { data: OrderDetail }) => body.data,
     }),
+    // Les photos de l'appareil (17/12) : une lecture en POST, le numéro et le téléphone ne vont jamais dans l'adresse.
+    trackPhotos: build.query<OrderPhoto[], { number: string | number; phone: string }>({
+      query: (body) => ({ url: "/orders/track/photos", method: "POST", body }),
+      transformResponse: (body: { data: OrderPhoto[] }) => body.data,
+      keepUnusedDataFor: 0,
+    }),
+    myOrderPhotos: build.query<OrderPhoto[], number>({
+      query: (number) => `/orders/mine/${number}/photos`,
+      transformResponse: (body: { data: OrderPhoto[] }) => body.data,
+      keepUnusedDataFor: 0,
+    }),
     // Le reçu BaridiMob (12/12) : la photo part en multipart, avec le numéro et le téléphone (suivi sans compte).
     sendReceipt: build.mutation<ReceiptState, { number: string | number; phone: string; photo: Blob }>({
       query: ({ number, phone, photo }) => ({ url: "/orders/receipt", method: "POST", body: receiptForm(photo, { number: String(number), phone }) }),
@@ -111,6 +122,8 @@ export const {
   useCartPreviewQuery,
   useCreateOrderMutation,
   useTrackOrderMutation,
+  useTrackPhotosQuery,
+  useMyOrderPhotosQuery,
   useSendReceiptMutation,
   useSendMyReceiptMutation,
   useTrackRepairMutation,

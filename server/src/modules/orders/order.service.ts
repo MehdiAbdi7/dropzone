@@ -384,6 +384,8 @@ const orderDetailSelect = {
   advancePaidAt: true,
   // L'état du reçu envoyé (jamais la photo) : le client sait s'il est envoyé, en attente ou refusé (12/12).
   receipt: { select: { uploadedAt: true, refusedAt: true, refusalReason: true } },
+  // Les photos de l'appareil : seuls leurs numéros ici, les images se demandent à part (voir orderPhoto.service).
+  photos: { orderBy: { id: "asc" as const }, select: { id: true } },
   subtotal: true,
   shippingFee: true,
   total: true,
@@ -626,6 +628,7 @@ export async function getAdminOrder(id: number) {
     include: {
       items: { orderBy: { id: "asc" } },
       receipt: { select: { uploadedAt: true, refusedAt: true, refusalReason: true } },
+      photos: { orderBy: { id: "asc" }, select: { id: true } },
       user: { select: { id: true, email: true, firstName: true, lastName: true } },
       // L'employé qui a pris la commande par téléphone : seul son nom sort (voir `takenByName`).
       takenBy: { select: { firstName: true, lastName: true } },

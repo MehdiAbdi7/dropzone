@@ -37,6 +37,8 @@ const ORDER_WRITES = [
   "POST /orders/:id/receipt/refuse",
   "POST /orders/:id/collect",
   "POST /orders/:id/return",
+  "POST /orders/:id/photos",
+  "DELETE /orders/:id/photos/:photoId",
 ];
 const TECHNICIAN_WRITES = [
   "POST /choices",

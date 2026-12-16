@@ -4,7 +4,7 @@ import { useState } from "react";
 import NeonStage from "@/features/home/NeonStage";
 import type { OrderDetail } from "@/types/api";
 import OrderDetailView from "./OrderDetailView";
-import { useSendReceiptMutation } from "./ordersApi";
+import { useSendReceiptMutation, useTrackPhotosQuery } from "./ordersApi";
 import RepairTrackForm from "./RepairTrackForm";
 import TrackForm from "./TrackForm";
 
@@ -21,6 +21,8 @@ export default function TrackChoice({ initialKind, initialNumber }: { initialKin
   // Le téléphone tapé au suivi : il accompagne la photo du reçu (12/12).
   const [phone, setPhone] = useState("");
   const [sendReceipt] = useSendReceiptMutation();
+  // Demandées seulement quand la commande en a.
+  const { data: photos } = useTrackPhotosQuery({ number: order?.reference ?? "", phone }, { skip: !order?.photos?.length });
   // Après « Autre recherche », le formulaire revient vide : sinon la dernière commande se rouvrirait toute seule.
   const [again, setAgain] = useState(false);
 
@@ -29,6 +31,7 @@ export default function TrackChoice({ initialKind, initialNumber }: { initialKin
       <NeonStage>
         <OrderDetailView
           order={order}
+          photos={order.photos?.length ? photos : []}
           sendReceipt={(photo) => sendReceipt({ number: order.reference, phone, photo }).unwrap()}
           action={
             <button

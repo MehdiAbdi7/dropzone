@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { formatDate, formatPrice } from "@/lib/format";
 import { pickupLabel } from "@/lib/pickupLabel";
-import type { OrderDetail, ReceiptState } from "@/types/api";
+import type { OrderDetail, OrderPhoto, ReceiptState } from "@/types/api";
 import { advanceSplit, orderProgress, totalLabel, type OrderProgress } from "./orderProgress";
 import OrderLine from "./OrderLine";
+import OrderPhotoGallery from "./OrderPhotoGallery";
 import OrderSlipSection from "./OrderSlipSection";
 import OrderSnake from "./OrderSnake";
 import ReceiptUpload from "./ReceiptUpload";
@@ -19,11 +20,14 @@ export default function OrderDetailView({
   order,
   action,
   sendReceipt,
+  photos = [],
 }: {
   order: OrderDetail;
   action?: ReactNode;
   // Envoyer la photo du reçu BaridiMob (12/12) : sans lui, le bouton n'est pas proposé.
   sendReceipt?: (photo: Blob) => Promise<ReceiptState>;
+  // Les photos de l'appareil ajoutées par le magasin (17/12).
+  photos?: OrderPhoto[];
 }) {
   const pickup = order.type === "pickup";
   const progress = orderProgress(order);
@@ -61,6 +65,8 @@ export default function OrderDetailView({
         {order.type === "pickup" && order.reservationMode === "unlimited" && order.status === "reserved" ? (
           <BaridiBlock order={order} sendReceipt={sendReceipt} />
         ) : null}
+
+        <OrderPhotoGallery photos={photos} />
 
         <section aria-label="Articles" className="card neon-deco divide-y divide-line">
           {order.items.map((item) => (

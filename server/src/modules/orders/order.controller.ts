@@ -2,6 +2,7 @@ import { AppError } from "../../utils/AppError.js";
 import type { PickupFindQuery } from "./order.schema.js";
 import type { Request, Response } from "express";
 import type { AdminOrderListQuery } from "./order.schema.js";
+import { addOrderPhoto, getCustomerPhotos, getOrderPhotos, removeOrderPhoto } from "./orderPhoto.service.js";
 import { getReceipt, refuseReceipt, sendReceipt } from "./orderReceipt.service.js";
 import {
   changeOrderStatus,
@@ -122,4 +123,22 @@ export async function getAdminReceipt(req: Request, res: Response) {
 }
 export async function postRefuseReceipt(req: Request, res: Response) {
   res.json({ data: await refuseReceipt(Number(req.params.id), req.body.reason) });
+}
+
+// Les photos de l'appareil (17/12) : le magasin les ajoute et les retire, le client les regarde sur son suivi.
+export async function postOrderPhoto(req: Request, res: Response) {
+  res.status(201).json({ data: await addOrderPhoto(Number(req.params.id), req.file) });
+}
+export async function getAdminPhotos(req: Request, res: Response) {
+  res.json({ data: await getOrderPhotos(Number(req.params.id)) });
+}
+export async function deleteOrderPhoto(req: Request, res: Response) {
+  res.json({ data: await removeOrderPhoto(Number(req.params.id), Number(req.params.photoId)) });
+}
+export async function postTrackPhotos(req: Request, res: Response) {
+  const { number, phone } = req.body;
+  res.json({ data: await getCustomerPhotos({ ...number, phone, type: { in: ["delivery", "pickup"] } }) });
+}
+export async function getMyPhotos(req: Request, res: Response) {
+  res.json({ data: await getCustomerPhotos({ userId: res.locals.user!.id, number: Number(req.params.number) }) });
 }

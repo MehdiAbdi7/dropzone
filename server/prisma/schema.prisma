@@ -626,6 +626,7 @@ model Order {
   advancePaidAt       DateTime?   @map("advance_paid_at")
   // La photo du reçu BaridiMob envoyée par le client (12/12) : une seule, remplacée à chaque envoi.
   receipt             OrderReceipt?
+  photos  OrderPhoto[]
   subtotal            Int
   shippingFee         Int         @map("shipping_fee")
   total               Int
@@ -1241,6 +1242,21 @@ model OrderReceipt {
   refusalReason String?   @map("refusal_reason")
 
   @@map("order_receipts")
+}
+
+// Les photos de l'appareil montrées au client sur son suivi (17/12), pour qu'il voie exactement ce qu'il va recevoir. Gardées
+// dans la base comme le reçu. La base les efface dès que la commande est confirmée (ou la réservation retirée, annulée,
+// expirée) : déclencheur `drop_order_photos` de la migration.
+model OrderPhoto {
+  id        Int      @id @default(autoincrement())
+  orderId   Int      @map("order_id")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  mimeType  String   @map("mime_type")
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@map("order_photos")
 }
 
 // Le journal des changements (13/12), alimenté par des déclencheurs de la base (voir la migration) : `area` est la zone

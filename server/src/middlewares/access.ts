@@ -86,6 +86,10 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "POST", path: "/orders/:id/advance-received", roles: ORDERS },
   { method: "GET", path: "/orders/:id/receipt", roles: ORDERS },
   { method: "POST", path: "/orders/:id/receipt/refuse", roles: ORDERS },
+  // Les photos de l'appareil montrées au client avant sa confirmation.
+  { method: "GET", path: "/orders/:id/photos", roles: ORDERS },
+  { method: "POST", path: "/orders/:id/photos", roles: ORDERS },
+  { method: "DELETE", path: "/orders/:id/photos/:photoId", roles: ORDERS },
   { method: "POST", path: "/orders/:id/collect", roles: ORDERS },
   { method: "POST", path: "/orders/:id/return", roles: ORDERS },
 

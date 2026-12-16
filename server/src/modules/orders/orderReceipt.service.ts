@@ -1,19 +1,12 @@
 import { prisma } from "../../config/db.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
+import { imageTypeOf } from "../../utils/imageType.js";
 
 // Le reçu BaridiMob (12/12). Le client photographie son reçu, son navigateur réduit la photo (200 Ko environ), le serveur la
 // garde dans la base (table à part, privée) ; le magasin la voit sur la fiche de la réservation, la compare à son propre
 // BaridiMob, puis confirme l'avance (« Avance reçue ») ou refuse le reçu avec un motif que le client lit sur son suivi.
 // Une photo peut être truquée : elle aide à retrouver le virement, elle ne le prouve pas.
-
-// Le type est lu dans les premiers octets, jamais pris sur la parole du client.
-function imageTypeOf(bytes: Buffer): "image/jpeg" | "image/png" | "image/webp" | null {
-  if (bytes.length > 12 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  if (bytes.length > 12 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
-  if (bytes.length > 12 && bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
-  return null;
-}
 
 // Un reçu n'a de sens que pour une réservation illimitée encore réservée, dont le numéro BaridiMob a été envoyé et dont
 // l'avance n'est pas encore reçue.

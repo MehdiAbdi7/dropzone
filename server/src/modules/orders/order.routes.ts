@@ -1,12 +1,17 @@
 import { Router } from "express";
 import { optionalAuth, requireAuth } from "../../middlewares/auth.js";
 import { uploadReceipt } from "../../middlewares/upload.js";
-import { orderLimiter, receiptLimiter, trackLimiter } from "../../middlewares/rateLimiters.js";
+import { orderLimiter, photosLimiter, receiptLimiter, trackLimiter } from "../../middlewares/rateLimiters.js";
 import { validate } from "../../middlewares/validate.js";
 import { idParamsSchema } from "../../utils/idParams.js";
 import { readOffline, replayable } from "../offline/offline.middleware.js";
 import {
+  deleteOrderPhoto,
   getAdminOrderOne,
+  getAdminPhotos,
+  getMyPhotos,
+  postOrderPhoto,
+  postTrackPhotos,
   getAdminReceipt,
   getPickupByNumber,
   getAdminOrders,
@@ -35,6 +40,7 @@ import {
   createOrderSchema,
   editOrderBodySchema,
   orderNumberParamsSchema,
+  orderPhotoParamsSchema,
   phoneOrderBodySchema,
   pickupBodySchema,
   pickupFindQuerySchema,
@@ -52,10 +58,13 @@ export const orderRouter = Router();
 orderRouter.post("/preview", validate({ body: previewBodySchema }), postPreview);
 orderRouter.post("/", orderLimiter, optionalAuth, validate({ body: createOrderSchema }), postOrder);
 orderRouter.post("/track", trackLimiter, validate({ body: trackOrderSchema }), postTrack);
+// Les photos de l'appareil (17/12), demandées à part du suivi : même identité (numéro + téléphone), son propre compteur.
+orderRouter.post("/track/photos", photosLimiter, validate({ body: trackOrderSchema }), postTrackPhotos);
 // Le reçu BaridiMob (12/12) : une photo en multipart, lue avant la validation des champs (numéro et téléphone).
 orderRouter.post("/receipt", receiptLimiter, uploadReceipt, validate({ body: receiptBodySchema }), postReceipt);
 orderRouter.post("/mine/:number/receipt", receiptLimiter, requireAuth, uploadReceipt, validate({ params: orderNumberParamsSchema }), postMyReceipt);
 orderRouter.get("/mine", requireAuth, getMine);
+orderRouter.get("/mine/:number/photos", requireAuth, validate({ params: orderNumberParamsSchema }), getMyPhotos);
 orderRouter.get("/mine/:number", requireAuth, validate({ params: orderNumberParamsSchema }), getMineOne);
 
 // Monté sous /admin, déjà protégé.
@@ -108,3 +117,6 @@ orderAdminRouter.post("/orders/:id/baridi-number", replayable, validate({ params
 orderAdminRouter.post("/orders/:id/advance-received", replayable, validate({ params: idParamsSchema }), postAdvanceReceived);
 orderAdminRouter.get("/orders/:id/receipt", validate({ params: idParamsSchema }), getAdminReceipt);
 orderAdminRouter.post("/orders/:id/receipt/refuse", validate({ params: idParamsSchema, body: refuseReceiptSchema }), postRefuseReceipt);
+orderAdminRouter.get("/orders/:id/photos", validate({ params: idParamsSchema }), getAdminPhotos);
+orderAdminRouter.post("/orders/:id/photos", uploadReceipt, validate({ params: idParamsSchema }), postOrderPhoto);
+orderAdminRouter.delete("/orders/:id/photos/:photoId", validate({ params: orderPhotoParamsSchema }), deleteOrderPhoto);
