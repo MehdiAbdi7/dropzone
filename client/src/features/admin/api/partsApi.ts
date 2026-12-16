@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { PartCategoryRow, PartDeviceBrand } from "../parts/partsView";
+import type { PartCategoryRow, PartDevice, PartDeviceBrand } from "../parts/partsView";
 import { data } from "./shared";
 
 // Les pièces de l'atelier (18/11, étape 1) : la liste, la création, les arrivages, les corrections de stock et
@@ -60,8 +60,8 @@ const partsApi = api.injectEndpoints({
       transformResponse: data<PartDeviceBrand[]>,
       providesTags: ["Parts"],
     }),
-    createPartCategory: build.mutation<PartCategoryRow, string>({
-      query: (name) => ({ url: "/admin/part-categories", method: "POST", body: { name } }),
+    createPartCategory: build.mutation<PartCategoryRow, { name: string; device: PartDevice }>({
+      query: (body) => ({ url: "/admin/part-categories", method: "POST", body }),
       transformResponse: data<PartCategoryRow>,
       invalidatesTags: ["Parts"],
     }),

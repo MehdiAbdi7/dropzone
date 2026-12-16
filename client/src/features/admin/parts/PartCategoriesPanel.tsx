@@ -9,16 +9,17 @@ import {
   useRenamePartCategoryMutation,
 } from "@/features/admin/api/partsApi";
 import { errorMessage } from "@/lib/errors";
-import { categoryNameProblem, type PartCategoryRow } from "./partsView";
+import { categoriesOf, categoryNameProblem, type PartCategoryRow, type PartDevice } from "./partsView";
 
 // Les catégories de pièces (21/11), gérées à la main : on en ajoute, on les renomme, on les supprime. Une catégorie qui
 // contient encore des pièces ne se supprime pas : l'API répond avec ce qu'il faut faire (vider la catégorie d'abord).
-export default function PartCategoriesPanel() {
-  const { data: categories, error, isLoading } = usePartCategoriesQuery();
+export default function PartCategoriesPanel({ device }: { device: PartDevice }) {
+  const { data, error, isLoading } = usePartCategoriesQuery();
+  const categories = data && categoriesOf(data, device);
 
   return (
     <div className="space-y-4">
-      <AddCategory />
+      <AddCategory device={device} />
       {error ? (
         <p role="alert" className="field-error">
           {errorMessage(error)}
@@ -38,7 +39,7 @@ export default function PartCategoriesPanel() {
   );
 }
 
-function AddCategory() {
+function AddCategory({ device }: { device: PartDevice }) {
   const [name, setName] = useState("");
   const [create, { isLoading, error, reset }] = useCreatePartCategoryMutation();
   const problem = categoryNameProblem(name);
@@ -47,7 +48,7 @@ function AddCategory() {
     event.preventDefault();
     if (problem) return;
     try {
-      await create(name.trim()).unwrap();
+      await create({ name: name.trim(), device }).unwrap();
       setName("");
     } catch {
       // L'erreur (doublon…) est affichée sous le champ ; le nom reste saisi.

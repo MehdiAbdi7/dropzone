@@ -1,3 +1,4 @@
+import { brandsOf, categoriesOf, deviceOfModel, namedByDevice, partFullState } from "./partsView";
 import { describe, expect, it } from "vitest";
 import {
   listParts,
@@ -339,5 +340,35 @@ describe("listParts et modelsLine (13/12)", () => {
     expect(modelsLine([1], labels)).toBe("iPhone 13");
     expect(modelsLine([1, 2, 3], labels)).toBe("iPhone 13, iPhone 14 et 1 autre");
     expect(modelsLine(undefined, labels)).toBe("");
+  });
+});
+
+// Depuis le 16/12 : les pièces de smartphone et de PC portable sont séparées.
+describe("les pièces par type d'appareil", () => {
+  const brands = [
+    { id: 1, name: "Apple", category: "Smartphones", kind: "phone", series: [{ id: 1, name: "iPhone 13", models: [{ id: 11, name: "iPhone 13" }] }] },
+    { id: 2, name: "Dell", category: "PC portables", kind: "laptop", series: [{ id: 2, name: "Latitude", models: [{ id: 21, name: "Latitude 5420" }] }] },
+  ];
+  const categories = [{ id: 1, name: "Batterie" }, { id: 2, name: "Batterie", device: "laptop" as const }];
+
+  it("chaque type a ses catégories ; sans type (API d'avant), c'est un smartphone", () => {
+    expect(categoriesOf(categories, "phone").map((category) => category.id)).toEqual([1]);
+    expect(categoriesOf(categories, "laptop").map((category) => category.id)).toEqual([2]);
+  });
+
+  it("l'appareil donne le type, et un appareil inconnu ne filtre rien", () => {
+    expect(deviceOfModel(brands, 11)).toBe("phone");
+    expect(deviceOfModel(brands, 21)).toBe("laptop");
+    expect(deviceOfModel(brands, 99)).toBeNull();
+    expect(brandsOf(brands, "laptop").map((brand) => brand.name)).toEqual(["Dell"]);
+  });
+
+  it("mélangées, les catégories de PC se distinguent", () => {
+    expect(namedByDevice(categories).map((category) => category.name)).toEqual(["Batterie", "Batterie (PC)"]);
+  });
+
+  it("l'état complet d'une pièce", () => {
+    expect(partFullState({})).toBe("Neuve · D'origine");
+    expect(partFullState({ salvaged: true, compatible: true, batteryHealth: 88 })).toBe("Récupérée · Compatible · Santé 88 %");
   });
 });

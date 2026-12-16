@@ -12,7 +12,7 @@ export async function getPartCategories(_req: Request, res: Response) {
 }
 
 export async function postPartCategory(req: Request, res: Response) {
-  res.status(201).json({ data: await createCategory(req.body.name) });
+  res.status(201).json({ data: await createCategory(req.body.name, req.body.device) });
 }
 
 export async function patchPartCategory(req: Request, res: Response) {

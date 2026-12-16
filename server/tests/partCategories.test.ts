@@ -43,9 +43,21 @@ describe("GET /admin/part-categories", () => {
     await agent.post("/admin/parts").send({ ...battery, name: "Batterie 15", categoryId: batteries.id }).expect(201);
     const rows = (await agent.get("/admin/part-categories").expect(200)).body.data;
     expect(rows).toEqual([
-      { id: screens.id, name: "Afficheur", partsCount: 0 },
-      { id: batteries.id, name: "Batterie", partsCount: 2 },
+      { id: screens.id, name: "Afficheur", device: "phone", partsCount: 0 },
+      { id: batteries.id, name: "Batterie", device: "phone", partsCount: 2 },
     ]);
+  });
+});
+
+// Depuis le 16/12 : les pièces de smartphone et de PC portable ont chacune leurs catégories.
+describe("le type d'appareil d'une catégorie", () => {
+  it("le même nom existe pour les deux types, mais pas deux fois dans le même", async () => {
+    const agent = await admin();
+    await category(agent, "Batterie");
+    const laptop = await agent.post("/admin/part-categories").send({ name: "Batterie", device: "laptop" }).expect(201);
+    expect(laptop.body.data).toMatchObject({ name: "Batterie", device: "laptop" });
+    await agent.post("/admin/part-categories").send({ name: "batterie", device: "laptop" }).expect(409);
+    await agent.post("/admin/part-categories").send({ name: "Clavier", device: "montre" }).expect(400);
   });
 });
 

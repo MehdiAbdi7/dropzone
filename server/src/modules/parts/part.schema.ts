@@ -15,6 +15,8 @@ const categoryId = z.number().int().positive();
 // Le nom d'une catégorie (Batterie, Afficheur…), rangé comme celui d'une pièce.
 export const partCategoryBodySchema = z.object({
   name: z.string().trim().min(1).max(40).transform((text) => text.replace(/\s+/g, " ")),
+  // Le type d'appareil (16/12), à la création seulement : une catégorie ne change pas de type.
+  device: z.enum(["phone", "laptop"]).optional(),
 });
 
 // Les appareils sur lesquels va la pièce (03/12) : leur existence est vérifiée à l'écriture.

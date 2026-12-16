@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/errors";
 import { discardDraft, useDraft } from "@/lib/useStoredState";
 import ModelPicker from "./ModelPicker";
 import PartStateFields from "./PartStateFields";
-import { categoryChoiceProblem, isBatteryCategory, partDraftProblem, partEditProblem, partPatchBody } from "./partsView";
+import { categoriesOf, categoryChoiceProblem, isBatteryCategory, partDraftProblem, partEditProblem, partPatchBody, type PartDevice } from "./partsView";
 
 // Un nombre vide reste vide (NaN) : on ne l'envoie jamais comme 0.
 const toNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
@@ -31,9 +31,12 @@ export default function PartFormDialog({ open, part, onClose }: { open: boolean;
 export function PartForm({
   part,
   initialModelIds = [],
+  device,
   onDone,
 }: {
   part?: PartRow | null;
+  // Le type d'appareil à la création (16/12) : ses catégories et ses modèles seulement.
+  device?: PartDevice;
   // L'appareil déjà coché à la création (« Nouvelle pièce pour ce modèle »).
   initialModelIds?: number[];
   // Appelé une fois la pièce enregistrée, avec son nom (la fenêtre de création le cite dans sa confirmation).
@@ -56,7 +59,10 @@ export function PartForm({
   });
   const patchFields = (next: Partial<typeof fields>) => setFields((current) => ({ ...current, ...next }));
   const { name, categoryId, purchase, sale, stock, modelIds, salvaged = false, compatible = false, health = "" } = fields;
-  const { data: categories } = usePartCategoriesQuery();
+  const { data: allCategories } = usePartCategoriesQuery();
+  // En modification, le type est celui de la catégorie de la pièce.
+  const type = device ?? allCategories?.find((category) => category.id === edited?.categoryId)?.device ?? "phone";
+  const categories = allCategories && categoriesOf(allCategories, type);
   const [create, creating] = useCreatePartMutation();
   const [update, updating] = useUpdatePartMutation();
   const { isLoading, error } = edited ? updating : creating;
@@ -129,7 +135,7 @@ export function PartForm({
           <input className="input w-40" inputMode="numeric" value={stock} onChange={(event) => patchFields({ stock: digits(event.target.value) })} />
         </label>
       )}
-      <ModelPicker value={modelIds} onChange={(next) => patchFields({ modelIds: next })} />
+      <ModelPicker device={type} value={modelIds} onChange={(next) => patchFields({ modelIds: next })} />
       {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
       {error ? (
         <p role="alert" className="field-error">

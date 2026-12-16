@@ -6,7 +6,7 @@ import { usePartDevicesQuery, type PartCategoryRow, type PartRow } from "@/featu
 import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { errorMessage } from "@/lib/errors";
 import PartCard from "./PartCard";
-import { byCategory, deviceStep, modelOptions, partsOfModel, partsWithoutModel } from "./partsView";
+import { brandsOf, byCategory, deviceStep, modelOptions, partsOfModel, partsWithoutModel, type PartDevice } from "./partsView";
 
 const PAGE = "/admin/pieces";
 const count = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
@@ -18,7 +18,10 @@ export default function DeviceBrowser({
   parts,
   categories,
   onNewPart,
+  device,
 }: {
+  // Le type choisi en haut de la page : ses marques seulement.
+  device: PartDevice;
   parts: PartRow[];
   categories: PartCategoryRow[];
   // Absent pour un rôle qui ne crée pas de pièce.
@@ -26,7 +29,7 @@ export default function DeviceBrowser({
 }) {
   const params = useSearchParams();
   const devices = usePartDevicesQuery();
-  const brands = devices.data ?? [];
+  const brands = brandsOf(devices.data ?? [], device);
   const { brand, series, model } = deviceStep(brands, params);
   const orphans = partsWithoutModel(parts, modelOptions(brands).map((option) => option.id));
 
@@ -38,7 +41,7 @@ export default function DeviceBrowser({
     return (
       <div className="space-y-4">
         <AdminBreadcrumb items={[{ label: "Pièces", href: PAGE }, { label: "Sans appareil" }]} />
-        <p className="text-sm text-ink-muted">Ces pièces ne sont liées à aucun téléphone : « Modifier » permet de leur en choisir.</p>
+        <p className="text-sm text-ink-muted">Ces pièces ne sont liées à aucun appareil : « Modifier » permet de leur en choisir.</p>
         <PartGroups parts={orphans} categories={categories} empty="Toutes les pièces ont leur appareil." />
       </div>
     );
