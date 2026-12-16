@@ -16,7 +16,7 @@ const plural = (count: number) => `${count} vente${count > 1 ? "s" : ""}`;
 export default function SalesChart({ title, points, bestWord }: { title: string; points: TrendPoint[]; bestWord: string }) {
   const [active, setActive] = useState<number | null>(null);
   const [ref, width] = useElementWidth<HTMLDivElement>(640);
-  const height = width < 480 ? 200 : 260;
+  const height = width < 480 ? 140 : 210;
   const plotHeight = height - MARGIN.top - MARGIN.bottom;
   const step = Math.max(width - MARGIN.left - MARGIN.right, 100) / Math.max(points.length, 1);
   const barWidth = Math.min(Math.max(step * 0.62, 3), 36);
@@ -30,19 +30,19 @@ export default function SalesChart({ title, points, bestWord }: { title: string;
   const describe = (point: TrendPoint) => (point.count === 0 ? "aucune vente" : `${plural(point.count)} · ${formatPrice(point.amount)}`);
 
   return (
-    <section aria-labelledby="sales-chart" className="card min-w-0 space-y-2 p-4 sm:p-5">
-      <h2 id="sales-chart" className="text-lg">
+    <section aria-labelledby="sales-chart" className="card min-w-0 space-y-1 p-3 sm:px-5 sm:py-4">
+      <h2 id="sales-chart" className="text-base sm:text-lg">
         {title}
       </h2>
       {/* La phrase du meilleur moment, ou le détail de la barre touchée : même place, la carte ne saute pas. */}
-      <p className="min-h-12 text-sm sm:min-h-6" role="status">
+      <p className="min-h-10 text-xs sm:min-h-6 sm:text-sm" role="status">
         {hovered ? (
           <>
             <span className="font-bold">{hovered.full.charAt(0).toUpperCase() + hovered.full.slice(1)}</span> : {describe(hovered)}
           </>
         ) : best ? (
           <>
-            {bestWord} : <span className="font-bold text-blue-ink">{best.full.charAt(0).toLowerCase() + best.full.slice(1)}</span>, {describe(best)}
+            {bestWord} : <span className="font-bold text-blue-ink">{best.full.charAt(0).toLowerCase() + best.full.slice(1)}</span>, {formatPrice(best.amount)}
           </>
         ) : (
           <span className="text-ink-muted">Aucune vente sur cette période.</span>

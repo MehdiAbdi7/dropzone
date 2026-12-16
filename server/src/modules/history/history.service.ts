@@ -291,10 +291,9 @@ export async function getHistory(query: HistoryQuery) {
         serialNumber: variantOf.get(item.reference)?.serialNumber ?? null,
         batteryHealth: variantOf.get(item.reference)?.batteryHealth ?? null,
       })),
-      // Où vit le client (16/12) : une livraison a une wilaya, une commune et une adresse ; une vente au magasin, rien.
+      // Où vit le client (16/12) : une livraison a une wilaya et une commune ; une vente au magasin, rien.
       wilaya: order.wilaya,
       commune: order.commune,
-      address: order.address,
       // Ce que le client a rendu dans un échange, et le prix que le magasin lui en a donné (14/12).
       tradeIns: order.tradeIns.map((tradeIn) => ({ modelName: `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`, price: tradeIn.price, received: receivedDevice(tradeIn) })),
       reservationMode: order.reservationMode,

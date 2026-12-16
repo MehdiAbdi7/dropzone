@@ -156,9 +156,10 @@ function Statistics() {
 
   return (
     <div className="stats min-w-0 max-w-7xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Sur téléphone, la barre du haut dit déjà « Statistiques » : le titre et sa ligne laissent la place au graphique. */}
+      <div className="sr-only sm:not-sr-only sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <h1 className="text-2xl sm:text-3xl">Statistiques</h1>
-        <button type="button" className="btn btn-secondary btn-small" disabled={!data} onClick={openPrint}>
+        <button type="button" className="btn btn-secondary btn-small hidden sm:inline-flex" disabled={!data} onClick={openPrint}>
           Imprimer
         </button>
       </div>
@@ -186,13 +187,18 @@ function Statistics() {
 
       {data ? (
         <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4 transition-opacity"} aria-busy={isFetching}>
-          <div role="group" aria-label="Ce qu'on regarde" className="segmented">
+          <div className="flex items-center gap-2">
+          <div role="group" aria-label="Ce qu'on regarde" className="segmented min-w-0 flex-1 max-[359px]:[&>button]:px-1 sm:flex-none">
             {details.map((item) => (
               <button key={item.key} type="button" aria-pressed={detail === item.key} onClick={() => setDetail(item.key)}>
                 {item.label}
                 {item.count !== undefined ? <span className="text-xs tabular-nums opacity-80">{item.count}</span> : null}
               </button>
             ))}
+          </div>
+          <button type="button" className="btn btn-secondary btn-small shrink-0 px-2 sm:hidden" aria-label="Imprimer" onClick={openPrint}>
+            🖨
+          </button>
           </div>
 
           {detail === "overview" && statistics.currentData ? (
@@ -254,7 +260,7 @@ function Statistics() {
         </PrintCopy>
       ) : null}
 
-      <OrderWindow id={orderWindow.id} onClose={orderWindow.close} />
+      <OrderWindow id={orderWindow.id} onClose={orderWindow.close} details />
     </div>
   );
 }

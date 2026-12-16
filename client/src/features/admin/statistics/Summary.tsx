@@ -71,14 +71,15 @@ export default function Summary({ history, statistics, previous, range, view, to
   // Tous les jours du mois, même ceux à venir (demande de Mehdi, 16/12) : le mois se lit en entier.
   const points = day ? hourly(sold) : trend(sold.map((order) => ({ date: order.saleDate as string, amount: order.total })), range, history.days);
   const monthly = points.length > 0 && points[0].key.length === 7;
-  const chartTitle = day ? "Les ventes de la journée, heure par heure" : monthly ? "Les ventes mois par mois" : "Les ventes jour par jour";
+  const chartTitle = day ? "Les ventes heure par heure" : monthly ? "Les ventes mois par mois" : "Les ventes jour par jour";
   const bestWord = day ? "Le meilleur moment" : monthly ? "Le meilleur mois" : "Le meilleur jour";
   const delta = (pick: (t: Totals) => number) => (previous ? evolution(pick(totals), pick(previous)) : null);
   const methods = METHODS.filter((method) => totals.byMethod[method] > 0);
 
   return (
     <div className="space-y-4">
-      <section aria-label="L'essentiel" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Les trois chiffres dans une seule carte basse : le graphique doit se voir en entier dès l'arrivée (16/12). */}
+      <section aria-label="L'essentiel" className="card grid grid-cols-2 sm:grid-cols-3 sm:divide-x sm:divide-line">
         <Figure
           label={repairs ? "Réparations rendues" : "Vendu"}
           value={formatPrice(totals.revenue)}
@@ -95,6 +96,8 @@ export default function Summary({ history, statistics, previous, range, view, to
         />
         <Profit totals={totals} change={delta((t) => t.profit)} compare={compare} note={words.profitNote} />
       </section>
+
+      {repairs ? null : <SalesChart title={chartTitle} points={points} bestWord={bestWord} />}
       {totals.salesCount > 0 && !repairs ? (
         <p className="text-sm text-ink-muted">
           En moyenne <span className="font-semibold text-ink">{formatPrice(averageBasket(totals.revenue, totals.salesCount))}</span> par vente
@@ -106,8 +109,6 @@ export default function Summary({ history, statistics, previous, range, view, to
           ) : null}
         </p>
       ) : null}
-
-      {repairs ? null : <SalesChart title={chartTitle} points={points} bestWord={bestWord} />}
 
       {repairs ? null : <BestSellers lines={statistics.lines} />}
 
@@ -122,64 +123,92 @@ export default function Summary({ history, statistics, previous, range, view, to
   );
 }
 
-// L'écart avec la période d'avant, en mots ET en couleur (une couleur seule ne suffit pas). Rien quand il n'y a rien à
-// comparer : « +∞ % » ou « rien à comparer » ne disent rien au patron.
+// L'écart avec la période d'avant, en signe ET en couleur (une couleur seule ne suffit pas) ; les mots en plus quand la
+// place le permet. Rien quand il n'y a rien à comparer.
 function Change({ value, compare }: { value: number | null; compare: string }) {
   if (value === null) return null;
   const up = value > 0;
   return (
-    <p className="text-sm">
+    <span className="text-xs sm:text-sm">
       <span className={value === 0 ? "font-bold text-ink-muted" : up ? "font-bold text-green-deep" : "font-bold text-red"}>
         {value === 0 ? "= " : up ? "▲ +" : "▼ "}
         {Math.abs(value)} %
-      </span>{" "}
-      <span className="text-ink-muted">{compare}</span>
-    </p>
+      </span>
+      <span className="hidden text-ink-muted sm:inline"> {compare}</span>
+    </span>
+  );
+}
+
+// Un chiffre : son nom, le montant, son détail. Sur téléphone, les deux montants côte à côte et le bénéfice (`wide`) sur une
+// ligne en dessous ; sur écran large, trois colonnes.
+function Cell({ label, line, value, wide = false }: { label: string; line: React.ReactNode; value: React.ReactNode; wide?: boolean }) {
+  return (
+    <div
+      className={
+        wide
+          ? "col-span-2 flex min-w-0 items-center justify-between gap-3 border-t border-line px-3 py-1.5 sm:col-span-1 sm:flex-col sm:items-start sm:justify-start sm:gap-0.5 sm:border-t-0 sm:px-4 sm:py-3"
+          : "flex min-w-0 flex-col gap-0.5 px-3 py-2 sm:px-4 sm:py-3"
+      }
+    >
+      <h2 className="text-xs font-bold tracking-wide text-ink-muted uppercase">{label}</h2>
+      {/* Jamais coupé par « … » : un montant doit se lire en entier. */}
+      <div className="font-display text-base leading-tight font-extrabold tabular-nums min-[360px]:text-lg sm:text-2xl">{value}</div>
+      <p className={wide ? "hidden text-xs break-words sm:block sm:text-sm" : "text-xs break-words sm:text-sm"}>{line}</p>
+    </div>
   );
 }
 
 function Figure({ label, value, line, change, compare }: { label: string; value: React.ReactNode; line: string; change: number | null; compare: string }) {
   return (
-    <div className="card flex min-w-0 flex-col gap-1 px-4 py-3 sm:p-5">
-      <h2 className="text-sm font-bold tracking-wide text-ink-muted uppercase">{label}</h2>
-      {/* Jamais coupé par « … » : un montant doit se lire en entier, quitte à passer à la ligne. */}
-      <p className="font-display text-[1.75rem] leading-tight font-extrabold sm:text-3xl break-words tabular-nums xl:text-4xl">{value}</p>
-      <p className="text-sm break-words">{line}</p>
-      <Change value={change} compare={compare} />
-    </div>
+    <Cell
+      label={label}
+      value={value}
+      line={
+        <>
+          <span className="hidden sm:inline">{line} </span>
+          {/* Sur téléphone, l'écart seul : le détail est dans « Toutes les ventes » et la feuille imprimée. */}
+          <span className="whitespace-nowrap sm:block sm:whitespace-normal">
+            <Change value={change} compare={compare} />
+          </span>
+          {change === null ? <span className="sm:hidden">{line}</span> : null}
+        </>
+      }
+    />
   );
 }
 
-// Le bénéfice, caché derrière le code : à la place du montant, un bouton qui dit ce qu'il fait (« Toucher pour voir »).
+// Le bénéfice, caché derrière le code : à la place du montant, des points à toucher.
 function Profit({ totals, change, compare, note }: { totals: Totals; change: number | null; compare: string; note: string }) {
   const { visible, reveal, hide } = useCostReveal(PROFIT_KEY);
   const missing = totals.unknownCostSales;
+  // L'écart se cache avec le bénéfice : comparé au chiffre d'affaires, il dirait la marge.
+  const shownChange = visible ? <Change value={change} compare={compare} /> : null;
   return (
-    <div className="card flex min-w-0 flex-col gap-1 px-4 py-3 sm:col-span-2 sm:p-5 lg:col-span-1">
-      <h2 className="text-sm font-bold tracking-wide text-ink-muted uppercase">Bénéfice</h2>
-      {visible ? (
-        <>
-          <button type="button" onClick={hide} title="Toucher pour cacher" className="text-left font-display text-[1.75rem] leading-tight font-extrabold sm:text-3xl break-words tabular-nums xl:text-4xl">
+    <Cell
+      wide
+      label="Bénéfice"
+      line={
+        visible ? (
+          <>
+            {missing > 0 ? `${plural(missing, "vente")} sans prix d'achat` : note} {shownChange}
+          </>
+        ) : (
+          "Caché : touche les points"
+        )
+      }
+      value={
+        visible ? (
+          <button type="button" onClick={hide} title="Toucher pour cacher" className="tabular-nums">
             {formatPrice(totals.profit)}
           </button>
-          <p className="text-sm text-ink-muted">
-            {missing > 0 ? `${plural(missing, "vente")} sans prix d'achat, non comptée${missing > 1 ? "s" : ""}` : note}
-          </p>
-          {/* L'écart se cache avec le bénéfice : comparé au chiffre d'affaires, il dirait la marge. */}
-          <Change value={change} compare={compare} />
-        </>
-      ) : (
-        <>
-          <button type="button" onClick={reveal} className="flex items-center gap-2 text-left font-display text-[1.75rem] leading-tight font-extrabold sm:text-3xl text-ink-muted xl:text-4xl">
-            <span aria-hidden="true" className="tracking-[0.2em]">
-              ••••
-            </span>
+        ) : (
+          <button type="button" onClick={reveal} className="px-2 tracking-[0.2em] text-ink-muted">
+            <span aria-hidden="true">••••</span>
             <span className="sr-only">Bénéfice caché : toucher pour saisir le code</span>
           </button>
-          <p className="text-sm text-ink-muted">Caché : touche les points pour le voir.</p>
-        </>
-      )}
-    </div>
+        )
+      }
+    />
   );
 }
 

@@ -407,9 +407,9 @@ const orderDetailSelect = {
   },
 } satisfies Prisma.OrderSelect;
 
-// Ce que le client reçoit : chaque article avec sa photo (05/12). Le reste de la fiche (origine, écran) et l'identifiant du produit ne sortent pas d'ici.
+// Ce que le client reçoit : chaque article avec sa photo (05/12). Le reste de la fiche (origine, écran, IMEI, batterie) et l'identifiant du produit ne sortent pas d'ici.
 async function toCustomerOrder<Order extends Prisma.OrderGetPayload<{ select: typeof orderDetailSelect }>>(order: Order) {
-  const items = (await withSheets(order.items)).map(({ productId, origin, screen, ...item }) => item);
+  const items = (await withSheets(order.items)).map(({ productId, origin, screen, serialNumber, batteryHealth, ...item }) => item);
   return withPickupDay({ ...order, items });
 }
 
@@ -571,7 +571,7 @@ async function withSheets<Item extends { reference: string; productId: number | 
   const [variants, products] = await Promise.all([
     prisma.productVariant.findMany({
       where: { reference: { in: items.map((item) => item.reference) } },
-      select: { reference: true, origin: true, media: { where: { kind: "photo" }, orderBy: { position: "asc" }, take: 1, select: { url: true } } },
+      select: { reference: true, origin: true, serialNumber: true, batteryHealth: true, media: { where: { kind: "photo" }, orderBy: { position: "asc" }, take: 1, select: { url: true } } },
     }),
     prisma.product.findMany({
       where: { id: { in: items.map((item) => item.productId).filter((value): value is number => value !== null) } },
@@ -590,6 +590,9 @@ async function withSheets<Item extends { reference: string; productId: number | 
       ...item,
       image: variant?.media[0]?.url ?? (product ? (colorPhotoOf({ options: item.options, product }) ?? product.images[0]?.url ?? null) : null),
       origin: variant?.origin ?? null,
+      // L'IMEI (ou le numéro de série) et la batterie, pour relire une vente (16/12).
+      serialNumber: variant?.serialNumber ?? null,
+      batteryHealth: variant?.batteryHealth ?? null,
       reference: variant?.reference ?? null,
       screen: (product?.specs as Record<string, string> | undefined)?.["Écran"] ?? null,
     };

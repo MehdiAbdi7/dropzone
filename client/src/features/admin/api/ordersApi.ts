@@ -93,6 +93,8 @@ export type AdminOrder = OrderReception & {
     image?: string | null;
     origin?: string | null;
     screen?: string | null;
+    serialNumber?: string | null;
+    batteryHealth?: number | null;
   }[];
   // La réduction totale de la commande (lot 3), 0 sans prix catalogue connu.
   discount: number;

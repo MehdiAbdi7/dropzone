@@ -69,6 +69,8 @@ function ArticleSheet({ item }: { item: Item }) {
     ["Écran", screen],
     ["Pays d'origine", item.origin],
     ["État", item.isGift ? "Article offert" : CONDITION_LABELS[item.condition]],
+    ["Batterie", item.batteryHealth != null ? `${item.batteryHealth} %` : null],
+    ["IMEI / N° de série", item.serialNumber],
     ["Garantie", item.warrantyMonths ? `${item.warrantyMonths} mois` : null],
     ["Référence magasin", item.reference],
     ["Code produit", item.reference],

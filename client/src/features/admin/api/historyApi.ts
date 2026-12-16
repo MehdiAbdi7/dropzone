@@ -78,7 +78,6 @@ export type HistoryOrder = {
   // Où vit le client : une livraison seulement (16/12).
   wilaya?: string | null;
   commune?: string | null;
-  address?: string | null;
   // Ce que le client a rendu dans un échange (14/12) ; absent d'une réponse gardée d'avant.
   tradeIns?: ReturnedDevice[];
   reservationMode: "two_days" | "unlimited" | null;
