@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useState } from "react";
 import Field from "@/components/ui/Field";
 import { OPTION_FIELDS } from "@/config/catalog";
@@ -52,6 +53,7 @@ export default function TradeInForm({
   const { data: choiceData } = useChoicesQuery();
   const { variant, kind } = draft;
   const id = (name: string) => `${idPrefix}-${name}`;
+  const owner = useIsOwner();
   const setVariant = (next: VariantDraft) => onChange({ ...draft, variant: next });
   const set = (patch: Partial<VariantDraft>) => setVariant({ ...variant, ...patch });
   const price = tradeInPrice(draft);
@@ -135,7 +137,8 @@ export default function TradeInForm({
       )}
     </div>
   );
-  const repairSection = (
+  // La remise en état est un coût : au Gérant seul (16/12).
+  const repairSection = !owner ? null : (
     <section className="space-y-4 bg-blue-soft/30 p-4 sm:p-5">
       <SectionHeading
         number="02"

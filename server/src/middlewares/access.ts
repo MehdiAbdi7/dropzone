@@ -76,7 +76,8 @@ export const ACCESS_RULES: AccessRule[] = [
   // Un téléphone repris en échange dont le modèle ou une valeur manque.
   { method: "POST", path: "/models", roles: COUNTER },
   { method: "POST", path: "/choices", roles: [...COUNTER, "technician"] },
-  { method: "GET", path: "/invoice-settings", roles: CLIENT_DESK },
+  // L'en-tête du magasin, pour le bon de dépôt que le technicien imprime aussi.
+  { method: "GET", path: "/invoice-settings", roles: [...CLIENT_DESK, "technician"] },
   { method: "POST", path: "/devices", roles: CLIENT_DESK },
   { method: "POST", path: "/orders/:id/invoice", roles: CLIENT_DESK },
   // La page Commandes. Supprimer une commande reste au Gérant.

@@ -17,7 +17,7 @@ export default function AdminSubNav() {
   const { count: pending } = usePendingDeliveries();
   const reservations = useReservedPickups().todo.length;
   const role = useAdminRole();
-  const section = sectionFor(path);
+  const section = sectionFor(path, role);
   const tabs = section ? visibleTabs(section, role) : [];
   // Les reprises pas encore mises en vente (ni démontées) : interrogées seulement quand leur onglet est à l'écran.
   const { data: tradeIns } = useTradeInsQuery("pending", { skip: !tabs.some((tab) => tab.href === "/admin/reprises"), pollingInterval: 60_000 });

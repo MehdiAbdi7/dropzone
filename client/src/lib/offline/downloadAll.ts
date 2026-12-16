@@ -1,6 +1,7 @@
 import { algiersDate } from "@/lib/algiersTime";
 import type { Role } from "@/types/api";
 import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, changeCount, fetchOne, noteChange, keepOrders, keepParts, keepRepairs, readKept, warmCatalog, warmState } from "./catalog";
+import { canAccess } from "@/features/admin/access";
 import { followUps, readsFor, screensFor } from "./download";
 import { ORDER_LISTS } from "./overlayOrders";
 import { PHOTO_CACHE, keepPhoto, photoUsage } from "./photos";
@@ -102,12 +103,13 @@ export async function downloadBackOffice(role: Role): Promise<void> {
   const changes = kept && checkedLately ? parseChanges(fresh?.changes) : null;
   const skip = changes ? (url: string) => isUntouched(url, changes) : undefined;
   try {
-    if (stale.has("catalog")) {
+    // Le catalogue est celui du sélecteur de vente : pas pour le technicien, qui n'a que sa page.
+    if (stale.has("catalog") && canAccess(role, "/admin/produits")) {
       await warmCatalog(skip);
       if (warmState().status === "partial") failed += warmState().failed;
     }
     if (stale.has("repairs")) failed += (await keepParts()) + (await keepRepairs());
-    if (stale.has("orders")) failed += await keepOrders();
+    if (stale.has("orders")) failed += await keepOrders(role);
 
     const reads = new Set(readsFor(role, algiersDate(new Date())).filter((read) => stale.has(areaOf(read))));
     const screens = new Set(screensFor(role));

@@ -23,6 +23,9 @@ Hors Gérant, le serveur n'envoie **jamais** un prix d'achat, un prix de reprise
 marge ni un bénéfice, et refuse qu'on en saisisse un. Le code des prix d'achat ne débloque plus rien pour eux. Le
 technicien perd donc aussi le prix d'achat des pièces.
 
+Seule exception : la valeur d'un téléphone repris apparaît sur la vente d'échange elle-même (le Magasin la saisit, et elle
+est écrite sur le ticket du client). La liste des reprises, elle, ne la montre qu'au Gérant.
+
 ## Magasin
 - Fait : vente, échange, tickets et garanties, réparations (recevoir et rendre), consulter produits, prix de vente et stock.
 - Ne fait pas : ajouter, modifier ou supprimer un article (arrivages compris) ; modifier ou supprimer une vente ; comptes,

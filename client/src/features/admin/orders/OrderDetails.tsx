@@ -17,10 +17,10 @@ import { useAdminRole } from "@/features/admin/AdminRoleContext";
 // les traces, et les deux actions qui valent à n'importe quelle étape : modifier (après coup, avec
 // stock, argent et trace qui suivent) et supprimer.
 export default function OrderDetails({ order, onEdit, onDeleted }: { order: AdminOrder; onEdit: () => void; onDeleted: () => void }) {
-  // Modifier : le Gérant et le responsable magasin. Supprimer : le Gérant seul. L'API les refuse aux autres.
+  // Modifier et supprimer une vente : le Gérant seul (16/12). L'API les refuse aux autres.
   const role = useAdminRole();
   const isAdmin = role === "admin";
-  const canModify = isAdmin || role === "store_manager";
+  const canModify = isAdmin;
   const [deleteOrder, deleteState] = useDeleteOrderMutation();
   const closed = order.status === "cancelled" || order.status === "expired" || order.status === "returned";
 

@@ -92,6 +92,8 @@ export const SECTIONS: NavSection[] = [
       { label: "Reprises", href: "/admin/reprises", match: (path) => under(path, "/admin/reprises") },
     ],
   },
+  // Le compte Magasin (16/12) : les ventes du jour, pour rouvrir un ticket, et la remise d'une réservation.
+  { key: "magasin", group: "daily", label: "Ventes du jour", short: "Ventes", icon: PackageIcon, href: "/admin/magasin", primary: true, owns: (path) => under(path, "/admin/magasin") },
   // L'atelier (18/11) : les appareils confiés au magasin et le stock de pièces.
   {
     key: "atelier",
@@ -145,15 +147,17 @@ export type BottomItem = { key: string; label: string; href: string; icon: NavSe
 
 const BOTTOM_BARS: Record<Role, { keys: string[]; featured: string }> = {
   admin: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "commandes" },
-  store_manager: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "vente" },
+  store_manager: { keys: ["magasin", "vente", "atelier", "catalogue"], featured: "vente" },
   order_manager: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "commandes" },
   seller: { keys: ["accueil", "commandes", "vente", "catalogue"], featured: "vente" },
-  technician: { keys: ["accueil", "vente", "atelier", "catalogue"], featured: "atelier" },
+  // Le technicien n'a qu'une page : pas de barre du bas, ses trois onglets sont en haut.
+  technician: { keys: [], featured: "" },
   customer: { keys: [], featured: "" },
 };
 
 export function bottomBarFor(role: Role): { items: BottomItem[]; featured: string; more: NavSection[] } {
   const { keys, featured } = BOTTOM_BARS[role];
+  if (role === "technician") return { items: [], featured, more: [] };
   const allowed = NAV_SECTIONS.filter(isVisibleTo(role));
   const items = keys.flatMap((key) => allowed.filter((section) => section.key === key));
   return {
@@ -170,7 +174,23 @@ const GROUP_TITLES: { key: NavGroupKey; title: string }[] = [
   { key: "follow", title: "Suivi" },
 ];
 
+// La page unique du technicien (16/12) : réparations, pièces et reprises, trois onglets.
+const TECHNICIAN_SECTION: NavSection = {
+  key: "atelier",
+  group: "stock",
+  label: "Atelier",
+  icon: WrenchIcon,
+  href: "/admin/reparations",
+  owns: (path) => anyUnder(path, ["/admin/reparations", "/admin/pieces", "/admin/reprises"]),
+  tabs: [
+    { label: "Réparations", href: "/admin/reparations", match: (path) => under(path, "/admin/reparations") },
+    { label: "Pièces", href: "/admin/pieces", match: (path) => under(path, "/admin/pieces") },
+    { label: "Reprises", href: "/admin/reprises", match: (path) => under(path, "/admin/reprises") },
+  ],
+};
+
 export function navGroups(role: Role): { title: string; sections: NavSection[] }[] {
+  if (role === "technician") return [{ title: "Mon travail", sections: [TECHNICIAN_SECTION] }];
   const allowed = NAV_SECTIONS.filter(isVisibleTo(role));
   return GROUP_TITLES.map(({ key, title }) => ({ title, sections: allowed.filter((section) => section.group === key) })).filter(
     (group) => group.sections.length > 0,
@@ -179,7 +199,8 @@ export function navGroups(role: Role): { title: string; sections: NavSection[] }
 
 // Les sections qu'un rôle peut ouvrir (lot 7) : celles dont la page d'entrée lui est permise (access.ts).
 // Un seul endroit décide des droits ; le menu ne les redit pas.
-export const isVisibleTo = (role: Role) => (section: NavSection) => canAccess(role, section.href);
+// « Ventes du jour » n'est que pour le Magasin : le Gérant a les Statistiques.
+export const isVisibleTo = (role: Role) => (section: NavSection) => canAccess(role, section.href) && (section.key !== "magasin" || role === "store_manager");
 
 export function visibleSections(role: Role): NavSection[] {
   return SECTIONS.filter(isVisibleTo(role));
@@ -191,7 +212,8 @@ export function visibleTabs(section: NavSection, role: Role): NavTab[] {
   return (section.tabs ?? []).filter((tab) => canAccess(role, tab.href.split("?")[0]));
 }
 
-export function sectionFor(path: string): NavSection | undefined {
+export function sectionFor(path: string, role?: Role): NavSection | undefined {
+  if (role === "technician" && TECHNICIAN_SECTION.owns(path)) return TECHNICIAN_SECTION;
   return SECTIONS.find((section) => section.owns(path));
 }
 

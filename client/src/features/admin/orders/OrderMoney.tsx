@@ -1,3 +1,4 @@
+import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import type { AdminOrder } from "@/features/admin/api/ordersApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
@@ -14,6 +15,7 @@ const KIND_LABELS: Record<string, string> = {
 // L'argent d'une commande : ce qui est payé (net des corrections), chaque mouvement du journal,
 // et le bénéfice. « Bénéfice inconnu » quand un prix d'achat manque : jamais un faux chiffre.
 export default function OrderMoney({ order }: { order: AdminOrder }) {
+  const owner = useIsOwner();
   return (
     <section className="card space-y-3 p-5 text-sm" aria-labelledby="money-title">
       <h2 id="money-title" className="text-lg">
@@ -24,12 +26,14 @@ export default function OrderMoney({ order }: { order: AdminOrder }) {
           <dt className="text-ink-muted">Payé</dt>
           <dd className="font-semibold tabular-nums">{formatPrice(order.paid)}</dd>
         </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-ink-muted">Bénéfice</dt>
-          <dd className="font-semibold tabular-nums">
-            <Cost label="Bénéfice">{order.profit === null ? "inconnu (prix d'achat manquant)" : formatPrice(order.profit)}</Cost>
-          </dd>
-        </div>
+        {owner ? (
+          <div className="flex justify-between gap-3">
+            <dt className="text-ink-muted">Bénéfice</dt>
+            <dd className="font-semibold tabular-nums">
+              <Cost label="Bénéfice">{order.profit === null ? "inconnu (prix d'achat manquant)" : formatPrice(order.profit)}</Cost>
+            </dd>
+          </div>
+        ) : null}
         {/* La réduction accordée par rapport au prix catalogue (lot 3), quand il y en a une. */}
         {order.discount !== 0 ? (
           <div className="flex justify-between gap-3">

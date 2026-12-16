@@ -80,7 +80,8 @@ type View = "steps" | "details" | "edit";
 function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose: () => void; details: boolean }) {
   const role = useAdminRole();
   // Qui ne traite pas les commandes ne reçoit que les factures du comptoir (le serveur le vérifie).
-  const counterSale = order.type === "in_store" || order.type === "exchange";
+  // Le Magasin remet aussi les réservations : leur facture est à lui (16/12).
+  const counterSale = order.type === "in_store" || order.type === "exchange" || (role === "store_manager" && order.type === "pickup");
   const seesInvoice = canEdit(role, "/admin/commandes") || (counterSale && canAccess(role, "/admin/facture"));
   const steps = orderSteps(order.type, order.status);
   const [selected, setSelected] = useState(() => initialStep(steps));

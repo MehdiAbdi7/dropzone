@@ -145,7 +145,13 @@ const historyApi = api.injectEndpoints({
       transformResponse: data<History>,
       providesTags: ["History"],
     }),
+    // Le compte Magasin (16/12) : les ventes faites au magasin aujourd'hui, sans total.
+    todaySales: build.query<{ date: string; orders: HistoryOrder[]; repairs: HistoryRepair[] }, void>({
+      query: () => ({ url: "/admin/sales/today" }),
+      transformResponse: data<{ date: string; orders: HistoryOrder[]; repairs: HistoryRepair[] }>,
+      providesTags: ["History"],
+    }),
   }),
 });
 
-export const { useHistoryQuery, useLazyHistoryQuery } = historyApi;
+export const { useHistoryQuery, useLazyHistoryQuery, useTodaySalesQuery } = historyApi;

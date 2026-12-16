@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { roleCanCall } from "../src/middlewares/access.js";
+import { prisma } from "../src/config/db.js";
 import { loginAs, resetDb } from "./helpers.js";
 
 // Les quatre comptes de la version en ligne (16/12) : Gérant (admin), Magasin (store_manager), Commandes
@@ -83,6 +84,15 @@ describe("ce que le Magasin peut relire", () => {
     const { agent } = await loginAs("store_manager", "magasin@test.dz");
     const response = await agent.get("/admin/sales/today").expect(200);
     expect(Object.keys(response.body.data).sort()).toEqual(["date", "orders", "repairs"]);
+  });
+
+  it("une livraison reste fermée, par sa fiche comme par sa facture", async () => {
+    const order = await prisma.order.create({
+      data: { fullName: "Karim Benali", phone: "0550123456", type: "delivery", status: "pending", wilaya: "Alger", commune: "Hydra", address: "1 rue des Oliviers", dailyNumber: 1, businessDate: new Date("2026-11-18"), subtotal: 1000, shippingFee: 0, total: 1000 },
+    });
+    const { agent } = await loginAs("store_manager", "magasin3@test.dz");
+    await agent.get(`/admin/orders/${order.id}`).expect(403);
+    await agent.post(`/admin/orders/${order.id}/invoice`).expect(403);
   });
 
   it("une réservation introuvable : 404", async () => {

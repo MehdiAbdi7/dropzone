@@ -6,14 +6,14 @@ const valid = {
   lastName: "Benali",
   email: "sami@dropzone.dz",
   phone: "",
-  role: "seller" as const,
+  role: "store_manager" as const,
   password: "motdepasse-provisoire",
 };
 
 describe("validateAccount", () => {
   it("accepte un compte complet, sans téléphone", () => {
     const result = validateAccount(valid);
-    expect(result).toEqual({ ok: true, value: { firstName: "Sami", lastName: "Benali", email: "sami@dropzone.dz", role: "seller", password: "motdepasse-provisoire" } });
+    expect(result).toEqual({ ok: true, value: { firstName: "Sami", lastName: "Benali", email: "sami@dropzone.dz", role: "store_manager", password: "motdepasse-provisoire" } });
   });
 
   it("retire les espaces autour du nom et de l'email, et garde le téléphone nettoyé", () => {
@@ -48,7 +48,7 @@ describe("validateAccount", () => {
   });
 
   it("rend toutes les erreurs d'un coup", () => {
-    const result = validateAccount({ firstName: "", lastName: "", email: "", phone: "", role: "seller", password: "" });
+    const result = validateAccount({ firstName: "", lastName: "", email: "", phone: "", role: "store_manager", password: "" });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(Object.keys(result.errors).sort()).toEqual(["email", "password"]);
   });
@@ -61,8 +61,8 @@ describe("roleChoices : vers quel rôle on peut changer un compte", () => {
 
   it("propose les rôles du dessous, sauf le rôle actuel", () => {
     expect(roleChoices("seller")).toEqual(["store_manager", "order_manager", "technician"]);
-    expect(roleChoices("order_manager")).toEqual(["store_manager", "seller", "technician"]);
-    expect(roleChoices("admin")).toEqual(["store_manager", "order_manager", "seller", "technician"]);
+    expect(roleChoices("order_manager")).toEqual(["store_manager", "technician"]);
+    expect(roleChoices("admin")).toEqual(["store_manager", "order_manager", "technician"]);
   });
 });
 
@@ -75,7 +75,7 @@ describe("la création d'un compte", () => {
 
 describe("ROLE_LABELS", () => {
   it("un libellé français pour chaque rôle du personnel", () => {
-    expect(ROLE_LABELS).toEqual({ admin: "Gérant", store_manager: "Responsable magasin", order_manager: "Responsable commande", seller: "Vendeur", technician: "Technicien" });
+    expect(ROLE_LABELS).toEqual({ admin: "Gérant", store_manager: "Magasin", order_manager: "Commandes", seller: "Vendeur", technician: "Technicien" });
     expect([...STAFF_ROLES].sort()).toEqual(Object.keys(ROLE_LABELS).sort());
   });
 });
@@ -89,8 +89,8 @@ describe("le rôle technicien", () => {
 
   it("est proposé au changement de rôle, et jamais « admin »", () => {
     expect(roleChoices("seller")).toEqual(["store_manager", "order_manager", "technician"]);
-    expect(roleChoices("order_manager")).toEqual(["store_manager", "seller", "technician"]);
-    expect(roleChoices("technician")).toEqual(["store_manager", "order_manager", "seller"]);
-    expect(roleChoices("admin")).toEqual(["store_manager", "order_manager", "seller", "technician"]);
+    expect(roleChoices("order_manager")).toEqual(["store_manager", "technician"]);
+    expect(roleChoices("technician")).toEqual(["store_manager", "order_manager"]);
+    expect(roleChoices("admin")).toEqual(["store_manager", "order_manager", "technician"]);
   });
 });

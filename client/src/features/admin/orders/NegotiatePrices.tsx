@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useState } from "react";
 import { Cost, useCostReveal } from "@/features/admin/costs/CostGuard";
 import { reductionText } from "@/features/admin/sales/ticket";
@@ -27,6 +28,7 @@ export default function NegotiatePrices({
   // Une seule clé pour le panneau : un code montre l'achat et le bénéfice de toute la commande.
   const costKey = `negociation:${items[0]?.id}`;
   const { keepAlive } = useCostReveal(costKey);
+  const owner = useIsOwner();
   // Sans le prix d'achat reçu de l'API, « … » : il arrive juste après le code.
   const money = (value: number | null | undefined) => (value === undefined ? "…" : value === null ? "inconnu" : formatPrice(value));
   // Ouvert ou fermé par le vendeur, jamais par le calcul : un panneau qui se refermait quand le champ
@@ -44,12 +46,14 @@ export default function NegotiatePrices({
               <p className="font-semibold">
                 {item.quantity} × {item.name}
                 {reduction ? <span className="block text-sm font-normal text-ink-muted">{reduction}</span> : null}
-                <span className="block text-sm font-normal text-ink-muted">
-                  Achat : <Cost id={costKey}>{money(item.unitCost)}</Cost> · Bénéfice :{" "}
-                  <Cost label="Bénéfice" id={costKey}>
-                    {money(item.unitCost === undefined ? undefined : profit.lines[item.id])}
-                  </Cost>
-                </span>
+                {owner ? (
+                  <span className="block text-sm font-normal text-ink-muted">
+                    Achat : <Cost id={costKey}>{money(item.unitCost)}</Cost> · Bénéfice :{" "}
+                    <Cost label="Bénéfice" id={costKey}>
+                      {money(item.unitCost === undefined ? undefined : profit.lines[item.id])}
+                    </Cost>
+                  </span>
+                ) : null}
               </p>
               <label className="block text-sm font-semibold">
                 <span className="label">Prix accordé (DA)</span>
@@ -79,7 +83,7 @@ export default function NegotiatePrices({
             {shippingFee > 0 ? ` (livraison ${formatPrice(shippingFee)} comprise)` : ""}
           </p>
         )}
-        {state.problem ? null : (
+        {state.problem || !owner ? null : (
           <p className="text-sm text-ink-muted" aria-live="polite">
             Bénéfice de la commande :{" "}
             <strong className="tabular-nums">

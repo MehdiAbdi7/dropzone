@@ -11,7 +11,8 @@ describe("bottomBarFor", () => {
   it.each([
     ["seller", ["accueil", "commandes", "vente", "catalogue"], "vente", ["atelier", "clients"]],
     ["order_manager", ["accueil", "vente", "commandes", "catalogue"], "commandes", ["atelier", "clients"]],
-    ["technician", ["accueil", "vente", "atelier", "catalogue"], "atelier", ["commandes"]],
+    ["store_manager", ["magasin", "vente", "atelier", "catalogue"], "vente", []],
+    ["technician", [], "", []],
     ["admin", ["accueil", "vente", "commandes", "catalogue"], "commandes", ["atelier", "statistiques", "clients"]],
   ] as const)("%s", (role, items, featured, more) => {
     expect(keys(role)).toEqual(items);
@@ -20,14 +21,14 @@ describe("bottomBarFor", () => {
   });
 
   it("l'entrée en relief est au milieu de la barre, « Plus » compris", () => {
-    for (const role of ["seller", "order_manager", "technician", "admin"] as const) {
+    for (const role of ["seller", "order_manager", "admin"] as const) {
       const bar = bottomBarFor(role);
       expect(bar.items.findIndex((item) => item.key === bar.featured), role).toBe(Math.floor((bar.items.length + 1) / 2));
     }
   });
 
   it("chaque entrée de la barre est une page permise au rôle", () => {
-    for (const role of ["seller", "order_manager", "technician", "admin"] as const) {
+    for (const role of ["seller", "order_manager", "store_manager", "admin"] as const) {
       for (const item of bottomBarFor(role).items) expect(canAccess(role, item.href), `${role} ${item.key}`).toBe(true);
     }
   });
@@ -41,12 +42,19 @@ describe("visibleSections", () => {
     expect(keys(role)).toEqual(["accueil", "vente", "commandes", "catalogue", "atelier", "clients"]);
   });
 
-  it("le technicien : les mêmes, sans les clients", () => {
-    expect(keys("technician")).toEqual(["accueil", "vente", "commandes", "catalogue", "atelier"]);
+  it("le Magasin : le comptoir, ses ventes du jour, le catalogue et l'atelier", () => {
+    expect(keys("store_manager")).toEqual(["vente", "catalogue", "magasin", "atelier"]);
   });
 
-  it("l'admin : toutes les sections", () => {
-    expect(keys("admin")).toEqual(SECTIONS.map((section) => section.key));
+  it("le technicien n'a qu'une page : l'atelier, avec Réparations, Pièces et Reprises", () => {
+    expect(navGroups("technician").flatMap((group) => group.sections.map((section) => section.key))).toEqual(["atelier"]);
+    const section = sectionFor("/admin/reprises", "technician")!;
+    expect(section.key).toBe("atelier");
+    expect(visibleTabs(section, "technician").map((tab) => tab.label)).toEqual(["Réparations", "Pièces", "Reprises"]);
+  });
+
+  it("l'admin : toutes les sections, sauf les ventes du jour du Magasin", () => {
+    expect(keys("admin")).toEqual(SECTIONS.map((section) => section.key).filter((key) => key !== "magasin"));
   });
 
   it("un client : aucune", () => {
@@ -55,12 +63,13 @@ describe("visibleSections", () => {
 });
 
 describe("les sections du back-office", () => {
-  it("dix sections : la caisse n'en est plus une (c'est une fenêtre de la barre du haut), l'atelier suit le catalogue, les comptes sont au menu ☰", () => {
+  it("onze sections : la caisse n'en est plus une (c'est une fenêtre de la barre du haut), l'atelier suit le catalogue, les comptes sont au menu ☰", () => {
     expect(SECTIONS.map((section) => section.key)).toEqual([
       "accueil",
       "vente",
       "commandes",
       "catalogue",
+      "magasin",
       "atelier",
       "statistiques",
       "clients",
@@ -142,12 +151,12 @@ describe("les sections du back-office", () => {
   it("la section s'appelle « Pièces et réparations », et « Réparations » dans la barre du bas", () => {
     const section = SECTIONS.find((candidate) => candidate.key === "atelier");
     expect(section?.label).toBe("Pièces et réparations");
-    expect(bottomBarFor("technician").items.map((item) => item.label)).toContain("Réparations");
+    expect(bottomBarFor("seller").more.map((item) => item.short ?? item.label)).toContain("Réparations");
   });
 
   it("les onglets de l'Atelier : tout le personnel voit Réparations et Pièces", () => {
     const section = sectionFor("/admin/reparations")!;
-    for (const role of ["seller", "order_manager", "technician", "admin"] as const) {
+    for (const role of ["seller", "order_manager", "store_manager", "admin"] as const) {
       expect(visibleTabs(section, role).map((tab) => tab.label), role).toEqual(["Réparations", "Pièces"]);
     }
   });
@@ -167,12 +176,12 @@ describe("où s'affiche chaque section", () => {
     expect(keys(MENU_SECTIONS)).toEqual(["personnalisation", "comptes"]);
   });
 
-  it("la barre latérale garde les huit autres, dans l'ordre de travail", () => {
-    expect(keys(NAV_SECTIONS)).toEqual(["accueil", "vente", "commandes", "catalogue", "atelier", "statistiques", "clients"]);
+  it("la barre latérale garde les autres, dans l'ordre de travail", () => {
+    expect(keys(NAV_SECTIONS)).toEqual(["accueil", "vente", "commandes", "catalogue", "magasin", "atelier", "statistiques", "clients"]);
   });
 
   it("sur téléphone : Accueil, Ventes, Commandes au milieu, Catalogue, puis Plus avec le reste", () => {
-    expect(keys(BOTTOM_PRIMARY)).toEqual(["accueil", "vente", "commandes", "catalogue"]);
+    expect(keys(BOTTOM_PRIMARY)).toEqual(["accueil", "vente", "commandes", "catalogue", "magasin"]);
     expect(keys(BOTTOM_MORE)).toEqual(["atelier", "statistiques", "clients"]);
   });
 
@@ -250,10 +259,7 @@ describe("les titres de la barre latérale (02/12)", () => {
   });
 
   it("ne montre pas une section fermée, et pas de titre sans section", () => {
-    expect(summary("technician")).toEqual([
-      ["Au quotidien", ["accueil", "vente", "commandes"]],
-      ["Stock et atelier", ["catalogue", "atelier"]],
-    ]);
+    expect(summary("technician")).toEqual([["Mon travail", ["atelier"]]]);
     expect(navGroups("customer")).toEqual([]);
   });
 });

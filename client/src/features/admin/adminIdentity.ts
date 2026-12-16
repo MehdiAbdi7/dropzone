@@ -25,8 +25,8 @@ export function todayLabel(now: Date): string {
 
 const ROLE_LABELS: Record<Role, string> = {
   admin: "Gérant",
-  store_manager: "Responsable magasin",
-  order_manager: "Responsable commande",
+  store_manager: "Magasin",
+  order_manager: "Commandes",
   seller: "Vendeur",
   technician: "Technicien",
   customer: "Client",

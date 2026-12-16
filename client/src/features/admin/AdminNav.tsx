@@ -13,7 +13,7 @@ import { bottomBarFor, navGroups, sectionFor } from "./navConfig";
 
 // La section de la page affichée : la barre latérale et la barre du bas l'allument.
 function useActiveKey() {
-  return sectionFor(usePathname())?.key;
+  return sectionFor(usePathname(), useAdminRole())?.key;
 }
 
 // Les sections de la barre latérale (AdminSidebar, ordinateur) : le travail de tous les jours. Leurs
@@ -78,6 +78,8 @@ export function AdminBottomNav() {
     })),
     ...(more.length > 0 ? [{ key: "plus", label: "Plus", icon: DotsIcon, onClick: () => setMoreOpen(true), active: moreActive }] : []),
   ];
+
+  if (entries.length === 0) return null;
 
   return (
     <>
