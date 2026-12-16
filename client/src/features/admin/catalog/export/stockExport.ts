@@ -1,5 +1,5 @@
 import type { SheetProduct, SheetVariant } from "@/features/admin/api/catalogSheetApi";
-import { OPTION_ORDER, SPEC_ORDER } from "@/config/catalog";
+import { OPTION_ORDER } from "@/config/catalog";
 import type { Condition, ProductStatus } from "@/types/api";
 
 // L'export du stock (17/12, refonte demandée par Mehdi), sans écran ni fichier : quels produits garder (cases à cocher),
@@ -184,9 +184,6 @@ const keysIn = (records: Record<string, unknown>[], order: string[]): string[] =
 };
 // Les caractéristiques des variantes (couleur, stockage, RAM, SIM…), une colonne chacune dans l'export.
 export const optionKeys = (lines: Line[]): string[] => keysIn(lines.map((line) => line.variant.options), OPTION_ORDER);
-// « Écran : 6,1 pouces », « Puce : A17 Pro »… : la fiche technique, chaque ligne avec son nom.
-export const specsDetail = (product: SheetProduct): string[] =>
-  keysIn([product.specs ?? {}], SPEC_ORDER).map((key) => `${key} : ${product.specs[key]}`);
 export const conditionText = (variant: SheetVariant): string => (variant.condition === "new" ? "Neuf" : "Occasion");
 
 const list = (values: string[]) => values.join(", ");

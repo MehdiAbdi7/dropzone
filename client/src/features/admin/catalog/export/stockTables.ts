@@ -11,9 +11,9 @@ import {
   linesOfSection,
   optionKeys,
   seriesOf,
-  specsDetail,
   totalsOf,
   type Filters,
+  type Group,
   type Line,
   type SortBy,
 } from "./stockExport";
@@ -48,6 +48,10 @@ export function labelSpan(row: Row): number {
   return next === -1 ? row.cells.length : next;
 }
 
+// Un paquet qui n'a rien en dessous de lui (un modèle : sa seule partie porte son nom). On ne l'écrit qu'une fois, sans
+// partie ni sous-total : sinon « iPhone 17 » apparaissait deux fois de suite avec les mêmes chiffres.
+const alone = (group: Group): boolean => group.parts.length === 1 && group.parts[0].title === group.title;
+
 const plural = (value: number, word: string) => `${value} ${word}${value > 1 ? "s" : ""}`;
 const joined = (values: string[]) => (values.length > 0 ? values.join(", ") : null);
 
@@ -66,7 +70,8 @@ function fieldsOf(lines: Line[], withPurchase: boolean): Field[] {
     field("Produit", 20, ({ product }) => product.name),
     // Les caractéristiques de la variante (couleur, stockage, RAM, SIM…), une colonne chacune.
     ...optionKeys(lines).map((key) => field(key, Math.max(10, key.length + 2), ({ variant }) => variant.options[key] ?? null)),
-    field("Fiche technique", 28, ({ product }) => specsDetail(product).join("\n") || null),
+    // Le pays d'origine (16/12 : la fiche technique du produit, écran ou appareil photo, n'a pas sa place ici).
+    field("Pays d'origine", 12, ({ variant }) => variant.origin),
     field("État", 9, ({ variant }) => conditionText(variant)),
     field("Note", 7, ({ variant }) => (variant.grade === null ? null : `${variant.grade}/10`)),
     field("Batterie", 9, ({ variant }) => (variant.batteryHealth === null ? null : `${variant.batteryHealth} %`)),
@@ -78,7 +83,6 @@ function fieldsOf(lines: Line[], withPurchase: boolean): Field[] {
     field("Limitations", 16, ({ variant }) => joined(variant.limitations)),
     field("Remarque", 22, ({ variant }) => variant.details || null),
     field("IMEI / N° de série", 17, ({ variant }) => variant.serialNumber ?? null),
-    field("Origine", 10, ({ variant }) => variant.origin),
     field("Garantie", 10, ({ variant }) => (variant.warrantyMonths === null ? null : `${variant.warrantyMonths} mois`)),
     field("Prix (DA)", 12, ({ variant }) => variant.price, "money"),
     field("Stock", 7, ({ variant }) => variant.stock, "count"),
@@ -124,10 +128,14 @@ export function stockDocument({ products, filters, sortBy, withPurchase, day }: 
         title: section.label,
         columns: summaryColumns,
         rows: [
-          ...section.groups.flatMap((group): Row[] => [
-            { style: "group", cells: [group.title, ...figures(linesOfGroup(group))] },
-            ...group.parts.map((part): Row => ({ style: "part", cells: [part.title, ...figures(part.lines)] })),
-          ]),
+          ...section.groups.flatMap((group): Row[] =>
+            alone(group)
+              ? [{ style: "line", cells: [group.title, ...figures(linesOfGroup(group))] }]
+              : [
+                  { style: "group", cells: [group.title, ...figures(linesOfGroup(group))] },
+                  ...group.parts.map((part): Row => ({ style: "part", cells: [part.title, ...figures(part.lines)] })),
+                ],
+          ),
           { style: "total" as const, cells: [`Total ${section.label.toLowerCase()}`, ...figures(linesOfSection(section))] },
         ],
       })),
@@ -178,11 +186,11 @@ export function stockDocument({ products, filters, sortBy, withPurchase, day }: 
             title: null,
             columns: fields.map(({ head, width, kind }) => ({ head, width, kind })),
             rows: [
-              ...group.parts.flatMap((part): Row[] => [
-                { style: "band", cells: [part.title, ...fields.slice(1).map(() => null)] },
-                ...part.lines.map((line): Row => ({ style: "line", cells: fields.map((one) => one.value(line)) })),
-                totalRow("subtotal", `Sous-total ${part.title}`, part.lines),
-              ]),
+              ...group.parts.flatMap((part): Row[] => {
+                const lines = part.lines.map((line): Row => ({ style: "line", cells: fields.map((one) => one.value(line)) }));
+                if (alone(group)) return lines;
+                return [{ style: "band", cells: [part.title, ...fields.slice(1).map(() => null)] }, ...lines, totalRow("subtotal", `Sous-total ${part.title}`, part.lines)];
+              }),
               totalRow("total", `Total ${group.title} ${label}`, inGroup),
             ],
           },

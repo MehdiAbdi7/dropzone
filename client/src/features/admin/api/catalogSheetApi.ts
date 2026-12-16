@@ -39,8 +39,6 @@ export type SheetProduct = {
   maker: string | null;
   series: { id: number; name: string } | null;
   model: { id: number; name: string } | null;
-  // La fiche technique (« Écran » : « 6,1 pouces »), pareille pour toutes les variantes du produit.
-  specs: Record<string, string>;
   variants: SheetVariant[];
 };
 
