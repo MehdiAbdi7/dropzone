@@ -1,6 +1,6 @@
 "use client";
 
-import CatalogPrintButton from "@/features/admin/catalog/print/CatalogPrintButton";
+import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -59,7 +59,7 @@ function BrandView({ data }: { data: AdminCatalogBrandPage }) {
           <h1 className="text-2xl sm:text-3xl">{brand.name}</h1>
           <p className="text-ink-muted">Les séries, de la plus récente à la plus ancienne, comme dans la Boutique.</p>
         </div>
-        <CatalogPrintButton scope={{ brandId: brand.id }} />
+        <StockExportButton scope={{ brandId: brand.id }} />
       </div>
       <CanEdit>
         <div className="flex flex-wrap gap-2">

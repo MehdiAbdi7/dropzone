@@ -1,6 +1,6 @@
 "use client";
 
-import CatalogPrintButton from "@/features/admin/catalog/print/CatalogPrintButton";
+import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
@@ -64,7 +64,7 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
                 : "Choisis un type pour voir ses accessoires."}
           </p>
         </div>
-        <CatalogPrintButton scope={{ categoryId: category.id }} />
+        <StockExportButton scope={{ categoryId: category.id }} />
       </div>
 
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
