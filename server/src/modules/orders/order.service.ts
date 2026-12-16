@@ -407,9 +407,9 @@ const orderDetailSelect = {
   },
 } satisfies Prisma.OrderSelect;
 
-// Ce que le client reçoit : chaque article avec sa photo (05/12). Le reste de la fiche (origine, écran) et l'identifiant du produit ne sortent pas d'ici.
+// Ce que le client reçoit : chaque article avec sa photo (05/12). Le reste de la fiche (origine, écran, IMEI, batterie) et l'identifiant du produit ne sortent pas d'ici.
 async function toCustomerOrder<Order extends Prisma.OrderGetPayload<{ select: typeof orderDetailSelect }>>(order: Order) {
-  const items = (await withSheets(order.items)).map(({ productId, origin, screen, ...item }) => item);
+  const items = (await withSheets(order.items)).map(({ productId, origin, screen, serialNumber, batteryHealth, ...item }) => item);
   return withPickupDay({ ...order, items });
 }
 

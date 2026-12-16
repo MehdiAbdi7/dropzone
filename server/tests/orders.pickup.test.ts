@@ -165,6 +165,14 @@ describe("POST /orders/track d'un retrait", () => {
       pickupTime: "15:30",
     });
   });
+
+  // L'IMEI et la batterie sont pour le back-office seulement (16/12) : le suivi du client ne les reçoit pas.
+  it("ne donne au client ni IMEI ni batterie", async () => {
+    const placed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(TOMORROW, "15:30"));
+    const response = await request(app).post("/orders/track").send({ number: placed.body.data.number, phone: "0555123456" });
+    expect(response.body.data.items[0]).not.toHaveProperty("serialNumber");
+    expect(response.body.data.items[0]).not.toHaveProperty("batteryHealth");
+  });
 });
 
 describe("GET /admin/orders par type", () => {
