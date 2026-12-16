@@ -4,6 +4,7 @@ import { useState } from "react";
 import { errorMessage } from "@/lib/errors";
 import { shrinkReceipt } from "@/features/orders/receiptPhoto";
 import { useAddOrderPhotoMutation, useOrderPhotosQuery, useRemoveOrderPhotoMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
+import { CloseIcon } from "@/components/ui/icons";
 import EditDialog from "@/features/admin/products/EditDialog";
 
 const MAX_PHOTOS = 4;
@@ -53,16 +54,17 @@ export default function OrderPhotos({ order }: { order: AdminOrder }) {
           {photos.length > 0 ? (
             <ul className="grid grid-cols-2 gap-2">
               {photos.map((photo, index) => (
-                <li key={photo.id} className="space-y-1">
+                <li key={photo.id} className="relative overflow-hidden rounded-lg border border-line bg-black">
                   {/* eslint-disable-next-line @next/next/no-img-element -- une image en base64 de la base */}
-                  <img src={`data:${photo.mimeType};base64,${photo.data}`} alt={`Photo ${index + 1}`} className="aspect-square w-full rounded-lg border border-line object-cover" />
+                  <img src={`data:${photo.mimeType};base64,${photo.data}`} alt={`Photo ${index + 1}`} className="aspect-square w-full object-contain" />
                   <button
                     type="button"
-                    className="btn btn-secondary btn-small w-full"
+                    className="absolute right-1 top-1 grid size-9 place-items-center rounded-full bg-black/70 text-white"
+                    aria-label={`Retirer la photo ${index + 1}`}
                     disabled={removeState.isLoading}
                     onClick={() => void remove({ id: order.id, photoId: photo.id })}
                   >
-                    Retirer
+                    <CloseIcon />
                   </button>
                 </li>
               ))}
