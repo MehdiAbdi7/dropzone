@@ -12,7 +12,7 @@ import type { Role } from "@/types/api";
 type StaffRole = Exclude<Role, "admin" | "store_manager" | "customer">;
 
 // Au Gérant seul.
-const OWNER_ONLY = ["/admin/reglages", "/admin/comptes"];
+const OWNER_ONLY = ["/admin/reglages", "/admin/comptes", "/admin/statistiques"];
 
 // Les pages que chaque rôle modifie. Le tableau de bord (« /admin » seul) est à tout le personnel.
 const EDITS: Record<StaffRole, string[]> = {

@@ -136,8 +136,7 @@ describe("repairDraftProblem", () => {
   });
 
   it("dit le champ fautif", () => {
-    // Le nom est facultatif au magasin (11/12).
-    expect(repairDraftProblem({ ...draft, fullName: "" })).toBeNull();
+    expect(repairDraftProblem({ ...draft, fullName: "" })).toMatch(/nom/i);
     expect(repairDraftProblem({ ...draft, phone: "123" })).toMatch(/téléphone/i);
     expect(repairDraftProblem({ ...draft, phone: "0850123456" })).toMatch(/téléphone/i);
     expect(repairDraftProblem({ ...draft, deviceName: "i" })).toMatch(/appareil/i);

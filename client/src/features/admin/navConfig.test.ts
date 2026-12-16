@@ -12,7 +12,7 @@ describe("bottomBarFor", () => {
     ["seller", ["accueil", "commandes", "vente", "catalogue"], "vente", ["atelier", "clients"]],
     ["order_manager", ["accueil", "vente", "commandes", "catalogue"], "commandes", ["atelier", "clients"]],
     ["technician", ["accueil", "vente", "atelier", "catalogue"], "atelier", ["commandes"]],
-    ["admin", ["accueil", "vente", "commandes", "catalogue"], "commandes", ["atelier", "historique", "clients"]],
+    ["admin", ["accueil", "vente", "commandes", "catalogue"], "commandes", ["atelier", "historique", "statistiques", "clients"]],
   ] as const)("%s", (role, items, featured, more) => {
     expect(keys(role)).toEqual(items);
     expect(bottomBarFor(role).featured).toBe(featured);
@@ -55,7 +55,7 @@ describe("visibleSections", () => {
 });
 
 describe("les sections du back-office", () => {
-  it("dix sections : la caisse n'en est plus une (c'est une fenêtre de la barre du haut), l'atelier suit le catalogue, les comptes sont au menu ☰", () => {
+  it("onze sections : la caisse n'en est plus une (c'est une fenêtre de la barre du haut), l'atelier suit le catalogue, les comptes sont au menu ☰", () => {
     expect(SECTIONS.map((section) => section.key)).toEqual([
       "accueil",
       "vente",
@@ -63,6 +63,7 @@ describe("les sections du back-office", () => {
       "catalogue",
       "atelier",
       "historique",
+      "statistiques",
       "clients",
       "personnalisation",
       "comptes",
@@ -167,13 +168,13 @@ describe("où s'affiche chaque section", () => {
     expect(keys(MENU_SECTIONS)).toEqual(["personnalisation", "comptes"]);
   });
 
-  it("la barre latérale garde les huit autres, dans l'ordre de travail", () => {
-    expect(keys(NAV_SECTIONS)).toEqual(["accueil", "vente", "commandes", "catalogue", "atelier", "historique", "clients"]);
+  it("la barre latérale garde les neuf autres, dans l'ordre de travail", () => {
+    expect(keys(NAV_SECTIONS)).toEqual(["accueil", "vente", "commandes", "catalogue", "atelier", "historique", "statistiques", "clients"]);
   });
 
   it("sur téléphone : Accueil, Ventes, Commandes au milieu, Catalogue, puis Plus avec le reste", () => {
     expect(keys(BOTTOM_PRIMARY)).toEqual(["accueil", "vente", "commandes", "catalogue"]);
-    expect(keys(BOTTOM_MORE)).toEqual(["atelier", "historique", "clients"]);
+    expect(keys(BOTTOM_MORE)).toEqual(["atelier", "historique", "statistiques", "clients"]);
   });
 
   it("aucune section n'apparaît à deux endroits", () => {
@@ -245,7 +246,7 @@ describe("les titres de la barre latérale (02/12)", () => {
     expect(summary("admin")).toEqual([
       ["Au quotidien", ["accueil", "vente", "commandes"]],
       ["Stock et atelier", ["catalogue", "atelier"]],
-      ["Suivi", ["historique", "clients"]],
+      ["Suivi", ["historique", "statistiques", "clients"]],
     ]);
   });
 
