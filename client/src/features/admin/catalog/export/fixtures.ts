@@ -33,7 +33,6 @@ export const product = (over: Partial<SheetProduct> = {}): SheetProduct => ({
   maker: null,
   series: { id: 1, name: "iPhone 15" },
   model: { id: 1, name: "iPhone 15 Pro" },
-  specs: {},
   variants: [variant()],
   ...over,
 });

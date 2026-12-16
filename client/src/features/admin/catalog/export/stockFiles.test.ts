@@ -7,7 +7,6 @@ import { stockDocument } from "./stockTables";
 
 const products = [
   product({
-    specs: { Puce: "A17 Pro", "Écran": "6,1 pouces" },
     variants: [
       variant({ price: 100_000, stock: 2, purchasePrice: 80_000, options: { Couleur: "Noir", Stockage: "128 Go" } }),
       variant({
@@ -21,6 +20,7 @@ const products = [
         compatibleParts: ["Écran"],
         defects: ["Rayure légère"],
         serialNumber: "356789012345678",
+        origin: "Europe",
         price: 70_000,
         stock: 1,
       }),
@@ -50,7 +50,7 @@ describe("stockDocument", () => {
     expect(table.columns.map((column) => column.head)).toEqual([
       "Référence",
       "Produit",
-      "Fiche technique",
+      "Pays d'origine",
       "État",
       "Note",
       "Batterie",
@@ -72,17 +72,29 @@ describe("stockDocument", () => {
       "Rayure légère",
       "356789012345678",
     ]);
-    expect(value("Fiche technique")).toBe("Écran : 6,1 pouces\nPuce : A17 Pro");
+    expect(value("Pays d'origine")).toBe("Europe");
   });
 
   it("un neuf : ses caractéristiques en colonnes, pas de colonne d'occasion vide", () => {
     const [table] = stockDocument(input).pages[1].tables;
-    expect(table.columns.map((column) => column.head).slice(0, 6)).toEqual(["Référence", "Produit", "Stockage", "Couleur", "Fiche technique", "État"]);
+    expect(table.columns.map((column) => column.head).slice(0, 6)).toEqual(["Référence", "Produit", "Stockage", "Couleur", "État", "Prix (DA)"]);
     expect(table.rows.map((row) => [row.style, row.cells[0]])).toEqual([
       ["band", "iPhone 15"],
       ["line", "SMART0001"],
       ["subtotal", "Sous-total iPhone 15"],
       ["total", "Total iPhone neufs"],
+    ]);
+  });
+
+  it("un seul modèle : écrit une fois, sans partie du même nom ni sous-total", () => {
+    const one = stockDocument({ ...input, filters: { ...filters, hidden: ["Smartphones|Samsung"] } });
+    expect(one.pages[0].tables[0].rows.map((row) => [row.style, row.cells[0]])).toEqual([
+      ["line", "iPhone 15 Pro"],
+      ["total", "Total neufs"],
+    ]);
+    expect(one.pages[1].tables[0].rows.map((row) => [row.style, row.cells[0]])).toEqual([
+      ["line", "SMART0001"],
+      ["total", "Total iPhone 15 Pro neufs"],
     ]);
   });
 
