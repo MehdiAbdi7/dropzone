@@ -22,14 +22,14 @@ async function nameConflict<T>(action: () => Promise<T>): Promise<T> {
 }
 
 export async function listCategories() {
-  const rows = await prisma.partCategory.findMany({ select: { id: true, name: true, _count: { select: { parts: true } } } });
+  const rows = await prisma.partCategory.findMany({ select: { id: true, name: true, device: true, _count: { select: { parts: true } } } });
   return rows
-    .map((row) => ({ id: row.id, name: row.name, partsCount: row._count.parts }))
+    .map((row) => ({ id: row.id, name: row.name, device: row.device, partsCount: row._count.parts }))
     .sort((a, b) => normalize(a.name).localeCompare(normalize(b.name)));
 }
 
-export async function createCategory(name: string) {
-  const created = await nameConflict(() => prisma.partCategory.create({ data: { name }, select: { id: true, name: true } }));
+export async function createCategory(name: string, device: "phone" | "laptop" = "phone") {
+  const created = await nameConflict(() => prisma.partCategory.create({ data: { name, device }, select: { id: true, name: true, device: true } }));
   return { ...created, partsCount: 0 };
 }
 
@@ -37,9 +37,9 @@ export async function renameCategory(id: number, name: string) {
   const exists = await prisma.partCategory.findUnique({ where: { id }, select: { id: true } });
   if (!exists) throw new AppError(404, "Catégorie introuvable");
   const updated = await nameConflict(() =>
-    prisma.partCategory.update({ where: { id }, data: { name }, select: { id: true, name: true, _count: { select: { parts: true } } } }),
+    prisma.partCategory.update({ where: { id }, data: { name }, select: { id: true, name: true, device: true, _count: { select: { parts: true } } } }),
   );
-  return { id: updated.id, name: updated.name, partsCount: updated._count.parts };
+  return { id: updated.id, name: updated.name, device: updated.device, partsCount: updated._count.parts };
 }
 
 export async function deleteCategory(id: number) {

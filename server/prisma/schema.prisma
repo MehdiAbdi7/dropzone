@@ -984,6 +984,8 @@ enum PartMovementKind {
 model PartCategory {
   id        Int      @id @default(autoincrement())
   name      String
+  // « phone » ou « laptop » (16/12) : le type d'appareil dont c'est un rayon. Le nom est unique par type (migration).
+  device    String   @default("phone")
   createdAt DateTime @default(now()) @map("created_at")
   parts     Part[]
 

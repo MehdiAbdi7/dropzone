@@ -4,6 +4,7 @@ import { useState } from "react";
 import EditDialog from "@/features/admin/products/EditDialog";
 import PartCategoriesPanel from "./PartCategoriesPanel";
 import { PartForm } from "./PartFormDialog";
+import type { PartDevice } from "./partsView";
 
 type Tab = "part" | "categories";
 
@@ -16,7 +17,10 @@ export default function PartsManagerDialog({
   onClose,
   canEditCategories,
   modelId,
+  device,
 }: {
+  // Le type ouvert sur la page : la pièce et les catégories créées sont les siennes.
+  device: PartDevice;
   open: boolean;
   onClose: () => void;
   canEditCategories: boolean;
@@ -25,13 +29,13 @@ export default function PartsManagerDialog({
 }) {
   return (
     <EditDialog open={open} title="Ajout et personnalisation" size="sm" onClose={onClose}>
-      <Body canEditCategories={canEditCategories} modelId={modelId} />
+      <Body canEditCategories={canEditCategories} modelId={modelId} device={device} />
     </EditDialog>
   );
 }
 
 // Monté seulement fenêtre ouverte (EditDialog) : chaque ouverture repart sur « Nouvelle pièce ».
-function Body({ canEditCategories, modelId }: { canEditCategories: boolean; modelId?: number }) {
+function Body({ canEditCategories, modelId, device }: { canEditCategories: boolean; modelId?: number; device: PartDevice }) {
   const [tab, setTab] = useState<Tab>("part");
   // `created` : le nom de la dernière pièce créée, pour confirmer ; `round` remet le formulaire à zéro pour la suivante.
   const [created, setCreated] = useState<string | null>(null);
@@ -59,6 +63,7 @@ function Body({ canEditCategories, modelId }: { canEditCategories: boolean; mode
           ) : null}
           <PartForm
             key={round}
+            device={device}
             initialModelIds={modelId ? [modelId] : []}
             onDone={(name) => {
               setCreated(name);
@@ -67,7 +72,7 @@ function Body({ canEditCategories, modelId }: { canEditCategories: boolean; mode
           />
         </div>
       ) : (
-        <PartCategoriesPanel />
+        <PartCategoriesPanel device={device} />
       )}
     </div>
   );

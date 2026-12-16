@@ -49,7 +49,38 @@ export function partPatchBody(
 const sameIds = (a: number[], b: number[]) => a.length === b.length && a.every((id) => b.includes(id));
 
 // Les catégories de pièces (21/11) : Batterie, Afficheur… Les bornes sont celles de l'API (part.schema.ts).
-export type PartCategoryRow = { id: number; name: string; partsCount: number };
+// Deux familles de pièces (16/12) : celles des smartphones (et tablettes, montres) et celles des ordinateurs portables,
+// chacune avec ses catégories. `device` est absent tant que l'API en ligne n'est pas à jour : tout est alors « phone ».
+export type PartDevice = "phone" | "laptop";
+export const PART_DEVICES: { value: PartDevice; label: string }[] = [
+  { value: "phone", label: "Smartphones" },
+  { value: "laptop", label: "Ordinateurs portables" },
+];
+
+export type PartCategoryRow = { id: number; name: string; partsCount: number; device?: PartDevice };
+
+export const deviceOfKind = (kind: string | undefined): PartDevice => (kind === "laptop" ? "laptop" : "phone");
+
+export const categoriesOf = <T extends { device?: PartDevice }>(categories: T[], device: PartDevice): T[] =>
+  categories.filter((category) => (category.device ?? "phone") === device);
+
+export const brandsOf = <T extends { kind?: string }>(brands: T[], device: PartDevice): T[] => brands.filter((brand) => deviceOfKind(brand.kind) === device);
+
+// Le type d'un appareil précis, ou rien s'il n'est pas dans le parcours (alors on ne filtre pas).
+export function deviceOfModel(brands: PartDeviceBrand[], modelId: number | undefined): PartDevice | null {
+  const brand = brands.find((one) => one.series.some((series) => series.models.some((model) => model.id === modelId)));
+  return brand ? deviceOfKind(brand.kind) : null;
+}
+
+// Quand les deux familles sont mélangées, les catégories de portable se distinguent (« Batterie (PC) »).
+export const namedByDevice = <T extends { name: string; device?: PartDevice }>(categories: T[]): T[] =>
+  categories.map((category) => (category.device === "laptop" ? { ...category, name: `${category.name} (PC)` } : category));
+
+// L'état complet, pour la liste : neuve ou récupérée, d'origine ou compatible.
+export const partFullState = (part: { salvaged?: boolean; compatible?: boolean; batteryHealth?: number | null }): string =>
+  [part.salvaged ? "Récupérée" : "Neuve", part.compatible ? "Compatible" : "D'origine", part.batteryHealth != null ? `Santé ${part.batteryHealth} %` : null]
+    .filter(Boolean)
+    .join(" · ");
 
 export function categoryNameProblem(name: string): string | null {
   const length = name.trim().length;
@@ -94,6 +125,8 @@ export type PartDeviceBrand = {
   id: number;
   name: string;
   category: string;
+  // Le type de sa catégorie (phone, laptop…) : absent d'une réponse gardée d'avant.
+  kind?: string;
   series: { id: number; name: string; models: { id: number; name: string }[] }[];
 };
 

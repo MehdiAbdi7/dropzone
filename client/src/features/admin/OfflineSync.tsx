@@ -8,6 +8,7 @@ import { useMeQuery } from "@/features/auth/authApi";
 import { api } from "@/lib/api";
 import { useAppDispatch } from "@/lib/hooks";
 import { warmPdf } from "@/lib/documents/pdf";
+import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { keepOrders, keepRepairs } from "@/lib/offline/catalog";
 import { retryBrokenImages } from "@/lib/offline/images";
 import { getUser, saveUser } from "@/lib/offline/queue";
@@ -28,6 +29,7 @@ export default function OfflineSync() {
   // Le compte connecté : chaque vente en file lui est liée, et elle ne part que sous ce compte.
   const { data: me } = useMeQuery();
   const userId = me?.id;
+  const role = useAdminRole();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export default function OfflineSync() {
       dispatch(api.util.invalidateTags(["Orders", "Stats", "Cash", "Products", "History", "Repairs", "TradeIns"]));
       // Les fiches envoyées ont maintenant leur numéro : la copie du téléphone suit.
       keepRepairs();
-      keepOrders();
+      keepOrders(role);
     };
     const tick = async () => {
       await ensureDevice();
@@ -62,7 +64,7 @@ export default function OfflineSync() {
       await tick();
       // Les réparations en cours, pour les consulter sans réseau.
       await keepRepairs();
-      await keepOrders();
+      await keepOrders(role);
       // La bibliothèque des PDF, pour télécharger un ticket sans réseau.
       warmPdf().catch(() => undefined);
       // Le catalogue et ses photos ne se téléchargent JAMAIS tout seuls (10/12) : la bande passante des photos coûte des
@@ -74,7 +76,7 @@ export default function OfflineSync() {
       tick();
       keepScreens();
       keepRepairs();
-      keepOrders();
+      keepOrders(role);
       window.setTimeout(retryBrokenImages, 500);
     };
     window.addEventListener("online", onOnline);
@@ -85,7 +87,7 @@ export default function OfflineSync() {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("dropzone-flush", tick);
     };
-  }, [dispatch, userId]);
+  }, [dispatch, userId, role]);
 
   const total = waiting + others + problems.length;
   if (total === 0) return null;

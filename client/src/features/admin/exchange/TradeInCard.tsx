@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { useState, type FormEvent } from "react";
 import { usePublishTradeInMutation, useUpdateTradeInMutation, type TradeInRow } from "@/features/admin/api/exchangeApi";
 import ProductImage from "@/components/ui/ProductImage";
@@ -28,6 +29,8 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
   const [open, setOpen] = useState<"edit" | "publish" | "usePart" | "dismantle" | null>(null);
   // En consultation, la reprise se lit : ses gestes sont ceux de l'admin.
   const canEdit = useCanEdit();
+  // Le prix de reprise et le coût, la mise en vente et le démontage sont au Gérant (16/12).
+  const owner = useAdminRole() === "admin";
   // La photo officielle de sa couleur ; sans elle (rôle sans accès, hors ligne), une icône.
   const { data: colors } = useModelColorsQuery(tradeIn.deviceModel.id);
   const photo = colors?.colors.find((color) => color.name === tradeIn.color)?.photoUrl ?? null;
@@ -47,7 +50,7 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
             <ColorTag color={tradeIn.color} />
             <span className="text-sm text-ink-muted">{formatOptions(kept)}</span>
           </div>
-          <p className="font-display font-bold tabular-nums">Repris à {formatPrice(tradeIn.price)}</p>
+          {owner ? <p className="font-display font-bold tabular-nums">Repris à {formatPrice(tradeIn.price)}</p> : null}
           {/* Étape 6 : un appareil en panne laissé par un remplacement sous garantie (réparation R-…), repris à 0 DA. */}
           {tradeIn.repairNumber !== null ? (
             <p className="inline-block rounded-full bg-blue-soft px-2.5 py-0.5 text-xs font-bold">Remplacement sous garantie · {tradeIn.repairReference}</p>
@@ -57,13 +60,15 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
       <p className="text-sm">{sheetSummary(tradeIn.sheet) || "Fiche d'état sans détail"}</p>
       {/* Ce que l'appareil a coûté au magasin : la reprise, plus les pièces et la remise en état. Toujours affiché, car sans
           le code le serveur n'envoie pas la remise en état. */}
-      <p className="text-sm font-semibold">
-        Coût de l&apos;appareil :{" "}
-        <Cost label="Coût de l'appareil">
-          {formatPrice(tradeIn.price + tradeIn.repairCost)}
-          {tradeIn.repairCost > 0 ? ` (dont pièces et remise en état ${formatPrice(tradeIn.repairCost)})` : ""}
-        </Cost>
-      </p>
+      {owner ? (
+        <p className="text-sm font-semibold">
+          Coût de l&apos;appareil :{" "}
+          <Cost label="Coût de l'appareil">
+            {formatPrice(tradeIn.price + tradeIn.repairCost)}
+            {tradeIn.repairCost > 0 ? ` (dont pièces et remise en état ${formatPrice(tradeIn.repairCost)})` : ""}
+          </Cost>
+        </p>
+      ) : null}
       <p className="text-sm text-ink-muted">
         Échange {tradeIn.orderReference} du {dayLabel(tradeIn.businessDate)} · {tradeIn.customerName} · {tradeIn.customerPhone}
       </p>
@@ -78,12 +83,16 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
           <button type="button" className="btn btn-secondary" onClick={() => setOpen("usePart")}>
             Utiliser une pièce
           </button>
-          <button type="button" className="btn btn-secondary" onClick={() => setOpen("dismantle")}>
-            Démonter pour pièces
-          </button>
-          <button type="button" className="btn btn-primary" onClick={() => setOpen("publish")}>
-            Mettre en vente
-          </button>
+          {owner ? (
+            <>
+              <button type="button" className="btn btn-secondary" onClick={() => setOpen("dismantle")}>
+                Démonter pour pièces
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => setOpen("publish")}>
+                Mettre en vente
+              </button>
+            </>
+          ) : null}
           <UsePartDialog open={open === "usePart"} tradeIn={tradeIn} onClose={close} />
           <DismantleDialog open={open === "dismantle"} tradeIn={tradeIn} onClose={close} />
           <EditDialog open={open === "edit"} title={`Modifier la fiche : ${name}`} onClose={close} closeLabel="Annuler">

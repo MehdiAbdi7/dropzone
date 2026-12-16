@@ -1,4 +1,5 @@
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
+import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
 import { formatPrice, orderedEntries } from "@/lib/format";
@@ -70,6 +71,7 @@ function Products({ order }: { order: HistoryOrder }) {
 // une ligne ouvre la vente avec tout son détail et ses documents (ticket, garantie, facture). Sur téléphone, le tableau ne
 // tient pas : chaque vente y est une ligne resserrée.
 export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder[]; onOpen: (id: number) => void }) {
+  const owner = useAdminRole() === "admin";
   if (orders.length === 0) return <p className="card p-6 text-ink-muted">Aucune vente sur cette période.</p>;
   return (
     <>
@@ -109,9 +111,11 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
               <th scope="col" className="text-right">
                 Total
               </th>
-              <th scope="col" className="hidden text-right xl:table-cell">
-                Bénéfice
-              </th>
+              {owner ? (
+                <th scope="col" className="hidden text-right xl:table-cell">
+                  Bénéfice
+                </th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -139,11 +143,13 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
                   </button>
                   <span className="block text-sm text-blue-ink">Détails ›</span>
                 </td>
-                <td className="hidden text-right whitespace-nowrap tabular-nums xl:table-cell" onClick={(event) => event.stopPropagation()}>
-                  <Cost label="Bénéfice" id={PROFIT_KEY}>
-                    {profitText(order)}
-                  </Cost>
-                </td>
+                {owner ? (
+                  <td className="hidden text-right whitespace-nowrap tabular-nums xl:table-cell" onClick={(event) => event.stopPropagation()}>
+                    <Cost label="Bénéfice" id={PROFIT_KEY}>
+                      {profitText(order)}
+                    </Cost>
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>

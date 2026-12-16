@@ -14,3 +14,6 @@ export function AdminRoleProvider({ role, children }: { role: Role; children: Re
 }
 
 export const useAdminRole = () => useContext(AdminRoleContext);
+
+// Le Gérant : le seul à voir et saisir un prix d'achat (16/12).
+export const useIsOwner = () => useAdminRole() === "admin";

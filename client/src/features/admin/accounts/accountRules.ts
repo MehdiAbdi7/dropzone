@@ -10,14 +10,15 @@ export type StaffRole = Exclude<Role, "customer">;
 export const STAFF_ROLES: StaffRole[] = ["admin", "store_manager", "order_manager", "seller", "technician"];
 export const ROLE_LABELS: Record<StaffRole, string> = {
   admin: "Gérant",
-  store_manager: "Responsable magasin",
-  order_manager: "Responsable commande",
+  store_manager: "Magasin",
+  order_manager: "Commandes",
   seller: "Vendeur",
   technician: "Technicien",
 };
 
 // Les rôles qu'on peut donner à un compte : jamais « admin », il n'y a qu'un Gérant (13/12).
-export const NEW_ROLES = ["store_manager", "order_manager", "seller", "technician"] as const;
+// `seller` n'est plus proposé (16/12) : quatre comptes, Gérant, Magasin, Commandes, Technicien.
+export const NEW_ROLES = ["store_manager", "order_manager", "technician"] as const;
 
 // Vers quel rôle on peut changer un compte déjà créé, sauf le sien.
 export function roleChoices(current: StaffRole): Exclude<StaffRole, "admin">[] {

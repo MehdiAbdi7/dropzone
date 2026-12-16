@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useState, type ReactNode } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
 import ProductImage from "@/components/ui/ProductImage";
@@ -240,6 +241,7 @@ export function VariantCard({
   // La couleur a sa puce sur la photo : la ligne du dessous ne la répète pas.
   const { Couleur: color, ...options } = hit.options;
   const stepButton = "btn btn-primary btn-small min-w-11 text-lg font-bold leading-none";
+  const owner = useIsOwner();
   return (
     <div
       className={`card flex h-full w-full flex-col overflow-hidden ${onTicket ? "border-2 border-blue-ink" : ""}`}
@@ -265,7 +267,7 @@ export function VariantCard({
             <span className="text-xs text-ink-muted">{disabled ? "déjà ajouté" : `${hit.stock} en stock`}</span>
           </span>
           {/* La limite de la négociation : visible au vendeur, jamais sur le site. */}
-          {hit.purchasePrice !== null ? (
+          {owner && hit.purchasePrice !== null ? (
             <span className="text-xs text-ink-muted">
               Achat : <Cost>{formatPrice(hit.purchasePrice)}</Cost>
             </span>

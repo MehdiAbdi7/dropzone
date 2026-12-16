@@ -1,3 +1,5 @@
+import { canAccess } from "@/features/admin/access";
+import type { Role } from "@/types/api";
 import type { PosterModel, SeriesSummary } from "@/types/api";
 import { DELIVERY_PATHS, PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, searchRepairs, variantQuery } from "./catalogKeys";
 import { askIfChanged } from "./conditional";
@@ -236,14 +238,18 @@ export async function keepRepairs(): Promise<number> {
 
 // Garde les commandes à traiter, les ventes récentes et la caisse du jour, au même moment que les réparations. Chaque
 // lecture est tentée seule : un rôle n'a pas droit à tout. Rend le nombre de lectures manquées.
-export async function keepOrders(): Promise<number> {
-  if (!("caches" in window) || !navigator.onLine) return 0;
+export async function keepOrders(role: Role): Promise<number> {
+  // Le technicien n'a ni caisse ni commandes : l'API les lui refuse (16/12).
+  if (!("caches" in window) || !navigator.onLine || role === "technician") return 0;
   const seen = generation.now();
   let failed = 0;
   const keep = <Body>(url: string) => fetchOne<Body>(url, seen).catch((error) => (console.warn("[hors ligne] non gardé :", error), failed++, null));
-  await Promise.all(["/admin/cash/today", "/admin/invoice-settings", ...DELIVERY_PATHS].map(keep));
+  // Le Magasin n'est pas dérangé par les commandes du site : ses ventes du jour à la place.
+  const orders = canAccess(role, "/admin/commandes");
+  const own = orders ? DELIVERY_PATHS : ["/admin/sales/today"];
+  await Promise.all(["/admin/cash/today", "/admin/invoice-settings", ...own].map(keep));
   const open = new Set<number>();
-  for (const url of ORDER_LISTS) {
+  for (const url of orders ? ORDER_LISTS : []) {
     const list = await keep<{ data: { id: number; status: string }[] }>(url);
     // Les fiches : seulement des commandes qui peuvent encore avancer.
     for (const order of list?.data ?? []) {

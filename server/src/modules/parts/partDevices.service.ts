@@ -11,7 +11,7 @@ export async function listPartDevices() {
     select: {
       id: true,
       name: true,
-      category: { select: { name: true } },
+      category: { select: { name: true, kind: true } },
       series: {
         where: withModels,
         orderBy: { id: "asc" },
@@ -19,5 +19,5 @@ export async function listPartDevices() {
       },
     },
   });
-  return brands.map(({ category, ...brand }) => ({ ...brand, category: category.name }));
+  return brands.map(({ category, ...brand }) => ({ ...brand, category: category.name, kind: category.kind }));
 }

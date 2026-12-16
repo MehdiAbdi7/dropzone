@@ -173,6 +173,12 @@ const ordersApi = api.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { id }) => ["Orders", { type: "Orders", id }, "Stats", "Products", "History"],
     }),
+    // La réservation d'un client venu la retirer, par son numéro (16/12).
+    findPickup: build.query<AdminOrder, string>({
+      query: (number) => ({ url: "/admin/pickups/find", params: { number } }),
+      transformResponse: data<AdminOrder>,
+      providesTags: ["Orders"],
+    }),
     // Valider un retrait au comptoir (14/11) : le paiement entre dans la caisse du jour.
     validatePickup: build.mutation<unknown, { id: number; method: PaymentMethod; prices?: NegotiatedPrice[] }>({
       query: ({ id, method, prices }) => ({
@@ -235,6 +241,7 @@ export const {
   useAdminOrderQuery,
   useChangeStatusMutation,
   useValidatePickupMutation,
+  useLazyFindPickupQuery,
   useShareBaridiNumberMutation,
   useReceiveAdvanceMutation,
   useOrderReceiptQuery,

@@ -322,25 +322,24 @@ describe("laborProblem", () => {
 });
 
 describe("repairCapabilities", () => {
-  it("le technicien : toute la réparation, le prix du client et le prix d'achat des pièces ; ni suppression, ni remplacement, ni correction de stock", () => {
+  it("le technicien fait la réparation et fixe le prix, sans prix d'achat ni gestion des pièces", () => {
     expect(repairCapabilities("technician")).toEqual({
       createsRepair: true,
       editsRepair: true,
       seesClientMoney: true,
       deletesRepair: false,
       replacesDevice: false,
-      createsPart: true,
-      editsPart: true,
+      createsPart: false,
+      editsPart: false,
       managesStock: false,
-      seesPartCost: true,
-      seesPartJournal: true,
+      seesPartCost: false,
+      seesPartJournal: false,
     });
   });
 
-  it("le responsable magasin : tout l'atelier sauf supprimer ; le responsable des commandes consulte", () => {
-    const manager = repairCapabilities("store_manager");
-    expect(manager).toMatchObject({ createsRepair: true, managesStock: true, seesPartCost: true, deletesRepair: false });
-    expect(repairCapabilities("order_manager")).toMatchObject({ createsRepair: false, editsRepair: false, replacesDevice: false });
+  it("le Magasin reçoit, rend et remplace ; les Commandes consultent", () => {
+    expect(repairCapabilities("store_manager")).toMatchObject({ createsRepair: true, replacesDevice: true, deletesRepair: false, createsPart: false, seesPartCost: false });
+    expect(repairCapabilities("order_manager")).toMatchObject({ createsRepair: false, editsRepair: false, seesClientMoney: true });
   });
 
   it("le vendeur : la vente, sans le stock ni le prix d'achat", () => {

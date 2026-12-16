@@ -41,7 +41,10 @@ function RepairsList() {
   const [text, setText] = useState("");
   const [creating, setCreating] = useState(false);
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
-  const caps = repairCapabilities(useAdminRole());
+  const role = useAdminRole();
+  const caps = repairCapabilities(role);
+  // La liste des rendues suit la caisse du jour, que le technicien n'a pas (16/12).
+  const followsCash = role !== "technician";
   const repairWindow = useRepairWindow();
   // La recherche attend une pause dans la saisie : chaque touche relancerait la requête.
   const search = useDebouncedValue(parseRepairSearch(text));
@@ -54,10 +57,12 @@ function RepairsList() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl sm:text-3xl">Réparations</h1>
         <div className="flex items-center gap-2">
-          <button type="button" className="btn btn-secondary gap-2" onClick={() => setListOpen(true)}>
-            <ListIcon />
-            Liste des réparations
-          </button>
+          {followsCash ? (
+            <button type="button" className="btn btn-secondary gap-2" onClick={() => setListOpen(true)}>
+              <ListIcon />
+              Liste des réparations
+            </button>
+          ) : null}
           {caps.createsRepair ? (
             <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
               Nouvelle réparation
@@ -111,7 +116,9 @@ function RepairsList() {
         />
       )}
 
-      <RepairsTodayDialog open={listOpen} onClose={() => setListOpen(false)} showMoney={caps.seesClientMoney} onOpenRepair={repairWindow.open} />
+      {followsCash ? (
+        <RepairsTodayDialog open={listOpen} onClose={() => setListOpen(false)} showMoney={caps.seesClientMoney} onOpenRepair={repairWindow.open} />
+      ) : null}
       <RepairCreateForm
         open={creating}
         onClose={() => setCreating(false)}

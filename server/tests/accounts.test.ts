@@ -264,9 +264,9 @@ describe("le compte technicien", () => {
     const { agent: admin } = await loginAs("admin", "boss@test.dz");
     expect((await tech.agent.get("/admin/repairs")).status).toBe(200);
     expect((await admin.patch(`/admin/accounts/${tech.user.id}`).send({ role: "seller" })).status).toBe(200);
-    expect((await tech.agent.get("/admin/parts/1/movements")).status).toBe(403);
+    expect((await tech.agent.patch("/admin/trade-ins/999999").send({})).status).toBe(403);
     expect((await admin.patch(`/admin/accounts/${tech.user.id}`).send({ role: "technician" })).status).toBe(200);
-    expect((await tech.agent.get("/admin/parts/1/movements")).status).not.toBe(403);
+    expect((await tech.agent.patch("/admin/trade-ins/999999").send({})).status).not.toBe(403);
   });
 
   it("l'admin le désactive : refusé tout de suite ; il lui donne un nouveau mot de passe", async () => {

@@ -88,6 +88,7 @@ describe("GET /admin/part-devices", () => {
         id: iphone.id,
         name: "iPhone",
         category: "Smartphones",
+        kind: "phone",
         series: [{ id: series.id, name: "iPhone 13", models: [{ id: second, name: "iPhone 13 Pro" }, { id: first, name: "iPhone 13" }] }],
       },
     ]);

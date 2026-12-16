@@ -226,15 +226,12 @@ export function repairCapabilities(role: Role): RepairCapabilities {
     seesPartJournal: false,
   };
   if (role === "admin") return Object.fromEntries(Object.keys(none).map((key) => [key, true])) as RepairCapabilities;
-  // Le technicien (décision de Mehdi, 21/11 : chaque rôle a toutes les infos de sa page) fait toute la réparation : il
-  // crée et modifie la fiche, fixe le prix, voit l'argent du client et le prix d'achat des pièces. Il ne supprime pas
-  // une fiche, ne remplace pas un appareil (la caisse), ne corrige pas un stock et ne gère pas les catégories.
-  if (role === "technician") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, createsPart: true, editsPart: true, seesPartCost: true, seesPartJournal: true };
-  // Le responsable magasin : tout l'atelier, sauf supprimer une fiche.
-  if (role === "store_manager") return { createsRepair: true, editsRepair: true, seesClientMoney: true, deletesRepair: false, replacesDevice: true, createsPart: true, editsPart: true, managesStock: true, seesPartCost: true, seesPartJournal: true };
-  // Le responsable des commandes consulte seulement (13/12).
+  // Depuis le 16/12 : seul le Gérant voit un prix d'achat et tient les pièces. Le technicien fait la réparation (fiche,
+  // prix pour le client, étapes) ; le Magasin la reçoit, la rend et peut remplacer un appareil sous garantie.
+  if (role === "technician") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true };
+  if (role === "store_manager" || role === "seller") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, replacesDevice: true };
+  // Les Commandes consultent seulement (13/12).
   if (role === "order_manager") return { ...none, seesClientMoney: true };
-  if (role === "seller") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, replacesDevice: true };
   return none;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useRef, useState, type FormEvent } from "react";
 import { useChoicesQuery } from "@/features/admin/api/choicesApi";
 import { useDismantleTradeInMutation, useUseTradeInPartMutation, type TradeInRow } from "@/features/admin/api/exchangeApi";
@@ -207,7 +208,9 @@ function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
   const guess = chosen ? guessReplacedPart(labels, chosen.name, categories?.find((category) => category.id === chosen.categoryId)?.name ?? "") : null;
   const replacedPart = picked ?? guess ?? "";
   const [spendPart, { isLoading, error }] = useUseTradeInPartMutation();
-  const cost = chosen ? chosen.purchasePrice * quantity : 0;
+  // Sans prix d'achat reçu (autre compte que le Gérant), rien à additionner.
+  const owner = useIsOwner();
+  const cost = owner && chosen ? chosen.purchasePrice * quantity : 0;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -227,7 +230,12 @@ function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
         allCategories
         details={(part) => (
           <>
-            Achat <Cost>{formatPrice(part.purchasePrice)}</Cost> · <StockText stock={part.stock} />
+            {owner ? (
+              <>
+                Achat <Cost>{formatPrice(part.purchasePrice)}</Cost> ·{" "}
+              </>
+            ) : null}
+            <StockText stock={part.stock} />
           </>
         )}
         action={(part) => (
@@ -268,10 +276,12 @@ function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
                 ))}
               </select>
             </label>
-            <p className="text-sm" aria-live="polite">
-              S&apos;ajoute au coût de l&apos;appareil : <Cost label="Prix d'achat de la pièce">{formatPrice(cost)}</Cost>, soit{" "}
-              <Cost label="Coût de l'appareil">{formatPrice(tradeIn.price + tradeIn.repairCost + cost)}</Cost> en tout.
-            </p>
+            {owner ? (
+              <p className="text-sm" aria-live="polite">
+                S&apos;ajoute au coût de l&apos;appareil : <Cost label="Prix d'achat de la pièce">{formatPrice(cost)}</Cost>, soit{" "}
+                <Cost label="Coût de l'appareil">{formatPrice(tradeIn.price + tradeIn.repairCost + cost)}</Cost> en tout.
+              </p>
+            ) : null}
           </>
         ) : (
           <p className="text-sm text-ink-muted">Choisis la pièce utilisée.</p>

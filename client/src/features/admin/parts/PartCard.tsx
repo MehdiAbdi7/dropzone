@@ -11,7 +11,7 @@ import PartFormDialog from "./PartFormDialog";
 import PartJournalDialog from "./PartJournalDialog";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { repairCapabilities } from "@/features/admin/repairs/repairsView";
-import { isOutOfStock, partState } from "./partsView";
+import { isOutOfStock, partFullState, partState } from "./partsView";
 
 // Une pièce de l'atelier, en CARTE (21/11, avant : une ligne) : le nom, les deux prix, le stock en pastille (rouge
 // « Épuisée » à 0 : la pièce reste affichée pour qu'on voie ce qu'il faut racheter), puis les gestes en bas. La page
@@ -87,7 +87,7 @@ export default function PartCard({ part, categoryName, line = false, models }: {
       <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
         <div className="min-w-0 flex-1 basis-48">
           <h3 className="font-display text-sm font-bold leading-snug">{part.name}</h3>
-          {partState(part) ? <p className="text-xs font-semibold">{partState(part)}</p> : null}
+          <p className="text-xs font-semibold">{partFullState(part)}</p>
           {models ? <p className="truncate text-xs text-ink-muted">{models}</p> : null}
         </div>
         {stock}

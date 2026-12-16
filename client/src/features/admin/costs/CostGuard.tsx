@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { isNetworkError } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
+import { useAdminRole } from "../AdminRoleContext";
 import { useCanEdit } from "../ReadOnly";
 import { MASKED_COST, isCostVisible, nextExpiry, stillRevealed, withReveal, withoutReveal, type Revealed } from "./costVisibility";
 import CostPinDialog from "./CostPinDialog";
@@ -40,7 +41,8 @@ const CostGuardContext = createContext<CostGuard>({
 });
 
 export function CostGuardProvider({ children }: { children: ReactNode }) {
-  const status = useCostPinStatusQuery();
+  // Le code ne sert qu'au Gérant (16/12) : les autres comptes ne reçoivent aucun prix d'achat, on ne demande rien pour eux.
+  const status = useCostPinStatusQuery(undefined, { skip: useAdminRole() !== "admin" });
   const [verify] = useVerifyCostPinMutation();
   const [revealed, setRevealed] = useState<Revealed>({});
   // Le prix dont on tape le code : la fenêtre est ouverte tant qu'il y en a un.
@@ -148,6 +150,7 @@ function pressable(action: () => void) {
 // `id` est la clé partagée avec les autres endroits qui montrent ce même prix.
 export function Cost({ children, label = "Prix d'achat", id }: { children: ReactNode; label?: string; id?: string }) {
   const { visible, reveal, hide } = useCostReveal(id);
+  if (useAdminRole() !== "admin") return <span className="text-ink-muted">réservé au Gérant</span>;
   if (visible) {
     return (
       <span {...pressable(hide)} title="Toucher pour recacher" aria-label={`${label} affiché : toucher pour recacher`} className="cursor-pointer">
@@ -187,7 +190,15 @@ export function CostInput({
   const { visible, reveal, keepAlive } = useCostReveal(revealKey);
   // En consultation (15/12), un `fieldset disabled` entoure la fiche et désactive boutons et champs : le prix s'affiche
   // alors comme partout (`Cost`, qui reste touchable), sans champ pour le saisir.
-  if (!useCanEdit()) {
+  const canEdit = useCanEdit();
+  if (useAdminRole() !== "admin") {
+    return (
+      <p id={id} className={`${className} text-ink-muted`}>
+        Réservé au Gérant
+      </p>
+    );
+  }
+  if (!canEdit) {
     return (
       <p id={id} className={className}>
         <Cost id={revealKey}>{value ? formatPrice(Number(value)) : "Non renseigné"}</Cost>

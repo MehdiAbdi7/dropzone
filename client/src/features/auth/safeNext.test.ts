@@ -20,9 +20,9 @@ describe("safeNext", () => {
     expect(safeNext(undefined, "/admin", ORIGIN)).toBe("/admin");
   });
 
-  // Le repli est donné par l'appelant : tout le personnel arrive sur son tableau de bord (04/12).
-  it("sans page demandée, envoie le personnel sur /admin et le client sur /compte", () => {
-    for (const role of ["seller", "order_manager", "technician", "admin"] as const) {
+  // Le repli est donné par l'appelant : le Gérant et les Commandes arrivent sur le tableau de bord (16/12).
+  it("sans page demandée, envoie le Gérant et les Commandes sur /admin, le client sur /compte", () => {
+    for (const role of ["order_manager", "admin"] as const) {
       expect(safeNext(undefined, homeFor(role), ORIGIN), role).toBe("/admin");
     }
     expect(safeNext(undefined, homeFor("customer"), ORIGIN)).toBe("/compte");

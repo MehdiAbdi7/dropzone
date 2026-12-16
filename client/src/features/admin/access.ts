@@ -7,27 +7,31 @@ import type { Role } from "@/types/api";
 // Depuis le 04/12, deux questions séparées : « voir » (canAccess) et « modifier » (canEdit). Chaque rôle modifie les
 // pages de son métier et regarde les autres, pour que personne n'ait un back-office vide.
 //
-// Depuis le 13/12 : l'admin (le « Gérant ») a tout ; le responsable magasin a tout sauf les pages sensibles ci-dessous ;
-// les autres ne touchent ni à ces pages ni aux Statistiques, même en consultation.
-type StaffRole = Exclude<Role, "admin" | "store_manager" | "customer">;
+// Depuis le 16/12, quatre comptes (docs/superpowers/specs/2026-12-16-quatre-comptes-design.md) : l'admin (le « Gérant »)
+// a tout ; `store_manager` est le Magasin (le PC de la caisse) ; `order_manager` les Commandes du site ; `technician`
+// l'atelier, qui n'a que sa page. `seller` n'est plus proposé à la création.
+type StaffRole = Exclude<Role, "admin" | "customer">;
 
-// Au Gérant seul.
-const OWNER_ONLY = ["/admin/reglages", "/admin/comptes"];
-
-// Les pages que chaque rôle modifie. Le tableau de bord (« /admin » seul) est à tout le personnel.
+// Les pages que chaque rôle modifie.
 const EDITS: Record<StaffRole, string[]> = {
+  store_manager: ["/admin/compte", "/admin/vente", "/admin/echange", "/admin/reparations", "/admin/facture", "/admin/magasin"],
   seller: ["/admin/compte", "/admin/reparations", "/admin/vente", "/admin/echange", "/admin/facture"],
   order_manager: ["/admin/compte", "/admin/vente", "/admin/livraisons", "/admin/commandes", "/admin/notifications", "/admin/facture"],
-  technician: ["/admin/compte", "/admin/reparations", "/admin/pieces", "/admin/reprises"],
+  technician: ["/admin/compte", "/admin/reparations", "/admin/reprises"],
 };
 
 // Les pages qu'il regarde sans pouvoir les modifier.
 const CATALOGUE = ["/admin/catalogue", "/admin/produits", "/admin/reprises"];
 const VIEWS: Record<StaffRole, string[]> = {
+  store_manager: ["/admin/catalogue", "/admin/produits", "/admin/pieces"],
   seller: [...CATALOGUE, "/admin/livraisons", "/admin/commandes", "/admin/pieces", "/admin/clients"],
   order_manager: [...CATALOGUE, "/admin/echange", "/admin/reparations", "/admin/pieces", "/admin/clients"],
-  technician: [...CATALOGUE, "/admin/vente", "/admin/echange", "/admin/livraisons", "/admin/commandes"],
+  technician: ["/admin/pieces"],
 };
+
+// Le Magasin et le Technicien n'ont pas de tableau de bord (ni chiffres à montrer sur le PC de la caisse, ni autre page que
+// l'atelier) : ils arrivent sur leur travail.
+const HOMES: Partial<Record<Role, string>> = { store_manager: "/admin/vente", technician: "/admin/reparations" };
 
 // Sans réseau (10/12), seul le travail du magasin se modifie : ses gestes sont gardés sur l'appareil et partent au
 // retour du réseau (lib/offline). Le reste (catalogue, comptes, réglages, dépenses…) se consulte seulement.
@@ -49,18 +53,16 @@ export const isBackOffice = (role: Role) => role !== "customer";
 export function canEdit(role: Role, path: string): boolean {
   if (role === "customer") return false;
   if (role === "admin") return under(path, "/admin");
-  if (role === "store_manager") return under(path, "/admin") && !underAny(path, OWNER_ONLY);
-  return isDashboard(path) || underAny(path, EDITS[role]);
+  return (isDashboard(path) && !HOMES[role]) || underAny(path, EDITS[role]);
 }
 
 export function canAccess(role: Role, path: string): boolean {
   if (canEdit(role, path)) return true;
-  if (role === "customer" || role === "admin" || role === "store_manager") return false;
+  if (role === "customer" || role === "admin") return false;
   return underAny(path, VIEWS[role]) && !underAny(path, ADMIN_ONLY);
 }
 
-// La première page : le tableau de bord pour tout le personnel. Là où l'on arrive après sa connexion, et où l'on
-// est renvoyé quand on ouvre une page fermée.
+// La première page : où l'on arrive après sa connexion, et où l'on est renvoyé quand on ouvre une page fermée.
 export function homeFor(role: Role): string {
-  return isBackOffice(role) ? "/admin" : "/compte";
+  return isBackOffice(role) ? (HOMES[role] ?? "/admin") : "/compte";
 }

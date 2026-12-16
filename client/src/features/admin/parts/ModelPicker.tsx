@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { usePartDevicesQuery } from "@/features/admin/api/partsApi";
-import { modelOptions, modelSuggestions } from "./partsView";
+import { brandsOf, modelOptions, modelSuggestions, type PartDevice } from "./partsView";
 
 // Les appareils sur lesquels va une pièce (03/12) : on tape un modèle, on le touche pour l'ajouter ; un appareil choisi
 // se retire en le touchant. Aucun est permis : la pièce se retrouve alors dans « Sans appareil ».
-export default function ModelPicker({ value, onChange }: { value: number[]; onChange: (ids: number[]) => void }) {
+export default function ModelPicker({ device, value, onChange }: { device: PartDevice; value: number[]; onChange: (ids: number[]) => void }) {
   const [search, setSearch] = useState("");
   const { data: brands } = usePartDevicesQuery();
-  const options = modelOptions(brands ?? []);
-  const chosen = options.filter((option) => value.includes(option.id));
+  // Les appareils proposés sont du type de la pièce ; un appareil déjà lié reste montré, quel qu'il soit.
+  const options = modelOptions(brandsOf(brands ?? [], device));
+  const chosen = modelOptions(brands ?? []).filter((option) => value.includes(option.id));
   const suggestions = modelSuggestions(options, search, value);
 
   return (

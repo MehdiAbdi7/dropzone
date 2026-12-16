@@ -15,6 +15,7 @@ const SCREENS = [
   "/admin/reparations",
   "/admin/pieces",
   "/admin/caisse",
+  "/admin/magasin",
   "/admin/statistiques",
   "/admin/clients",
   "/admin/catalogue",
@@ -45,6 +46,7 @@ export function readsFor(role: Role, today: string): string[] {
   // Le tableau de bord, un par rôle.
   when(role === "admin", "/admin/stats", "/admin/stats/overview?days=7", "/admin/stats/overview?days=30");
   when(role === "technician", "/admin/parts");
+  when(role === "store_manager", "/admin/sales/today");
   // La vente (formulaire de commande).
   when(canEdit(role, "/admin/vente"), "/store/hours", "/store/reservation");
   when(canAccess(role, "/admin/clients"), "/admin/customers?page=1");

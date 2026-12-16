@@ -599,6 +599,27 @@ async function withSheets<Item extends { reference: string; productId: number | 
   });
 }
 
+// Le compte Magasin (16/12) ne relit qu'une vente faite au magasin aujourd'hui, ou une réservation qui attend son client.
+export async function storeCanRead(id: number, now: Date = new Date()) {
+  const [waiting, soldToday] = await Promise.all([
+    prisma.order.findFirst({ where: { id, type: "pickup", status: "reserved" }, select: { id: true } }),
+    prisma.moneyMovement.findFirst({
+      where: { orderId: id, businessDate: new Date(`${algiersDate(now)}T00:00:00Z`), kind: { in: ["sale", "pickup", "exchange"] } },
+      select: { id: true },
+    }),
+  ]);
+  return waiting !== null || soldToday !== null;
+}
+
+// La réservation d'un client venu la retirer, par son numéro.
+export async function findPickup(wanted: WantedNumber) {
+  const order = await prisma.order.findFirst({ where: { ...wanted, type: "pickup", status: "reserved" }, orderBy: { id: "desc" }, select: { id: true } });
+  if (!order) {
+    throw new AppError(404, "Aucune réservation en attente à ce numéro");
+  }
+  return getAdminOrder(order.id);
+}
+
 export async function getAdminOrder(id: number) {
   const order = await prisma.order.findUnique({
     where: { id },

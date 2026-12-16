@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { usePartCategoriesQuery, usePartsQuery, type PartRow } from "@/features/admin/api/partsApi";
-import { activeCategoryId, partsOfModel, partState, visibleParts } from "./partsView";
+import { usePartCategoriesQuery, usePartDevicesQuery, usePartsQuery, type PartRow } from "@/features/admin/api/partsApi";
+import { activeCategoryId, partsOfModel, partState, visibleParts, categoriesOf, deviceOfModel, namedByDevice } from "./partsView";
 
 // Choisir une pièce du stock : les catégories en pastilles, une recherche dans la catégorie choisie, puis la liste avec
 // le stock. Partagé par les réparations et les reprises : chaque écran dit seulement ce qu'il écrit sous le nom
@@ -24,7 +24,11 @@ export default function PartPicker({
   footer?: (categoryId: number) => ReactNode;
 }) {
   const { data: parts } = usePartsQuery("");
-  const { data: categories } = usePartCategoriesQuery();
+  const { data: everyCategory } = usePartCategoriesQuery();
+  const { data: brands } = usePartDevicesQuery();
+  // Sur un appareil connu, seules les catégories de son type (16/12) ; sinon toutes, celles des PC marquées « (PC) ».
+  const device = deviceOfModel(brands ?? [], modelId);
+  const categories = everyCategory ? (device ? categoriesOf(everyCategory, device) : namedByDevice(everyCategory)) : undefined;
   const [wanted, setWanted] = useState<number | null>(null);
   const [text, setText] = useState("");
   // `null` : pas encore choisi, on suit les pièces (celles de l'appareil s'il y en a, sinon toutes).
@@ -36,7 +40,8 @@ export default function PartPicker({
   const searching = text.trim() !== "";
   // Tant qu'aucune pastille n'a été touchée, la recherche cherche partout ; ensuite, dans la catégorie choisie.
   const open = searching && wanted === null ? null : active;
-  const shown = visibleParts(restricted ? forDevice : (parts ?? []), open, text);
+  const known = new Set((categories ?? []).map((category) => category.id));
+  const shown = visibleParts(restricted ? forDevice : (parts ?? []).filter((part) => known.has(part.categoryId)), open, text);
   const categoryName = (id: number) => categories?.find((category) => category.id === id)?.name;
   const chips = [...(allCategories ? [{ id: null, name: "Toutes" }] : []), ...(categories ?? [])];
 

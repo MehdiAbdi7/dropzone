@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useState, type SetStateAction } from "react";
 import { CloseIcon, EyeIcon, SwapIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS, PAYMENT_METHOD_LABELS } from "@/config/catalog";
@@ -58,6 +59,7 @@ export default function ModePanel({
 }) {
   const ticket = useTicket(mode, state, setState);
   const { isVisible } = useCosts();
+  const owner = useIsOwner();
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   // La ligne que « Changer » remplace : le prochain choix prend sa place.
@@ -206,7 +208,7 @@ export default function ModePanel({
                       <p className="text-xs text-ink-muted">
                         Catalogue : {formatPrice(line.listPrice)}
                         {/* La limite de la négociation : ce que l'appareil a coûté au magasin, derrière le code. */}
-                        {line.hit.purchasePrice === null ? null : (
+                        {!owner || line.hit.purchasePrice === null ? null : (
                           <>
                             {" · "}Achat : <Cost id={`ticket:${line.key}`}>{formatPrice(line.hit.purchasePrice)}</Cost>
                             {line.hit.purchasePrice === undefined && isVisible(`ticket:${line.key}`) ? (
