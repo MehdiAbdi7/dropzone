@@ -6,7 +6,7 @@ import Field from "@/components/ui/Field";
 import { DEVICE_KINDS, KIND_LABELS } from "@/config/catalog";
 import { useCatalogQuery, useCreateCategoryMutation } from "@/features/admin/api/catalogApi";
 import CatalogTile from "@/features/admin/catalog/CatalogTile";
-import CatalogPrintButton from "@/features/admin/catalog/print/CatalogPrintButton";
+import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
@@ -42,7 +42,7 @@ export default function CatalogPage() {
           <h1 className="text-2xl sm:text-3xl">Produits</h1>
           <p className="text-ink-muted">Ajoute et personnalise les produits, par catégorie.</p>
         </div>
-        <CatalogPrintButton />
+        <StockExportButton />
       </div>
       <div className="flex flex-wrap gap-2">
         <CanEdit>

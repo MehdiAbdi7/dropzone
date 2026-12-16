@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import { useAdminProductsQuery } from "@/features/admin/api/productsApi";
 import { useBrandsQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
+import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
 import CategoryFilter from "@/features/admin/products/CategoryFilter";
 import EditDialog from "@/features/admin/products/EditDialog";
 import StockVariants from "@/features/admin/products/StockVariants";
@@ -73,11 +74,15 @@ function Stock() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl sm:text-3xl">Stock</h1>
-        <CanEdit>
-          <Link href="/admin/produits/nouveau" className="btn btn-primary">
-            Nouveau produit
-          </Link>
-        </CanEdit>
+        <div className="flex flex-wrap gap-2">
+          {/* L'export part de la catégorie et de la marque affichées. */}
+          <StockExportButton scope={{ categoryId: selectedCategory?.id, brandId: brand ?? undefined }} />
+          <CanEdit>
+            <Link href="/admin/produits/nouveau" className="btn btn-secondary">
+              Nouveau produit
+            </Link>
+          </CanEdit>
+        </div>
       </div>
 
       {/* Un champ de recherche et un bouton « Filtres » : tout le reste est dans une fenêtre (refonte du 18/11). */}

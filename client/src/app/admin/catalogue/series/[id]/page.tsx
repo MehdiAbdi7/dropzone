@@ -1,6 +1,6 @@
 "use client";
 
-import CatalogPrintButton from "@/features/admin/catalog/print/CatalogPrintButton";
+import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -77,7 +77,7 @@ function SeriesView({ data }: { data: AdminSeriesPage }) {
       />
 
       <div className="flex justify-end">
-        <CatalogPrintButton scope={{ seriesId: series.id }} />
+        <StockExportButton scope={{ seriesId: series.id }} />
       </div>
 
       <section aria-labelledby="series-title" className="card overflow-hidden p-3 sm:p-4">
