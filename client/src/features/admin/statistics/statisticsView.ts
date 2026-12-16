@@ -95,16 +95,30 @@ export function trend(sales: Sale[], { from, to }: Range, days: { date: string; 
   return [...points.values()];
 }
 
-// Les jours de la semaine, dans l'ordre d'ici : la semaine commence le samedi.
-export const WEEKDAYS = ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"];
+// L'heure d'Alger (UTC+1 toute l'année) d'un instant : 14 pour « 13:20:00Z ».
+export const algiersHour = (instant: string): number => new Date(Date.parse(instant) + 60 * 60 * 1000).getUTCHours();
 
-export function byWeekday(sales: Sale[]): { label: string; count: number; amount: number }[] {
-  const days = WEEKDAYS.map((label) => ({ label, count: 0, amount: 0 }));
-  for (const sale of sales) {
-    // getUTCDay : 0 = dimanche ; +1 pour que samedi tombe à 0.
-    const day = days[(asDate(sale.date).getUTCDay() + 1) % 7];
-    day.count += 1;
-    day.amount += sale.amount;
-  }
-  return days;
+// Une journée heure par heure (16/12) : de 9h à 21h au moins, élargi aux heures où il y a eu des ventes. Une vente compte à
+// l'heure de son premier encaissement.
+export function hourly(sales: { saleAt?: string | null; total: number }[]): TrendPoint[] {
+  const hours = sales.flatMap((sale) => (sale.saleAt ? [{ hour: algiersHour(sale.saleAt), amount: sale.total }] : []));
+  const first = Math.min(9, ...hours.map((sale) => sale.hour));
+  const last = Math.max(20, ...hours.map((sale) => sale.hour));
+  return Array.from({ length: last - first + 1 }, (_, index) => {
+    const hour = first + index;
+    const inHour = hours.filter((sale) => sale.hour === hour);
+    return {
+      key: String(hour),
+      label: `${hour}h`,
+      full: `De ${hour}h à ${hour + 1}h`,
+      amount: inHour.reduce((sum, sale) => sum + sale.amount, 0),
+      count: inHour.length,
+      collected: 0,
+    };
+  });
+}
+
+// Le moment où on a le plus vendu (en montant), pour la phrase sous le graphique. null sans aucune vente.
+export function bestPoint(points: TrendPoint[]): TrendPoint | null {
+  return points.reduce<TrendPoint | null>((best, point) => (point.amount > (best?.amount ?? 0) ? point : best), null);
 }

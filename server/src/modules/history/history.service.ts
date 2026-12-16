@@ -246,14 +246,15 @@ export async function getHistory(query: HistoryQuery) {
   const rows = query.full ? found : found.slice(0, MAX_ORDERS);
   const orderMovements = await prisma.moneyMovement.findMany({
     where: { orderId: { in: rows.map((order) => order.id) } },
-    select: { orderId: true, amount: true, kind: true, businessDate: true, method: true },
+    select: { orderId: true, amount: true, kind: true, businessDate: true, method: true, createdAt: true },
   });
   const orders = rows.map((order) => {
     const own = orderMovements.filter((movement) => movement.orderId === order.id);
-    const saleDates = own
-      .filter((movement) => ["sale", "pickup", "delivery", "exchange"].includes(movement.kind))
-      .map((movement) => isoDay(movement.businessDate))
-      .sort();
+    const sales = own.filter((movement) => ["sale", "pickup", "delivery", "exchange"].includes(movement.kind));
+    const saleDates = sales.map((movement) => isoDay(movement.businessDate)).sort();
+    // L'instant du premier encaissement (16/12) : le graphique d'une journée range les ventes par heure, avec la même règle
+    // que le tableau de bord.
+    const saleAt = sales.map((movement) => movement.createdAt.toISOString()).sort()[0] ?? null;
     return {
       id: order.id,
       number: order.number,
@@ -279,6 +280,7 @@ export async function getHistory(query: HistoryQuery) {
       advanceAmount: order.advanceAmount,
       cashedOn: [...new Set(saleDates)],
       saleDate: saleDates[0] ?? null,
+      saleAt,
       // Le bénéfice n'a de sens que pour une vente faite : une réservation n'en a pas encore.
       profit: saleDates.length > 0 ? orderProfit(order.items) : null,
       // La réduction accordée (lot 3) ; 0 sans prix catalogue connu (commande d'avant le lot 3).

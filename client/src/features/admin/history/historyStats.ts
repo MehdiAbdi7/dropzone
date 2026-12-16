@@ -13,6 +13,9 @@ export function evolution(current: number, previous: number): number | null {
   return Math.round(((current - previous) / Math.abs(previous)) * 100);
 }
 
+// La clé du bénéfice des Statistiques (06/12) : un seul code débloque la carte, la colonne de la liste et la feuille.
+export const PROFIT_KEY = "history:profit";
+
 // Le panier moyen : ce que rapporte une vente en moyenne.
 export const averageBasket = (revenue: number, salesCount: number): number => (salesCount === 0 ? 0 : Math.round(revenue / salesCount));
 

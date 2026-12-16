@@ -104,6 +104,8 @@ describe("GET /admin/history", () => {
     expect(fourteenth.totals).toMatchObject({ collected: 100, salesCount: 1, profit: 20 });
     expect(fourteenth.orders).toHaveLength(1);
     expect(fourteenth.orders[0]).toMatchObject({ id: order.id, paid: 100, saleDate: "2026-11-14", cashedOn: ["2026-11-14"] });
+    // L'heure du premier encaissement, pour le graphique d'une journée.
+    expect(typeof fourteenth.orders[0].saleAt).toBe("string");
   });
 
   it("calcule le bénéfice : cadeaux comptés, livraison exclue, prix d'achat inconnu mis à part", async () => {

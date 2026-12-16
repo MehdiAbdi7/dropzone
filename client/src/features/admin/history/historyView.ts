@@ -87,6 +87,29 @@ export function shiftView(view: HistoryView, step: -1 | 1): HistoryView {
 
 const short = (day: string) => day.split("-").reverse().join("/");
 
+// Le nom de la période en mots de tous les jours (16/12) : « Aujourd'hui », « Hier », « Ce mois-ci »… avec la date exacte
+// en dessous. Une autre période garde son nom (« Lundi 14 décembre 2026 »), sans rien en dessous.
+export function friendlyTitle(view: HistoryView, today: string): { title: string; detail: string | null } {
+  const exact = viewTitle(view);
+  if (view.kind === "day" && view.anchor === today) return { title: "Aujourd'hui", detail: exact };
+  if (view.kind === "day" && addDays(view.anchor, 1) === today) return { title: "Hier", detail: exact };
+  if (view.kind === "week" && view.anchor === today) return { title: "Les 7 derniers jours", detail: exact };
+  if (view.kind === "month" && view.anchor.slice(0, 7) === today.slice(0, 7)) return { title: "Ce mois-ci", detail: exact };
+  if (view.kind === "year" && view.anchor.slice(0, 4) === today.slice(0, 4)) return { title: "Cette année", detail: exact };
+  return { title: exact, detail: null };
+}
+
+// La période contient déjà aujourd'hui : la flèche « suivante » mènerait dans le futur, elle est désactivée.
+export const reachesToday = (view: HistoryView, today: string): boolean => viewRange(view).to >= today;
+
+// La comparaison, en clair : « par rapport à hier », « par rapport à novembre 2026 »…
+export function compareText(view: HistoryView, today: string): string {
+  const previous = shiftView(view, -1);
+  if (view.kind === "day") return view.anchor === today ? "par rapport à hier" : "par rapport à la veille";
+  if (view.kind === "week" || view.kind === "custom") return "par rapport à la période d'avant";
+  return `par rapport à ${viewTitle(previous).toLowerCase()}`;
+}
+
 export function viewTitle(view: HistoryView): string {
   if (view.kind === "week" || view.kind === "custom") {
     const { from, to } = viewRange(view);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StatLine } from "@/features/admin/api/statisticsApi";
-import { byWeekday, rankLines, trend } from "./statisticsView";
+import { bestPoint, hourly, rankLines, trend } from "./statisticsView";
 
 const line = (over: Partial<StatLine>): StatLine => ({
   category: "Smartphones",
@@ -60,13 +60,6 @@ describe("les graphiques", () => {
     expect(year).toHaveLength(12);
     expect(year[11].amount).toBe(150);
   });
-
-  it("commence la semaine le samedi", () => {
-    // Le 12/12/2026 est un samedi.
-    const days = byWeekday([{ date: "2026-12-12", amount: 10 }, { date: "2026-12-18", amount: 5 }]);
-    expect(days[0]).toEqual({ label: "Sam", count: 1, amount: 10 });
-    expect(days[6]).toEqual({ label: "Ven", count: 1, amount: 5 });
-  });
 });
 
 describe("le tri du classement", () => {
@@ -77,5 +70,22 @@ describe("le tri du classement", () => {
     ];
     const first = (sort: "units" | "revenue" | "profit") => rankLines(lines, "variant", sort)[0].label;
     expect([first("units"), first("revenue"), first("profit")]).toEqual(["iPhone 15 · 128 Go · Neuf", "iPhone 15 · 256 Go · Neuf", "iPhone 15 · 256 Go · Neuf"]);
+  });
+});
+
+describe("hourly", () => {
+  it("range les ventes à l'heure d'Alger, de 9h à 20h au moins, et trouve le meilleur moment", () => {
+    // 13:20 UTC = 14:20 à Alger ; 21:05 UTC = 22:05 à Alger, ce qui élargit la journée jusqu'à 22h.
+    const points = hourly([
+      { saleAt: "2026-12-16T13:20:00.000Z", total: 100_000 },
+      { saleAt: "2026-12-16T13:50:00.000Z", total: 50_000 },
+      { saleAt: "2026-12-16T21:05:00.000Z", total: 20_000 },
+      { saleAt: null, total: 999 },
+    ]);
+    expect(points[0].label).toBe("9h");
+    expect(points.at(-1)?.label).toBe("22h");
+    expect(points.find((point) => point.label === "14h")).toMatchObject({ amount: 150_000, count: 2, full: "De 14h à 15h" });
+    expect(bestPoint(points)?.label).toBe("14h");
+    expect(bestPoint(hourly([]))).toBeNull();
   });
 });
