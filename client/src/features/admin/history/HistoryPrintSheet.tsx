@@ -12,7 +12,7 @@ function Table({ table }: { table: SheetTable }) {
   const pad = table.title ? "px-3 py-2.5" : "py-1";
   const cell = (index: number) => `${table.numeric.includes(index) ? num : ""} ${table.bold?.includes(index) ? "font-bold" : ""}`;
   return (
-    <table className={`w-full border-collapse ${table.widths ? "table-fixed" : ""}`}>
+    <table className={`w-full border-collapse ${table.widths ? "table-fixed" : ""} ${table.dense ? "text-[7.5px] [&_th]:text-[6.5px] [&_th]:break-words [&_td]:break-words" : ""}`}>
       {table.title ? <caption className="pb-2 text-left text-[12px] font-bold">{table.title}</caption> : null}
       {table.widths ? (
         <colgroup>
@@ -31,15 +31,21 @@ function Table({ table }: { table: SheetTable }) {
         </tr>
       </thead>
       <tbody>
-        {table.rows.map((row, rowIndex) => (
-          <tr key={rowIndex}>
-            {row.map((value, index) => (
-              <td key={index} className={`${td} ${pad} ${cell(index)}`}>
-                {value}
-              </td>
-            ))}
-          </tr>
-        ))}
+        {table.rows.map((row, rowIndex) => {
+          // Une première case étalée (`spans`) couvre les cases suivantes de sa ligne : elles ne sont pas écrites.
+          const span = table.spans?.[rowIndex] ?? 1;
+          return (
+            <tr key={rowIndex} className={`${table.boldRows?.includes(rowIndex) ? "font-bold" : ""} ${table.shadedRows?.includes(rowIndex) ? "bg-[#dce3ff]" : ""}`}>
+              {row.map((value, index) =>
+                index > 0 && index < span ? null : (
+                  <td key={index} colSpan={index === 0 && span > 1 ? span : undefined} className={`${td} ${pad} ${cell(index)}`}>
+                    {value}
+                  </td>
+                ),
+              )}
+            </tr>
+          );
+        })}
       </tbody>
       {table.foot ? (
         <tfoot>

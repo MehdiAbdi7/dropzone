@@ -1,4 +1,5 @@
 import type { SheetProduct, SheetVariant } from "@/features/admin/api/catalogSheetApi";
+import { OPTION_ORDER, SPEC_ORDER } from "@/config/catalog";
 import type { Condition, ProductStatus } from "@/types/api";
 
 // L'export du stock (17/12, refonte demandée par Mehdi), sans écran ni fichier : quels produits garder (cases à cocher),
@@ -116,16 +117,19 @@ export function exportLines(products: SheetProduct[], filters: Filters): Line[] 
   );
 }
 
-export type Part = { title: string; condition: Condition; lines: Line[] };
+export type Part = { title: string; lines: Line[] };
 export type Group = { title: string; parts: Part[] };
+// Les neufs d'un côté, les occasions de l'autre : deux tableaux qui ne se mélangent jamais (demande de Mehdi, 16/12).
+export type Section = { condition: Condition; label: "Neufs" | "Occasions"; groups: Group[] };
 export type Level = "category" | "brand" | "series" | "model";
 export const LEVEL_LABELS: Record<Level, string> = { category: "Catégorie", brand: "Marque", series: "Série", model: "Modèle" };
+export const CONDITION_LABELS: Record<Condition, Section["label"]> = { new: "Neufs", refurbished: "Occasions" };
 
-// Le rangement, choisi tout seul : plusieurs catégories, un paquet par catégorie ; une seule, un paquet par marque ; une
-// seule marque, un paquet par série ; une seule série, un paquet par modèle. Dans chaque paquet, une partie par ce qui reste
-// en dessous (marque et série, série, ou modèle), les neufs puis les occasions : les deux ne se mélangent jamais. Les
-// lignes d'une partie suivent l'ordre choisi.
-export function arrange(lines: Line[], sortBy: SortBy): { level: Level; groups: Group[] } {
+// Le rangement, choisi tout seul. D'abord les neufs, puis les occasions, chacun à part. Ensuite, sur l'ensemble : plusieurs
+// catégories, un paquet par catégorie ; une seule, un paquet par marque ; une seule marque, un paquet par série ; une
+// seule série, un paquet par modèle. Dans chaque paquet, une partie par ce qui reste en dessous (marque et série, série ou
+// modèle). Les lignes d'une partie suivent l'ordre choisi.
+export function arrange(lines: Line[], sortBy: SortBy): { level: Level; sections: Section[] } {
   const count = (key: (product: SheetProduct) => string) => unique(lines.map((line) => key(line.product))).length;
   const level: Level = count(categoryOf) > 1 ? "category" : count(brandKey) > 1 ? "brand" : count(seriesKey) > 1 ? "series" : "model";
   const groupOf: Record<Level, (product: SheetProduct) => string> = { category: categoryOf, brand: brandOf, series: seriesOf, model: modelOf };
@@ -133,22 +137,27 @@ export function arrange(lines: Line[], sortBy: SortBy): { level: Level; groups: 
     category: (product) => `${brandOf(product)} · ${seriesOf(product)}`,
     brand: seriesOf,
     series: modelOf,
-    model: () => "",
+    model: modelOf,
   };
   const compare = (a: Line, b: Line) => PRICE[sortBy](a, b) || byName(a, b);
-  const groups = unique(lines.map((line) => groupOf[level](line.product))).map((title) => {
-    const inGroup = lines.filter((line) => groupOf[level](line.product) === title);
-    const parts = unique(inGroup.map((line) => partOf[level](line.product))).flatMap((name) =>
-      (["new", "refurbished"] as const).flatMap((condition) => {
-        const kept = inGroup.filter((line) => partOf[level](line.product) === name && line.variant.condition === condition).sort(compare);
-        const label = condition === "new" ? "Neufs" : "Occasions";
-        return kept.length > 0 ? [{ title: name ? `${name} · ${label}` : label, condition, lines: kept }] : [];
-      }),
-    );
-    return { title, parts };
+  const sections = (["new", "refurbished"] as const).flatMap((condition) => {
+    const kept = lines.filter((line) => line.variant.condition === condition);
+    const groups = unique(kept.map((line) => groupOf[level](line.product))).map((title) => {
+      const inGroup = kept.filter((line) => groupOf[level](line.product) === title);
+      const parts = unique(inGroup.map((line) => partOf[level](line.product))).map((name) => ({
+        title: name,
+        lines: inGroup.filter((line) => partOf[level](line.product) === name).sort(compare),
+      }));
+      return { title, parts };
+    });
+    return groups.length > 0 ? [{ condition, label: CONDITION_LABELS[condition], groups }] : [];
   });
-  return { level, groups };
+  return { level, sections };
 }
+
+// Toutes les lignes d'un paquet ou d'une section.
+export const linesOfGroup = (group: Group): Line[] => group.parts.flatMap((part) => part.lines);
+export const linesOfSection = (section: Section): Line[] => section.groups.flatMap(linesOfGroup);
 
 export type Totals = { variants: number; units: number; sale: number; cost: number; margin: number; unknown: number };
 
@@ -166,41 +175,38 @@ export function totalsOf(lines: Line[]): Totals {
 }
 
 export const optionsText = (variant: SheetVariant): string => Object.values(variant.options).join(", ") || "—";
+
+// Les noms de caractéristiques présents dans des lignes, dans l'ordre du catalogue (les inconnus à la fin, par nom).
+const keysIn = (records: Record<string, unknown>[], order: string[]): string[] => {
+  const keys = unique(records.flatMap((record) => Object.keys(record ?? {})));
+  const rank = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
+  return keys.sort((a, b) => rank(a) - rank(b) || byText(a, b));
+};
+// Les caractéristiques des variantes (couleur, stockage, RAM, SIM…), une colonne chacune dans l'export.
+export const optionKeys = (lines: Line[]): string[] => keysIn(lines.map((line) => line.variant.options), OPTION_ORDER);
+// « Écran : 6,1 pouces », « Puce : A17 Pro »… : la fiche technique, chaque ligne avec son nom.
+export const specsDetail = (product: SheetProduct): string[] =>
+  keysIn([product.specs ?? {}], SPEC_ORDER).map((key) => `${key} : ${product.specs[key]}`);
 export const conditionText = (variant: SheetVariant): string => (variant.condition === "new" ? "Neuf" : "Occasion");
-
-// Tout ce qu'on sait de l'état d'une variante : note, batterie, boîte, pièces changées, défauts, limitations, remarque.
-export function stateDetails(variant: SheetVariant): string[] {
-  return [
-    variant.grade !== null ? `Note ${variant.grade}/10` : null,
-    variant.batteryHealth !== null ? `Batterie ${variant.batteryHealth} %` : null,
-    variant.withBox === true ? "Avec boîte" : variant.withBox === false ? "Sans boîte" : null,
-    variant.replacedParts.length > 0 ? `Pièces changées : ${variant.replacedParts.join(", ")}` : null,
-    variant.defects.length > 0 ? `Défauts : ${variant.defects.join(", ")}` : null,
-    variant.limitations.length > 0 ? `Limitations : ${variant.limitations.join(", ")}` : null,
-    variant.details,
-  ].filter((part): part is string => Boolean(part));
-}
-
-export const warrantyText = (variant: SheetVariant): string =>
-  [variant.warrantyMonths !== null ? `${variant.warrantyMonths} mois` : null, variant.origin].filter(Boolean).join(" · ") || "—";
 
 const list = (values: string[]) => values.join(", ");
 
 // Le titre du document : ce que la fiche contient exactement, en clair, et le jour (`day` : « AAAA-MM-JJ », heure d'Alger).
-export function exportTitle(lines: Line[], filters: Filters, day: string): string {
-  const only = (key: (product: SheetProduct) => string) => {
-    const values = unique(lines.map((line) => key(line.product)));
+// « Neufs » ou « Occasions » quand toutes les lignes sont du même état.
+export function exportTitle(lines: Line[], day: string): string {
+  const only = (key: (line: Line) => string) => {
+    const values = unique(lines.map(key));
     return values.length === 1 ? values[0] : null;
   };
   // Du plus large au plus précis, en s'arrêtant au premier niveau qui a plusieurs valeurs.
   const what: string[] = [];
   for (const key of [categoryOf, brandOf, seriesOf, modelOf]) {
-    const value = only(key);
+    const value = only((line) => key(line.product));
     if (value === null) break;
     if (!what.includes(value)) what.push(value);
   }
-  const conditions = filters.conditions.length === 1 ? [filters.conditions[0] === "new" ? "Neufs" : "Occasions"] : [];
-  return [["Stock DropZone", ...what, ...conditions].join(" · "), `au ${day.split("-").reverse().join("/")}`].join(" ");
+  const condition = only((line) => line.variant.condition) as Condition | null;
+  return [["Stock DropZone", ...what, ...(condition ? [CONDITION_LABELS[condition]] : [])].join(" · "), `au ${day.split("-").reverse().join("/")}`].join(" ");
 }
 
 // Les choix faits, en une ligne, sous le titre.

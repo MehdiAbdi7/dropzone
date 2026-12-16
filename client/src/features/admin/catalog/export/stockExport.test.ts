@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { product, variant } from "./fixtures";
-import { arrange, choicesOf, exportLines, exportTitle, filtersText, startFilters, stateDetails, totalsOf, type Filters } from "./stockExport";
+import { arrange, choicesOf, exportLines, exportTitle, filtersText, startFilters, totalsOf, type Filters } from "./stockExport";
 
 const phone = (id: number, name: string, brand: string, series: string, over = {}) =>
   product({ id, name, brand: { id, name: brand }, series: { id, name: series }, model: { id, name }, ...over });
@@ -45,34 +45,49 @@ describe("choicesOf", () => {
   });
 });
 
+// Ce que montre le rangement : pour chaque état, ses paquets et leurs parties.
+const shape = (lines: Parameters<typeof arrange>[0]) =>
+  arrange(lines, "name").sections.map((section) => [section.label, section.groups.map((group) => [group.title, group.parts.map((part) => part.title)])]);
+
 describe("arrange", () => {
-  it("plusieurs catégories : un paquet par catégorie, puis marque et série, neufs avant occasions", () => {
-    const { level, groups } = arrange(exportLines(products, all), "name");
-    expect(level).toBe("category");
-    expect(groups.map((group) => [group.title, group.parts.map((part) => part.title)])).toEqual([
-      ["Accessoires", ["Chargeurs · Anker · Neufs"]],
-      ["Smartphones", ["Apple · iPhone 14 · Neufs", "Apple · iPhone 15 · Neufs", "Apple · iPhone 15 · Occasions", "Samsung · Galaxy S · Neufs"]],
+  it("les neufs d'abord, puis les occasions, à part ; plusieurs catégories : un paquet par catégorie", () => {
+    expect(arrange(exportLines(products, all), "name").level).toBe("category");
+    expect(shape(exportLines(products, all))).toEqual([
+      [
+        "Neufs",
+        [
+          ["Accessoires", ["Chargeurs · Anker"]],
+          ["Smartphones", ["Apple · iPhone 14", "Apple · iPhone 15", "Samsung · Galaxy S"]],
+        ],
+      ],
+      ["Occasions", [["Smartphones", ["Apple · iPhone 15"]]]],
     ]);
   });
 
-  it("une seule catégorie : un paquet par marque ; une seule marque : un paquet par série", () => {
-    const phones = exportLines(products, { ...all, categories: ["Smartphones"] });
-    expect(arrange(phones, "name").level).toBe("brand");
+  it("une seule catégorie : par marque ; une seule marque : par série ; une seule série : par modèle", () => {
+    expect(arrange(exportLines(products, { ...all, categories: ["Smartphones"] }), "name").level).toBe("brand");
     const apple = exportLines(products, { ...all, categories: ["Smartphones"], hidden: ["Smartphones|Samsung"] });
-    const bySeries = arrange(apple, "name");
-    expect([bySeries.level, bySeries.groups.map((group) => group.title), bySeries.groups[1].parts.map((part) => part.title)]).toEqual([
-      "series",
-      ["iPhone 14", "iPhone 15"],
-      ["iPhone 15 Pro · Neufs", "iPhone 15 Pro · Occasions"],
+    expect(arrange(apple, "name").level).toBe("series");
+    expect(shape(apple)).toEqual([
+      ["Neufs", [["iPhone 14", ["iPhone 14"]], ["iPhone 15", ["iPhone 15 Pro"]]]],
+      ["Occasions", [["iPhone 15", ["iPhone 15 Pro"]]]],
     ]);
-    const oneModel = arrange(exportLines(products, { ...all, categories: ["Smartphones"], hidden: ["Smartphones|Samsung", "Smartphones|Apple|iPhone 14"] }), "name");
-    expect([oneModel.level, oneModel.groups.map((group) => group.title), oneModel.groups[0].parts.map((part) => part.title)]).toEqual(["model", ["iPhone 15 Pro"], ["Neufs", "Occasions"]]);
+    const oneModel = exportLines(products, { ...all, categories: ["Smartphones"], hidden: ["Smartphones|Samsung", "Smartphones|Apple|iPhone 14"] });
+    expect(arrange(oneModel, "name").level).toBe("model");
+    expect(shape(oneModel)).toEqual([
+      ["Neufs", [["iPhone 15 Pro", ["iPhone 15 Pro"]]]],
+      ["Occasions", [["iPhone 15 Pro", ["iPhone 15 Pro"]]]],
+    ]);
+  });
+
+  it("n'a qu'une section quand un seul état est coché", () => {
+    expect(shape(exportLines(products, { ...all, conditions: ["refurbished"] })).map(([label]) => label)).toEqual(["Occasions"]);
   });
 
   it("suit l'ordre choisi dans chaque partie", () => {
     const apple15 = exportLines(products, { ...all, categories: ["Smartphones"], hidden: ["Smartphones|Samsung", "Smartphones|Apple|iPhone 14"], conditions: ["new"] });
-    expect(ids(arrange(apple15, "priceDown").groups[0].parts[0].lines)).toEqual([3, 1]);
-    expect(ids(arrange(apple15, "stock").groups[0].parts[0].lines)).toEqual([1, 3]);
+    expect(ids(arrange(apple15, "priceDown").sections[0].groups[0].parts[0].lines)).toEqual([3, 1]);
+    expect(ids(arrange(apple15, "stock").sections[0].groups[0].parts[0].lines)).toEqual([1, 3]);
   });
 });
 
@@ -84,18 +99,14 @@ describe("totalsOf", () => {
 });
 
 describe("textes", () => {
-  it("détaille l'état d'une occasion", () => {
-    expect(stateDetails(variant({ grade: 8, batteryHealth: 90, withBox: false, defects: ["Rayure"] }))).toEqual(["Note 8/10", "Batterie 90 %", "Sans boîte", "Défauts : Rayure"]);
-  });
-
   it("titre : jusqu'au modèle quand il n'y en a qu'un", () => {
     const filters = { ...all, categories: ["Smartphones"], hidden: ["Smartphones|Samsung", "Smartphones|Apple|iPhone 14"] };
-    expect(exportTitle(exportLines(products, filters), filters, "2026-12-17")).toBe("Stock DropZone · Smartphones · Apple · iPhone 15 · iPhone 15 Pro au 17/12/2026");
+    expect(exportTitle(exportLines(products, filters), "2026-12-17")).toBe("Stock DropZone · Smartphones · Apple · iPhone 15 · iPhone 15 Pro au 17/12/2026");
   });
 
   it("titre : ce que contient la fiche et sa date ; puis les choix faits", () => {
     const filters = { ...all, categories: ["Smartphones"], hidden: ["Smartphones|Samsung"], conditions: ["new" as const] };
-    expect(exportTitle(exportLines(products, filters), filters, "2026-12-17")).toBe("Stock DropZone · Smartphones · Apple · Neufs au 17/12/2026");
+    expect(exportTitle(exportLines(products, filters), "2026-12-17")).toBe("Stock DropZone · Smartphones · Apple · Neufs au 17/12/2026");
     expect(filtersText(products, filters, "priceDown")).toBe(
       "Catégories : Smartphones · Marques : Apple · Séries : toutes · Modèles : tous · État : neuf · En stock et épuisés · En ligne et brouillons · Ordre : du plus cher au moins cher",
     );

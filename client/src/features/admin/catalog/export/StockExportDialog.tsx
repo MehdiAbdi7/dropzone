@@ -169,7 +169,7 @@ function Form({ products, scope, day, onExcel, onPdf, onPrint, error }: Omit<Pro
 
       {/* Collé en bas : le titre du fichier, ce qu'il contiendra, et les boutons, même quand les listes sont longues. */}
       <div className="sticky -bottom-4 -mx-4 -mb-4 space-y-2 border-t border-line bg-surface p-4 sm:-bottom-5 sm:-mx-5 sm:-mb-5">
-        <p className="font-bold">{exportTitle(lines, filters, day)}</p>
+        <p className="font-bold">{exportTitle(lines, day)}</p>
         <p role="status" className="text-sm text-ink-muted">
           {lines.length === 0
             ? "Rien ne correspond : coche au moins une case dans chaque partie."
