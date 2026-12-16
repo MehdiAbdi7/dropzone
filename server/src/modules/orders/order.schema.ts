@@ -29,19 +29,17 @@ export const phoneSchema = z
   .transform((value) => value.replace(/[\s.-]/g, ""))
   .pipe(z.string().regex(/^0[2-7]\d{8}$/, { error: "Numéro de téléphone invalide" }));
 
-// Le nom du client saisi par le MAGASIN (comptoir, téléphone, échange, atelier) est facultatif (11/12, demande de Mehdi :
-// des clients ne veulent pas le donner, le numéro suffit pour suivre). Sur la boutique, le client le remplit : obligatoire.
-export const NO_NAME = "Client";
-export const staffClientName = z
-  .string()
+// Le nom du client, obligatoire partout (16/12, demande des gérants) : la même règle que sur la boutique.
+export const clientName = z
+  .string({ error: "Le nom du client (3 caractères au minimum)" })
   .trim()
-  .max(80)
-  .transform((name) => name || NO_NAME);
+  .min(3, { error: "Le nom du client (3 caractères au minimum)" })
+  .max(80);
 
 // Ce que toute commande du site envoie, livraison ou retrait.
 const orderBase = {
   items: cartItemsSchema,
-  fullName: z.string().trim().min(3).max(80),
+  fullName: clientName,
   phone: phoneSchema,
   note: z.string().trim().max(500).optional(),
   // L'empreinte renvoyée par l'aperçu du panier (voir priceCart).
@@ -164,14 +162,14 @@ const editLineSchema = z.union([
 export const editOrderBodySchema = z.object({
   lines: z.array(editLineSchema).min(1, { error: "Une commande garde au moins un article" }).max(30),
   method: paymentMethodSchema.optional(),
-  fullName: staffClientName.optional(),
+  fullName: clientName.optional(),
   phone: phoneSchema.optional(),
   note: z.string().trim().max(500).nullable().optional(),
 });
 export type EditOrderInput = z.infer<typeof editOrderBodySchema>;
 
 // La vente au magasin (16/11, lot 3) : le vendeur saisit le ticket au comptoir. `unitPrice` est le
-// prix accordé ; absent, c'est le prix catalogue. Téléphone et moyen de paiement obligatoires, nom facultatif.
+// prix accordé ; absent, c'est le prix catalogue. Nom, téléphone et moyen de paiement obligatoires.
 // Les lignes d'un ticket saisi au back-office : la vente au magasin et la commande prise par téléphone.
 const ticketLinesSchema = z
   .array(
@@ -185,7 +183,7 @@ const ticketLinesSchema = z
   .max(30);
 
 export const storeSaleBodySchema = z.object({
-  fullName: staffClientName.prefault(""),
+  fullName: clientName,
   phone: phoneSchema,
   method: paymentMethodSchema,
   note: z.string().trim().max(500).optional(),
@@ -198,7 +196,7 @@ export type StoreSaleInput = z.infer<typeof storeSaleBodySchema>;
 // `cartHash` (personne n'a vu de récapitulatif à l'écran) ; `acceptLimitations` dit que le client a été informé de
 // vive voix. `shippingFee` : des frais saisis à la main, absents le serveur les calcule comme pour le site.
 const phoneOrderBase = {
-  fullName: staffClientName.prefault(""),
+  fullName: clientName,
   phone: phoneSchema,
   note: z.string().trim().max(500).optional(),
   acceptLimitations: z.boolean().default(false),

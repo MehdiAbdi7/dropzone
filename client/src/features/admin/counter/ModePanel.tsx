@@ -110,7 +110,7 @@ export default function ModePanel({
 
   const clientButton = (
     <Step label={mode === "sale" ? "Client et paiement" : "Client"} done={clientReady(state.form)} onClick={() => setOpen("client")}>
-      {clientReady(state.form) ? [state.form.fullName, state.form.phone].filter(Boolean).join(" · ") : "Téléphone du client"}
+      {clientReady(state.form) ? [state.form.fullName, state.form.phone].filter(Boolean).join(" · ") : "Nom et téléphone du client"}
       {mode === "sale" ? ` · ${PAYMENT_METHOD_LABELS[state.method]}` : ""}
     </Step>
   );
@@ -315,7 +315,7 @@ export default function ModePanel({
       <EditDialog open={open === "client"} title={mode === "sale" || exchange ? "Client et paiement" : "Client"} size="sm" onClose={close}>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold">
-            <span className="label">Nom du client (facultatif)</span>
+            <span className="label">Nom du client</span>
             <input
               className="input"
               autoComplete="off"

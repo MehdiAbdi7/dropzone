@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paymentMethodSchema, phoneSchema, staffClientName } from "../orders/order.schema.js";
+import { clientName, paymentMethodSchema, phoneSchema } from "../orders/order.schema.js";
 import { partBodySchema } from "../parts/part.schema.js";
 import { checkRefurbishedSheet, labelRecord, sheetFields } from "../products/product.schema.js";
 
@@ -69,7 +69,7 @@ export type UpdateTradeInInput = z.infer<typeof updateTradeInBodySchema>;
 export const MAX_TRADE_INS = 5;
 
 export const exchangeBodySchema = z.object({
-  fullName: staffClientName.prefault(""),
+  fullName: clientName,
   phone: phoneSchema,
   method: paymentMethodSchema,
   note: z.string().trim().max(500).optional(),

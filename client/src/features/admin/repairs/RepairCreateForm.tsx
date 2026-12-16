@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import { useStoredState } from "@/lib/useStoredState";
 import { ClientInputs, DeviceInputs, LaborInput, toLabor, type ClientFields, type DeviceFields } from "./RepairFields";
+import { clientReady } from "@/features/admin/sales/ticket";
 import { repairCapabilities, repairDraftProblem, warrantyLabel } from "./repairsView";
 
 const dayMonthYear = (day: string) => day.split("-").reverse().join("/");
@@ -84,7 +85,7 @@ function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; o
   }
 
   const deviceDone = device.deviceName.trim().length >= 2 && device.issue.trim().length >= 3;
-  const clientDone = client.phone.trim() !== "";
+  const clientDone = clientReady(client);
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
@@ -93,7 +94,7 @@ function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; o
           {device.deviceName ? `${device.deviceName}${device.issue ? ` · ${device.issue}` : ""}` : "Modèle et panne décrite"}
         </Step>
         <Step label="Client" done={clientDone} onClick={() => setWindow("client")}>
-          {client.fullName || client.phone ? [client.fullName, client.phone].filter(Boolean).join(" · ") : "Téléphone du client"}
+          {client.fullName || client.phone ? [client.fullName, client.phone].filter(Boolean).join(" · ") : "Nom et téléphone du client"}
         </Step>
         <Step label="Garantie" done={origin !== null} onClick={() => setWindow("warranty")}>
           {origin

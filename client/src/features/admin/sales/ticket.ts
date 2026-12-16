@@ -147,13 +147,17 @@ export function hitsOfModel(hits: VariantHit[], modelName: string): VariantHit[]
   return exact.length > 0 ? exact : hits;
 }
 
+// Le nom : 3 caractères au minimum, comme le serveur (obligatoire depuis le 16/12).
+export const isClientName = (value: string) => value.trim().length >= 3;
+
 // La fiche client est-elle complète ? Sert au badge du bouton « Formulaire client » : le formulaire est
 // dans une fenêtre, le vendeur voit d'un coup d'œil s'il a encore quelque chose à remplir.
-export const clientReady = (form: SaleForm): boolean => isPhone(form.phone.trim());
+export const clientReady = (form: SaleForm): boolean => isClientName(form.fullName) && isPhone(form.phone.trim());
 
 // Ce que l'API refuserait de toute façon, dit tout de suite en français.
 export function ticketProblem(lines: TicketLine[], form: SaleForm): string | null {
   if (lines.length === 0) return "Le ticket est vide : ajoutez un appareil.";
+  if (!isClientName(form.fullName)) return "Le nom du client : 3 caractères au minimum.";
   if (!isPhone(form.phone.trim())) return "Le téléphone du client : 10 chiffres, par exemple 0555 12 34 56.";
   for (const line of lines) {
     if (!Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > line.maxQuantity) {

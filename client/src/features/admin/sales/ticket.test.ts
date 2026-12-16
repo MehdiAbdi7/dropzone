@@ -89,7 +89,7 @@ describe("ticketProblem", () => {
     expect(ticketProblem([], form)).toMatch(/vide/);
   });
   it("n'exige pas de nom (11/12) mais refuse un téléphone invalide", () => {
-    expect(ticketProblem([line()], { ...form, fullName: "" })).toBeNull();
+    expect(ticketProblem([line()], { ...form, fullName: "" })).toMatch(/nom/i);
     expect(ticketProblem([line()], { ...form, phone: "123" })).toMatch(/téléphone/i);
     expect(ticketProblem([line()], { ...form, phone: "0555-12.34 56" })).toBeNull();
   });
@@ -201,8 +201,9 @@ describe("clientReady", () => {
   it("est vrai avec un nom d'au moins 3 caractères et un vrai numéro", () => {
     expect(clientReady({ fullName: "Sami Benali", phone: "0555 12 34 56" })).toBe(true);
   });
-  it("ne regarde que le numéro : le nom est facultatif", () => {
-    expect(clientReady({ fullName: "", phone: "0555123456" })).toBe(true);
+  it("exige le nom et le numéro (16/12)", () => {
+    expect(clientReady({ fullName: "", phone: "0555123456" })).toBe(false);
+    expect(clientReady({ fullName: " Al ", phone: "0555123456" })).toBe(false);
     expect(clientReady({ fullName: "Sami Benali", phone: "12345" })).toBe(false);
     expect(clientReady({ fullName: "", phone: "" })).toBe(false);
   });

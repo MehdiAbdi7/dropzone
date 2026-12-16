@@ -79,9 +79,9 @@ describe("POST /admin/repairs", () => {
     expect([first.number, second.number]).toEqual([1001, 1002]);
   });
 
-  it("sans nom, la fiche dit « Client » (le nom est facultatif au magasin)", async () => {
+  it("refuse une fiche sans nom de client (16/12)", async () => {
     const agent = await admin();
-    expect((await create(agent, { fullName: "" })).fullName).toBe("Client");
+    expect((await agent.post("/admin/repairs").send({ ...body, fullName: "" })).status).toBe(400);
   });
 
   it("refuse un nom trop long, un téléphone invalide, une panne vide, une main-d'œuvre fausse", async () => {
