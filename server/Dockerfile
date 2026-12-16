@@ -2,7 +2,7 @@
 # garde que le JavaScript compilé et les dépendances de production (image plus légère).
 
 # ---------- 1. Compiler ----------
-FROM node:22-alpine AS build
+FROM mirror.gcr.io/library/node:22-alpine AS build
 WORKDIR /app
 # D'abord les fichiers qui listent les dépendances : tant qu'ils ne changent pas,
 # Docker réutilise la couche « npm ci » en cache, même si le code change.
@@ -15,7 +15,7 @@ ENV DATABASE_URL=postgresql://build:build@localhost:5432/build
 RUN npm run build
 
 # ---------- 2. Lancer ----------
-FROM node:22-alpine AS runtime
+FROM mirror.gcr.io/library/node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package*.json ./

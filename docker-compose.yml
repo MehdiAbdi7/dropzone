@@ -8,7 +8,7 @@ services:
   # La base PostgreSQL 18. Ses données vivent dans un volume : elles survivent
   # à `docker compose down` (mais pas à `down -v`).
   db:
-    image: postgres:18-alpine
+    image: mirror.gcr.io/library/postgres:18-alpine
     environment:
       POSTGRES_USER: dropzone
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}

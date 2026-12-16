@@ -12,7 +12,7 @@ services:
     image: dropzone-db:essai
     environment: *faux-coffre
   coffre:
-    image: chrislusf/seaweedfs:3.97
+    image: mirror.gcr.io/chrislusf/seaweedfs:3.97
     command: ["server", "-dir=/data", "-master.volumeSizeLimitMB=100", "-volume.max=100", "-s3", "-s3.port.https=8443",
       "-s3.cert.file=/certs/public.crt", "-s3.key.file=/certs/private.key"]
     volumes:

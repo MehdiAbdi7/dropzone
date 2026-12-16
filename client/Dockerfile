@@ -2,7 +2,7 @@
 # qui contient le serveur Next et seulement les fichiers de node_modules utiles.
 
 # ---------- 1. Compiler ----------
-FROM node:22-alpine AS build
+FROM mirror.gcr.io/library/node:22-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -18,7 +18,7 @@ ENV SITE_URL=$SITE_URL SITE_INDEXABLE=$SITE_INDEXABLE
 RUN npm run build
 
 # ---------- 2. Lancer ----------
-FROM node:22-alpine AS runtime
+FROM mirror.gcr.io/library/node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 # Les mêmes au lancement : les pages rafraîchies après coup les relisent.

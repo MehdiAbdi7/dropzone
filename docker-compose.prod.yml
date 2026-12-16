@@ -51,7 +51,7 @@ x-coffre: &coffre
 services:
   # Le seul service ouvert sur internet : HTTPS, certificat Let's Encrypt renouvelé tout seul, puis tout est relayé au site.
   caddy:
-    image: caddy:2-alpine
+    image: mirror.gcr.io/library/caddy:2-alpine
     restart: unless-stopped
     ports:
       - "80:80"
@@ -162,7 +162,7 @@ services:
   # Une sauvegarde complète de la base chaque nuit (vers 02 h 30, heure d'Alger), gardée RETENTION_DAYS jours dans ./backups.
   # Le dossier est sur le VPS : une copie hors du serveur reste à faire (voir deploy/README.md).
   backup:
-    image: postgres:18-alpine
+    image: mirror.gcr.io/library/postgres:18-alpine
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/backup.sh"]
     environment:
