@@ -96,10 +96,6 @@ export type History = {
     returnFees: number;
     // La perte des reprises démontées (14/12), déjà retranchée du bénéfice. Absente sans le code.
     dismantleLoss?: number;
-    // Les dépenses du patron sur la période (06/12) : `operating` (charges) se retranche du bénéfice pour donner le bénéfice
-    // net ; `stock` (achats de marchandise) est montré à part, leur coût étant déjà dans le bénéfice des ventes.
-    // Absent hors du compte du Gérant (13/12) : pas de bénéfice net.
-    expenses?: { operating: number; stock: number };
   };
   // Ce que chaque canal rapporte sur la période, quel que soit l'onglet choisi (17/11, lot 4).
   channels: Record<HistoryChannelType, HistoryChannel>;

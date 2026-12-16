@@ -14,7 +14,6 @@ const PAGES: [string, Right, Right, Right][] = [
   ["/admin/echange", "E", "V", "V"],
   ["/admin/reglages", "", "", ""],
   ["/admin/facture/12", "E", "E", ""],
-  ["/admin/caisse", "E", "V", ""],
   ["/admin/livraisons", "V", "E", "V"],
   ["/admin/commandes/12", "V", "E", "V"],
   ["/admin/catalogue/modeles/3", "V", "V", "V"],
@@ -25,7 +24,6 @@ const PAGES: [string, Right, Right, Right][] = [
   ["/admin/clients", "V", "V", ""],
   ["/admin/produits/nouveau", "", "", ""],
   ["/admin/historique", "", "", ""],
-  ["/admin/depenses", "", "", ""],
   ["/admin/comptes", "", "", ""],
   ["/admin/accueil", "", "", ""],
   ["/admin/listes", "", "", ""],
@@ -46,8 +44,8 @@ describe("voir et modifier", () => {
     expect(canEdit("admin", path)).toBe(true);
   });
 
-  it.each(PAGES.map(([path]) => path))("le responsable magasin, sur %s : tout sauf Réglages, Dépenses et Comptes", (path) => {
-    const open = !["/admin/reglages", "/admin/depenses", "/admin/comptes"].includes(path);
+  it.each(PAGES.map(([path]) => path))("le responsable magasin, sur %s : tout sauf Réglages et Comptes", (path) => {
+    const open = !["/admin/reglages", "/admin/comptes"].includes(path);
     expect(canAccess("store_manager", path)).toBe(open);
     expect(canEdit("store_manager", path)).toBe(open);
   });
@@ -85,12 +83,12 @@ describe("isBackOffice", () => {
 
 describe("sans réseau", () => {
   it("le travail du magasin se modifie", () => {
-    for (const path of ["/admin/vente", "/admin/echange", "/admin/livraisons", "/admin/commandes/12", "/admin/reparations", "/admin/caisse"]) {
+    for (const path of ["/admin/vente", "/admin/echange", "/admin/livraisons", "/admin/commandes/12", "/admin/reparations"]) {
       expect(editableOffline(path), path).toBe(true);
     }
   });
   it("le reste se consulte seulement", () => {
-    for (const path of ["/admin", "/admin/catalogue", "/admin/produits/7", "/admin/comptes", "/admin/reglages", "/admin/depenses", "/admin/pieces"]) {
+    for (const path of ["/admin", "/admin/catalogue", "/admin/produits/7", "/admin/comptes", "/admin/reglages", "/admin/pieces"]) {
       expect(editableOffline(path), path).toBe(false);
     }
   });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../src/config/db.js";
-import { requireOpenCashDay } from "../src/modules/cash/cash.service.js";
+import { ensureCashDay } from "../src/modules/cash/cash.service.js";
 import { loginAs, resetDb } from "./helpers.js";
 
 // La caisse oubliée se ferme toute seule 30 minutes après la fin des horaires (09/12), sans montant compté : on compte
@@ -72,11 +72,19 @@ describe("fermeture automatique de la caisse", () => {
     expect(yesterday.closedAt).toEqual(at("2026-11-15T00:00"));
   });
 
-  it("refuse une vente faite après la fermeture, mais accepte celle faite avant et envoyée plus tard (hors ligne)", async () => {
+  it("accepte une vente après la fermeture automatique : la caisse du jour n'est plus une condition (copie en ligne)", async () => {
     await openedCash();
     setNow("2026-11-14T21:00");
-    await expect(prisma.$transaction((tx) => requireOpenCashDay(tx, new Date()))).rejects.toThrow("fermée");
-    await expect(prisma.$transaction((tx) => requireOpenCashDay(tx, at("2026-11-14T19:00")))).resolves.toBeDefined();
+    await expect(prisma.$transaction((tx) => ensureCashDay(tx, new Date()))).resolves.toBeDefined();
+    await expect(prisma.$transaction((tx) => ensureCashDay(tx, at("2026-11-14T19:00")))).resolves.toBeDefined();
+  });
+
+  it("crée la journée du jour toute seule, avec un fond de caisse à 0, une seule fois", async () => {
+    await resetDb();
+    await Promise.all([1, 2].map(() => prisma.$transaction((tx) => ensureCashDay(tx, new Date()))));
+    const days = await prisma.cashDay.findMany();
+    expect(days).toHaveLength(1);
+    expect(days[0]?.openingFloat).toBe(0);
   });
 });
 

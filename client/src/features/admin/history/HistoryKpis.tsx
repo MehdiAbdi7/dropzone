@@ -1,6 +1,5 @@
 import type { History } from "@/features/admin/api/historyApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
-import { netProfit } from "@/features/admin/expenses/expensesView";
 import { formatPrice } from "@/lib/format";
 import { averageBasket, evolution } from "./historyStats";
 import { summaryWords, type HistoryView } from "./historyView";
@@ -78,28 +77,6 @@ export default function HistoryKpis({
           ) : undefined
         }
       />
-      {/* Le bénéfice net (06/12) : le bénéfice moins les charges de la période (loyer, électricité…). Seulement sous Total :
-          une dépense n'a pas de canal. Les achats de marchandise n'y entrent pas (leur coût est dans le bénéfice des ventes). */}
-      {tab === undefined && totals.expenses ? (
-        <Tile
-          title="Bénéfice net"
-          value={
-            <Cost label="Bénéfice net" id={PROFIT_KEY}>
-              {formatPrice(netProfit(totals.profit, totals.expenses.operating))}
-            </Cost>
-          }
-          delta={
-            <Cost label="Écart du bénéfice net" id={PROFIT_KEY}>
-              {delta((t) => netProfit(t.profit, t.expenses!.operating))}
-            </Cost>
-          }
-          note={
-            <Cost label="Charges de la période" id={PROFIT_KEY}>
-              Après {formatPrice(totals.expenses.operating)} de charges (fixes réparties par mois)
-            </Cost>
-          }
-        />
-      ) : null}
       <Tile title={words.salesTitle} value={totals.salesCount} delta={delta((t) => t.salesCount)} />
       <Tile title="Panier moyen" value={formatPrice(basket(totals))} delta={delta(basket)} />
       <Tile

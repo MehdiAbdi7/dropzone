@@ -1,7 +1,7 @@
 import { prisma, type Tx } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
-import { requireOpenCashDay } from "../cash/cash.service.js";
+import { ensureCashDay } from "../cash/cash.service.js";
 import { unitBodySchema } from "../models/modelColors.schema.js";
 import { addUnit } from "../models/modelColorsAdmin.service.js";
 import { offlineColumns, type OfflineStamp } from "../offline/offline.service.js";
@@ -36,7 +36,7 @@ export async function requireTradeInModel(tx: Tx, deviceModelId: number) {
 // `offline` (09/12) : l'échange a été fait sans réseau ; voir createStoreSale.
 export async function createExchange(input: ExchangeInput, userId: number, now: Date = new Date(), offline?: OfflineStamp) {
   return prisma.$transaction(async (tx) => {
-    await requireOpenCashDay(tx, now);
+    await ensureCashDay(tx, now);
     for (const tradeIn of input.tradeIns) {
       await requireTradeInModel(tx, tradeIn.deviceModelId);
     }

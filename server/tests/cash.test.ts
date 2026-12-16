@@ -63,9 +63,9 @@ describe("journée de caisse", () => {
 });
 
 // Relecture du lot 2 (15/11) : une correction d'argent ne doit pas tomber sur une caisse qui se ferme.
-describe("requireOpenCashDay et la fermeture", () => {
-  it("la fermeture attend la fin de la transaction qui a vérifié que la caisse est ouverte", async () => {
-    const { closeCashDay, openCashDay, requireOpenCashDay } = await import("../src/modules/cash/cash.service.js");
+describe("ensureCashDay et la fermeture", () => {
+  it("la fermeture attend la fin de la transaction qui a verrouillé la caisse du jour", async () => {
+    const { closeCashDay, openCashDay, ensureCashDay } = await import("../src/modules/cash/cash.service.js");
     const { prisma } = await import("../src/config/db.js");
     const now = new Date();
     await openCashDay(1000, 1, now);
@@ -75,7 +75,7 @@ describe("requireOpenCashDay et la fermeture", () => {
       release = resolve;
     });
     const writer = prisma.$transaction(async (tx) => {
-      await requireOpenCashDay(tx, now);
+      await ensureCashDay(tx, now);
       await gate; // le temps d'écrire le stock, les lignes et la correction
     });
     await sleep(150);

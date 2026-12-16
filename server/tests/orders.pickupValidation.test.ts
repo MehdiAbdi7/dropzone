@@ -29,13 +29,6 @@ afterEach(() => {
 });
 
 describe("POST /admin/orders/:id/pickup", () => {
-  it("refuse tant que la journée de caisse n'est pas ouverte", async () => {
-    const order = await reserve();
-    const { agent } = await loginAs("admin");
-    const response = await agent.post(`/admin/orders/${order.id}/pickup`).send({ method: "cash" });
-    expect(response.status).toBe(409);
-    expect(response.body.error.message).toBe("Ouvrez la journée de caisse d'abord");
-  });
 
   it("encaisse le retrait dans la caisse du jour", async () => {
     const order = await reserve();

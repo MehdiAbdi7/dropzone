@@ -82,32 +82,3 @@ describe("POST /admin/cash/reopen", () => {
     expect((await agent.post("/admin/cash/reopen")).status).toBe(403);
   });
 });
-
-// Le blocage qui a motivé la fonction : supprimer une commande déjà encaissée rend l'argent
-// dans la caisse du jour, qui doit donc être ouverte.
-describe("supprimer une commande encaissée, caisse fermée", () => {
-  it("dit comment s'en sortir, puis passe une fois la caisse rouverte", async () => {
-    vi.setSystemTime(at("2026-11-14T10:00"));
-    await createCatalog();
-    const placed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {
-      fulfillment: "pickup",
-      pickupDate: "2026-11-14",
-      pickupTime: "15:00",
-    });
-    const { agent } = await loginAs("admin");
-    await agent.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);
-    const order = await prisma.order.findUniqueOrThrow({ where: { number: placed.body.data.number } });
-    await agent.post(`/admin/orders/${order.id}/pickup`).send({ method: "cash" }).expect(200);
-    await agent.post("/admin/cash/close").send({ countedCash: 10_000 }).expect(200);
-
-    const refused = await agent.delete(`/admin/orders/${order.id}`);
-    expect(refused.status).toBe(409);
-    expect(refused.body.error.message).toMatch(/rouvrez/i);
-    expect(await prisma.order.count()).toBe(1);
-
-    await agent.post("/admin/cash/reopen").expect(200);
-    const deleted = await agent.delete(`/admin/orders/${order.id}`);
-    expect(deleted.status).toBe(200);
-    expect(await prisma.order.count()).toBe(0);
-  });
-});

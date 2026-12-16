@@ -4,7 +4,6 @@ import { useState, type SetStateAction } from "react";
 import { CloseIcon, EyeIcon, SwapIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS, PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useLazySearchVariantsQuery } from "@/features/admin/api/salesApi";
-import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
 import { Cost, useCosts } from "@/features/admin/costs/CostGuard";
 import FillCost from "@/features/admin/sales/FillCost";
 import { differenceText, tradeInsTotal } from "@/features/admin/exchange/exchange";
@@ -120,7 +119,7 @@ export default function ModePanel({
     : exchange
       ? "Valider l'échange"
       : mode === "sale"
-        ? "Encaisser"
+        ? "Enregistrer la vente"
         : mode === "delivery"
           ? "Créer la livraison"
           : "Réserver";
@@ -273,12 +272,6 @@ export default function ModePanel({
         {ticket.error ? (
           <p role="alert" className="field-error">
             {errorMessage(ticket.error)}
-            {errorMessage(ticket.error).includes("journée de caisse") ? (
-              <>
-                {" "}
-                <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
-              </>
-            ) : null}
           </p>
         ) : ticket.problem && lines.length > 0 ? (
           <p id="counter-problem" className="text-xs text-ink-muted max-lg:sr-only lg:line-clamp-2">

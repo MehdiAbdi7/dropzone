@@ -286,15 +286,6 @@ describe("POST /admin/repairs/:id/replace", () => {
       expect((await prisma.repair.findUniqueOrThrow({ where: { id: repair.id } })).status).toBe("in_repair");
     });
 
-    it("de l'argent à encaisser sans caisse ouverte", async () => {
-      const agent = await adminAgent();
-      const sale = await originalSale(150_000);
-      const repair = await warrantyRepair(agent, sale.itemId);
-      const before = await snapshot();
-      expect((await replace(agent, repair.id, body("IP-R-DEAL"))).status).toBe(409);
-      expect(await snapshot()).toEqual(before);
-    });
-
     it("une fiche inconnue", async () => {
       const agent = await adminAgent();
       expect((await replace(agent, 999_999, body("IP-NEW-256"))).status).toBe(404);

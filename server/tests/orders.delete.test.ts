@@ -89,19 +89,6 @@ describe("DELETE /admin/orders/:id", () => {
     expect(await stockOf("IP-NEW-256")).toBe(afterCancel);
   });
 
-  it("refuse de rendre de l'argent quand la caisse du jour n'est pas ouverte, sans rien changer", async () => {
-    const { order, admin } = await paidPickup();
-    vi.setSystemTime(at("2026-11-15T10:00"));
-    const stock = await stockOf("IP-NEW-256");
-    const response = await admin.agent.delete(`/admin/orders/${order.id}`);
-    expect(response.status).toBe(409);
-    expect(response.body.error.message).toBe("Ouvrez la journée de caisse d'abord");
-    expect(await prisma.order.count()).toBe(1);
-    expect(await stockOf("IP-NEW-256")).toBe(stock);
-    expect(await prisma.moneyMovement.count({ where: { kind: "correction" } })).toBe(0);
-    expect(await prisma.orderEvent.count()).toBe(0);
-  });
-
   it("de deux suppressions simultanées, une seule passe : stock rendu une fois, un seul mouvement", async () => {
     const { order, admin } = await paidPickup();
     const before = await stockOf("IP-NEW-256");

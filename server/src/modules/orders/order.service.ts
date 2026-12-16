@@ -9,7 +9,7 @@ import { numberFilters, type WantedNumber } from "../../utils/reference.js";
 import { buildConditionReport, refreshMinPrice } from "../products/product.service.js";
 import { sameColor } from "../models/modelColors.js";
 import { algiersClosingTime, hoursOn, algiersDate, pickupDays, pickupSlots } from "../../utils/algiersTime.js";
-import { requireOpenCashDay } from "../cash/cash.service.js";
+import { ensureCashDay } from "../cash/cash.service.js";
 import { getOnlineOrdersPaused, getReservationSettings, getStoreHours, getUnlimitedAdvance } from "../store/store.service.js";
 import { issueDailyNumber } from "./dailyNumber.js";
 import { priceReduction } from "./negotiation.js";
@@ -710,7 +710,7 @@ export async function validatePickup(
   now: Date = new Date(),
 ) {
   return prisma.$transaction(async (tx) => {
-    await requireOpenCashDay(tx, now);
+    await ensureCashDay(tx, now);
     // Conditionnelle : un deuxième clic, ou l'expiration de la fermeture, a pu passer avant. Seul
     // l'appel qui fait passer la commande de « réservée » à « récupérée » encaisse.
     const { count } = await tx.order.updateMany({

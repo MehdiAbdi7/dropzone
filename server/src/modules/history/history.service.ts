@@ -1,5 +1,4 @@
 import { prisma } from "../../config/db.js";
-import { expensesForPeriod } from "../expenses/expenses.service.js";
 import type { MovementKind, OrderType, PaymentMethod, Prisma } from "../../generated/prisma/client.js";
 import { receivedDevice } from "../exchanges/received.js";
 import { priceReduction } from "../orders/negotiation.js";
@@ -321,10 +320,6 @@ export async function getHistory(query: HistoryQuery) {
   });
 
   const known = sales.filter((sale) => sale.profit !== null);
-  // Les dépenses du patron (06/12) : `operating` se retranche du bénéfice (le bénéfice net), `stock` (achats de marchandise)
-  // est montré à part, car le prix d'achat de ce qui se vend est déjà dans le bénéfice. Elles n'ont pas de canal : le front
-  // ne montre le bénéfice net que sous « Total ».
-  const expenses = await expensesForPeriod(from, to);
   return {
     from,
     to,
@@ -341,7 +336,6 @@ export async function getHistory(query: HistoryQuery) {
       unknownCostSales: sales.length - known.length,
       // Les réductions accordées sur les ventes de la période (lot 3).
       discount: sales.reduce((sum, sale) => sum + Number(sale.discount), 0),
-      expenses,
     },
     // Ce que chaque canal rapporte sur la période, quel que soit l'onglet choisi.
     channels,

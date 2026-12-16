@@ -1,6 +1,6 @@
 import { prisma } from "../../config/db.js";
 import { algiersDate } from "../../utils/algiersTime.js";
-import { requireOpenCashDay } from "../cash/cash.service.js";
+import { ensureCashDay } from "../cash/cash.service.js";
 import { offlineColumns, type OfflineStamp } from "../offline/offline.service.js";
 import { refreshMinPrice } from "../products/product.service.js";
 import { issueDailyNumber } from "./dailyNumber.js";
@@ -16,7 +16,7 @@ import { priceTicket, ticketItems } from "./ticket.service.js";
 // vente, et le numéro est celui du téléphone (voir offline.service.ts).
 export async function createStoreSale(input: StoreSaleInput, userId: number, now: Date = new Date(), offline?: OfflineStamp) {
   return prisma.$transaction(async (tx) => {
-    await requireOpenCashDay(tx, now);
+    await ensureCashDay(tx, now);
 
     const ticket = await priceTicket(tx, input.lines, input.acceptLimitations);
     const { cart, priced } = ticket;

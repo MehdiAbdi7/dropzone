@@ -1,16 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCashTodayQuery, type CashToday } from "@/features/admin/api/cashApi";
 import { useRepairsQuery } from "@/features/admin/api/repairsApi";
-import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
-import { errorMessage } from "@/lib/errors";
-import { formatPrice } from "@/lib/format";
 import { repairsWithStatus } from "./dashboardRules";
 import PickupsList from "./PickupsList";
 import RepairsList from "./RepairsList";
 
-// L'accueil du vendeur (04/12) : la caisse, les gestes du comptoir, qui doit passer aujourd'hui et ce qui attend son
+// L'accueil du vendeur (04/12) : les gestes du comptoir, qui doit passer aujourd'hui et ce qui attend son
 // client à l'atelier.
 const SHORTCUTS = [
   { href: "/admin/vente", label: "Vente", hint: "Encaisser au comptoir" },
@@ -18,31 +14,12 @@ const SHORTCUTS = [
   { href: "/admin/vente", label: "Commande par téléphone", hint: "Un client appelle" },
 ];
 
-function cashSentence({ day, summary }: CashToday): string {
-  if (!day) return "Pas encore ouverte : ouvrez-la avec le fond de caisse avant la première vente.";
-  if (day.closedAt) return "Fermée pour aujourd'hui.";
-  return `Ouverte. Attendu dans le tiroir : ${formatPrice(summary?.expectedCash ?? 0)}.`;
-}
-
 export default function SellerDashboard() {
-  const cash = useCashTodayQuery(undefined, { pollingInterval: 60_000 });
   const repairs = useRepairsQuery({ stage: "ongoing", q: "" }, { pollingInterval: 60_000 });
 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl sm:text-3xl">Tableau de bord</h1>
-
-      <section aria-labelledby="journee" className="card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div>
-          <h2 id="journee" className="text-lg">
-            Journée de caisse
-          </h2>
-          <p className="text-sm text-ink-muted">{cash.data ? cashSentence(cash.data) : cash.isError ? errorMessage(cash.error) : "Chargement…"}</p>
-        </div>
-        <OpenCashButton className={`btn ${cash.data?.day ? "btn-secondary" : "btn-primary"}`}>
-          {cash.data?.day ? "Voir la caisse" : "Ouvrir la journée"}
-        </OpenCashButton>
-      </section>
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {SHORTCUTS.map((shortcut) => (

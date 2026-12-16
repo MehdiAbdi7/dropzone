@@ -94,7 +94,7 @@ describe("le contenu de la table", () => {
     for (const rule of ACCESS_RULES) expect(ruleAllows(rule, "store_manager"), `${rule.method} ${rule.path}`).toBe(true);
   });
 
-  it.each(["PUT /cost-pin", "GET /accounts", "PUT /store/hours", "PUT /invoice-settings", "GET /expenses", "DELETE /orders/:id", "DELETE /products/:id"])(
+  it.each(["PUT /cost-pin", "GET /accounts", "PUT /store/hours", "PUT /invoice-settings", "DELETE /orders/:id", "DELETE /products/:id"])(
     "ne donne pas %s au responsable magasin",
     (key) => expect(openTo("store_manager", key)).toBe(false),
   );

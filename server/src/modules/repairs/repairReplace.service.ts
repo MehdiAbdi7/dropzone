@@ -1,7 +1,7 @@
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { algiersDate } from "../../utils/algiersTime.js";
-import { requireOpenCashDay } from "../cash/cash.service.js";
+import { ensureCashDay } from "../cash/cash.service.js";
 import { requireTradeInModel } from "../exchanges/exchange.service.js";
 import { issueDailyNumber } from "../orders/dailyNumber.js";
 import { takeStock, variantCosts } from "../orders/order.service.js";
@@ -71,7 +71,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
     const { cart, priced } = ticket;
     const difference = replacementDifference({ sameModel, paidPrice: origin.unitPrice, givenPrice: priced.subtotal });
     if (difference !== 0) {
-      await requireOpenCashDay(tx, now);
+      await ensureCashDay(tx, now);
     }
 
     // Les pièces déjà sorties pour cette fiche reviennent au stock : l'appareil n'est plus réparé.

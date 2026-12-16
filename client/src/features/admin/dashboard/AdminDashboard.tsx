@@ -13,7 +13,6 @@ import StatusCard from "@/features/admin/dashboard/StatusCard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { formatPrice } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
-import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
 
 // L'accueil de l'admin. Depuis le 14/11, il montre la journée du magasin (caisse, retraits
 // attendus) au lieu du « stock faible » : avec les affaires, beaucoup d'articles sont toujours à
@@ -48,24 +47,6 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl sm:text-3xl">Tableau de bord</h1>
-
-      <section aria-labelledby="journee" className="card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div>
-          <h2 id="journee" className="text-lg">
-            Journée de caisse
-          </h2>
-          <p className="text-sm text-ink-muted">
-            {!cash.open
-              ? "Pas encore ouverte : ouvrez-la avec le fond de caisse avant la première vente."
-              : cash.closed
-                ? "Fermée pour aujourd'hui."
-                : `Ouverte. Attendu dans le tiroir : ${formatPrice(cash.expectedCash ?? 0)}.`}
-          </p>
-        </div>
-        <OpenCashButton className={`btn ${cash.open ? "btn-secondary" : "btn-primary"}`}>
-          {!cash.open ? "Ouvrir la journée" : "Voir la caisse"}
-        </OpenCashButton>
-      </section>
 
       {/* Les reprises sont en stock mais PAS en vente : elles attendent le prix de revente de l'admin. */}
       {tradeIns && tradeIns.length > 0 ? (

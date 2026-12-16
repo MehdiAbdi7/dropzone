@@ -171,20 +171,6 @@ describe("PATCH /admin/orders/:id", () => {
     expect(response.status).toBe(400);
   });
 
-  it("refuse de corriger l'argent quand la caisse du jour n'est pas ouverte, sans rien changer", async () => {
-    const { order, admin } = await paidPickup();
-    // Le lendemain : la caisse du 14 est derrière, celle du 15 n'est pas ouverte.
-    vi.setSystemTime(at("2026-11-15T10:00"));
-    const stock = await stockOf("IP-NEW-256");
-    const response = await admin.agent.patch(`/admin/orders/${order.id}`).send({ lines: [lineOf(order, { unitPrice: 200_000 })] });
-    expect(response.status).toBe(409);
-    expect(response.body.error.message).toBe("Ouvrez la journée de caisse d'abord");
-    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).total).toBe(245_000);
-    expect(await prisma.moneyMovement.count({ where: { kind: "correction" } })).toBe(0);
-    expect(await stockOf("IP-NEW-256")).toBe(stock);
-    expect(await prisma.orderEvent.count()).toBe(0);
-  });
-
   it("de deux modifications simultanées, le stock n'est jamais ajusté en double", async () => {
     const order = await delivery();
     const { agent } = await loginAs("admin");
