@@ -32,7 +32,7 @@ describe("matrice des droits du back-office", () => {
       const rule = ACCESS_RULES.find((candidate) => candidate.method === method && candidate.path === path)!;
       for (const role of ["customer", "technician", "seller", "order_manager", "store_manager", "admin"] as const) {
         // Le Magasin n'ouvre qu'une vente du jour : la commande n° 1 n'existe pas, le contrôleur refuse aussi.
-        if (role === "store_manager" && method === "GET" && path === "/orders/:id") continue;
+        if (role === "store_manager" && (path === "/orders/:id" || path === "/orders/:id/invoice")) continue;
         const status = (await call(agents[role], method, path)).status;
         if (ruleAllows(rule, role)) {
           expect([401, 403], `${role} devrait passer`).not.toContain(status);

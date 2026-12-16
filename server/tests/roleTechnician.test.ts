@@ -10,7 +10,6 @@ const FORBIDDEN: [string, string][] = [
   ["POST", "/cash/open"],
   ["POST", "/sales"],
   ["POST", "/exchanges"],
-  ["GET", "/invoice-settings"],
   ["PUT", "/store/hours"],
   ["PATCH", "/orders/1/status"],
   ["GET", "/history"],
@@ -33,7 +32,7 @@ describe("le technicien", () => {
     expect((await agent[verb](`/admin${path}`).send({})).status).toBe(403);
   });
 
-  it.each(["/trade-ins", "/parts", "/repairs"])("GET %s : consultable", async (path) => {
+  it.each(["/trade-ins", "/parts", "/repairs", "/invoice-settings"])("GET %s : consultable", async (path) => {
     const { agent } = await loginAs("technician", "tech5@test.dz");
     expect((await agent.get(`/admin${path}`)).status).toBe(200);
   });
