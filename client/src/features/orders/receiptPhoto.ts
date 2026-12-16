@@ -32,5 +32,5 @@ export async function shrinkReceipt(file: File): Promise<Blob> {
     // On retombe sur le fichier d'origine ci-dessous.
   }
   if (file.size <= RECEIPT_MAX_BYTES) return file;
-  throw new Error("Cette photo est trop lourde et votre téléphone n'a pas pu la réduire. Faites une capture d'écran du reçu à la place.");
+  throw new Error("Cette photo est trop lourde et votre téléphone n'a pas pu la réduire. Faites une capture d'écran à la place.");
 }

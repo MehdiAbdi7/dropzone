@@ -307,7 +307,12 @@ type OrderItem = {
 
 export type ReceiptState = { uploadedAt: string; refusedAt: string | null; refusalReason: string | null };
 
+// Une photo de l'appareil (17/12) : l'image en base64, telle que la base la rend.
+export type OrderPhoto = { id: number; mimeType: string; data: string };
+
 export type OrderDetail = {
+  // Les photos ajoutées par le magasin avant la confirmation : leurs numéros seulement, les images se lisent à part.
+  photos?: { id: number }[];
   number: number;
   reference: string;
   status: OrderStatus;

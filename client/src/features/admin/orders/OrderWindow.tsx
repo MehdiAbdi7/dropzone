@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/format";
 import EditOrderForm from "./EditOrderForm";
 import OrderDetails from "./OrderDetails";
 import { CallSheet } from "./OrderInfo";
+import OrderPhotos from "./OrderPhotos";
 import OrderStepper from "./OrderStepper";
 import ReceiptViewer from "./ReceiptViewer";
 import StepActions from "./StepActions";
@@ -117,6 +118,7 @@ function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose:
       <div className="space-y-5 p-5">
         {/* La photo est réservée à qui traite les commandes (le serveur le vérifie). */}
         {canEdit(role, "/admin/commandes") ? <ReceiptViewer order={order} /> : null}
+        {canEdit(role, "/admin/commandes") ? <OrderPhotos order={order} /> : null}
         {/* La facture (lot 6) : livraison à partir de « En préparation », retrait une fois récupéré, vente et
             échange tout de suite. Préremplie avec toutes les infos de la commande. */}
         <PaperButtons paper={{ ...order, tradeIns: order.tradeIns.map(returnedDevice), method: order.payments?.at(-1)?.method ?? null, advance: order.advancePaidAt ? (order.advanceAmount ?? undefined) : undefined }} />

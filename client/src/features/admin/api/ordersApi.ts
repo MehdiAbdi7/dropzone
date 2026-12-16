@@ -1,3 +1,4 @@
+import type { OrderPhoto } from "@/types/api";
 import type { ReceivedSheet } from "@/lib/tradeIn";
 import { api } from "@/lib/api";
 import type { OrdersSort } from "@/features/admin/orders/ordersView";
@@ -22,6 +23,8 @@ type OrderReception = {
   baridiNumber?: string | null;
   baridiSharedAt?: string | null;
   advancePaidAt?: string | null;
+  // Les photos de l'appareil montrées au client (17/12) : leurs numéros ; les images via `useOrderPhotosQuery`.
+  photos?: { id: number }[];
   // Le reçu BaridiMob du client (12/12) : son état ; la photo se lit à part (`useOrderReceiptQuery`).
   receipt?: { uploadedAt: string; refusedAt: string | null; refusalReason: string | null } | null;
   // null pour un retrait ou une vente au magasin.
@@ -200,6 +203,24 @@ const ordersApi = api.injectEndpoints({
       transformResponse: (body: { data: { mimeType: string; data: string; uploadedAt: string } | null }) => body.data,
       providesTags: (_result, _error, id) => [{ type: "Orders", id: `receipt-${id}` }],
     }),
+    // Les photos de l'appareil (17/12), lues seulement quand la fenêtre s'ouvre.
+    orderPhotos: build.query<OrderPhoto[], number>({
+      query: (id) => `/admin/orders/${id}/photos`,
+      transformResponse: (body: { data: OrderPhoto[] }) => body.data,
+      providesTags: (_result, _error, id) => [{ type: "Orders", id: `photos-${id}` }],
+    }),
+    addOrderPhoto: build.mutation<unknown, { id: number; photo: Blob }>({
+      query: ({ id, photo }) => {
+        const form = new FormData();
+        form.append("image", photo, "photo.jpg");
+        return { url: `/admin/orders/${id}/photos`, method: "POST", body: form };
+      },
+      invalidatesTags: (_result, _error, { id }) => [{ type: "Orders", id }, { type: "Orders", id: `photos-${id}` }],
+    }),
+    removeOrderPhoto: build.mutation<unknown, { id: number; photoId: number }>({
+      query: ({ id, photoId }) => ({ url: `/admin/orders/${id}/photos/${photoId}`, method: "DELETE" }),
+      invalidatesTags: (_result, _error, { id }) => [{ type: "Orders", id }, { type: "Orders", id: `photos-${id}` }],
+    }),
     refuseReceipt: build.mutation<unknown, { id: number; reason: string }>({
       query: ({ id, reason }) => ({ url: `/admin/orders/${id}/receipt/refuse`, method: "POST", body: { reason } }),
       invalidatesTags: (_result, _error, { id }) => ["Orders", { type: "Orders", id }],
@@ -245,6 +266,9 @@ export const {
   useShareBaridiNumberMutation,
   useReceiveAdvanceMutation,
   useOrderReceiptQuery,
+  useOrderPhotosQuery,
+  useAddOrderPhotoMutation,
+  useRemoveOrderPhotoMutation,
   useRefuseReceiptMutation,
   useCollectDeliveryMutation,
   useReturnDeliveryMutation,
