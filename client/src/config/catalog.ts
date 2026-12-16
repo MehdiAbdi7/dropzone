@@ -189,7 +189,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 export const STATUS_STEPS: { status: OrderStatus; text: string }[] = [
   { status: "pending", text: "Commande reçue, le magasin va vous appeler pour la confirmer." },
   { status: "confirmed", text: "Commande confirmée, le colis se prépare." },
-  { status: "shipped", text: "Colis remis au livreur." },
+  { status: "shipped", text: "Colis remis à la société de livraison." },
   { status: "delivered", text: "Colis livré et payé à la livraison." },
 ];
 
