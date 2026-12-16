@@ -1,25 +1,27 @@
-import { PAYMENT_METHOD_LABELS, STATUS_LABELS } from "@/config/catalog";
 import { SearchIcon } from "@/components/ui/icons";
-import type { History } from "@/features/admin/api/historyApi";
+import type { History, HistoryChannelType } from "@/features/admin/api/historyApi";
 import OrdersPagination from "@/features/admin/orders/OrdersPagination";
 import OrdersSortChoice from "@/features/admin/orders/OrdersSortChoice";
-import type { OrderStatus, PaymentMethod } from "@/types/api";
+import { formatPrice } from "@/lib/format";
+import { CHANNEL_LABELS, CHANNEL_ORDER } from "./HistoryChannels";
 import HistoryOrders from "./HistoryOrders";
 import HistoryRepairs from "./HistoryRepairs";
-import { ALL, filterOrders, pageOf, type OrderFilters } from "./historyStats";
+import { filterOrders, pageOf, type OrderFilters } from "./historyStats";
 
-// Ce que la liste montre : les filtres et la page. Vit dans la page (la feuille imprimée suit les mêmes filtres).
+// Ce que la liste montre : le sens du tri et la page. Vit dans la page (la feuille imprimée suit le même tri).
 export type ListView = OrderFilters & { page: number };
-export const FIRST_LIST: ListView = { status: ALL, method: ALL, sort: "newest", page: 1 };
+export const FIRST_LIST: ListView = { sort: "newest", page: 1 };
 
-const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[];
-const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
+const ALL_CHANNELS = "all";
 
-// L'onglet « Commandes » de l'Historique (06/12) : recherche, filtres (statut, moyen de paiement), sens du tri, puis la
-// liste par pages de 20. Sous l'onglet Réparations : les réparations rendues, paginées de la même façon.
+// L'onglet « Ventes » des Statistiques (refait le 16/12) : d'abord le mode de vente (magasin, livraison, réservation,
+// échange, réparation), puis la recherche et le sens du tri, puis les ventes terminées par pages de 20. Le mode de vente est
+// le même filtre que « Où on a vendu » du résumé : choisir l'un change l'autre. Sous « Réparations » : les réparations
+// rendues.
 export default function HistoryOrdersPanel({
   data,
-  repairTab,
+  type,
+  onType,
   list,
   onList,
   q,
@@ -27,80 +29,75 @@ export default function HistoryOrdersPanel({
   onOpen,
 }: {
   data: History;
-  repairTab: boolean;
+  type: HistoryChannelType | undefined;
+  onType: (type: HistoryChannelType | undefined) => void;
   list: ListView;
-  // Chaque changement de filtre revient à la page 1 (voir la page) ; seul le changement de page garde les filtres.
+  // Chaque changement revient à la page 1 (voir la page) ; seul le changement de page garde le reste.
   onList: (change: Partial<ListView>) => void;
   q: string;
   onQ: (value: string) => void;
   onOpen: (id: number) => void;
 }) {
-  const ordersPage = pageOf(filterOrders(data.orders, list), list.page);
+  const repairs = type === "repair";
+  const sales = filterOrders(data.orders, list);
+  const ordersPage = pageOf(sales, list.page);
   const repairsPage = pageOf(data.repairs, list.page);
-  const { page, pages, count } = repairTab ? repairsPage : ordersPage;
+  const { page, pages, count } = repairs ? repairsPage : ordersPage;
+  const total = repairs ? data.repairs.reduce((sum, repair) => sum + repair.paidAmount, 0) : sales.reduce((sum, order) => sum + order.total, 0);
+  const word = repairs ? "réparation" : "vente";
 
   return (
     <div className="space-y-3">
-      <div className="card flex flex-col gap-3 p-3 lg:flex-row lg:flex-wrap lg:items-center">
-        <label className="admin-search w-full lg:w-auto lg:min-w-56 lg:flex-1">
-          <span className="sr-only">{repairTab ? "Chercher une réparation" : "Chercher une commande"}</span>
+      <div className="card grid gap-3 p-3 md:grid-cols-2 xl:flex xl:items-center">
+        <label className="min-w-0 xl:w-60">
+          <span className="sr-only">Mode de vente</span>
+          <select
+            className="admin-select w-full font-semibold"
+            value={type ?? ALL_CHANNELS}
+            onChange={(event) => onType(event.target.value === ALL_CHANNELS ? undefined : (event.target.value as HistoryChannelType))}
+          >
+            <option value={ALL_CHANNELS}>Toutes les ventes</option>
+            {CHANNEL_ORDER.map((channel) => (
+              <option key={channel} value={channel}>
+                {CHANNEL_LABELS[channel]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="admin-search min-w-0 xl:flex-1">
+          <span className="sr-only">{repairs ? "Chercher une réparation" : "Chercher une vente"}</span>
           <SearchIcon size={18} />
           <input
             className="input"
             type="search"
-            placeholder={repairTab ? "Numéro (061226-01), téléphone ou nom…" : "Numéro, téléphone ou nom…"}
+            placeholder={repairs ? "Numéro, téléphone ou nom…" : "Nom ou téléphone du client, numéro…"}
             value={q}
             onChange={(event) => onQ(event.target.value)}
           />
         </label>
-        {repairTab ? null : (
-          <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex">
-              <label className="min-w-0">
-                <span className="sr-only">Statut</span>
-                <select className="admin-select w-full" value={list.status} onChange={(event) => onList({ status: event.target.value as ListView["status"] })}>
-                  <option value={ALL}>Tous les statuts</option>
-                  {STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {STATUS_LABELS[status]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="min-w-0">
-                <span className="sr-only">Moyen de paiement</span>
-                <select className="admin-select w-full" value={list.method} onChange={(event) => onList({ method: event.target.value as ListView["method"] })}>
-                  <option value={ALL}>Tous les paiements</option>
-                  {METHODS.map((method) => (
-                    <option key={method} value={method}>
-                      {PAYMENT_METHOD_LABELS[method]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+        {repairs ? null : (
+          <div className="md:col-span-2 xl:col-span-1">
             <OrdersSortChoice sort={list.sort} onChange={(sort) => onList({ sort })} />
-          </>
+          </div>
         )}
       </div>
 
-      {!repairTab && data.ordersTruncated ? (
+      {!repairs && data.ordersTruncated ? (
         <p role="status" className="card border-amber p-3 text-sm">
           Seules les 500 commandes les plus récentes sont listées à l&apos;écran. Les chiffres comptent toute la période, et la
-          feuille imprimée contient toutes les commandes.
+          feuille imprimée contient toutes les ventes.
         </p>
       ) : null}
 
-      <p className="text-sm text-ink-muted" role="status">
-        {count} {repairTab ? "réparation" : "commande"}
-        {count > 1 ? "s" : ""}
+      <p className="text-ink-muted" role="status">
+        <span className="font-bold text-ink">
+          {count} {word}
+          {count > 1 ? "s" : ""}
+        </span>
+        {count > 0 ? <> · {formatPrice(total)}</> : null}
       </p>
 
-      {repairTab ? (
-        <HistoryRepairs repairs={repairsPage.rows} />
-      ) : (
-        <HistoryOrders orders={ordersPage.rows} onOpen={onOpen} />
-      )}
+      {repairs ? <HistoryRepairs repairs={repairsPage.rows} /> : <HistoryOrders orders={ordersPage.rows} onOpen={onOpen} />}
       <OrdersPagination page={page} pages={pages} onChange={(next) => onList({ page: next })} />
     </div>
   );

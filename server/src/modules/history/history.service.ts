@@ -238,7 +238,7 @@ export async function getHistory(query: HistoryQuery) {
     // La feuille imprimée demande tout (`full`) ; l'écran s'arrête à 500 et le dit.
     ...(query.full ? {} : { take: MAX_ORDERS + 1 }),
     include: {
-      items: { select: { name: true, options: true, isGift: true, unitPrice: true, unitCost: true, listPrice: true, quantity: true } },
+      items: { select: { name: true, options: true, isGift: true, unitPrice: true, unitCost: true, listPrice: true, quantity: true, reference: true, condition: true } },
       tradeIns: { orderBy: { id: "asc" }, select: { price: true, color: true, sheet: true, received: true, deviceModel: { select: { brand: true, name: true } } } },
     },
   });
@@ -248,6 +248,13 @@ export async function getHistory(query: HistoryQuery) {
     where: { orderId: { in: rows.map((order) => order.id) } },
     select: { orderId: true, amount: true, kind: true, businessDate: true, method: true, createdAt: true },
   });
+  // L'IMEI (ou le numéro de série) et la batterie de chaque appareil vendu (16/12) : la liste des ventes les montre. Lus sur
+  // la variante par sa référence, recopiée sur la ligne de commande ; une variante supprimée depuis n'en donne pas.
+  const variants = await prisma.productVariant.findMany({
+    where: { reference: { in: [...new Set(rows.flatMap((order) => order.items.map((item) => item.reference)))] } },
+    select: { reference: true, serialNumber: true, batteryHealth: true },
+  });
+  const variantOf = new Map(variants.map((variant) => [variant.reference, variant]));
   const orders = rows.map((order) => {
     const own = orderMovements.filter((movement) => movement.orderId === order.id);
     const sales = own.filter((movement) => ["sale", "pickup", "delivery", "exchange"].includes(movement.kind));
@@ -273,7 +280,21 @@ export async function getHistory(query: HistoryQuery) {
       // remboursements s'y retranchent ; un moyen revenu à 0 n'apparaît pas.
       payments: paymentsOf(own),
       // Ce qui a été vendu (06/12) : la feuille imprimée et le PDF l'écrivent à la place du nom du client.
-      products: order.items.map((item) => ({ name: item.name, options: item.options, quantity: item.quantity, gift: item.isGift })),
+      products: order.items.map((item) => ({
+        name: item.name,
+        options: item.options,
+        quantity: item.quantity,
+        gift: item.isGift,
+        // Le détail de l'appareil (16/12) : la référence, neuf ou occasion, l'IMEI et la batterie quand on les connaît.
+        reference: item.reference,
+        condition: item.condition,
+        serialNumber: variantOf.get(item.reference)?.serialNumber ?? null,
+        batteryHealth: variantOf.get(item.reference)?.batteryHealth ?? null,
+      })),
+      // Où vit le client (16/12) : une livraison a une wilaya, une commune et une adresse ; une vente au magasin, rien.
+      wilaya: order.wilaya,
+      commune: order.commune,
+      address: order.address,
       // Ce que le client a rendu dans un échange, et le prix que le magasin lui en a donné (14/12).
       tradeIns: order.tradeIns.map((tradeIn) => ({ modelName: `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`, price: tradeIn.price, received: receivedDevice(tradeIn) })),
       reservationMode: order.reservationMode,

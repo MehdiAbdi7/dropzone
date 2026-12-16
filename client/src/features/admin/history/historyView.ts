@@ -28,11 +28,12 @@ export function parseHistoryView(params: { get(name: string): string | null }, t
   const type = params.get("type");
   const view: HistoryView = {
     kind: KINDS.includes(kind as ViewKind) ? (kind as ViewKind) : "month",
-    anchor: isRealDay(anchor) ? anchor : today,
+    // Jamais après aujourd'hui (16/12) : une période dans le futur cachait les deux moyens d'y revenir.
+    anchor: isRealDay(anchor) && anchor <= today ? anchor : today,
     type: TYPES.includes(type as HistoryChannelType) ? (type as HistoryChannelType) : undefined,
   };
   const from = params.get("f");
-  if (view.kind === "custom") view.from = isRealDay(from) ? from : view.anchor;
+  if (view.kind === "custom") view.from = isRealDay(from) && from <= today ? from : view.anchor;
   return view;
 }
 

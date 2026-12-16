@@ -64,7 +64,21 @@ export type HistoryOrder = {
   // Ce que chaque moyen a rapporté (06/12), net des corrections.
   payments: { method: PaymentMethod; amount: number }[];
   // Ce qui a été vendu (06/12) : la feuille l'écrit à la place du nom du client.
-  products: { name: string; options: Record<string, string> | null; quantity: number; gift: boolean }[];
+  // Le détail de l'appareil (16/12) : absent d'une réponse gardée d'avant.
+  products: {
+    name: string;
+    options: Record<string, string> | null;
+    quantity: number;
+    gift: boolean;
+    reference?: string;
+    condition?: "new" | "refurbished";
+    serialNumber?: string | null;
+    batteryHealth?: number | null;
+  }[];
+  // Où vit le client : une livraison seulement (16/12).
+  wilaya?: string | null;
+  commune?: string | null;
+  address?: string | null;
   // Ce que le client a rendu dans un échange (14/12) ; absent d'une réponse gardée d'avant.
   tradeIns?: ReturnedDevice[];
   reservationMode: "two_days" | "unlimited" | null;

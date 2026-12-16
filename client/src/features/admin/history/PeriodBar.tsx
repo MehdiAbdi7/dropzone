@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef } from "react";
 import { friendlyTitle, reachesToday, shiftView, viewRange, type HistoryView, type ViewKind } from "./historyView";
 
 const KIND_TABS: { kind: ViewKind; label: string }[] = [
@@ -22,22 +21,11 @@ type Props = {
 // La flèche « suivante » s'arrête à aujourd'hui : les jours à venir n'ont rien à montrer.
 export default function PeriodBar({ view, today, onChange }: Props) {
   const { kind, anchor } = view;
-  const custom = kind === "custom";
   const range = viewRange(view);
   const { title, detail } = friendlyTitle(view, today);
   const atToday = reachesToday(view, today);
-  const picker = useRef<HTMLInputElement>(null);
-
-  // Le calendrier du navigateur ; un navigateur sans `showPicker` reçoit le focus sur le champ.
-  function openPicker() {
-    const input = picker.current;
-    if (!input) return;
-    try {
-      input.showPicker();
-    } catch {
-      input.focus();
-    }
-  }
+  // Une date choisie après aujourd'hui revient à aujourd'hui : la roue de l'iPhone ne respecte pas `max`.
+  const day = (value: string) => (value > today ? today : value);
 
   return (
     <div className="card flex flex-col gap-2 p-2 sm:p-3 lg:flex-row lg:items-center lg:justify-between">
@@ -56,63 +44,84 @@ export default function PeriodBar({ view, today, onChange }: Props) {
         ))}
       </div>
 
-      {custom ? (
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-          <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold sm:flex-row sm:items-center sm:gap-2">
-            Du
-            <input type="date" className="input w-full sm:w-auto" value={view.from ?? anchor} max={today} onChange={(event) => event.target.value && onChange({ from: event.target.value })} />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold sm:flex-row sm:items-center sm:gap-2">
-            Au
-            <input type="date" className="input w-full sm:w-auto" value={anchor} max={today} onChange={(event) => event.target.value && onChange({ anchor: event.target.value })} />
-          </label>
+      {kind === "custom" ? (
+        // Une ligne par date sur téléphone : deux champs date côte à côte ne tiennent pas sur un iPhone.
+        <div className="grid gap-2 sm:flex sm:items-center">
+          <DateField label="Du" value={view.from ?? anchor} today={today} onPick={(value) => onChange({ from: day(value) })} />
+          <DateField label="Au" value={anchor} today={today} onPick={(value) => onChange({ anchor: day(value) })} />
         </div>
       ) : (
-        <div className="flex items-center gap-2">
-          <button type="button" className="btn btn-secondary btn-small h-11 w-11 shrink-0 px-0 text-lg" aria-label="Période précédente" onClick={() => onChange(shiftView(view, -1))}>
-            ←
-          </button>
-          {/* Le nom de la période ouvre le calendrier, posé juste dessous (invisible) pour que le navigateur l'y place. */}
-          <div className="relative min-w-0 flex-1 lg:w-64 lg:flex-none">
-            <button
-              type="button"
-              onClick={openPicker}
-              className="w-full rounded-xl px-2 py-1 text-center transition-colors hover:bg-surface-2"
-              aria-label={`${title}${detail ? `, ${detail}` : ""}. Choisir une autre date`}
-            >
-              <span className="block font-display text-lg leading-tight font-extrabold" aria-live="polite">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn btn-secondary btn-small h-11 w-11 shrink-0 px-0 text-lg" aria-label="Période précédente" onClick={() => onChange(shiftView(view, -1))}>
+              ←
+            </button>
+            {/* Le nom de la période, avec le vrai champ date posé dessus, transparent : sur iPhone, toucher le nom touche
+                le champ, et c'est lui qui ouvre le calendrier (un calendrier caché ouvert par un bouton n'y marche pas).
+                Sur ordinateur, un clic sur le champ n'ouvre que la saisie : `showPicker` ouvre le calendrier. */}
+            <div className="relative min-w-0 flex-1 rounded-xl px-2 py-1 text-center transition-colors focus-within:bg-surface-2 hover:bg-surface-2 sm:w-56 sm:flex-none">
+              <span className="block font-display text-lg leading-tight font-extrabold" aria-hidden="true">
                 {title}
               </span>
-              <span className="block text-sm text-ink-muted">{detail ?? "Choisir une date ▾"}</span>
+              <span className="block text-sm text-ink-muted" aria-hidden="true">
+                {detail ?? "Choisir une date"} ▾
+              </span>
+              <input
+                type="date"
+                aria-label={`${title}${detail ? `, ${detail}` : ""}. Choisir une autre date`}
+                className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                value={anchor}
+                max={today}
+                onClick={(event) => openCalendar(event.currentTarget)}
+                onChange={(event) => event.target.value && onChange({ anchor: day(event.target.value) })}
+              />
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-small h-11 w-11 shrink-0 px-0 text-lg disabled:opacity-30"
+              aria-label="Période suivante"
+              disabled={atToday}
+              onClick={() => onChange(shiftView(view, 1))}
+            >
+              →
             </button>
-            <input
-              ref={picker}
-              type="date"
-              tabIndex={-1}
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-0 w-full opacity-0"
-              value={anchor}
-              max={today}
-              onChange={(event) => event.target.value && onChange({ anchor: event.target.value })}
-            />
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary btn-small h-11 w-11 shrink-0 px-0 text-lg disabled:opacity-30"
-            aria-label="Période suivante"
-            disabled={atToday}
-            onClick={() => onChange(shiftView(view, 1))}
-          >
-            →
-          </button>
-          {/* Un raccourci pour revenir au présent, seulement quand on n'y est plus. */}
+          {/* Le retour au présent, seulement quand on n'y est plus : sur sa propre ligne sur téléphone, pour que les flèches
+              gardent leur place. */}
           {atToday ? null : (
-            <button type="button" className="btn btn-secondary btn-small shrink-0" onClick={() => onChange({ anchor: today })}>
-              Aujourd&apos;hui
+            <button type="button" className="btn btn-secondary btn-small w-full shrink-0 sm:w-auto" onClick={() => onChange({ anchor: today })}>
+              Revenir à aujourd&apos;hui
             </button>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+// Ouvre le calendrier du navigateur ; un navigateur qui ne sait pas le faire garde sa saisie normale.
+function openCalendar(input: HTMLInputElement) {
+  try {
+    input.showPicker();
+  } catch {
+    // Rien : le champ est déjà touché, le navigateur fait ce qu'il sait faire.
+  }
+}
+
+// Un champ date des dates libres : le mot à gauche, le champ sur toute la largeur restante. `min-w-0` et `appearance-none` :
+// sans eux, le champ date de l'iPhone garde sa largeur à lui et sort de l'écran.
+function DateField({ label, value, today, onPick }: { label: string; value: string; today: string; onPick: (value: string) => void }) {
+  return (
+    <label className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+      <span className="w-6 shrink-0">{label}</span>
+      <input
+        type="date"
+        className="input block min-w-0 flex-1 appearance-none text-left sm:w-44 sm:flex-none"
+        value={value}
+        max={today}
+        onClick={(event) => openCalendar(event.currentTarget)}
+        onChange={(event) => event.target.value && onPick(event.target.value)}
+      />
+    </label>
   );
 }

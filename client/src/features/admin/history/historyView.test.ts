@@ -25,6 +25,11 @@ describe("parseHistoryView", () => {
     expect(parse("d=2026-02-32").anchor).toBe(today);
     expect(parse("d=0000-00-00").anchor).toBe(today);
   });
+
+  it("ramène une date dans le futur à aujourd'hui, sinon on ne peut plus revenir (iPhone, 16/12)", () => {
+    expect(parse("p=day&d=2026-12-25").anchor).toBe(today);
+    expect(parse("p=custom&f=2026-12-01&d=2026-12-25")).toMatchObject({ anchor: today, from: today });
+  });
 });
 
 describe("historyHref", () => {
@@ -67,7 +72,8 @@ describe("summaryWords", () => {
 });
 
 describe("les périodes", () => {
-  const view = (search: string) => parse(search);
+  // Des dates libres de décembre : lues un jour d'après, pour qu'elles ne soient pas dans le futur.
+  const view = (search: string) => parseHistoryView(new URLSearchParams(search), "2026-12-31");
 
   it("donne les jours inclus, et remet des dates libres dans l'ordre", () => {
     expect(viewRange(view("p=week&d=2026-12-03"))).toEqual({ from: "2026-11-27", to: "2026-12-03" });

@@ -33,12 +33,48 @@ export type StatRow = {
 const variantLabel = (line: StatLine) =>
   [line.name, ...Object.values(line.options ?? {}), line.condition === "new" ? "Neuf" : "Occasion"].filter(Boolean).join(" · ");
 
+// Ce qu'une ligne vaut à un niveau : sa catégorie, sa marque, sa série ou son modèle. Un article sans marque ni modèle (un
+// câble hors catalogue) prend son nom : il reste une ligne à part, jamais « inconnu ».
+export function levelValue(line: StatLine, level: Exclude<StatLevel, "variant">): string {
+  return level === "category" ? (line.category ?? NO_CATEGORY) : (line[level] ?? line.name);
+}
+
+// Le chemin du classement (16/12) : une catégorie, puis une marque, une série, un modèle. On classe toujours le niveau
+// juste en dessous du dernier choisi : rien de choisi, les catégories ; « Smartphones », les marques de téléphones ;
+// « Smartphones › Apple », les séries d'iPhone ; un modèle, ses variantes (stockage, couleur).
+export const PATH = ["category", "brand", "series", "model"] as const;
+export type PathLevel = (typeof PATH)[number];
+export type StatPath = Partial<Record<PathLevel, string>>;
+export type StatCondition = "all" | "new" | "refurbished";
+
+// Les lignes qui suivent le chemin choisi, et l'état (neuf, occasion) s'il est choisi.
+export function inPath(lines: StatLine[], path: StatPath, condition: StatCondition = "all"): StatLine[] {
+  return lines.filter(
+    (line) => (condition === "all" || line.condition === condition) && PATH.every((level) => path[level] === undefined || levelValue(line, level) === path[level]),
+  );
+}
+
+// Le niveau classé : celui juste sous le dernier choisi (les variantes sous un modèle).
+export function rankLevel(path: StatPath): StatLevel {
+  return PATH.find((level) => path[level] === undefined) ?? "variant";
+}
+
+// Le chemin jusqu'à un niveau, sans lui ni ce qui suit : changer la marque efface la série et le modèle choisis.
+export function pathAbove(path: StatPath, level: PathLevel): StatPath {
+  return Object.fromEntries(PATH.slice(0, PATH.indexOf(level)).map((above) => [above, path[above]]).filter(([, value]) => value !== undefined));
+}
+
+// Les choix d'une liste déroulante : ce qui s'est vendu à ce niveau, sous les niveaux déjà choisis, par ordre alphabétique.
+export function choicesAt(lines: StatLine[], path: StatPath, level: PathLevel, condition: StatCondition = "all"): string[] {
+  return [...new Set(inPath(lines, pathAbove(path, level), condition).map((line) => levelValue(line, level)))].sort((a, b) => a.localeCompare(b, "fr"));
+}
+
 // Le classement à plat : on regroupe au niveau choisi, puis on trie. À égalité, l'autre chiffre départage.
 export function rankLines(lines: StatLine[], level: StatLevel, sort: StatSort = "units"): StatRow[] {
   const groups = new Map<string, StatRow>();
   for (const line of lines) {
-    const category = line.category ?? NO_CATEGORY;
-    const label = level === "category" ? category : level === "variant" ? variantLabel(line) : (line[level] ?? line.name);
+    const category = levelValue(line, "category");
+    const label = level === "variant" ? variantLabel(line) : levelValue(line, level);
     const parents = level === "category" ? [] : level === "brand" ? [category] : [category, line.brand];
     const detail = parents.filter(Boolean).join(" · ");
     const key = `${detail}|${label}`;
