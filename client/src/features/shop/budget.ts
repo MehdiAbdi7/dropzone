@@ -20,8 +20,11 @@ export const inBudget = (price: number, budget: Budget) => (budget.min === null 
 export const priceOutOfBudget = (prices: number[] | undefined, budget: Budget | null): boolean =>
   budget !== null && prices !== undefined && prices.length > 0 && !prices.some((price) => inBudget(price, budget));
 
-// De combien ce prix dépasse le maximum. Sous le minimum, ce n'est pas un obstacle : rien.
-export const overBudget = (price: number, budget: Budget | null): number | null => (budget?.max != null && price > budget.max ? price - budget.max : null);
+// Pourquoi ce prix est hors budget ; null quand il rentre (ou sans budget).
+export function budgetGap(price: number, budget: Budget | null): string | null {
+  if (!budget || inBudget(price, budget)) return null;
+  return budget.max !== null && price > budget.max ? `${formatPrice(price - budget.max)} au-dessus de votre budget` : "Moins cher que votre minimum";
+}
 
 export const seriesPrices = (series: SeriesSummary): number[] => series.prices ?? (series.fromPrice === null ? [] : [series.fromPrice]);
 

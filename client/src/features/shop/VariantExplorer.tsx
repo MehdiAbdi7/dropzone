@@ -1,5 +1,6 @@
 "use client";
 
+import { DEVICE_KINDS } from "@/config/catalog";
 import Image from "next/image";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -7,7 +8,9 @@ import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import { type ViewerParams, unitsInStock, wrapIndex } from "./colorViewerRules";
 import type { JourneyCondition } from "./journey";
-import { BudgetReminder } from "./BudgetNote";
+import { priceOutOfBudget } from "./budget";
+import { useBudget } from "./useBudget";
+import { BudgetBar } from "./BudgetNote";
 import NewCard from "./NewCard";
 import { uniformPhoto } from "./photos";
 import ProductFacts from "./ProductFacts";
@@ -29,6 +32,7 @@ const CONDITIONS: JourneyCondition[] = ["new", "refurbished"];
 export default function VariantExplorer({ product, palette, params }: { product: ProductDetail; palette: Palette; params: ViewerParams }) {
   const [view, setView] = useState(() => ({ ...startDeck(product.variants, params), direction: 1 as 1 | -1 }));
   const { condition } = view;
+  const budget = useBudget();
   const deck = deckOf(product.variants, condition);
   const current = deck[view.index];
   const title = current ? variantTitle(condition, view.index, deck.length) : null;
@@ -63,7 +67,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
         <p className="text-gradient viewer-brand">DropZone</p>
         <h1 className="poster-title viewer-title">{product.name}</h1>
         <p className="viewer-sub">NOS APPAREILS EN STOCK</p>
-        <BudgetReminder />
+        {DEVICE_KINDS.includes(product.category.kind) ? <BudgetBar prices={product.variants.filter((variant) => variant.stock > 0).map((variant) => variant.price)} /> : null}
         <div className="viewer-switch" role="radiogroup" aria-label="Neuf scellé ou occasion">
           {CONDITIONS.map((one) => {
             const count = unitsInStock(product.variants, one);
@@ -73,7 +77,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 type="button"
                 role="radio"
                 aria-checked={condition === one}
-                className="viewer-switch-btn"
+                className={`viewer-switch-btn ${priceOutOfBudget(product.variants.filter((variant) => variant.condition === one && variant.stock > 0).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
                 data-empty={count > 0 ? undefined : ""}
                 onClick={() => (one === condition ? undefined : show(one, 0, 1))}
               >

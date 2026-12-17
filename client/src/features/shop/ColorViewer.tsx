@@ -26,7 +26,7 @@ import { colorVariants } from "./variantChoice";
 import { useSwipe } from "./useSwipe";
 import { shownMedia } from "./variantMediaRules";
 import VariantMediaStrip from "./VariantMediaStrip";
-import { BudgetReminder } from "./BudgetNote";
+import { BudgetBar } from "./BudgetNote";
 import { budgetLabel, inBudget, priceOutOfBudget } from "./budget";
 import { useBudget } from "./useBudget";
 import ViewerOffers from "./ViewerOffers";
@@ -240,6 +240,9 @@ export default function ColorViewer({
   const others = alternatives(colors, condition, index);
   const unavailable = !isAvailable(color, condition);
   // Une couleur dont aucun appareil en stock ne rentre dans le budget est grisée, pas cachée.
+  const stockPrices = product.variants.filter((variant) => variant.stock > 0).map((variant) => variant.price);
+  const conditionOut = (one: JourneyCondition) =>
+    priceOutOfBudget(product.variants.filter((variant) => variant.condition === one && variant.stock > 0).map((variant) => variant.price), budget);
   const outOfBudget = (name: string) => priceOutOfBudget(colorVariants(product, name, condition).filter((variant) => variant.stock > 0).map((variant) => variant.price), budget);
   // Les photos et la story sous le téléphone (06/12, remarque de Mehdi : une photo ajoutée n'apparaissait qu'après « Voir les
   // offres ») : dans les offres, celles de la variante choisie (`shownReference`) ; sur l'écran des couleurs, celles de la variante
@@ -263,7 +266,7 @@ export default function ColorViewer({
             type="button"
             role="radio"
             aria-checked={condition === one}
-            className="viewer-switch-btn"
+            className={`viewer-switch-btn ${conditionOut(one) ? "out-of-budget" : ""}`}
             data-empty={unitsInStock(product.variants, one) > 0 ? undefined : ""}
             onClick={() => chooseCondition(one)}
           >
@@ -272,7 +275,7 @@ export default function ColorViewer({
         ))}
       </div>
 
-      <BudgetReminder />
+      <BudgetBar prices={stockPrices} />
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
@@ -389,7 +392,7 @@ export default function ColorViewer({
                     </span>
                     <p className="viewer-text">{lines[0].text}</p>
                     {budget && outOfBudget(color.name) ? <p className="viewer-hint">Hors de votre budget ({budgetLabel(budget)}).</p> : null}
-                    <button type="button" className="viewer-cta" onClick={() => openOffers(lines[0].condition)}>
+                    <button type="button" className={`viewer-cta ${outOfBudget(color.name) ? "out-of-budget" : ""}`} onClick={() => openOffers(lines[0].condition)}>
                       Voir les offres en {color.name} →
                     </button>
                   </>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries } from "@/types/api";
-import { budgetFrom, budgetLabel, budgetSearch, filterByBudget, inBudget, makeBudget, nearestOutside, overBudget, priceOutOfBudget } from "./budget";
+import { budgetFrom, budgetLabel, budgetSearch, filterByBudget, budgetGap, inBudget, makeBudget, nearestOutside, priceOutOfBudget } from "./budget";
 
 const series = (slug: string, prices: number[]) => ({ name: slug, slug, coverUrl: null, models: [], prices, fromPrice: prices[0] ?? null, soldOut: prices.length === 0, fallback: { image: null, color: null } });
 const groups: BrandSeries[] = [
@@ -32,8 +32,9 @@ describe("le budget", () => {
     expect(inBudget(80_000, { min: 40_000, max: 80_000 })).toBe(true);
     expect(priceOutOfBudget([50_000, 150_000], { min: 70_000, max: 90_000 })).toBe(true);
     expect(priceOutOfBudget([], { min: 70_000, max: 90_000 })).toBe(false);
-    expect(overBudget(95_000, { min: null, max: 80_000 })).toBe(15_000);
-    expect(overBudget(20_000, { min: 40_000, max: 80_000 })).toBeNull();
+    expect(budgetGap(95_000, { min: null, max: 80_000 })).toMatch(/15.000 DA au-dessus/);
+    expect(budgetGap(20_000, { min: 40_000, max: 80_000 })).toBe("Moins cher que votre minimum");
+    expect(budgetGap(50_000, { min: 40_000, max: 80_000 })).toBeNull();
   });
 
   it("propose le prix le plus proche quand rien ne rentre", () => {

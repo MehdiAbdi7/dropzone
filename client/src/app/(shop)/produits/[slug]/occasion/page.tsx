@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CONDITION_LABELS, DEVICE_KINDS } from "@/config/catalog";
+import { BudgetBar } from "@/features/shop/BudgetNote";
 import ProductFacts from "@/features/shop/ProductFacts";
 import ProductHeader from "@/features/shop/ProductHeader";
 import { ProductJourney } from "@/features/shop/ProductJourney";
@@ -58,6 +59,7 @@ export default async function UsedProductPage({ params }: PageProps<"/produits/[
           image={null}
           journey={<ProductJourney product={product} current="end" condition="refurbished" color={null} />}
         >
+          {DEVICE_KINDS.includes(product.category.kind) ? <BudgetBar prices={ofThisColor.filter((variant) => variant.stock > 0).map((variant) => variant.price)} /> : null}
           <RefurbishedList variants={ofThisColor} kind={product.category.kind} palette={palette} specs={modelSpecs(product, false)} />
           {/* Les caractéristiques sont dans la carte de l'appareil : la description seule reste ici. */}
           <ProductFacts product={product} withSpecs={false} />

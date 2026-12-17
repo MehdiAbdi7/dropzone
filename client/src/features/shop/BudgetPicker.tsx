@@ -25,12 +25,15 @@ export default function BudgetPicker({
   count,
   onApply,
   ownRow = false,
+  confirmOnly = false,
 }: {
   value: Budget | null;
   count: (budget: Budget | null) => number;
   onApply: (budget: Budget | null) => void;
   // Sur téléphone, quand il y a déjà deux listes (marque et usage) : le budget prend sa propre ligne.
   ownRow?: boolean;
+  // Sur une affiche ou une fiche : rien ne disparaît (on grise), on confirme même sans appareil dans la fourchette.
+  confirmOnly?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [min, setMin] = useState("");
@@ -52,7 +55,7 @@ export default function BudgetPicker({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (found > 0) apply(draft);
+    if (confirmOnly || found > 0) apply(draft);
   }
 
   return (
@@ -117,8 +120,8 @@ export default function BudgetPicker({
             <button type="button" className="btn btn-secondary" disabled={!value && !draft} onClick={() => apply(null)}>
               Effacer
             </button>
-            <button type="submit" className="btn btn-primary flex-1" disabled={found === 0}>
-              {found === 0 ? "Aucun résultat" : draft ? `Voir ${found} résultat${found > 1 ? "s" : ""}` : "Voir tout"}
+            <button type="submit" className="btn btn-primary flex-1" disabled={!confirmOnly && found === 0}>
+              {confirmOnly ? "Confirmer" : found === 0 ? "Aucun résultat" : draft ? `Voir ${found} résultat${found > 1 ? "s" : ""}` : "Voir tout"}
             </button>
           </div>
         </form>

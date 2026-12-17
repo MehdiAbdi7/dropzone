@@ -248,6 +248,11 @@ export async function getSeries(category: string, brand: string, serie: string) 
     slug: row.slug,
     category: row.brand.category,
     brand: { name: row.brand.name, slug: row.brand.slug },
-    models: models.map(({ releaseYear: _year, prices, ...model }) => ({ ...model, prices: stockPrices(prices) })),
+    // Neuf et occasion à part : un modèle peut avoir une occasion dans le budget et un neuf bien au-dessus.
+    models: models.map(({ releaseYear: _year, prices, ...model }) => ({
+      ...model,
+      newPrices: stockPrices(prices.filter((variant) => variant.condition === "new")),
+      dealPrices: stockPrices(prices.filter((variant) => variant.condition === "refurbished")),
+    })),
   };
 }

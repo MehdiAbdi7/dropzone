@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DEVICE_KINDS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductKind, Variant } from "@/types/api";
 import { inBudget, priceOutOfBudget } from "./budget";
@@ -71,7 +72,10 @@ export default function NewPicker({
   // Les options de la variante visée (même rang dans `pickable` et dans `variants`), l'origine comprise.
   const wantedAt = initialReference ? variants.findIndex((variant) => variant.reference === initialReference) : -1;
   const start = requested ?? (wantedAt >= 0 ? pickable[wantedAt].options : undefined);
-  const budget = useBudget();
+  // Le budget ne concerne que les appareils, pas les accessoires.
+  const stored = useBudget();
+  const device = DEVICE_KINDS.includes(kind);
+  const budget = device ? stored : null;
   // Au départ, sans demande précise : un neuf dans le budget du client, s'il y en a un.
   const [selected, setSelected] = useState(() => {
     const affordable = budget ? pickable.filter((variant) => variant.stock > 0 && inBudget(variant.price, budget)) : [];
@@ -121,7 +125,7 @@ export default function NewPicker({
       ))}
 
       {/* La fiche du neuf choisi : la même structure que celle d'une occasion (NewCard). */}
-      {current ? <NewCard variant={current} palette={palette} specs={specs} /> : null}
+      {current ? <NewCard variant={current} palette={palette} specs={specs} budgeted={device} /> : null}
     </div>
   );
 }

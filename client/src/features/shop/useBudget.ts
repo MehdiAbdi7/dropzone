@@ -18,11 +18,21 @@ function read(): string | null {
   }
 }
 
+function parse(stored: string | null): Budget | null {
+  const [min, max] = (stored ?? "-").split("-");
+  return makeBudget(min, max);
+}
+
+export const storedBudget = () => parse(read());
+
+// Le client a-t-il déjà réglé (ou retiré) un budget dans cet onglet ?
+export const budgetChosen = () => read() !== null;
+
 export function setBudget(budget: Budget | null) {
-  memory = budget ? `${budget.min ?? ""}-${budget.max ?? ""}` : null;
+  // Retiré s'écrit aussi (« - ») : une vieille adresse avec un budget ne le ramène pas.
+  memory = `${budget?.min ?? ""}-${budget?.max ?? ""}`;
   try {
-    if (memory) window.sessionStorage.setItem(KEY, memory);
-    else window.sessionStorage.removeItem(KEY);
+    window.sessionStorage.setItem(KEY, memory);
   } catch {
     // La copie en mémoire suffit.
   }
@@ -36,8 +46,5 @@ function subscribe(listener: () => void) {
 
 export function useBudget(): Budget | null {
   const stored = useSyncExternalStore(subscribe, read, () => null);
-  return useMemo(() => {
-    const [min, max] = (stored ?? "-").split("-");
-    return makeBudget(min, max);
-  }, [stored]);
+  return useMemo(() => parse(stored), [stored]);
 }
