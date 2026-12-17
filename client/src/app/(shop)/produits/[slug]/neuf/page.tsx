@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CONDITION_LABELS, DEVICE_KINDS } from "@/config/catalog";
-import { BudgetBar } from "@/features/shop/BudgetNote";
 import NewPicker from "@/features/shop/NewPicker";
 import ProductFacts from "@/features/shop/ProductFacts";
 import { modelSpecs } from "@/features/shop/specRows";
@@ -57,7 +56,6 @@ export default async function NewProductPage({ params }: PageProps<"/produits/[s
           image={null}
           journey={<ProductJourney product={product} current="end" condition="new" color={null} />}
         >
-          {DEVICE_KINDS.includes(product.category.kind) ? <BudgetBar prices={ofThisColor.filter((variant) => variant.stock > 0).map((variant) => variant.price)} /> : null}
           <NewPicker variants={ofThisColor} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen={false} specs={modelSpecs(product)} />
           {/* Les caractéristiques sont dans la fiche du neuf choisi : la description seule reste ici. */}
           <ProductFacts product={product} withSpecs={false} />

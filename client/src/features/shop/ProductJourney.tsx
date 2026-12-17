@@ -1,3 +1,4 @@
+import { DEVICE_KINDS } from "@/config/catalog";
 import type { Category, ProductDetail, ProductKind, SeriesPoster } from "@/types/api";
 import { categoryJourney, type JourneyCondition, type JourneyStepKey, journeySteps, productJourney, seriesJourney, withChoice } from "./journey";
 import JourneyBar from "./JourneyBar";
@@ -25,6 +26,7 @@ export function ProductJourney({
     <JourneyBar
       steps={steps}
       current={current}
+      budget={DEVICE_KINDS.includes(product.category.kind)}
       context={{
         category: product.category.slug,
         brand: product.brand?.slug ?? null,
@@ -59,6 +61,7 @@ export function SeriesJourney({ poster, kind }: { poster: SeriesPoster; kind?: P
     <JourneyBar
       steps={journeySteps(seriesJourney(poster, kind))}
       current="model"
+      budget
       context={{ category: poster.category.slug, brand: poster.brand.slug, series: poster.slug, product: null }}
       staticChoices={{}}
     />

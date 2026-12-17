@@ -26,8 +26,8 @@ import { colorVariants } from "./variantChoice";
 import { useSwipe } from "./useSwipe";
 import { shownMedia } from "./variantMediaRules";
 import VariantMediaStrip from "./VariantMediaStrip";
-import { BudgetBar } from "./BudgetNote";
-import { budgetLabel, inBudget, priceOutOfBudget } from "./budget";
+import { BudgetControl } from "./BudgetNote";
+import { inBudget, priceOutOfBudget } from "./budget";
 import { useBudget } from "./useBudget";
 import ViewerOffers from "./ViewerOffers";
 
@@ -240,7 +240,6 @@ export default function ColorViewer({
   const others = alternatives(colors, condition, index);
   const unavailable = !isAvailable(color, condition);
   // Une couleur dont aucun appareil en stock ne rentre dans le budget est grisée, pas cachée.
-  const stockPrices = product.variants.filter((variant) => variant.stock > 0).map((variant) => variant.price);
   const conditionOut = (one: JourneyCondition) =>
     priceOutOfBudget(product.variants.filter((variant) => variant.condition === one && variant.stock > 0).map((variant) => variant.price), budget);
   const outOfBudget = (name: string) => priceOutOfBudget(colorVariants(product, name, condition).filter((variant) => variant.stock > 0).map((variant) => variant.price), budget);
@@ -274,8 +273,6 @@ export default function ColorViewer({
           </button>
         ))}
       </div>
-
-      <BudgetBar prices={stockPrices} />
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
@@ -391,8 +388,12 @@ export default function ColorViewer({
                       Disponible en {lines[0].label.toLowerCase()}
                     </span>
                     <p className="viewer-text">{lines[0].text}</p>
-                    {budget && outOfBudget(color.name) ? <p className="viewer-hint">Hors de votre budget ({budgetLabel(budget)}).</p> : null}
-                    <button type="button" className={`viewer-cta ${outOfBudget(color.name) ? "out-of-budget" : ""}`} onClick={() => openOffers(lines[0].condition)}>
+                    {outOfBudget(color.name) ? (
+                      <div className="viewer-hint">
+                        Hors de votre budget. <BudgetControl variant="link" />
+                      </div>
+                    ) : null}
+                    <button type="button" className="viewer-cta" onClick={() => openOffers(lines[0].condition)}>
                       Voir les offres en {color.name} →
                     </button>
                   </>

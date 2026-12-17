@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DEVICE_KINDS } from "@/config/catalog";
-import { BudgetBar } from "@/features/shop/BudgetNote";
 import ProductGrid from "@/features/products/ProductGrid";
 import ChoicePoster from "@/features/shop/ChoicePoster";
 import { conditionColumns } from "@/features/shop/choiceColumns";
@@ -123,7 +122,6 @@ export default async function ProductPage({ params }: PageProps<"/produits/[slug
       <div className="container-page space-y-4 py-4">
         {/* Un modèle sans couleurs garde le choix de l'état (étape 5 du parcours d'achat). */}
         <ProductJourney product={product} current="condition" condition={null} color={null} />
-        {DEVICE_KINDS.includes(product.category.kind) ? <BudgetBar prices={product.variants.filter((variant) => variant.stock > 0).map((variant) => variant.price)} /> : null}
         <ChoicePoster
           kicker="NEUF SCELLÉ OU OCCASION"
           title={product.name}
