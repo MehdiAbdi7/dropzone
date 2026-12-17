@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Palette } from "@/config/colors";
 import type { ProductKind, Variant } from "@/types/api";
+import { inBudget } from "./budget";
 import { wrapIndex } from "./colorViewerRules";
 import RefurbishedCard from "./RefurbishedCard";
 import type { SpecRow } from "./specRows";
+import { useBudget } from "./useBudget";
 import VariantSwitcher from "./VariantSwitcher";
 import { unitLine } from "./variantViewerRules";
 
@@ -31,7 +33,11 @@ export default function RefurbishedList({
   specs?: SpecRow[];
 }) {
   const sorted = useMemo(() => [...variants].sort((a, b) => a.price - b.price), [variants]);
-  const [reference, setReference] = useState(() => sorted.find((variant) => variant.reference === initialReference)?.reference ?? sorted[0]?.reference ?? "");
+  const budget = useBudget();
+  // Au départ : celui du lien, sinon le moins cher qui rentre dans le budget.
+  const [reference, setReference] = useState(
+    () => (sorted.find((variant) => variant.reference === initialReference) ?? sorted.find((variant) => budget && inBudget(variant.price, budget)) ?? sorted[0])?.reference ?? "",
+  );
   const index = Math.max(sorted.findIndex((variant) => variant.reference === reference), 0);
   const current = sorted[index];
   // Dépend de la référence seulement : la fonction reçue change à chaque rendu du parent, la relancer bouclerait.

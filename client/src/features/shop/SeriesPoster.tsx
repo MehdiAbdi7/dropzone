@@ -1,5 +1,6 @@
 import type { Palette } from "@/config/colors";
 import type { SeriesPoster as Poster } from "@/types/api";
+import { type Budget, priceOutOfBudget } from "./budget";
 import PosterColumn from "./PosterColumn";
 import PosterSlider from "./PosterSlider";
 import { glowColor } from "./series";
@@ -11,9 +12,12 @@ import Logo from "@/components/ui/Logo";
 export default function SeriesPoster({
   poster,
   palette,
+  budget = null,
 }: {
   poster: Poster;
   palette: Palette;
+  // Le budget du client : un modèle hors budget est grisé.
+  budget?: Budget | null;
 }) {
   const first = poster.models[0];
   const last = poster.models[poster.models.length - 1];
@@ -53,6 +57,7 @@ export default function SeriesPoster({
               key={model.name}
               model={model}
               palette={palette}
+              outOfBudget={priceOutOfBudget(model.prices ?? [model.newFrom, model.dealFrom].filter((price) => price !== null), budget)}
               priority={index === 0}
             />
           ))}

@@ -7,6 +7,7 @@ import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import { type ViewerParams, unitsInStock, wrapIndex } from "./colorViewerRules";
 import type { JourneyCondition } from "./journey";
+import { BudgetReminder } from "./BudgetNote";
 import NewCard from "./NewCard";
 import { uniformPhoto } from "./photos";
 import ProductFacts from "./ProductFacts";
@@ -62,6 +63,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
         <p className="text-gradient viewer-brand">DropZone</p>
         <h1 className="poster-title viewer-title">{product.name}</h1>
         <p className="viewer-sub">NOS APPAREILS EN STOCK</p>
+        <BudgetReminder />
         <div className="viewer-switch" role="radiogroup" aria-label="Neuf scellé ou occasion">
           {CONDITIONS.map((one) => {
             const count = unitsInStock(product.variants, one);

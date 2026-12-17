@@ -213,6 +213,8 @@ export type SeriesSummary = {
   usages?: string[];
   // Le plus bas en stock, neuf scellé ou affaire ; null = série épuisée.
   fromPrice: number | null;
+  // Les prix des appareils en stock (filtre par budget) ; absent d'une API pas encore à jour.
+  prices?: number[];
   soldOut: boolean;
   // De quoi faire l'affiche de secours sans couverture : photo et couleur du premier modèle.
   fallback: { image: string | null; color: string | null };
@@ -233,6 +235,8 @@ export type PosterModel = {
   onSale: boolean;
   image: string | null;
   usage?: string | null;
+  // Les prix en stock de ce modèle ; absent d'une API pas encore à jour.
+  prices?: number[];
   specs: [string, string][];
   // Les couleurs officielles du modèle dans le monde, sans rapport avec le stock (le stock
   // par couleur est sur la page Neuf scellé).

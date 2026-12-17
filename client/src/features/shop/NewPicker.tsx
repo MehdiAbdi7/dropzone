@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductKind, Variant } from "@/types/api";
+import { inBudget, priceOutOfBudget } from "./budget";
 import NewCard from "./NewCard";
+import { useBudget } from "./useBudget";
 import type { SpecRow } from "./specRows";
 import {
   fixedOptions,
@@ -69,9 +71,12 @@ export default function NewPicker({
   // Les options de la variante visée (même rang dans `pickable` et dans `variants`), l'origine comprise.
   const wantedAt = initialReference ? variants.findIndex((variant) => variant.reference === initialReference) : -1;
   const start = requested ?? (wantedAt >= 0 ? pickable[wantedAt].options : undefined);
-  const [selected, setSelected] = useState(
-    () => (start ? requestedSelection(pickable, keys, start) : null) ?? initialSelection(pickable, keys),
-  );
+  const budget = useBudget();
+  // Au départ, sans demande précise : un neuf dans le budget du client, s'il y en a un.
+  const [selected, setSelected] = useState(() => {
+    const affordable = budget ? pickable.filter((variant) => variant.stock > 0 && inBudget(variant.price, budget)) : [];
+    return (start ? requestedSelection(pickable, keys, start) : null) ?? initialSelection(affordable.length > 0 ? affordable : pickable, keys);
+  });
   const choices = optionChoices(pickable, keys, selected);
   // La variante d'origine (sans l'option ajoutée) part au panier.
   const index = pickable.findIndex((variant) => keys.every((key) => variant.options[key] === selected[key]));
@@ -94,7 +99,7 @@ export default function NewPicker({
                 <button
                   key={value}
                   type="button"
-                  className="chip"
+                  className={`chip ${priceOutOfBudget(pickable.filter((variant) => variant.stock > 0 && variant.options[key] === value).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
                   aria-pressed={selected[key] === value}
                   disabled={stock === 0}
                   onClick={() => setSelected(selectOption(pickable, keys, selected, key, value))}

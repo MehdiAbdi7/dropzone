@@ -3,6 +3,7 @@ import { type Palette, swatchOf } from "@/config/colors";
 import AddToCartButton from "@/features/cart/AddToCartButton";
 import GiftList from "@/features/products/GiftList";
 import type { Variant } from "@/types/api";
+import BudgetNote from "./BudgetNote";
 import SpecList from "./SpecList";
 import { type SpecRow, unitRows, withoutRows } from "./specRows";
 
@@ -48,6 +49,7 @@ export default function NewCard({ variant, palette, specs = [] }: { variant: Var
       ) : null}
 
       <GiftList gifts={variant.gifts} />
+      <BudgetNote price={variant.price} />
       <div className="buy-dock">
         <AddToCartButton variant={variant} />
       </div>

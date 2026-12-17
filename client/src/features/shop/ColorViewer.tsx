@@ -26,6 +26,9 @@ import { colorVariants } from "./variantChoice";
 import { useSwipe } from "./useSwipe";
 import { shownMedia } from "./variantMediaRules";
 import VariantMediaStrip from "./VariantMediaStrip";
+import { BudgetReminder } from "./BudgetNote";
+import { budgetLabel, inBudget, priceOutOfBudget } from "./budget";
+import { useBudget } from "./useBudget";
 import ViewerOffers from "./ViewerOffers";
 
 // La visionneuse de couleurs (25/11, demande de Mehdi) : l'étape Couleur n'est pas qu'une étape d'achat,
@@ -55,6 +58,7 @@ export default function ColorViewer({
   onOffersChange?: (offers: JourneyCondition | null, color: string | null) => void;
 }) {
   const colors = useMemo(() => viewerColors(product), [product]);
+  const budget = useBudget();
   // Neuf scellé ou Occasion : celui de l'adresse, sinon le premier qui a du stock.
   const [condition, setCondition] = useState<JourneyCondition>(() => startCondition(colors, params));
   const photoOf = (index: number) => {
@@ -175,7 +179,8 @@ export default function ColorViewer({
   function openOffers(one: JourneyCondition) {
     // Les offres s'ouvrent sur la variante la moins chère de cet état : le choix entre les variantes (Occasion 1, 2…) se fait
     // dans les offres, une fois la couleur choisie (29/11, remarque de Mehdi), plus sur l'écran des couleurs.
-    const first = colorVariants(product, colors[index].name, one)[0];
+    const list = colorVariants(product, colors[index].name, one);
+    const first = list.find((variant) => budget && inBudget(variant.price, budget)) ?? list[0];
     setShownReference(first ? first.reference : null);
     setOffers(one);
     writeAddress(colors[index].name, true);
@@ -234,6 +239,8 @@ export default function ColorViewer({
   const lines = availabilityLines(product.slug, color, condition);
   const others = alternatives(colors, condition, index);
   const unavailable = !isAvailable(color, condition);
+  // Une couleur dont aucun appareil en stock ne rentre dans le budget est grisée, pas cachée.
+  const outOfBudget = (name: string) => priceOutOfBudget(colorVariants(product, name, condition).filter((variant) => variant.stock > 0).map((variant) => variant.price), budget);
   // Les photos et la story sous le téléphone (06/12, remarque de Mehdi : une photo ajoutée n'apparaissait qu'après « Voir les
   // offres ») : dans les offres, celles de la variante choisie (`shownReference`) ; sur l'écran des couleurs, celles de la variante
   // sur laquelle « Voir les offres » s'ouvrirait (la moins chère de la couleur dans l'état choisi), pour que rien ne change
@@ -264,6 +271,8 @@ export default function ColorViewer({
           </button>
         ))}
       </div>
+
+      <BudgetReminder />
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
@@ -364,7 +373,7 @@ export default function ColorViewer({
                       title={one.name}
                       tabIndex={i === index ? 0 : -1}
                       data-dim={off ? "" : undefined}
-                      className="viewer-dot"
+                      className={`viewer-dot ${outOfBudget(one.name) ? "out-of-budget" : ""}`}
                       style={{ backgroundColor: swatch(one.name) }}
                       onClick={() => pick(i)}
                     />
@@ -379,6 +388,7 @@ export default function ColorViewer({
                       Disponible en {lines[0].label.toLowerCase()}
                     </span>
                     <p className="viewer-text">{lines[0].text}</p>
+                    {budget && outOfBudget(color.name) ? <p className="viewer-hint">Hors de votre budget ({budgetLabel(budget)}).</p> : null}
                     <button type="button" className="viewer-cta" onClick={() => openOffers(lines[0].condition)}>
                       Voir les offres en {color.name} →
                     </button>
