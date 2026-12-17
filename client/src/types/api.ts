@@ -235,8 +235,9 @@ export type PosterModel = {
   onSale: boolean;
   image: string | null;
   usage?: string | null;
-  // Les prix en stock de ce modèle ; absent d'une API pas encore à jour.
-  prices?: number[];
+  // Les prix en stock de ce modèle, neuf et occasion à part ; absents d'une API pas encore à jour.
+  newPrices?: number[];
+  dealPrices?: number[];
   specs: [string, string][];
   // Les couleurs officielles du modèle dans le monde, sans rapport avec le stock (le stock
   // par couleur est sur la page Neuf scellé).

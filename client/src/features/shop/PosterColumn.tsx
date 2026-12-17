@@ -5,6 +5,7 @@ import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import { formatPrice } from "@/lib/format";
 import type { PosterModel } from "@/types/api";
+import { type Budget, priceOutOfBudget } from "./budget";
 import { modelHref } from "./colors";
 import { uniformPhoto } from "./photos";
 import { glowColor, posterStatus, specIcon } from "./series";
@@ -22,16 +23,22 @@ export default function PosterColumn({
   model,
   palette,
   priority,
-  outOfBudget = false,
+  budget = null,
 }: {
   model: PosterModel;
   palette: Palette;
   priority: boolean;
-  outOfBudget?: boolean;
+  budget?: Budget | null;
 }) {
   // « Pas encore en vente » (aucune fiche publiée) ou « Épuisé » : la colonne est grisée,
   // son nom barré, et elle ne se clique pas, comme une carte Neuf ou Affaire vide.
   const status = posterStatus(model);
+  // Neuf et occasion jugés chacun sur leurs prix ; la colonne n'est grisée que si les deux sont hors budget.
+  const outOf = (prices: number[] | undefined, from: number | null) => priceOutOfBudget(prices ?? (from === null ? [] : [from]), budget);
+  const newOut = outOf(model.newPrices, model.newFrom);
+  const dealOut = outOf(model.dealPrices, model.dealFrom);
+  const outOfBudget = (model.newFrom === null || newOut) && (model.dealFrom === null || dealOut) && (newOut || dealOut);
+  const hidden = (out: boolean) => (out && !outOfBudget ? "out-of-budget" : "");
   const slug = status ? null : model.productSlug;
   const body = (
     <>
@@ -103,19 +110,23 @@ export default function PosterColumn({
       <div aria-hidden="true" className="h-px w-2/3 bg-ink/15" />
       <div className="space-y-0.5 text-xs text-ink-muted">
         {model.newFrom !== null ? (
-          <p>
+          <p className={hidden(newOut)}>
             {CONDITION_LABELS.new} dès{" "}
             <span className="poster-price font-display text-base font-extrabold whitespace-nowrap text-ink">{formatPrice(model.newFrom)}</span>
           </p>
         ) : null}
         {model.dealFrom !== null ? (
-          <p>
+          <p className={hidden(dealOut)}>
             {CONDITION_LABELS.refurbished} dès{" "}
             <span className="poster-price font-display text-base font-extrabold whitespace-nowrap text-ink">{formatPrice(model.dealFrom)}</span>
           </p>
         ) : null}
         {status ? <p className="font-semibold text-ink">{status}</p> : null}
-        {!status && outOfBudget ? <p className="font-semibold text-ink">Hors de votre budget</p> : null}
+        {!status && (newOut || dealOut) ? (
+          <p className="font-semibold text-ink">
+            {outOfBudget ? "Hors de votre budget" : `${CONDITION_LABELS[newOut ? "new" : "refurbished"]} hors budget`}
+          </p>
+        ) : null}
       </div>
     </>
   );

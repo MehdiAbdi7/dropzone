@@ -56,6 +56,7 @@ export default function RefurbishedCard({
 
   return (
     <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-4 lg:py-3">
+      <BudgetNote price={variant.price} />
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
           La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
           Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}
@@ -131,7 +132,6 @@ export default function RefurbishedCard({
       ) : null}
 
       <GiftList gifts={variant.gifts} />
-      <BudgetNote price={variant.price} />
       {action ?? (
         <div className="buy-dock">
           <AddToCartButton variant={variant} />

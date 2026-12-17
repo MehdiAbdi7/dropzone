@@ -1,6 +1,6 @@
 import type { Palette } from "@/config/colors";
 import type { SeriesPoster as Poster } from "@/types/api";
-import { type Budget, priceOutOfBudget } from "./budget";
+import type { Budget } from "./budget";
 import PosterColumn from "./PosterColumn";
 import PosterSlider from "./PosterSlider";
 import { glowColor } from "./series";
@@ -57,7 +57,7 @@ export default function SeriesPoster({
               key={model.name}
               model={model}
               palette={palette}
-              outOfBudget={priceOutOfBudget(model.prices ?? [model.newFrom, model.dealFrom].filter((price) => price !== null), budget)}
+              budget={budget}
               priority={index === 0}
             />
           ))}

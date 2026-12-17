@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS } from "@/config/catalog";
 import type { Palette } from "@/config/colors";
 import { formatPrice } from "@/lib/format";
+import { priceOutOfBudget } from "./budget";
 import type { ChoiceColumnData } from "./choiceColumns";
 import { glowColor } from "./series";
+import { useBudget } from "./useBudget";
 
 // Une colonne de l'affiche de choix (05/11), au style d'une colonne de l'affiche de la série
 // (PosterColumn) : l'image sur la lueur, le titre, les lignes, le prix et « Choisir ». Sans
@@ -19,6 +23,8 @@ export default function ChoiceColumn({
   priority: boolean;
 }) {
   const off = column.href === null;
+  const budget = useBudget();
+  const outOfBudget = !off && priceOutOfBudget(column.prices ?? [], budget);
   const body = (
     <>
       <div className="choice-card-media poster-photo relative w-full">
@@ -59,6 +65,7 @@ export default function ChoiceColumn({
           {column.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
+          {outOfBudget ? <p className="font-semibold text-ink">Hors de votre budget</p> : null}
         </div>
       )}
       {off ? null : (
@@ -67,7 +74,7 @@ export default function ChoiceColumn({
     </>
   );
 
-  const className = "poster-column poster-stack choice-card flex h-full flex-col items-center rounded-2xl px-3 pb-3 text-center";
+  const className = `poster-column poster-stack choice-card flex h-full flex-col items-center rounded-2xl px-3 pb-3 text-center ${outOfBudget ? "out-of-budget" : ""}`;
   if (off) {
     return (
       <div aria-disabled="true" data-unavailable="true" className={className}>

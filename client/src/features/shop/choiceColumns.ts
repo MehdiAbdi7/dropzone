@@ -18,6 +18,8 @@ export type ChoiceColumnData = {
   lines: string[];
   price: { prefix: string; value: number } | null;
   href: string | null;
+  // Les prix en stock de la colonne, pour la griser quand aucun ne rentre dans le budget.
+  prices?: number[];
 };
 
 // Une couleur montre sa propre photo, sinon l'icône de la catégorie : la photo du modèle
@@ -60,6 +62,7 @@ export function conditionColumns(product: ProductDetail, color: string | null): 
     {
       ...common,
       key: "new",
+      prices: [...newPrices],
       badge: "new",
       title: "Dans sa boîte scellée",
       price: summary.newFrom !== null ? { prefix: newPrices.size > 1 ? "À partir de " : "", value: summary.newFrom } : null,
@@ -69,6 +72,7 @@ export function conditionColumns(product: ProductDetail, color: string | null): 
     {
       ...common,
       key: "deal",
+      prices: deals.filter((v) => v.stock > 0).map((v) => v.price),
       badge: "deal",
       title: "Testé et décrit pièce par pièce",
       price: summary.refurbishedFrom !== null ? { prefix: "À partir de ", value: summary.refurbishedFrom } : null,
