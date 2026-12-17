@@ -862,9 +862,32 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .budget-pill[data-active] {
-    border-color: var(--blue-ink);
-    color: var(--blue-ink);
+  /* Vert, la couleur de l'argent, mais éteint, pas fluo (17/12, demandes de Mehdi) : discret tant qu'aucun budget n'est réglé, plein ensuite. Le
+     texte mêle le vert à l'encre du thème pour rester lisible en clair comme en sombre. */
+  .budget-pill,
+  .budget-link,
+  .budget-trigger.filter-trigger,
+  .budget-trigger.filter-trigger .filter-label {
+    color: color-mix(in srgb, #4f9274 60%, var(--ink));
+  }
+  .budget-pill,
+  .budget-trigger.filter-trigger {
+    border-color: #4f9274;
+    background: color-mix(in srgb, #4f9274 12%, var(--surface));
+  }
+  .budget-pill[data-active],
+  .budget-trigger.filter-trigger[data-active],
+  .budget-confirm {
+    border-color: #2f6b4f;
+    background: #2f6b4f;
+    color: #fff;
+  }
+  .budget-trigger.filter-trigger[data-active] .filter-label {
+    color: #fff;
+  }
+  .budget-trigger.filter-trigger:hover,
+  .budget-trigger.filter-trigger[aria-expanded="true"] {
+    border-color: #4f9274;
   }
   @media (max-width: 1023px) {
     /* Même encombrement que les autres boutons de la barre : l'icône, et « Budget » écrit dessous. */
@@ -880,12 +903,6 @@
     .budget-word {
       font-size: 0.625rem;
       line-height: 1;
-    }
-    /* Plein quand un budget est réglé. */
-    .budget-pill[data-active] {
-      border-color: transparent;
-      background: var(--blue);
-      color: var(--on-brand);
     }
   }
   .journey-budget {
@@ -924,7 +941,6 @@
   .budget-link {
     min-height: 32px;
     font-weight: 700;
-    color: var(--blue-ink);
     text-decoration: underline;
     cursor: pointer;
   }

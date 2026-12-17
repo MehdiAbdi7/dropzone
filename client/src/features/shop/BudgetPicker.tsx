@@ -82,7 +82,7 @@ export default function BudgetPicker({
           {value ? <span className="truncate max-lg:hidden">{budgetShort(value)}</span> : null}
         </button>
       ) : (
-        <button type="button" aria-haspopup="dialog" aria-label={name} data-active={value ? "" : undefined} onClick={open} className="filter-trigger">
+        <button type="button" aria-haspopup="dialog" aria-label={name} data-active={value ? "" : undefined} onClick={open} className="filter-trigger budget-trigger">
           <span className="filter-label">Budget</span>
           <span className="flex min-w-0 items-center gap-2">
             <span className="truncate max-sm:hidden">{value ? budgetLabel(value) : "Tous les prix"}</span>
@@ -133,7 +133,7 @@ export default function BudgetPicker({
             <button type="button" className="btn btn-secondary" disabled={!value && !draft} onClick={() => apply(null)}>
               Effacer
             </button>
-            <button type="submit" className="btn btn-primary flex-1" disabled={!confirmOnly && found === 0}>
+            <button type="submit" className="btn budget-confirm flex-1" disabled={!confirmOnly && found === 0}>
               {confirmOnly ? "Confirmer" : found === 0 ? "Aucun résultat" : draft ? `Voir ${found} résultat${found > 1 ? "s" : ""}` : "Voir tout"}
             </button>
           </div>
