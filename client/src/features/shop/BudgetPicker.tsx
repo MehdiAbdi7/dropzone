@@ -85,6 +85,7 @@ export default function BudgetPicker({
         <button type="button" aria-haspopup="dialog" aria-label={name} data-active={value ? "" : undefined} onClick={open} className="filter-trigger budget-trigger">
           <span className="filter-label">Budget</span>
           <span className="flex min-w-0 items-center gap-2">
+            <CashIcon size={18} className="shrink-0" />
             <span className="truncate max-sm:hidden">{value ? budgetLabel(value) : "Tous les prix"}</span>
             <span className="truncate sm:hidden">{value ? (ownRow ? `Budget : ${budgetLabel(value)}` : budgetShort(value)) : "Budget"}</span>
           </span>
