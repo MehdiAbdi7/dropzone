@@ -1,12 +1,12 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { Palette } from "@/config/colors";
 import { type Budget, budgetLabel, budgetSearch, filterByBudget, inBudget, nearestOutside, seriesPrices } from "@/features/shop/budget";
 import BudgetPicker from "@/features/shop/BudgetPicker";
 import { CAPSULE_WRAP } from "@/features/shop/capsule";
-import { deviceBrandOptions, OTHERS } from "@/features/shop/filterOptions";
+import { OTHERS } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
 import ModelCard from "@/features/shop/ModelCard";
 import { CategoryJourney } from "@/features/shop/ProductJourney";
@@ -14,7 +14,8 @@ import SeriesCard from "@/features/shop/SeriesCard";
 import { setBudget, useBudget } from "@/features/shop/useBudget";
 import { formatPrice } from "@/lib/format";
 import type { BrandSeries, Category, ProductCard } from "@/types/api";
-import { filterByUsage, hasUsages, usageLabel, usageOptions } from "@/features/shop/usage";
+import { brandAfter, brandChoices, usageChoices } from "@/features/shop/shopFilters";
+import { filterByUsage, hasUsages, usageLabel } from "@/features/shop/usage";
 import ShopSearch from "./ShopSearch";
 import { brandSlugFromPath, pickBrand, tabTitle } from "./tiles";
 
@@ -63,33 +64,58 @@ export default function DeviceBrowser({
   const current = showOthers ? OTHERS : group?.brand.slug;
   const currentName = showOthers ? "Autres" : group?.brand.name;
 
-  const brandOptions = deviceBrandOptions(shown, usage ? 0 : extras.length);
+  const brandOptions = brandChoices(groups, usage, budget, usage ? 0 : extras.length);
   // Le parcours : une marque n'est « choisie » que si l'adresse la nomme.
   const chosenBrand = showOthers ? { name: "Autres", slug: OTHERS } : wanted && group ? group.brand : null;
 
-  // Choisir une marque dans la liste : l'adresse change sans recharger (la marque affichée se relit
-  // dans l'adresse). La liste n'a pas de ligne « aucune marque » : `null` n'arrive jamais ici.
+  // Ce que la page dit quand elle a changé de marque toute seule ; affiché tant qu'on regarde cette marque-là.
+  const [notice, setNotice] = useState<{ text: string; to: string; from: { slug: string; name: string } } | null>(null);
+  const nameOf = (slug: string) => groups.find((one) => one.brand.slug === slug)?.brand.name ?? "Autres";
+
+  // L'adresse d'une marque avec ses filtres. `null` : la page de la catégorie, sans marque nommée.
+  function address(brand: string | null, nextUsage: string | null, nextBudget: Budget | null) {
+    const filters = budgetSearch(nextUsage ? `usage=${nextUsage}` : "", nextBudget);
+    const path = `/boutique/${category.slug}${brand ? `/${brand}` : ""}`;
+    return filters ? `${path}?${filters}` : path;
+  }
+
+  // Changer l'usage ou le budget : la marque affichée reste si elle a de quoi, sinon une autre prend sa place.
+  function follow(nextUsage: string | null, nextBudget: Budget | null, why: (name: string) => string, replace: boolean) {
+    const now = group?.brand.slug ?? null;
+    const target = brandAfter(groups, nextUsage, nextBudget, now);
+    const moved = target !== null && target !== now;
+    const url = address(moved ? target : wanted, nextUsage, nextBudget);
+    if (replace) window.history.replaceState(null, "", url);
+    else window.history.pushState(null, "", url);
+    setNotice(moved && now ? { text: `${why(nameOf(now))} : voici ${nameOf(target)}.`, to: target, from: { slug: now, name: nameOf(now) } } : null);
+  }
+
+  // Choisir une marque dans la liste : l'adresse change sans recharger (la marque affichée se relit dans l'adresse). Une
+  // marque qui n'a rien de l'usage choisi le retire. La liste n'a pas de ligne « aucune marque » : `null` n'arrive jamais ici.
   function select(slug: string | null) {
-    if (slug) {
-      window.history.pushState(null, "", `/boutique/${category.slug}/${slug}${query}`);
-    }
+    if (!slug) return;
+    const keeps = !usage || filterByUsage(groups, usage).some((one) => one.brand.slug === slug);
+    window.history.pushState(null, "", address(slug, keeps ? usage : null, budget));
+    setNotice(null);
   }
 
   function selectUsage(next: string | null) {
-    const address = budgetSearch(next ? `usage=${next}` : "", budget);
-    window.history.pushState(null, "", address ? `${pathname}?${address}` : pathname);
+    follow(next, budget, (name) => `Pas de ${name} « ${usageLabel(next)} »`, false);
   }
 
-  // Ce que la fenêtre « Budget » annonce avant de confirmer : les séries de la marque affichée.
+  // Ce que la fenêtre « Budget » annonce avant de confirmer : les séries de toutes les marques (la page en changera si besoin).
   function countFor(next: Budget | null) {
     if (showOthers) return affordable(others, next).length;
-    return filterByBudget(byUse, next).find((one) => one.brand.slug === group?.brand.slug)?.series.length ?? 0;
+    return filterByBudget(byUse, next).reduce((total, one) => total + one.series.length, 0);
   }
 
   function applyBudget(next: Budget | null) {
     setBudget(next);
-    const address = budgetSearch(window.location.search.slice(1), next);
-    window.history.replaceState(null, "", address ? `${pathname}?${address}` : pathname);
+    if (showOthers) {
+      window.history.replaceState(null, "", address(wanted, usage, next));
+      return;
+    }
+    follow(usage, next, (name) => `Rien dans ce budget chez ${name}`, true);
   }
 
   // Le prix le plus proche de la fourchette dans ce qui est affiché, pour le message « rien trouvé ».
@@ -122,10 +148,19 @@ export default function DeviceBrowser({
           ) : null}
           <BudgetPicker value={budget} count={countFor} onApply={applyBudget} ownRow={byUsage} />
           {byUsage ? (
-            <FilterPicker label="Usage" emptyText="Tous" mobileEmptyText="Tout usage" options={usageOptions(group?.series ?? [])} value={usage} onChange={selectUsage} />
+            <FilterPicker label="Usage" emptyText="Tous" mobileEmptyText="Tout usage" options={usageChoices(groups, group?.brand.slug, usage, budget)} value={usage} onChange={selectUsage} />
           ) : null}
         </div>
       </div>
+
+      {notice && notice.to === current ? (
+        <p role="status" className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+          <span className="font-semibold">{notice.text}</span>
+          <button type="button" className="chip" onClick={() => select(notice.from.slug)}>
+            Revenir à {notice.from.name}
+          </button>
+        </p>
+      ) : null}
 
       {/* Dit aux lecteurs d'écran que la liste a changé : l'adresse et les séries changent, sans rechargement. */}
       <p role="status" className="sr-only">
@@ -163,6 +198,11 @@ export default function DeviceBrowser({
                 ? `Aucun PC « ${usageLabel(usage)} » chez ${group.brand.name} pour le moment.`
                 : "Aucun appareil de cette catégorie pour le moment."}
           </p>
+          {usage ? (
+            <button type="button" className="btn btn-secondary mr-2" onClick={() => selectUsage(null)}>
+              Voir tous les usages
+            </button>
+          ) : null}
           {budget ? (
             <button type="button" className="btn btn-secondary" onClick={() => applyBudget(null)}>
               Retirer le budget ({budgetLabel(budget)})

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries, SeriesSummary } from "@/types/api";
-import { filterByUsage, hasUsages, matchesUsage, usageOptions } from "./usage";
+import { filterByUsage, hasUsages, matchesUsage } from "./usage";
 
 const series = (name: string, usages?: string[]) => ({ name, slug: name, usages }) as SeriesSummary;
 const groups: BrandSeries[] = [
@@ -22,16 +22,6 @@ describe("le tri des PC par usage", () => {
     expect(gaming.map((group) => group.brand.slug)).toEqual(["hp"]);
     expect(gaming[0].series.map((one) => one.name)).toEqual(["Omen"]);
     expect(filterByUsage(groups, null)).toEqual(groups);
-  });
-
-  it("compte les séries de la marque affichée pour chaque choix", () => {
-    expect(usageOptions(groups[0].series).map((option) => [option.label, option.detail])).toEqual([
-      ["Tous les usages", "2"],
-      ["Gaming", "1"],
-      ["Bureautique", "1"],
-      ["Création et calcul", "0"],
-      ["Léger et 2-en-1", "1"],
-    ]);
   });
 
   it("ne propose pas le tri quand l'API ne donne aucun usage", () => {
