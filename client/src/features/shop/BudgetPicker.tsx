@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useId, useRef, useState } from "react";
-import { ChevronDownIcon, CloseIcon } from "@/components/ui/icons";
+import { CashIcon, ChevronDownIcon, CloseIcon } from "@/components/ui/icons";
 import { type Budget, budgetLabel, budgetShort, makeBudget } from "./budget";
 
 const PRESETS: Budget[] = [
@@ -25,16 +25,18 @@ export default function BudgetPicker({
   count,
   onApply,
   ownRow = false,
-  confirmOnly = false,
+  variant = "filter",
 }: {
   value: Budget | null;
   count: (budget: Budget | null) => number;
   onApply: (budget: Budget | null) => void;
   // Sur téléphone, quand il y a déjà deux listes (marque et usage) : le budget prend sa propre ligne.
   ownRow?: boolean;
-  // Sur une affiche ou une fiche : rien ne disparaît (on grise), on confirme même sans appareil dans la fourchette.
-  confirmOnly?: boolean;
+  // « filter » : dans la barre de la liste des séries. « pill » (posé sur la photo ou l'affiche) et « link » (sous le message
+  // « hors budget ») : rien ne disparaît (on grise), on confirme sans compter et la page ne remonte pas.
+  variant?: "filter" | "pill" | "link";
 }) {
+  const confirmOnly = variant !== "filter";
   const dialog = useRef<HTMLDialogElement>(null);
   const [min, setMin] = useState("");
   const [max, setMax] = useState("");
@@ -50,7 +52,7 @@ export default function BudgetPicker({
   function apply(budget: Budget | null) {
     dialog.current?.close();
     onApply(budget);
-    window.scrollTo({ top: 0 });
+    if (!confirmOnly) window.scrollTo({ top: 0 });
   }
 
   function submit(event: FormEvent) {
@@ -58,31 +60,43 @@ export default function BudgetPicker({
     if (confirmOnly || found > 0) apply(draft);
   }
 
+  const name = value ? `Budget : ${budgetLabel(value)}` : "Budget : tous les prix";
+  function open() {
+    fill(value);
+    dialog.current?.showModal();
+  }
+  const wrapper =
+    variant === "filter" ? `filter-picker ${ownRow ? "max-sm:order-last max-sm:!basis-full" : "max-sm:!flex-none"}` : "contents";
+
   return (
-    <div className={`filter-picker ${ownRow ? "max-sm:order-last max-sm:!basis-full" : "max-sm:!flex-none"}`}>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-label={value ? `Budget : ${budgetLabel(value)}` : "Budget : tous les prix"}
-        data-active={value ? "" : undefined}
-        onClick={() => {
-          fill(value);
-          dialog.current?.showModal();
-        }}
-        className="filter-trigger"
-      >
-        <span className="filter-label">Budget</span>
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate max-sm:hidden">{value ? budgetLabel(value) : "Tous les prix"}</span>
-          <span className="truncate sm:hidden">{value ? (ownRow ? `Budget : ${budgetLabel(value)}` : budgetShort(value)) : "Budget"}</span>
-        </span>
-        <ChevronDownIcon size={16} className="filter-chevron" />
-      </button>
+    <div className={wrapper}>
+      {variant === "link" ? (
+        <button type="button" aria-haspopup="dialog" className="budget-link" onClick={open}>
+          Changer mon budget
+        </button>
+      ) : variant === "pill" ? (
+        <button type="button" aria-haspopup="dialog" aria-label={name} data-active={value ? "" : undefined} className="budget-pill" onClick={open}>
+          {/* Le mot « Budget » reste toujours écrit (17/12) : sous l'icône sur téléphone, avec le montant à côté sur ordinateur. */}
+          <CashIcon size={18} />
+          <span className="budget-word">Budget</span>
+          {value ? <span className="truncate max-lg:hidden">{budgetShort(value)}</span> : null}
+        </button>
+      ) : (
+        <button type="button" aria-haspopup="dialog" aria-label={name} data-active={value ? "" : undefined} onClick={open} className="filter-trigger budget-trigger">
+          <span className="filter-label">Budget</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <CashIcon size={18} className="shrink-0" />
+            <span className="truncate max-sm:hidden">{value ? budgetLabel(value) : "Tous les prix"}</span>
+            <span className="truncate sm:hidden">{value ? (ownRow ? `Budget : ${budgetLabel(value)}` : budgetShort(value)) : "Budget"}</span>
+          </span>
+          <ChevronDownIcon size={16} className="filter-chevron" />
+        </button>
+      )}
 
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto max-h-[92dvh] w-[min(26rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/70 max-sm:mb-2"
+        className="m-auto max-h-[92dvh] w-[min(26rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-left text-base font-normal tracking-normal text-ink normal-case backdrop:bg-black/70 max-sm:mb-2"
       >
         <form onSubmit={submit} className="space-y-4 p-4">
           <div className="flex items-center justify-between gap-3">
@@ -120,7 +134,7 @@ export default function BudgetPicker({
             <button type="button" className="btn btn-secondary" disabled={!value && !draft} onClick={() => apply(null)}>
               Effacer
             </button>
-            <button type="submit" className="btn btn-primary flex-1" disabled={!confirmOnly && found === 0}>
+            <button type="submit" className="btn budget-confirm flex-1" disabled={!confirmOnly && found === 0}>
               {confirmOnly ? "Confirmer" : found === 0 ? "Aucun résultat" : draft ? `Voir ${found} résultat${found > 1 ? "s" : ""}` : "Voir tout"}
             </button>
           </div>

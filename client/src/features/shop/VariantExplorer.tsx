@@ -1,6 +1,5 @@
 "use client";
 
-import { DEVICE_KINDS } from "@/config/catalog";
 import Image from "next/image";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -10,7 +9,6 @@ import { type ViewerParams, unitsInStock, wrapIndex } from "./colorViewerRules";
 import type { JourneyCondition } from "./journey";
 import { priceOutOfBudget } from "./budget";
 import { useBudget } from "./useBudget";
-import { BudgetBar } from "./BudgetNote";
 import NewCard from "./NewCard";
 import { uniformPhoto } from "./photos";
 import ProductFacts from "./ProductFacts";
@@ -67,7 +65,6 @@ export default function VariantExplorer({ product, palette, params }: { product:
         <p className="text-gradient viewer-brand">DropZone</p>
         <h1 className="poster-title viewer-title">{product.name}</h1>
         <p className="viewer-sub">NOS APPAREILS EN STOCK</p>
-        {DEVICE_KINDS.includes(product.category.kind) ? <BudgetBar prices={product.variants.filter((variant) => variant.stock > 0).map((variant) => variant.price)} /> : null}
         <div className="viewer-switch" role="radiogroup" aria-label="Neuf scellé ou occasion">
           {CONDITIONS.map((one) => {
             const count = unitsInStock(product.variants, one);

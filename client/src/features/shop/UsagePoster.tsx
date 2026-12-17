@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { Palette } from "@/config/colors";
 import type { SeriesPoster as Poster } from "@/types/api";
-import { BudgetBar } from "./BudgetNote";
 import SeriesPoster from "./SeriesPoster";
 import { matchesUsage, usageFrom, usageLabel } from "./usage";
 import { useBudget } from "./useBudget";
@@ -27,7 +26,6 @@ export default function UsagePoster({ poster, palette }: { poster: Poster; palet
           </Link>
         </p>
       ) : null}
-      <BudgetBar prices={models.flatMap((model) => [...(model.newPrices ?? []), ...(model.dealPrices ?? [])])} />
       <SeriesPoster budget={budget} poster={filtered ? { ...poster, models } : poster} palette={palette} />
     </>
   );

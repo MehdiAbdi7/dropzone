@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type CSSProperties, type KeyboardEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, RestartIcon } from "@/components/ui/icons";
+import { BudgetControl } from "./BudgetNote";
 import { type JourneyStep, type JourneyStepKey, journeyBackHref, journeyProgress, journeyTitle } from "./journey";
 import JourneyChoiceList, { type JourneyContext, type StaticChoices } from "./JourneyChoiceList";
 import { forgetShopPage } from "./shopMemory";
@@ -89,9 +90,12 @@ export default function JourneyBar({
   context,
   staticChoices,
   themed = false,
+  budget = false,
 }: {
   // La barre suit le thème (page d'une catégorie, comme la fiche finale), au lieu du fond sombre des affiches.
   themed?: boolean;
+  // Le bouton « Budget » dans la barre (17/12) : sur les pages d'un appareil, après la liste des séries.
+  budget?: boolean;
   steps: JourneyStep[];
   current: JourneyStepKey | "end";
   context: JourneyContext;
@@ -148,6 +152,12 @@ export default function JourneyBar({
             </li>
           ))}
         </ol>
+
+        {budget ? (
+          <div className="journey-budget">
+            <BudgetControl />
+          </div>
+        ) : null}
 
         {/* Ordinateur : efface la mémoire de la boutique et repart de la première étape (sur téléphone, le même lien est dans « Votre parcours »). */}
         <Link href="/boutique" onClick={forgetShopPage} className="journey-restart" aria-label="Recommencer" title="Recommencer">

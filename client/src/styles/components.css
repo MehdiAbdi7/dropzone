@@ -844,6 +844,111 @@
     border-color: var(--blue-ink);
     color: var(--blue-ink);
   }
+  /* Le budget dans la barre des étapes (17/12) : une petite pastille, et un lien sous le message « hors budget ». */
+  .budget-pill {
+    display: inline-flex;
+    max-width: 100%;
+    min-height: 36px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    backdrop-filter: blur(6px);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  /* Le même style que « Marque » (17/12, demande de Mehdi) : le fond des autres filtres, seuls le texte, l'icône et le
+     contour sont verts, un vert éteint mêlé à l'encre du thème pour rester lisible en clair comme en sombre. */
+  .budget-pill,
+  .budget-link,
+  .budget-trigger.filter-trigger,
+  .budget-trigger.filter-trigger .filter-label {
+    color: color-mix(in srgb, #4f9274 70%, var(--ink));
+  }
+  .budget-pill,
+  .budget-trigger.filter-trigger,
+  .budget-trigger.filter-trigger:hover,
+  .budget-trigger.filter-trigger[aria-expanded="true"] {
+    border-color: color-mix(in srgb, #4f9274 75%, var(--surface));
+  }
+  .budget-pill,
+  .budget-trigger.filter-trigger {
+    background: var(--surface);
+  }
+  /* Petit téléphone : sans la flèche, la marque à côté garde son nom en entier. */
+  @media (max-width: 639px) {
+    .budget-trigger.filter-trigger .filter-chevron {
+      display: none;
+    }
+    .budget-trigger.filter-trigger {
+      padding-inline: 10px;
+    }
+  }
+  .budget-confirm {
+    border-color: #2f6b4f;
+    background: #2f6b4f;
+    color: #fff;
+  }
+  @media (max-width: 1023px) {
+    /* Même encombrement que les autres boutons de la barre : l'icône, et « Budget » écrit dessous. */
+    .budget-pill {
+      width: 48px;
+      height: 44px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      padding: 0;
+      border-radius: 12px;
+    }
+    .budget-word {
+      font-size: 0.625rem;
+      line-height: 1;
+    }
+  }
+  .journey-budget {
+    flex: none;
+  }
+  @media (max-width: 1023px) {
+    .journey-budget {
+      order: 1;
+    }
+    .journey-budget ~ .journey-route {
+      order: 2;
+    }
+  }
+  /* Sur téléphone, le bouton prend de la place au titre de l'étape : tout se resserre, et sur les plus petits écrans le
+     chevron s'efface (les barres de progression, juste dessous, ouvrent le même « Votre parcours »). */
+  @media (max-width: 639px) {
+    .journey-row:has(.journey-budget) {
+      gap: 8px;
+    }
+    .journey-row:has(.journey-budget) :is(.journey-back, .journey-route) {
+      width: 36px;
+      height: 36px;
+    }
+    .journey-row:has(.journey-budget) .journey-title {
+      font-size: 0.875rem;
+    }
+    .budget-pill {
+      width: 44px;
+    }
+  }
+  @media (max-width: 359px) {
+    .journey-row:has(.journey-budget) .journey-route {
+      display: none;
+    }
+  }
+  .budget-link {
+    min-height: 32px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
   .filter-label {
     display: none;
     font-size: 0.6875rem;
