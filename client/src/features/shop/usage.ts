@@ -1,5 +1,4 @@
 import type { BrandSeries, SeriesSummary } from "@/types/api";
-import type { PickerOption } from "./filterOptions";
 
 // Le tri des PC portables par usage (14/12) : les valeurs « Usage » des fiches, regroupées en quatre choix. `slug` est
 // ce qui s'écrit dans l'adresse (`?usage=gaming`).
@@ -30,10 +29,3 @@ export function filterByUsage(groups: BrandSeries[], slug: string | null): Brand
 
 export const hasUsages = (groups: BrandSeries[]) => groups.some((group) => group.series.some((series) => (series.usages ?? []).length > 0));
 
-// Les lignes de la liste « Usage », avec le nombre de séries de la marque affichée.
-export function usageOptions(series: SeriesSummary[]): PickerOption[] {
-  return [
-    { value: null, label: "Tous les usages", detail: String(series.length), logoUrl: null },
-    ...USAGE_GROUPS.map((group) => ({ value: group.slug, label: group.label, detail: String(series.filter((one) => inUsage(one, group.slug)).length), logoUrl: null })),
-  ];
-}
