@@ -96,6 +96,8 @@ describe("GET /series : les séries d'une marque", () => {
         models: ["iPhone 15 Pro Max"],
         // Le plus bas en stock : l'affaire Wi-Fi à 150 000 DA (la vendue à 120 000 ne compte pas).
         fromPrice: 150000,
+        // Chaque prix en stock, pour le filtre par budget : l'épuisé et le vendu n'y sont pas.
+        prices: expect.arrayContaining([150000]),
         soldOut: false,
         fallback: { image: null, color: null },
       },
@@ -305,6 +307,7 @@ describe("GET /series/:category/:brand/:serie : l'affiche", () => {
       colors: ["Noir", "Bleu", "Vert", "Jaune", "Rose"],
       newFrom: 165000,
       dealFrom: 120000,
+      prices: expect.arrayContaining([120000, 165000]),
       soldOut: false,
       onSale: true,
       posterColor: "Noir",
@@ -391,6 +394,7 @@ describe("GET /series/:category/:brand/:serie : l'affiche", () => {
       colors: [],
       newFrom: null,
       dealFrom: null,
+      prices: [],
       soldOut: true,
       onSale: false,
       posterColor: null,

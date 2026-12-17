@@ -22,10 +22,12 @@ export default function PosterColumn({
   model,
   palette,
   priority,
+  outOfBudget = false,
 }: {
   model: PosterModel;
   palette: Palette;
   priority: boolean;
+  outOfBudget?: boolean;
 }) {
   // « Pas encore en vente » (aucune fiche publiée) ou « Épuisé » : la colonne est grisée,
   // son nom barré, et elle ne se clique pas, comme une carte Neuf ou Affaire vide.
@@ -113,6 +115,7 @@ export default function PosterColumn({
           </p>
         ) : null}
         {status ? <p className="font-semibold text-ink">{status}</p> : null}
+        {!status && outOfBudget ? <p className="font-semibold text-ink">Hors de votre budget</p> : null}
       </div>
     </>
   );
@@ -126,7 +129,7 @@ export default function PosterColumn({
     );
   }
   return (
-    <div className={`${className} poster-column-linked neon-deco`}>
+    <div className={`${className} poster-column-linked neon-deco ${outOfBudget ? "out-of-budget" : ""}`}>
       <Link href={modelHref(slug, model.colors)} className="poster-link" aria-label={model.name} />
       {body}
     </div>

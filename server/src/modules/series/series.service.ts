@@ -127,6 +127,11 @@ const usagesOf = (models: { name: string; usage?: string }[]): { usages?: string
   return usages.length > 0 ? { usages } : {};
 };
 
+// Les prix des appareils en stock, sans doublon : la Boutique s'en sert pour le filtre par budget (17/12). Le seul
+// « à partir de » ne suffirait pas : une série à 50 000 et 150 000 DA n'a rien à 80 000.
+export const stockPrices = (variants: VariantLite[]): number[] =>
+  [...new Set(variants.filter((variant) => variant.stock > 0).map((variant) => variant.price))].sort((a, b) => a - b);
+
 // Tous les modèles de la série, dans l'ordre du Catalogue, prêts pour l'affiche. Un modèle
 // sans produit publié (aucune fiche, ou un brouillon) reste à sa place, grisé et sans lien,
 // comme une carte Neuf ou Affaire barrée (règle de Mehdi du 05/11) : `onSale` vaut false,
@@ -202,6 +207,7 @@ export async function listSeries(category: string, brand: string) {
           ...usagesOf(onSale),
           fromPrice,
           soldOut: fromPrice === null,
+          prices: stockPrices(models.flatMap((model) => model.prices)),
           // La lueur de secours : celle du premier modèle en vente (un modèle pas en vente n'en a pas).
           fallback: { image: withImage?.image ?? null, color: onSale[0].posterColor },
         },
@@ -242,6 +248,6 @@ export async function getSeries(category: string, brand: string, serie: string) 
     slug: row.slug,
     category: row.brand.category,
     brand: { name: row.brand.name, slug: row.brand.slug },
-    models: models.map(({ releaseYear: _year, prices: _prices, ...model }) => model),
+    models: models.map(({ releaseYear: _year, prices, ...model }) => ({ ...model, prices: stockPrices(prices) })),
   };
 }

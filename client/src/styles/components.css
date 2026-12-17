@@ -1355,3 +1355,9 @@
     var(--bar-x) calc(100% - 1px),
     50% calc(100% - 1px);
 }
+
+/* Hors du budget du client (17/12) : grisé, jamais caché ni bloqué. */
+.out-of-budget {
+  opacity: 0.45;
+  filter: grayscale(1);
+}

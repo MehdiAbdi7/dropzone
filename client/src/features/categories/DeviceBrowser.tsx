@@ -3,12 +3,16 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import type { Palette } from "@/config/colors";
+import { type Budget, budgetLabel, budgetSearch, filterByBudget, inBudget, nearestOutside, seriesPrices } from "@/features/shop/budget";
+import BudgetPicker from "@/features/shop/BudgetPicker";
 import { CAPSULE_WRAP } from "@/features/shop/capsule";
 import { deviceBrandOptions, OTHERS } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
 import ModelCard from "@/features/shop/ModelCard";
 import { CategoryJourney } from "@/features/shop/ProductJourney";
 import SeriesCard from "@/features/shop/SeriesCard";
+import { setBudget, useBudget } from "@/features/shop/useBudget";
+import { formatPrice } from "@/lib/format";
 import type { BrandSeries, Category, ProductCard } from "@/types/api";
 import { filterByUsage, hasUsages, usageLabel, usageOptions } from "@/features/shop/usage";
 import ShopSearch from "./ShopSearch";
@@ -43,18 +47,23 @@ export default function DeviceBrowser({
 }) {
   const pathname = usePathname();
   const wanted = brandSlugFromPath(pathname, category.slug);
+  const budget = useBudget();
+  const affordable = (list: ProductCard[], wantedBudget: Budget | null) => (wantedBudget ? list.filter((product) => inBudget(product.minPrice, wantedBudget)) : list);
+  const extras = affordable(others, budget);
   // Les produits sans marque n'ont pas d'usage : ils sortent du tri.
   const showOthers = !usage && wanted === OTHERS && others.length > 0;
-  const shown = filterByUsage(groups, usage);
-  // La marque de l'adresse reste affichée même sans série de cet usage ; sinon la première qui en a.
-  const group = showOthers ? undefined : pickBrand(wanted && wanted !== OTHERS ? groups : shown, wanted);
+  const byUse = filterByUsage(groups, usage);
+  const shown = filterByBudget(byUse, budget);
+  // La marque de l'adresse reste affichée même sans série de ce tri ; sinon la première qui en a.
+  const group = showOthers ? undefined : pickBrand(wanted && wanted !== OTHERS ? groups : shown.length > 0 ? shown : groups, wanted);
   const series = shown.find((one) => one.brand.slug === group?.brand.slug)?.series ?? [];
   const byUsage = category.kind === "laptop" && hasUsages(groups);
-  const query = usage ? `?usage=${usage}` : "";
+  const search = budgetSearch(usage ? `usage=${usage}` : "", budget);
+  const query = search ? `?${search}` : "";
   const current = showOthers ? OTHERS : group?.brand.slug;
   const currentName = showOthers ? "Autres" : group?.brand.name;
 
-  const brandOptions = deviceBrandOptions(shown, usage ? 0 : others.length);
+  const brandOptions = deviceBrandOptions(shown, usage ? 0 : extras.length);
   // Le parcours : une marque n'est « choisie » que si l'adresse la nomme.
   const chosenBrand = showOthers ? { name: "Autres", slug: OTHERS } : wanted && group ? group.brand : null;
 
@@ -67,8 +76,26 @@ export default function DeviceBrowser({
   }
 
   function selectUsage(next: string | null) {
-    window.history.pushState(null, "", next ? `${pathname}?usage=${next}` : pathname);
+    const address = budgetSearch(next ? `usage=${next}` : "", budget);
+    window.history.pushState(null, "", address ? `${pathname}?${address}` : pathname);
   }
+
+  // Ce que la fenêtre « Budget » annonce avant de confirmer : les séries de la marque affichée.
+  function countFor(next: Budget | null) {
+    if (showOthers) return affordable(others, next).length;
+    return filterByBudget(byUse, next).find((one) => one.brand.slug === group?.brand.slug)?.series.length ?? 0;
+  }
+
+  function applyBudget(next: Budget | null) {
+    setBudget(next);
+    const address = budgetSearch(window.location.search.slice(1), next);
+    window.history.replaceState(null, "", address ? `${pathname}?${address}` : pathname);
+  }
+
+  // Le prix le plus proche de la fourchette dans ce qui est affiché, pour le message « rien trouvé ».
+  const closest = budget
+    ? nearestOutside(showOthers ? others.map((product) => product.minPrice) : (byUse.find((one) => one.brand.slug === group?.brand.slug)?.series ?? []).flatMap(seriesPrices), budget)
+    : null;
 
   // Le titre de l'onglet suit la marque : la page ne se recharge pas, Next ne le recalcule pas.
   useEffect(() => {
@@ -93,6 +120,7 @@ export default function DeviceBrowser({
           {brandOptions.length > 0 ? (
             <FilterPicker label="Marque" emptyText="Marque" options={brandOptions} value={current ?? null} onChange={select} />
           ) : null}
+          <BudgetPicker value={budget} count={countFor} onApply={applyBudget} ownRow={byUsage} />
           {byUsage ? (
             <FilterPicker label="Usage" emptyText="Tous" mobileEmptyText="Tout usage" options={usageOptions(group?.series ?? [])} value={usage} onChange={selectUsage} />
           ) : null}
@@ -101,12 +129,12 @@ export default function DeviceBrowser({
 
       {/* Dit aux lecteurs d'écran que la liste a changé : l'adresse et les séries changent, sans rechargement. */}
       <p role="status" className="sr-only">
-        {showOthers ? `Autres : ${others.length} modèles` : group ? `${group.brand.name} : ${series.length} séries` : ""}
+        {showOthers ? `Autres : ${extras.length} modèles` : group ? `${group.brand.name} : ${series.length} séries` : ""}
       </p>
 
-      {showOthers ? (
+      {showOthers && extras.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {others.map((product) => (
+          {extras.map((product) => (
             <li key={product.id} className="flex">
               <ModelCard product={product} sizes="(min-width: 1024px) 280px, (min-width: 768px) 33vw, 50vw" />
             </li>
@@ -127,9 +155,20 @@ export default function DeviceBrowser({
           ))}
         </ul>
       ) : (
-        <p className="card p-6">
-          {usage && group ? `Aucun PC « ${usageLabel(usage)} » chez ${group.brand.name} pour le moment.` : "Aucun appareil de cette catégorie pour le moment."}
-        </p>
+        <div className="card space-y-3 p-6">
+          <p>
+            {budget
+              ? `Rien entre ces prix chez ${currentName ?? "cette marque"} pour le moment.${closest === null ? "" : ` Le plus proche est à ${formatPrice(closest)}.`}`
+              : usage && group
+                ? `Aucun PC « ${usageLabel(usage)} » chez ${group.brand.name} pour le moment.`
+                : "Aucun appareil de cette catégorie pour le moment."}
+          </p>
+          {budget ? (
+            <button type="button" className="btn btn-secondary" onClick={() => applyBudget(null)}>
+              Retirer le budget ({budgetLabel(budget)})
+            </button>
+          ) : null}
+        </div>
       )}
     </div>
   );

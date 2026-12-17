@@ -8,6 +8,7 @@ import { partOrigin } from "./dealLabels";
 import DeviceDiagram from "./DeviceDiagram";
 import { diagramKindOf } from "./diagramShapes";
 import { zonesOf } from "./diagramZones";
+import BudgetNote from "./BudgetNote";
 import SpecList from "./SpecList";
 import { type SpecRow, unitRows, withoutRows } from "./specRows";
 
@@ -130,6 +131,7 @@ export default function RefurbishedCard({
       ) : null}
 
       <GiftList gifts={variant.gifts} />
+      <BudgetNote price={variant.price} />
       {action ?? (
         <div className="buy-dock">
           <AddToCartButton variant={variant} />
