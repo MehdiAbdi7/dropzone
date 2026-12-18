@@ -226,7 +226,7 @@ export default function ColorViewer({
       aria-label={`Couleurs du ${product.name}`}
       style={{ "--viewer-dir": direction } as CSSProperties}
     >
-      <ViewerHeader title={product.name} kicker={CONDITION_LABELS[condition]} />
+      <ViewerHeader title={product.name} condition={condition} />
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
