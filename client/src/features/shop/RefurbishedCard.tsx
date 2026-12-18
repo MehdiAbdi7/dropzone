@@ -68,7 +68,7 @@ export default function RefurbishedCard({
           La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
           Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}
       {variant.details || typeof variant.grade === "number" ? (
-        <header className="flex items-start justify-between gap-3">
+        <header className="flex items-start justify-between gap-3 lg:-mb-12">
           <p className="min-w-0 break-words font-semibold">{variant.details}</p>
           {typeof variant.grade === "number" ? (
             <GradeBadge grade={variant.grade} />
