@@ -23,6 +23,16 @@ export function isInstagramLink(url: string): boolean {
   return url.startsWith(INSTAGRAM_PREFIX);
 }
 
+// Ce que montre la fenêtre en grand (18/12, demande de Mehdi) : la photo principale d'abord, puis les photos (ou l'ancienne
+// vidéo) de la variante. La story Instagram n'y est pas : c'est un lien.
+// `main` marque la photo principale : elle est montrée sur le socle, les autres telles quelles.
+export type GalleryItem = VariantMedia & { main?: true };
+
+export function galleryOf(main: string | null, media: VariantMedia[]): GalleryItem[] {
+  const own = media.filter((item) => !isInstagramLink(item.url));
+  return main ? [{ kind: "photo", url: main, posterUrl: null, main: true }, ...own] : own;
+}
+
 // Les photos et la vidéo montrées sous le téléphone (26/11) : celles de la variante choisie. Jamais celles de la couleur :
 // plusieurs variantes peuvent partager une couleur, chacune a ses propres médias. Aucune variante choisie, une référence inconnu ou
 // une réponse d'API sans le champ (mise en cache avant cette version) : rien à montrer.

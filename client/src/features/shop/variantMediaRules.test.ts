@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Variant } from "@/types/api";
-import { isInstagramLink, mediaSummary, shownMedia } from "./variantMediaRules";
+import { galleryOf, isInstagramLink, mediaSummary, shownMedia } from "./variantMediaRules";
 
 // La vidéo d'un téléphone est le lien d'une story Instagram (27/11) : le site ne la lit pas, la tuile « Story » l'ouvre sur
 // Instagram. Une ancienne vidéo Cloudinary garde son lecteur.
@@ -53,6 +53,19 @@ const variants = [
   { reference: "B", media: [] },
   { reference: "C" },
 ] as unknown as Variant[];
+
+describe("galleryOf", () => {
+  const own = { kind: "photo" as const, url: "https://res.cloudinary.com/x/own.webp", posterUrl: null };
+  const story = { kind: "video" as const, url: "https://www.instagram.com/stories/a/12345/", posterUrl: null };
+
+  it("met la photo principale devant les photos de la variante, sans la story (un lien)", () => {
+    expect(galleryOf("main.webp", [own, story])).toEqual([{ kind: "photo", url: "main.webp", posterUrl: null, main: true }, own]);
+  });
+
+  it("sans photo principale (dessin de remplacement), seulement les médias de la variante", () => {
+    expect(galleryOf(null, [own])).toEqual([own]);
+  });
+});
 
 describe("shownMedia", () => {
   it("rend les médias de la variante choisie, dans l'ordre", () => {

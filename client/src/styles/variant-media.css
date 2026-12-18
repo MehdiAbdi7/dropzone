@@ -186,71 +186,120 @@
     display: grid;
     place-items: center;
     padding: 16px;
-    background: rgb(0 0 0 / 0.88);
+    background: rgb(0 0 0 / 0.78);
+    backdrop-filter: blur(8px);
   }
-  /* Agrandie le 27/11 (remarque de Mehdi : « trop petite ») : jusqu'à 760 px de large et 820 px de haut, sans dépasser
-     l'écran. Le fond est fixe (la page ne défile plus derrière), donc une hauteur liée à l'écran est sans risque ici,
-     contrairement aux affiches de la boutique. Les photos et la vidéo (portrait d'une story) s'y adaptent sans être rognées. */
+  /* La fenêtre aux couleurs de la boutique (18/12, « trop grand, je veux ressentir notre branding ») : un conteneur à décor
+     néon (`neon-deco`), le nom en haut, la photo, puis les flèches. Une hauteur liée à l'écran est sans risque ici : le fond
+     est fixe, contrairement aux affiches de la boutique. */
+  .media-window {
+    display: grid;
+    gap: 10px;
+    width: min(92vw, 34rem);
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--surface);
+  }
+  .media-title {
+    display: grid;
+    min-height: 36px;
+    align-content: center;
+    padding: 0 44px;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 800;
+  }
   .media-stage {
     position: relative;
-    width: min(94vw, 760px);
-    height: min(88dvh, 820px);
+    height: min(52dvh, 28rem);
     overflow: hidden;
-    border-radius: 16px;
-    background: #08090d;
+    border-radius: 14px;
+    /* Le glissement horizontal change de photo ; le zoom à deux doigts reste permis. */
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
   }
+  /* Sur la grande photo de la visionneuse : il l'ouvre en grand. Une loupe le dit (18/12) : en curseur à la souris, et en
+     petit dans le coin pour le doigt, qui n'a pas de curseur. */
+  .viewer-zoom {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    --loupe: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18' fill='%233d4bff' stroke='white' stroke-width='2'/><path d='M18 11a7 7 0 1 0 0 14a7 7 0 1 0 0-14M23 23l6 6M15 18h6M18 15v6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/></svg>");
+    cursor:
+      var(--loupe) 20 20,
+      zoom-in;
+  }
+  .viewer-zoom::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 34px;
+    height: 34px;
+    background: var(--loupe) center / contain no-repeat;
+    opacity: 0.85;
+    transition: transform 150ms ease, opacity 150ms ease;
+  }
+  .viewer-zoom:hover::after,
+  .viewer-zoom:focus-visible::after {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  /* Sur la même ligne que le titre : au même retrait que le contenu (14 px), et de même hauteur. */
   .media-close {
     position: absolute;
     top: 14px;
     right: 14px;
     display: grid;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     place-items: center;
-    border: 1.5px solid rgb(255 255 255 / 0.55);
+    border: 1.5px solid var(--line);
     border-radius: 50%;
-    background: rgb(14 15 26 / 0.85);
-    color: #fff;
+    background: var(--surface-2);
     cursor: pointer;
   }
-  .media-close:hover {
-    background: #3d4bff;
+  .media-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
   }
   .media-count {
-    position: absolute;
-    bottom: 14px;
-    left: 50%;
-    z-index: 3;
-    transform: translateX(-50%);
-    padding: 4px 14px;
-    border-radius: 999px;
-    background: rgb(14 15 26 / 0.85);
-    color: #fff;
-    font-size: 0.8125rem;
+    min-width: 3.5rem;
+    text-align: center;
+    font-size: 0.875rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .media-nav {
-    position: absolute;
-    top: 50%;
-    z-index: 3;
     display: grid;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     place-items: center;
-    transform: translateY(-50%);
-    border: 1.5px solid rgb(255 255 255 / 0.55);
+    border: 1.5px solid var(--line);
     border-radius: 50%;
-    background: rgb(14 15 26 / 0.85);
-    color: #fff;
-    font-size: 1.125rem;
+    background: var(--surface-2);
+    font-size: 1.25rem;
     cursor: pointer;
   }
-  .media-nav[data-side="left"] {
-    left: 8px;
+  .media-close svg {
+    display: block;
   }
-  .media-nav[data-side="right"] {
-    right: 8px;
+  .media-close:hover {
+    border-color: #ff3d5a;
+    background: #ff3d5a;
+    color: #fff;
+  }
+  .media-nav:hover {
+    border-color: #3d4bff;
+    background: #3d4bff;
+    color: #fff;
   }
 
   /* La vidéo (ancienne, chez Cloudinary) : un clic la met en pause, une barre donne pause et son. */
