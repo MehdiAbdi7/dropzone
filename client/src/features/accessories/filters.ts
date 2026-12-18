@@ -92,3 +92,16 @@ export function accessoryHint(item: AccessoryItem): string {
   if (values.length === 2) return joinValues(values, (a, b) => `${a} ou ${b}`);
   return joinValues(values, (a, b) => `De ${a} à ${b}`);
 }
+
+// Les tuiles de la page sans type choisi (18/12, demande de Mehdi : trop d'accessoires pour tout montrer d'un coup). Un
+// type sans article n'a pas de tuile. Sa photo : celle d'un pack (bloc + câble, demande de Mehdi), qui montre mieux le type,
+// sinon la première de ses articles qui en a une.
+export function typeTiles(catalog: AccessoryCatalog) {
+  return catalog.types.flatMap(({ slug, name, photos }) => {
+    const list = catalog.products.filter((product) => product.type === slug);
+    if (list.length === 0) return [];
+    const shown = list.filter((product) => product.image);
+    const image = (shown.find((product) => product.name.startsWith("Pack")) ?? shown[0])?.image ?? null;
+    return [{ slug, name, count: list.length, minPrice: Math.min(...list.map((product) => product.minPrice)), image, photos }];
+  });
+}

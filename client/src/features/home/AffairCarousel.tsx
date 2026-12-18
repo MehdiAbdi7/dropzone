@@ -10,6 +10,7 @@ import {
 import { ArrowRightIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
+import NeonLines from "@/features/home/NeonLines";
 import { formatPrice } from "@/lib/format";
 import BatteryGauge from "@/features/products/BatteryGauge";
 import type { Palette } from "@/config/colors";
@@ -121,7 +122,7 @@ export default function AffairCarousel({
             aria-hidden="true"
           >
             <div className="absolute inset-6 transition-transform duration-300 group-hover:scale-[1.03]">
-              <SlidePhoto photo={slide.photo} sizes="(min-width: 1024px) 560px, 90vw" />
+              <SlidePhoto photo={slide.photo} neonId="affaire" sizes="(min-width: 1024px) 560px, 90vw" />
             </div>
           </Link>
           <div className="space-y-3">
@@ -164,9 +165,16 @@ export default function AffairCarousel({
   );
 }
 
-// La photo de l'occasion posée sur le socle (18/12) ; sans photo, le dessin de remplacement, sur le même socle.
-function SlidePhoto({ photo, sizes }: { photo: string | null; sizes: string }): ReactNode {
-  return <StandPhoto src={photo} alt="" sizes={sizes} fallback={<ProductImage src={null} alt="" sizes={sizes} />} />;
+// La photo de l'occasion posée sur le socle (18/12) ; sans photo, le dessin de remplacement, sur le même socle. Derrière,
+// les mêmes néons que sur la fiche produit. `neonId` : les deux mises en page sont dans la page, leurs dégradés ne
+// doivent pas porter le même nom.
+function SlidePhoto({ photo, neonId, sizes }: { photo: string | null; neonId: string; sizes: string }): ReactNode {
+  const neon = (
+    <div className="viewer-neon">
+      <NeonLines id={neonId} />
+    </div>
+  );
+  return <StandPhoto src={photo} alt="" sizes={sizes} backdrop={neon} fallback={<ProductImage src={null} alt="" sizes={sizes} />} />;
 }
 
 // Les flèches et les points, sous la diapositive. Chaque point est un bouton : on saute directement à une occasion.
@@ -243,7 +251,7 @@ function CompactSlide({
           aria-hidden="true"
           className="relative block h-44"
         >
-          <SlidePhoto photo={slide.photo} sizes="(min-width: 640px) 360px, 45vw" />
+          <SlidePhoto photo={slide.photo} neonId="affaire-compacte" sizes="(min-width: 640px) 360px, 45vw" />
         </Link>
         {/* Largeur fixe (18/12, remarque de Mehdi : « les téléphones du détail sont plus grands que le téléphone réel, c'est faux ») :
             le schéma remplissait toute sa colonne et ses deux téléphones étaient environ 1,5 fois plus hauts que celui de la photo.

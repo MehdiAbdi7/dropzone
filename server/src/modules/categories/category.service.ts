@@ -1,7 +1,7 @@
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { slugify } from "../../utils/slugify.js";
-import { categoryCompositions, removeCategoryStage } from "../stage/stage.service.js";
+import { compositions, removeComposition } from "../stage/stage.service.js";
 import type { CategoryBody, CategoryPatch } from "./category.schema.js";
 
 // Pour chaque catégorie, la première photo du produit publié le plus récent qui en a une : le
@@ -15,7 +15,7 @@ const latestImageByCategory = () => prisma.$queryRaw<LatestImage[]>`
 
 export async function listCategories() {
   const published = { status: "published" } as const;
-  const [categories, unbranded, categoryPrices, categoryImages, compositions, unmakered] = await Promise.all([
+  const [categories, unbranded, categoryPrices, categoryImages, categoryPhotos, unmakered] = await Promise.all([
     prisma.category.findMany({
       orderBy: { id: "asc" },
       select: {
@@ -47,7 +47,7 @@ export async function listCategories() {
     // Le prix de départ de chaque catégorie : « dès 38 000 DA » sur les tuiles de l'accueil.
     prisma.product.groupBy({ by: ["categoryId"], where: published, _min: { minPrice: true } }),
     latestImageByCategory(),
-    categoryCompositions(),
+    compositions("category"),
     // Les produits publiés d'un type d'accessoires qui n'ont pas de marque : la carte « Autres » du type.
     prisma.product.groupBy({
       by: ["brandId"],
@@ -73,7 +73,7 @@ export async function listCategories() {
     minPrice: priceOfCategory.get(category.id) ?? null,
     hasUnbranded: withUnbranded.has(category.id),
     // La composition de photos réglée dans Personnalisation, et la photo de secours.
-    photos: compositions.get(category.id) ?? [],
+    photos: categoryPhotos.get(category.id) ?? [],
     fallbackImage: imageOfCategory.get(category.id) ?? null,
     // Une marque sans produit publié n'aurait qu'une liste vide derrière sa puce.
     brands: brands
@@ -128,8 +128,10 @@ export async function updateCategory(id: number, body: CategoryPatch) {
 }
 
 // ON DELETE RESTRICT : une catégorie utilisée est refusée par la base (P2003 → 409). Une fois
-// supprimée, sa composition de photos part aussi.
+// supprimée, sa composition de photos part aussi, et celles des types que la base emporte avec elle.
 export async function deleteCategory(id: number) {
+  const types = await prisma.brand.findMany({ where: { categoryId: id }, select: { id: true } });
   await prisma.category.delete({ where: { id } });
-  await removeCategoryStage(id);
+  await removeComposition("category", id);
+  await Promise.all(types.map((type) => removeComposition("type", type.id)));
 }

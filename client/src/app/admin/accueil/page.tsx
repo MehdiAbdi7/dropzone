@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useStageQuery } from "@/features/admin/api/stageApi";
+import AccessoryTypesSection from "@/features/admin/personalization/AccessoryTypesSection";
 import CategoriesSection from "@/features/admin/personalization/CategoriesSection";
 import PersonalizationCard from "@/features/admin/personalization/PersonalizationCard";
 import EditDialog from "@/features/admin/products/EditDialog";
@@ -47,6 +48,7 @@ export default function PersonalizationPage() {
       </div>
       <HomeSection />
       <CategoriesSection />
+      <AccessoryTypesSection />
     </div>
   );
 }

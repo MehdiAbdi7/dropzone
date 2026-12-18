@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
-import { accessoryHint, filtersHref, makersOf, readFilters, searchProducts, sortProducts, visibleProducts } from "./filters";
+import { accessoryHint, filtersHref, makersOf, readFilters, searchProducts, sortProducts, typeTiles, visibleProducts } from "./filters";
 
 const item = (over: Partial<AccessoryItem>): AccessoryItem => ({
   name: "Produit",
@@ -18,9 +18,9 @@ const item = (over: Partial<AccessoryItem>): AccessoryItem => ({
 const catalog: AccessoryCatalog = {
   category: { name: "Accessoires", slug: "accessoires" },
   types: [
-    { name: "Chargeurs", slug: "chargeurs", makers: [{ name: "Anker", slug: "anker", logoUrl: null }, { name: "Apple", slug: "apple", logoUrl: null }] },
-    { name: "Câbles", slug: "cables", makers: [{ name: "Anker", slug: "anker", logoUrl: null }] },
-    { name: "Incassable Écran", slug: "incassable-ecran", makers: [] },
+    { id: 1, photos: [], name: "Chargeurs", slug: "chargeurs", makers: [{ name: "Anker", slug: "anker", logoUrl: null }, { name: "Apple", slug: "apple", logoUrl: null }] },
+    { id: 2, photos: [], name: "Câbles", slug: "cables", makers: [{ name: "Anker", slug: "anker", logoUrl: null }] },
+    { id: 3, photos: [], name: "Incassable Écran", slug: "incassable-ecran", makers: [] },
   ],
   products: [
     item({ name: "Bloc Anker", type: "chargeurs", maker: { name: "Anker", slug: "anker" } }),
@@ -143,5 +143,32 @@ describe("sortProducts", () => {
 
   it("garde l'ordre du catalogue sans tri, et ne modifie pas la liste reçue", () => {
     expect(names(null)).toEqual(["B", "A", "C"]);
+  });
+});
+
+describe("typeTiles", () => {
+  it("donne par type le nombre d'articles, le plus petit prix et la première photo", () => {
+    const tiles = typeTiles({
+      ...catalog,
+      products: [
+        item({ type: "chargeurs", minPrice: 3500 }),
+        item({ type: "chargeurs", minPrice: 1500, image: "a.webp" }),
+        item({ type: "cables", image: "b.webp" }),
+      ],
+    });
+    expect(tiles).toEqual([
+      { slug: "chargeurs", name: "Chargeurs", count: 2, minPrice: 1500, image: "a.webp", photos: [] },
+      { slug: "cables", name: "Câbles", count: 1, minPrice: 1000, image: "b.webp", photos: [] },
+    ]);
+  });
+});
+
+describe("typeTiles, la photo", () => {
+  it("prend celle d'un pack (bloc + câble) avant celle d'un article seul", () => {
+    const [tile] = typeTiles({
+      ...catalog,
+      products: [item({ name: "Bloc Apple", image: "bloc.webp" }), item({ name: "Pack chargeur iPhone", image: "pack.webp" })],
+    });
+    expect(tile.image).toBe("pack.webp");
   });
 });

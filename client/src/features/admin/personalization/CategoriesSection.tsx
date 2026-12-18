@@ -3,13 +3,11 @@
 import { useState } from "react";
 import { useCategoriesQuery, useUpdateCategoryMutation } from "@/features/admin/api/catalogApi";
 import EditDialog from "@/features/admin/products/EditDialog";
-import SlotRow from "@/features/admin/SlotRow";
-import StageEditor from "@/features/admin/StageEditor";
-import { compositionDevices } from "@/features/categories/art";
 import CategoryArt from "@/features/categories/CategoryArt";
 import { countLabel } from "@/features/categories/labels";
 import { errorMessage } from "@/lib/errors";
 import type { Category } from "@/types/api";
+import CompositionEditor, { MAX_PHOTOS } from "./CompositionEditor";
 import PersonalizationCard from "./PersonalizationCard";
 
 // La composition de photos de chaque catégorie (11/11). C'est la même sur l'accueil, dans la
@@ -17,21 +15,6 @@ import PersonalizationCard from "./PersonalizationCard";
 // réutilise le socle de l'accueil : mêmes routes de l'API (le socle « category-<id> »), même
 // éditeur à la souris, mêmes lignes d'envoi de photo.
 // La page ne montre qu'une carte par catégorie ; un clic ouvre la fenêtre de ses réglages.
-const MAX_PHOTOS = 6;
-
-// Le premier emplacement libre (« extra-2 » si extra-1 et extra-3 sont pris), ou null s'il n'y
-// en a plus : six photos au plus par catégorie.
-function firstFreeSlot(taken: string[]): string | null {
-  for (let n = 1; n <= MAX_PHOTOS; n++) {
-    if (!taken.includes(`extra-${n}`)) {
-      return `extra-${n}`;
-    }
-  }
-  return null;
-}
-
-const photoLabel = (slot: string) => `Photo ${slot.slice("extra-".length)}`;
-
 // L'état d'une catégorie en une ligne, sur sa carte.
 function cardMeta(category: Category): string {
   const count = category.photos.length;
@@ -89,13 +72,7 @@ export default function CategoriesSection() {
 // Le contenu de la fenêtre d'une catégorie : la mise en avant, l'éditeur de la composition à
 // gauche, les photos à droite.
 function CategoryEditor({ category }: { category: Category }) {
-  const stage = `category-${category.id}`;
   const [setFeatured, featuredState] = useUpdateCategoryMutation();
-  const taken = category.photos.map((photo) => photo.slot);
-  const free = firstFreeSlot(taken);
-  const slots = [...taken, ...(free ? [free] : [])];
-  const urls = Object.fromEntries(category.photos.map((photo) => [photo.slot, photo.url]));
-
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">
@@ -124,36 +101,15 @@ function CategoryEditor({ category }: { category: Category }) {
       </div>
       {featuredState.error ? <p className="field-error">{errorMessage(featuredState.error)}</p> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="space-y-3">
-          {/* `key` : l'éditeur repart de ce que dit l'API quand les photos ou leurs places changent. */}
-          <div className="rounded-2xl bg-surface-2 p-4">
-            <StageEditor
-              key={JSON.stringify(category.photos)}
-              stage={stage}
-              devices={compositionDevices(category.photos)}
-              fixed={[]}
-              decor={false}
-              stand
-              nameOf={photoLabel}
-            />
-          </div>
-          {category.photos.length === 0 ? (
-            <p className="text-sm text-ink-muted">
-              {category.fallbackImage
-                ? "Sans photo, la tuile prend la photo du produit publié le plus récent."
-                : "Sans photo ni produit avec une image, la tuile affiche un dessin."}
-            </p>
-          ) : null}
-        </div>
-        <ul className="grid content-start gap-3">
-          {slots.map((slot) => (
-            <li key={slot}>
-              <SlotRow stage={stage} slot={slot} label={photoLabel(slot)} url={urls[slot] ?? null} canRename={false} />
-            </li>
-          ))}
-        </ul>
-      </div>
+      <CompositionEditor
+        stage={`category-${category.id}`}
+        photos={category.photos}
+        emptyHint={
+          category.fallbackImage
+            ? "Sans photo, la tuile prend la photo du produit publié le plus récent."
+            : "Sans photo ni produit avec une image, la tuile affiche un dessin."
+        }
+      />
     </div>
   );
 }

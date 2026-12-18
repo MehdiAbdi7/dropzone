@@ -18,9 +18,9 @@ const item = (over: Partial<AccessoryItem>): AccessoryItem => ({
 const catalog: AccessoryCatalog = {
   category: { name: "Accessoires", slug: "accessoires" },
   types: [
-    { name: "Chargeurs", slug: "chargeurs", makers: [{ name: "Anker", slug: "anker", logoUrl: null }, { name: "Apple", slug: "apple", logoUrl: null }] },
-    { name: "Câbles", slug: "cables", makers: [{ name: "Anker", slug: "anker", logoUrl: null }] },
-    { name: "Incassable Écran", slug: "incassable-ecran", makers: [] },
+    { id: 0, photos: [], name: "Chargeurs", slug: "chargeurs", makers: [{ name: "Anker", slug: "anker", logoUrl: null }, { name: "Apple", slug: "apple", logoUrl: null }] },
+    { id: 0, photos: [], name: "Câbles", slug: "cables", makers: [{ name: "Anker", slug: "anker", logoUrl: null }] },
+    { id: 0, photos: [], name: "Incassable Écran", slug: "incassable-ecran", makers: [] },
   ],
   products: [
     item({ name: "Bloc Anker", type: "chargeurs", maker: { name: "Anker", slug: "anker" } }),
