@@ -284,6 +284,12 @@
     text-align: center;
     pointer-events: none;
   }
+  /* Sur téléphone le nom de la couleur est juste au-dessus : la pastille ne doit pas le toucher. */
+  @media (max-width: 767px) {
+    .viewer .viewer-dots {
+      margin-top: 10px;
+    }
+  }
   .viewer-dot:hover {
     transform: scale(1.1);
   }
