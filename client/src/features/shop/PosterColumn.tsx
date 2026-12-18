@@ -89,7 +89,7 @@ export default function PosterColumn({
               <li key={color} title={color}>
                 {slug ? (
                   <Link
-                    href={`/produits/${slug}/couleurs?apercu=${encodeURIComponent(color)}`}
+                    href={modelHref(slug)}
                     className="poster-swatch-link"
                     aria-label={`Voir le ${model.name} en ${color}`}
                   >
@@ -141,7 +141,7 @@ export default function PosterColumn({
   }
   return (
     <div className={`${className} poster-column-linked neon-deco ${outOfBudget ? "out-of-budget" : ""}`}>
-      <Link href={modelHref(slug, model.colors)} className="poster-link" aria-label={model.name} />
+      <Link href={modelHref(slug)} className="poster-link" aria-label={model.name} />
       {body}
     </div>
   );

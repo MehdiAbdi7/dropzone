@@ -11,7 +11,6 @@ import ProductHeader from "@/features/shop/ProductHeader";
 import { ProductJourney } from "@/features/shop/ProductJourney";
 import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
-import { hasViewer } from "@/features/shop/variantViewerRules";
 import { formatPrice } from "@/lib/format";
 import { retiredProductRedirect } from "@/lib/legacyRedirect";
 import { getPalette } from "@/lib/palette";
@@ -49,9 +48,9 @@ export async function generateMetadata({ params }: PageProps<"/produits/[slug]">
   };
 }
 
-// La page d'un produit. Appareil à couleurs : la page des couleurs, où Neuf scellé / Occasion est un choix rapide (29/11).
-// Appareil sans couleurs : l'affiche de choix (05/11), Neuf scellé ou Occasion, avec la photo du modèle, au style de
-// l'affiche de la série, avec les caractéristiques dessous. Accessoire (vendu neuf) : le choix des options et l'achat,
+// La page d'un produit. Appareil : l'affiche de choix (05/11), Neuf scellé ou Occasion d'abord (18/12, demande de Mehdi : plus
+// de sélecteur dans la visionneuse), avec la photo du modèle, au style de l'affiche de la série, avec les caractéristiques
+// dessous. Un état sans stock y est grisé et dit « pas en stock ». La couleur (ou la variante d'un PC) se choisit ensuite. Accessoire (vendu neuf) : le choix des options et l'achat,
 // directement.
 export default async function ProductPage({ params }: PageProps<"/produits/[slug]">) {
   const { slug } = await params;
@@ -111,16 +110,10 @@ export default async function ProductPage({ params }: PageProps<"/produits/[slug
     );
   }
 
-  // Un appareil à couleurs (29/11, demande de Mehdi) : plus d'étape Neuf / Occasion à part, le choix rapide est dans la
-  // visionneuse de la page des couleurs. Un ancien lien `?couleur=Glacier` y montre cette couleur (proxy.ts).
-  // Un PC ou une tablette y va toujours (05/12) : on y parcourt ses variantes.
-  if (hasViewer(product)) {
-    redirect(`/produits/${slug}/couleurs`);
-  }
   return (
     <ShopBackdrop contentMax={1200}>
       <div className="container-page space-y-4 py-4">
-        {/* Un modèle sans couleurs garde le choix de l'état (étape 5 du parcours d'achat). */}
+        {/* Le choix de l'état, pour tous les appareils (18/12) : la visionneuse (couleurs, ou variantes d'un PC) vient ensuite. */}
         <ProductJourney product={product} current="condition" condition={null} color={null} />
         <ChoicePoster
           kicker="NEUF SCELLÉ OU OCCASION"

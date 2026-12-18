@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Options, ProductDetail, Variant } from "@/types/api";
+import type { Options, Variant } from "@/types/api";
 import { colorHref, kindIcon, modelHref, ofColor, pickColor } from "./colors";
 
 const variant = (
@@ -87,12 +87,9 @@ describe("kindIcon", () => {
   });
 });
 
-describe("modelHref : le lien d'un modèle mène droit à sa page, sans redirection", () => {
-  it("un modèle à couleurs : la page des couleurs", () => {
-    expect(modelHref("iphone-17", ["Noir", "Blanc"])).toBe("/produits/iphone-17/couleurs");
-  });
-
-  it("un modèle sans couleurs : la page du produit", () => {
-    expect(modelHref("thinkpad-t480", [])).toBe("/produits/thinkpad-t480");
+describe("modelHref : le lien d'un modèle mène à sa page, où Neuf ou Occasion se choisit d'abord", () => {
+  it("la page du produit, avec ou sans couleurs", () => {
+    expect(modelHref("iphone-17")).toBe("/produits/iphone-17");
+    expect(modelHref("thinkpad-t480")).toBe("/produits/thinkpad-t480");
   });
 });

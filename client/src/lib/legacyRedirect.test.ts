@@ -81,8 +81,15 @@ describe("retiredProductRedirect", () => {
 describe("productQueryRedirect", () => {
   const to = (path: string, query: string) => productQueryRedirect(path, new URLSearchParams(query));
 
-  it("un ancien lien de couleur d'une fiche montre cette couleur sur la page des couleurs", () => {
-    expect(to("/produits/iphone-15", "couleur=Glacier")).toBe("/produits/iphone-15/couleurs?apercu=Glacier");
+  it("un ancien lien de couleur d'une fiche mène au choix Neuf ou Occasion (18/12)", () => {
+    expect(to("/produits/iphone-15", "couleur=Glacier")).toBe("/produits/iphone-15");
+  });
+
+  it("la page des couleurs sans état ni variante revient au choix Neuf ou Occasion", () => {
+    expect(to("/produits/iphone-15/couleurs", "")).toBe("/produits/iphone-15");
+    expect(to("/produits/iphone-15/couleurs", "apercu=Bleu")).toBe("/produits/iphone-15");
+    expect(to("/produits/iphone-15/couleurs", "etat=occasion")).toBeNull();
+    expect(to("/produits/iphone-15/couleurs", "variante=SKU-1")).toBeNull();
   });
 
   it("un lien de story vers le neuf ou l'occasion garde couleur et exemplaire", () => {
@@ -95,7 +102,6 @@ describe("productQueryRedirect", () => {
   it("sans ces paramètres, ou sur une autre page, rien ne change", () => {
     expect(to("/produits/iphone-15", "utm_source=instagram")).toBeNull();
     expect(to("/produits/iphone-15/occasion", "")).toBeNull();
-    expect(to("/produits/iphone-15/couleurs", "couleur=Noir")).toBeNull();
     expect(to("/boutique", "couleur=Noir")).toBeNull();
   });
 });

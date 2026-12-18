@@ -100,6 +100,7 @@ const variant = (condition: Variant["condition"], color: string, stock: number):
 const product = (variants: Variant[]) =>
   ({
     slug: "p30-pro",
+    category: { kind: "phone" },
     variants,
     colors: [
       { name: "Noir", photoUrl: null },
@@ -110,7 +111,7 @@ const product = (variants: Variant[]) =>
 describe("conditionChoices", () => {
   it("ne propose que les états qui ont du stock", () => {
     const list = conditionChoices(product([variant("new", "Noir", 2), variant("refurbished", "Noir", 0)]), null);
-    expect(list).toEqual([{ label: "Neuf scellé", detail: "", href: "/produits/p30-pro/neuf", selected: false }]);
+    expect(list).toEqual([{ label: "Neuf scellé", detail: "", href: "/produits/p30-pro/couleurs?etat=neuf", selected: false }]);
   });
 
   it("met le neuf avant l'occasion et coche l'état courant", () => {
@@ -119,7 +120,7 @@ describe("conditionChoices", () => {
       ["Neuf scellé", false],
       ["Occasion", true],
     ]);
-    expect(list[1].href).toBe("/produits/p30-pro/occasion");
+    expect(list[1].href).toBe("/produits/p30-pro/couleurs?etat=occasion");
   });
 });
 

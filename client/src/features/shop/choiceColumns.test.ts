@@ -79,8 +79,8 @@ describe("photos des colonnes du choix de l'état", () => {
 describe("conditionColumns", () => {
   it("donne Neuf scellé puis Occasion, sans couleur choisie : tout le stock du modèle", () => {
     const [fresh, deal] = conditionColumns(product(), null);
-    expect(fresh).toMatchObject({ lines: ["4 en stock", "Garantie 12 mois"], href: "/produits/iphone-17-pro-max/neuf" });
-    expect(deal).toMatchObject({ lines: ["1 appareil", "Garantie 6 mois"], href: "/produits/iphone-17-pro-max/occasion" });
+    expect(fresh).toMatchObject({ lines: ["4 neufs disponibles", "Garantie 12 mois"], href: "/produits/iphone-17-pro-max/couleurs?etat=neuf" });
+    expect(deal).toMatchObject({ lines: ["1 occasion disponible", "Garantie 6 mois"], href: "/produits/iphone-17-pro-max/couleurs?etat=occasion" });
   });
 
   it("donne Neuf scellé puis Occasion, comptés dans la couleur d'un ancien lien, sur sa lueur et sa photo", () => {
@@ -89,7 +89,7 @@ describe("conditionColumns", () => {
       badge: "new",
       title: "Dans sa boîte scellée",
       price: { prefix: "À partir de ", value: 352000 },
-      lines: ["4 en stock", "Garantie 12 mois"],
+      lines: ["4 neufs disponibles", "Garantie 12 mois"],
       glow: "Orange cosmique",
       image: "https://x/orange.webp",
       href: "/produits/iphone-17-pro-max/couleurs?etat=neuf&couleur=Orange%20cosmique",
@@ -98,15 +98,15 @@ describe("conditionColumns", () => {
       badge: "deal",
       title: "Testé et décrit pièce par pièce",
       price: { prefix: "À partir de ", value: 310000 },
-      lines: ["1 appareil", "Garantie 6 mois"],
+      lines: ["1 occasion disponible", "Garantie 6 mois"],
       href: "/produits/iphone-17-pro-max/couleurs?etat=occasion&couleur=Orange%20cosmique",
     });
   });
 
   it("grise une colonne sans stock dans la couleur", () => {
     const [fresh, deal] = conditionColumns(product(), "Argent");
-    expect(fresh).toMatchObject({ href: null, price: null, lines: ["Aucun neuf scellé en stock"] });
-    expect(deal).toMatchObject({ href: null, price: null, lines: ["Aucune occasion en stock"] });
+    expect(fresh).toMatchObject({ href: null, price: null, lines: ["Aucun neuf scellé en stock pour le moment"] });
+    expect(deal).toMatchObject({ href: null, price: null, lines: ["Aucune occasion en stock pour le moment"] });
   });
 
   it("prend la lueur du modèle sans couleur choisie", () => {

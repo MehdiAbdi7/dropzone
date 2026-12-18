@@ -21,6 +21,13 @@ export function hasViewer(product: ProductDetail): boolean {
   return usesVariantViewer(product.category.kind) || (DEVICE_KINDS.includes(product.category.kind) && product.colors.length > 0);
 }
 
+// Où mène le choix Neuf ou Occasion de la page d'un modèle (18/12) : la visionneuse déjà ouverte sur cet état pour un
+// appareil qui en a une, sinon la fiche `/neuf` ou `/occasion` (sans passer par une redirection).
+export function conditionHref(product: ProductDetail, condition: JourneyCondition): string {
+  const step = condition === "new" ? "neuf" : "occasion";
+  return hasViewer(product) ? `/produits/${product.slug}/couleurs?etat=${step}` : `/produits/${product.slug}/${step}`;
+}
+
 // Les variantes qu'on fait défiler dans un état : en stock, de la moins chère à la plus chère.
 export function deckOf(variants: Variant[], condition: JourneyCondition): Variant[] {
   return variants

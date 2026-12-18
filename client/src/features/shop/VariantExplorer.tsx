@@ -5,10 +5,7 @@ import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
-import { type ViewerParams, unitsInStock, wrapIndex } from "./colorViewerRules";
-import type { JourneyCondition } from "./journey";
-import { priceOutOfBudget } from "./budget";
-import { useBudget } from "./useBudget";
+import { type ViewerParams, wrapIndex } from "./colorViewerRules";
 import NewCard from "./NewCard";
 import { uniformPhoto } from "./photos";
 import ProductFacts from "./ProductFacts";
@@ -21,16 +18,14 @@ import VariantSwitcher from "./VariantSwitcher";
 import { shownMedia } from "./variantMediaRules";
 import { deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
-const CONDITIONS: JourneyCondition[] = ["new", "refurbished"];
-
 // La page d'un PC ou d'une tablette (05/12, demande de Mehdi) : la visionneuse de la boutique, mais on glisse entre les
 // VARIANTES en stock et non entre les couleurs. La grande photo est celle du produit ; dessous, les photos et la story de la
 // variante affichée, son titre, sa couleur, sa configuration et son prix ; à côté (dessous sur téléphone), sa fiche complète.
 // Les règles (ordre, départ, textes, adresse) sont dans variantViewerRules.ts.
 export default function VariantExplorer({ product, palette, params }: { product: ProductDetail; palette: Palette; params: ViewerParams }) {
   const [view, setView] = useState(() => ({ ...startDeck(product.variants, params), direction: 1 as 1 | -1 }));
+  // Neuf ou Occasion est choisi avant cette page (18/12) : l'état est celui de l'adresse, il ne change plus ici.
   const { condition } = view;
-  const budget = useBudget();
   const deck = deckOf(product.variants, condition);
   const current = deck[view.index];
   const title = current ? variantTitle(condition, view.index, deck.length) : null;
@@ -40,15 +35,15 @@ export default function VariantExplorer({ product, palette, params }: { product:
   const photo = mainPhoto(product, current);
 
   // L'adresse suit l'affichage, sans empiler d'historique : copier le lien ramène sur cette variante.
-  function show(next: JourneyCondition, index: number, direction: 1 | -1) {
-    setView({ condition: next, index, direction });
+  function show(index: number, direction: 1 | -1) {
+    setView({ condition, index, direction });
     const url = new URL(window.location.href);
-    url.search = variantSearch(url.search.slice(1), next, deckOf(product.variants, next)[index]?.reference ?? null);
+    url.search = variantSearch(url.search.slice(1), condition, deck[index]?.reference ?? null);
     window.history.replaceState(null, "", url);
   }
 
   function go(delta: 1 | -1) {
-    if (deck.length > 1) show(condition, wrapIndex(deck.length, view.index, delta), delta);
+    if (deck.length > 1) show(wrapIndex(deck.length, view.index, delta), delta);
   }
 
   const startSwipe = useSwipe(go);
@@ -60,30 +55,11 @@ export default function VariantExplorer({ product, palette, params }: { product:
 
   return (
     <>
-      <ProductJourney product={product} current="color" condition={null} color={null} choice={title} />
+      <ProductJourney product={product} current="color" condition={condition} color={null} choice={title} />
       <section className="viewer neon-deco" aria-label={`Variantes du ${product.name}`} style={{ "--viewer-dir": view.direction } as CSSProperties}>
         <p className="text-gradient viewer-brand">DropZone</p>
         <h1 className="poster-title viewer-title">{product.name}</h1>
-        <p className="viewer-sub">NOS APPAREILS EN STOCK</p>
-        <div className="viewer-switch" role="radiogroup" aria-label="Neuf scellé ou occasion">
-          {CONDITIONS.map((one) => {
-            const count = unitsInStock(product.variants, one);
-            return (
-              <button
-                key={one}
-                type="button"
-                role="radio"
-                aria-checked={condition === one}
-                className={`viewer-switch-btn ${priceOutOfBudget(product.variants.filter((variant) => variant.condition === one && variant.stock > 0).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
-                data-empty={count > 0 ? undefined : ""}
-                onClick={() => (one === condition ? undefined : show(one, 0, 1))}
-              >
-                {CONDITION_LABELS[one]} · {count}
-              </button>
-            );
-          })}
-        </div>
-
+        <p className="viewer-sub">{CONDITION_LABELS[condition].toUpperCase()} · NOS APPAREILS EN STOCK</p>
         <div className="viewer-cols" data-variants="">
           <div className="viewer-left neon-deco">
             {/* La couleur est posée à côté du PC (06/12, « la couleur à côté du PC ») ; sur ordinateur la fiche la donne déjà. */}

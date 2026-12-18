@@ -37,12 +37,6 @@
     .viewer-count {
       display: none;
     }
-    /* Sans la ligne « Toutes les couleurs », le choix Neuf / Occasion touchait le nom du modèle (02/12). La marge du bas
-       diminue d'autant que possible, pour que « Voir les offres » reste au-dessus de la barre du bas. */
-    .viewer .viewer-switch {
-      margin-top: 12px;
-      margin-bottom: 6px;
-    }
     .viewer .viewer-avail {
       padding-top: 6px;
     }
@@ -82,42 +76,6 @@
     }
   }
 
-  /* Le choix rapide Neuf scellé / Occasion (29/11, demande de Mehdi), sous le titre : deux boutons collés, l'état choisi
-     rempli. Un état sans aucun stock reste cliquable (on peut voir les couleurs) mais s'efface un peu. */
-  .viewer-switch {
-    display: inline-flex;
-    margin: 0 auto 12px;
-    padding: 3px;
-    gap: 2px;
-    border: 1px solid rgb(var(--on-panel) / 0.18);
-    border-radius: 999px;
-    background: rgb(var(--on-panel) / 0.05);
-  }
-  .viewer-switch-btn {
-    min-height: 40px;
-    padding: 0 18px;
-    border-radius: 999px;
-    font-size: 0.875rem;
-    font-weight: 700;
-    color: rgb(var(--on-panel) / 0.72);
-    cursor: pointer;
-  }
-  .viewer-switch-btn[aria-checked="true"] {
-    background: linear-gradient(135deg, var(--brand-blue), var(--brand-blue));
-    color: #fff;
-  }
-  /* Rien en stock dans cet état (14/12) : le texte est barré, le bouton reste cliquable pour voir le modèle. */
-  .viewer-switch-btn[data-empty] {
-    text-decoration: line-through;
-    text-decoration-thickness: 1.5px;
-  }
-  .viewer-switch-btn[data-empty]:not([aria-checked="true"]) {
-    opacity: 0.55;
-  }
-  .viewer-switch-btn:focus-visible {
-    outline: 2px solid var(--on-panel-solid);
-    outline-offset: 2px;
-  }
 
   /* Téléphone et tablette : tout en colonne. Ordinateur (1024 px et plus) : la photo à gauche, le reste à droite. */
   .viewer-cols {
@@ -244,30 +202,6 @@
   .viewer-layer[data-dim] img {
     filter: drop-shadow(0 16px 20px var(--panel-photo-shadow)) brightness(0.8);
   }
-  .viewer-arrow {
-    position: absolute;
-    top: 50%;
-    z-index: 3;
-    display: grid;
-    width: 38px;
-    height: 38px;
-    place-items: center;
-    transform: translateY(-50%);
-    border: 1.5px solid rgb(var(--on-panel) / 0.55);
-    border-radius: 50%;
-    background: rgb(var(--panel-chip) / 0.9);
-    color: var(--on-panel-solid);
-    font-size: 1.125rem;
-    cursor: pointer;
-    transition:
-      background-color 0.15s,
-      border-color 0.15s;
-  }
-  .viewer-arrow:hover {
-    border-color: #3d4bff;
-    background: #3d4bff;
-    color: #fff;
-  }
   /* Ordinateur : le cadre se resserre autour du téléphone (largeur proportionnelle à la hauteur), donc les
      flèches, collées aux bords du cadre, restent près de lui au lieu de partir aux extrémités de la colonne. */
   @media (min-width: 768px) {
@@ -275,18 +209,6 @@
       width: min(100%, calc(var(--viewer-photo-h) * 1.1));
       margin-inline: auto;
     }
-    .viewer-arrow[data-side="left"] {
-      left: 0;
-    }
-    .viewer-arrow[data-side="right"] {
-      right: 0;
-    }
-  }
-  .viewer-arrow[data-side="left"] {
-    left: 2px;
-  }
-  .viewer-arrow[data-side="right"] {
-    right: 2px;
   }
 
   .viewer-name {
@@ -564,10 +486,6 @@
       flex-direction: column;
       justify-content: center;
     }
-    .viewer:has(.viewer-offers) .viewer-switch {
-      margin-top: 8px;
-      margin-bottom: 4px;
-    }
     /* La carte porte toutes les caractéristiques (05/12, demande de Mehdi) : sa colonne devient la plus large, et le bloc
        reste entier à l'arrivée. Sur une fenêtre basse, les lignes défilent dans la carte et le bouton d'achat reste visible
        (23.5rem : tout ce qu'il y a au-dessus et au-dessous de la carte). */
@@ -601,12 +519,6 @@
     .viewer:has(.viewer-offers) .viewer-title {
       font-size: 1.3rem;
       margin-top: 0;
-    }
-    .viewer:has(.viewer-offers) .viewer-switch {
-      margin-block: 4px 2px;
-    }
-    .viewer:has(.viewer-offers) .viewer-switch-btn {
-      min-height: 32px;
     }
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
       max-height: max(15rem, calc(100svh - 20rem));
@@ -861,9 +773,6 @@
     .viewer:has(.viewer-cols[data-variants]) .viewer-title {
       margin-bottom: 10px;
     }
-    .viewer:has(.viewer-cols[data-variants]) .viewer-switch {
-      margin-block: 0 18px;
-    }
     .viewer-cols[data-variants] .viewer-photo-color,
     .viewer-cols[data-variants] .viewer-unit .viewer-text {
       display: none;
@@ -876,9 +785,6 @@
   @media (min-width: 1024px) and (max-height: 719px) {
     .viewer:has(.viewer-cols[data-variants]) .viewer-title {
       margin-bottom: 2px;
-    }
-    .viewer:has(.viewer-cols[data-variants]) .viewer-switch {
-      margin-block: 2px 10px;
     }
   }
   /* Fenêtre basse : la photo cède un peu de hauteur pour que le bloc reste entier (après la règle générale ci-dessus). */

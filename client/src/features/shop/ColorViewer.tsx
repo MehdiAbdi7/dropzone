@@ -10,9 +10,7 @@ import {
   availabilityLines,
   isAvailable,
   requestedVariant,
-  startCondition,
   startView,
-  unitsInStock,
   type ViewerParams,
   viewerColors,
   viewerSearch,
@@ -23,7 +21,6 @@ import { kindIcon } from "./colors";
 import type { JourneyCondition } from "./journey";
 import { uniformPhoto } from "./photos";
 import { colorVariants } from "./variantChoice";
-import { useSwipe } from "./useSwipe";
 import { shownMedia } from "./variantMediaRules";
 import VariantMediaStrip from "./VariantMediaStrip";
 import { BudgetControl } from "./BudgetNote";
@@ -35,8 +32,8 @@ import ViewerOffers from "./ViewerOffers";
 // c'est une référence. Un grand téléphone qui change de couleur en fondu, le nom de la couleur toujours
 // visible, des pastilles, et dessous la disponibilité : une information, jamais un blocage. Toutes les
 // couleurs du modèle sont montrées ; une couleur indisponible est seulement un peu assombrie.
-// Le choix Neuf scellé / Occasion est en haut de la visionneuse (29/11, demande de Mehdi : plus d'étape à part) :
-// au clic, les couleurs assombries et la disponibilité suivent l'état choisi.
+// Neuf scellé ou Occasion se choisit avant cette page (18/12, demande de Mehdi) : les couleurs assombries et la
+// disponibilité suivent l'état de l'adresse.
 // La logique (couleurs, texte, indices) est dans colorViewerRules.ts ; ici, le geste et le fondu.
 // Deux modes à droite du téléphone (25/11, demande de Mehdi) : « couleurs » (nom, pastilles, disponibilité) et
 // « offres » (le choix d'achat de la couleur, voir ViewerOffers). Le téléphone ne bouge pas de l'un à l'autre.
@@ -48,19 +45,20 @@ export default function ColorViewer({
   product,
   palette,
   params,
+  condition,
   onOffersChange,
 }: {
   product: ProductDetail;
   palette: Palette;
   params: ViewerParams;
+  // Neuf scellé ou Occasion, choisi avant cette page (18/12) : il ne change plus ici.
+  condition: JourneyCondition;
   // Prévenu quand les offres s'ouvrent ou se ferment (et au départ) : la page cache alors son tableau de caractéristiques, déjà
   // fondu dans la carte de l'appareil (ColorsExplorer).
   onOffersChange?: (offers: JourneyCondition | null, color: string | null) => void;
 }) {
   const colors = useMemo(() => viewerColors(product), [product]);
   const budget = useBudget();
-  // Neuf scellé ou Occasion : celui de l'adresse, sinon le premier qui a du stock.
-  const [condition, setCondition] = useState<JourneyCondition>(() => startCondition(colors, params));
   const photoOf = (index: number) => {
     const photo = colors[index]?.photoUrl;
     return photo ? uniformPhoto(photo, "color") : kindIcon(product.category.kind);
@@ -151,9 +149,9 @@ export default function ColorViewer({
   }
 
   // L'adresse suit l'affichage (état, couleur regardée, ou offres ouvertes), sans empiler d'historique.
-  function writeAddress(name: string, offersOpen: boolean, shownCondition: JourneyCondition = condition) {
+  function writeAddress(name: string, offersOpen: boolean) {
     const url = new URL(window.location.href);
-    url.search = viewerSearch(url.search.slice(1), name, offersOpen, shownCondition);
+    url.search = viewerSearch(url.search.slice(1), name, offersOpen, condition);
     window.history.replaceState(null, "", url);
   }
 
@@ -162,18 +160,6 @@ export default function ColorViewer({
     const url = new URL(window.location.href);
     url.search = withVariant(url.search.slice(1), reference);
     window.history.replaceState(null, "", url);
-  }
-
-  // Le choix rapide Neuf / Occasion : les offres ouvertes se referment (elles étaient celles de l'autre état), le choix
-  // de variante repart de zéro, la couleur regardée reste.
-  function chooseCondition(next: JourneyCondition) {
-    if (next === condition) {
-      return;
-    }
-    setCondition(next);
-    setShownReference(null);
-    setOffers(null);
-    writeAddress(colors[index].name, false, next);
   }
 
   function openOffers(one: JourneyCondition) {
@@ -194,13 +180,6 @@ export default function ColorViewer({
     window.setTimeout(() => dotRefs.current[index]?.focus(), 0);
   }
 
-  function go(delta: number) {
-    // En mode offres le téléphone est figé : changer de couleur passe par « Changer de couleur ».
-    if (offers === null && colors.length > 1) {
-      show(wrapIndex(colors.length, index, delta), delta > 0 ? 1 : -1);
-    }
-  }
-
   function pick(target: number) {
     if (target !== index) {
       show(target, target > index ? 1 : -1);
@@ -215,11 +194,6 @@ export default function ColorViewer({
     }
   }
 
-  function onFrameKey(event: KeyboardEvent<HTMLElement>) {
-    if (event.key === "ArrowLeft") go(-1);
-    if (event.key === "ArrowRight") go(1);
-  }
-
   function onDotsKey(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
@@ -227,8 +201,6 @@ export default function ColorViewer({
     pick(next);
     dotRefs.current[next]?.focus();
   }
-
-  const startSwipe = useSwipe(go);
 
   if (colors.length === 0) {
     return null;
@@ -240,8 +212,6 @@ export default function ColorViewer({
   const others = alternatives(colors, condition, index);
   const unavailable = !isAvailable(color, condition);
   // Une couleur dont aucun appareil en stock ne rentre dans le budget est grisée, pas cachée.
-  const conditionOut = (one: JourneyCondition) =>
-    priceOutOfBudget(product.variants.filter((variant) => variant.condition === one && variant.stock > 0).map((variant) => variant.price), budget);
   const outOfBudget = (name: string) => priceOutOfBudget(colorVariants(product, name, condition).filter((variant) => variant.stock > 0).map((variant) => variant.price), budget);
   // Les photos et la story sous le téléphone (06/12, remarque de Mehdi : une photo ajoutée n'apparaissait qu'après « Voir les
   // offres ») : dans les offres, celles de la variante choisie (`shownReference`) ; sur l'écran des couleurs, celles de la variante
@@ -257,35 +227,14 @@ export default function ColorViewer({
     >
       <p className="text-gradient viewer-brand">DropZone</p>
       <h1 className="poster-title viewer-title">{product.name}</h1>
-      <p className="viewer-sub">TOUTES LES COULEURS · {colors.length}</p>
-      <div className="viewer-switch" role="radiogroup" aria-label="Neuf scellé ou occasion">
-        {(["new", "refurbished"] as const).map((one) => (
-          <button
-            key={one}
-            type="button"
-            role="radio"
-            aria-checked={condition === one}
-            className={`viewer-switch-btn ${conditionOut(one) ? "out-of-budget" : ""}`}
-            data-empty={unitsInStock(product.variants, one) > 0 ? undefined : ""}
-            onClick={() => chooseCondition(one)}
-          >
-            {CONDITION_LABELS[one]} · {unitsInStock(product.variants, one)}
-          </button>
-        ))}
-      </div>
+      <p className="viewer-sub">
+        {CONDITION_LABELS[condition].toUpperCase()} · TOUTES LES COULEURS · {colors.length}
+      </p>
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
         <div className="viewer-left neon-deco">
-          <div
-            className="viewer-frame"
-            tabIndex={0}
-            role="group"
-            aria-roledescription="carrousel"
-            aria-label="Photo du téléphone, flèches gauche et droite pour changer de couleur"
-            onKeyDown={onFrameKey}
-            onPointerDown={startSwipe}
-          >
+          <div className="viewer-frame">
             <div className="viewer-glow" style={{ "--glow-c": swatch(color.name) } as CSSProperties} data-dim={unavailable ? "" : undefined} />
             {([0, 1] as const).map((layer) => (
               <div
@@ -317,16 +266,6 @@ export default function ColorViewer({
                 />
               </div>
             ))}
-            {colors.length > 1 && offers === null ? (
-              <>
-                <button type="button" className="viewer-arrow" data-side="left" aria-label="Couleur précédente" onClick={() => go(-1)}>
-                  ‹
-                </button>
-                <button type="button" className="viewer-arrow" data-side="right" aria-label="Couleur suivante" onClick={() => go(1)}>
-                  ›
-                </button>
-              </>
-            ) : null}
           </div>
 
           {/* Sous le téléphone : les photos et la story de la variante. Les cases vides (« à venir ») seulement dans les offres. */}

@@ -1,5 +1,5 @@
 // Le parcours d'achat des pages d'un appareil (25/11, demande de Mehdi), sans React : les
-// étapes (Catégorie, Marque et série, Modèle, État ou Couleur), laquelle est en cours, où mène le bouton
+// étapes (Catégorie, Marque et série, Modèle, État, Couleur), laquelle est en cours, où mène le bouton
 // retour et les textes. Séparé du composant pour être testé seul.
 import { CONDITION_LABELS } from "@/config/catalog";
 import type { ProductDetail, ProductKind, SeriesPoster } from "@/types/api";
@@ -32,7 +32,7 @@ export type JourneyInput = {
   series: { name: string; slug: string } | null;
   // Le slug est celui du produit (`/produits/<slug>`).
   model: { name: string; slug: string } | null;
-  // Un modèle sans couleurs n'a pas d'étape Couleur, mais garde l'étape État ; un modèle à couleurs, l'inverse.
+  // Un modèle sans couleurs n'a pas d'étape Couleur : après l'étape État, sa fiche finale.
   hasColors: boolean;
   // Un PC ou une tablette (05/12) : une seule étape finale, où l'on parcourt les variantes, avec ou sans couleurs.
   byVariant?: boolean;
@@ -50,7 +50,7 @@ const LABELS: Record<JourneyStepKey, string> = {
   model: "Modèle",
   condition: "État",
   // 25/11, demande de Mehdi : les offres s'affichent dans la visionneuse de couleurs, sans changer de page.
-  color: "État, couleur et offres",
+  color: "Couleur et offres",
 };
 
 const TITLES: Record<JourneyStepKey | "end", string> = {
@@ -59,13 +59,13 @@ const TITLES: Record<JourneyStepKey | "end", string> = {
   series: "Choisissez la marque et la série",
   model: "Choisissez votre modèle",
   condition: "Neuf scellé ou occasion ?",
-  color: "Neuf ou occasion, couleur, offre",
+  color: "Choisissez la couleur et l'offre",
   end: "Prêt à commander",
 };
 
 const ORDER: JourneyStepKey[] = ["category", "brand", "series", "model", "condition", "color"];
 
-const BY_VARIANT = { label: "État et offres", title: "Neuf ou occasion, votre appareil" };
+const BY_VARIANT = { label: "Votre appareil", title: "Choisissez votre appareil" };
 
 export function journeyTitle(current: JourneyStepKey | "end", steps: JourneyStep[] = []): string {
   return steps.find((step) => step.key === current)?.title ?? TITLES[current];
@@ -73,7 +73,7 @@ export function journeyTitle(current: JourneyStepKey | "end", steps: JourneyStep
 
 // Les étapes d'un produit, dans l'ordre, sans celles qui n'existent pas pour lui.
 export function journeySteps(input: JourneyInput): JourneyStep[] {
-  // Un modèle à couleurs n'a pas d'étape État (29/11, demande de Mehdi) : Neuf / Occasion se choisit dans l'étape Couleur.
+  // L'étape État est celle de tous les appareils (18/12, demande de Mehdi : Neuf ou Occasion d'abord, avant les couleurs).
   // La dernière étape est la visionneuse (page `/couleurs`) : celle des couleurs, ou celle des variantes (PC, tablettes).
   const viewer = input.hasColors || input.byVariant === true;
   const keys = ORDER.filter(
@@ -81,8 +81,7 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
       // La marque n'est une étape à part que sans série (« Autres ») : sinon elle se choisit avec la série.
       (key !== "brand" || !input.series) &&
       (key !== "series" || input.series) &&
-      (key !== "color" || viewer) &&
-      (key !== "condition" || !viewer),
+      (key !== "color" || viewer),
   );
   // Sur la fiche finale, l'indice dépasse la dernière étape : aucune n'est en cours, toutes sont faites.
   const currentIndex = input.current === "end" ? keys.length : keys.indexOf(input.current);
@@ -105,7 +104,11 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
     // Le modèle se choisit sur l'affiche de la série ; sans série, sur la page de la marque.
     model: input.series && input.brand ? `${brandPage}/${input.series.slug}` : brandPage,
     condition: input.model ? `/produits/${input.model.slug}` : null,
-    color: input.model ? `/produits/${input.model.slug}/couleurs` : null,
+    // La visionneuse s'ouvre dans l'état choisi : sans lui, la page du modèle renvoie à l'étape État.
+    color:
+      input.model && input.condition
+        ? `/produits/${input.model.slug}/couleurs?etat=${input.condition === "new" ? "neuf" : "occasion"}`
+        : null,
   };
 
   return keys.map((key, index) => {

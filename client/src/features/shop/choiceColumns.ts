@@ -3,6 +3,7 @@ import type { ProductDetail } from "@/types/api";
 import { colorHref, kindIcon, ofColor } from "./colors";
 import { uniformPhoto } from "./photos";
 import { conditionSummary } from "./stock";
+import { conditionHref } from "./variantViewerRules";
 
 // L'affiche de choix (05/11, ordre inversé le 23/11) : Neuf scellé ou Occasion d'abord, puis la couleur pour le neuf
 // seulement, au style de l'affiche de la série. Une colonne par choix, sur la lueur de sa couleur ; `href` null :
@@ -44,7 +45,8 @@ export function conditionColumns(product: ProductDetail, color: string | null): 
   const fresh = variants.filter((v) => v.condition === "new");
   const deals = variants.filter((v) => v.condition === "refurbished");
   const newPrices = new Set(fresh.filter((v) => v.stock > 0).map((v) => v.price));
-  const href = (step: "neuf" | "occasion") => (color ? colorHref(product.slug, color, step) : `/produits/${product.slug}/${step}`);
+  const href = (step: "neuf" | "occasion") =>
+    color ? colorHref(product.slug, color, step) : conditionHref(product, step === "neuf" ? "new" : "refurbished");
   // Sans couleur (la première étape) : la photo du modèle ; un ancien lien avec `?couleur=` garde la photo de sa couleur.
   // Recadrées (25/11) : tous les téléphones à la même hauteur, dans le cadre de leur famille de photos.
   const common = {
@@ -66,7 +68,10 @@ export function conditionColumns(product: ProductDetail, color: string | null): 
       badge: "new",
       title: "Dans sa boîte scellée",
       price: summary.newFrom !== null ? { prefix: newPrices.size > 1 ? "À partir de " : "", value: summary.newFrom } : null,
-      lines: summary.newFrom !== null ? [`${summary.newStock} en stock`, ...warranty(fresh)] : ["Aucun neuf scellé en stock"],
+      lines:
+        summary.newFrom !== null
+          ? [`${summary.newStock} neuf${summary.newStock > 1 ? "s" : ""} disponible${summary.newStock > 1 ? "s" : ""}`, ...warranty(fresh)]
+          : ["Aucun neuf scellé en stock pour le moment"],
       href: summary.newFrom !== null ? href("neuf") : null,
     },
     {
@@ -77,7 +82,9 @@ export function conditionColumns(product: ProductDetail, color: string | null): 
       title: "Testé et décrit pièce par pièce",
       price: summary.refurbishedFrom !== null ? { prefix: "À partir de ", value: summary.refurbishedFrom } : null,
       lines:
-        summary.refurbishedFrom !== null ? [`${n} appareil${n > 1 ? "s" : ""}`, ...warranty(deals)] : ["Aucune occasion en stock"],
+        summary.refurbishedFrom !== null
+          ? [`${n} occasion${n > 1 ? "s" : ""} disponible${n > 1 ? "s" : ""}`, ...warranty(deals)]
+          : ["Aucune occasion en stock pour le moment"],
       href: summary.refurbishedFrom !== null ? href("occasion") : null,
     },
   ];

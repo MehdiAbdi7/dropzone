@@ -29,11 +29,11 @@ const keys = (input: JourneyInput) => journeySteps(input).map((step) => step.key
 const plain: JourneyInput = { ...base, hasColors: false };
 
 describe("journeySteps", () => {
-  it("sur la page de la série : deux étapes faites, le modèle en cours, la couleur à venir (l'état est dedans)", () => {
+  it("sur la page de la série : deux étapes faites, le modèle en cours, l'état puis la couleur à venir", () => {
     const steps = journeySteps({ ...base, model: null });
-    expect(steps.map((step) => step.label)).toEqual(["Catégorie", "Marque et série", "Modèle", "État, couleur et offres"]);
-    expect(steps.map((step) => step.status)).toEqual(["done", "done", "current", "todo"]);
-    expect(steps.map((step) => step.value)).toEqual(["Smartphones", "Huawei P30", "À choisir", null]);
+    expect(steps.map((step) => step.label)).toEqual(["Catégorie", "Marque et série", "Modèle", "État", "Couleur et offres"]);
+    expect(steps.map((step) => step.status)).toEqual(["done", "done", "current", "todo", "todo"]);
+    expect(steps.map((step) => step.value)).toEqual(["Smartphones", "Huawei P30", "À choisir", null, null]);
   });
 
   it("donne à chaque étape l'adresse de la page où ce choix se fait", () => {
@@ -42,13 +42,19 @@ describe("journeySteps", () => {
       "/boutique",
       "/boutique/smartphones/huawei",
       "/boutique/smartphones/huawei/huawei-p30",
-      "/produits/p30-pro/couleurs",
+      "/produits/p30-pro",
+      "/produits/p30-pro/couleurs?etat=neuf",
     ]);
   });
 
-  it("n'a pas d'adresse pour la couleur tant que le modèle est inconnu", () => {
+  it("n'a pas d'adresse pour l'état ni la couleur tant que le modèle est inconnu", () => {
     const steps = journeySteps({ ...base, model: null });
     expect(steps[3].href).toBeNull();
+    expect(steps[4].href).toBeNull();
+  });
+
+  it("la couleur n'a pas d'adresse tant que l'état n'est pas choisi", () => {
+    expect(journeySteps({ ...base, current: "condition" })[4].href).toBeNull();
   });
 
   it("un modèle sans couleurs garde l'étape État, qui mène à la page du modèle", () => {
@@ -64,14 +70,15 @@ describe("journeySteps", () => {
   });
 
   it("sur la page des couleurs : toutes les étapes d'avant sont faites, la couleur en cours", () => {
-    const steps = journeySteps({ ...base, current: "color" });
-    expect(steps.map((step) => step.status)).toEqual(["done", "done", "done", "current"]);
-    // Le retour mène au choix du modèle, sur l'affiche de la série.
-    expect(journeyBackHref(steps)).toBe("/boutique/smartphones/huawei/huawei-p30");
+    const steps = journeySteps({ ...base, condition: "new", current: "color" });
+    expect(steps.map((step) => step.status)).toEqual(["done", "done", "done", "done", "current"]);
+    expect(steps[3].value).toBe("Neuf scellé");
+    // Le retour mène au choix de l'état, sur la page du modèle.
+    expect(journeyBackHref(steps)).toBe("/produits/p30-pro");
   });
 
   it("garde l'étape Marque d'un produit sans série", () => {
-    expect(keys({ ...base, series: null })).toEqual(["category", "brand", "model", "color"]);
+    expect(keys({ ...base, series: null })).toEqual(["category", "brand", "model", "condition", "color"]);
   });
 
   it("range un produit sans marque dans « Autres »", () => {
@@ -87,12 +94,12 @@ describe("journeySteps", () => {
 
 describe("journeyProgress", () => {
   it("compte l'étape en cours sur le total réel", () => {
-    expect(journeyProgress(journeySteps({ ...base, model: null }))).toEqual({ position: 3, total: 4, kicker: "ÉTAPE 3 SUR 4" });
+    expect(journeyProgress(journeySteps({ ...base, model: null }))).toEqual({ position: 3, total: 5, kicker: "ÉTAPE 3 SUR 5" });
   });
 
-  it("compte aussi sur quatre quand il n'y a pas de série", () => {
+  it("compte aussi sur cinq quand il n'y a pas de série", () => {
     const steps = journeySteps({ ...base, model: null, series: null });
-    expect(journeyProgress(steps)).toEqual({ position: 3, total: 4, kicker: "ÉTAPE 3 SUR 4" });
+    expect(journeyProgress(steps)).toEqual({ position: 3, total: 5, kicker: "ÉTAPE 3 SUR 5" });
   });
 
   it("dit que tout est choisi sur la fiche finale", () => {
@@ -126,7 +133,7 @@ describe("journeyTitle", () => {
     expect(journeyTitle("series")).toBe("Choisissez la marque et la série");
     expect(journeyTitle("model")).toBe("Choisissez votre modèle");
     expect(journeyTitle("condition")).toBe("Neuf scellé ou occasion ?");
-    expect(journeyTitle("color")).toBe("Neuf ou occasion, couleur, offre");
+    expect(journeyTitle("color")).toBe("Choisissez la couleur et l'offre");
     expect(journeyTitle("end")).toBe("Prêt à commander");
   });
 });
@@ -209,36 +216,36 @@ describe("la page d'une catégorie (11/12 : le parcours se montre dès la catég
   it("marque et série sont une seule étape, avec ou sans marque dans l'adresse : le retour mène à la catégorie", () => {
     for (const brand of [null, { name: "Samsung", slug: "samsung" }]) {
       const steps = journeySteps(categoryJourney(category, brand));
-      expect(journeyProgress(steps)).toMatchObject({ position: 2, total: 4 });
+      expect(journeyProgress(steps)).toMatchObject({ position: 2, total: 5 });
       expect(journeyBackHref(steps)).toBe("/boutique");
     }
   });
 
   it("« Autres » n'a pas de série : on choisit directement le modèle", () => {
     const steps = journeySteps(categoryJourney(category, { name: "Autres", slug: "autres" }));
-    expect(steps.map((step) => step.key)).toEqual(["category", "brand", "model", "color"]);
+    expect(steps.map((step) => step.key)).toEqual(["category", "brand", "model", "condition", "color"]);
     expect(journeyProgress(steps).position).toBe(3);
   });
 });
 
 describe("un PC ou une tablette (visionneuse des variantes, 05/12)", () => {
-  const laptop: JourneyInput = { ...base, hasColors: false, byVariant: true, current: "color" };
+  const laptop: JourneyInput = { ...base, hasColors: false, byVariant: true, condition: "new", current: "color" };
 
-  it("finit par une seule étape « État et offres », avec ou sans couleurs", () => {
+  it("finit par l'étape « Votre appareil » après l'état, avec ou sans couleurs", () => {
     for (const input of [laptop, { ...laptop, hasColors: true }]) {
-      expect(journeySteps(input).map((step) => step.label)).toEqual(["Catégorie", "Marque et série", "Modèle", "État et offres"]);
-      expect(journeySteps(input).at(-1)?.href).toBe("/produits/p30-pro/couleurs");
+      expect(journeySteps(input).map((step) => step.label)).toEqual(["Catégorie", "Marque et série", "Modèle", "État", "Votre appareil"]);
+      expect(journeySteps(input).at(-1)?.href).toBe("/produits/p30-pro/couleurs?etat=neuf");
     }
   });
 
   it("a un titre qui ne parle pas de couleur", () => {
-    expect(journeyTitle("color", journeySteps(laptop))).toBe("Neuf ou occasion, votre appareil");
-    expect(journeyTitle("color", journeySteps({ ...base, current: "color" }))).toBe("Neuf ou occasion, couleur, offre");
+    expect(journeyTitle("color", journeySteps(laptop))).toBe("Choisissez votre appareil");
+    expect(journeyTitle("color", journeySteps({ ...base, current: "color" }))).toBe("Choisissez la couleur et l'offre");
   });
 
   it("le dit dès la page de la série d'une tablette", () => {
     const poster = { name: "iPad", slug: "ipad", category: { name: "Tablettes", slug: "tablettes" }, brand: { name: "Apple", slug: "apple" }, models: [] };
-    expect(journeySteps(seriesJourney(poster, "tablet")).at(-1)?.label).toBe("État et offres");
-    expect(journeySteps(seriesJourney(poster, "phone")).at(-1)?.label).toBe("État, couleur et offres");
+    expect(journeySteps(seriesJourney(poster, "tablet")).at(-1)?.label).toBe("Votre appareil");
+    expect(journeySteps(seriesJourney(poster, "phone")).at(-1)?.label).toBe("Couleur et offres");
   });
 });
