@@ -5,13 +5,12 @@ import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, use
 import ViewerHeader from "./ViewerHeader";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
-import { formatPrice } from "@/lib/format";
 import {
+  alternatives,
   availabilityLines,
   isAvailable,
   requestedVariant,
   startView,
-  storagesOf,
   type ViewerParams,
   viewerColors,
   viewerSearch,
@@ -210,6 +209,7 @@ export default function ColorViewer({
   const color = colors[index];
   const swatch = (name: string) => swatchOf(name, palette) ?? "#888888";
   const lines = availabilityLines(product.slug, color, condition);
+  const others = alternatives(colors, condition, index);
   const unavailable = !isAvailable(color, condition);
   // Une couleur dont aucun appareil en stock ne rentre dans le budget est grisée, pas cachée.
   const outOfBudget = (name: string) => priceOutOfBudget(colorVariants(product, name, condition).filter((variant) => variant.stock > 0).map((variant) => variant.price), budget);
@@ -286,13 +286,17 @@ export default function ColorViewer({
             />
           ) : (
             <>
-              {/* Une case par couleur (18/12, « les variantes ne sont pas claires ») : stockages, stock et prix de chacune,
-                  visibles sans cliquer. */}
-              <div className="viewer-swatches" role="radiogroup" aria-label="Couleur" onKeyDown={onDotsKey}>
+              <p className="viewer-name" aria-live="polite">
+                {color.name}
+              </p>
+              <p className="viewer-count">
+                {index + 1} / {colors.length}
+              </p>
+              <div className="viewer-dots" role="radiogroup" aria-label="Couleur" onKeyDown={onDotsKey}>
                 {colors.map((one, i) => {
-                  const stock = one[condition];
-                  const storages = storagesOf(colorVariants(product, one.name, condition));
-                  const amount = stock ? (condition === "new" ? `${stock.stock} en stock` : `${stock.count} appareil${stock.count > 1 ? "s" : ""}`) : null;
+                  const off = !isAvailable(one, condition);
+                  // Le nombre de variantes de cette couleur, sur le rond, façon notification (18/12).
+                  const variants = one[condition]?.count ?? 0;
                   return (
                     <button
                       key={one.name}
@@ -302,18 +306,19 @@ export default function ColorViewer({
                       type="button"
                       role="radio"
                       aria-checked={i === index}
+                      aria-label={`${one.name}${off ? ", indisponible" : ""}${variants ? `, ${variants} variante${variants > 1 ? "s" : ""}` : ""}`}
+                      title={one.name}
                       tabIndex={i === index ? 0 : -1}
-                      data-dim={stock ? undefined : ""}
-                      className={`viewer-swatch ${outOfBudget(one.name) ? "out-of-budget" : ""}`}
+                      data-dim={off ? "" : undefined}
+                      className={`viewer-dot ${outOfBudget(one.name) ? "out-of-budget" : ""}`}
+                      style={{ backgroundColor: swatch(one.name) }}
                       onClick={() => pick(i)}
                     >
-                      <span className="viewer-swatch-name">
-                        <span className="viewer-swatch-dot" style={{ backgroundColor: swatch(one.name) }} aria-hidden="true" />
-                        {one.name}
-                      </span>
-                      {storages.length > 0 ? <span className="viewer-swatch-storages">{storages.join(" · ")}</span> : null}
-                      <span className="viewer-swatch-stock">{amount ?? "Épuisé"}</span>
-                      {stock ? <span className="viewer-swatch-price">dès {formatPrice(stock.from)}</span> : null}
+                      {variants > 0 ? (
+                        <span className="viewer-dot-count" aria-hidden="true">
+                          {variants}
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })}
@@ -322,6 +327,10 @@ export default function ColorViewer({
               <div className="viewer-avail">
                 {lines[0].available ? (
                   <>
+                    <span className="viewer-badge" data-ok="">
+                      Disponible en {lines[0].label.toLowerCase()}
+                    </span>
+                    <p className="viewer-text">{lines[0].text}</p>
                     {outOfBudget(color.name) ? (
                       <div className="viewer-hint budget-text">
                         Hors de votre budget. <BudgetControl variant="link" />
@@ -334,6 +343,26 @@ export default function ColorViewer({
                 ) : (
                   <span className="viewer-badge">Pas disponible pour le moment</span>
                 )}
+                {unavailable && others.length > 0 ? (
+                  <p className="viewer-hint">
+                    Disponibles en {lines[0].label.toLowerCase()} :{" "}
+                    {others.map((other, i) => (
+                      <span key={other.name}>
+                        {i > 0 ? " · " : ""}
+                        {/* Ce bouton disparaît dès qu'on choisit : le focus va sur la pastille de la couleur choisie. */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            pick(other.index);
+                            dotRefs.current[other.index]?.focus();
+                          }}
+                        >
+                          {other.name}
+                        </button>
+                      </span>
+                    ))}
+                  </p>
+                ) : null}
               </div>
               {/* Ordinateur seulement : remplit la colonne de droite. Sur téléphone, la même phrase est sous le conteneur (ProductFacts). */}
               <p className="viewer-desc">{product.description}</p>

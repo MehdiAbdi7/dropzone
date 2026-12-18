@@ -9,7 +9,6 @@ import {
   offerVariants,
   requestedVariant,
   startView,
-  storagesOf,
   viewerColors,
   viewerSearch,
   withVariant,
@@ -82,7 +81,7 @@ describe("availabilityLines", () => {
         condition: "refurbished",
         label: "Occasion",
         available: true,
-        text: `1 appareil · dès ${formatPrice(32000)}`,
+        text: `À ${formatPrice(32000)}`,
         href: "/produits/p30/couleurs?etat=occasion&couleur=Aurora",
       },
     ]);
@@ -102,7 +101,7 @@ describe("availabilityLines", () => {
   it("un neuf disponible compte les exemplaires en stock", () => {
     const fresh = viewerColors({ ...product, variants: [variant("new", "Aurora", 3, 55000)] } as unknown as ProductDetail)[0];
     const [line] = availabilityLines("p30", fresh, "new");
-    expect(line.text).toBe(`3 en stock · dès ${formatPrice(55000)}`);
+    expect(line.text).toBe(`À ${formatPrice(55000)}`);
     expect(line.href).toBe("/produits/p30/couleurs?etat=neuf&couleur=Aurora");
   });
 
@@ -111,7 +110,7 @@ describe("availabilityLines", () => {
       ...product,
       variants: [variant("refurbished", "Aurora", 1, 32000), variant("refurbished", "Aurora", 1, 35000)],
     } as unknown as ProductDetail)[0];
-    expect(availabilityLines("p30", used, "refurbished")[0].text).toBe(`2 appareils · dès ${formatPrice(32000)}`);
+    expect(availabilityLines("p30", used, "refurbished")[0].text).toBe(`2 variantes · dès ${formatPrice(32000)}`);
   });
 });
 
@@ -278,18 +277,5 @@ describe("withVariant", () => {
     expect(viewerSearch(withVariant("couleur=Noir&etat=occasion", "IPH-OCC-2"), "Noir", false, "refurbished")).toBe(
       "etat=occasion&apercu=Noir",
     );
-  });
-});
-
-describe("storagesOf", () => {
-  const unit = (storage: string | undefined, stock: number) =>
-    ({ options: storage ? { Stockage: storage } : {}, stock }) as unknown as Variant;
-
-  it("liste une fois chaque stockage en stock, du plus petit au plus grand", () => {
-    expect(storagesOf([unit("1 To", 1), unit("256 Go", 1), unit("512 Go", 2), unit("256 Go", 1)])).toEqual(["256 Go", "512 Go", "1 To"]);
-  });
-
-  it("ignore un appareil épuisé ou sans stockage", () => {
-    expect(storagesOf([unit("128 Go", 0), unit(undefined, 1)])).toEqual([]);
   });
 });

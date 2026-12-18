@@ -62,12 +62,13 @@ export function availabilityLines(slug: string, color: ViewerColor, condition: J
     if (!stock) {
       return { condition: one, label: CONDITION_LABELS[one], available: false, text: "Pas disponible pour le moment", href: null };
     }
-    const amount = one === "new" ? `${stock.stock} en stock` : `${stock.count} appareil${stock.count > 1 ? "s" : ""}`;
+    // Plusieurs variantes : on le dit, et le prix est un prix de départ. Une seule : son prix, directement (18/12).
+    const text = stock.count > 1 ? `${stock.count} variantes · dès ${formatPrice(stock.from)}` : `À ${formatPrice(stock.from)}`;
     return {
       condition: one,
       label: CONDITION_LABELS[one],
       available: true,
-      text: `${amount} · dès ${formatPrice(stock.from)}`,
+      text,
       href: colorHref(slug, color.name, one === "new" ? "neuf" : "occasion"),
     };
   });
@@ -181,11 +182,4 @@ export function withVariant(current: string, reference: string): string {
   const query = new URLSearchParams(current);
   query.set("variante", reference);
   return query.toString();
-}
-
-// Les stockages en stock d'une couleur, du plus petit au plus grand (« 256 Go · 1 To ») : ce que montre sa case.
-export function storagesOf(variants: Variant[]): string[] {
-  const size = (storage: string) => parseInt(storage, 10) * (storage.includes("To") ? 1024 : 1);
-  const found = variants.filter((variant) => variant.stock > 0).map((variant) => variant.options.Stockage);
-  return [...new Set(found.filter((storage): storage is string => Boolean(storage)))].sort((a, b) => size(a) - size(b));
 }
