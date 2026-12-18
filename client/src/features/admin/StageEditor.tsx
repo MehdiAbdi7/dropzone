@@ -3,6 +3,8 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Stand } from "@/components/ui/StandPhoto";
 import { StageDecor, StageItem, boxStyle } from "@/features/home/DeviceStage";
+import PhotoConsole from "./PhotoConsole";
+import ProductImage from "@/components/ui/ProductImage";
 import { standStyle } from "@/features/categories/art";
 import { clampBox, moveBox, reorder, resizeBox, slotLabel, type Box, type StageDevice } from "@/features/home/stageLayout";
 import { errorMessage } from "@/lib/errors";
@@ -10,9 +12,14 @@ import { useSaveStageLayoutMutation } from "@/features/admin/api/stageApi";
 
 type Drag = { slot: string; mode: "move" | "resize"; startX: number; startY: number; start: Box };
 
+// Au-dessus de toutes les photos (leur `z` reste sous 50) : le contour et le rond de taille de la photo choisie.
+const HANDLES_Z = 60;
+
 // L'éditeur du socle (06/11, idée de Mehdi) : on attrape une photo à la souris ou au doigt
 // pour la poser où on veut, la poignée du coin (ou le curseur) change sa taille, et deux
 // boutons la mettent devant ou derrière les autres. Rien n'est écrit avant « Enregistrer ».
+// Sous le socle, la console (18/12) : la photo se choisit dans sa rangée de vignettes, même cachée derrière une autre,
+// puis se règle au pavé de précision ou aux valeurs exactes (position, taille, devant ou derrière).
 //
 // Pointer Events : le même code pour la souris, le doigt et le stylet. `setPointerCapture`
 // garde le glissement sur la photo même si le pointeur sort du cadre ; `touch-none` empêche
@@ -107,7 +114,7 @@ export default function StageEditor({
     <div className="space-y-3">
       <div
         ref={frame}
-        className={`stage touch-none select-none ${decor ? "" : "rounded-xl border border-dashed border-line bg-surface"}`}
+        className={`stage isolate touch-none select-none ${decor ? "" : "rounded-xl border border-dashed border-line bg-surface"}`}
         onPointerMove={onPointerMove}
         onPointerUp={() => setDrag(null)}
         onPointerCancel={() => setDrag(null)}
@@ -132,57 +139,65 @@ export default function StageEditor({
               type="button"
               aria-label={`${nameOf(slot, devices.find((device) => device.slot === slot)?.label)} : glisser pour déplacer, flèches du clavier, + et − pour la taille`}
               aria-pressed={active}
-              className={`stage-item cursor-grab rounded-lg outline-offset-2 [&_img]:pointer-events-none ${
-                active ? "outline-2 outline-dashed outline-blue" : "hover:outline-1 hover:outline-dashed hover:outline-white/50"
-              } ${drag?.slot === slot ? "cursor-grabbing" : ""}`}
+              className={`stage-item cursor-grab rounded-lg outline-offset-2 hover:outline-1 hover:outline-dashed hover:outline-white/50 [&_img]:pointer-events-none ${
+                drag?.slot === slot ? "cursor-grabbing" : ""
+              }`}
               style={boxStyle(box)}
               onPointerDown={(event) => startDrag(event, slot, "move")}
               onFocus={() => setSelected(slot)}
               onKeyDown={(event) => onKeyDown(event, slot)}
             >
               <StageItem device={{ slot, src, box: { x: 0, y: 0, w: 100, z: 0 } }} />
-              {active ? (
-                // La poignée du coin : tirer vers la droite agrandit, vers la gauche réduit.
-                <span
-                  aria-hidden="true"
-                  className="absolute -right-2.5 -top-2.5 size-6 cursor-nesw-resize rounded-full border-2 border-white bg-blue shadow"
-                  onPointerDown={(event) => startDrag(event, slot, "resize")}
-                />
-              ) : null}
             </button>
           );
         })}
+        {selected && boxes[selected] ? (
+          // La case de la photo choisie, redessinée devant : son contour et son rond de taille restent visibles
+          // et attrapables même quand elle est derrière une autre.
+          <div className="pointer-events-none absolute aspect-square" style={{ ...boxStyle(boxes[selected]), zIndex: HANDLES_Z }}>
+            <span aria-hidden="true" className="absolute inset-0 rounded-lg outline-2 outline-offset-2 outline-dashed outline-blue" />
+            {/* La poignée du coin : tirer vers la droite agrandit, vers la gauche réduit. */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-auto absolute -right-2.5 -top-2.5 size-6 cursor-nesw-resize rounded-full border-2 border-white bg-blue shadow"
+              onPointerDown={(event) => startDrag(event, selected, "resize")}
+            />
+          </div>
+        ) : null}
       </div>
 
       {devices.length === 0 ? (
         <p className="text-sm text-ink-muted">Envoie une photo dans un emplacement pour pouvoir la placer.</p>
       ) : (
         <div className="space-y-3 rounded-xl bg-surface-2 p-3">
+          <ul className="flex flex-wrap gap-1.5" aria-label="Choisir une photo">
+            {devices.map(({ slot, src, label }) => (
+              <li key={slot}>
+                <button
+                  type="button"
+                  title={nameOf(slot, label)}
+                  aria-label={`Choisir : ${nameOf(slot, label)}`}
+                  aria-pressed={slot === selected}
+                  className={`relative block size-12 cursor-pointer [&_img]:p-1 overflow-hidden rounded-lg border-2 bg-surface ${
+                    slot === selected ? "border-blue" : "border-line"
+                  }`}
+                  onClick={() => setSelected(slot)}
+                >
+                  <ProductImage src={src} alt="" sizes="112px" />
+                </button>
+              </li>
+            ))}
+          </ul>
           {selected && current ? (
-            <>
-              <p className="text-sm font-semibold">{nameOf(selected, devices.find((device) => device.slot === selected)?.label)}</p>
-              <label className="flex items-center gap-3 text-sm">
-                <span className="shrink-0">Taille</span>
-                <input
-                  type="range"
-                  min={8}
-                  max={80}
-                  step={1}
-                  value={current.w}
-                  className="w-full"
-                  onChange={(event) => update(selected, resizeBox(current, Number(event.target.value)))}
-                />
-                <span className="w-12 text-right tabular-nums">{Math.round(current.w)} %</span>
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn btn-secondary btn-small" onClick={() => setBoxes(reorder(boxes, selected, "front"))}>
-                  Mettre devant
-                </button>
-                <button type="button" className="btn btn-secondary btn-small" onClick={() => setBoxes(reorder(boxes, selected, "back"))}>
-                  Mettre derrière
-                </button>
-              </div>
-            </>
+            <PhotoConsole
+              name={nameOf(selected, devices.find((device) => device.slot === selected)?.label)}
+              box={current}
+              onChange={(box) => update(selected, box)}
+              onOrder={(to) => {
+                setBoxes((now) => reorder(now, selected, to));
+                setSaved(false);
+              }}
+            />
           ) : (
             <p className="text-sm text-ink-muted">Touche une photo pour la choisir.</p>
           )}
