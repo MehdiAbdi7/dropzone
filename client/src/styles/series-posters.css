@@ -306,6 +306,10 @@
       font-size: 0.9375rem;
       line-height: 1.2;
     }
+    /* Moitié d'écran : les lignes de caractéristiques seraient trop longues, elles sont dans la fiche juste dessous. */
+    .poster-track-pair .poster-specs {
+      display: none;
+    }
   }
   @media (min-width: 768px) {
     .poster-track {

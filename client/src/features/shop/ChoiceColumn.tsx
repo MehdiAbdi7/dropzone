@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import ProductImage from "@/components/ui/ProductImage";
+import { SpecGlyph } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
-import type { Palette } from "@/config/colors";
+import { type Palette, swatchOf } from "@/config/colors";
 import { formatPrice } from "@/lib/format";
 import { priceOutOfBudget } from "./budget";
 import type { ChoiceColumnData } from "./choiceColumns";
-import { glowColor } from "./series";
+import { glowColor, specIcon } from "./series";
 import { useBudget } from "./useBudget";
 
 // Une colonne de l'affiche de choix (05/11), au style d'une colonne de l'affiche de la série
@@ -40,10 +41,48 @@ export default function ChoiceColumn({
           {CONDITION_LABELS[column.badge === "new" ? "new" : "refurbished"]}
         </span>
       ) : null}
-      <h2 className={`text-lg font-bold text-ink ${off ? "line-through" : ""}`}>{column.title}</h2>
+      <h2 className={`poster-name text-lg font-bold text-ink ${off ? "line-through" : ""}`}>{column.title}</h2>
       <span className={`choice-stock-badge ${off ? "choice-stock-badge-off" : "choice-stock-badge-on"}`}>
         {off ? "Indisponible" : "Disponible"}
       </span>
+      {off ? null : (
+        <>
+          {column.specs.length > 0 ? (
+            <ul className="poster-specs w-full max-w-[16rem] text-left text-xs text-ink-muted">
+              {column.specs.map(([key, value]) => (
+                <li key={key} className="flex items-start gap-2">
+                  <SpecGlyph icon={specIcon(key)} size={14} className="mt-px shrink-0 text-ink-muted" />
+                  <span>
+                    <span className="sr-only">{key} : </span>
+                    {value}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {column.colors.length > 0 ? (
+            <ul aria-label="Couleurs en stock" className="flex flex-wrap justify-center">
+              {column.colors.map((color) => {
+                const swatch = swatchOf(color, palette);
+                return (
+                  <li key={color} title={color}>
+                    <span className="poster-swatch-link" data-static="">
+                      {swatch ? (
+                        <span aria-hidden="true" className="poster-swatch" style={{ backgroundColor: swatch }} />
+                      ) : (
+                        <span aria-hidden="true" className="text-xs text-ink-muted">
+                          {color}
+                        </span>
+                      )}
+                      <span className="sr-only">{color}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </>
+      )}
       <div aria-hidden="true" className="h-px w-2/3 bg-ink/15" />
       {off ? (
         <div className="choice-empty-state">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Options, ProductDetail, Variant } from "@/types/api";
-import { conditionColumns } from "./choiceColumns";
+import { conditionColumns, posterSpecLines } from "./choiceColumns";
 import { uniformPhoto } from "./photos";
 
 const variant = (options: Options, stock: number, price: number, condition: Variant["condition"] = "new", warrantyMonths = 12): Variant => ({
@@ -113,5 +113,20 @@ describe("conditionColumns", () => {
     const [fresh] = conditionColumns(product({ colors: [] }), null);
     expect(fresh.glow).toBe("Orange cosmique");
     expect(fresh.href).toBe("/produits/iphone-17-pro-max/neuf");
+  });
+});
+
+describe("les lignes de l'affiche d'un choix (18/12 : comme l'affiche de la série)", () => {
+  it("montre les couleurs qu'on a en stock dans chaque état", () => {
+    const [fresh, deal] = conditionColumns(product(), null);
+    expect(fresh.colors).toEqual(["Orange cosmique"]);
+    expect(deal.colors).toEqual(["Orange cosmique"]);
+  });
+
+  it("5 caractéristiques sur un téléphone, 4 ailleurs, sans ce qui change d'un PC à l'autre", () => {
+    const specs = { Écran: "6,9 pouces", Puce: "A19", "Appareil photo": "48 Mpx", Batterie: "5000 mAh", Connecteur: "USB-C", Poids: "230 g" };
+    expect(posterSpecLines(product({ specs }))).toHaveLength(5);
+    const laptop = product({ category: { name: "PC", slug: "pc", kind: "laptop" }, specs: { Écran: "14 pouces", RAM: "16 Go", Processeur: "Core i5" } } as Partial<ProductDetail>);
+    expect(posterSpecLines(laptop).map(([key]) => key)).toEqual(["Écran"]);
   });
 });
