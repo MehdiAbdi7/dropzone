@@ -70,6 +70,7 @@
   /* Partout où il y a ces traits (18/12) : le socle du hero et du bandeau des affaires (`.stage`) et les traits sur les
      bords des sections (`.neon-sides`, NeonLines.tsx). Pas l'écran de chargement, qui a sa propre respiration (splash.css). */
   .stage > svg,
+  .viewer-neon > svg,
   .neon-sides > svg {
     animation: neon-pulse 3.2s 2.2s ease-in-out infinite;
   }

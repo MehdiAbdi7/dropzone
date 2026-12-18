@@ -9,6 +9,7 @@ import {
 } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { formatPrice } from "@/lib/format";
 import BatteryGauge from "@/features/products/BatteryGauge";
 import type { Palette } from "@/config/colors";
@@ -119,17 +120,9 @@ export default function AffairCarousel({
             tabIndex={-1}
             aria-hidden="true"
           >
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_55%,rgb(61_75_255/0.22),transparent_70%)]"
-            />
-            <span className="absolute inset-6 block transition-transform duration-300 group-hover:scale-[1.03]">
-              <ProductImage
-                src={slide.photo}
-                alt=""
-                sizes="(min-width: 1024px) 560px, 90vw"
-              />
-            </span>
+            <div className="absolute inset-6 transition-transform duration-300 group-hover:scale-[1.03]">
+              <SlidePhoto photo={slide.photo} sizes="(min-width: 1024px) 560px, 90vw" />
+            </div>
           </Link>
           <div className="space-y-3">
             <p className="text-sm text-ink-muted">
@@ -169,6 +162,11 @@ export default function AffairCarousel({
       ) : null}
     </div>
   );
+}
+
+// La photo de l'occasion posée sur le socle (18/12) ; sans photo, le dessin de remplacement, sur le même socle.
+function SlidePhoto({ photo, sizes }: { photo: string | null; sizes: string }): ReactNode {
+  return <StandPhoto src={photo} alt="" sizes={sizes} fallback={<ProductImage src={null} alt="" sizes={sizes} />} />;
 }
 
 // Les flèches et les points, sous la diapositive. Chaque point est un bouton : on saute directement à une occasion.
@@ -243,13 +241,9 @@ function CompactSlide({
           href={href}
           tabIndex={-1}
           aria-hidden="true"
-          className="relative block h-44 rounded-xl bg-[radial-gradient(60%_60%_at_50%_55%,rgb(61_75_255/0.2),transparent_70%)]"
+          className="relative block h-44"
         >
-          <ProductImage
-            src={slide.photo}
-            alt=""
-            sizes="(min-width: 640px) 360px, 45vw"
-          />
+          <SlidePhoto photo={slide.photo} sizes="(min-width: 640px) 360px, 45vw" />
         </Link>
         {/* Largeur fixe (18/12, remarque de Mehdi : « les téléphones du détail sont plus grands que le téléphone réel, c'est faux ») :
             le schéma remplissait toute sa colonne et ses deux téléphones étaient environ 1,5 fois plus hauts que celui de la photo.

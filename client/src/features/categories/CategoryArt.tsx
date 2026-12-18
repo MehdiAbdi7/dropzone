@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
+import { Stand } from "@/components/ui/StandPhoto";
 import { boxStyle } from "@/features/home/DeviceStage";
 import type { Category } from "@/types/api";
 import { categoryDevices, contentBounds, standStyle, withStand } from "./art";
@@ -19,7 +20,7 @@ import { categoryDevices, contentBounds, standStyle, withStand } from "./art";
 // son chargement : avant, chaque photo compte comme carrée.
 // Le parent doit avoir une taille à lui. Décoratif (aria-hidden) : le nom est écrit à côté.
 //
-// Le socle (12/12, demande de Mehdi) : un disque vu de biais au liseré néon, à une place fixe du cadre (STAND, art.ts),
+// Le socle (12/12, puis celui des produits le 18/12), à une place fixe du cadre (STAND, art.ts),
 // la même que dans l'éditeur de Personnalisation, où le gérant pose ses photos dessus. Il entre dans la zone cadrée :
 // rien n'est coupé. `stand={false}` l'enlève.
 export default function CategoryArt({
@@ -53,7 +54,11 @@ export default function CategoryArt({
   return (
     <div aria-hidden="true" className={`[container-type:size] ${className}`}>
       <div className="absolute" style={frame}>
-        {stand ? <div className="category-stand" style={standStyle} /> : null}
+        {stand ? (
+          <div className="category-stand" style={standStyle}>
+            <Stand />
+          </div>
+        ) : null}
         {devices.map((device) => (
           <div key={device.slot} className="absolute aspect-square" style={boxStyle(device.box)}>
             <Image
@@ -62,7 +67,7 @@ export default function CategoryArt({
               fill
               sizes={sizes}
               unoptimized={device.src.endsWith(".svg")}
-              className="object-contain object-bottom drop-shadow-[0_3px_4px_rgb(0_0_0/0.15)] sm:drop-shadow-[0_14px_18px_rgb(0_0_0/0.45)]"
+              className="category-photo object-contain object-bottom"
               onLoad={(event) => {
                 const { naturalWidth, naturalHeight } = event.currentTarget;
                 if (naturalWidth > 0 && naturalHeight > 0) {

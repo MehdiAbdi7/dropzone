@@ -355,6 +355,7 @@
      dessus occupe les 60 % du haut : le bas de l'appareil tombe en son milieu, à 0,7 fois la hauteur du socle. */
   .stand > *,
   .viewer-frame > .stage-plinth,
+  .viewer-frame > .viewer-neon,
   .viewer-frame .viewer-layer img {
     --stand: min(84cqw, 135cqh);
     --plinth-h: min(calc(var(--stand) * 0.3), 30cqh);
@@ -372,6 +373,7 @@
      dessus qui porte une ombre sur le flanc, ombre de l'appareil sur le dessus et ombre du socle au sol. Le rouge et le bleu
      ne sont qu'un liseré. Le dessus fait 55 % de la hauteur, le flanc part de son milieu. */
   .stand > .stage-plinth::before,
+  .category-stand > .stage-plinth::before,
   .viewer-frame > .stage-plinth::before {
     inset: 27.5% 0 0;
     border: 0 solid transparent;
@@ -389,12 +391,13 @@
         )
         padding-box,
       linear-gradient(color-mix(in srgb, #fff 8%, var(--plinth-side)), color-mix(in srgb, #fff 8%, var(--plinth-side))) padding-box,
-      linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 65%, transparent), transparent 45% 55%, color-mix(in srgb, var(--brand-blue) 65%, transparent)) border-box;
+      linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 65%, transparent), rgb(255 255 255 / 0.2) 40% 60%, color-mix(in srgb, var(--brand-blue) 65%, transparent)) border-box;
     box-shadow:
       0 8px 6px -4px rgb(0 0 0 / 0.7),
       0 20px 24px -10px rgb(0 0 0 / 0.65);
   }
   .stand > .stage-plinth::after,
+  .category-stand > .stage-plinth::after,
   .viewer-frame > .stage-plinth::after {
     inset: 0 0 45%;
     border-width: 1.5px;
@@ -410,13 +413,20 @@
   }
   /* L'ombre portée suit la silhouette : serrée au contact, puis plus large. */
   .stand-photo img,
+  .category-photo,
   .viewer-frame .viewer-layer img {
     filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.75)) drop-shadow(0 8px 10px rgb(0 0 0 / 0.45));
   }
   .viewer-frame > .stage-halo {
     opacity: 0.35;
   }
+  /* La tuile d'une catégorie donne elle-même la place du socle (STAND, art.ts) : il la remplit. */
+  .category-stand > .stage-plinth {
+    inset: 0;
+    height: auto;
+  }
   /* Sans flou : il y a une carte par produit, parfois des dizaines à l'écran. */
+  .category-stand > .stage-halo,
   .stand > .stage-halo {
     inset: 4% 0 0;
     filter: none;

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Stand } from "@/components/ui/StandPhoto";
+import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import ViewerHeader from "./ViewerHeader";
@@ -22,8 +23,8 @@ import {
 import { kindIcon } from "./colors";
 import type { JourneyCondition } from "./journey";
 import { colorVariants } from "./variantChoice";
-import { shownMedia } from "./variantMediaRules";
-import VariantMediaStrip from "./VariantMediaStrip";
+import { galleryOf, shownMedia } from "./variantMediaRules";
+import VariantMediaStrip, { MediaLightbox, ZoomButton } from "./VariantMediaStrip";
 import { BudgetControl } from "./BudgetNote";
 import { inBudget, priceOutOfBudget } from "./budget";
 import { useBudget } from "./useBudget";
@@ -100,6 +101,8 @@ export default function ColorViewer({
   const change = useRef(0);
   // Le changement en attente de chargement : un chargement périmé (clics rapides) est ignoré.
   const pending = useRef<{ layer: 0 | 1; src: string } | null>(null);
+  // La fenêtre en grand : le rang de la photo ouverte, null quand elle est fermée. La principale est la première.
+  const [zoom, setZoom] = useState<number | null>(null);
   const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -220,6 +223,10 @@ export default function ColorViewer({
   // en cliquant.
   const mediaReference = offers !== null ? shownReference : (colorVariants(product, color.name, condition)[0]?.reference ?? null);
 
+  const main = color.photoUrl ? stagePhoto(color.photoUrl) : null;
+  const media = shownMedia(product.variants, mediaReference);
+  const mediaLabel = `${product.name}, ${color.name}`;
+
   return (
     <section
       className="viewer neon-deco"
@@ -232,7 +239,9 @@ export default function ColorViewer({
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
         <div className="viewer-left neon-deco">
           <div className="viewer-frame">
-            <div className="viewer-glow" style={{ "--glow-c": swatch(color.name) } as CSSProperties} data-dim={unavailable ? "" : undefined} />
+            <div className="viewer-neon">
+              <NeonLines id="couleurs" />
+            </div>
             <Stand />
             {([0, 1] as const).map((layer) => (
               <div
@@ -264,10 +273,12 @@ export default function ColorViewer({
                 />
               </div>
             ))}
+            {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
           </div>
 
           {/* Sous le téléphone : les photos et la story de la variante. Les cases vides (« à venir ») seulement dans les offres. */}
-          <VariantMediaStrip media={shownMedia(product.variants, mediaReference)} label={`${product.name}, ${color.name}`} placeholder={offers !== null} />
+          <VariantMediaStrip media={media} label={mediaLabel} placeholder={offers !== null} onOpen={() => setZoom(main ? 1 : 0)} />
+          {zoom !== null ? <MediaLightbox media={galleryOf(main, media)} start={zoom} label={mediaLabel} onClose={() => setZoom(null)} /> : null}
         </div>
 
         <div className="viewer-info">

@@ -33,6 +33,6 @@ export function useSwipe(onSwipe: (delta: 1 | -1) => void) {
   }, []);
   return (event: ReactPointerEvent) => {
     // Un toucher sur une flèche n'est pas le début d'un glissement (on avançait de deux).
-    start.current = (event.target as HTMLElement).closest(".viewer-arrow") ? null : event.clientX;
+    start.current = (event.target as HTMLElement).closest(".viewer-arrow, .media-nav") ? null : event.clientX;
   };
 }

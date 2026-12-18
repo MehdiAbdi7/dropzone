@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Stand } from "@/components/ui/StandPhoto";
+import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -14,10 +15,10 @@ import { ProductJourney } from "./ProductJourney";
 import RefurbishedCard from "./RefurbishedCard";
 import { modelSpecs } from "./specRows";
 import { useSwipe } from "./useSwipe";
-import VariantMediaStrip from "./VariantMediaStrip";
+import VariantMediaStrip, { MediaLightbox, ZoomButton } from "./VariantMediaStrip";
 import ViewerHeader from "./ViewerHeader";
 import VariantSwitcher from "./VariantSwitcher";
-import { shownMedia } from "./variantMediaRules";
+import { galleryOf, shownMedia } from "./variantMediaRules";
 import { deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
 // La page d'un PC ou d'une tablette (05/12, demande de Mehdi) : la visionneuse de la boutique, mais on glisse entre les
@@ -35,6 +36,12 @@ export default function VariantExplorer({ product, palette, params }: { product:
   const swatch = color ? swatchOf(color, palette) : null;
   const specs = modelSpecs(product, condition === "new");
   const photo = mainPhoto(product, current);
+  // La fenêtre en grand : le rang de la photo ouverte, null quand elle est fermée. La principale est la première.
+  const [zoom, setZoom] = useState<number | null>(null);
+  const main = photo.startsWith("http") ? stagePhoto(photo) : null;
+  const media = shownMedia(product.variants, current?.reference ?? null);
+  const gallery = galleryOf(main, media);
+  const mediaLabel = `${product.name}, ${title ?? ""}`;
 
   // L'adresse suit l'affichage, sans empiler d'historique : copier le lien ramène sur cette variante.
   function show(index: number, direction: 1 | -1) {
@@ -73,7 +80,9 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 onKeyDown={onKey}
                 onPointerDown={startSwipe}
               >
-                <div className="viewer-glow" style={{ "--glow-c": swatch ?? "#888888" } as CSSProperties} />
+                <div className="viewer-neon">
+                  <NeonLines id="variantes" />
+                </div>
                 <Stand />
                 {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
                 <div key={`${condition}-${current?.reference ?? ""}`} className="viewer-layer viewer-slide" data-front="">
@@ -87,6 +96,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
                     sizes="(min-width: 768px) 340px, 90vw"
                   />
                 </div>
+                {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
               </div>
               {color ? (
                 <p className="viewer-unit-color viewer-photo-color">
@@ -112,7 +122,8 @@ export default function VariantExplorer({ product, palette, params }: { product:
               </div>
             )}
 
-            <VariantMediaStrip key={current?.reference ?? ""} media={shownMedia(product.variants, current?.reference ?? null)} label={`${product.name}, ${title ?? ""}`} placeholder />
+            <VariantMediaStrip media={media} label={mediaLabel} placeholder onOpen={() => setZoom(main ? 1 : 0)} />
+            {zoom !== null ? <MediaLightbox media={gallery} start={zoom} label={mediaLabel} onClose={() => setZoom(null)} /> : null}
           </div>
 
           <div className="viewer-info">

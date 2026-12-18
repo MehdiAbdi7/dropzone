@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { Stand } from "@/components/ui/StandPhoto";
 import { StageDecor, StageItem, boxStyle } from "@/features/home/DeviceStage";
 import { standStyle } from "@/features/categories/art";
 import { clampBox, moveBox, reorder, resizeBox, slotLabel, type Box, type StageDevice } from "@/features/home/stageLayout";
@@ -112,7 +113,11 @@ export default function StageEditor({
         onPointerCancel={() => setDrag(null)}
       >
         {decor ? <StageDecor id={`editor-${stage}`} /> : null}
-        {stand ? <div aria-hidden="true" className="category-stand" style={standStyle} /> : null}
+        {stand ? (
+          <div aria-hidden="true" className="category-stand" style={standStyle}>
+            <Stand />
+          </div>
+        ) : null}
         {fixed.map((device) => (
           <div key={device.slot} className="opacity-40">
             <StageItem device={device} />

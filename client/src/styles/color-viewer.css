@@ -136,41 +136,16 @@
     outline: 2px solid #3d4bff;
     outline-offset: 2px;
   }
-  .viewer-glow {
+  /* Les traits de néon du socle de l'accueil, discrets, derrière la photo (18/12) ; fondus vers les bords du cadre. */
+  .viewer-neon {
     position: absolute;
-    /* Un halo sans bord : la couleur du coloris (posée en ligne) est fondue dans le vide par un masque radial, au lieu d'un
-       flou que le cadre (overflow: hidden) coupait net. Centré sur le téléphone, qui garde de l'air en dessous. */
-    top: 2%;
-    bottom: 12%;
-    left: 50%;
-    width: min(100%, calc(var(--viewer-photo-h) * 1.15));
-    transform: translateX(-50%);
-    border-radius: 50%;
-    /* La teinte du coloris est gardée telle quelle ; seule sa luminosité est bornée (un noir ne devient pas un trou sombre
-       en sombre, un blanc ne disparaît pas en clair). Pas de filtre : il changeait les teintes. */
-    background-color: oklch(from var(--glow-c, #888888) clamp(var(--glow-l-min), l, var(--glow-l-max)) calc(c * var(--glow-c-k)) h);
-    -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.6) 42%, transparent 100%);
-    mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.6) 42%, transparent 100%);
-    opacity: var(--panel-glow-o);
-    transition:
-      background-color 0.35s,
-      opacity 0.35s;
-  }
-  /* Un socle neutre très léger derrière le halo : même sur un coloris pâle ou foncé, il y a toujours un reflet visible. */
-  .viewer-frame::before {
-    content: "";
-    position: absolute;
-    top: 2%;
-    bottom: 12%;
-    left: 50%;
-    width: min(100%, calc(var(--viewer-photo-h) * 1.25));
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(var(--on-panel) / var(--panel-base-a)), transparent 100%);
+    inset: 0;
+    /* Seulement autour du produit : les traits s'arrêtent au dessus du socle, rien en dessous. */
+    clip-path: inset(0 0 calc(8px + var(--plinth-h) * 0.7) 0);
+    opacity: 0.4;
     pointer-events: none;
-  }
-  .viewer-glow[data-dim] {
-    opacity: calc(var(--panel-glow-o) * 0.64);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 10% 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 10% 90%, transparent);
   }
   /* La couche devant (`data-front`) est visible ; l'autre attend, invisible, de l'autre côté du
      geste (`data-wait`, sans transition : elle se place avant d'entrer), ou sort dans le sens
@@ -644,7 +619,6 @@
       animation: none;
     }
     .viewer-layer,
-    .viewer-glow,
     .viewer-layer img {
       transition: none;
     }
@@ -815,10 +789,7 @@
      d'unité de hauteur d'écran sur mobile). */
   @media (max-width: 767px) {
     .viewer:has(.viewer-cols[data-variants]) {
-      --viewer-photo-h: 11rem;
-    }
-    .viewer-cols[data-variants] .viewer-layer img {
-      padding: 6px 0 14px;
+      --viewer-photo-h: 13rem;
     }
   }
   /* Ordinateur : la photo est le sujet (05/12, capture de Mehdi : le PC était minuscule). Elle prend toute la largeur de sa
@@ -840,7 +811,8 @@
       width: 100%;
     }
     .viewer-cols[data-variants] .viewer-layer img {
-      padding: 8px 48px 20px;
+      /* Les côtés seulement (pour les flèches) : le bas est celui du socle, réglé plus haut. */
+      padding-inline: 48px;
     }
     /* De l'air (06/12, « le nom du modèle, le choix Neuf / Occasion et le contenu sont trop collés ») : entre le nom et le
        choix, puis entre le choix et les deux colonnes. */
