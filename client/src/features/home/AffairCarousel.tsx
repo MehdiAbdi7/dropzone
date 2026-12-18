@@ -14,6 +14,7 @@ import BatteryGauge from "@/features/products/BatteryGauge";
 import type { Palette } from "@/config/colors";
 import DeviceDiagram from "@/features/shop/DeviceDiagram";
 import RefurbishedCard from "@/features/shop/RefurbishedCard";
+import { useSwipe } from "@/features/shop/useSwipe";
 import { colorHref } from "@/features/shop/colors";
 import { diagramKindOf } from "@/features/shop/diagramShapes";
 import { zonesOf } from "@/features/shop/diagramZones";
@@ -33,9 +34,9 @@ export type AffairSlideData = {
   count: number;
 };
 
-// Le défilement automatique : une occasion toutes les 8 secondes. Il s'arrête dès qu'on survole ou touche le carrousel, ou qu'une
+// Le défilement automatique : une occasion toutes les 4,5 secondes. Il s'arrête dès qu'on survole ou touche le carrousel, ou qu'une
 // flèche a le clavier, et il n'existe pas du tout si la personne a demandé moins d'animations.
-const AUTOPLAY_MS = 8000;
+const AUTOPLAY_MS = 4500;
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const readReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
@@ -75,6 +76,8 @@ export default function AffairCarousel({
 
   const go = (step: number) =>
     setIndex((current) => (current + step + total) % total);
+  // Glisser au doigt change d'occasion, comme sur les visionneuses ; le défilement vertical de la page reste libre.
+  const startSwipe = useSwipe(go);
   const slide = slides[index];
   if (!slide) return null;
 
@@ -99,7 +102,8 @@ export default function AffairCarousel({
       {/* `key` : changer de diapositive recrée le bloc, donc l'animation d'entrée repart. */}
       <div
         key={slide.key}
-        className="affair-slide"
+        className="affair-slide [touch-action:pan-y_pinch-zoom]"
+        onPointerDown={startSwipe}
         aria-live={paused ? "polite" : "off"}
       >
         {/* Téléphone et tablette : une carte compacte, l'essentiel seulement (la fiche complète est un clic plus loin). */}
