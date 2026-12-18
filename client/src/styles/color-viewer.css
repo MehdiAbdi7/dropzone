@@ -479,7 +479,7 @@
       /* Offres ouvertes (02/12, « vérifie aussi après voir les offres ») : la photo suit elle aussi la hauteur de la fenêtre
          (fenêtre - 28 rem, entre 15 et 28 rem), sinon la colonne de gauche (photo + miniatures) dépassait la fenêtre de
          plus de 60 px vers 700 px de haut. Même plafond qu'avant : rien ne change sur une grande fenêtre. */
-      --viewer-photo-h: clamp(15rem, calc(100svh - 33.5rem), 28rem);
+      --viewer-photo-h: clamp(15rem, calc(100svh - 34.25rem), 28rem);
     }
     /* Sans offres (02/12, demande de Mehdi : même hauteur d'affichage que les affiches des modèles) : la visionneuse
        remplit elle aussi la fenêtre à l'arrivée. Avant, elle gardait sa hauteur de contenu (photo plafonnée à 28 rem) et
@@ -556,11 +556,7 @@
       z-index: 2;
     }
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
-      max-height: max(15rem, calc(100svh - 19.5rem));
-    }
-    /* Fiche ouverte : l'en-tête se resserre un peu pour que le conteneur reste entier dans l'écran. */
-    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) {
-      margin-top: -12px;
+      max-height: max(15rem, calc(100svh - 20.25rem));
     }
   }
   .viewer-back {
