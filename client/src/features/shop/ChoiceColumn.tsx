@@ -36,7 +36,7 @@ export default function ChoiceColumn({
         <ProductImage src={column.image} alt="" sizes="(min-width: 768px) 25vw, 78vw" priority={priority} />
       </div>
       {column.badge ? (
-        <span className={`badge ${column.badge === "new" ? "bg-blue text-on-brand" : "bg-ink text-surface"}`}>
+        <span className={`badge ${column.badge === "new" ? "badge-new" : "badge-refurb"}`}>
           {CONDITION_LABELS[column.badge === "new" ? "new" : "refurbished"]}
         </span>
       ) : null}
