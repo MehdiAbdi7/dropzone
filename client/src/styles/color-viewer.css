@@ -463,7 +463,7 @@
       /* Offres ouvertes (02/12, « vérifie aussi après voir les offres ») : la photo suit elle aussi la hauteur de la fenêtre
          (fenêtre - 28 rem, entre 15 et 28 rem), sinon la colonne de gauche (photo + miniatures) dépassait la fenêtre de
          plus de 60 px vers 700 px de haut. Même plafond qu'avant : rien ne change sur une grande fenêtre. */
-      --viewer-photo-h: clamp(15rem, calc(100svh - 28rem), 28rem);
+      --viewer-photo-h: clamp(15rem, calc(100svh - 32.5rem), 28rem);
     }
     /* Sans offres (02/12, demande de Mehdi : même hauteur d'affichage que les affiches des modèles) : la visionneuse
        remplit elle aussi la fenêtre à l'arrivée. Avant, elle gardait sa hauteur de contenu (photo plafonnée à 28 rem) et
@@ -530,16 +530,17 @@
       max-height: max(15rem, calc(100svh - 22.5rem));
     }
   }
-  /* De l'air (18/12, « on doit pouvoir respirer ») : sur ordinateur la fiche d'une occasion n'est plus enfermée dans la hauteur de
-     l'écran avec son propre défilement ; elle prend sa hauteur, la page défile, et le bouton d'ajout reste collé en bas de l'écran. */
-  @media (min-width: 1024px) {
-    .viewer :is(.viewer-offers, .viewer-units) article.card {
-      max-height: none !important;
-      overflow: visible !important;
+  /* Écran large (18/12, « ça dépasse ») : « Changer de couleur » passe en haut à droite du conteneur, à la hauteur du nom du modèle,
+     au lieu de prendre une ligne au-dessus de la fiche ; la fiche gagne ces 46 px et tout tient dans l'écran. */
+  @media (min-width: 1280px) {
+    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) .viewer-offers .viewer-back {
+      position: absolute;
+      top: 30px;
+      right: 32px;
+      z-index: 2;
     }
-    .viewer :is(.viewer-offers, .viewer-units) .buy-dock {
-      position: sticky;
-      bottom: 12px;
+    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
+      max-height: max(15rem, calc(100svh - 19.5rem));
     }
   }
   .viewer-back {
