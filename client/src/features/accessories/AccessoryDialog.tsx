@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { OPTION_ORDER_BY_KIND } from "@/config/catalog";
 import AddToCartButton from "@/features/cart/AddToCartButton";
 import { matchChoices } from "@/features/admin/products/choiceSearch";
@@ -107,7 +107,7 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
     <div className="grid sm:grid-cols-[240px_1fr]">
       {/* La photo encadrée, comme sur les cartes. */}
       <div className="relative m-3 mb-0 h-40 overflow-hidden rounded-2xl border border-line bg-surface-2/60 sm:mb-3 sm:h-auto sm:min-h-80">
-        <ProductImage src={product.images[0]?.url ?? null} alt="" sizes="240px" />
+        <StandPhoto src={product.images[0]?.url ?? null} alt="" sizes="240px" />
       </div>
       <div className="space-y-4 p-5 sm:p-6">
         <div className="space-y-1.5 pe-10">

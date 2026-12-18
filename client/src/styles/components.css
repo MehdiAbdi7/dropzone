@@ -375,6 +375,79 @@
   /* Les caractéristiques d'une carte en blocs (18/12, « une organisation pro ») : un titre discret, puis une ligne par caractéristique
      (libellé à gauche, valeur à droite, partout pareil). Quand la carte est assez large, « L'appareil » et « État et garantie » se
      mettent côte à côte et « Fiche technique », plus longue, prend toute la largeur dessous. */
+  /* La note d'état en roue (18/12) : anneau rempli à hauteur de la note, chiffre au centre, « ÉTAT » dessous. */
+  .grade-wheel {
+    --tone: var(--green);
+    position: relative;
+    display: grid;
+    width: 4.5rem;
+    height: 4.5rem;
+    place-content: center;
+    justify-items: center;
+    line-height: 1;
+  }
+  @media (min-width: 1024px) {
+    .grade-wheel {
+      width: 4rem;
+      height: 4rem;
+    }
+  }
+  .grade-wheel[data-tone="fair"] {
+    --tone: #e8a23a;
+  }
+  .grade-wheel[data-tone="low"] {
+    --tone: var(--red);
+  }
+  .grade-wheel svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* Le remplissage part du haut. */
+    transform: rotate(-90deg);
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tone) 60%, transparent));
+  }
+  .grade-wheel circle {
+    fill: none;
+    stroke-width: 6;
+  }
+  .grade-track {
+    stroke: color-mix(in srgb, var(--tone) 18%, transparent);
+  }
+  .grade-ring {
+    stroke: var(--tone);
+    stroke-linecap: round;
+    stroke-dasharray: var(--filled) 100;
+    animation: grade-fill 0.9s ease-out both;
+  }
+  @keyframes grade-fill {
+    from {
+      stroke-dasharray: 0 100;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .grade-ring {
+      animation: none;
+    }
+  }
+  .grade-value {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .grade-value small {
+    font-size: 0.65rem;
+    color: var(--ink-muted);
+  }
+  .grade-label {
+    margin-top: 3px;
+    font-size: 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
   .spec-groups {
     display: grid;
     gap: 10px 32px;
@@ -383,7 +456,7 @@
     .spec-groups {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .spec-group:last-child {
+    .spec-group:nth-child(3) {
       grid-column: 1 / -1;
     }
   }
@@ -1405,18 +1478,36 @@
     --glow-r: 14%;
   }
 
-  /* Le socle sous les appareils des rayons de la Boutique (12/12, demande de Mehdi) : un disque vu de biais, son épaisseur
-     (l'ombre portée vers le bas), un liseré du bleu au rose comme le logo, et une lueur dessous. CategoryArt le place. */
+  /* Le socle sous les appareils (12/12, demande de Mehdi) : un disque vu de biais, son épaisseur en bas, un liseré et
+     une lueur, bleus à gauche et rouges à droite (18/12, « pas violet » : on passe par la transparence, pas par le mélange).
+     CategoryArt et StandPhoto le placent. */
   .category-stand {
     position: absolute;
     border: 1.5px solid transparent;
+    border-bottom-width: 6px;
     border-radius: 50%;
     background:
-      radial-gradient(70% 90% at 50% 30%, color-mix(in srgb, var(--surface-2) 80%, var(--brand-blue)), var(--surface)) padding-box,
-      linear-gradient(90deg, var(--brand-blue), var(--brand-violet), var(--brand-pink)) border-box;
+      radial-gradient(70% 90% at 50% 30%, color-mix(in srgb, var(--surface-2) 85%, var(--brand-blue)), var(--surface)) padding-box,
+      linear-gradient(90deg, var(--brand-blue) 10%, transparent 50%, var(--brand-red) 90%) border-box;
     box-shadow:
-      0 5px 0 -1px color-mix(in srgb, var(--brand-violet) 45%, var(--surface)),
-      0 12px 28px -6px color-mix(in srgb, var(--brand-blue) 55%, transparent);
+      -14px 12px 28px -10px color-mix(in srgb, var(--brand-blue) 65%, transparent),
+      14px 12px 28px -10px color-mix(in srgb, var(--brand-red) 55%, transparent);
+  }
+
+  /* La photo d'un produit sur son socle (StandPhoto). Les unités `cqw` et `cqh` (1 % de la largeur, de la hauteur de la
+     place) font suivre le socle à la taille du cadre ; le bas de l'appareil tombe en son milieu. */
+  .stand {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+  }
+  .stand-photo {
+    position: absolute;
+    inset: 6px 6px calc(8px + var(--plinth-h) * 0.7);
+  }
+  .stand-photo img {
+    padding: 0 !important;
+    object-position: bottom;
   }
 
   /* La feuille « Ton parcours » : une frise verticale, un trait relie les ronds. */

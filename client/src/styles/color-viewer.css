@@ -200,6 +200,14 @@
     filter: drop-shadow(0 16px 20px var(--panel-photo-shadow));
     transition: filter 0.26s;
   }
+  /* Le socle sous le produit (18/12) : il suit la taille du cadre, et le bas de l'appareil tombe en son milieu. */
+  .viewer-frame {
+    container-type: size;
+  }
+  .viewer-frame .viewer-layer img {
+    padding: 8px 8px calc(8px + var(--plinth-h) * 0.7);
+    object-position: bottom;
+  }
   /* Une couleur indisponible : un peu assombrie, sa teinte reste bien lisible (demande de Mehdi). */
   /* Ordinateur : de l'air au-dessus et au-dessous du téléphone (l'ombre et le reflet ne sont plus coupés
      par le cadre), et le cadre un peu plus haut pour que le téléphone ne rapetisse pas. */
@@ -266,6 +274,29 @@
       transform 0.15s,
       border-color 0.15s,
       box-shadow 0.15s;
+  }
+  /* Le nombre de variantes de chaque couleur en stock (18/12). */
+  .viewer-dot-count {
+    position: absolute;
+    top: -9px;
+    right: -10px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    pointer-events: none;
+  }
+  /* Sur téléphone le nom de la couleur est juste au-dessus : la pastille ne doit pas le toucher. */
+  @media (max-width: 767px) {
+    .viewer .viewer-dots {
+      margin-top: 10px;
+    }
   }
   .viewer-dot:hover {
     transform: scale(1.1);
@@ -530,6 +561,12 @@
     .viewer-offers .buy-dock .btn-primary {
       display: flex;
       width: 100%;
+    }
+  }
+  /* Une story ou des photos sous le téléphone : la photo leur laisse la place, le conteneur reste dans l'écran (18/12). */
+  @media (min-width: 1280px) {
+    .viewer:has(.viewer-media):not(:has(.viewer-offers)) .viewer-cols:not([data-variants]) {
+      --viewer-photo-h: clamp(16rem, calc(100svh - 29rem), 36rem);
     }
   }
   /* Ordinateur à fenêtre basse (05/12, « sur tout type d'écran ») : le titre, le choix Neuf / Occasion et leurs marges se

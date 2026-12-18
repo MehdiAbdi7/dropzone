@@ -81,7 +81,7 @@ describe("availabilityLines", () => {
         condition: "refurbished",
         label: "Occasion",
         available: true,
-        text: `1 appareil · dès ${formatPrice(32000)}`,
+        text: `À ${formatPrice(32000)}`,
         href: "/produits/p30/couleurs?etat=occasion&couleur=Aurora",
       },
     ]);
@@ -101,7 +101,7 @@ describe("availabilityLines", () => {
   it("un neuf disponible compte les exemplaires en stock", () => {
     const fresh = viewerColors({ ...product, variants: [variant("new", "Aurora", 3, 55000)] } as unknown as ProductDetail)[0];
     const [line] = availabilityLines("p30", fresh, "new");
-    expect(line.text).toBe(`3 en stock · dès ${formatPrice(55000)}`);
+    expect(line.text).toBe(`À ${formatPrice(55000)}`);
     expect(line.href).toBe("/produits/p30/couleurs?etat=neuf&couleur=Aurora");
   });
 
@@ -110,7 +110,7 @@ describe("availabilityLines", () => {
       ...product,
       variants: [variant("refurbished", "Aurora", 1, 32000), variant("refurbished", "Aurora", 1, 35000)],
     } as unknown as ProductDetail)[0];
-    expect(availabilityLines("p30", used, "refurbished")[0].text).toBe(`2 appareils · dès ${formatPrice(32000)}`);
+    expect(availabilityLines("p30", used, "refurbished")[0].text).toBe(`2 variantes · dès ${formatPrice(32000)}`);
   });
 });
 

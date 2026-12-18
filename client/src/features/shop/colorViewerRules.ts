@@ -62,12 +62,13 @@ export function availabilityLines(slug: string, color: ViewerColor, condition: J
     if (!stock) {
       return { condition: one, label: CONDITION_LABELS[one], available: false, text: "Pas disponible pour le moment", href: null };
     }
-    const amount = one === "new" ? `${stock.stock} en stock` : `${stock.count} appareil${stock.count > 1 ? "s" : ""}`;
+    // Plusieurs variantes : on le dit, et le prix est un prix de départ. Une seule : son prix, directement (18/12).
+    const text = stock.count > 1 ? `${stock.count} variantes · dès ${formatPrice(stock.from)}` : `À ${formatPrice(stock.from)}`;
     return {
       condition: one,
       label: CONDITION_LABELS[one],
       available: true,
-      text: `${amount} · dès ${formatPrice(stock.from)}`,
+      text,
       href: colorHref(slug, color.name, one === "new" ? "neuf" : "occasion"),
     };
   });

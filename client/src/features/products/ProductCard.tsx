@@ -1,5 +1,5 @@
 import Link from "next/link";
-import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { formatPrice } from "@/lib/format";
 import { colorHref } from "@/features/shop/colors";
@@ -46,7 +46,7 @@ export default function ProductCard({
       className={`card ${deco ? "neon-deco" : ""} group flex w-full flex-col gap-2 p-2 transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]`}
     >
       <div className={`relative aspect-[4/3] overflow-hidden rounded-[10px] ${deco ? "bg-surface-2/60" : "bg-surface-2"}`}>
-        <ProductImage src={product.image} alt="" sizes={sizes} eager={eager} />
+        <StandPhoto src={product.image} alt="" sizes={sizes} eager={eager} />
         <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
           {!product.inStock ? <span className="badge badge-out">Rupture</span> : null}
         </div>

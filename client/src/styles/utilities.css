@@ -351,6 +351,78 @@
     filter: drop-shadow(0 0 14px rgb(61 75 255 / 0.35));
   }
 
+  /* Le socle du hero ci-dessus (.stage-plinth) ramené à la taille d'un produit, ici et dans les visionneuses. Le
+     dessus occupe les 60 % du haut : le bas de l'appareil tombe en son milieu, à 0,7 fois la hauteur du socle. */
+  .stand > *,
+  .viewer-frame > .stage-plinth,
+  .viewer-frame .viewer-layer img {
+    --stand: min(84cqw, 135cqh);
+    --plinth-h: min(calc(var(--stand) * 0.3), 30cqh);
+  }
+  .stand > .stage-plinth,
+  .viewer-frame > .stage-plinth {
+    left: 50%;
+    right: auto;
+    bottom: 8px;
+    width: var(--stand);
+    height: var(--plinth-h);
+    translate: -50% 0;
+  }
+  /* Le relief (18/12) vient des ombres, pas de la lumière (« trop éclairé ») : flanc sombre ombré sur les côtés, rebord du
+     dessus qui porte une ombre sur le flanc, ombre de l'appareil sur le dessus et ombre du socle au sol. Le rouge et le bleu
+     ne sont qu'un liseré. Le dessus fait 55 % de la hauteur, le flanc part de son milieu. */
+  .stand > .stage-plinth::before,
+  .viewer-frame > .stage-plinth::before {
+    inset: 27.5% 0 0;
+    border: 0 solid transparent;
+    border-bottom-width: 1.5px;
+    border-radius: 0 0 50% 50% / 0 0 38% 38%;
+    background:
+      linear-gradient(180deg, transparent 30%, rgb(0 0 0 / 0.5)) padding-box,
+      linear-gradient(
+          90deg,
+          rgb(0 0 0 / 0.55),
+          transparent 30%,
+          rgb(255 255 255 / 0.1) 46%,
+          transparent 66%,
+          rgb(0 0 0 / 0.65)
+        )
+        padding-box,
+      linear-gradient(color-mix(in srgb, #fff 8%, var(--plinth-side)), color-mix(in srgb, #fff 8%, var(--plinth-side))) padding-box,
+      linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 65%, transparent), transparent 45% 55%, color-mix(in srgb, var(--brand-blue) 65%, transparent)) border-box;
+    box-shadow:
+      0 8px 6px -4px rgb(0 0 0 / 0.7),
+      0 20px 24px -10px rgb(0 0 0 / 0.65);
+  }
+  .stand > .stage-plinth::after,
+  .viewer-frame > .stage-plinth::after {
+    inset: 0 0 45%;
+    border-width: 1.5px;
+    background:
+      /* L'ombre de contact, là où le bas du produit touche le dessus. */
+      radial-gradient(40% 20% at 50% 56%, #000, rgb(0 0 0 / 0.85) 55%, transparent 100%) padding-box,
+      radial-gradient(48% 36% at 50% 56%, rgb(0 0 0 / 0.55), transparent 100%) padding-box,
+      radial-gradient(closest-side, color-mix(in srgb, #fff 34%, var(--plinth-top)), color-mix(in srgb, #fff 12%, var(--plinth-top-edge))) padding-box,
+      linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 75%, transparent), rgb(255 255 255 / 0.32) 40% 60%, color-mix(in srgb, var(--brand-blue) 75%, transparent)) border-box;
+    box-shadow:
+      0 5px 7px -1px rgb(0 0 0 / 0.65),
+      inset 0 3px 8px rgb(0 0 0 / 0.45);
+  }
+  /* L'ombre portée suit la silhouette : serrée au contact, puis plus large. */
+  .stand-photo img,
+  .viewer-frame .viewer-layer img {
+    filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.75)) drop-shadow(0 8px 10px rgb(0 0 0 / 0.45));
+  }
+  .viewer-frame > .stage-halo {
+    opacity: 0.35;
+  }
+  /* Sans flou : il y a une carte par produit, parfois des dizaines à l'écran. */
+  .stand > .stage-halo {
+    inset: 4% 0 0;
+    filter: none;
+    opacity: 0.25;
+  }
+
   /* La diapositive du carrousel d'occasions de l'accueil (30/11) : elle apparaît en fondu, en montant un peu. */
   .affair-slide {
     animation: affair-slide-in 0.45s ease;

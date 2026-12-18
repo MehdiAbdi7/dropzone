@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { Stand } from "@/components/ui/StandPhoto";
+import { stagePhoto } from "@/features/home/stageLayout";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import ViewerHeader from "./ViewerHeader";
 import { type Palette, swatchOf } from "@/config/colors";
@@ -19,7 +21,6 @@ import {
 } from "./colorViewerRules";
 import { kindIcon } from "./colors";
 import type { JourneyCondition } from "./journey";
-import { uniformPhoto } from "./photos";
 import { colorVariants } from "./variantChoice";
 import { shownMedia } from "./variantMediaRules";
 import VariantMediaStrip from "./VariantMediaStrip";
@@ -61,7 +62,7 @@ export default function ColorViewer({
   const budget = useBudget();
   const photoOf = (index: number) => {
     const photo = colors[index]?.photoUrl;
-    return photo ? uniformPhoto(photo, "color") : kindIcon(product.category.kind);
+    return photo ? stagePhoto(photo) : kindIcon(product.category.kind);
   };
   const layerOf = (index: number): Layer => ({
     src: photoOf(index),
@@ -232,6 +233,7 @@ export default function ColorViewer({
         <div className="viewer-left neon-deco">
           <div className="viewer-frame">
             <div className="viewer-glow" style={{ "--glow-c": swatch(color.name) } as CSSProperties} data-dim={unavailable ? "" : undefined} />
+            <Stand />
             {([0, 1] as const).map((layer) => (
               <div
                 key={layer}
@@ -295,6 +297,8 @@ export default function ColorViewer({
               <div className="viewer-dots" role="radiogroup" aria-label="Couleur" onKeyDown={onDotsKey}>
                 {colors.map((one, i) => {
                   const off = !isAvailable(one, condition);
+                  // Le nombre de variantes de cette couleur, sur le rond, façon notification (18/12).
+                  const variants = one[condition]?.count ?? 0;
                   return (
                     <button
                       key={one.name}
@@ -304,14 +308,20 @@ export default function ColorViewer({
                       type="button"
                       role="radio"
                       aria-checked={i === index}
-                      aria-label={`${one.name}${off ? ", indisponible" : ""}`}
+                      aria-label={`${one.name}${off ? ", indisponible" : ""}${variants ? `, ${variants} variante${variants > 1 ? "s" : ""}` : ""}`}
                       title={one.name}
                       tabIndex={i === index ? 0 : -1}
                       data-dim={off ? "" : undefined}
                       className={`viewer-dot ${outOfBudget(one.name) ? "out-of-budget" : ""}`}
                       style={{ backgroundColor: swatch(one.name) }}
                       onClick={() => pick(i)}
-                    />
+                    >
+                      {variants > 0 ? (
+                        <span className="viewer-dot-count" aria-hidden="true">
+                          {variants}
+                        </span>
+                      ) : null}
+                    </button>
                   );
                 })}
               </div>

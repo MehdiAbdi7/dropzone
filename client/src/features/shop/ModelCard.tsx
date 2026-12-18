@@ -1,5 +1,5 @@
 import Link from "next/link";
-import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { formatPrice } from "@/lib/format";
 import type { ProductCard } from "@/types/api";
@@ -19,7 +19,7 @@ export default function ModelCard({
   const body = (
     <>
       <div className="relative aspect-square overflow-hidden rounded-[10px] bg-surface-2">
-        <ProductImage src={product.image} alt="" sizes={sizes} />
+        <StandPhoto src={product.image} alt="" sizes={sizes} />
         {soldOut ? (
           <span className="badge badge-out absolute left-2 top-2">Épuisé</span>
         ) : null}
