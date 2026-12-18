@@ -63,6 +63,69 @@
     }
   }
 
+  /* Une fois les néons allumés, la lumière monte et baisse sans fin, comme un vrai tube (18/12). On anime `opacity` sur le
+     <svg> entier : le navigateur la fait sur la carte graphique, sans redessiner le flou du halo à chaque image (important
+     sur téléphone). Départ et arrivée à 1 : pas de saut quand l'animation démarre, après le clignotement (délai 2,2 s). Le
+     creux est à 0,25 (rendu plus marqué à la demande de Mehdi) : la lumière baisse nettement sans jamais s'éteindre. */
+  /* Partout où il y a ces traits (18/12) : le socle du hero et du bandeau des affaires (`.stage`) et les traits sur les
+     bords des sections (`.neon-sides`, NeonLines.tsx). Pas l'écran de chargement, qui a sa propre respiration (splash.css). */
+  .stage > svg,
+  .neon-sides > svg {
+    animation: neon-pulse 3.2s 2.2s ease-in-out infinite;
+  }
+  @keyframes neon-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  /* Après le titre, le paragraphe puis le bouton montent en fondu, l'un après l'autre (18/12). Une seule fois. Le titre
+     finit de s'écrire vers 1,9 s (42 lettres × 45 ms) : on commence un peu avant (1,5 s) pour que ça s'enchaîne. `both` :
+     caché pendant le délai, puis reste à sa place. `--reveal-order` (0 par défaut, 1 pour le bouton) décale chaque bloc. */
+  .hero-reveal {
+    animation: hero-reveal 0.6s calc(1.5s + var(--reveal-order, 0) * 0.2s) ease-out both;
+  }
+  @keyframes hero-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Le bouton « Voir la boutique » : un éclat de lumière le traverse de temps en temps. `transform` seulement (sur la
+     carte graphique, sans redessiner). L'éclat passe pendant 40 % du cycle, le reste du temps le bouton est calme. */
+  .btn-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 0.45) 50%, transparent 80%);
+    transform: translateX(-130%);
+    pointer-events: none;
+    animation: btn-shine 4.5s 3s ease-in-out infinite;
+  }
+  @keyframes btn-shine {
+    0%,
+    60% {
+      transform: translateX(-130%);
+    }
+    100% {
+      transform: translateX(330%);
+    }
+  }
+
   /* « Drop » : chaque appareil tombe à sa place, l'un après l'autre, avec un petit rebond. */
   .stage-intro .stage-item {
     animation: stage-drop 0.65s calc(var(--drop-order, 0) * 90ms) cubic-bezier(0.3, 1.35, 0.55, 1) both;

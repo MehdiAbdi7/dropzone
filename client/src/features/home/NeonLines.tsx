@@ -96,29 +96,40 @@ export default function NeonLines({ id }: { id: string }) {
 // séparés, les rouges collés au bord gauche, les bleus au bord droit, pour encadrer le contenu
 // sans passer dessous. Chaque côté ne montre que sa moitié du repère (`viewBox`), à la hauteur de
 // la section. Sur téléphone, certaines sections les affichent plus discrètement en arrière-plan.
+// `neon-sides` : la classe par laquelle la pulsation de lumière trouve ces traits (hero-intro.css).
+// `mobileTop` (18/12, demande de Mehdi : « trop encombrant derrière les catégories et la sélection ») : sur
+// téléphone, les traits ne couvrent plus toute la hauteur de la section, ils restent en haut, autour du titre,
+// et se dissolvent vers le bas (masque) : les cartes et le défilement des produits sont sur un fond propre.
+// À partir de `sm`, rien ne change.
+// Les classes sont écrites en entier (et non assemblées avec une variable) : Tailwind ne génère que ce qu'il lit tel quel dans le code.
 export function NeonSides({
   id,
   side = "both",
   mobile = false,
+  mobileTop = false,
   extendMobile = false,
 }: {
   id: string;
   side?: "both" | "left" | "right";
   mobile?: boolean;
+  mobileTop?: boolean;
   extendMobile?: boolean;
 }) {
   const glow = `neon-glow-${id}`;
   const sideClass =
     "pointer-events-none absolute inset-y-0 aspect-[300/520] h-full";
+  let wrapperClass = "neon-sides hidden sm:block";
+  if (mobileTop) {
+    // Le masque dissout aussi le haut (sur téléphone et au-delà) : la section est coupée à son bord, et des traits qui
+    // commençaient pile sur ce bord faisaient une ligne dure avec le hero juste au-dessus (18/12).
+    wrapperClass =
+      "neon-sides pointer-events-none absolute z-0 max-sm:inset-x-0 max-sm:top-0 max-sm:h-44 max-sm:opacity-45 max-sm:[mask-image:linear-gradient(to_bottom,transparent,#000_30%,#000_45%,transparent)] max-sm:[-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_30%,#000_45%,transparent)] sm:inset-0 sm:[mask-image:linear-gradient(to_bottom,transparent,#000_14%)] sm:[-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_14%)]";
+  } else if (mobile) {
+    wrapperClass =
+      "neon-sides pointer-events-none absolute inset-0 z-0 opacity-30 sm:opacity-100";
+  }
   return (
-    <div
-      aria-hidden="true"
-      className={
-        mobile
-          ? "pointer-events-none absolute inset-0 z-0 opacity-30 sm:opacity-100"
-          : "hidden sm:block"
-      }
-    >
+    <div aria-hidden="true" className={wrapperClass}>
       {side !== "right" ? (
         <svg
           viewBox="-60 -20 300 520"

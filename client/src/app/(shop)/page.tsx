@@ -61,8 +61,15 @@ export default function HomePage() {
         // utilities.css). Le texte et le socle sont centrés entre l'en-tête et la capsule.
         // `svh` est sûr ici : sur ordinateur la barre d'adresse ne se replie pas. Sur téléphone, aucune unité
         // de hauteur d'écran (elles faisaient grandir les affiches au défilement).
-        className="hero-glow relative -mt-header overflow-hidden pt-header lg:flex lg:min-h-svh lg:flex-col lg:[--hero-h:clamp(28rem,calc(100svh_-_14rem),70rem)]"
+        className="relative isolate -mt-header overflow-hidden pt-header lg:flex lg:min-h-svh lg:flex-col lg:[--hero-h:clamp(28rem,calc(100svh_-_14rem),70rem)]"
       >
+        {/* Le fond du hero (18/12) : le halo (hero-glow) est sur son propre calque, qui se dissout vers le bas (masque) au lieu
+            de s'arrêter net sur le bord de la section des catégories. En dessous, on retrouve le halo de la page (le <main>) : plus
+            de ligne dure. `isolate` sur la section et `-z-10` ici : le calque passe derrière le contenu du hero mais reste visible. */}
+        <div
+          aria-hidden="true"
+          className="hero-glow pointer-events-none absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,#000_calc(100%-8rem),transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%-8rem),transparent)]"
+        />
         {/* Sur mobile (11/11), le hero est resserré pour que « Voir la boutique » reste visible
             sans défiler, même sur un petit écran : espacements, titre et texte plus courts.
             Il est centré, comme l'image du dessous, avec une seule barre de recherche (la loupe
@@ -90,7 +97,7 @@ export default function HomePage() {
                 <TypedText text={TITLE_ACCENT} from={TITLE.length} />
               </span>
             </h1>
-            <p className="mx-auto max-w-lg text-base text-ink-muted sm:mx-0 sm:text-lg">
+            <p className="hero-reveal mx-auto max-w-lg text-base text-ink-muted sm:mx-0 sm:text-lg">
               {/* Sur mobile, une phrase : le détail de la fiche est expliqué plus bas dans la page. */}
               <span className="sm:hidden">
                 Chaque occasion est testée et décrite pièce par pièce.
@@ -101,10 +108,10 @@ export default function HomePage() {
                 batterie, pièces changées et boîte.
               </span>
             </p>
-            <div className="flex flex-wrap justify-center gap-3 max-sm:mb-5 sm:justify-start">
+            <div className="hero-reveal [--reveal-order:1] flex flex-wrap justify-center gap-3 max-sm:mb-5 sm:justify-start">
               <Link
                 href="/boutique"
-                className="btn btn-primary max-sm:min-h-12 max-sm:px-8"
+                className="btn btn-primary btn-shine max-sm:min-h-12 max-sm:px-8"
               >
                 Voir la boutique
                 <ArrowRightIcon size={18} />
@@ -136,21 +143,25 @@ export default function HomePage() {
           aria-labelledby="categories-title"
           className="relative scroll-mt-4 overflow-hidden"
         >
-          <NeonSides id="categories" mobile />
+          <NeonSides id="categories" mobileTop />
           <div className="container-page relative z-10 pt-14 pb-6 sm:py-14">
             <ScrollToHash id="categories" />
             <div className="mb-8 text-center">
-              <div className="flex items-center justify-center gap-4">
-                {/* Courts sur mobile pour encadrer le titre sans le faire passer sur deux lignes. */}
+              <div className="flex items-center justify-center gap-3 sm:gap-4">
+                {/* Sur mobile, le titre tient sur une seule ligne (sa taille suit la largeur de l'écran) et les traits sont courts :
+                    sur deux lignes, la boîte du titre reste aussi large que la place libre et les traits partaient loin du texte (18/12). */}
                 <span
-                  className="rule-gradient w-6 sm:w-16"
+                  className="rule-gradient w-4 sm:w-16"
                   aria-hidden="true"
                 />
-                <h2 id="categories-title" className="text-2xl sm:text-3xl">
+                <h2
+                  id="categories-title"
+                  className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl"
+                >
                   Acheter par catégorie
                 </h2>
                 <span
-                  className="rule-gradient w-6 -scale-x-100 sm:w-16"
+                  className="rule-gradient w-4 -scale-x-100 sm:w-16"
                   aria-hidden="true"
                 />
               </div>
@@ -180,7 +191,7 @@ export default function HomePage() {
           }
         >
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden sm:hidden">
-            <NeonSides id="latest-mobile" mobile extendMobile />
+            <NeonSides id="latest-mobile" mobileTop />
           </div>
           <div className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden sm:block">
             <div
@@ -268,8 +279,10 @@ export default function HomePage() {
       {/* 8. Les garanties du bas. */}
       <Reveal>
         <section aria-label="DropZone en bref" className="container-page">
-          <div className="neon-deco rounded-[var(--radius-block)] border border-line bg-surface px-6 py-7 shadow-[var(--shadow)] sm:px-8">
-            <Guarantees items={BOTTOM_GUARANTEES} />
+          {/* Le même cadre et la même disposition que la capsule sous le hero (18/12, remarque de Mehdi) : la carte du site, l'icône
+              bleue au-dessus du texte, tout centré. Avant, un cadre à part et des icônes dans une pastille à gauche du texte. */}
+          <div className="card neon-deco px-3 py-4 sm:px-6">
+            <Guarantees items={BOTTOM_GUARANTEES} compact />
           </div>
         </section>
       </Reveal>

@@ -22,6 +22,7 @@ export default function RefurbishedCard({
   palette,
   specs = [],
   action,
+  roomy = false,
 }: {
   variant: Variant;
   kind: ProductKind;
@@ -30,6 +31,9 @@ export default function RefurbishedCard({
   specs?: SpecRow[];
   // Un autre bouton en bas de la carte (l'accueil, 30/11 : « Voir l'appareil ») ; sans lui, l'ajout au panier de cet appareil.
   action?: ReactNode;
+  // Sur ordinateur, une carte plus grande : le schéma des deux téléphones, le texte et le tableau (18/12, remarque de Mehdi :
+  // « trop petit » sur l'accueil). Les pages produit gardent la carte compacte, pensée pour tout voir sans défiler.
+  roomy?: boolean;
 }) {
   const color = variant.options.Couleur;
   const swatch = color ? swatchOf(color, palette) : null;
@@ -55,7 +59,9 @@ export default function RefurbishedCard({
   const modelRows = withoutRows(specs, own);
 
   return (
-    <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-4 lg:py-3">
+    <article
+      className={`card neon-deco flex flex-col gap-4 p-5 ${roomy ? "lg:gap-3 lg:px-5 lg:py-4" : "lg:gap-2 lg:px-4 lg:py-3"}`}
+    >
       <BudgetNote price={variant.price} />
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
           La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
@@ -65,7 +71,7 @@ export default function RefurbishedCard({
           <p className="min-w-0 break-words font-semibold">{variant.details}</p>
           {typeof variant.grade === "number" ? (
             <p className="ml-auto flex shrink-0 items-baseline gap-1.5 leading-none" aria-label={`État ${variant.grade} sur 10`}>
-              <span className="font-display text-2xl font-bold tabular-nums">
+              <span className={`font-display text-2xl font-bold tabular-nums ${roomy ? "lg:text-3xl" : ""}`}>
                 {variant.grade}
                 <span className="text-base text-ink-muted">/10</span>
               </span>
@@ -88,7 +94,9 @@ export default function RefurbishedCard({
         </div>
       ) : null}
 
-      <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]">
+      <div
+        className={`grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] ${roomy ? "lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-5" : "lg:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]"}`}
+      >
         <DeviceDiagram
           kind={diagramKind}
           replaced={zones.replaced}
@@ -125,9 +133,9 @@ export default function RefurbishedCard({
       </div>
 
       {ownRows.length + modelRows.length > 0 ? (
-        <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3 lg:pt-1.5">
+        <section aria-label="Caractéristiques de cet appareil" className={`border-t border-line pt-3 ${roomy ? "lg:pt-2.5" : "lg:pt-1.5"}`}>
           <h3 className="mb-1 font-display text-lg font-bold">Caractéristiques</h3>
-          <SpecList rows={[...ownRows, ...modelRows]} compact />
+          <SpecList rows={[...ownRows, ...modelRows]} compact roomy={roomy} />
         </section>
       ) : null}
 

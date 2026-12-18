@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import EdgeHint from "@/components/ui/EdgeHint";
 import { GOOGLE_RATING, publishedReviews, REVIEWS } from "./reviews";
 
@@ -10,8 +10,42 @@ const Stars = () => (
   </span>
 );
 
-// Au-delà, le texte dépasse cinq lignes sur téléphone : il est coupé, avec « Lire la suite ».
-const LONG_TEXT = 180;
+// Le texte d'un avis. Sur téléphone, il est coupé à cinq lignes, avec « Lire la suite » (18/12, remarque de Mehdi) : le bouton
+// n'apparaît QUE si le texte est vraiment coupé. Avant, on comptait les lettres (plus de 180) : un avis de 190 lettres tient
+// pourtant sur cinq lignes, et « Lire la suite » ne montrait rien de plus. On mesure donc ce que le navigateur affiche : si la
+// hauteur du texte entier (`scrollHeight`) dépasse celle de la zone visible (`clientHeight`), quelque chose est caché.
+function ReviewText({ text, open, onToggle }: { text: string; open: boolean; onToggle: () => void }) {
+  const quote = useRef<HTMLQuoteElement>(null);
+  const [truncated, setTruncated] = useState(false);
+
+  useEffect(() => {
+    const element = quote.current;
+    // Déplié, tout est visible : on garde la dernière mesure, pour que « Réduire » reste là.
+    if (!element || open) return;
+    // L'observateur se déclenche dès qu'on l'installe, puis à chaque changement de taille (rotation du téléphone, police chargée).
+    const observer = new ResizeObserver(() => setTruncated(element.scrollHeight > element.clientHeight + 1));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [open, text]);
+
+  return (
+    <div className="flex-1 space-y-2">
+      <blockquote ref={quote} className={`text-sm whitespace-pre-line ${open ? "" : "max-sm:line-clamp-5"}`}>
+        {text}
+      </blockquote>
+      {truncated || open ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={onToggle}
+          className="text-sm font-semibold text-blue-ink underline sm:hidden"
+        >
+          {open ? "Réduire" : "Lire la suite"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 // Les avis Google sur l'accueil : la note, quelques avis, et le lien vers tous les autres. Sur téléphone, un avis à la
 // fois, centré, qu'on change avec les flèches ou au doigt ; à partir de `sm`, une grille avec les textes entiers.
@@ -62,19 +96,11 @@ export default function GoogleReviews() {
             {reviews.map((review) => (
               <li key={review.author} className="card neon-deco flex w-full shrink-0 snap-center flex-col gap-3 p-5 sm:w-auto">
                 <Stars />
-                <div className="flex-1 space-y-2">
-                  <blockquote className={`text-sm whitespace-pre-line ${open === review.author ? "" : "max-sm:line-clamp-5"}`}>{review.text}</blockquote>
-                  {review.text.length > LONG_TEXT ? (
-                    <button
-                      type="button"
-                      aria-expanded={open === review.author}
-                      onClick={() => setOpen(open === review.author ? null : review.author)}
-                      className="text-sm font-semibold text-blue-ink underline sm:hidden"
-                    >
-                      {open === review.author ? "Réduire" : "Lire la suite"}
-                    </button>
-                  ) : null}
-                </div>
+                <ReviewText
+                  text={review.text}
+                  open={open === review.author}
+                  onToggle={() => setOpen(open === review.author ? null : review.author)}
+                />
                 <p className="text-sm">
                   <span className="block font-bold">{review.author}</span>
                   <span className="text-xs text-ink-muted">Avis publié sur Google{review.date ? `, ${review.date}` : ""}</span>

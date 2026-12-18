@@ -110,7 +110,7 @@ export default function AffairCarousel({
         <div className="grid gap-6 max-lg:hidden lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
           <Link
             href={href}
-            className="group relative block aspect-[4/3] overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface lg:aspect-auto lg:h-[28rem]"
+            className="group relative block aspect-[4/3] overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface lg:aspect-auto lg:h-[28.5rem]"
             tabIndex={-1}
             aria-hidden="true"
           >
@@ -140,6 +140,7 @@ export default function AffairCarousel({
               variant={slide.unit}
               kind={slide.kind}
               palette={palette}
+              roomy
               action={
                 <Link href={href} className="btn btn-primary w-full">
                   {slide.count > 1
@@ -245,13 +246,18 @@ function CompactSlide({
             sizes="(min-width: 640px) 360px, 45vw"
           />
         </Link>
-        <DeviceDiagram
-          kind={diagramKindOf(slide.kind)}
-          replaced={zones.replaced}
-          defects={zones.defects}
-          replacedDots={zones.replacedDots}
-          defectDots={zones.defectDots}
-        />
+        {/* Largeur fixe (18/12, remarque de Mehdi : « les téléphones du détail sont plus grands que le téléphone réel, c'est faux ») :
+            le schéma remplissait toute sa colonne et ses deux téléphones étaient environ 1,5 fois plus hauts que celui de la photo.
+            À 10 rem, ils ont la taille du vrai téléphone à côté. */}
+        <div className="mx-auto w-40">
+          <DeviceDiagram
+            kind={diagramKindOf(slide.kind)}
+            replaced={zones.replaced}
+            defects={zones.defects}
+            replacedDots={zones.replacedDots}
+            defectDots={zones.defectDots}
+          />
+        </div>
       </div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
