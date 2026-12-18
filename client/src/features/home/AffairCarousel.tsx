@@ -34,9 +34,9 @@ export type AffairSlideData = {
   count: number;
 };
 
-// Le défilement automatique : une occasion toutes les 4,5 secondes. Il s'arrête dès qu'on survole ou touche le carrousel, ou qu'une
+// Le défilement automatique : une occasion toutes les 12 secondes. Il s'arrête dès qu'on survole ou touche le carrousel, ou qu'une
 // flèche a le clavier, et il n'existe pas du tout si la personne a demandé moins d'animations.
-const AUTOPLAY_MS = 4500;
+const AUTOPLAY_MS = 12000;
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const readReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
