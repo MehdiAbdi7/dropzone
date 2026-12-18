@@ -182,3 +182,10 @@ export function withVariant(current: string, reference: string): string {
   query.set("variante", reference);
   return query.toString();
 }
+
+// Les stockages en stock d'une couleur, du plus petit au plus grand (« 256 Go · 1 To ») : ce que montre sa case.
+export function storagesOf(variants: Variant[]): string[] {
+  const size = (storage: string) => parseInt(storage, 10) * (storage.includes("To") ? 1024 : 1);
+  const found = variants.filter((variant) => variant.stock > 0).map((variant) => variant.options.Stockage);
+  return [...new Set(found.filter((storage): storage is string => Boolean(storage)))].sort((a, b) => size(a) - size(b));
+}

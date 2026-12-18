@@ -33,13 +33,10 @@
      cachés, et les écarts resserrés, ce qui gagne environ 100 px. `.viewer .x` : passe devant les règles de base écrites
      plus bas. */
   @media (max-width: 767px) and (max-height: 899px) {
-    .viewer-count {
-      display: none;
-    }
     .viewer .viewer-avail {
       padding-top: 6px;
     }
-    .viewer .viewer-dots {
+    .viewer .viewer-swatches {
       margin-bottom: 8px;
     }
   }
@@ -223,77 +220,92 @@
     }
   }
 
-  .viewer-name {
-    margin-top: 6px;
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    font-weight: 800;
-  }
-  .viewer-count {
-    margin-bottom: 10px;
-    font-size: 0.75rem;
-    color: rgb(var(--on-panel) / 0.62);
-  }
-  @media (min-width: 768px) {
-    .viewer-name {
-      margin-top: 0;
-      font-size: 1.6rem;
-    }
-  }
-
-  .viewer-dots {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px;
-    margin-bottom: 12px;
+  /* Une case par couleur : nom, stockages, stock et prix. */
+  .viewer-swatches {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0 12px;
+    text-align: left;
   }
   @media (min-width: 1024px) {
-    .viewer-dots {
-      justify-content: flex-start;
-      margin-bottom: 20px;
+    .viewer-swatches {
+      margin: 0 0 16px;
     }
   }
-  .viewer-dot {
-    position: relative;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 2px solid rgb(var(--on-panel) / 0.18);
-    border-radius: 50%;
+  .viewer-swatch {
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    min-width: 0;
+    padding: 9px 11px;
+    border: 2px solid rgb(var(--on-panel) / 0.16);
+    border-radius: 12px;
+    text-align: left;
     cursor: pointer;
     transition:
-      transform 0.15s,
       border-color 0.15s,
       box-shadow 0.15s;
   }
-  .viewer-dot:hover {
-    transform: scale(1.1);
+  .viewer-swatch:hover {
+    border-color: rgb(var(--on-panel) / 0.4);
   }
-  .viewer-dot[aria-checked="true"] {
-    border-color: var(--on-panel-solid);
-    box-shadow: 0 0 0 3px rgb(61 75 255 / 0.7);
+  .viewer-swatch[aria-checked="true"] {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgb(61 75 255 / 0.35);
   }
-  /* Indisponible : un peu assombrie, comme la photo, et barrée (14/12). Le trait blanc bordé de noir se voit sur toutes
-     les teintes. */
-  .viewer-dot[data-dim] {
-    filter: brightness(0.85);
-  }
-  .viewer-dot[data-dim]::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: -5px;
-    right: -5px;
-    height: 2px;
-    border-radius: 2px;
-    background: #fff;
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.75);
-    transform: rotate(-45deg);
-  }
-  .viewer-dot:focus-visible {
+  .viewer-swatch:focus-visible {
     outline: 2px solid var(--on-panel-solid);
-    outline-offset: 3px;
+    outline-offset: 2px;
+  }
+  .viewer-swatch[data-dim] {
+    opacity: 0.55;
+  }
+  .viewer-swatch-name {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .viewer-swatch-dot {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 1px solid rgb(var(--on-panel) / 0.3);
+    border-radius: 50%;
+  }
+  .viewer-swatch-storages {
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .viewer-swatch-stock {
+    font-size: 0.72rem;
+    color: rgb(var(--on-panel) / 0.65);
+  }
+  .viewer-swatch-price {
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  @media (min-width: 1024px) {
+    .viewer-swatch {
+      padding: 12px 14px;
+    }
+    .viewer-swatch-name {
+      font-size: 1.05rem;
+    }
+    .viewer-swatch-storages {
+      font-size: 0.9rem;
+    }
+    .viewer-swatch-stock {
+      font-size: 0.85rem;
+    }
+    .viewer-swatch-price {
+      font-size: 1rem;
+    }
   }
 
   /* La disponibilité : une information, jamais un blocage. */
@@ -358,11 +370,6 @@
   @media (min-width: 1024px) {
     .viewer-desc {
       max-width: none;
-    }
-  }
-  @media (min-width: 1024px) and (max-height: 819px) {
-    .viewer-count {
-      display: none;
     }
   }
   .viewer-lines {
@@ -530,6 +537,12 @@
     .viewer-offers .buy-dock .btn-primary {
       display: flex;
       width: 100%;
+    }
+  }
+  /* Une story ou des photos sous le téléphone : la photo leur laisse la place, le conteneur reste dans l'écran (18/12). */
+  @media (min-width: 1280px) {
+    .viewer:has(.viewer-media):not(:has(.viewer-offers)) .viewer-cols:not([data-variants]) {
+      --viewer-photo-h: clamp(16rem, calc(100svh - 29rem), 36rem);
     }
   }
   /* Ordinateur à fenêtre basse (05/12, « sur tout type d'écran ») : le titre, le choix Neuf / Occasion et leurs marges se

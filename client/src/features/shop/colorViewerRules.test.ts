@@ -9,6 +9,7 @@ import {
   offerVariants,
   requestedVariant,
   startView,
+  storagesOf,
   viewerColors,
   viewerSearch,
   withVariant,
@@ -277,5 +278,18 @@ describe("withVariant", () => {
     expect(viewerSearch(withVariant("couleur=Noir&etat=occasion", "IPH-OCC-2"), "Noir", false, "refurbished")).toBe(
       "etat=occasion&apercu=Noir",
     );
+  });
+});
+
+describe("storagesOf", () => {
+  const unit = (storage: string | undefined, stock: number) =>
+    ({ options: storage ? { Stockage: storage } : {}, stock }) as unknown as Variant;
+
+  it("liste une fois chaque stockage en stock, du plus petit au plus grand", () => {
+    expect(storagesOf([unit("1 To", 1), unit("256 Go", 1), unit("512 Go", 2), unit("256 Go", 1)])).toEqual(["256 Go", "512 Go", "1 To"]);
+  });
+
+  it("ignore un appareil épuisé ou sans stockage", () => {
+    expect(storagesOf([unit("128 Go", 0), unit(undefined, 1)])).toEqual([]);
   });
 });
