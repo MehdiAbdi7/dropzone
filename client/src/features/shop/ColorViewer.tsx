@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Stand } from "@/components/ui/StandPhoto";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import ViewerHeader from "./ViewerHeader";
@@ -232,7 +233,7 @@ export default function ColorViewer({
         <div className="viewer-left neon-deco">
           <div className="viewer-frame">
             <div className="viewer-glow" style={{ "--glow-c": swatch(color.name) } as CSSProperties} data-dim={unavailable ? "" : undefined} />
-            <div aria-hidden="true" className="category-stand" />
+            <Stand />
             {([0, 1] as const).map((layer) => (
               <div
                 key={layer}

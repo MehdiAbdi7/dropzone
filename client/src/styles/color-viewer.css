@@ -204,19 +204,8 @@
   .viewer-frame {
     container-type: size;
   }
-  .viewer-frame > .category-stand,
   .viewer-frame .viewer-layer img {
-    --stand: min(88cqw, 108cqh);
-  }
-  .viewer-frame > .category-stand {
-    bottom: 8px;
-    left: 50%;
-    width: var(--stand);
-    height: calc(var(--stand) * 0.17);
-    translate: -50% 0;
-  }
-  .viewer-frame .viewer-layer img {
-    padding: 8px 8px calc(8px + var(--stand) * 0.08);
+    padding: 8px 8px calc(8px + var(--plinth-h) * 0.68);
     object-position: bottom;
   }
   /* Une couleur indisponible : un peu assombrie, sa teinte reste bien lisible (demande de Mehdi). */

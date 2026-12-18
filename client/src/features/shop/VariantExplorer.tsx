@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Stand } from "@/components/ui/StandPhoto";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -73,7 +74,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 onPointerDown={startSwipe}
               >
                 <div className="viewer-glow" style={{ "--glow-c": swatch ?? "#888888" } as CSSProperties} />
-                <div aria-hidden="true" className="category-stand" />
+                <Stand />
                 {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
                 <div key={`${condition}-${current?.reference ?? ""}`} className="viewer-layer viewer-slide" data-front="">
                   <Image

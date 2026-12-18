@@ -351,6 +351,41 @@
     filter: drop-shadow(0 0 14px rgb(61 75 255 / 0.35));
   }
 
+  /* Le socle du hero ci-dessus (.stage-plinth) ramené à la taille d'un produit, ici et dans les visionneuses. Le
+     dessus occupe les 60 % du haut : le bas de l'appareil tombe en son milieu, à 0,7 fois la hauteur du socle. */
+  .stand > *,
+  .viewer-frame > .stage-plinth,
+  .viewer-frame .viewer-layer img {
+    --stand: min(84cqw, 100cqh);
+    --plinth-h: calc(var(--stand) * 0.24);
+  }
+  .stand > .stage-plinth,
+  .viewer-frame > .stage-plinth {
+    left: 50%;
+    right: auto;
+    bottom: 8px;
+    width: var(--stand);
+    height: var(--plinth-h);
+    translate: -50% 0;
+  }
+  /* Lueurs et ombre à l'échelle d'une carte. */
+  .stand > .stage-plinth::before,
+  .viewer-frame > .stage-plinth::before {
+    box-shadow: 0 12px 24px -12px var(--plinth-shadow);
+  }
+  .stand > .stage-plinth::after,
+  .viewer-frame > .stage-plinth::after {
+    box-shadow:
+      0 0 14px rgb(61 75 255 / 0.5),
+      0 0 26px rgb(255 46 77 / 0.22);
+  }
+  /* Sans flou : il y a une carte par produit, parfois des dizaines à l'écran. */
+  .stand > .stage-halo {
+    inset: 4% 0 0;
+    filter: none;
+    opacity: 0.6;
+  }
+
   /* La diapositive du carrousel d'occasions de l'accueil (30/11) : elle apparaît en fondu, en montant un peu. */
   .affair-slide {
     animation: affair-slide-in 0.45s ease;
