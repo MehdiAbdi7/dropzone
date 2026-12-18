@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import ViewerHeader from "./ViewerHeader";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
@@ -225,12 +226,7 @@ export default function ColorViewer({
       aria-label={`Couleurs du ${product.name}`}
       style={{ "--viewer-dir": direction } as CSSProperties}
     >
-      <p className="text-gradient viewer-brand">DropZone</p>
-      <h1 className="poster-title viewer-title">{product.name}</h1>
-      <p className="viewer-sub">TOUTES LES COULEURS · {colors.length}</p>
-      <div className="viewer-state">
-        <span className={`badge ${condition === "new" ? "badge-new" : "badge-refurb"}`}>{CONDITION_LABELS[condition]}</span>
-      </div>
+      <ViewerHeader title={product.name} kicker={CONDITION_LABELS[condition]} />
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}

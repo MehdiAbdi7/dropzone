@@ -14,6 +14,7 @@ import RefurbishedCard from "./RefurbishedCard";
 import { modelSpecs } from "./specRows";
 import { useSwipe } from "./useSwipe";
 import VariantMediaStrip from "./VariantMediaStrip";
+import ViewerHeader from "./ViewerHeader";
 import VariantSwitcher from "./VariantSwitcher";
 import { shownMedia } from "./variantMediaRules";
 import { deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
@@ -57,12 +58,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
     <>
       <ProductJourney product={product} current="color" condition={condition} color={null} choice={title} />
       <section className="viewer neon-deco" aria-label={`Variantes du ${product.name}`} style={{ "--viewer-dir": view.direction } as CSSProperties}>
-        <p className="text-gradient viewer-brand">DropZone</p>
-        <h1 className="poster-title viewer-title">{product.name}</h1>
-        <p className="viewer-sub">NOS APPAREILS EN STOCK</p>
-      <div className="viewer-state">
-        <span className={`badge ${condition === "new" ? "badge-new" : "badge-refurb"}`}>{CONDITION_LABELS[condition]}</span>
-      </div>
+        <ViewerHeader title={product.name} kicker={CONDITION_LABELS[condition]} />
         <div className="viewer-cols" data-variants="">
           <div className="viewer-left neon-deco">
             {/* La couleur est posée à côté du PC (06/12, « la couleur à côté du PC ») ; sur ordinateur la fiche la donne déjà. */}
