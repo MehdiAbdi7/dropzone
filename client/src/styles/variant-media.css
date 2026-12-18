@@ -239,15 +239,17 @@
     position: absolute;
     top: 6px;
     right: 6px;
-    width: 34px;
-    height: 34px;
+    width: 26px;
+    height: 26px;
     background: var(--loupe) center / contain no-repeat;
-    opacity: 0.85;
-    transition: transform 150ms ease, opacity 150ms ease;
+    /* Discrète au repos (18/12, « trop visible ») : grisée et transparente, la couleur revient au survol. */
+    filter: grayscale(1);
+    opacity: 0.4;
+    transition: opacity 150ms ease, filter 150ms ease;
   }
   .viewer-zoom:hover::after,
   .viewer-zoom:focus-visible::after {
-    transform: scale(1.12);
+    filter: none;
     opacity: 1;
   }
   /* Sur la même ligne que le titre : au même retrait que le contenu (14 px), et de même hauteur. */
