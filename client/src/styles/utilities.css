@@ -356,8 +356,8 @@
   .stand > *,
   .viewer-frame > .stage-plinth,
   .viewer-frame .viewer-layer img {
-    --stand: min(84cqw, 100cqh);
-    --plinth-h: calc(var(--stand) * 0.3);
+    --stand: min(84cqw, 135cqh);
+    --plinth-h: min(calc(var(--stand) * 0.3), 30cqh);
   }
   .stand > .stage-plinth,
   .viewer-frame > .stage-plinth {
@@ -388,7 +388,7 @@
           rgb(0 0 0 / 0.65)
         )
         padding-box,
-      linear-gradient(var(--plinth-side), var(--plinth-side)) padding-box,
+      linear-gradient(color-mix(in srgb, #fff 8%, var(--plinth-side)), color-mix(in srgb, #fff 8%, var(--plinth-side))) padding-box,
       linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 65%, transparent), transparent 45% 55%, color-mix(in srgb, var(--brand-blue) 65%, transparent)) border-box;
     box-shadow:
       0 8px 6px -4px rgb(0 0 0 / 0.7),
@@ -399,12 +399,19 @@
     inset: 0 0 45%;
     border-width: 1.5px;
     background:
-      radial-gradient(38% 30% at 50% 52%, rgb(0 0 0 / 0.75), transparent 100%) padding-box,
-      radial-gradient(closest-side, color-mix(in srgb, #fff 9%, var(--plinth-top)), var(--plinth-top-edge)) padding-box,
-      linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 75%, transparent), rgb(255 255 255 / 0.14) 40% 60%, color-mix(in srgb, var(--brand-blue) 75%, transparent)) border-box;
+      /* L'ombre de contact, là où le bas du produit touche le dessus. */
+      radial-gradient(40% 20% at 50% 56%, #000, rgb(0 0 0 / 0.85) 55%, transparent 100%) padding-box,
+      radial-gradient(48% 36% at 50% 56%, rgb(0 0 0 / 0.55), transparent 100%) padding-box,
+      radial-gradient(closest-side, color-mix(in srgb, #fff 34%, var(--plinth-top)), color-mix(in srgb, #fff 12%, var(--plinth-top-edge))) padding-box,
+      linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 75%, transparent), rgb(255 255 255 / 0.32) 40% 60%, color-mix(in srgb, var(--brand-blue) 75%, transparent)) border-box;
     box-shadow:
       0 5px 7px -1px rgb(0 0 0 / 0.65),
       inset 0 3px 8px rgb(0 0 0 / 0.45);
+  }
+  /* L'ombre portée suit la silhouette : serrée au contact, puis plus large. */
+  .stand-photo img,
+  .viewer-frame .viewer-layer img {
+    filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.75)) drop-shadow(0 8px 10px rgb(0 0 0 / 0.45));
   }
   .viewer-frame > .stage-halo {
     opacity: 0.35;
