@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Variant } from "@/types/api";
-import { galleryOf, isInstagramLink, mediaSummary, shownMedia } from "./variantMediaRules";
+import { galleryOf, isInstagramLink, loupePlace, mediaSummary, shownMedia } from "./variantMediaRules";
 
 // La vidéo d'un téléphone est le lien d'une story Instagram (27/11) : le site ne la lit pas, la tuile « Story » l'ouvre sur
 // Instagram. Une ancienne vidéo Cloudinary garde son lecteur.
@@ -53,6 +53,22 @@ const variants = [
   { reference: "B", media: [] },
   { reference: "C" },
 ] as unknown as Variant[];
+
+describe("loupePlace", () => {
+  // Cadre 400 x 300, photo posée en bas, centrée, avec 10 px de marge partout : 380 x 280 disponibles.
+  const frame = { width: 400, height: 300 };
+  const pad = { top: 10, right: 10, bottom: 10, left: 10 };
+
+  it("se pose contre le bord droit d'un appareil étroit, à la hauteur de son haut", () => {
+    // Photo 100 x 200 : affichée en 140 x 280, donc son bord droit est à 270.
+    expect(loupePlace(frame, pad, { width: 100, height: 200 })).toEqual({ left: 274, top: 10 });
+  });
+
+  it("descend avec le haut d'un appareil large", () => {
+    // Photo 400 x 200 : affichée en 380 x 190, donc son haut est à 100 ; la loupe reste dans le cadre.
+    expect(loupePlace(frame, pad, { width: 400, height: 200 })).toEqual({ left: 370, top: 100 });
+  });
+});
 
 describe("galleryOf", () => {
   const own = { kind: "photo" as const, url: "https://res.cloudinary.com/x/own.webp", posterUrl: null };

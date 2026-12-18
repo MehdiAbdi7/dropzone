@@ -229,13 +229,12 @@
     border: 0;
     border-radius: inherit;
     background: transparent;
-    --loupe: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18' fill='%233d4bff' stroke='white' stroke-width='2'/><path d='M18 11a7 7 0 1 0 0 14a7 7 0 1 0 0-14M23 23l6 6M15 18h6M18 15v6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/></svg>");
+    --loupe: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 40 40'><circle cx='20' cy='20' r='18' fill='%233d4bff' stroke='white' stroke-width='2'/><path d='M18 11a7 7 0 1 0 0 14a7 7 0 1 0 0-14M23 23l6 6M15 18h6M18 15v6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/></svg>");
     cursor:
-      var(--loupe) 20 20,
+      var(--loupe) 12 12,
       zoom-in;
   }
-  .viewer-zoom::after {
-    content: "";
+  .viewer-zoom-icon {
     position: absolute;
     top: 6px;
     right: 6px;
@@ -247,8 +246,8 @@
     opacity: 0.4;
     transition: opacity 150ms ease, filter 150ms ease;
   }
-  .viewer-zoom:hover::after,
-  .viewer-zoom:focus-visible::after {
+  .viewer-zoom:hover .viewer-zoom-icon,
+  .viewer-zoom:focus-visible .viewer-zoom-icon {
     filter: none;
     opacity: 1;
   }

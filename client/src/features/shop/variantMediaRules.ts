@@ -33,6 +33,24 @@ export function galleryOf(main: string | null, media: VariantMedia[]): GalleryIt
   return main ? [{ kind: "photo", url: main, posterUrl: null, main: true }, ...own] : own;
 }
 
+// Où poser la loupe (18/12, « elle est trop loin de la photo ») : contre le bord droit de l'appareil, à la hauteur de son
+// haut. La photo est détourée, centrée et posée en bas de sa case (`object-fit: contain`) : sa taille affichée se calcule
+// donc avec ses dimensions. Trop large pour laisser la place, la loupe reste dans le cadre.
+const LOUPE = 26;
+const GAP = 4;
+type Size = { width: number; height: number };
+
+export function loupePlace(frame: Size, pad: { top: number; right: number; bottom: number; left: number }, photo: Size) {
+  const width = frame.width - pad.left - pad.right;
+  const height = frame.height - pad.top - pad.bottom;
+  const scale = Math.min(width / photo.width, height / photo.height);
+  const right = pad.left + (width + photo.width * scale) / 2;
+  return {
+    left: Math.round(Math.min(right + GAP, frame.width - LOUPE - GAP)),
+    top: Math.round(pad.top + height - photo.height * scale),
+  };
+}
+
 // Les photos et la vidéo montrées sous le téléphone (26/11) : celles de la variante choisie. Jamais celles de la couleur :
 // plusieurs variantes peuvent partager une couleur, chacune a ses propres médias. Aucune variante choisie, une référence inconnu ou
 // une réponse d'API sans le champ (mise en cache avant cette version) : rien à montrer.

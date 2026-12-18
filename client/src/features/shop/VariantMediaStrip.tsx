@@ -7,7 +7,7 @@ import { Stand } from "@/components/ui/StandPhoto";
 import NeonLines from "@/features/home/NeonLines";
 import type { VariantMedia } from "@/types/api";
 import { useSwipe } from "./useSwipe";
-import { type GalleryItem, isInstagramLink, mediaSummary } from "./variantMediaRules";
+import { type GalleryItem, isInstagramLink, loupePlace, mediaSummary } from "./variantMediaRules";
 
 // Les photos et la vidéo de la variante choisie, sous le téléphone (26/11, demande de Mehdi : la story Instagram d'un
 // téléphone, à revoir, et d'autres photos du même exemplaire). Depuis le 05/12 (« les blocs sont trop grands ») : deux
@@ -76,10 +76,36 @@ export default function VariantMediaStrip({ media, label, placeholder, onOpen }:
 
 // Le bouton posé sur la grande photo : un clic l'ouvre en grand. Un glissement (plus de 10 px) reste un glissement : il change
 // de variante. `detail` vaut 0 pour un clic venu du clavier, qui n'a pas de position.
-export function ZoomButton({ onZoom }: { onZoom: () => void }) {
+export function ZoomButton({ src, onZoom }: { src: string; onZoom: () => void }) {
   const startX = useRef(0);
+  const ref = useRef<HTMLButtonElement>(null);
+  const [place, setPlace] = useState<{ left: number; top: number }>();
+
+  // La loupe suit la photo affichée : ses dimensions sont lues sur la photo elle-même, les marges sur sa case.
+  useEffect(() => {
+    const button = ref.current;
+    const image = button?.parentElement?.querySelector(".viewer-layer img");
+    if (!button || !image) return;
+    const photo = new window.Image();
+    function update() {
+      if (!button || !image || !photo.naturalWidth) return;
+      const style = getComputedStyle(image);
+      const pad = { top: parseFloat(style.paddingTop), right: parseFloat(style.paddingRight), bottom: parseFloat(style.paddingBottom), left: parseFloat(style.paddingLeft) };
+      setPlace(loupePlace({ width: button.clientWidth, height: button.clientHeight }, pad, { width: photo.naturalWidth, height: photo.naturalHeight }));
+    }
+    photo.onload = update;
+    photo.src = src;
+    const observer = new ResizeObserver(update);
+    observer.observe(button);
+    return () => {
+      photo.onload = null;
+      observer.disconnect();
+    };
+  }, [src]);
+
   return (
     <button
+      ref={ref}
       type="button"
       className="viewer-zoom"
       aria-label="Voir la photo en grand"
@@ -89,7 +115,9 @@ export function ZoomButton({ onZoom }: { onZoom: () => void }) {
       onClick={(event: MouseEvent) => {
         if (event.detail === 0 || Math.abs(event.clientX - startX.current) <= 10) onZoom();
       }}
-    />
+    >
+      <span className="viewer-zoom-icon" aria-hidden="true" style={place} />
+    </button>
   );
 }
 

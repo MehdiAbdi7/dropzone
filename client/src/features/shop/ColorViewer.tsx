@@ -273,7 +273,7 @@ export default function ColorViewer({
                 />
               </div>
             ))}
-            {main ? <ZoomButton onZoom={() => setZoom(0)} /> : null}
+            {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
           </div>
 
           {/* Sous le téléphone : les photos et la story de la variante. Les cases vides (« à venir ») seulement dans les offres. */}

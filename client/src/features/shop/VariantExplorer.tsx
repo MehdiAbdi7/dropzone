@@ -96,7 +96,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
                     sizes="(min-width: 768px) 340px, 90vw"
                   />
                 </div>
-                {main ? <ZoomButton onZoom={() => setZoom(0)} /> : null}
+                {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
               </div>
               {color ? (
                 <p className="viewer-unit-color viewer-photo-color">
