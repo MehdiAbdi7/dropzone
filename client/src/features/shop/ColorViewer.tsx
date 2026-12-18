@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import ViewerHeader from "./ViewerHeader";
-import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import {

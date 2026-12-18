@@ -520,13 +520,16 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
+    /* « Ajouter au panier » toujours visible (18/12) : collé en bas de la fiche quand elle défile (fenêtre basse). Pas de fond ni de flou :
+       le bouton est plein et occupe toute la largeur, il n'a pas besoin de plaque. */
     .viewer-offers .buy-dock {
       position: sticky;
       bottom: 0;
       z-index: 1;
-      /* Sans fond plein (18/12, « un fond derrière le bouton ») : le fond blanc faisait une plaque sur la carte ; le texte qui passe dessous est juste flouté. */
-      background: transparent;
-      backdrop-filter: blur(6px);
+    }
+    .viewer-offers .buy-dock .btn-primary {
+      display: flex;
+      width: 100%;
     }
   }
   /* Ordinateur à fenêtre basse (05/12, « sur tout type d'écran ») : le titre, le choix Neuf / Occasion et leurs marges se
@@ -558,7 +561,7 @@
       z-index: 2;
     }
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
-      max-height: max(15rem, calc(100svh - 20.25rem));
+      max-height: max(15rem, calc(100svh - 19.5rem));
     }
   }
   .viewer-back {

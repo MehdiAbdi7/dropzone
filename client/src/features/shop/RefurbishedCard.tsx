@@ -60,7 +60,7 @@ export default function RefurbishedCard({
 
   return (
     <article
-      className={`card neon-deco flex flex-col gap-4 p-5 ${roomy ? "lg:gap-2.5 lg:px-5 lg:py-3" : "lg:gap-2.5 lg:px-5 lg:py-3"}`}
+      className={`card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-5 lg:py-2.5`}
     >
       <BudgetNote price={variant.price} />
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
