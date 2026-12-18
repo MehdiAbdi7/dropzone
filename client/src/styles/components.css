@@ -1478,20 +1478,10 @@
     --glow-r: 14%;
   }
 
-  /* Le socle sous les appareils (12/12, demande de Mehdi) : un disque vu de biais, son épaisseur en bas, un liseré et
-     une lueur, bleus à gauche et rouges à droite (18/12, « pas violet » : on passe par la transparence, pas par le mélange).
-     CategoryArt et StandPhoto le placent. */
+  /* La place du socle sous les appareils d'une catégorie (12/12). CategoryArt la positionne ; le socle lui-même est
+     celui des produits (18/12, « le même socle sur les catégories », voir utilities.css). */
   .category-stand {
     position: absolute;
-    border: 1.5px solid transparent;
-    border-bottom-width: 6px;
-    border-radius: 50%;
-    background:
-      radial-gradient(70% 90% at 50% 30%, color-mix(in srgb, var(--surface-2) 85%, var(--brand-blue)), var(--surface)) padding-box,
-      linear-gradient(90deg, var(--brand-blue) 10%, transparent 50%, var(--brand-red) 90%) border-box;
-    box-shadow:
-      -14px 12px 28px -10px color-mix(in srgb, var(--brand-blue) 65%, transparent),
-      14px 12px 28px -10px color-mix(in srgb, var(--brand-red) 55%, transparent);
   }
 
   /* La photo d'un produit sur son socle (StandPhoto). Les unités `cqw` et `cqh` (1 % de la largeur, de la hauteur de la
