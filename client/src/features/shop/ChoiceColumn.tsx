@@ -27,7 +27,7 @@ export default function ChoiceColumn({
   const outOfBudget = !off && priceOutOfBudget(column.prices ?? [], budget);
   const body = (
     <>
-      <div className="choice-card-media poster-photo relative w-full">
+      <div className="poster-photo relative w-full">
         <div
           aria-hidden="true"
           className="poster-glow"
@@ -68,23 +68,23 @@ export default function ChoiceColumn({
           {outOfBudget ? <p className="budget-text font-semibold">Hors de votre budget</p> : null}
         </div>
       )}
-      {off ? null : (
-        <span className="choice-card-cta mt-auto">Choisir</span>
-      )}
     </>
   );
 
-  const className = `poster-column poster-stack choice-card flex h-full flex-col items-center rounded-2xl px-3 pb-3 text-center ${outOfBudget ? "out-of-budget" : ""}`;
+  // Le même habillage qu'une colonne de l'affiche de la série (PosterColumn) : colonne sans cadre, décor néon qui s'allume
+  // au survol, lien étiré sur toute la colonne (18/12, demande de Mehdi : l'étape d'état ressemble à l'étape d'avant).
+  const className = "poster-column poster-stack flex h-full flex-col items-center rounded-2xl px-3 pb-3 text-center";
   if (off) {
     return (
-      <div aria-disabled="true" data-unavailable="true" className={className}>
+      <div aria-disabled="true" data-unavailable="true" className={`${className} opacity-50`}>
         {body}
       </div>
     );
   }
   return (
-    <Link href={column.href!} data-available="true" className={className}>
+    <div className={`${className} poster-column-linked neon-deco ${outOfBudget ? "out-of-budget" : ""}`}>
+      <Link href={column.href!} className="poster-link" aria-label={`${column.badge ? CONDITION_LABELS[column.badge === "new" ? "new" : "refurbished"] : column.title} : ${column.title}`} />
       {body}
-    </Link>
+    </div>
   );
 }

@@ -50,7 +50,8 @@ export default function ChoicePoster({
               ? CONDITION_LABELS[column.badge === "new" ? "new" : "refurbished"]
               : column.title,
           )}
-          layout="columns"
+          layout="slider"
+          pair
         >
           {columns.map((column, index) => (
             <ChoiceColumn

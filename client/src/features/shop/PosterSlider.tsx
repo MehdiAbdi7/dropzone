@@ -11,10 +11,13 @@ import { usePosterFit } from "./usePosterFit";
 export default function PosterSlider({
   names,
   layout,
+  pair: pairOnPhone = false,
   children,
 }: {
   names: string[];
   layout: "columns" | "slider";
+  // Deux cartes côte à côte sur téléphone, sans glissement : le choix Neuf / Occasion (18/12).
+  pair?: boolean;
   children: ReactNode;
 }) {
   const trackRef = useRef<HTMLUListElement>(null);
@@ -27,8 +30,7 @@ export default function PosterSlider({
   const count = items.length;
   const many = count > 1;
   const window3 = layout === "slider";
-  // Neuf et Occasion : les deux cartes côte à côte, même sur téléphone (18/12, demande de Mehdi : aucun glissement pour ce choix).
-  const pair = layout === "columns" && count === 2;
+  const pair = pairOnPhone && count === 2;
 
   // Tout suit le défilement : la position divisée par la largeur d'un pas.
   useEffect(() => {
