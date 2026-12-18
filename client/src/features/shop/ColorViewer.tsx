@@ -217,14 +217,11 @@ export default function ColorViewer({
   const unavailable = !isAvailable(color, condition);
   // Une couleur dont aucun appareil en stock ne rentre dans le budget est grisée, pas cachée.
   const outOfBudget = (name: string) => priceOutOfBudget(colorVariants(product, name, condition).filter((variant) => variant.stock > 0).map((variant) => variant.price), budget);
-  // Les photos et la story sous le téléphone (06/12, remarque de Mehdi : une photo ajoutée n'apparaissait qu'après « Voir les
-  // offres ») : dans les offres, celles de la variante choisie (`shownReference`) ; sur l'écran des couleurs, celles de la variante
-  // sur laquelle « Voir les offres » s'ouvrirait (la moins chère de la couleur dans l'état choisi), pour que rien ne change
-  // en cliquant.
-  const mediaReference = offers !== null ? shownReference : (colorVariants(product, color.name, condition)[0]?.reference ?? null);
-
+  // Les photos et la story sous le téléphone sont celles d'UN appareil : elles n'apparaissent que dans les offres, pour la
+  // variante choisie (`shownReference`, null sur l'écran des couleurs). Avant le 18/12, l'écran des couleurs montrait celles
+  // de la moins chère : avec plusieurs occasions d'une même couleur, on voyait les photos d'un appareil pas encore choisi.
   const main = color.photoUrl ? stagePhoto(color.photoUrl) : null;
-  const media = shownMedia(product.variants, mediaReference);
+  const media = shownMedia(product.variants, shownReference);
   const mediaLabel = `${product.name}, ${color.name}`;
 
   return (
