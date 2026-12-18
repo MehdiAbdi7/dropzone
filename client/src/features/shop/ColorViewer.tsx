@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Stand } from "@/components/ui/StandPhoto";
+import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import ViewerHeader from "./ViewerHeader";
@@ -232,7 +233,9 @@ export default function ColorViewer({
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
         <div className="viewer-left neon-deco">
           <div className="viewer-frame">
-            <div className="viewer-glow" style={{ "--glow-c": swatch(color.name) } as CSSProperties} data-dim={unavailable ? "" : undefined} />
+            <div className="viewer-neon">
+              <NeonLines id="couleurs" />
+            </div>
             <Stand />
             {([0, 1] as const).map((layer) => (
               <div

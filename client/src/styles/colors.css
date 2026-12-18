@@ -65,11 +65,6 @@
   --panel-fill-a2: 0.03;
   --panel-col-border-a: 0.2;
   --panel-off-bg: linear-gradient(180deg, #eef1fb, #e6eaf7);
-  --panel-glow-o: 0.85;
-  --glow-l-min: 0.5;
-  --glow-l-max: 0.7;
-  --glow-c-k: 1.7;
-  --panel-base-a: 0.1;
   --panel-photo-shadow: rgb(10 11 20 / 0.24);
   color-scheme: light;
 }
@@ -130,11 +125,6 @@
   --panel-fill-a2: 0.055;
   --panel-col-border-a: 0.68;
   --panel-off-bg: linear-gradient(180deg, rgb(16 17 22 / 0.96), rgb(8 9 12 / 0.98));
-  --panel-glow-o: 0.6;
-  --glow-l-min: 0.5;
-  --glow-l-max: 0.9;
-  --glow-c-k: 1.2;
-  --panel-base-a: 0.1;
   --panel-photo-shadow: rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }

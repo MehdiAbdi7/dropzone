@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Stand } from "@/components/ui/StandPhoto";
+import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -73,7 +74,9 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 onKeyDown={onKey}
                 onPointerDown={startSwipe}
               >
-                <div className="viewer-glow" style={{ "--glow-c": swatch ?? "#888888" } as CSSProperties} />
+                <div className="viewer-neon">
+                  <NeonLines id="variantes" />
+                </div>
                 <Stand />
                 {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
                 <div key={`${condition}-${current?.reference ?? ""}`} className="viewer-layer viewer-slide" data-front="">
