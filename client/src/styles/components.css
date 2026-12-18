@@ -1478,18 +1478,46 @@
     --glow-r: 14%;
   }
 
-  /* Le socle sous les appareils des rayons de la Boutique (12/12, demande de Mehdi) : un disque vu de biais, son épaisseur
-     (l'ombre portée vers le bas), un liseré du bleu au rose comme le logo, et une lueur dessous. CategoryArt le place. */
+  /* Le socle sous les appareils (12/12, demande de Mehdi) : un disque vu de biais, son épaisseur en bas, un liseré et
+     une lueur, bleus à gauche et rouges à droite (18/12, « pas violet » : on passe par la transparence, pas par le mélange).
+     CategoryArt et StandPhoto le placent. */
   .category-stand {
     position: absolute;
     border: 1.5px solid transparent;
+    border-bottom-width: 6px;
     border-radius: 50%;
     background:
-      radial-gradient(70% 90% at 50% 30%, color-mix(in srgb, var(--surface-2) 80%, var(--brand-blue)), var(--surface)) padding-box,
-      linear-gradient(90deg, var(--brand-blue), var(--brand-violet), var(--brand-pink)) border-box;
+      radial-gradient(70% 90% at 50% 30%, color-mix(in srgb, var(--surface-2) 85%, var(--brand-blue)), var(--surface)) padding-box,
+      linear-gradient(90deg, var(--brand-blue) 10%, transparent 50%, var(--brand-red) 90%) border-box;
     box-shadow:
-      0 5px 0 -1px color-mix(in srgb, var(--brand-violet) 45%, var(--surface)),
-      0 12px 28px -6px color-mix(in srgb, var(--brand-blue) 55%, transparent);
+      -14px 12px 28px -10px color-mix(in srgb, var(--brand-blue) 65%, transparent),
+      14px 12px 28px -10px color-mix(in srgb, var(--brand-red) 55%, transparent);
+  }
+
+  /* La photo d'un produit sur son socle (StandPhoto). Les unités `cqw` et `cqh` (1 % de la largeur, de la hauteur de la
+     place) font suivre le socle à la taille du cadre ; le bas de l'appareil tombe en son milieu. */
+  .stand {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+  }
+  .stand > * {
+    --stand: min(92cqw, 108cqh);
+  }
+  .stand > .category-stand {
+    bottom: 8px;
+    left: 50%;
+    width: var(--stand);
+    height: calc(var(--stand) * 0.17);
+    translate: -50% 0;
+  }
+  .stand-photo {
+    position: absolute;
+    inset: 6px 6px calc(8px + var(--stand) * 0.08);
+  }
+  .stand-photo img {
+    padding: 0 !important;
+    object-position: bottom;
   }
 
   /* La feuille « Ton parcours » : une frise verticale, un trait relie les ronds. */

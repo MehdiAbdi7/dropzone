@@ -1,5 +1,5 @@
 import Link from "next/link";
-import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { SpecGlyph } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
@@ -7,7 +7,6 @@ import { formatPrice } from "@/lib/format";
 import type { PosterModel } from "@/types/api";
 import { type Budget, priceOutOfBudget } from "./budget";
 import { modelHref } from "./colors";
-import { uniformPhoto } from "./photos";
 import { glowColor, posterStatus, specIcon } from "./series";
 
 // Une colonne de l'affiche : la photo sur la lueur de sa couleur, le nom, 4 caractéristiques,
@@ -48,13 +47,7 @@ export default function PosterColumn({
           className="poster-glow"
           style={{ background: `radial-gradient(closest-side, ${glowColor(model.posterColor, palette)}, transparent 75%)` }}
         />
-        {/* Recadrée (25/11) : tous les téléphones de l'affiche à la même hauteur. */}
-        <ProductImage
-          src={model.image ? uniformPhoto(model.image, "model") : null}
-          alt=""
-          sizes="(min-width: 768px) 25vw, 78vw"
-          priority={priority}
-        />
+        <StandPhoto src={model.image} alt="" sizes="(min-width: 768px) 25vw, 78vw" priority={priority} />
       </div>
       <h2 className={`poster-name text-lg font-bold text-ink ${status ? "line-through" : ""}`}>{model.name}</h2>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { SpecGlyph } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
@@ -34,7 +34,7 @@ export default function ChoiceColumn({
           className="poster-glow"
           style={{ background: `radial-gradient(closest-side, ${glowColor(column.glow, palette)}, transparent 75%)` }}
         />
-        <ProductImage src={column.image} alt="" sizes="(min-width: 768px) 25vw, 78vw" priority={priority} />
+        <StandPhoto src={column.image} alt="" sizes="(min-width: 768px) 25vw, 78vw" priority={priority} />
       </div>
       {column.badge ? (
         <span className={`badge ${column.badge === "new" ? "badge-new" : "badge-refurb"}`}>

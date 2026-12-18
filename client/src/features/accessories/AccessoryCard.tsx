@@ -1,4 +1,4 @@
-import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { formatPrice } from "@/lib/format";
 import type { AccessoryItem } from "@/types/api";
 import { accessoryHint } from "./filters";
@@ -15,7 +15,7 @@ export default function AccessoryCard({ item, onOpen }: { item: AccessoryItem; o
       className="card neon-deco group flex w-full flex-col gap-2 p-2 text-start transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]"
     >
       <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-surface-2/60">
-        <ProductImage src={item.image} alt="" sizes="(min-width: 1024px) 240px, 45vw" />
+        <StandPhoto src={item.image} alt="" sizes="(min-width: 1024px) 240px, 45vw" />
         {!item.inStock ? <span className="badge badge-out absolute top-2 left-2">Rupture</span> : null}
       </span>
       <span className="flex w-full flex-1 flex-col gap-1 pb-0.5 sm:px-1">

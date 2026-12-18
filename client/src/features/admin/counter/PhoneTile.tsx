@@ -1,9 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { GridIcon, PhoneIcon } from "@/components/ui/icons";
-import { stagePhoto } from "@/features/home/stageLayout";
 
 // Le même cadre des deux côtés (10/12, demande de Mehdi) : l'appareil donné et chaque appareil repris ont la même
 // photo, les mêmes marges et la même disposition (image, nom, prix, boutons). La photo est posée sur le socle des
@@ -28,7 +27,13 @@ export default function PhoneTile({
     <article aria-label={label} className="flex min-h-0 min-w-0 flex-col items-center gap-1 rounded-lg border border-line bg-surface-2 p-2 text-center">
       {/* Hauteur fixe sur téléphone (la page défile) ; sur ordinateur, la photo prend la place qui reste. */}
       <div className="relative h-44 w-full shrink-0 lg:h-auto lg:min-h-0 lg:flex-1">
-        <PhotoStage image={image} />
+        <StandPhoto
+          offline
+          src={image}
+          alt=""
+          sizes="(min-width: 1024px) 30vw, 80vw"
+          fallback={<PhoneIcon className="absolute inset-x-0 bottom-0 m-auto h-3/5 max-h-24 w-auto text-ink-muted/40" />}
+        />
       </div>
       <div className="flex w-full shrink-0 flex-col items-center gap-1 lg:min-h-[8.5rem] short:min-h-28">
         <p className="w-full truncate text-sm font-semibold">{name}</p>
@@ -38,24 +43,6 @@ export default function PhoneTile({
       {/* Des boutons de même largeur, sur un seul rang. */}
       <div className="grid w-full shrink-0 auto-cols-fr grid-flow-col gap-1 lg:min-h-10 short:min-h-8 short:[&_button]:!min-h-8">{actions}</div>
     </article>
-  );
-}
-
-// La photo posée sur le socle. `container-type: size` donne les unités `cqw` et `cqh` (1 % de la largeur, de la hauteur
-// de la place) : le socle suit la taille de la photo, et le bas de l'appareil tombe en son milieu. La photo est recadrée
-// (`e_trim`, stagePhoto) : sans cela, le vide autour de chaque détourage donnait des appareils de tailles différentes.
-function PhotoStage({ image }: { image: string | null }) {
-  return (
-    <div className="absolute inset-0 [--stand:min(94cqw,108cqh)] [container-type:size]">
-      <div aria-hidden="true" className="category-stand bottom-2 left-1/2 h-[calc(var(--stand)*0.17)] w-[var(--stand)] -translate-x-1/2" />
-      <div className="absolute inset-x-0 top-0 bottom-[calc(0.5rem+var(--stand)*0.08)] [&_img]:!p-0 [&_img]:object-bottom">
-        {image ? (
-          <ProductImage offline src={stagePhoto(image)} alt="" sizes="(min-width: 1024px) 30vw, 80vw" />
-        ) : (
-          <PhoneIcon className="absolute inset-x-0 bottom-0 m-auto h-3/5 max-h-24 w-auto text-ink-muted/40" />
-        )}
-      </div>
-    </div>
   );
 }
 

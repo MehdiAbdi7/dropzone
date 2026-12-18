@@ -200,6 +200,25 @@
     filter: drop-shadow(0 16px 20px var(--panel-photo-shadow));
     transition: filter 0.26s;
   }
+  /* Le socle sous le produit (18/12) : il suit la taille du cadre, et le bas de l'appareil tombe en son milieu. */
+  .viewer-frame {
+    container-type: size;
+  }
+  .viewer-frame > .category-stand,
+  .viewer-frame .viewer-layer img {
+    --stand: min(88cqw, 108cqh);
+  }
+  .viewer-frame > .category-stand {
+    bottom: 8px;
+    left: 50%;
+    width: var(--stand);
+    height: calc(var(--stand) * 0.17);
+    translate: -50% 0;
+  }
+  .viewer-frame .viewer-layer img {
+    padding: 8px 8px calc(8px + var(--stand) * 0.08);
+    object-position: bottom;
+  }
   /* Une couleur indisponible : un peu assombrie, sa teinte reste bien lisible (demande de Mehdi). */
   /* Ordinateur : de l'air au-dessus et au-dessous du téléphone (l'ombre et le reflet ne sont plus coupés
      par le cadre), et le cadre un peu plus haut pour que le téléphone ne rapetisse pas. */
