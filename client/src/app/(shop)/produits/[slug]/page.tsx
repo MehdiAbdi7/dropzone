@@ -111,7 +111,7 @@ export default async function ProductPage({ params }: PageProps<"/produits/[slug
   }
 
   return (
-    <ShopBackdrop contentMax={1200}>
+    <ShopBackdrop contentMax={1100}>
       <div className="container-page space-y-4 py-4">
         {/* Le choix de l'état, pour tous les appareils (18/12) : la visionneuse (couleurs, ou variantes d'un PC) vient ensuite. */}
         <ProductJourney product={product} current="condition" condition={null} color={null} />
