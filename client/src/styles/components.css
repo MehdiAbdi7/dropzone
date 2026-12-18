@@ -1503,7 +1503,7 @@
   }
   .stand-photo {
     position: absolute;
-    inset: 6px 6px calc(8px + var(--plinth-h) * 0.68);
+    inset: 6px 6px calc(8px + var(--plinth-h) * 0.7);
   }
   .stand-photo img {
     padding: 0 !important;

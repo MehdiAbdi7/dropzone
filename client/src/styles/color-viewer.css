@@ -205,7 +205,7 @@
     container-type: size;
   }
   .viewer-frame .viewer-layer img {
-    padding: 8px 8px calc(8px + var(--plinth-h) * 0.68);
+    padding: 8px 8px calc(8px + var(--plinth-h) * 0.7);
     object-position: bottom;
   }
   /* Une couleur indisponible : un peu assombrie, sa teinte reste bien lisible (demande de Mehdi). */
