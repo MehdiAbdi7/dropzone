@@ -462,7 +462,7 @@
        600 px). Le contenu est centré dans la hauteur restante. Pas de changement avec les offres : leur carte
        occupe déjà la hauteur. */
     .viewer:not(:has(.viewer-offers)) {
-      --viewer-photo-h: clamp(18rem, calc(100svh - 25rem), 38rem);
+      --viewer-photo-h: clamp(18rem, calc(100svh - 21.5rem), 42rem);
       min-height: calc(100svh - 11rem);
       display: flex;
       flex-direction: column;
