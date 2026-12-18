@@ -375,6 +375,44 @@
   /* Les caractéristiques d'une carte en blocs (18/12, « une organisation pro ») : un titre discret, puis une ligne par caractéristique
      (libellé à gauche, valeur à droite, partout pareil). Quand la carte est assez large, « L'appareil » et « État et garantie » se
      mettent côte à côte et « Fiche technique », plus longue, prend toute la largeur dessous. */
+  /* La note d'état : « ÉTAT | 10/10 » (18/12). */
+  .grade-badge {
+    --tone: var(--green);
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+    border-radius: 10px;
+    overflow: hidden;
+    line-height: 1;
+  }
+  .grade-badge[data-tone="fair"] {
+    --tone: #e8a23a;
+  }
+  .grade-badge[data-tone="low"] {
+    --tone: var(--red);
+  }
+  .grade-label {
+    display: grid;
+    align-items: center;
+    padding: 0 10px;
+    background: color-mix(in srgb, var(--tone) 18%, transparent);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .grade-value {
+    padding: 6px 10px;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .grade-value small {
+    margin-left: 1px;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
   .spec-groups {
     display: grid;
     gap: 10px 32px;

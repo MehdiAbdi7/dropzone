@@ -13,6 +13,7 @@ import { formatPrice } from "@/lib/format";
 import BatteryGauge from "@/features/products/BatteryGauge";
 import type { Palette } from "@/config/colors";
 import DeviceDiagram from "@/features/shop/DeviceDiagram";
+import GradeBadge from "@/features/shop/GradeBadge";
 import RefurbishedCard from "@/features/shop/RefurbishedCard";
 import { useSwipe } from "@/features/shop/useSwipe";
 import { colorHref } from "@/features/shop/colors";
@@ -275,15 +276,7 @@ function CompactSlide({
           </p>
         </div>
         {typeof unit.grade === "number" ? (
-          <p
-            className="shrink-0 text-right leading-none"
-            aria-label={`État ${unit.grade} sur 10`}
-          >
-            <span className="font-display text-2xl font-bold tabular-nums">
-              {unit.grade}
-              <span className="text-sm text-ink-muted">/10</span>
-            </span>
-          </p>
+          <GradeBadge grade={unit.grade} />
         ) : null}
       </div>
       {typeof unit.batteryHealth === "number" ? (

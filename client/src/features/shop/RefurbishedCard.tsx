@@ -11,6 +11,7 @@ import { zonesOf } from "./diagramZones";
 import BudgetNote from "./BudgetNote";
 import SpecList from "./SpecList";
 import { type SpecRow, unitRows, withoutRows } from "./specRows";
+import GradeBadge from "./GradeBadge";
 
 // La carte d'une affaire, fusionnée avec les caractéristiques (29/11, remarque de Mehdi) : le prix et la note, les détails du
 // gérant, les limitations en rouge, le schéma avec sa légende et la batterie (visibles tout de suite), puis UN tableau de
@@ -70,13 +71,7 @@ export default function RefurbishedCard({
         <header className="flex items-start justify-between gap-3">
           <p className="min-w-0 break-words font-semibold">{variant.details}</p>
           {typeof variant.grade === "number" ? (
-            <p className="ml-auto flex shrink-0 items-baseline gap-1.5 leading-none" aria-label={`État ${variant.grade} sur 10`}>
-              <span className={`font-display text-2xl font-bold tabular-nums ${roomy ? "lg:text-3xl" : ""}`}>
-                {variant.grade}
-                <span className="text-base text-ink-muted">/10</span>
-              </span>
-              <span className="text-xs text-ink-muted">état</span>
-            </p>
+            <GradeBadge grade={variant.grade} />
           ) : null}
         </header>
       ) : null}
