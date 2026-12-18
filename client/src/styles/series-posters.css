@@ -162,38 +162,22 @@
     justify-content: center;
     min-height: 36px;
     padding: 0.4rem 1.1rem;
-    border: 1px solid transparent;
     border-radius: 999px;
-    background:
-      linear-gradient(180deg, rgb(var(--on-panel) / 0.08), rgb(var(--on-panel) / 0.035)) padding-box,
-      linear-gradient(
-          100deg,
-          color-mix(in srgb, var(--brand-blue) 78%, transparent) 0%,
-          color-mix(in srgb, var(--brand-blue) 78%, transparent) 18%,
-          color-mix(in srgb, var(--brand-violet) 78%, transparent) 40%,
-          color-mix(in srgb, var(--brand-pink) 72%, transparent) 62%,
-          color-mix(in srgb, var(--brand-red) 72%, transparent) 82%,
-          color-mix(in srgb, var(--brand-red) 72%, transparent) 100%
-        )
-        border-box;
-    color: var(--ink);
+    /* Le même bleu que tous les boutons (18/12, demande de Mehdi : plus de dégradé). */
+    background: var(--blue);
+    color: var(--on-brand);
     font-size: 0.875rem;
     font-weight: 700;
-    transition:
-      background 180ms ease,
-      box-shadow 180ms ease,
-      transform 180ms ease;
+    transition: background 180ms ease;
   }
-  /* Le halo du bouton ne vit qu'avec une vraie souris : sur téléphone, `:hover` reste collé après un toucher. */
+  /* Le survol du bouton ne vit qu'avec une vraie souris : sur téléphone, `:hover` reste collé après un toucher. */
   @media (hover: hover) {
     a.poster-column:hover .choice-card-cta {
-      box-shadow: 0 0 16px rgb(61 75 255 / 0.25);
-      transform: translateY(-1px);
+      background: var(--blue-hover);
     }
   }
   a.poster-column:focus-visible .choice-card-cta {
-    box-shadow: 0 0 16px rgb(61 75 255 / 0.25);
-    transform: translateY(-1px);
+    background: var(--blue-hover);
   }
   .choice-empty-state {
     display: flex;
