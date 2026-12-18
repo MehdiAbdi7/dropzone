@@ -28,10 +28,9 @@ export default function NavLinks({
               aria-current={current ? "page" : undefined}
               className={
                 layout === "bar"
-                  ? `relative block px-2 py-2 xl:px-3 text-sm font-semibold whitespace-nowrap transition-colors hover:text-ink ${
-                      current
-                        ? "text-ink after:absolute after:inset-x-2 xl:after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-blue after:shadow-[0_0_8px_var(--blue)]"
-                        : "text-ink-muted"
+                  ? // Le trait bleu sous le lien actif n'est plus ici : c'est un seul trait, posé par HeaderNav, qui glisse d'un lien à l'autre.
+                    `relative block px-2 py-2 xl:px-3 text-sm font-semibold whitespace-nowrap transition-colors hover:text-ink ${
+                      current ? "text-ink" : "text-ink-muted"
                     }`
                   : `block rounded-[10px] px-3 py-3 text-base font-semibold ${
                       current ? "bg-surface-2 text-ink" : "text-ink-muted hover:bg-surface-2 hover:text-ink"
