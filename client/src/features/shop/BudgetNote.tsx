@@ -9,7 +9,7 @@ export default function BudgetNote({ price }: { price: number }) {
   const gap = budgetGap(price, useBudget());
   if (gap === null) return null;
   return (
-    <div className="rounded-lg border border-red bg-red-soft p-3 text-sm font-semibold">
+    <div className="budget-note rounded-lg border p-3 text-sm font-semibold">
       Hors budget : {gap.charAt(0).toLowerCase() + gap.slice(1)}. <BudgetControl variant="link" />
     </div>
   );

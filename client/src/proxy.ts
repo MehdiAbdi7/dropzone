@@ -35,5 +35,13 @@ export const config = {
     { source: "/produits/:slug/:step(neuf|occasion)", has: [{ type: "query", key: "couleur" }] },
     { source: "/produits/:slug/:step(neuf|occasion)", has: [{ type: "query", key: "apercu" }] },
     { source: "/produits/:slug/:step(neuf|occasion)", has: [{ type: "query", key: "variante" }] },
+    // La page des couleurs sans état ni variante : le client choisit d'abord Neuf ou Occasion (18/12).
+    {
+      source: "/produits/:slug/couleurs",
+      missing: [
+        { type: "query", key: "etat" },
+        { type: "query", key: "variante" },
+      ],
+    },
   ],
 };

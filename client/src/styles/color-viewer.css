@@ -19,7 +19,8 @@
     /* `clip` et non `hidden` : même découpe, sans créer de zone de défilement qui bloquerait le bouton d'achat collé. */
     overflow: clip;
     isolation: isolate;
-    padding: 16px 14px 14px;
+    /* Pas de marge en haut : l'en-tête (ViewerHeader) a la sienne, la même que sur l'affiche de la série. */
+    padding: 0 14px 14px;
     border: 1px solid var(--line);
     border-radius: 22px;
     text-align: center;
@@ -32,16 +33,8 @@
      cachés, et les écarts resserrés, ce qui gagne environ 100 px. `.viewer .x` : passe devant les règles de base écrites
      plus bas. */
   @media (max-width: 767px) and (max-height: 899px) {
-    .viewer-brand,
-    .viewer-sub,
     .viewer-count {
       display: none;
-    }
-    /* Sans la ligne « Toutes les couleurs », le choix Neuf / Occasion touchait le nom du modèle (02/12). La marge du bas
-       diminue d'autant que possible, pour que « Voir les offres » reste au-dessus de la barre du bas. */
-    .viewer .viewer-switch {
-      margin-top: 12px;
-      margin-bottom: 6px;
     }
     .viewer .viewer-avail {
       padding-top: 6px;
@@ -55,69 +48,46 @@
       /* Ordinateur : le téléphone doit être le sujet. Un plancher de 20rem (la page défile au besoin sur un
          écran bas) et un plafond de 28rem ; les photos font 600 px de haut, assez pour cette taille. */
       --viewer-photo-h: clamp(18rem, calc(100svh - 20rem), 28rem);
-      padding: 22px 22px 20px;
+      padding: 0 22px 20px;
     }
   }
-  /* Le mot ne fait que sa largeur : un `p` pleine largeur ne montrait que le milieu du dégradé du texte. */
-  .viewer-brand {
-    width: fit-content;
-    margin-inline: auto;
-    font-family: var(--font-display);
-    font-size: 1.1rem;
-    font-weight: 800;
+  /* L'en-tête (ViewerHeader) est celui de l'affiche de la série ; ici seulement l'air qui le sépare du contenu. */
+  .viewer-head {
+    margin-bottom: 18px;
+    gap: 10px;
+    padding-top: 18px;
   }
-  .viewer-title {
-    font-size: 1.6rem;
-    margin-top: 2px;
+  /* Le nom du modèle, d'une taille mesurée (18/12, « pas beau ») : sur téléphone il tient sur une ligne au lieu de remplir l'écran
+     (l'affiche de la série le fait grandir avec la hauteur de la fenêtre, ici il n'y a rien à mettre en avant de plus que la photo). */
+  .viewer-head .poster-headline {
+    font-size: clamp(1.5rem, 7.2vw, 1.9rem);
+    line-height: 1.1;
+    /* Une couleur unie (18/12, « je parle de sa couleur ») : le dégradé de l'affiche (blanc vers rose) n'est pas beau sur un nom de modèle. */
+    background: none;
+    color: var(--ink);
   }
-  .viewer-sub {
-    margin: 6px 0 8px;
-    font-size: 0.6875rem;
-    letter-spacing: 0.22em;
-    color: rgb(var(--on-panel) / 0.62);
+  /* L'état en pastille (18/12) : bleue le neuf, rouge l'occasion, avec le bord qui l'entoure comme sur les cartes de choix. */
+  .viewer-kicker {
+    display: flex;
+    justify-content: center;
+  }
+  .viewer-kicker .badge {
+    padding: 0.2rem 0.9rem;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
   }
   @media (min-width: 768px) {
-    .viewer-title {
-      font-size: 1.9rem;
+    .viewer-head {
+      margin-bottom: 26px;
+      gap: 12px;
+      padding-top: 10px;
+    }
+    .viewer-head .poster-headline {
+      font-size: 2.9rem;
     }
   }
 
-  /* Le choix rapide Neuf scellé / Occasion (29/11, demande de Mehdi), sous le titre : deux boutons collés, l'état choisi
-     rempli. Un état sans aucun stock reste cliquable (on peut voir les couleurs) mais s'efface un peu. */
-  .viewer-switch {
-    display: inline-flex;
-    margin: 0 auto 12px;
-    padding: 3px;
-    gap: 2px;
-    border: 1px solid rgb(var(--on-panel) / 0.18);
-    border-radius: 999px;
-    background: rgb(var(--on-panel) / 0.05);
-  }
-  .viewer-switch-btn {
-    min-height: 40px;
-    padding: 0 18px;
-    border-radius: 999px;
-    font-size: 0.875rem;
-    font-weight: 700;
-    color: rgb(var(--on-panel) / 0.72);
-    cursor: pointer;
-  }
-  .viewer-switch-btn[aria-checked="true"] {
-    background: linear-gradient(135deg, var(--brand-blue), var(--brand-blue));
-    color: #fff;
-  }
-  /* Rien en stock dans cet état (14/12) : le texte est barré, le bouton reste cliquable pour voir le modèle. */
-  .viewer-switch-btn[data-empty] {
-    text-decoration: line-through;
-    text-decoration-thickness: 1.5px;
-  }
-  .viewer-switch-btn[data-empty]:not([aria-checked="true"]) {
-    opacity: 0.55;
-  }
-  .viewer-switch-btn:focus-visible {
-    outline: 2px solid var(--on-panel-solid);
-    outline-offset: 2px;
-  }
 
   /* Téléphone et tablette : tout en colonne. Ordinateur (1024 px et plus) : la photo à gauche, le reste à droite. */
   .viewer-cols {
@@ -244,30 +214,6 @@
   .viewer-layer[data-dim] img {
     filter: drop-shadow(0 16px 20px var(--panel-photo-shadow)) brightness(0.8);
   }
-  .viewer-arrow {
-    position: absolute;
-    top: 50%;
-    z-index: 3;
-    display: grid;
-    width: 38px;
-    height: 38px;
-    place-items: center;
-    transform: translateY(-50%);
-    border: 1.5px solid rgb(var(--on-panel) / 0.55);
-    border-radius: 50%;
-    background: rgb(var(--panel-chip) / 0.9);
-    color: var(--on-panel-solid);
-    font-size: 1.125rem;
-    cursor: pointer;
-    transition:
-      background-color 0.15s,
-      border-color 0.15s;
-  }
-  .viewer-arrow:hover {
-    border-color: #3d4bff;
-    background: #3d4bff;
-    color: #fff;
-  }
   /* Ordinateur : le cadre se resserre autour du téléphone (largeur proportionnelle à la hauteur), donc les
      flèches, collées aux bords du cadre, restent près de lui au lieu de partir aux extrémités de la colonne. */
   @media (min-width: 768px) {
@@ -275,18 +221,6 @@
       width: min(100%, calc(var(--viewer-photo-h) * 1.1));
       margin-inline: auto;
     }
-    .viewer-arrow[data-side="left"] {
-      left: 0;
-    }
-    .viewer-arrow[data-side="right"] {
-      right: 0;
-    }
-  }
-  .viewer-arrow[data-side="left"] {
-    left: 2px;
-  }
-  .viewer-arrow[data-side="right"] {
-    right: 2px;
   }
 
   .viewer-name {
@@ -317,6 +251,7 @@
   @media (min-width: 1024px) {
     .viewer-dots {
       justify-content: flex-start;
+      margin-bottom: 20px;
     }
   }
   .viewer-dot {
@@ -373,6 +308,8 @@
   @media (min-width: 1024px) {
     .viewer-avail {
       align-items: flex-start;
+      gap: 12px;
+      padding-top: 18px;
     }
   }
   /* La description du produit dans la colonne de droite : cachée sur téléphone (elle est sous le conteneur). */
@@ -383,7 +320,7 @@
     .viewer-desc {
       display: block;
       max-width: 42ch;
-      margin-top: 16px;
+      margin-top: 22px;
       font-size: 0.9375rem;
       line-height: 1.55;
       color: rgb(var(--on-panel) / 0.7);
@@ -424,8 +361,6 @@
     }
   }
   @media (min-width: 1024px) and (max-height: 819px) {
-    .viewer:not(:has(.viewer-offers)) .viewer-brand,
-    .viewer:not(:has(.viewer-offers)) .viewer-sub,
     .viewer-count {
       display: none;
     }
@@ -537,10 +472,6 @@
   @media (min-width: 1024px) {
     /* Offres ouvertes : le mot DropZone et la ligne « Toutes les couleurs » n'apportent rien ici (le nom du modèle et le
        choix Neuf/Occasion restent) ; les cacher remonte la carte d'environ 60 px pour qu'elle tienne dans l'écran. */
-    .viewer:has(.viewer-offers) .viewer-brand,
-    .viewer:has(.viewer-offers) .viewer-sub {
-      display: none;
-    }
     /* Et la visionneuse remplit l'écran (barre du haut 5rem + barre du parcours ~7rem = 12rem) : ce qui la suit
        n'apparaît qu'en défilant (30/11, remarque de Mehdi : un titre dépassait en bas de l'écran). */
     .viewer:has(.viewer-offers) {
@@ -548,7 +479,7 @@
       /* Offres ouvertes (02/12, « vérifie aussi après voir les offres ») : la photo suit elle aussi la hauteur de la fenêtre
          (fenêtre - 28 rem, entre 15 et 28 rem), sinon la colonne de gauche (photo + miniatures) dépassait la fenêtre de
          plus de 60 px vers 700 px de haut. Même plafond qu'avant : rien ne change sur une grande fenêtre. */
-      --viewer-photo-h: clamp(15rem, calc(100svh - 28rem), 28rem);
+      --viewer-photo-h: clamp(15rem, calc(100svh - 35.75rem), 28rem);
     }
     /* Sans offres (02/12, demande de Mehdi : même hauteur d'affichage que les affiches des modèles) : la visionneuse
        remplit elle aussi la fenêtre à l'arrivée. Avant, elle gardait sa hauteur de contenu (photo plafonnée à 28 rem) et
@@ -558,21 +489,25 @@
        600 px). Le contenu est centré dans la hauteur restante. Pas de changement avec les offres : leur carte
        occupe déjà la hauteur. */
     .viewer:not(:has(.viewer-offers)) {
-      --viewer-photo-h: clamp(18rem, calc(100svh - 25rem), 38rem);
+      --viewer-photo-h: clamp(18rem, calc(100svh - 23.25rem), 42rem);
       min-height: calc(100svh - 11rem);
       display: flex;
       flex-direction: column;
-      justify-content: center;
-    }
-    .viewer:has(.viewer-offers) .viewer-switch {
-      margin-top: 8px;
-      margin-bottom: 4px;
+      /* En haut (18/12, demande de Mehdi) : le nom du modèle est à la même place que sur l'affiche de la série, au lieu
+         d'être centré dans la hauteur restante. */
+      justify-content: flex-start;
     }
     /* La carte porte toutes les caractéristiques (05/12, demande de Mehdi) : sa colonne devient la plus large, et le bloc
        reste entier à l'arrivée. Sur une fenêtre basse, les lignes défilent dans la carte et le bouton d'achat reste visible
        (23.5rem : tout ce qu'il y a au-dessus et au-dessous de la carte). */
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) {
       grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    }
+    /* Écran large (18/12) : la carte prend plus de place, pour que ses deux colonnes et ses blocs respirent. */
+    @media (min-width: 1280px) {
+      .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) {
+        grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+      }
     }
     .viewer:has(.viewer-offers) .viewer-offers {
       gap: 6px;
@@ -585,11 +520,16 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
+    /* « Ajouter au panier » toujours visible (18/12) : collé en bas de la fiche quand elle défile (fenêtre basse). Pas de fond ni de flou :
+       le bouton est plein et occupe toute la largeur, il n'a pas besoin de plaque. */
     .viewer-offers .buy-dock {
       position: sticky;
       bottom: 0;
       z-index: 1;
-      background: var(--color-surface);
+    }
+    .viewer-offers .buy-dock .btn-primary {
+      display: flex;
+      width: 100%;
     }
   }
   /* Ordinateur à fenêtre basse (05/12, « sur tout type d'écran ») : le titre, le choix Neuf / Occasion et leurs marges se
@@ -598,21 +538,30 @@
     .viewer:has(.viewer-offers) {
       padding-block: 10px;
     }
-    .viewer:has(.viewer-offers) .viewer-title {
-      font-size: 1.3rem;
-      margin-top: 0;
+    .viewer:has(.viewer-offers) .viewer-head {
+      margin-bottom: 10px;
     }
-    .viewer:has(.viewer-offers) .viewer-switch {
-      margin-block: 4px 2px;
-    }
-    .viewer:has(.viewer-offers) .viewer-switch-btn {
-      min-height: 32px;
+    .viewer:has(.viewer-offers) .poster-headline {
+      font-size: 2.1rem;
     }
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
       max-height: max(15rem, calc(100svh - 20rem));
     }
     .viewer:has(.viewer-cols[data-variants]) .viewer-cols .viewer-offers article.card {
       max-height: max(15rem, calc(100svh - 22.5rem));
+    }
+  }
+  /* Écran large (18/12, « ça dépasse ») : « Changer de couleur » passe en haut à droite du conteneur, à la hauteur du nom du modèle,
+     au lieu de prendre une ligne au-dessus de la fiche ; la fiche gagne ces 46 px et tout tient dans l'écran. */
+  @media (min-width: 1280px) {
+    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) .viewer-offers .viewer-back {
+      position: absolute;
+      top: 30px;
+      right: 32px;
+      z-index: 2;
+    }
+    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
+      max-height: max(15rem, calc(100svh - 21rem));
     }
   }
   .viewer-back {
@@ -858,11 +807,8 @@
     }
     /* De l'air (06/12, « le nom du modèle, le choix Neuf / Occasion et le contenu sont trop collés ») : entre le nom et le
        choix, puis entre le choix et les deux colonnes. */
-    .viewer:has(.viewer-cols[data-variants]) .viewer-title {
+    .viewer:has(.viewer-cols[data-variants]) .viewer-head {
       margin-bottom: 10px;
-    }
-    .viewer:has(.viewer-cols[data-variants]) .viewer-switch {
-      margin-block: 0 18px;
     }
     .viewer-cols[data-variants] .viewer-photo-color,
     .viewer-cols[data-variants] .viewer-unit .viewer-text {
@@ -874,11 +820,8 @@
   }
   /* Fenêtre basse : un peu moins d'air entre le nom, le choix et le contenu, pour que le bloc reste entier. */
   @media (min-width: 1024px) and (max-height: 719px) {
-    .viewer:has(.viewer-cols[data-variants]) .viewer-title {
+    .viewer:has(.viewer-cols[data-variants]) .viewer-head {
       margin-bottom: 2px;
-    }
-    .viewer:has(.viewer-cols[data-variants]) .viewer-switch {
-      margin-block: 2px 10px;
     }
   }
   /* Fenêtre basse : la photo cède un peu de hauteur pour que le bloc reste entier (après la règle générale ci-dessus). */

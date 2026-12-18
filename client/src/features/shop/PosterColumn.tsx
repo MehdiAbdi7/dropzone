@@ -89,7 +89,7 @@ export default function PosterColumn({
               <li key={color} title={color}>
                 {slug ? (
                   <Link
-                    href={`/produits/${slug}/couleurs?apercu=${encodeURIComponent(color)}`}
+                    href={modelHref(slug)}
                     className="poster-swatch-link"
                     aria-label={`Voir le ${model.name} en ${color}`}
                   >
@@ -123,7 +123,7 @@ export default function PosterColumn({
         ) : null}
         {status ? <p className="font-semibold text-ink">{status}</p> : null}
         {!status && (newOut || dealOut) ? (
-          <p className="font-semibold text-ink">
+          <p className="budget-text font-semibold">
             {outOfBudget ? "Hors de votre budget" : `${CONDITION_LABELS[newOut ? "new" : "refurbished"]} hors budget`}
           </p>
         ) : null}
@@ -141,7 +141,7 @@ export default function PosterColumn({
   }
   return (
     <div className={`${className} poster-column-linked neon-deco ${outOfBudget ? "out-of-budget" : ""}`}>
-      <Link href={modelHref(slug, model.colors)} className="poster-link" aria-label={model.name} />
+      <Link href={modelHref(slug)} className="poster-link" aria-label={model.name} />
       {body}
     </div>
   );

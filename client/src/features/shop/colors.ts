@@ -22,10 +22,9 @@ export function colorHref(slug: string, color: string, step?: "neuf" | "occasion
   return step ? `/produits/${slug}/couleurs?etat=${step}&couleur=${name}` : `/produits/${slug}?couleur=${name}`;
 }
 
-// Le lien d'un modèle depuis l'affiche de sa série. Un modèle à couleurs va droit à sa page des couleurs (02/12) : passer
-// par /produits/<slug> faisait calculer deux pages, la première ne faisant que rediriger (environ 0,5 s perdue).
-export function modelHref(slug: string, colors: readonly string[]): string {
-  return colors.length > 0 ? `/produits/${slug}/couleurs` : `/produits/${slug}`;
+// Le lien d'un modèle depuis l'affiche de sa série : la page du modèle, où l'on choisit d'abord Neuf ou Occasion (18/12).
+export function modelHref(slug: string): string {
+  return `/produits/${slug}`;
 }
 
 // L'icône de la catégorie, quand une couleur n'a pas encore sa photo (décision de Mehdi).

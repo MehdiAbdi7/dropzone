@@ -96,7 +96,7 @@ export default function BudgetPicker({
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto max-h-[92dvh] w-[min(26rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-left text-base font-normal tracking-normal text-ink normal-case backdrop:bg-black/70 max-sm:mb-2"
+        className="budget-dialog m-auto max-h-[92dvh] w-[min(26rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-left text-base font-normal tracking-normal text-ink normal-case backdrop:bg-black/70 max-sm:mb-2"
       >
         <form onSubmit={submit} className="space-y-4 p-4">
           <div className="flex items-center justify-between gap-3">

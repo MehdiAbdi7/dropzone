@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Options, ProductDetail, Variant } from "@/types/api";
-import { conditionColumns } from "./choiceColumns";
+import { conditionColumns, posterSpecLines } from "./choiceColumns";
 import { uniformPhoto } from "./photos";
 
 const variant = (options: Options, stock: number, price: number, condition: Variant["condition"] = "new", warrantyMonths = 12): Variant => ({
@@ -79,8 +79,8 @@ describe("photos des colonnes du choix de l'état", () => {
 describe("conditionColumns", () => {
   it("donne Neuf scellé puis Occasion, sans couleur choisie : tout le stock du modèle", () => {
     const [fresh, deal] = conditionColumns(product(), null);
-    expect(fresh).toMatchObject({ lines: ["4 en stock", "Garantie 12 mois"], href: "/produits/iphone-17-pro-max/neuf" });
-    expect(deal).toMatchObject({ lines: ["1 appareil", "Garantie 6 mois"], href: "/produits/iphone-17-pro-max/occasion" });
+    expect(fresh).toMatchObject({ lines: ["4 neufs disponibles", "Garantie 12 mois"], href: "/produits/iphone-17-pro-max/couleurs?etat=neuf" });
+    expect(deal).toMatchObject({ lines: ["1 occasion disponible", "Garantie 6 mois"], href: "/produits/iphone-17-pro-max/couleurs?etat=occasion" });
   });
 
   it("donne Neuf scellé puis Occasion, comptés dans la couleur d'un ancien lien, sur sa lueur et sa photo", () => {
@@ -89,7 +89,7 @@ describe("conditionColumns", () => {
       badge: "new",
       title: "Dans sa boîte scellée",
       price: { prefix: "À partir de ", value: 352000 },
-      lines: ["4 en stock", "Garantie 12 mois"],
+      lines: ["4 neufs disponibles", "Garantie 12 mois"],
       glow: "Orange cosmique",
       image: "https://x/orange.webp",
       href: "/produits/iphone-17-pro-max/couleurs?etat=neuf&couleur=Orange%20cosmique",
@@ -98,20 +98,35 @@ describe("conditionColumns", () => {
       badge: "deal",
       title: "Testé et décrit pièce par pièce",
       price: { prefix: "À partir de ", value: 310000 },
-      lines: ["1 appareil", "Garantie 6 mois"],
+      lines: ["1 occasion disponible", "Garantie 6 mois"],
       href: "/produits/iphone-17-pro-max/couleurs?etat=occasion&couleur=Orange%20cosmique",
     });
   });
 
   it("grise une colonne sans stock dans la couleur", () => {
     const [fresh, deal] = conditionColumns(product(), "Argent");
-    expect(fresh).toMatchObject({ href: null, price: null, lines: ["Aucun neuf scellé en stock"] });
-    expect(deal).toMatchObject({ href: null, price: null, lines: ["Aucune occasion en stock"] });
+    expect(fresh).toMatchObject({ href: null, price: null, lines: ["Aucun neuf scellé en stock pour le moment"] });
+    expect(deal).toMatchObject({ href: null, price: null, lines: ["Aucune occasion en stock pour le moment"] });
   });
 
   it("prend la lueur du modèle sans couleur choisie", () => {
     const [fresh] = conditionColumns(product({ colors: [] }), null);
     expect(fresh.glow).toBe("Orange cosmique");
     expect(fresh.href).toBe("/produits/iphone-17-pro-max/neuf");
+  });
+});
+
+describe("les lignes de l'affiche d'un choix (18/12 : comme l'affiche de la série)", () => {
+  it("montre les couleurs qu'on a en stock dans chaque état", () => {
+    const [fresh, deal] = conditionColumns(product(), null);
+    expect(fresh.colors).toEqual(["Orange cosmique"]);
+    expect(deal.colors).toEqual(["Orange cosmique"]);
+  });
+
+  it("5 caractéristiques sur un téléphone, 4 ailleurs, sans ce qui change d'un PC à l'autre", () => {
+    const specs = { Écran: "6,9 pouces", Puce: "A19", "Appareil photo": "48 Mpx", Batterie: "5000 mAh", Connecteur: "USB-C", Poids: "230 g" };
+    expect(posterSpecLines(product({ specs }))).toHaveLength(5);
+    const laptop = product({ category: { name: "PC", slug: "pc", kind: "laptop" }, specs: { Écran: "14 pouces", RAM: "16 Go", Processeur: "Core i5" } } as Partial<ProductDetail>);
+    expect(posterSpecLines(laptop).map(([key]) => key)).toEqual(["Écran"]);
   });
 });

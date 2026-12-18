@@ -80,8 +80,8 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
             `Ajouter au panier · ${formatPrice(variant.price * quantity)}`
           )}
         </button>
-        {/* aria-live : un lecteur d'écran annonce l'ajout. */}
-        <p aria-live="polite" className="text-sm">
+        {/* aria-live : un lecteur d'écran annonce l'ajout. `empty:hidden` : vide, il ne prend pas la place d'un 2e élément (12 px d'écart qui décalaient le bouton). */}
+        <p aria-live="polite" className="text-sm empty:hidden">
           {added ? (
             <Link href="/panier" className="font-semibold text-blue-ink underline">
               Ajouté. Voir le panier

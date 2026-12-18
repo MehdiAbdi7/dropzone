@@ -5,6 +5,7 @@ import { CONDITION_LABELS } from "@/config/catalog";
 import type { BrandSeries, Category, ProductDetail, SeriesPoster } from "@/types/api";
 import { colorHref, ofColor } from "./colors";
 import type { JourneyCondition } from "./journey";
+import { conditionHref } from "./variantViewerRules";
 
 export type JourneyChoice = {
   label: string;
@@ -77,7 +78,7 @@ export function conditionChoices(product: ProductDetail, current: JourneyConditi
   ).map((condition) => ({
     label: CONDITION_LABELS[condition],
     detail: "",
-    href: `/produits/${product.slug}/${condition === "new" ? "neuf" : "occasion"}`,
+    href: conditionHref(product, condition),
     selected: condition === current,
   }));
 }

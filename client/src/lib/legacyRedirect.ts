@@ -47,15 +47,20 @@ export function retiredProductRedirect(slug: string, apiAnswers: boolean): strin
 
 // Les pages produit sont gardées en cache (05/12) : elles ne lisent plus l'adresse côté serveur. Un lien avec des
 // paramètres de couleur (ancienne fiche, story Instagram vers le neuf ou l'occasion) part vers la page des couleurs.
-// null : rien à faire. Un modèle sans couleurs qui arrive là est renvoyé à sa fiche par la page des couleurs.
+// Depuis le 18/12, Neuf ou Occasion se choisit d'abord : une ancienne fiche `?couleur=` et la page des couleurs sans état
+// ni variante repartent vers la page du modèle. null : rien à faire. Un modèle sans couleurs qui arrive à la page des
+// couleurs est renvoyé à sa fiche par cette page.
 export function productQueryRedirect(pathname: string, params: URLSearchParams): string | null {
   const [, root, slug, step, ...rest] = pathname.split("/");
   if (root !== "produits" || !slug || rest.length > 0) return null;
   const query = new URLSearchParams();
   if (step === undefined) {
-    const color = params.get("couleur");
-    if (color) query.set("apercu", color);
-  } else if (step === "neuf" || step === "occasion") {
+    return params.has("couleur") ? `/produits/${slug}` : null;
+  }
+  if (step === "couleurs") {
+    return params.has("etat") || params.has("variante") ? null : `/produits/${slug}`;
+  }
+  if (step === "neuf" || step === "occasion") {
     for (const key of ["couleur", "apercu", "variante"]) {
       const value = params.get(key);
       if (value) query.set(key, value);
@@ -64,5 +69,5 @@ export function productQueryRedirect(pathname: string, params: URLSearchParams):
       return `/produits/${slug}/couleurs?${new URLSearchParams([["etat", step], ...query])}`;
     }
   }
-  return query.size > 0 ? `/produits/${slug}/couleurs?${query}` : null;
+  return null;
 }

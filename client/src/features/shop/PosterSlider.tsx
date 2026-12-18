@@ -11,10 +11,13 @@ import { usePosterFit } from "./usePosterFit";
 export default function PosterSlider({
   names,
   layout,
+  pair: pairOnPhone = false,
   children,
 }: {
   names: string[];
   layout: "columns" | "slider";
+  // Deux cartes côte à côte sur téléphone, sans glissement : le choix Neuf / Occasion (18/12).
+  pair?: boolean;
   children: ReactNode;
 }) {
   const trackRef = useRef<HTMLUListElement>(null);
@@ -27,6 +30,7 @@ export default function PosterSlider({
   const count = items.length;
   const many = count > 1;
   const window3 = layout === "slider";
+  const pair = pairOnPhone && count === 2;
 
   // Tout suit le défilement : la position divisée par la largeur d'un pas.
   useEffect(() => {
@@ -69,7 +73,7 @@ export default function PosterSlider({
     <div className={`poster-frame relative ${window3 ? "poster-frame-window" : ""}`}>
       <ul
         ref={trackRef}
-        className={`poster-track ${window3 ? "poster-track-window" : "poster-track-fit"} ${many ? "" : "poster-track-single"}`}
+        className={`poster-track ${window3 ? "poster-track-window" : "poster-track-fit"} ${many ? "" : "poster-track-single"} ${pair ? "poster-track-pair" : ""}`}
         style={{ "--cols": count } as CSSProperties}
       >
         {items.map((item, i) => (
@@ -77,11 +81,11 @@ export default function PosterSlider({
             {item}
           </li>
         ))}
-        {many ? <li aria-hidden="true" className="poster-spacer" /> : null}
+        {many && !pair ? <li aria-hidden="true" className="poster-spacer" /> : null}
       </ul>
       {/* Plus de morceau du voisin qui dépasse sur téléphone (02/12) : la flèche dit qu'il y a un autre modèle de ce côté. */}
-      {many && index > 0 ? <EdgeHint side="left" onClick={() => goTo(index - 1)} label="Modèle précédent" className={arrows} /> : null}
-      {many && more ? <EdgeHint side="right" onClick={() => goTo(index + 1)} label="Modèle suivant" className={arrows} /> : null}
+      {many && !pair && index > 0 ? <EdgeHint side="left" onClick={() => goTo(index - 1)} label="Modèle précédent" className={arrows} /> : null}
+      {many && !pair && more ? <EdgeHint side="right" onClick={() => goTo(index + 1)} label="Modèle suivant" className={arrows} /> : null}
     </div>
   );
 }

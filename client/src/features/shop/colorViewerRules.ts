@@ -41,11 +41,6 @@ export function viewerColors(product: ProductDetail): ViewerColor[] {
   });
 }
 
-// Le nombre d'exemplaires en stock d'un état, toutes couleurs et configurations (le nombre à côté de Neuf / Occasion).
-export function unitsInStock(variants: Variant[], condition: JourneyCondition): number {
-  return variants.filter((variant) => variant.condition === condition).reduce((sum, variant) => sum + variant.stock, 0);
-}
-
 // Dans l'état demandé ; sans état connu (entrée de référence), dans au moins un des deux.
 export function isAvailable(color: ViewerColor, condition: JourneyCondition | null): boolean {
   return condition ? color[condition] !== null : color.new !== null || color.refurbished !== null;
@@ -131,17 +126,6 @@ export type ViewerParams = {
 };
 
 const first = (param: string | string[] | undefined) => (Array.isArray(param) ? param[0] : param);
-
-// L'état montré à l'arrivée (29/11, demande de Mehdi : le choix Neuf / Occasion est dans la visionneuse, plus
-// une étape à part) : celui de l'adresse (`?etat=`) s'il a du stock, sinon le neuf, sinon l'occasion, sinon le neuf.
-export function startCondition(colors: ViewerColor[], params: ViewerParams): JourneyCondition {
-  const etat = first(params.etat);
-  const asked: JourneyCondition | null = etat === "neuf" ? "new" : etat === "occasion" ? "refurbished" : null;
-  if (asked) {
-    return asked;
-  }
-  return CONDITIONS.find((one) => colors.some((color) => color[one] !== null)) ?? "new";
-}
 
 // Où la visionneuse démarre : sur les offres d'une couleur si l'adresse le demande et qu'il y a de quoi les
 // montrer (un lien périmé, une couleur vendue entre-temps : retour au mode couleurs, jamais une page vide).
