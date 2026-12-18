@@ -377,7 +377,7 @@
      mettent côte à côte et « Fiche technique », plus longue, prend toute la largeur dessous. */
   .spec-groups {
     display: grid;
-    gap: 14px 28px;
+    gap: 22px 36px;
   }
   @media (min-width: 768px) {
     .spec-groups {
@@ -388,8 +388,8 @@
     }
   }
   .spec-group-title {
-    margin-bottom: 2px;
-    padding-bottom: 4px;
+    margin-bottom: 4px;
+    padding-bottom: 6px;
     border-bottom: 1px solid var(--line);
     font-size: 0.6875rem;
     font-weight: 700;
@@ -402,7 +402,7 @@
     grid-template-columns: 6.5rem minmax(0, 1fr);
     gap: 12px;
     min-width: 0;
-    padding: 3px 0;
+    padding: 7px 0;
     border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
     font-size: 0.875rem;
   }

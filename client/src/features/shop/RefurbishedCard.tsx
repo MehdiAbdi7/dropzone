@@ -60,7 +60,7 @@ export default function RefurbishedCard({
 
   return (
     <article
-      className={`card neon-deco flex flex-col gap-4 p-5 ${roomy ? "lg:gap-3 lg:px-5 lg:py-4" : "lg:gap-2 lg:px-4 lg:py-3"}`}
+      className={`card neon-deco flex flex-col gap-4 p-5 ${roomy ? "lg:gap-3 lg:px-5 lg:py-4" : "lg:gap-5 lg:px-6 lg:py-5"}`}
     >
       <BudgetNote price={variant.price} />
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
@@ -95,7 +95,7 @@ export default function RefurbishedCard({
       ) : null}
 
       <div
-        className={`grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] ${roomy ? "lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-5" : "lg:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]"}`}
+        className={`grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] ${roomy ? "lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-5" : "lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-6"}`}
       >
         <DeviceDiagram
           kind={diagramKind}
@@ -133,7 +133,7 @@ export default function RefurbishedCard({
       </div>
 
       {ownRows.length + modelRows.length > 0 ? (
-        <section aria-label="Caractéristiques de cet appareil" className={`border-t border-line pt-3 ${roomy ? "lg:pt-2.5" : "lg:pt-1.5"}`}>
+        <section aria-label="Caractéristiques de cet appareil" className={`border-t border-line pt-3 ${roomy ? "lg:pt-2.5" : "lg:pt-3"}`}>
           <h3 className="sr-only">Caractéristiques</h3>
           <SpecList rows={[...ownRows, ...modelRows]} compact roomy={roomy} />
         </section>

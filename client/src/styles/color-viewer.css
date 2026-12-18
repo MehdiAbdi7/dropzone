@@ -530,6 +530,18 @@
       max-height: max(15rem, calc(100svh - 22.5rem));
     }
   }
+  /* De l'air (18/12, « on doit pouvoir respirer ») : sur ordinateur la fiche d'une occasion n'est plus enfermée dans la hauteur de
+     l'écran avec son propre défilement ; elle prend sa hauteur, la page défile, et le bouton d'ajout reste collé en bas de l'écran. */
+  @media (min-width: 1024px) {
+    .viewer :is(.viewer-offers, .viewer-units) article.card {
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    .viewer :is(.viewer-offers, .viewer-units) .buy-dock {
+      position: sticky;
+      bottom: 12px;
+    }
+  }
   .viewer-back {
     justify-self: start;
     min-height: 44px;
