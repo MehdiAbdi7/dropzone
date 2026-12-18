@@ -65,7 +65,7 @@ export default function ChoiceColumn({
           {column.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
-          {outOfBudget ? <p className="font-semibold text-ink">Hors de votre budget</p> : null}
+          {outOfBudget ? <p className="budget-text font-semibold">Hors de votre budget</p> : null}
         </div>
       )}
       {off ? null : (

@@ -123,7 +123,7 @@ export default function PosterColumn({
         ) : null}
         {status ? <p className="font-semibold text-ink">{status}</p> : null}
         {!status && (newOut || dealOut) ? (
-          <p className="font-semibold text-ink">
+          <p className="budget-text font-semibold">
             {outOfBudget ? "Hors de votre budget" : `${CONDITION_LABELS[newOut ? "new" : "refurbished"]} hors budget`}
           </p>
         ) : null}

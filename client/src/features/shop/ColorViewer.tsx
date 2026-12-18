@@ -328,7 +328,7 @@ export default function ColorViewer({
                     </span>
                     <p className="viewer-text">{lines[0].text}</p>
                     {outOfBudget(color.name) ? (
-                      <div className="viewer-hint">
+                      <div className="viewer-hint budget-text">
                         Hors de votre budget. <BudgetControl variant="link" />
                       </div>
                     ) : null}

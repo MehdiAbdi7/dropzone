@@ -41,7 +41,7 @@ Mes choix (à corriger) :
 1. `/produits/[slug]` n'est plus redirigé vers `/couleurs` pour les appareils à visionneuse : il montre l'écran d'état pour tous les appareils.
 2. Les cartes mènent à `/produits/[slug]/neuf` et `/occasion`, qui redirigent déjà vers `/couleurs?etat=neuf|occasion` pour les modèles à visionneuse.
 3. `/couleurs` lit l'état dans l'adresse et le garde fixe. Le sélecteur Neuf / Occasion est retiré des deux visionneuses (`ColorViewer`, `VariantExplorer`).
-4. Une adresse `/couleurs` sans `etat` et sans `variante` renvoie vers l'écran d'état en gardant `apercu` et `couleur` : la couleur choisie sur l'affiche d'une série reste présélectionnée après le choix de l'état. Une adresse avec `variante` (lien de story) prend l'état de cette variante et saute l'étape.
+4. Une adresse `/couleurs` sans `etat` et sans `variante` renvoie vers l'écran d'état (redirection dans `proxy.ts`, sans flash). Une adresse avec `variante` ou `etat` (lien de story, pastille de couleur d'une affiche de série) saute l'étape. **Écart assumé** : une couleur présélectionnée (`apercu`, ancien `?couleur=`) est perdue, la pastille de couleur d'une affiche de série mène à la page du modèle (YAGNI : garder la couleur demandait de rendre la page du modèle dépendante de l'adresse, donc plus préparable d'avance).
 5. Parcours (`journey.ts`) : l'étape « État » existe pour tous les appareils, avant l'étape finale. Les libellés de l'étape finale ne mentionnent plus l'état (par exemple « Couleur et offres » pour les smartphones, « Votre appareil » pour PC et tablettes). La barre compte une étape de plus pour ces appareils, et le compte ne change pas en route (les parcours de la catégorie et de la série incluent déjà l'étape).
 6. Pour changer d'état plus tard : le bouton retour et l'étape « État » de la barre. Pas de nouveau sélecteur.
 
@@ -51,3 +51,9 @@ Mes choix (à corriger) :
 - Le texte exact de l'état sans stock : le texte actuel est « Aucun neuf scellé en stock » et « Aucune occasion en stock ». Vérifier à l'écran qu'il ressort assez, sinon ajouter un badge.
 - Les tests à mettre à jour : `journey.test.ts`, `colorViewerRules.test.ts`, les tests de la visionneuse des variantes et ceux des colonnes de choix.
 - À vérifier à l'écran : mobile et ordinateur, un smartphone à couleurs, un PC, un modèle sans couleurs, un modèle sans neuf, un modèle sans occasion.
+
+## Ajouts demandés en cours de route (18/12)
+
+- Les cartes disent combien il y a de neufs et d'occasions disponibles.
+- Dans la visionneuse de couleurs des smartphones : plus de flèches ni de glissement, seules les puces de couleur changent la couleur.
+- Tout ce qui touche au budget est vert (note « hors budget », mentions sur les cartes, fenêtre de réglage).

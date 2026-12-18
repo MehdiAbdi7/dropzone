@@ -889,6 +889,29 @@
       padding-inline: 10px;
     }
   }
+  /* Tout ce qui parle du budget est vert (18/12, demande de Mehdi) : les mentions « hors budget », la note en tête de
+     fiche, et la fenêtre où l'on règle le budget (fourchette cochée, champ en saisie, titre). */
+  .budget-text,
+  .viewer-hint.budget-text,
+  .budget-dialog h2 {
+    color: color-mix(in srgb, #4f9274 70%, var(--ink));
+  }
+  .budget-note {
+    border-color: color-mix(in srgb, #4f9274 75%, var(--surface));
+    background: color-mix(in srgb, #4f9274 14%, var(--surface));
+  }
+  .budget-dialog .chip:hover {
+    border-color: #4f9274;
+  }
+  .budget-dialog .chip[aria-pressed="true"] {
+    background: #2f6b4f;
+    border-color: #2f6b4f;
+    color: #fff;
+  }
+  .budget-dialog .input:focus {
+    border-color: #4f9274;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #4f9274 22%, transparent);
+  }
   .budget-confirm {
     border-color: #2f6b4f;
     background: #2f6b4f;
