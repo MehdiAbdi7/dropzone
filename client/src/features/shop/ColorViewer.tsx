@@ -227,9 +227,10 @@ export default function ColorViewer({
     >
       <p className="text-gradient viewer-brand">DropZone</p>
       <h1 className="poster-title viewer-title">{product.name}</h1>
-      <p className="viewer-sub">
-        {CONDITION_LABELS[condition].toUpperCase()} · TOUTES LES COULEURS · {colors.length}
-      </p>
+      <p className="viewer-sub">TOUTES LES COULEURS · {colors.length}</p>
+      <div className="viewer-state">
+        <span className={`badge ${condition === "new" ? "badge-new" : "badge-refurb"}`}>{CONDITION_LABELS[condition]}</span>
+      </div>
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}

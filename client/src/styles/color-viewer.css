@@ -63,8 +63,18 @@
   .viewer-title {
     font-size: 1.6rem;
     margin-top: 2px;
-    /* De l'air sous le nom (18/12) : le choix Neuf / Occasion qui le séparait de la photo n'est plus là. */
-    margin-bottom: 14px;
+  }
+  /* L'état choisi avant cette page (18/12) : une pastille sous le nom, toujours visible (la ligne en capitales, elle, se cache
+     sur une fenêtre basse). Elle sépare aussi le nom de la photo, que le choix Neuf / Occasion d'avant séparait déjà. */
+  .viewer-state {
+    display: flex;
+    justify-content: center;
+    margin: 10px 0 18px;
+  }
+  @media (min-width: 768px) {
+    .viewer-state {
+      margin: 12px 0 26px;
+    }
   }
   .viewer-sub {
     margin: 6px 0 8px;
@@ -75,7 +85,6 @@
   @media (min-width: 768px) {
     .viewer-title {
       font-size: 1.9rem;
-      margin-bottom: 22px;
     }
   }
 

@@ -59,7 +59,10 @@ export default function VariantExplorer({ product, palette, params }: { product:
       <section className="viewer neon-deco" aria-label={`Variantes du ${product.name}`} style={{ "--viewer-dir": view.direction } as CSSProperties}>
         <p className="text-gradient viewer-brand">DropZone</p>
         <h1 className="poster-title viewer-title">{product.name}</h1>
-        <p className="viewer-sub">{CONDITION_LABELS[condition].toUpperCase()} · NOS APPAREILS EN STOCK</p>
+        <p className="viewer-sub">NOS APPAREILS EN STOCK</p>
+      <div className="viewer-state">
+        <span className={`badge ${condition === "new" ? "badge-new" : "badge-refurb"}`}>{CONDITION_LABELS[condition]}</span>
+      </div>
         <div className="viewer-cols" data-variants="">
           <div className="viewer-left neon-deco">
             {/* La couleur est posée à côté du PC (06/12, « la couleur à côté du PC ») ; sur ordinateur la fiche la donne déjà. */}
