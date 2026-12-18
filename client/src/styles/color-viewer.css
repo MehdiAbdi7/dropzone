@@ -63,6 +63,8 @@
   .viewer-title {
     font-size: 1.6rem;
     margin-top: 2px;
+    /* De l'air sous le nom (18/12) : le choix Neuf / Occasion qui le séparait de la photo n'est plus là. */
+    margin-bottom: 14px;
   }
   .viewer-sub {
     margin: 6px 0 8px;
@@ -73,6 +75,7 @@
   @media (min-width: 768px) {
     .viewer-title {
       font-size: 1.9rem;
+      margin-bottom: 22px;
     }
   }
 
@@ -239,6 +242,7 @@
   @media (min-width: 1024px) {
     .viewer-dots {
       justify-content: flex-start;
+      margin-bottom: 20px;
     }
   }
   .viewer-dot {
@@ -295,6 +299,8 @@
   @media (min-width: 1024px) {
     .viewer-avail {
       align-items: flex-start;
+      gap: 12px;
+      padding-top: 18px;
     }
   }
   /* La description du produit dans la colonne de droite : cachée sur téléphone (elle est sous le conteneur). */
@@ -305,7 +311,7 @@
     .viewer-desc {
       display: block;
       max-width: 42ch;
-      margin-top: 16px;
+      margin-top: 22px;
       font-size: 0.9375rem;
       line-height: 1.55;
       color: rgb(var(--on-panel) / 0.7);
