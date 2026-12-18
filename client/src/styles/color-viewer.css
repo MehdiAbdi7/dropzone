@@ -524,7 +524,9 @@
       position: sticky;
       bottom: 0;
       z-index: 1;
-      background: var(--color-surface);
+      /* Sans fond plein (18/12, « un fond derrière le bouton ») : le fond blanc faisait une plaque sur la carte ; le texte qui passe dessous est juste flouté. */
+      background: transparent;
+      backdrop-filter: blur(6px);
     }
   }
   /* Ordinateur à fenêtre basse (05/12, « sur tout type d'écran ») : le titre, le choix Neuf / Occasion et leurs marges se
