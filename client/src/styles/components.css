@@ -372,6 +372,50 @@
       scrollbar-color: var(--blue) transparent;
     }
   }
+  /* Les caractéristiques d'une carte en blocs (18/12, « une organisation pro ») : un titre discret, puis une ligne par caractéristique
+     (libellé à gauche, valeur à droite, partout pareil). Quand la carte est assez large, « L'appareil » et « État et garantie » se
+     mettent côte à côte et « Fiche technique », plus longue, prend toute la largeur dessous. */
+  .spec-groups {
+    display: grid;
+    gap: 14px 28px;
+  }
+  @media (min-width: 768px) {
+    .spec-groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .spec-group:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+  .spec-group-title {
+    margin-bottom: 2px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--blue-ink);
+  }
+  .spec-cell {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+    padding: 3px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+    font-size: 0.875rem;
+  }
+  .spec-cell dt {
+    color: var(--ink-muted);
+  }
+  .spec-cell dd {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .spec-group-list[data-roomy] .spec-cell {
+    font-size: 1rem;
+  }
   /* Les badges des cartes produit. */
   .badge {
     display: inline-flex;

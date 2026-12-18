@@ -44,7 +44,7 @@ export default function NewCard({ variant, palette, specs = [], budgeted = true 
 
       {ownRows.length + modelRows.length > 0 ? (
         <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3 lg:pt-1.5">
-          <h3 className="mb-1 font-display text-lg font-bold">Caractéristiques</h3>
+          <h3 className="sr-only">Caractéristiques</h3>
           <SpecList rows={[...ownRows, ...modelRows]} compact />
         </section>
       ) : null}

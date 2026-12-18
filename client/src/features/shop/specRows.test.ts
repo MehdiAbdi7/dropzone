@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProductDetail, Variant } from "@/types/api";
-import { isLongValue, longLast, modelSpecs, unitRows, withoutRows } from "./specRows";
+import { groupRows, modelSpecs, unitRows, withoutRows } from "./specRows";
 
 const variant = (patch: Partial<Variant>): Variant =>
   ({ reference: "A", options: { Couleur: "Titane noir", SIM: "Une SIM", Stockage: "256 Go" }, condition: "refurbished", stock: 1, ...patch }) as unknown as Variant;
@@ -32,19 +32,27 @@ describe("unitRows", () => {
   });
 });
 
-// La carte sur deux colonnes (05/12) : les valeurs longues (appareil photo, écran) prennent toute la largeur, à la fin,
-// pour ne pas laisser de trou à côté d'une ligne courte.
-describe("longLast", () => {
+describe("groupRows", () => {
   const camera = "Triple : principal 48 Mpx, ultra grand-angle 48 Mpx et téléobjectif 12 Mpx";
+  const rows: [string, string][] = [
+    ["Couleur", "Noir"],
+    ["Stockage", "256 Go"],
+    ["Cycle de charge", "77"],
+    ["Garantie", "6 mois"],
+    ["Écran", "6,9 pouces"],
+    ["Appareil photo", camera],
+  ];
 
-  it("repère une valeur trop longue pour une colonne", () => {
-    expect(isLongValue(camera)).toBe(true);
-    expect(isLongValue("Une SIM + eSIM")).toBe(false);
+  it("range les lignes en blocs : l'appareil, son état, la fiche technique", () => {
+    expect(groupRows(rows).map((group) => [group.title, group.rows.map(([label]) => label)])).toEqual([
+      ["L'appareil", ["Couleur", "Stockage"]],
+      ["État et garantie", ["Cycle de charge", "Garantie"]],
+      ["Fiche technique", ["Écran", "Appareil photo"]],
+    ]);
   });
 
-  it("met les lignes longues à la fin sans changer l'ordre des autres", () => {
-    const rows: [string, string][] = [["Appareil photo", camera], ["RAM", "8 Go"], ["Puce", "A18 Pro"]];
-    expect(longLast(rows).map(([label]) => label)).toEqual(["RAM", "Puce", "Appareil photo"]);
+  it("saute un bloc vide", () => {
+    expect(groupRows([["Écran", "6 pouces"]]).map((group) => group.title)).toEqual(["Fiche technique"]);
   });
 });
 

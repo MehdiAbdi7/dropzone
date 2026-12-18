@@ -95,7 +95,7 @@ export default function RefurbishedCard({
       ) : null}
 
       <div
-        className={`grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] ${roomy ? "lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-5" : "lg:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]"}`}
+        className={`grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] ${roomy ? "lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-5" : "lg:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]"}`}
       >
         <DeviceDiagram
           kind={diagramKind}
@@ -134,7 +134,7 @@ export default function RefurbishedCard({
 
       {ownRows.length + modelRows.length > 0 ? (
         <section aria-label="Caractéristiques de cet appareil" className={`border-t border-line pt-3 ${roomy ? "lg:pt-2.5" : "lg:pt-1.5"}`}>
-          <h3 className="mb-1 font-display text-lg font-bold">Caractéristiques</h3>
+          <h3 className="sr-only">Caractéristiques</h3>
           <SpecList rows={[...ownRows, ...modelRows]} compact roomy={roomy} />
         </section>
       ) : null}

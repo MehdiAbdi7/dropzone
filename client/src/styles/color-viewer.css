@@ -487,6 +487,12 @@
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) {
       grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     }
+    /* Écran large (18/12) : la carte prend plus de place, pour que ses deux colonnes et ses blocs respirent. */
+    @media (min-width: 1280px) {
+      .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) {
+        grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+      }
+    }
     .viewer:has(.viewer-offers) .viewer-offers {
       gap: 6px;
     }

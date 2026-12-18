@@ -37,14 +37,26 @@ export function unitRows(variant: Variant): SpecRow[] {
   return rows;
 }
 
-// Une valeur trop longue pour une demi-largeur de carte. Un morceau d'interface (la pastille de couleur) est court.
-export function isLongValue(value: unknown): boolean {
-  return typeof value === "string" && value.length > 32;
-}
+// Le tableau d'une carte en trois blocs (18/12, remarque de Mehdi : « des caractéristiques qui ont un truc en commun, toujours côte
+// à côte, une organisation pro ») : ce qu'est l'appareil (couleur, stockage, RAM, SIM, boîte), son état et ses papiers (batterie,
+// garantie, référence), puis la fiche technique du modèle (écran, puce, appareil photo…). Dans chaque bloc, une ligne par
+// caractéristique (libellé, valeur) : jamais deux par deux puis d'un coup une seule. Les deux premiers blocs se mettent côte à côte
+// quand il y a la place (CSS, `spec-groups`).
+export type SpecGroup<Row extends [string, unknown]> = { title: string; rows: Row[] };
 
-// Les lignes longues à la fin (elles prennent toute la largeur) : les courtes se suivent deux par deux sans trou.
-export function longLast<Row extends [string, unknown]>(rows: Row[]): Row[] {
-  return [...rows.filter(([, value]) => !isLongValue(value)), ...rows.filter(([, value]) => isLongValue(value))];
+const DEVICE_LABELS = new Set([...OPTION_ORDER, "Boîte"]);
+const CONDITION_LABELS = new Set(["Cycle de charge", "Garantie", "Origine", "Référence"]);
+
+export function groupRows<Row extends [string, unknown]>(rows: Row[]): SpecGroup<Row>[] {
+  const pick = (test: (label: string) => boolean) => rows.filter(([label]) => test(label));
+  const device = pick((label) => DEVICE_LABELS.has(label));
+  const papers = pick((label) => CONDITION_LABELS.has(label));
+  const technical = pick((label) => !DEVICE_LABELS.has(label) && !CONDITION_LABELS.has(label));
+  return [
+    { title: "L'appareil", rows: device },
+    { title: "État et garantie", rows: papers },
+    { title: "Fiche technique", rows: technical },
+  ].filter((group) => group.rows.length > 0);
 }
 
 // Les caractéristiques du modèle sans celles que l'appareil dit déjà (son stockage, sa RAM) : une ligne, une seule fois.
