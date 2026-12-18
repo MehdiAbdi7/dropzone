@@ -4,6 +4,7 @@ import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { requireSlug } from "../../utils/slugify.js";
 import type { BrandPatch } from "./brand.schema.js";
+import { removeComposition } from "../stage/stage.service.js";
 
 // Le slug sert dans l'URL de la Boutique (/boutique/smartphones/samsung).
 const brandSlug = (name: string) => requireSlug(name, "Le nom de la marque doit contenir des lettres latines ou des chiffres");
@@ -64,4 +65,6 @@ export async function setBrandLogo(id: number, file: Express.Multer.File | undef
 // ON DELETE RESTRICT : une marque utilisée par un produit est refusée par la base (P2003 → 409).
 export async function deleteBrand(id: number) {
   await prisma.brand.delete({ where: { id } });
+  // Un type d'accessoires emporte la composition de sa tuile (sans effet pour une marque d'appareils).
+  await removeComposition("type", id);
 }

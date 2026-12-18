@@ -12,7 +12,7 @@ export default function AccessoryCard({ item, onOpen }: { item: AccessoryItem; o
     <button
       type="button"
       onClick={onOpen}
-      className="card neon-deco group flex w-full flex-col gap-2 p-2 text-start transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]"
+      className="card neon-deco backdrop-blur-none group flex w-full flex-col gap-2 p-2 text-start transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]"
     >
       <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-surface-2/60">
         <StandPhoto src={item.image} alt="" sizes="(min-width: 1024px) 240px, 45vw" />

@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { Category, ProductKind, ProductStatus } from "@/types/api";
+import type { AccessoryCatalog, Category, ProductKind, ProductStatus } from "@/types/api";
 import { data, imageForm } from "./shared";
 
 // Le Catalogue : catégories, marques, modèles d'appareils et séries.
@@ -124,6 +124,12 @@ const catalogApi = api.injectEndpoints({
       transformResponse: data<Category[]>,
       // « Stage » aussi : la composition d'une catégorie est rangée avec les photos du socle.
       providesTags: ["Categories", "Stage"],
+    }),
+    // Les types d'une catégorie d'accessoires avec leur composition (« Stage »), pour Personnalisation.
+    accessoryCatalog: build.query<AccessoryCatalog, string>({
+      query: (slug) => `/accessories/${slug}`,
+      transformResponse: data<AccessoryCatalog>,
+      providesTags: ["Brands", "Stage"],
     }),
     createCategory: build.mutation<Category, { name: string; kind: ProductKind }>({
       query: (body) => ({ url: "/admin/categories", method: "POST", body }),
@@ -277,6 +283,7 @@ const catalogApi = api.injectEndpoints({
 });
 
 export const {
+  useAccessoryCatalogQuery,
   useCategoriesQuery,
   useCreateCategoryMutation,
   useUpdateCategoryMutation,

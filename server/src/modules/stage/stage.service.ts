@@ -6,8 +6,9 @@ import {
   EXTRA_SLOT,
   MAX_EXTRA_SLOTS,
   STAGE_SLOTS,
-  categoryIdOf,
-  categoryStageName,
+  compositionOf,
+  compositionStageName,
+  type CompositionKind,
   type StageName,
 } from "./stage.slots.js";
 
@@ -48,30 +49,30 @@ export async function stagePhotos(): Promise<StagePhotos> {
   return { hero: photosOf("hero"), deal: photosOf("deal"), labels: { hero: labelsOf("hero"), deal: labelsOf("deal") } };
 }
 
-// Une photo d'une composition de catégorie : son emplacement, son adresse et sa place (null : la
+// Une photo d'une composition (catégorie ou type d'accessoires) : son emplacement, son adresse et sa place (null : la
 // place de départ, choisie par le front).
-export type CategoryPhoto = { slot: string; url: string; x: number | null; y: number | null; w: number | null; z: number | null };
+export type CompositionPhoto = { slot: string; url: string; x: number | null; y: number | null; w: number | null; z: number | null };
 
-// Les compositions de toutes les catégories d'un coup, rangées par numéro de catégorie : les
-// photos de chaque catégorie suivent l'ordre de leurs emplacements (extra-1, extra-2…).
-export async function categoryCompositions(): Promise<Map<number, CategoryPhoto[]>> {
+// Les compositions d'une sorte d'un coup, rangées par numéro (de catégorie ou de type) : les
+// photos de chacune suivent l'ordre de leurs emplacements (extra-1, extra-2…).
+export async function compositions(kind: CompositionKind): Promise<Map<number, CompositionPhoto[]>> {
   const rows = await prisma.stageSlot.findMany({
-    where: { stage: { startsWith: "category-" }, url: { not: null } },
+    where: { stage: { startsWith: `${kind}-` }, url: { not: null } },
     select: { stage: true, slot: true, url: true, x: true, y: true, w: true, z: true },
   });
-  const compositions = new Map<number, CategoryPhoto[]>();
+  const byId = new Map<number, CompositionPhoto[]>();
   for (const { stage, url, ...row } of rows.sort((a, b) => extraNumber(a.slot) - extraNumber(b.slot))) {
-    const categoryId = categoryIdOf(stage);
-    if (categoryId !== null && url) {
-      compositions.set(categoryId, [...(compositions.get(categoryId) ?? []), { ...row, url }]);
+    const id = compositionOf(stage)?.id;
+    if (id !== undefined && url) {
+      byId.set(id, [...(byId.get(id) ?? []), { ...row, url }]);
     }
   }
-  return compositions;
+  return byId;
 }
 
-// Les photos d'une catégorie supprimée : ses lignes, puis ses images sur Cloudinary.
-export async function removeCategoryStage(categoryId: number) {
-  const stage = categoryStageName(categoryId);
+// Les photos d'une catégorie ou d'un type supprimé : ses lignes, puis ses images sur Cloudinary.
+export async function removeComposition(kind: CompositionKind, id: number) {
+  const stage = compositionStageName(kind, id);
   const rows = await prisma.stageSlot.findMany({ where: { stage }, select: { publicId: true } });
   await prisma.stageSlot.deleteMany({ where: { stage } });
   await Promise.all(rows.map((row) => deleteFromCloudinary(row.publicId)));
@@ -91,10 +92,14 @@ export async function setStagePhoto(stage: string, slot: string, file: Express.M
   if (!file) {
     throw new AppError(400, "Choisissez une image");
   }
-  // Le socle d'une catégorie n'existe que tant que la catégorie existe.
-  const categoryId = categoryIdOf(stage);
-  if (categoryId !== null && !(await prisma.category.findUnique({ where: { id: categoryId }, select: { id: true } }))) {
+  // Le socle d'une composition n'existe que tant que sa catégorie ou son type existe.
+  const composition = compositionOf(stage);
+  if (composition?.kind === "category" && !(await prisma.category.findUnique({ where: { id: composition.id }, select: { id: true } }))) {
     throw new AppError(404, "Catégorie introuvable");
+  }
+  // Un type est une marque d'une catégorie d'accessoires : une marque d'appareils n'a pas de composition.
+  if (composition?.kind === "type" && !(await prisma.brand.findFirst({ where: { id: composition.id, category: { kind: "accessory" } }, select: { id: true } }))) {
+    throw new AppError(404, "Type d'accessoires introuvable");
   }
   const previous = await prisma.stageSlot.findUnique({ where: { stage_slot: { stage, slot } } });
   // Un nouvel emplacement en plus : refusé au-delà de la limite (remplacer une photo reste permis).
