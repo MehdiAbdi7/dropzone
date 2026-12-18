@@ -333,6 +333,39 @@
   .poster-track-single {
     padding-left: 0;
   }
+  /* Neuf / Occasion (18/12) : deux cartes côte à côte sur téléphone, sans glissement ni flèche (sur ordinateur, ce sont déjà des colonnes). */
+  @media (max-width: 767px) {
+    .poster-track-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      overflow: visible;
+      padding: 0 8px 4px;
+    }
+    .poster-track-pair .poster-slide {
+      width: auto;
+      opacity: 1;
+    }
+  }
+  /* Deux cartes de la moitié de l'écran : resserrées pour que tout le choix tienne à l'arrivée, bouton compris. */
+  @media (max-width: 767px) {
+    .poster-track-pair .choice-card {
+      min-height: 0;
+      gap: 6px;
+      padding-inline: 8px;
+      padding-top: 8px;
+    }
+    .poster-track-pair .choice-card-media {
+      height: 5.5rem;
+    }
+    .poster-track-pair .choice-card h2 {
+      font-size: 0.9375rem;
+      line-height: 1.2;
+    }
+    .poster-track-pair .choice-card-cta {
+      margin-top: 4px;
+    }
+  }
   @media (min-width: 768px) {
     .poster-track {
       --slide: 30cqw;
