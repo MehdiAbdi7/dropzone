@@ -368,7 +368,7 @@
   /* Avec les grands traits de néon (19/12, demande de Mehdi : « comme le hero ») : la géométrie du hero. Le dessin occupe
      un cadre 5/4 (`--neon-w`), le socle en fait 82 % et remonte un peu : les traits sont entiers, autour du produit, qui
      se cale sur la largeur du socle. */
-  .stand:has(> .viewer-neon) > *,
+  .stand:has(> .viewer-neon, > .card-neon) > *,
   .viewer-frame:has(> .viewer-neon) > *,
   .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
     --neon-w: min(80cqw, 108cqh);
@@ -382,10 +382,10 @@
     .viewer-frame:has(> .viewer-neon) > *,
     .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
       --neon-w: min(92cqw, 115cqh);
-      --stand: calc(var(--neon-w) * 0.86);
+      --stand: calc(var(--neon-w) * 0.82);
     }
   }
-  .stand:has(> .viewer-neon) > .stand-photo {
+  .stand:has(> .viewer-neon, > .card-neon) > .stand-photo {
     inset-inline: max(6px, calc((100cqw - var(--stand) * 0.92) / 2));
   }
   .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {

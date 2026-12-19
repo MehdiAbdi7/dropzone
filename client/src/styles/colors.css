@@ -47,7 +47,6 @@
   --relief-shadow-near: rgb(52 58 104 / 0.16);
   --photo-shadow-near: rgb(30 34 66 / 0.3);
   --photo-shadow-far: rgb(30 34 66 / 0.18);
-  --card-neon-strength: 0.45;
   --card-photo-bg: #dde1f0;
   /* Les conteneurs « verre » (visionneuse, affiches, barre du parcours) : en clair, un blanc glacé aux reflets bleutés ;
      la bordure dégradée indigo, violet, rouge reste la signature. `--on-panel` : les canaux RVB du texte et des filets posés
@@ -118,7 +117,6 @@
   --relief-shadow-near: rgb(0 0 0 / 0.7);
   --photo-shadow-near: rgb(0 0 0 / 0.75);
   --photo-shadow-far: rgb(0 0 0 / 0.45);
-  --card-neon-strength: 1;
   --card-photo-bg: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
   --brand-blue: #3358ff;
   --brand-violet: #9d3ae8;

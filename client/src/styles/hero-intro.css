@@ -87,14 +87,17 @@
   /* Les néons derrière la photo d'une carte, accessoires et « Notre sélection » (19/12, demande de Mehdi) : ceux de la
      visionneuse, au-dessus du socle seulement. Une image figée (public/neon-card.svg) : le flou est dessiné une fois,
      l'animation ne change que l'opacité, donc le défilement reste léger avec beaucoup de cartes. */
+  /* Les néons des cartes : ceux du hero, placés comme lui par rapport au socle (19/12). L'image va de -100 à 700 et de
+     -60 à 520 dans le repère 600 × 480 du hero : d'où les 8/6 et les 40/600. */
   .card-neon {
     position: absolute;
-    inset: 0;
+    left: 50%;
+    bottom: calc(var(--stand-bottom) - var(--neon-w) * 0.09);
+    width: calc(var(--neon-w) * 4 / 3);
+    aspect-ratio: 800 / 580;
+    translate: -50% 0;
     pointer-events: none;
-    background: url("/neon-card.svg") center / cover no-repeat;
-    clip-path: inset(0 0 calc(8px + var(--plinth-h) * 0.7) 0);
-    /* Atténués en clair : à pleine force ils mangeaient les produits blancs. `filter`, car l'animation tient l'opacité. */
-    filter: opacity(var(--card-neon-strength));
+    background: url("/neon-card.svg") center / contain no-repeat;
   }
   @media (prefers-reduced-motion: no-preference) {
     .card-neon {
