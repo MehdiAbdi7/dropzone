@@ -62,7 +62,7 @@ export default async function ShopCategoryPage({
     return UNAVAILABLE;
   }
   return (
-    <ShopBackdrop contentMax={1080} top>
+    <ShopBackdrop contentMax={1200}>
       <AccessoryFromAddress catalog={catalog} />
     </ShopBackdrop>
   );

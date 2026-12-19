@@ -84,6 +84,24 @@
     }
   }
 
+  /* Les néons derrière la photo d'une carte, accessoires et « Notre sélection » (19/12, demande de Mehdi) : ceux de la
+     visionneuse, au-dessus du socle seulement. Une image figée (public/neon-card.svg) : le flou est dessiné une fois,
+     l'animation ne change que l'opacité, donc le défilement reste léger avec beaucoup de cartes. */
+  .card-neon {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: url("/neon-card.svg") center / cover no-repeat;
+    clip-path: inset(0 0 calc(8px + var(--plinth-h) * 0.7) 0);
+    /* Atténués en clair : à pleine force ils mangeaient les produits blancs. `filter`, car l'animation tient l'opacité. */
+    filter: opacity(var(--card-neon-strength));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .card-neon {
+      animation: neon-pulse 3.2s ease-in-out infinite;
+    }
+  }
+
   /* Après le titre, le paragraphe puis le bouton montent en fondu, l'un après l'autre (18/12). Une seule fois. Le titre
      finit de s'écrire vers 1,9 s (42 lettres × 45 ms) : on commence un peu avant (1,5 s) pour que ça s'enchaîne. `both` :
      caché pendant le délai, puis reste à sa place. `--reveal-order` (0 par défaut, 1 pour le bouton) décale chaque bloc. */

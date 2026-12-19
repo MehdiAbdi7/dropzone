@@ -2,6 +2,7 @@
 // client/public/brands/. Les marques restent la propriété de leurs détenteurs.
 // Une marque absente de cette liste reçoit un logo envoyé par le gérant, ou aucun.
 const LIBRARY = new Set([
+  "anker",
   "apple",
   "samsung",
   "google",

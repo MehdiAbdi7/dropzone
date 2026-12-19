@@ -33,12 +33,22 @@ const BLUE_PATHS = [
 const MOBILE_LOWER_RED_PATHS = ["M-55 345 15 415", "M-45 445 25 515"];
 const MOBILE_LOWER_BLUE_PATHS = ["M655 345 585 415", "M645 445 575 515"];
 
-function Glow({ id }: { id: string }) {
+// `halo` (19/12, demande de Mehdi, le hero) : un second flou, large, sous le premier, pour que les traits éclairent
+// autour d'eux. Il est fusionné deux fois pour rester visible, et la zone du filtre est agrandie pour ne pas le couper.
+function Glow({ id, halo = false }: { id: string; halo?: boolean }) {
+  const region = halo ? { x: "-50%", y: "-50%", width: "200%", height: "200%" } : { x: "-20%", y: "-20%", width: "140%", height: "140%" };
   return (
     <defs>
-      <filter id={id} x="-20%" y="-20%" width="140%" height="140%">
+      <filter id={id} {...region}>
         <feGaussianBlur stdDeviation="5" result="blur" />
+        {halo ? <feGaussianBlur in="SourceGraphic" stdDeviation="16" result="wide" /> : null}
         <feMerge>
+          {halo ? (
+            <>
+              <feMergeNode in="wide" />
+              <feMergeNode in="wide" />
+            </>
+          ) : null}
           <feMergeNode in="blur" />
           <feMergeNode in="SourceGraphic" />
         </feMerge>
@@ -76,7 +86,7 @@ function Strokes({
 }
 
 // Derrière le socle (hero, bandeau des affaires) : les deux couleurs dans un seul dessin.
-export default function NeonLines({ id }: { id: string }) {
+export default function NeonLines({ id, halo = false }: { id: string; halo?: boolean }) {
   const glow = `neon-glow-${id}`;
   return (
     <svg
@@ -85,7 +95,7 @@ export default function NeonLines({ id }: { id: string }) {
       {...STROKE}
       aria-hidden="true"
     >
-      <Glow id={glow} />
+      <Glow id={glow} halo={halo} />
       <Strokes paths={RED_PATHS} color="#ff2e4d" opacity={0.75} glow={glow} />
       <Strokes paths={BLUE_PATHS} color="#3d4bff" opacity={0.85} glow={glow} />
     </svg>

@@ -4,7 +4,7 @@ import { slugify } from "../utils/slugify.js";
 // client/public/brands/. Les marques restent la propriété de leurs détenteurs.
 // Une marque absente de cette liste reçoit un logo envoyé par le gérant, ou aucun.
 const LIBRARY = new Set([
-  "apple", "samsung", "google", "xiaomi", "oppo", "oneplus", "huawei", "honor", "vivo",
+  "anker", "apple", "samsung", "google", "xiaomi", "oppo", "oneplus", "huawei", "honor", "vivo",
   "motorola", "nokia", "hp", "acer", "msi", "asus", "lenovo", "dell", "razer", "garmin",
   "fitbit", "jbl", "sony", "bose", "beats", "dji",
 ]);

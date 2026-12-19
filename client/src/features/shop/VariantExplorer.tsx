@@ -81,7 +81,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 onPointerDown={startSwipe}
               >
                 <div className="viewer-neon">
-                  <NeonLines id="variantes" />
+                  <NeonLines id="variantes" halo />
                 </div>
                 <Stand />
                 {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}

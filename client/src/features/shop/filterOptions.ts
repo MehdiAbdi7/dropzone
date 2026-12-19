@@ -1,6 +1,7 @@
 // Les lignes des listes de filtres de la Boutique (capsule, 25/11), sans React : ce que le bouton
 // « Type », « Marque » montre quand on l'ouvre. Séparé du composant pour être testé seul : les
 // libellés, les nombres et l'ordre se vérifient sans afficher de page.
+import { findLibraryLogo } from "@/config/brandLogos";
 import type { AccessoryCatalog, BrandSeries } from "@/types/api";
 
 // `value` est ce que la page met dans l'adresse ; `null` veut dire « Tous » ou « Toutes » (le
@@ -45,7 +46,8 @@ export function accessoryMakerOptions(catalog: AccessoryCatalog, type: string | 
       value: maker.slug,
       label: maker.name,
       detail: String(ofType.filter((product) => product.maker?.slug === maker.slug).length),
-      logoUrl: maker.logoUrl,
+      // Sans logo choisi dans le back-office, celui de la bibliothèque s'il existe.
+      logoUrl: maker.logoUrl ?? findLibraryLogo(maker.name),
     })),
   ];
 }

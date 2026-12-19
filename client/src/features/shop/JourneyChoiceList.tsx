@@ -22,7 +22,7 @@ export type JourneyContext = {
 };
 
 // L'état et la couleur se lisent sur le produit déjà chargé par la page : la page les passe.
-export type StaticChoices = Partial<Record<"condition" | "color", JourneyChoice[]>>;
+export type StaticChoices = Partial<Record<"condition" | "color" | "type", JourneyChoice[]>>;
 
 const ALL_LABELS: Record<JourneyStepKey, string> = {
   category: "Voir toutes les catégories",
@@ -31,6 +31,8 @@ const ALL_LABELS: Record<JourneyStepKey, string> = {
   model: "Voir tous les modèles",
   condition: "Voir Neuf scellé et Occasion",
   color: "Voir toutes les couleurs",
+  type: "Voir tous les types",
+  article: "Voir tous les articles",
 };
 
 // Les choix d'une étape. État et couleur : déjà là. Les autres se chargent à la première ouverture
@@ -55,7 +57,11 @@ function useStepChoices(step: JourneyStep, context: JourneyContext, staticChoice
   switch (step.key) {
     case "condition":
     case "color":
+    case "type":
       return { choices: staticChoices[step.key] ?? [], status: "ready" as const };
+    // La dernière étape des accessoires n'est jamais « faite » : elle n'a pas de liste.
+    case "article":
+      return { choices: [], status: "ready" as const };
     case "category":
       return {
         choices: categories.data ? categoryChoices(categories.data, category) : [],

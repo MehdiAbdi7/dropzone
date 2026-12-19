@@ -10,7 +10,7 @@ import { diagramKindOf } from "./diagramShapes";
 import { zonesOf } from "./diagramZones";
 import BudgetNote from "./BudgetNote";
 import SpecList from "./SpecList";
-import { type SpecRow, unitRows, withoutRows } from "./specRows";
+import { type SpecRow, chargeCycles, unitRows, withoutRows } from "./specRows";
 import GradeBadge from "./GradeBadge";
 
 // La carte d'une affaire, fusionnée avec les caractéristiques (29/11, remarque de Mehdi) : le prix et la note, les détails du
@@ -42,6 +42,8 @@ export default function RefurbishedCard({
   const diagramKind = diagramKindOf(kind);
   const pristine = variant.replacedParts.length === 0 && variant.defects.length === 0;
   const own = unitRows(variant);
+  // Le nombre de cycles est rangé dans le tableau : il ne se répète pas en tête de fiche.
+  const details = chargeCycles(variant.details) === null ? variant.details : null;
   const colorRow: [string, ReactNode][] = color
     ? [
         [
@@ -67,9 +69,10 @@ export default function RefurbishedCard({
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
           La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
           Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}
-      {variant.details || typeof variant.grade === "number" ? (
-        <header className="flex items-start justify-between gap-3 lg:-mb-12">
-          <p className="min-w-0 break-words font-semibold">{variant.details}</p>
+      {details || typeof variant.grade === "number" ? (
+        // La note remonte à côté du schéma seulement quand elle est seule : un texte passerait sous le schéma.
+        <header className={`flex items-start justify-between gap-3 ${details ? "" : "lg:-mb-12"}`}>
+          <p className="min-w-0 break-words font-semibold">{details}</p>
           {typeof variant.grade === "number" ? (
             <GradeBadge grade={variant.grade} />
           ) : null}

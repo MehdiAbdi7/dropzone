@@ -42,6 +42,13 @@
   --plinth-side: #dfe2ee;
   --plinth-side-end: #b7bcd3;
   --plinth-shadow: rgb(10 11 20 / 0.25);
+  --plinth-shade: rgb(52 58 104 / 0.22);
+  /* Les ombres au pied des produits (19/12) : grises et douces en clair, noires en sombre. */
+  --relief-shadow-near: rgb(52 58 104 / 0.16);
+  --photo-shadow-near: rgb(30 34 66 / 0.3);
+  --photo-shadow-far: rgb(30 34 66 / 0.18);
+  --card-neon-strength: 0.45;
+  --card-photo-bg: #dde1f0;
   /* Les conteneurs « verre » (visionneuse, affiches, barre du parcours) : en clair, un blanc glacé aux reflets bleutés ;
      la bordure dégradée indigo, violet, rouge reste la signature. `--on-panel` : les canaux RVB du texte et des filets posés
      dessus (sombre en clair, blanc en sombre), pour écrire rgb(var(--on-panel) / 0.6). */
@@ -106,6 +113,13 @@
   --plinth-side: #161931;
   --plinth-side-end: #05060c;
   --plinth-shadow: rgb(0 0 0 / 0.9);
+  --plinth-shade: rgb(0 0 0 / 0.55);
+  /* Les ombres au pied des produits (19/12) : grises et douces en clair, noires en sombre. */
+  --relief-shadow-near: rgb(0 0 0 / 0.7);
+  --photo-shadow-near: rgb(0 0 0 / 0.75);
+  --photo-shadow-far: rgb(0 0 0 / 0.45);
+  --card-neon-strength: 1;
+  --card-photo-bg: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
   --brand-blue: #3358ff;
   --brand-violet: #9d3ae8;
   --brand-pink: #f0259c;

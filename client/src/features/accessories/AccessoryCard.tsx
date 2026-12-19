@@ -1,5 +1,5 @@
+import CardPrice from "@/components/ui/CardPrice";
 import StandPhoto from "@/components/ui/StandPhoto";
-import { formatPrice } from "@/lib/format";
 import type { AccessoryItem } from "@/types/api";
 import { accessoryHint } from "./filters";
 
@@ -14,8 +14,8 @@ export default function AccessoryCard({ item, onOpen }: { item: AccessoryItem; o
       onClick={onOpen}
       className="card neon-deco backdrop-blur-none group flex w-full flex-col gap-2 p-2 text-start transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]"
     >
-      <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-surface-2/60">
-        <StandPhoto src={item.image} alt="" sizes="(min-width: 1024px) 240px, 45vw" />
+      <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-[var(--card-photo-bg)]">
+        <StandPhoto src={item.image} alt="" sizes="(min-width: 1024px) 240px, 45vw" backdrop={<div aria-hidden="true" className="card-neon" />} />
         {!item.inStock ? <span className="badge badge-out absolute top-2 left-2">Rupture</span> : null}
       </span>
       <span className="flex w-full flex-1 flex-col gap-1 pb-0.5 sm:px-1">
@@ -32,14 +32,9 @@ export default function AccessoryCard({ item, onOpen }: { item: AccessoryItem; o
         ) : null}
         {/* Le prix, séparé par un trait et toujours en bas : les cartes d'une rangée s'alignent. */}
         <span className="mt-auto block pt-1.5 sm:pt-2">
-          <span className="flex flex-wrap items-baseline justify-between gap-x-2 border-t border-line pt-1.5 leading-tight sm:pt-2">
+          <span className="block border-t border-line pt-1.5 sm:pt-2">
             {item.inStock ? (
-              <>
-                <span className="text-[0.7rem] text-ink-muted sm:text-xs">{item.hasRange ? "À partir de" : "Prix"}</span>
-                <span className="font-display text-sm font-bold whitespace-nowrap text-blue-ink tabular-nums sm:text-base">
-                  {formatPrice(item.minPrice)}
-                </span>
-              </>
+              <CardPrice label={item.hasRange ? "À partir de" : "Prix"} price={item.minPrice} />
             ) : (
               <span className="text-sm text-ink-muted">Bientôt de retour</span>
             )}

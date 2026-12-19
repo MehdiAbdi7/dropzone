@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CloseIcon } from "@/components/ui/icons";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { OPTION_ORDER_BY_KIND } from "@/config/catalog";
 import AddToCartButton from "@/features/cart/AddToCartButton";
@@ -44,10 +45,9 @@ export default function AccessoryDialog({ slug, onClose }: { slug: string | null
           position fixe ; posé sur la zone qui défile, les traits partiraient avec le contenu. */}
       <div className="neon-deco max-h-[inherit] rounded-[inherit]">
         <div className="max-h-[inherit] overflow-y-auto">
-          <button type="button" className="icon-btn absolute top-3 right-3 z-10" aria-label="Fermer" onClick={onClose}>
-            <span aria-hidden="true" className="text-xl leading-none">
-              ×
-            </span>
+          {/* Grande et sur une pastille (19/12, remarque de Mehdi) : lisible aussi posée sur la photo, sur téléphone. */}
+          <button type="button" className="icon-btn absolute top-4 right-4 z-10 size-11 rounded-full border border-line bg-surface text-ink" aria-label="Fermer" onClick={onClose}>
+            <CloseIcon size={24} />
           </button>
           {isError ? (
             <div role="alert" className="space-y-3 p-6">
@@ -104,10 +104,11 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
   const query = new URLSearchParams(chosen).toString();
 
   return (
-    <div className="grid sm:grid-cols-[240px_1fr]">
-      {/* La photo encadrée, comme sur les cartes. */}
-      <div className="relative m-3 mb-0 h-40 overflow-hidden rounded-2xl border border-line bg-surface-2/60 sm:mb-3 sm:h-auto sm:min-h-80">
-        <StandPhoto src={product.images[0]?.url ?? null} alt="" sizes="240px" />
+    <div className="grid sm:grid-cols-[280px_1fr]">
+      {/* La photo encadrée, comme sur les cartes. Une hauteur fixe, centrée (19/12) : étiré sur toute la fenêtre, le cadre
+          laissait l'appareil tout en bas sous un grand vide. */}
+      <div className="relative m-3 mb-0 h-40 overflow-hidden rounded-2xl border border-line bg-surface-2/60 sm:mb-3 sm:h-80 sm:self-center">
+        <StandPhoto src={product.images[0]?.url ?? null} alt="" sizes="280px" />
       </div>
       <div className="space-y-4 p-5 sm:p-6">
         <div className="space-y-1.5 pe-10">
