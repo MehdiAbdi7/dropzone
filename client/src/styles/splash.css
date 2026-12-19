@@ -73,7 +73,7 @@ html[data-splash="on"] .splash-logo {
 /* L'ouverture du hero (titre, néons, appareils) attend que le rideau soit levé, sinon elle se jouerait derrière. */
 html[data-splash="on"] .typed,
 html[data-splash="on"] .hero-reveal,
-html[data-splash="on"] .btn-shine::after,
+html[data-splash="on"] .btn-primary::after,
 html[data-splash="on"] .stage-intro * {
   animation-play-state: paused !important;
 }

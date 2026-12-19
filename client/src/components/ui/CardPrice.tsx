@@ -6,7 +6,7 @@ export default function CardPrice({ label, price }: { label: string; price: numb
   return (
     <span className="flex flex-wrap items-baseline justify-center gap-x-1.5 leading-tight">
       <span className="text-[0.65rem] font-semibold whitespace-nowrap text-ink-muted sm:text-xs">{label}</span>
-      <span className="font-display text-sm font-extrabold whitespace-nowrap text-blue-ink tabular-nums sm:text-lg">{formatPrice(price)}</span>
+      <span className="font-display text-base font-extrabold whitespace-nowrap text-ink tabular-nums sm:text-xl">{formatPrice(price)}</span>
     </span>
   );
 }

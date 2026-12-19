@@ -4,6 +4,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import ScrollToHash from "@/components/ui/ScrollToHash";
 import HomeCategories from "@/features/categories/HomeCategories";
 import { NeonSides, fadeToward } from "@/features/home/NeonLines";
+import Faq from "@/features/home/Faq";
 import { StageLoading } from "@/features/home/DeviceStage";
 import GoogleReviews from "@/features/home/GoogleReviews";
 import Guarantees from "@/features/home/Guarantees";
@@ -111,7 +112,7 @@ export default function HomePage() {
             <div className="hero-reveal [--reveal-order:1] flex flex-wrap justify-center gap-3 max-sm:mb-5 sm:justify-start">
               <Link
                 href="/boutique"
-                className="btn btn-primary btn-shine max-sm:min-h-12 max-sm:px-8"
+                className="btn btn-primary max-sm:min-h-12 max-sm:px-8"
               >
                 Voir la boutique
                 <ArrowRightIcon size={18} />
@@ -229,7 +230,7 @@ export default function HomePage() {
               </div>
               <Link
                 href="/boutique"
-                className="btn btn-outline btn-small btn-pill"
+                className="btn btn-primary px-7"
               >
                 Aller à la Boutique
                 <ArrowRightIcon size={16} />
@@ -274,6 +275,10 @@ export default function HomePage() {
       {/* 7. Les avis Google des clients. */}
       <Reveal>
         <GoogleReviews />
+      </Reveal>
+
+      <Reveal>
+        <Faq />
       </Reveal>
 
       {/* 8. Les garanties du bas. */}

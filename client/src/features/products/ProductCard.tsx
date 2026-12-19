@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { type Palette, swatchOf } from "@/config/colors";
 import CardPrice from "@/components/ui/CardPrice";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -19,6 +20,7 @@ export default function ProductCard({
   tabIndex,
   eager = false,
   deco = false,
+  palette = {},
 }: {
   product: ProductCardData;
   sizes: string;
@@ -26,9 +28,13 @@ export default function ProductCard({
   tabIndex?: -1;
   // Image chargée tout de suite : les copies d'un carrousel en boucle (voir ProductImage).
   eager?: boolean;
-  // Le décor néon des conteneurs (accueil, 03/12) ; le fond de la photo est opaque, pour ne pas mêler ses traits à ceux de la photo.
+  // La carte de « Notre sélection » : néons derrière la photo, texte centré, « Voir le produit ». Plus de décor dans les coins
+  // (19/12, avis design : trois couches de néon, le produit ne respirait plus).
   deco?: boolean;
+  // Les teintes réglées dans Listes, pour la pastille devant la couleur ; une couleur sans teinte reste un nom seul.
+  palette?: Palette;
 }) {
+  const swatch = product.arrivalColor ? swatchOf(product.arrivalColor, palette) : null;
   const chips = arrivalChips(product);
   const arrivalStep = product.hasRefurbished ? "occasion" : product.hasNew ? "neuf" : null;
   const productHref =
@@ -43,7 +49,7 @@ export default function ProductCard({
     <Link
       href={productHref}
       tabIndex={tabIndex}
-      className={`card ${deco ? "neon-deco" : ""} group flex w-full flex-col gap-2 p-2 transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]`}
+      className={`card group flex w-full flex-col gap-2 p-2 transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]`}
     >
       <div className={`relative aspect-[4/3] overflow-hidden rounded-[10px] ${deco ? "bg-[var(--card-photo-bg)]" : "bg-surface-2"}`}>
         <StandPhoto src={product.image} alt="" sizes={sizes} eager={eager} backdrop={deco ? <div aria-hidden="true" className="card-neon" /> : undefined} />
@@ -51,8 +57,9 @@ export default function ProductCard({
           {!product.inStock ? <span className="badge badge-out">Rupture</span> : null}
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-1 px-0 pb-0.5 sm:px-1">
-        <div className="flex min-h-5 flex-wrap items-center gap-1">
+      {/* « Notre sélection » : tout est centré, comme le prix et le bouton (19/12, « équilibre-la bien »). */}
+      <div className={`flex flex-1 flex-col gap-1 px-0 sm:px-1 ${deco ? "items-center text-center" : "pb-0.5"}`}>
+        <div className={`flex min-h-5 flex-wrap items-center gap-1 ${deco ? "justify-center" : ""}`}>
           {product.hasRefurbished ? (
             <span className="badge badge-refurb">{CONDITION_LABELS.refurbished}</span>
           ) : null}
@@ -63,13 +70,16 @@ export default function ProductCard({
           {product.name}
         </h3>
         {product.arrivalColor ? (
-          <p className="truncate text-[0.7rem] text-ink-muted sm:text-xs">
+          <p className="max-w-full truncate text-[0.7rem] text-ink-muted sm:text-xs">
             <span className="max-sm:sr-only">Couleur : </span>
+            {swatch ? (
+              <span aria-hidden="true" className="me-1 inline-block size-3 rounded-full border border-white/40 align-[-0.125rem]" style={{ background: swatch }} />
+            ) : null}
             <span className="font-semibold text-ink">{product.arrivalColor}</span>
           </p>
         ) : null}
         {chips.length ? (
-          <ul className="flex flex-wrap gap-1 pt-0.5">
+          <ul className={`flex flex-wrap gap-1 pt-0.5 ${deco ? "justify-center" : ""}`}>
             {chips.map((chip) => (
               <li key={chip} className="max-w-full truncate rounded-md border border-line px-1.5 py-0.5 text-[0.65rem] font-semibold text-ink-muted sm:text-[0.7rem]">
                 {chip}
@@ -78,7 +88,7 @@ export default function ProductCard({
           </ul>
         ) : null}
         {/* Le prix, séparé par un trait et toujours en bas : les cartes d'une rangée s'alignent. */}
-        <div className="mt-auto pt-1.5 sm:pt-2">
+        <div className={`mt-auto pt-1.5 sm:pt-2 ${deco ? "w-full" : ""}`}>
           <div className="border-t border-line pt-1.5 sm:pt-2">
             {product.inStock ? (
               <CardPrice label={product.arrivalVariantId ? "Prix" : "À partir de"} price={product.minPrice} />
@@ -87,6 +97,11 @@ export default function ProductCard({
             )}
           </div>
         </div>
+        {/* « Notre sélection » (19/12) : on voit que la carte s'ouvre. Ce n'est qu'un habillage (`span`), pas un second lien :
+            toute la carte est déjà le lien, et un bouton dans un lien est interdit en HTML. */}
+        {deco ? (
+          <span className="btn btn-primary btn-calm btn-small mt-0.5 w-full sm:mt-1">Voir le produit</span>
+        ) : null}
       </div>
     </Link>
   );

@@ -29,6 +29,8 @@ export default function CategoryArt({
   fill = 0.9,
   sizes = "(min-width: 1024px) 600px, 90vw",
   stand = true,
+  neon = false,
+  heroNeon = false,
 }: {
   category: Pick<Category, "kind" | "photos" | "fallbackImage">;
   className?: string;
@@ -36,6 +38,10 @@ export default function CategoryArt({
   fill?: number;
   sizes?: string;
   stand?: boolean;
+  // Les néons derrière les photos, sur les cartes des catégories (19/12, demande de Mehdi).
+  neon?: boolean;
+  // La grande tuile, sur ordinateur : les néons placés par rapport au socle, comme dans le hero.
+  heroNeon?: boolean;
 }) {
   const devices = categoryDevices(category);
   const [aspects, setAspects] = useState<Record<string, number>>({});
@@ -44,18 +50,20 @@ export default function CategoryArt({
   const percent = fill * 100;
   // --f : la largeur du cadre. La plus grande qui fait tenir la zone occupée dans la place.
   const frame = {
-    "--f": `min(calc(${percent}cqw / ${bounds.width}), calc(${percent}cqh / ${bounds.height}))`,
+    "--f": `calc(min(calc(${percent}cqw / ${bounds.width}), calc(${percent}cqh / ${bounds.height})) * var(--art-scale, 1))`,
     width: "var(--f)",
     aspectRatio: "5 / 4",
     left: `calc(50cqw - var(--f) * ${bounds.minX + bounds.width / 2})`,
-    bottom: `calc(50cqh - var(--f) * ${bounds.minY + bounds.height / 2})`,
+    bottom: `calc(50cqh - var(--f) * ${bounds.minY + bounds.height / 2} - var(--f) * var(--art-shift, 0))`,
   } as CSSProperties;
 
   return (
     <div aria-hidden="true" className={`[container-type:size] ${className}`}>
+      {neon ? <div className={`category-neon ${heroNeon ? "lg:hidden" : ""}`} /> : null}
       <div className="absolute" style={frame}>
         {stand ? (
           <div className="category-stand" style={standStyle}>
+            {neon && heroNeon ? <div className="category-neon-hero max-lg:hidden" /> : null}
             <Stand />
           </div>
         ) : null}

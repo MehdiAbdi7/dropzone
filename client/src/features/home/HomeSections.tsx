@@ -100,9 +100,11 @@ export function DealsBanner({ stage }: { stage: ReactNode }) {
 // Les 12 derniers arrivages (12/11) : les variantes d'appareils en stock, de l'article ajouté ou
 // réapprovisionné le plus récemment au plus ancien. Les accessoires n'y sont pas.
 export async function LatestProducts() {
-  const latest = await publicFetchPage<ProductCard>(
-    "/products?sort=arrivages&appareils=1&enstock=1&limit=12",
-  );
+  // La palette : la pastille devant la couleur de chaque carte.
+  const [latest, palette] = await Promise.all([
+    publicFetchPage<ProductCard>("/products?sort=arrivages&appareils=1&enstock=1&limit=12"),
+    getPalette(),
+  ]);
   if (!latest) {
     return (
       <p role="alert" className="card p-6">
@@ -113,7 +115,7 @@ export async function LatestProducts() {
   }
   // Avec trop peu d'appareils, la boucle montrerait le même plusieurs fois côte à côte : la grille.
   return latest.data.length >= 5 ? (
-    <ArrivalsCarousel products={latest.data} />
+    <ArrivalsCarousel products={latest.data} palette={palette} />
   ) : (
     <ProductGrid products={latest.data} wide />
   );
