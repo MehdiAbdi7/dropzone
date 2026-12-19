@@ -779,6 +779,13 @@
   .neon-deco .neon-deco:not(.poster-column-linked)::after {
     display: none;
   }
+  /* Une carte qui a déjà des néons derrière sa photo n'a pas le décor du coin haut gauche (19/12, demande de Mehdi :
+     trop de traits au même endroit) : il ne reste que celui du bas à droite. */
+  .neon-deco:has(.card-neon, .viewer-neon)::after {
+    background:
+      var(--neon-lines-blue) right bottom / min(65%, 7.75rem) auto no-repeat,
+      radial-gradient(12.5rem 9.5rem at 100% 100%, rgb(61 75 255 / 0.22), transparent 70%);
+  }
   .neon-deco::after {
     content: "";
     position: absolute;
@@ -1504,6 +1511,8 @@
   .stand-photo {
     position: absolute;
     inset: 6px 6px calc(var(--stand-bottom, 8px) + var(--plinth-h) * 0.7);
+    /* La photo passe toujours devant les néons, y compris quand ils pulsent. */
+    z-index: 1;
   }
   .stand-photo img {
     padding: 0 !important;
