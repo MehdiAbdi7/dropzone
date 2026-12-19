@@ -109,6 +109,7 @@
     width: min(100cqw, 137cqh);
     aspect-ratio: 800 / 580;
     translate: -50% -50%;
+    z-index: -1;
     pointer-events: none;
     background: url("/neon-card.svg") center / contain no-repeat;
   }
@@ -123,6 +124,7 @@
     width: 162.6%;
     aspect-ratio: 800 / 580;
     translate: -50% 0;
+    z-index: -1;
     pointer-events: none;
     background: url("/neon-card.svg") center / contain no-repeat;
   }

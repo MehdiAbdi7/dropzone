@@ -303,7 +303,8 @@
      `isolation` garde ce « dessous » à l'intérieur du cadre, sans passer derrière la carte. */
   .stage,
   .stand,
-  .viewer-frame {
+  .viewer-frame,
+  .category-art {
     isolation: isolate;
   }
   .stage > svg {

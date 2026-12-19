@@ -58,7 +58,7 @@ export default function CategoryArt({
   } as CSSProperties;
 
   return (
-    <div aria-hidden="true" className={`[container-type:size] ${className}`}>
+    <div aria-hidden="true" className={`category-art [container-type:size] ${className}`}>
       {neon ? <div className={`category-neon ${heroNeon ? "lg:hidden" : ""}`} /> : null}
       <div className="absolute" style={frame}>
         {stand ? (
