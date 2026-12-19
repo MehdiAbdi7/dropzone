@@ -18,12 +18,22 @@ export function modelSpecs(product: Pick<ProductDetail, "specs" | "variants">, w
 
 // Les lignes propres à un appareil : ses options (hors couleur, qui a sa ligne à part avec sa pastille), la boîte, la garantie,
 // l'origine et la référence du magasin. Ce qui manque n'a pas de ligne.
+// Des « détails » qui ne disent qu'un nombre de cycles (« 62 cycles », les PC et tablettes importés) : c'est une
+// caractéristique, pas une phrase à afficher en tête de fiche.
+export function chargeCycles(details: string | null): string | null {
+  return details?.match(/^\s*(\d+)\s*cycles?\s*$/i)?.[1] ?? null;
+}
+
 export function unitRows(variant: Variant): SpecRow[] {
   const others = Object.fromEntries(Object.entries(variant.options).filter(([label]) => label !== "Couleur"));
   const rows: SpecRow[] = orderedEntries(others, OPTION_ORDER);
   // Une boîte non précisée (null) n'a pas de ligne : on ne dit pas ce qu'on ne sait pas.
   if (variant.withBox === true || variant.withBox === false) {
     rows.push(["Boîte", variant.withBox ? "Avec sa boîte d'origine" : "Sans boîte"]);
+  }
+  const cycles = chargeCycles(variant.details);
+  if (cycles !== null) {
+    rows.push(["Cycle de charge", cycles]);
   }
   if (typeof variant.warrantyMonths === "number") {
     rows.push(["Garantie", `${variant.warrantyMonths} mois`]);

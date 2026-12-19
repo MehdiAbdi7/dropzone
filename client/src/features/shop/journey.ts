@@ -5,7 +5,7 @@ import { CONDITION_LABELS } from "@/config/catalog";
 import type { ProductDetail, ProductKind, SeriesPoster } from "@/types/api";
 import { usesVariantViewer } from "./variantViewerRules";
 
-export type JourneyStepKey = "category" | "brand" | "series" | "model" | "condition" | "color";
+export type JourneyStepKey = "category" | "brand" | "series" | "model" | "condition" | "color" | "type" | "article";
 
 export type JourneyStep = {
   key: JourneyStepKey;
@@ -51,6 +51,8 @@ const LABELS: Record<JourneyStepKey, string> = {
   condition: "État",
   // 25/11, demande de Mehdi : les offres s'affichent dans la visionneuse de couleurs, sans changer de page.
   color: "Couleur et offres",
+  type: "Type",
+  article: "Article",
 };
 
 const TITLES: Record<JourneyStepKey | "end", string> = {
@@ -60,6 +62,8 @@ const TITLES: Record<JourneyStepKey | "end", string> = {
   model: "Choisissez votre modèle",
   condition: "Neuf scellé ou occasion ?",
   color: "Choisissez la couleur et l'offre",
+  type: "Choisissez le type",
+  article: "Choisissez votre article",
   end: "Prêt à commander",
 };
 
@@ -89,7 +93,7 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
   const categoryPage = `/boutique/${input.category.slug}`;
   const brandPage = `${categoryPage}/${brandSlug}`;
 
-  const values: Record<JourneyStepKey, string | null> = {
+  const values: Record<Exclude<JourneyStepKey, "type" | "article">, string | null> = {
     category: input.category.name,
     brand: input.brand?.name ?? "Autres",
     series: input.series?.name ?? null,
@@ -97,7 +101,7 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
     condition: input.condition ? CONDITION_LABELS[input.condition] : null,
     color: input.color,
   };
-  const hrefs: Record<JourneyStepKey, string | null> = {
+  const hrefs: Record<Exclude<JourneyStepKey, "type" | "article">, string | null> = {
     category: "/boutique",
     brand: categoryPage,
     series: brandPage,
@@ -111,7 +115,8 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
         : null,
   };
 
-  return keys.map((key, index) => {
+  // `ORDER` ne contient que les étapes des appareils : celles des accessoires sont dans accessoryJourney.
+  return (keys as Exclude<JourneyStepKey, "type" | "article">[]).map((key, index) => {
     const status = index < currentIndex ? "done" : index === currentIndex ? "current" : "todo";
     // Une étape « faite » sans choix : l'état d'un modèle vu en couleurs avant d'avoir choisi Neuf ou
     // Occasion (la page de référence des couleurs). On ne dit pas « choisi » pour un choix pas fait.
@@ -125,6 +130,29 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
       status,
     };
   });
+}
+
+// Le parcours des accessoires (19/12, demande de Mehdi : le même bandeau que les autres catégories, en plus court) :
+// Catégorie, Type, Article. Avec un seul type dans le catalogue, rien à choisir : l'étape Type est retirée.
+export function accessoryJourney(
+  category: JourneyInput["category"],
+  type: { name: string; slug: string } | null,
+  typeCount: number,
+): JourneyStep[] {
+  const withType = typeCount > 1;
+  const choosingType = withType && !type;
+  const step = (key: "category" | "type" | "article", status: JourneyStep["status"], value: string | null, href: string | null) => ({
+    key,
+    label: LABELS[key],
+    value: status === "current" ? "À choisir" : status === "done" ? value : null,
+    href,
+    status,
+  });
+  return [
+    step("category", "done", category.name, "/boutique"),
+    ...(withType ? [step("type", choosingType ? "current" : "done", type?.name ?? null, `/boutique/${category.slug}`)] : []),
+    step("article", choosingType ? "todo" : "current", null, null),
+  ];
 }
 
 // La page des couleurs garde la même adresse quand une offre s'ouvre : l'étape en cours reste la même (retour et

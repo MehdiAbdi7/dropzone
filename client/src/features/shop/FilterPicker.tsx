@@ -38,6 +38,8 @@ export default function FilterPicker({
   const listRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const chosen = options.find((option) => option.value === value);
+  // Une liste avec au moins un logo garde la même case sur chaque ligne : les noms restent alignés (19/12).
+  const hasLogos = options.some((option) => option.logoUrl);
 
   function openList() {
     setAsSheet(!window.matchMedia("(min-width: 640px)").matches);
@@ -75,7 +77,11 @@ export default function FilterPicker({
             className={`filter-option ${option.value === null ? "filter-option-all" : ""}`}
           >
             <span className="filter-check">{selected ? <CheckIcon size={16} /> : null}</span>
-            <BrandLogo url={option.logoUrl} size={16} width={option.logoUrl?.startsWith("/brands/") ? 34 : 16} />
+            {hasLogos && option.value !== null ? (
+              <span className="flex w-[34px] shrink-0 justify-center">
+                <BrandLogo url={option.logoUrl} size={16} width={option.logoUrl?.startsWith("/brands/") ? 34 : 16} />
+              </span>
+            ) : null}
             <span className="min-w-0 flex-1 truncate">{option.label}</span>
             <span className="filter-detail">{option.detail}</span>
           </button>

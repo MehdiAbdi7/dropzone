@@ -237,7 +237,7 @@ export default function ColorViewer({
         <div className="viewer-left neon-deco">
           <div className="viewer-frame">
             <div className="viewer-neon">
-              <NeonLines id="couleurs" />
+              <NeonLines id="couleurs" halo />
             </div>
             <Stand />
             {([0, 1] as const).map((layer) => (

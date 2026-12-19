@@ -2,11 +2,11 @@
 
 import { useRef, useState } from "react";
 import { CloseIcon, SearchIcon } from "@/components/ui/icons";
-import { NeonSides } from "@/features/home/NeonLines";
-import Breadcrumb from "@/features/shop/Breadcrumb";
 import { CAPSULE_WRAP } from "@/features/shop/capsule";
 import { accessoryMakerOptions, accessoryTypeOptions } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
+import { accessoryJourney } from "@/features/shop/journey";
+import JourneyBar from "@/features/shop/JourneyBar";
 import type { AccessoryCatalog } from "@/types/api";
 import AccessoryCard from "./AccessoryCard";
 import AccessoryDialog from "./AccessoryDialog";
@@ -37,6 +37,13 @@ export default function AccessoryBrowser({ catalog, search }: { catalog: Accesso
   const chosen = catalog.types.find((type) => type.slug === filters.type);
   const go = (next: AccessoryFilters) => window.history.pushState(null, "", filtersHref(catalog.category.slug, next));
   const capsuleRef = useRef<HTMLDivElement>(null);
+  const steps = accessoryJourney({ name: catalog.category.name, slug: catalog.category.slug }, chosen ?? null, tiles.length);
+  const typeChoices = tiles.map((tile) => ({
+    label: tile.name,
+    detail: `${tile.count} article${tile.count > 1 ? "s" : ""}`,
+    href: filtersHref(catalog.category.slug, { type: tile.slug, maker: null }),
+    selected: tile.slug === filters.type,
+  }));
 
   // « Effacer » disparaît au clic : sans rendre le focus au premier bouton (« Type »), un clavier ou
   // un lecteur d'écran perdait sa place. Il remonte aussi en haut, comme un choix dans une liste.
@@ -49,27 +56,19 @@ export default function AccessoryBrowser({ catalog, search }: { catalog: Accesso
   }
 
   return (
-    <div className="relative">
-      {/* Les traits de néon sur téléphone, comme « Notre sélection » ; sur ordinateur, ceux de ShopBackdrop. `fixed` : à la
-          taille de l'écran. Étirés sur toute la page, leur flou faisait 2200 × 3950 px et la page restait noire au défilement rapide. */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden [mask-image:linear-gradient(to_right,#000,transparent_24%,transparent_76%,#000)] sm:hidden">
-        <NeonSides id="accessories-mobile" mobile extendMobile />
-      </div>
-      <div className="container-page max-w-[1080px] space-y-5 py-8">
-        <Breadcrumb
-          items={[
-            { label: "Boutique", href: "/boutique" },
-            ...(chosen
-              ? [{ label: catalog.category.name, href: `/boutique/${catalog.category.slug}` }, { label: chosen.name }]
-              : [{ label: catalog.category.name }]),
-          ]}
+    // `accessories-light` : sur téléphone, moins d'effets à dessiner (19/12, coupures au défilement rapide), voir utilities.css.
+    <div className="accessories-light relative">
+      <div className="container-page space-y-5 py-4">
+        <JourneyBar
+          steps={steps}
+          current={choosing ? "type" : "article"}
+          themed
+          context={{ category: catalog.category.slug, brand: null, series: null, product: null }}
+          staticChoices={{ type: typeChoices }}
         />
-        <header className="space-y-1 text-center">
-          <div className="flex items-center justify-center gap-3">
-            <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
-            <h1 className="text-3xl">{catalog.category.name}</h1>
-            <span className="rule-gradient w-6 -scale-x-100 sm:w-10" aria-hidden="true" />
-          </div>
+        {/* Le même en-tête que les pages d'appareils (DeviceBrowser). */}
+        <header className="space-y-1">
+          <h1 className="text-3xl">{catalog.category.name}</h1>
           <p className="text-ink-muted">{choosing ? "Choisissez un type, ou cherchez votre article." : "Filtrez, puis choisissez votre accessoire."}</p>
         </header>
 
@@ -89,15 +88,16 @@ export default function AccessoryBrowser({ catalog, search }: { catalog: Accesso
                 onChange={(event) => setQuery(event.target.value)}
               />
             </label>
+            {/* « Type » reste là dès le choix du type, comme « Marque » sur les pages d'appareils. */}
+            <FilterPicker
+              label="Type"
+              emptyText="Type"
+              options={accessoryTypeOptions(catalog)}
+              value={filters.type}
+              onChange={(type) => go({ type, maker: null })}
+            />
             {choosing ? null : (
               <>
-                <FilterPicker
-                  label="Type"
-                  emptyText="Tous"
-                  options={accessoryTypeOptions(catalog)}
-                  value={filters.type}
-                  onChange={(type) => go({ type, maker: null })}
-                />
                 {makerOptions.length > 0 ? (
                   <FilterPicker
                     label="Marque"
@@ -119,9 +119,9 @@ export default function AccessoryBrowser({ catalog, search }: { catalog: Accesso
         </div>
 
         {choosing ? (
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
             {tiles.map((tile) => (
-              <li key={tile.slug} className="flex">
+              <li key={tile.slug}>
                 <TypeTile tile={tile} href={filtersHref(catalog.category.slug, { type: tile.slug, maker: null })} />
               </li>
             ))}

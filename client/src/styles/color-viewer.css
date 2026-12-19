@@ -136,16 +136,16 @@
     outline: 2px solid #3d4bff;
     outline-offset: 2px;
   }
-  /* Les traits de néon du socle de l'accueil, discrets, derrière la photo (18/12) ; fondus vers les bords du cadre. */
+  /* Les traits de néon du socle de l'accueil derrière la photo (18/12), à pleine force (19/12 : à 40 %, ils étaient presque
+     invisibles) ; fondus vers les bords du cadre. */
   .viewer-neon {
     position: absolute;
-    inset: 0;
-    /* Seulement autour du produit : les traits s'arrêtent au dessus du socle, rien en dessous. */
-    clip-path: inset(0 0 calc(8px + var(--plinth-h) * 0.7) 0);
-    opacity: 0.4;
+    left: 50%;
+    bottom: calc(var(--stand-bottom) - var(--neon-w) * 0.024);
+    width: var(--neon-w);
+    aspect-ratio: 5 / 4;
+    translate: -50% 0;
     pointer-events: none;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 10% 90%, transparent);
-    mask-image: linear-gradient(to right, transparent, #000 10% 90%, transparent);
   }
   /* La couche devant (`data-front`) est visible ; l'autre attend, invisible, de l'autre côté du
      geste (`data-wait`, sans transition : elle se place avant d'entrer), ou sort dans le sens
@@ -180,7 +180,7 @@
     container-type: size;
   }
   .viewer-frame .viewer-layer img {
-    padding: 8px 8px calc(8px + var(--plinth-h) * 0.7);
+    padding: 8px 8px calc(var(--stand-bottom) + var(--plinth-h) * 0.7);
     object-position: bottom;
   }
   /* Une couleur indisponible : un peu assombrie, sa teinte reste bien lisible (demande de Mehdi). */
@@ -789,7 +789,7 @@
      d'unité de hauteur d'écran sur mobile). */
   @media (max-width: 767px) {
     .viewer:has(.viewer-cols[data-variants]) {
-      --viewer-photo-h: 13rem;
+      --viewer-photo-h: 16rem;
     }
   }
   /* Ordinateur : la photo est le sujet (05/12, capture de Mehdi : le PC était minuscule). Elle prend toute la largeur de sa
@@ -800,11 +800,14 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
     .viewer:has(.viewer-cols[data-variants]) {
-      --viewer-photo-h: clamp(15rem, calc(100svh - 29rem), 32rem);
+      /* 33 rem (19/12) : le bandeau, le titre, les cases photos et les marges ; à 29 rem, le bas dépassait de l'écran. */
+      --viewer-photo-h: clamp(14rem, calc(100svh - 30rem), 34rem);
+      /* 12 rem : le haut de la visionneuse est à 186 px, avec 11 rem elle dépassait de 10 px. */
+      min-height: calc(100svh - 12rem);
     }
     /* Au-dessus de la carte : la barre « Variante 2 sur 3 » (40 + 12 + 12 px d'écart, soit 4 rem avec l'air autour). */
     .viewer:has(.viewer-cols[data-variants]) .viewer-offers article.card {
-      max-height: max(15rem, calc(100svh - 23rem));
+      max-height: max(15rem, calc(100svh - 30.5rem));
     }
     .viewer-cols[data-variants] .viewer-frame,
     .viewer-cols[data-variants] .viewer-media {
@@ -825,6 +828,17 @@
     }
     .viewer-cols[data-variants] .viewer-unit {
       margin-bottom: 0;
+    }
+    .viewer-cols[data-variants] .viewer-media-empty {
+      margin-block: 4px;
+      padding-block: 8px;
+    }
+    .viewer-cols[data-variants] .viewer-media-empty span {
+      width: 44px;
+      height: 44px;
+    }
+    .viewer-cols[data-variants] .viewer-media-empty p {
+      display: none;
     }
   }
   /* Fenêtre basse : un peu moins d'air entre le nom, le choix et le contenu, pour que le bloc reste entier. */

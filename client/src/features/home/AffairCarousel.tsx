@@ -171,7 +171,7 @@ export default function AffairCarousel({
 function SlidePhoto({ photo, neonId, sizes }: { photo: string | null; neonId: string; sizes: string }): ReactNode {
   const neon = (
     <div className="viewer-neon">
-      <NeonLines id={neonId} />
+      <NeonLines id={neonId} halo />
     </div>
   );
   return <StandPhoto src={photo} alt="" sizes={sizes} backdrop={neon} fallback={<ProductImage src={null} alt="" sizes={sizes} />} />;

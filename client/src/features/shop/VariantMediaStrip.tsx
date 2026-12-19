@@ -189,7 +189,7 @@ export function MediaLightbox({ media, start, label, onClose }: { media: Gallery
             // La photo principale sur le socle, avec les néons de la visionneuse.
             <div className="stand">
               <div className="viewer-neon">
-                <NeonLines id="grand" />
+                <NeonLines id="grand" halo />
               </div>
               <Stand />
               <div className="stand-photo">{photo}</div>

@@ -317,20 +317,22 @@
     bottom: 3%;
     height: 32%;
   }
-  /* Le flanc du socle : un cylindre, arrondi en bas comme la face du dessus. */
+  /* Le flanc du socle : un cylindre, arrondi en bas comme la face du dessus. Le relief (19/12) : les côtés dans
+     l'ombre, un reflet au milieu et le bas plus sombre. Il descend un peu sous le cadre : un socle plus épais. */
   .stage-plinth::before {
     content: "";
     position: absolute;
-    inset: 30% 0 0;
+    inset: 30% 0 -7%;
     border-radius: 0 0 50% 50% / 0 0 42% 42%;
-    background: linear-gradient(
-      180deg,
-      var(--plinth-side),
-      var(--plinth-side-end) 75%
-    );
-    box-shadow: 0 30px 60px -24px var(--plinth-shadow);
+    background:
+      linear-gradient(90deg, var(--plinth-shade), transparent 28%, rgb(255 255 255 / 0.09) 46%, transparent 68%, var(--plinth-shade)),
+      linear-gradient(180deg, var(--plinth-side), var(--plinth-side-end) 85%);
+    box-shadow:
+      0 8px 8px -4px var(--plinth-shadow),
+      0 30px 60px -24px var(--plinth-shadow);
   }
-  /* La face du dessus : un ovale bordé du dégradé, rouge à gauche et bleu à droite. */
+  /* La face du dessus : un ovale bordé du dégradé, rouge à gauche et bleu à droite. Bord et lueur atténués (19/12,
+     demande de Mehdi). Deux ombres le détachent du flanc : au-dessus du rebord et sous lui. */
   .stage-plinth::after {
     content: "";
     position: absolute;
@@ -340,10 +342,12 @@
     background:
       radial-gradient(closest-side, var(--plinth-top), var(--plinth-top-edge))
         padding-box,
-      linear-gradient(90deg, var(--brand-red) 0%, var(--brand-red) 18%, var(--brand-pink) 38%, var(--brand-violet) 60%, var(--brand-blue) 82%, var(--brand-blue) 100%) border-box;
+      linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 65%, transparent) 0%, color-mix(in srgb, var(--brand-red) 65%, transparent) 18%, color-mix(in srgb, var(--brand-pink) 65%, transparent) 38%, color-mix(in srgb, var(--brand-violet) 65%, transparent) 60%, color-mix(in srgb, var(--brand-blue) 65%, transparent) 82%, color-mix(in srgb, var(--brand-blue) 65%, transparent) 100%) border-box;
     box-shadow:
-      0 0 28px rgb(61 75 255 / 0.5),
-      0 0 60px rgb(255 46 77 / 0.22);
+      0 5px 7px -1px var(--plinth-shade),
+      inset 0 3px 8px var(--plinth-shade),
+      0 0 18px rgb(61 75 255 / 0.22),
+      0 0 40px rgb(255 46 77 / 0.1);
   }
   .stage-item {
     position: absolute;
@@ -359,63 +363,68 @@
   .viewer-frame .viewer-layer img {
     --stand: min(84cqw, 135cqh);
     --plinth-h: min(calc(var(--stand) * 0.3), 30cqh);
+    --stand-bottom: 8px;
+  }
+  /* Avec les grands traits de néon (19/12, demande de Mehdi : « comme le hero ») : la géométrie du hero. Le dessin occupe
+     un cadre 5/4 (`--neon-w`), le socle en fait 82 % et remonte un peu : les traits sont entiers, autour du produit, qui
+     se cale sur la largeur du socle. */
+  .stand:has(> .viewer-neon) > *,
+  .viewer-frame:has(> .viewer-neon) > *,
+  .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
+    --neon-w: min(80cqw, 108cqh);
+    --stand: calc(var(--neon-w) * 0.82);
+    --plinth-h: min(calc(var(--stand) * 0.31), 30cqh);
+    --stand-bottom: calc(8px + var(--neon-w) * 0.05);
+  }
+  /* Ordinateur (19/12, « un peu trop petit ») : le dessin, le socle et le produit plus grands. */
+  @media (min-width: 1024px) {
+    .stand:has(> .viewer-neon) > *,
+    .viewer-frame:has(> .viewer-neon) > *,
+    .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
+      --neon-w: min(92cqw, 115cqh);
+      --stand: calc(var(--neon-w) * 0.86);
+    }
+  }
+  .stand:has(> .viewer-neon) > .stand-photo {
+    inset-inline: max(6px, calc((100cqw - var(--stand) * 0.92) / 2));
+  }
+  .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
+    padding-inline: max(8px, calc((100cqw - var(--stand) * 0.92) / 2));
   }
   .stand > .stage-plinth,
   .viewer-frame > .stage-plinth {
     left: 50%;
     right: auto;
-    bottom: 8px;
+    bottom: var(--stand-bottom);
     width: var(--stand);
     height: var(--plinth-h);
     translate: -50% 0;
   }
-  /* Le relief (18/12) vient des ombres, pas de la lumière (« trop éclairé ») : flanc sombre ombré sur les côtés, rebord du
-     dessus qui porte une ombre sur le flanc, ombre de l'appareil sur le dessus et ombre du socle au sol. Le rouge et le bleu
-     ne sont qu'un liseré. Le dessus fait 55 % de la hauteur, le flanc part de son milieu. */
-  .stand > .stage-plinth::before,
-  .category-stand > .stage-plinth::before,
-  .viewer-frame > .stage-plinth::before {
-    inset: 27.5% 0 0;
-    border: 0 solid transparent;
-    border-bottom-width: 1.5px;
-    border-radius: 0 0 50% 50% / 0 0 38% 38%;
-    background:
-      linear-gradient(180deg, transparent 30%, rgb(0 0 0 / 0.5)) padding-box,
-      linear-gradient(
-          90deg,
-          rgb(0 0 0 / 0.55),
-          transparent 30%,
-          rgb(255 255 255 / 0.1) 46%,
-          transparent 66%,
-          rgb(0 0 0 / 0.65)
-        )
-        padding-box,
-      linear-gradient(color-mix(in srgb, #fff 8%, var(--plinth-side)), color-mix(in srgb, #fff 8%, var(--plinth-side))) padding-box,
-      linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 65%, transparent), rgb(255 255 255 / 0.2) 40% 60%, color-mix(in srgb, var(--brand-blue) 65%, transparent)) border-box;
-    box-shadow:
-      0 8px 6px -4px rgb(0 0 0 / 0.7),
-      0 20px 24px -10px rgb(0 0 0 / 0.65);
-  }
-  .stand > .stage-plinth::after,
-  .category-stand > .stage-plinth::after,
-  .viewer-frame > .stage-plinth::after {
-    inset: 0 0 45%;
-    border-width: 1.5px;
-    background:
-      /* L'ombre de contact, là où le bas du produit touche le dessus. */
-      radial-gradient(40% 20% at 50% 56%, #000, rgb(0 0 0 / 0.85) 55%, transparent 100%) padding-box,
-      radial-gradient(48% 36% at 50% 56%, rgb(0 0 0 / 0.55), transparent 100%) padding-box,
-      radial-gradient(closest-side, color-mix(in srgb, #fff 34%, var(--plinth-top)), color-mix(in srgb, #fff 12%, var(--plinth-top-edge))) padding-box,
-      linear-gradient(90deg, color-mix(in srgb, var(--brand-red) 75%, transparent), rgb(255 255 255 / 0.32) 40% 60%, color-mix(in srgb, var(--brand-blue) 75%, transparent)) border-box;
-    box-shadow:
-      0 5px 7px -1px rgb(0 0 0 / 0.65),
-      inset 0 3px 8px rgb(0 0 0 / 0.45);
-  }
+  /* Le socle lui-même est celui du hero (`.stage-plinth` ci-dessus), partout (19/12, demande de Mehdi). */
   /* L'ombre portée suit la silhouette : serrée au contact, puis plus large. */
   .stand-photo img,
   .category-photo,
   .viewer-frame .viewer-layer img {
-    filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.75)) drop-shadow(0 8px 10px rgb(0 0 0 / 0.45));
+    filter: drop-shadow(0 3px 2px var(--photo-shadow-near)) drop-shadow(0 8px 10px var(--photo-shadow-far));
+  }
+
+  /* La page Accessoires sur téléphone (19/12) : au défilement rapide, des cartes arrivaient coupées sur fond noir.
+     `drop-shadow` suit le contour de chaque appareil et se recalcule au dessin : remplacé par une ombre ovale au pied de
+     la photo, un simple dégradé. */
+  @media (max-width: 639px) {
+    .accessories-light .stand-photo img,
+    .accessories-light .category-photo {
+      filter: none;
+    }
+    .accessories-light .stand-photo::before {
+      content: "";
+      position: absolute;
+      left: 20%;
+      right: 20%;
+      bottom: -4px;
+      height: 12px;
+      background: radial-gradient(closest-side, var(--relief-shadow-near), transparent);
+    }
   }
   .viewer-frame > .stage-halo {
     opacity: 0.35;

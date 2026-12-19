@@ -53,7 +53,7 @@ export function StageLoading({ id, className = "" }: { id: string; className?: s
 export function StageDecor({ id }: { id: string }) {
   return (
     <>
-      <NeonLines id={id} />
+      <NeonLines id={id} halo />
       <div className="stage-halo" />
       <div className="stage-plinth" />
     </>

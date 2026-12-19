@@ -45,8 +45,8 @@ describe("accessoryMakerOptions", () => {
   it("liste les marques du type choisi, avec le nombre de produits de chacune", () => {
     expect(accessoryMakerOptions(catalog, "chargeurs")).toEqual([
       { value: null, label: "Toutes les marques", detail: "2", logoUrl: null },
-      { value: "anker", label: "Anker", detail: "1", logoUrl: null },
-      { value: "apple", label: "Apple", detail: "1", logoUrl: null },
+      { value: "anker", label: "Anker", detail: "1", logoUrl: "/brands/anker.svg" },
+      { value: "apple", label: "Apple", detail: "1", logoUrl: "/brands/apple.svg" },
     ]);
   });
 
@@ -86,5 +86,16 @@ describe("deviceBrandOptions", () => {
 
   it("met « modèle » au singulier pour un seul produit sans marque", () => {
     expect(deviceBrandOptions(groups, 1).at(-1)?.detail).toBe("1 modèle");
+  });
+});
+
+// Anker n'a pas de logo en base (19/12) : celui de la bibliothèque le remplace.
+describe("accessoryMakerOptions, logo de la bibliothèque", () => {
+  it("donne à Anker son logo, et garde celui choisi dans le back-office", () => {
+    const catalog = {
+      products: [],
+      types: [{ slug: "chargeurs", makers: [{ slug: "anker", name: "Anker", logoUrl: null }, { slug: "apple", name: "Apple", logoUrl: "https://res.cloudinary.com/x.png" }] }],
+    } as unknown as Parameters<typeof accessoryMakerOptions>[0];
+    expect(accessoryMakerOptions(catalog, "chargeurs").map((option) => option.logoUrl)).toEqual([null, "/brands/anker.svg", "https://res.cloudinary.com/x.png"]);
   });
 });

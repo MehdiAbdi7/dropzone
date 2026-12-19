@@ -1,7 +1,7 @@
 import Link from "next/link";
+import CardPrice from "@/components/ui/CardPrice";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
-import { formatPrice } from "@/lib/format";
 import { colorHref } from "@/features/shop/colors";
 import { arrivalChips } from "./arrivalChips";
 import type { ProductCard as ProductCardData } from "@/types/api";
@@ -26,7 +26,7 @@ export default function ProductCard({
   tabIndex?: -1;
   // Image chargée tout de suite : les copies d'un carrousel en boucle (voir ProductImage).
   eager?: boolean;
-  // Le décor néon des conteneurs (accueil, 03/12) ; le fond de la photo le laisse alors transparaître.
+  // Le décor néon des conteneurs (accueil, 03/12) ; le fond de la photo est opaque, pour ne pas mêler ses traits à ceux de la photo.
   deco?: boolean;
 }) {
   const chips = arrivalChips(product);
@@ -45,8 +45,8 @@ export default function ProductCard({
       tabIndex={tabIndex}
       className={`card ${deco ? "neon-deco" : ""} group flex w-full flex-col gap-2 p-2 transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]`}
     >
-      <div className={`relative aspect-[4/3] overflow-hidden rounded-[10px] ${deco ? "bg-surface-2/60" : "bg-surface-2"}`}>
-        <StandPhoto src={product.image} alt="" sizes={sizes} eager={eager} />
+      <div className={`relative aspect-[4/3] overflow-hidden rounded-[10px] ${deco ? "bg-[var(--card-photo-bg)]" : "bg-surface-2"}`}>
+        <StandPhoto src={product.image} alt="" sizes={sizes} eager={eager} backdrop={deco ? <div aria-hidden="true" className="card-neon" /> : undefined} />
         <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
           {!product.inStock ? <span className="badge badge-out">Rupture</span> : null}
         </div>
@@ -81,10 +81,7 @@ export default function ProductCard({
         <div className="mt-auto pt-1.5 sm:pt-2">
           <div className="border-t border-line pt-1.5 sm:pt-2">
             {product.inStock ? (
-              <p className="flex flex-wrap items-baseline justify-between gap-x-2 leading-tight">
-                <span className="text-[0.7rem] text-ink-muted sm:text-xs">{product.arrivalVariantId ? "Prix" : "À partir de"}</span>
-                <span className="font-display text-sm font-bold whitespace-nowrap text-blue-ink sm:text-base">{formatPrice(product.minPrice)}</span>
-              </p>
+              <CardPrice label={product.arrivalVariantId ? "Prix" : "À partir de"} price={product.minPrice} />
             ) : (
               <p className="text-sm text-ink-muted">Bientôt de retour</p>
             )}
