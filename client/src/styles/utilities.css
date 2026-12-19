@@ -299,6 +299,16 @@
       opacity: 0.72;
     }
   }
+  /* Les néons passent sous tout le reste (19/12) : sur iPhone, leur animation les dessinait par-dessus le produit.
+     `isolation` garde ce « dessous » à l'intérieur du cadre, sans passer derrière la carte. */
+  .stage,
+  .stand,
+  .viewer-frame {
+    isolation: isolate;
+  }
+  .stage > svg {
+    z-index: -1;
+  }
   .stage-halo {
     position: absolute;
     inset: 8% 4% 2%;

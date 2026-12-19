@@ -96,6 +96,7 @@
     width: calc(var(--neon-w) * 4 / 3);
     aspect-ratio: 800 / 580;
     translate: -50% 0;
+    z-index: -1;
     pointer-events: none;
     background: url("/neon-card.svg") center / contain no-repeat;
   }
