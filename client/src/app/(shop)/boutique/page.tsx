@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageTitle from "@/components/ui/PageTitle";
 import CategoryGrid from "@/features/categories/CategoryGrid";
 import ShopSearch from "@/features/categories/ShopSearch";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
@@ -21,7 +22,7 @@ export default async function ShopPage() {
       <div className="container-page space-y-4 py-4 lg:space-y-6 lg:py-8">
         <header className="flex flex-col items-center gap-3 text-center">
           <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl">Boutique</h1>
+            <PageTitle title="Boutique" />
             <p className="hidden text-ink-muted sm:block">Choisissez un rayon, ou cherchez directement votre modèle.</p>
           </div>
           <ShopSearch className="w-full sm:w-[28rem]" placeholder="Chercher un modèle, ex. iPhone 15" />

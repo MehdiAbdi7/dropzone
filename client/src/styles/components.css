@@ -45,6 +45,38 @@
   .btn-primary:not(:disabled):hover {
     background: var(--blue-hover);
   }
+  /* Un éclat de lumière traverse de temps en temps tous les boutons bleus (19/12) : d'abord celui du hero seulement.
+     `transform` seulement (sur la carte graphique, sans redessiner) ; l'éclat passe toutes les 3,2 s (« qu'on le remarque bien », 19/12), le reste du
+     temps le bouton est calme. Pas sur un bouton grisé, ni sur ceux des cartes
+     (`btn-calm` : plusieurs éclats côte à côte, plus rien ne ressortait). Dans cette couche, `sticky` ou `fixed` posés par une classe
+     Tailwind gardent le dessus sur `position: relative`. */
+  @media (prefers-reduced-motion: no-preference) {
+    .btn-primary:not(:disabled),
+    .viewer-cta:not(:disabled) {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary:not(:disabled):not(.btn-calm)::after,
+    .viewer-cta:not(:disabled)::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 40%;
+      background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 0.45) 50%, transparent 80%);
+      transform: translateX(-130%);
+      pointer-events: none;
+      animation: btn-shine 3.2s 1s ease-in-out infinite;
+    }
+  }
+  @keyframes btn-shine {
+    0%,
+    45% {
+      transform: translateX(-130%);
+    }
+    100% {
+      transform: translateX(330%);
+    }
+  }
   /* Le léger halo des boutons pleins, seulement sur fond sombre. */
   .brand-dark .btn-primary,
   [data-theme="dark"] .btn-primary {
@@ -780,8 +812,9 @@
     display: none;
   }
   /* Une carte qui a déjà des néons derrière sa photo n'a pas le décor du coin haut gauche (19/12, demande de Mehdi :
-     trop de traits au même endroit) : il ne reste que celui du bas à droite. */
-  .neon-deco:has(.card-neon, .viewer-neon)::after {
+     trop de traits au même endroit) : il ne reste que celui du bas à droite. La grande fiche (`.viewer`) garde les deux, son coin
+     est loin de la photo. */
+  .neon-deco:has(.card-neon, .viewer-neon):not(.viewer)::after {
     background:
       var(--neon-lines-blue) right bottom / min(65%, 7.75rem) auto no-repeat,
       radial-gradient(12.5rem 9.5rem at 100% 100%, rgb(61 75 255 / 0.22), transparent 70%);
@@ -811,6 +844,32 @@
     }
   }
 
+  /* Les étoiles des avis (GoogleReviews) : éteintes hors de l'écran, puis allumées l'une après l'autre. */
+  .review-stars > span {
+    display: inline-block;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .review-stars[data-shown="false"] > span {
+      opacity: 0.2;
+    }
+    .review-stars[data-shown="true"] > span {
+      animation: review-star 0.35s ease-out backwards;
+    }
+  }
+  @keyframes review-star {
+    from {
+      opacity: 0.2;
+      transform: scale(0.6);
+    }
+    60% {
+      transform: scale(1.3);
+    }
+  }
+  /* Questions fréquentes : des cartes basses, des coins plus petits encore, pour ne pas passer sur le « + » (19/12). */
+  .faq-item.neon-deco::after {
+    opacity: 0.3;
+    background-size: min(14%, 1.75rem) auto, min(14%, 1.75rem) auto, auto, auto;
+  }
   /* Dans les barres du haut (capsule du site, barre du back-office), le décor est plus léger : le logo et le
      titre passent devant. */
   .site-nav.neon-deco::after,

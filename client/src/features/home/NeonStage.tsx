@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import PageTitle from "@/components/ui/PageTitle";
 import { NeonSides } from "./NeonLines";
 
 // Le décor des pages « simples » : connexion, suivi, mentions, conditions (03/12). Les halos du hero et ses traits de
@@ -18,8 +19,8 @@ export default function NeonStage({ title, intro, children }: { title?: string; 
       </div>
       <div className={`container-page relative flex flex-1 flex-col items-center justify-center gap-6 ${title ? "pt-6 pb-12 lg:pb-28" : "py-5"}`}>
         {title ? (
-          <header className="max-w-xl space-y-2 text-center">
-            <h1 className="text-3xl">{title}</h1>
+          <header className="max-w-3xl space-y-2 text-center">
+            <PageTitle title={title} />
             {intro ? <p className="text-ink-muted">{intro}</p> : null}
           </header>
         ) : null}

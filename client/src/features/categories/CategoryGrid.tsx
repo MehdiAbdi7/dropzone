@@ -35,32 +35,50 @@ function tileSpan(index: number) {
   return "";
 }
 
+// Le dernier mot et la flèche ne se séparent jamais : la flèche seule à la ligne faisait désordre.
+function TileName({ name }: { name: string }) {
+  const cut = name.lastIndexOf(" ") + 1;
+  return (
+    <>
+      {name.slice(0, cut)}
+      <span className="whitespace-nowrap">
+        {name.slice(cut)}
+        <span aria-hidden="true" className="ms-1.5 inline-block text-blue-ink transition-transform duration-200 group-hover:translate-x-1">
+          →
+        </span>
+      </span>
+    </>
+  );
+}
+
 function CategoryTile({ category, layout }: { category: Category; layout: "large" | "wide" | "small" }) {
   const large = layout === "large";
   const empty = category.productCount === 0;
   const caption = categoryCaption(category);
   const { shown, more } = topBrands(category.brands, 3);
   const href = `/boutique/${category.slug}`;
-  const cut = category.name.lastIndexOf(" ") + 1;
-  const leading = category.name.slice(0, cut);
-  const last = category.name.slice(cut);
 
   return (
     <div
-      className={`neon-deco group relative flex h-[6.5rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:h-40 lg:h-auto ${large ? "lg:flex-col" : ""} ${
+      className={`category-card max-sm:[--art-scale:0.88] ${large ? "lg:[--art-scale:0.64] lg:[--art-shift:0.1]" : "lg:[--art-scale:1.2]"} group relative flex h-[8.25rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:h-40 lg:h-auto ${large ? "lg:flex-col" : ""} ${
         empty
           ? "opacity-45"
           : "transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg has-[a:focus-visible]:-translate-y-1 has-[a:focus-visible]:border-blue-ink"
       }`}
     >
+      {/* Sur téléphone, `--art-scale` rapetisse la composition (19/12, « on dirait un X seulement ») : elle couvrait le
+          centre des néons, il n'en dépassait que les diagonales. Sur ordinateur aussi, pour que les traits dépassent au-dessus
+          et au-dessous des appareils (19/12). */}
       {/* La photo : à droite sur téléphone, en haut sur ordinateur, où elle prend toute la place libre.
           `pointer-events-none` (remarque de Mehdi, 12/12) : les appareils, empilés au-dessus du lien étiré, prenaient le
           clic pour eux ; seul le nom menait au rayon. Le clic traverse maintenant la photo jusqu'au lien. */}
       <span className={`pointer-events-none relative block w-[46%] shrink-0 transition-transform duration-300 group-hover:scale-[1.04] ${large ? "lg:w-auto lg:flex-1" : layout === "wide" ? "lg:w-[55%]" : "lg:w-1/2"}`}>
         <CategoryArt
           category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
-          className="absolute inset-2 lg:inset-4"
+          className={`absolute inset-1 sm:inset-2 ${large ? "lg:inset-4" : "lg:inset-2"}`}
           fill={large ? 0.92 : 0.88}
+          neon={!empty}
+          heroNeon={large}
           sizes={layout === "small" ? "(min-width: 1024px) 300px, 45vw" : "(min-width: 1024px) 600px, 45vw"}
         />
       </span>
@@ -71,14 +89,19 @@ function CategoryTile({ category, layout }: { category: Category; layout: "large
             category.name
           ) : (
             <Link href={href} className="outline-none after:absolute after:inset-0 after:content-['']">
-              {/* Le dernier mot et la flèche ne se séparent jamais : la flèche seule à la ligne faisait désordre. */}
-              {leading}
-              <span className="whitespace-nowrap">
-                {last}
-                <span aria-hidden="true" className="ms-1.5 inline-block text-blue-ink transition-transform duration-200 group-hover:translate-x-1">
-                  →
-                </span>
-              </span>
+              {/* Sur téléphone, « Ordinateurs portables » passait sur deux lignes et cassait le rythme des bandes (19/12). */}
+              {category.kind === "laptop" ? (
+                <>
+                  <span className="sm:hidden">
+                    <TileName name="PC portables" />
+                  </span>
+                  <span className="max-sm:hidden">
+                    <TileName name={category.name} />
+                  </span>
+                </>
+              ) : (
+                <TileName name={category.name} />
+              )}
             </Link>
           )}
         </h2>

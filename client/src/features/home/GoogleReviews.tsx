@@ -4,62 +4,43 @@ import { useEffect, useRef, useState } from "react";
 import EdgeHint from "@/components/ui/EdgeHint";
 import { GOOGLE_RATING, publishedReviews, REVIEWS } from "./reviews";
 
-const Stars = () => (
-  <span role="img" aria-label="5 étoiles sur 5" className="tracking-widest text-amber-400">
-    ★★★★★
-  </span>
-);
-
-// Le texte d'un avis. Sur téléphone, il est coupé à cinq lignes, avec « Lire la suite » (18/12, remarque de Mehdi) : le bouton
-// n'apparaît QUE si le texte est vraiment coupé. Avant, on comptait les lettres (plus de 180) : un avis de 190 lettres tient
-// pourtant sur cinq lignes, et « Lire la suite » ne montrait rien de plus. On mesure donc ce que le navigateur affiche : si la
-// hauteur du texte entier (`scrollHeight`) dépasse celle de la zone visible (`clientHeight`), quelque chose est caché.
-function ReviewText({ text, open, onToggle }: { text: string; open: boolean; onToggle: () => void }) {
-  const quote = useRef<HTMLQuoteElement>(null);
-  const [truncated, setTruncated] = useState(false);
+// Les cinq étoiles, qui se remplissent une à une à chaque fois qu'elles arrivent à l'écran (19/12, demande de Mehdi) : à
+// l'affichage, puis à chaque avis qu'on fait passer. `IntersectionObserver` prévient quand l'élément entre ou sort de la
+// vue, y compris dans la bande qui défile ; retirer puis remettre `data-shown` rejoue l'animation CSS. Sans JavaScript,
+// ou avant la première mesure, l'attribut est absent et les étoiles restent pleines.
+function Stars() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState<boolean>();
 
   useEffect(() => {
-    const element = quote.current;
-    // Déplié, tout est visible : on garde la dernière mesure, pour que « Réduire » reste là.
-    if (!element || open) return;
-    // L'observateur se déclenche dès qu'on l'installe, puis à chaque changement de taille (rotation du téléphone, police chargée).
-    const observer = new ResizeObserver(() => setTruncated(element.scrollHeight > element.clientHeight + 1));
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setShown(entry.isIntersecting), { threshold: 0.9 });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [open, text]);
+  }, []);
 
   return (
-    <div className="flex-1 space-y-2">
-      <blockquote ref={quote} className={`text-sm whitespace-pre-line ${open ? "" : "max-sm:line-clamp-5"}`}>
-        {text}
-      </blockquote>
-      {truncated || open ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={onToggle}
-          className="text-sm font-semibold text-blue-ink underline sm:hidden"
-        >
-          {open ? "Réduire" : "Lire la suite"}
-        </button>
-      ) : null}
-    </div>
+    <span ref={ref} role="img" aria-label="5 étoiles sur 5" data-shown={shown} className="review-stars tracking-widest text-amber-400">
+      {[0, 1, 2, 3, 4].map((star) => (
+        <span key={star} aria-hidden="true" style={{ animationDelay: `${star * 0.16}s` }}>
+          ★
+        </span>
+      ))}
+    </span>
   );
 }
 
-// Les avis Google sur l'accueil : la note, quelques avis, et le lien vers tous les autres. Sur téléphone, un avis à la
-// fois, centré, qu'on change avec les flèches ou au doigt ; à partir de `sm`, une grille avec les textes entiers.
+// Les avis Google sur l'accueil : la note, quelques avis, et le lien vers tous les autres. Les textes sont entiers
+// partout (19/12, « plus besoin de lire la suite »). Sur téléphone, un avis à la fois, centré, qu'on change avec les flèches
+// ou au doigt ; à partir de `sm`, une grille.
 export default function GoogleReviews() {
   const reviews = publishedReviews(REVIEWS);
   const list = useRef<HTMLUListElement>(null);
-  // L'avis déplié sur téléphone (son auteur) ; les flèches le referment.
-  const [open, setOpen] = useState<string | null>(null);
-
   // Une carte à la fois ; au bout, la flèche ramène à l'autre extrémité.
   function move(direction: 1 | -1) {
     const scroller = list.current;
     if (!scroller) return;
-    setOpen(null);
     const [first, second] = scroller.children as HTMLCollectionOf<HTMLElement>;
     const end = scroller.scrollWidth - scroller.clientWidth;
     const atEdge = direction === 1 ? scroller.scrollLeft >= end - 4 : scroller.scrollLeft <= 4;
@@ -96,11 +77,7 @@ export default function GoogleReviews() {
             {reviews.map((review) => (
               <li key={review.author} className="card neon-deco flex w-full shrink-0 snap-center flex-col gap-3 p-5 sm:w-auto">
                 <Stars />
-                <ReviewText
-                  text={review.text}
-                  open={open === review.author}
-                  onToggle={() => setOpen(open === review.author ? null : review.author)}
-                />
+                <blockquote className="flex-1 text-sm whitespace-pre-line">{review.text}</blockquote>
                 <p className="text-sm">
                   <span className="block font-bold">{review.author}</span>
                   <span className="text-xs text-ink-muted">Avis publié sur Google{review.date ? `, ${review.date}` : ""}</span>

@@ -100,7 +100,48 @@
     pointer-events: none;
     background: url("/neon-card.svg") center / contain no-repeat;
   }
+  /* Le même dessin sur les cartes des catégories (19/12), centré derrière la composition et entier dans sa place
+     (`cqw`, `cqh` : la taille du cadre de CategoryArt). */
+  .category-neon {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(100cqw, 137cqh);
+    aspect-ratio: 800 / 580;
+    translate: -50% -50%;
+    pointer-events: none;
+    background: url("/neon-card.svg") center / contain no-repeat;
+  }
+  /* La grande tuile (19/12, « comme sur le socle du hero ») : le même dessin, aux proportions du hero par rapport au
+     socle. Largeur et décalage sont ceux de `.card-neon`, exprimés en % du socle de la catégorie. */
+  .category-neon-hero {
+    position: absolute;
+    left: 50%;
+    /* Descendu (19/12, « pas bien positionnés par rapport aux smartphones ») : centré sur les téléphones, plus bas que
+       dans le hero, où le produit est plus haut que large. */
+    bottom: -215%;
+    width: 162.6%;
+    aspect-ratio: 800 / 580;
+    translate: -50% 0;
+    pointer-events: none;
+    background: url("/neon-card.svg") center / contain no-repeat;
+  }
+  /* Cartes des produits, « Notre sélection » et accessoires (19/12, « trop flashy derrière les photos ») : même intensité
+     que les catégories. */
+  .card-neon {
+    filter: opacity(0.6);
+  }
+  /* Sur ordinateur, les grandes surfaces éclairaient trop (19/12, « trop flashy ») : `filter`, car l'animation règle
+     déjà `opacity`. */
+  @media (min-width: 1024px) {
+    .category-neon,
+    .category-neon-hero {
+      filter: opacity(0.6);
+    }
+  }
   @media (prefers-reduced-motion: no-preference) {
+    .category-neon-hero,
+    .category-neon,
     .card-neon {
       animation: neon-pulse 3.2s ease-in-out infinite;
     }
@@ -120,32 +161,6 @@
     to {
       opacity: 1;
       transform: none;
-    }
-  }
-
-  /* Le bouton « Voir la boutique » : un éclat de lumière le traverse de temps en temps. `transform` seulement (sur la
-     carte graphique, sans redessiner). L'éclat passe pendant 40 % du cycle, le reste du temps le bouton est calme. */
-  .btn-shine {
-    position: relative;
-    overflow: hidden;
-  }
-  .btn-shine::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 40%;
-    background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 0.45) 50%, transparent 80%);
-    transform: translateX(-130%);
-    pointer-events: none;
-    animation: btn-shine 4.5s 3s ease-in-out infinite;
-  }
-  @keyframes btn-shine {
-    0%,
-    60% {
-      transform: translateX(-130%);
-    }
-    100% {
-      transform: translateX(330%);
     }
   }
 

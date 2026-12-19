@@ -148,6 +148,18 @@
     z-index: -1;
     pointer-events: none;
   }
+  /* Carte compacte de l'accueil (19/12, « les décos doivent être au milieu ») : les néons centrés sur la photo, et non
+     posés depuis le socle. Même dessin, seule sa place change. */
+  .affair-compact .viewer-neon {
+    bottom: 50%;
+    translate: -50% 50%;
+  }
+  /* Des traits nets à toutes les tailles (19/12, « propres et le même design partout ») : l'épaisseur reste en pixels
+     au lieu de rétrécir avec le dessin, sinon les petits néons se lisaient par morceaux. Pareil dans neon-card.svg. */
+  .viewer-neon path {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 2px;
+  }
   /* La couche devant (`data-front`) est visible ; l'autre attend, invisible, de l'autre côté du
      geste (`data-wait`, sans transition : elle se place avant d'entrer), ou sort dans le sens
      opposé au geste. */
@@ -560,8 +572,30 @@
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
       max-height: max(15rem, calc(100svh - 20rem));
     }
+    /* PC et tablettes (19/12) : le nom garde sa place, l'état dessous. Ce sont les deux blocs (photo et fiche) qui
+       rapetissent ensemble, avec `zoom`, au lieu d'écraser le titre ou de faire défiler la fiche. */
+    .viewer:has(.viewer-cols[data-variants]) {
+      padding-block: 14px;
+    }
+    .viewer:has(.viewer-cols[data-variants]) .viewer-head {
+      margin-bottom: 16px;
+      padding-top: 4px;
+    }
+    .viewer:has(.viewer-cols[data-variants]) .viewer-cols {
+      zoom: 0.9;
+    }
     .viewer:has(.viewer-cols[data-variants]) .viewer-cols .viewer-offers article.card {
-      max-height: max(15rem, calc(100svh - 22.5rem));
+      max-height: 27rem;
+    }
+  }
+  @media (min-width: 1024px) and (max-height: 729px) {
+    .viewer:has(.viewer-cols[data-variants]) .viewer-cols {
+      zoom: 0.82;
+    }
+  }
+  @media (min-width: 1024px) and (max-height: 679px) {
+    .viewer:has(.viewer-cols[data-variants]) .viewer-cols {
+      zoom: 0.72;
     }
   }
   /* Écran large (18/12, « ça dépasse ») : « Changer de couleur » passe en haut à droite du conteneur, à la hauteur du nom du modèle,
@@ -808,11 +842,22 @@
     }
     /* Au-dessus de la carte : la barre « Variante 2 sur 3 » (40 + 12 + 12 px d'écart, soit 4 rem avec l'air autour). */
     .viewer:has(.viewer-cols[data-variants]) .viewer-offers article.card {
-      max-height: max(15rem, calc(100svh - 30.5rem));
+      max-height: max(15rem, calc(100svh - 30rem));
     }
     .viewer-cols[data-variants] .viewer-frame,
     .viewer-cols[data-variants] .viewer-media {
       width: 100%;
+    }
+    /* La photo remplit la place libre de son bloc (19/12, « trop petite alors qu'elle a l'espace ») : le bloc a la
+       hauteur de la fiche, le cadre grandit jusqu'à elle. `--viewer-photo-h` n'est plus que son minimum. */
+    .viewer-cols[data-variants] .viewer-photo {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+    }
+    .viewer-cols[data-variants] .viewer-frame {
+      flex: 1 1 var(--viewer-photo-h);
+      height: auto;
     }
     .viewer-cols[data-variants] .viewer-layer img {
       /* Les côtés seulement (pour les flèches) : le bas est celui du socle, réglé plus haut. */
@@ -858,5 +903,28 @@
     .viewer-slide {
       animation: none;
     }
+  }
+}
+
+/* Grands écrans (19/12, « règle ça avec la taille ») : à côte à côte, la photo et la fiche restaient à leur taille, avec du
+   vide autour. Les tailles du site sont en rem (relatives au texte de la page) : grossir ce texte de base fait tout grandir
+   ensemble, largeur comprise. Jamais sous 1600 × 900, donc ni téléphone, ni tablette, ni portable. */
+@media (min-width: 1600px) and (min-height: 900px) {
+  html:has(.viewer) {
+    font-size: clamp(16px, min(1vw, 1.7vh), 22px);
+  }
+  /* La largeur suit le texte (1200 px à 16 px) : sinon le nom du modèle passe à la ligne. */
+  .container-page:has(.viewer) {
+    max-width: 75rem;
+  }
+}
+
+/* Haut et bas équilibrés (19/12, « le titre en haut pas beaucoup d'espace et en bas trop ») : le cadre a une hauteur
+   minimale, le contenu se place en son milieu. */
+@media (min-width: 1024px) {
+  .viewer:has(.viewer-cols[data-variants]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 }

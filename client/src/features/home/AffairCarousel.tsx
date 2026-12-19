@@ -242,21 +242,22 @@ function CompactSlide({
   const zones = zonesOf(unit, slide.kind);
   return (
     <article className="card neon-deco space-y-3 overflow-hidden p-4">
-      {/* La photo à gauche, le schéma à droite (03/12, idée de Mehdi) : on voit où est le défaut ou la pièce changée sans ouvrir la
-          fiche. La liste plus bas, avec les mêmes repères, lui sert de légende. */}
-      <div className="grid grid-cols-2 items-center gap-3">
+      {/* La photo et le schéma (03/12, idée de Mehdi) : on voit où est le défaut ou la pièce changée sans ouvrir la fiche. La
+          liste plus bas, avec les mêmes repères, lui sert de légende. Sur téléphone, la colonne de la photo est la plus large
+          (19/12, « les néons ne sont pas propres ») : l'un sous l'autre, la carte était trop longue. */}
+      <div className="grid grid-cols-[1.45fr_1fr] items-center gap-2 sm:grid-cols-2 sm:gap-3">
         <Link
           href={href}
           tabIndex={-1}
           aria-hidden="true"
-          className="relative block h-44"
+          className="affair-compact relative block h-44 sm:h-56"
         >
-          <SlidePhoto photo={slide.photo} neonId="affaire-compacte" sizes="(min-width: 640px) 360px, 45vw" />
+          <SlidePhoto photo={slide.photo} neonId="affaire-compacte" sizes="(min-width: 640px) 360px, 55vw" />
         </Link>
         {/* Largeur fixe (18/12, remarque de Mehdi : « les téléphones du détail sont plus grands que le téléphone réel, c'est faux ») :
             le schéma remplissait toute sa colonne et ses deux téléphones étaient environ 1,5 fois plus hauts que celui de la photo.
             À 10 rem, ils ont la taille du vrai téléphone à côté. */}
-        <div className="mx-auto w-40">
+        <div className="mx-auto w-full max-w-40">
           <DeviceDiagram
             kind={diagramKindOf(slide.kind)}
             replaced={zones.replaced}

@@ -7,7 +7,7 @@ import { NeonSides, fadeToward } from "@/features/home/NeonLines";
 // la marge libre à côté de lui (`contentMax` = largeur du contenu de la page, plus 60 px d'air), et
 // aucune sous cette largeur (même règle que « Notre sélection » de l'accueil). Le fond passe sous l'en-tête (03/12).
 export default function ShopBackdrop({ contentMax, top = false, children }: { contentMax: number; top?: boolean; children: ReactNode }) {
-  const width = `max(0px, calc((100vw - ${contentMax}px - 60px) / 2))`;
+  const width = `max(0px, calc((100vw - ${contentMax / 16}rem - 60px) / 2))`;
   return (
     <div className="page-backdrop relative -mt-header flex flex-col pt-header lg:min-h-svh">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
