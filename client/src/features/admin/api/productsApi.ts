@@ -31,6 +31,7 @@ export type AdminProductFilters = {
   q?: string;
   category?: string;
   brand?: number;
+  series?: number;
   condition?: Condition;
   status?: string;
   stock?: "in" | "out" | "low";

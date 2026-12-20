@@ -36,6 +36,7 @@ function scopeWhere(query: AdminProductListQuery): Prisma.ProductWhereInput {
   return {
     category: query.category ? { slug: query.category } : undefined,
     brandId: query.brand,
+    deviceModel: query.series ? { seriesId: query.series } : undefined,
     variants: query.condition ? { some: { condition: query.condition } } : undefined,
     OR: contains
       ? [{ name: contains }, { variants: { some: { OR: [{ reference: contains }, { serialNumber: contains }] } } }]

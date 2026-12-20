@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useStageQuery } from "@/features/admin/api/stageApi";
+import BrandImagesSection from "@/features/admin/personalization/BrandImagesSection";
 import AccessoryTypesSection from "@/features/admin/personalization/AccessoryTypesSection";
 import CategoriesSection from "@/features/admin/personalization/CategoriesSection";
 import PersonalizationCard from "@/features/admin/personalization/PersonalizationCard";
@@ -35,7 +36,7 @@ function split(devices: StageDevice[], filled: Record<string, unknown>) {
 // Personnalisation (11/11) : tout ce que le gérant règle en photos, une seule fois, et qui
 // s'affiche partout sur le site. L'accueil (06/11) : les photos des deux socles, le hero et le
 // bandeau des affaires. Les catégories : leur composition, la même sur l'accueil et dans la
-// Boutique. (Les marques n'ont pas de photo : leur tuile montre leur logo, choix de Mehdi.)
+// Boutique. Les logos et les couvertures de séries aussi (20/12).
 export default function PersonalizationPage() {
   return (
     <div className="max-w-6xl space-y-12">
@@ -49,6 +50,7 @@ export default function PersonalizationPage() {
       <HomeSection />
       <CategoriesSection />
       <AccessoryTypesSection />
+      <BrandImagesSection />
     </div>
   );
 }

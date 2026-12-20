@@ -4,13 +4,14 @@ import { useState, type FormEvent } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { errorMessage } from "@/lib/errors";
 import { OwnerOnly } from "@/features/admin/ReadOnly";
-import { useBrandsQuery, useCreateBrandMutation, useDeleteBrandMutation, useUpdateBrandMutation, useUploadBrandLogoMutation, type AdminBrand } from "@/features/admin/api/catalogApi";
+import { useBrandsQuery, useCreateBrandMutation, useDeleteBrandMutation, useUpdateBrandMutation, type AdminBrand } from "@/features/admin/api/catalogApi";
 
 // Les marques d'une catégorie, dans l'ordre des puces de la Boutique. L'API pose
 // toute seule le logo d'une marque connue (Simple Icons) ; sinon, on envoie le sien.
 // Dans une catégorie d'accessoires (06/11), les mêmes lignes de `brands` servent de types
 // (Coques, Chargeurs…) : la Boutique et le back-office les montrent sous ce nom.
-export default function BrandsEditor({ categoryId, isDevice }: { categoryId: number; isDevice: boolean }) {
+// `only` : « Modifier » une seule marque (page « Produits ») : sa ligne, sans le formulaire d'ajout.
+export default function BrandsEditor({ categoryId, isDevice, only }: { categoryId: number; isDevice: boolean; only?: number }) {
   const { data: all = [] } = useBrandsQuery();
   const brands = all.filter((brand) => brand.categoryId === categoryId);
   const [create, createState] = useCreateBrandMutation();
@@ -47,7 +48,7 @@ export default function BrandsEditor({ categoryId, isDevice }: { categoryId: num
       <p className="text-sm font-semibold">{isDevice ? "Marques" : "Types d'accessoires"}</p>
       {brands.length > 0 ? (
         <ul className="space-y-2">
-          {brands.map((brand, index) => (
+          {brands.map((brand, index) => only !== undefined && brand.id !== only ? null : (
             <li key={brand.id}>
               <BrandRow
                 brand={brand}
@@ -63,7 +64,7 @@ export default function BrandsEditor({ categoryId, isDevice }: { categoryId: num
         <p className="text-sm text-ink-muted">{isDevice ? "Aucune marque" : "Aucun type"} pour l&apos;instant.</p>
       )}
 
-      <form onSubmit={onCreate} className="flex flex-wrap items-end gap-2">
+      <form onSubmit={onCreate} className="flex flex-wrap items-end gap-2" hidden={only !== undefined}>
         <label className="min-w-40 flex-1">
           <span className="label">{isDevice ? "Ajouter une marque" : "Ajouter un type"}</span>
           <input
@@ -107,11 +108,10 @@ function BrandRow({
   onMove: (step: -1 | 1) => void;
 }) {
   const [update, updateState] = useUpdateBrandMutation();
-  const [upload, uploadState] = useUploadBrandLogoMutation();
   const [remove, removeState] = useDeleteBrandMutation();
   const [name, setName] = useState(brand.name);
   const [makerName, setMakerName] = useState(brand.makerName ?? "");
-  const error = updateState.error ?? uploadState.error ?? removeState.error;
+  const error = updateState.error ?? removeState.error;
   const changed = name.trim() !== brand.name || (makerName.trim() || null) !== brand.makerName;
 
   return (
@@ -164,30 +164,6 @@ function BrandRow({
         >
           Enregistrer
         </button>
-        {/* Un <label> autour du champ fichier : le bouton ouvre le sélecteur, sans JavaScript en plus. */}
-        <label className="btn btn-secondary btn-small cursor-pointer">
-          {uploadState.isLoading
-            ? "Envoi…"
-            : isDevice
-              ? brand.logoUrl
-                ? "Changer le logo"
-                : "Envoyer un logo"
-              : brand.logoUrl
-                ? "Changer l'icône"
-                : "Envoyer une icône"}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) {
-                upload({ id: brand.id, file });
-              }
-              event.target.value = "";
-            }}
-          />
-        </label>
         <OwnerOnly>
           <button type="button" className="btn btn-danger btn-small" onClick={() => remove(brand.id)}>
             Supprimer

@@ -7,8 +7,8 @@ export const metadata = { title: "Tous les modèles" };
 export default function AllModelsPage() {
   return (
     <div className="space-y-6">
-      <Link href="/admin/catalogue" className="text-sm text-blue-ink underline">
-        Catalogue
+      <Link href="/admin/produits" className="text-sm text-blue-ink underline">
+        Produits
       </Link>
       <h1 className="text-3xl">Tous les modèles</h1>
       <ModelsSection />

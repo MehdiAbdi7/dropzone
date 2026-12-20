@@ -205,8 +205,8 @@ describe("l'onglet actif d'une section", () => {
     expect(tabHref("/admin/commandes", "type=pickup&status=reserved")).toBe("/admin/commandes?type=pickup");
   });
 
-  it("Catalogue : par catégorie, ou tous les produits", () => {
-    expect(tabHref("/admin/catalogue/modeles/3")).toBe("/admin/catalogue");
+  it("les anciennes pages du Rangement restent sous « Produits »", () => {
+    expect(tabHref("/admin/catalogue/modeles/3")).toBe("/admin/produits");
     expect(tabHref("/admin/produits/12")).toBe("/admin/produits");
   });
 

@@ -7,7 +7,7 @@ import { useAdminProductQuery } from "@/features/admin/api/productsApi";
 import ColorTag from "@/features/admin/ColorTag";
 import { useCanEdit } from "@/features/admin/ReadOnly";
 import { formatOptions, formatPrice } from "@/lib/format";
-import { isLowStock, stockGroups } from "./stockGroups";
+import { stockGroups } from "./stockGroups";
 import VariantArrivalDialog from "./VariantArrivalDialog";
 
 // Le détail d'un stock (10/12, demande de Mehdi : voir la quantité de chaque chose), rangé par état puis par couleur
@@ -55,9 +55,7 @@ export default function StockVariants({ productId, sheetHref }: { productId: num
                       </span>
                       <span className="shrink-0 text-right tabular-nums">
                         <span className="block font-bold">{formatPrice(variant.price)}</span>
-                        <span className={`block text-xs ${variant.stock === 0 || isLowStock(variant) ? "font-bold text-red" : "text-ink-muted"}`}>
-                          {variant.stock === 0 ? "Rupture" : `× ${variant.stock}${isLowStock(variant) ? " · bas" : ""}`}
-                        </span>
+                        <span className="block text-xs text-ink-muted">× {variant.stock}</span>
                       </span>
                       {canEdit && variant.condition === "new" ? (
                         <button type="button" className="btn btn-secondary btn-small shrink-0" onClick={() => setArrival(variant.id)}>

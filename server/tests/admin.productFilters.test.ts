@@ -83,3 +83,16 @@ describe("le stock bas", () => {
     expect((await prisma.productVariant.findUniqueOrThrow({ where: { reference: "CHG-20W" } })).lowStockAt).toBe(7);
   });
 });
+
+describe("le filtre par série", () => {
+  it("ne garde que les produits des modèles de la série", async () => {
+    const { phone } = await createCatalog();
+    const brand = await prisma.brand.findFirstOrThrow({ where: { id: phone.brandId! } });
+    const series = await prisma.series.create({ data: { brandId: brand.id, name: "Série test", slug: "serie-test" } });
+    const model = await prisma.deviceModel.create({ data: { brand: "Apple", name: "Modèle test", slug: "modele-test", kind: "phone", seriesId: series.id } });
+    await prisma.product.update({ where: { id: phone.id }, data: { deviceModelId: model.id } });
+    const { agent } = await loginAs("admin");
+
+    expect(names((await agent.get(`/admin/products?series=${series.id}`)).body)).toEqual([phone.name]);
+  });
+});

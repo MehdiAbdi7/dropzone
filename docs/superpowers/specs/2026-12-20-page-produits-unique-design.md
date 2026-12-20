@@ -50,3 +50,8 @@ logos des marques) et « Back-office » (les listes). **Les photos des produits 
 ## Laissé à la réalisation
 Découpage des composants, en réutilisant `EditDialog`, les éditeurs existants et les lectures `/admin/catalog`.
 Les lots 4 à 7 (ajustement de stock, actions en masse, douchette, inventaire) viennent après.
+
+## Changement après essai (20/12)
+La colonne de gauche, puis les rangées de pilules en haut, encombraient la page. Le rayon se choisit maintenant avec un
+bouton « Rayon ▾ » qui ouvre une fenêtre (catégorie, marque, série ; « Tous les modèles » et « Exporter » en bas). La
+page ne montre que le rayon choisi, ses boutons et ses produits. Cela remplace le croquis ci-dessus.

@@ -86,9 +86,8 @@ export const SECTIONS: NavSection[] = [
     primary: true,
     owns: (path) => anyUnder(path, ["/admin/catalogue", "/admin/produits", "/admin/reprises"]),
     tabs: [
-      // Depuis le 20/12, une seule liste pour tout le stock ; « Rangement » range la boutique (séries, affiches, ordre).
-      { label: "Stock", href: "/admin/produits", match: (path) => under(path, "/admin/produits") },
-      { label: "Rangement", href: "/admin/catalogue", match: (path) => under(path, "/admin/catalogue") },
+      // Depuis le 20/12, une seule page : les rayons et leurs produits (l'ancien « Rangement » y est).
+      { label: "Produits", href: "/admin/produits", match: (path) => under(path, "/admin/produits") || under(path, "/admin/catalogue") },
       // Les téléphones repris en échange, à mettre en vente (lot 5).
       { label: "Reprises", href: "/admin/reprises", match: (path) => under(path, "/admin/reprises") },
     ],
@@ -122,8 +121,8 @@ export const SECTIONS: NavSection[] = [
     inMenu: true,
     owns: (path) => anyUnder(path, ["/admin/accueil", "/admin/listes"]),
     tabs: [
-      { label: "Boutique", href: "/admin/accueil", match: (path) => under(path, "/admin/accueil") },
-      { label: "Listes", href: "/admin/listes", match: (path) => under(path, "/admin/listes") },
+      { label: "Site web", href: "/admin/accueil", match: (path) => under(path, "/admin/accueil") },
+      { label: "Back-office", href: "/admin/listes", match: (path) => under(path, "/admin/listes") },
     ],
   },
   // Les comptes du personnel (lot 7) : qui se connecte au back-office, avec quel rôle. Admin seulement.
