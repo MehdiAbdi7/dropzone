@@ -21,7 +21,8 @@ export function productTrail(product: TrailProduct): Crumb[] {
   const trail: Crumb[] = [CATALOGUE, { label: product.category.name, href: `/admin/catalogue/${product.category.id}` }];
   if (product.deviceModel) {
     if (product.brand) trail.push({ label: product.brand.name, href: `/admin/catalogue/marques/${product.brand.id}` });
-    if (product.deviceModel.series) {
+    // Une série qui porte le nom du modèle (« iPhone 13 » seul dans sa série) : un seul morceau, pas « iPhone 13 › iPhone 13 ».
+    if (product.deviceModel.series && product.deviceModel.series.name !== product.deviceModel.name) {
       trail.push({ label: product.deviceModel.series.name, href: `/admin/catalogue/series/${product.deviceModel.series.id}` });
     }
     trail.push({ label: product.deviceModel.name });

@@ -22,6 +22,12 @@ describe("productTrail", () => {
   });
 
   it("un modèle sans série saute la série", () => {
+    expect(productTrail({ ...iphone18Pro, deviceModel: { ...iphone18Pro.deviceModel, series: { id: 12, name: "iPhone 18 Pro" } } }).map((crumb) => crumb.label)).toEqual([
+      "Produits",
+      "Smartphones",
+      "iPhone",
+      "iPhone 18 Pro",
+    ]);
     expect(productTrail({ ...iphone18Pro, deviceModel: { ...iphone18Pro.deviceModel, series: null } }).map((crumb) => crumb.label)).toEqual([
       "Produits",
       "Smartphones",

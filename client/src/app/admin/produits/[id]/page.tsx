@@ -5,7 +5,6 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAdminProductQuery } from "@/features/admin/api/productsApi";
 import ImageManager from "@/features/admin/products/ImageManager";
-import ProductPhoto from "@/features/admin/products/ProductPhoto";
 import { useAnnounceBackStep } from "@/features/admin/BackStepContext";
 import { productTrail } from "@/features/admin/products/productTrail";
 import ProductForm from "@/features/admin/products/ProductForm";
@@ -38,16 +37,8 @@ export default function EditProductPage() {
     <div className="max-w-5xl space-y-4 sm:space-y-6">
       {/* L'en-tête porte aussi la suppression (23/11) : un petit bouton rouge plutôt qu'une grande carte en bas. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* La photo du produit à côté du titre, modifiable d'un clic (24/11). */}
-        <div className="flex min-w-0 items-center gap-4">
-          {/* Sur téléphone, la ligne « Photos » de la fiche suffit : la place va aux lignes (05/12). */}
-            <div className="hidden sm:block">
-              <ProductPhoto productId={product.id} image={product.images[0]?.url ?? null} name={product.name} />
-            </div>
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-3xl">{product.name}</h1>
-          </div>
-        </div>
+        {/* Le titre seul (20/12, demande de Mehdi) : la photo se change dans la tuile Photos, pas deux fois sur la page. */}
+        <h1 className="min-w-0 text-xl sm:text-3xl">{product.name}</h1>
         <div className="flex flex-wrap gap-2">
           {product.status === "published" ? (
             <Link href={`/produits/${product.slug}`} className="btn btn-secondary btn-small" target="_blank">

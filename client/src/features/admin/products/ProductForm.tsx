@@ -388,7 +388,8 @@ export default function ProductForm({
   const infoTile = (
     <SheetTile
       title="Nom et description"
-      status={draft.name.trim() ? (draft.description.trim() ? draft.name : `${draft.name} · description à écrire`) : "Nom à écrire"}
+      // Le nom est déjà le titre de la page : la tuile dit seulement où en est la description (20/12).
+      status={!draft.name.trim() ? "Nom à écrire" : draft.description.trim() ? "Description écrite" : "Description à écrire"}
       state={draft.name.trim() && draft.description.trim() ? "done" : "todo"}
       preview={<DocumentIcon size={20} />}
       onClick={() => setOpen("info")}
