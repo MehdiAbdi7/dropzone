@@ -260,13 +260,6 @@
       linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
       linear-gradient(90deg, color-mix(in srgb, var(--brand-blue) 75%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 75%, transparent) 18%, color-mix(in srgb, var(--brand-violet) 75%, transparent) 40%, color-mix(in srgb, var(--brand-pink) 76%, transparent) 62%, color-mix(in srgb, var(--brand-red) 76%, transparent) 82%, color-mix(in srgb, var(--brand-red) 76%, transparent) 100%) border-box;
   }
-  /* Le bandeau des occasions (20/12) : sa bordure de carte se perdait dans le fond clair. Un bord plus soutenu, une
-     lueur rouge à gauche et bleue à droite, et une ombre qui le détache. Pas de bordure en dégradé (03/12). */
-  .banner-edge {
-    border: 1px solid color-mix(in srgb, var(--brand-blue) 32%, var(--line));
-    box-shadow:
-      0 18px 40px -22px rgb(61 75 255 / 0.45);
-  }
   @media (hover: none) {
     .card {
       backdrop-filter: none;
