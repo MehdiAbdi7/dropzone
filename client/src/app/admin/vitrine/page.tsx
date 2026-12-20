@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import { useCategoriesQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, type AdminProductRow } from "@/features/admin/api/productsApi";
-import BrandImagesSection from "@/features/admin/personalization/BrandImagesSection";
+import BrandImagesSection, { EditBadge } from "@/features/admin/personalization/BrandImagesSection";
 
 // Les fiches à montrer : toutes, celles à compléter (ce qui demande un geste), ou les complètes.
 const STATES = [
@@ -150,17 +150,17 @@ function Sheets({
           <li key={product.id}>
             <Link
               href={`/admin/produits/${product.id}?retour=${encodeURIComponent(here)}`}
-              className="flex h-full flex-col gap-2 rounded-xl border border-line bg-surface p-2 transition-colors hover:border-blue-ink"
+              className="group flex h-full flex-col gap-2 rounded-xl border border-line bg-surface p-2 transition-colors hover:border-blue-ink"
             >
               <span className="relative aspect-square overflow-hidden rounded-lg bg-surface-2">
                 <ProductImage src={product.image} alt="" sizes="(min-width: 640px) 200px, 45vw" className="p-2" />
+                <EditBadge />
               </span>
               <span className="px-1">
                 <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
                 <span className="block truncate text-xs text-ink-muted">{product.maker?.name ?? product.category.name}</span>
               </span>
               <Missing product={product} />
-              <span className="btn btn-secondary btn-small w-full">Modifier</span>
             </Link>
           </li>
         ))}

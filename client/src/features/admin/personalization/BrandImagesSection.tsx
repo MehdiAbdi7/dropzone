@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
+import { PencilIcon, PlusIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import { useReplaceMainImageMutation } from "@/features/admin/api/productsApi";
 import {
@@ -209,19 +210,33 @@ function LogoPicker({ label, url, onPick }: { label: string; url: string | null;
   );
 }
 
+// La pastille ronde dans le coin de l'image : un crayon pour changer, un « + » pour ajouter. Exportée pour les fiches.
+export function EditBadge({ add = false }: { add?: boolean }) {
+  return (
+    <span
+      title={add ? "Ajouter" : "Modifier"}
+      className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur-sm transition-colors group-hover:border-blue-ink group-hover:bg-blue group-hover:text-white"
+    >
+      {add ? <PlusIcon size={14} /> : <PencilIcon size={14} />}
+    </span>
+  );
+}
+
 // Une image absente : un cadre en pointillés, le bouton « Ajouter » de la carte dit quoi faire.
 function Empty() {
   return <span aria-hidden="true" className="block h-full w-full rounded-lg border border-dashed border-line" />;
 }
 
-// Un <label> autour du champ fichier : toucher la carte ouvre le sélecteur. Le bouton « Modifier » (ou « Ajouter »)
-// dit qu'on peut la toucher (20/12, demande de Mehdi) ; c'est un simple dessin, toute la carte reste cliquable.
+// Un <label> autour du champ fichier : toucher la carte ouvre le sélecteur. Une pastille crayon (ou « + » quand l'image
+// manque) posée sur l'image dit qu'on peut la changer (20/12, demande de Mehdi) ; toute la carte reste cliquable.
 function Picker({ label, empty, onPick, children }: { label: string; empty: boolean; onPick: (file: File) => void; children: ReactNode }) {
   return (
-    <label className="flex h-full cursor-pointer flex-col gap-2 rounded-xl border border-line bg-surface p-2 text-center text-sm transition-colors focus-within:border-blue-ink hover:border-blue-ink">
-      {children}
+    <label className="flex h-full group cursor-pointer flex-col gap-2 rounded-xl border border-line bg-surface p-2 text-center text-sm transition-colors focus-within:border-blue-ink hover:border-blue-ink">
+      <span className="relative block">
+        {children}
+        <EditBadge add={empty} />
+      </span>
       <span className="w-full truncate font-semibold">{label}</span>
-      <span className="btn btn-secondary btn-small mt-auto w-full">{empty ? "Ajouter" : "Modifier"}</span>
       <input
         type="file"
         accept="image/jpeg,image/png,image/webp"
