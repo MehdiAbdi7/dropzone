@@ -5,10 +5,11 @@ export type StockLine = { id: number; condition: "new" | "refurbished"; options:
 // « 1 To » est plus grand que « 512 Go » : on compare en Go, pas le texte.
 const size = (value: string | undefined) => (value ? parseFloat(value) * (/to|tb/i.test(value) ? 1000 : 1) || 0 : 0);
 
-export function stockGroups<T extends StockLine>(variants: T[]) {
+// `empty` : garder aussi les variantes à zéro (20/12), la page « Stock » les réapprovisionne.
+export function stockGroups<T extends StockLine>(variants: T[], { empty = false } = {}) {
   return (["new", "refurbished"] as const).flatMap((condition) => {
     const lines = variants
-      .filter((variant) => variant.condition === condition && variant.stock > 0)
+      .filter((variant) => variant.condition === condition && (empty || variant.stock > 0))
       .sort((a, b) => size(a.options.Stockage) - size(b.options.Stockage) || a.price - b.price);
     if (lines.length === 0) return [];
     const colors = [...new Set(lines.map((line) => line.options.Couleur ?? ""))].sort((a, b) => a.localeCompare(b, "fr"));

@@ -8,6 +8,7 @@ import {
   getAdminProduct,
   listAdminProducts,
   listGiftOptions,
+  summarizeAdminProducts,
   removeImage,
   replaceMainImage,
   updateProduct,
@@ -48,7 +49,11 @@ export async function getVariants(_req: Request, res: Response) {
 }
 
 export async function getProducts(_req: Request, res: Response) {
-  res.json(await listAdminProducts(res.locals.query as AdminProductListQuery));
+  res.json(await listAdminProducts(res.locals.query as AdminProductListQuery, res.locals.seesCosts === true));
+}
+
+export async function getProductSummary(_req: Request, res: Response) {
+  res.json({ data: await summarizeAdminProducts(res.locals.query as AdminProductListQuery, res.locals.seesCosts === true) });
 }
 
 export async function getProduct(req: Request, res: Response) {

@@ -28,4 +28,10 @@ describe("le détail du stock", () => {
       ["Noir", [4, 2]],
     ]);
   });
+
+  it("garde les ruptures quand on le demande, pour les réapprovisionner", () => {
+    const groups = stockGroups([line(5, "new", "Bleu", "128 Go", 0)], { empty: true });
+    expect(groups[0]?.total).toBe(0);
+    expect(groups[0]?.colors[0]?.lines.map((item) => item.id)).toEqual([5]);
+  });
 });

@@ -44,7 +44,7 @@ export default function CatalogAccessoryTypePage() {
     <div className="max-w-5xl space-y-6">
       <AdminBreadcrumb
         items={[
-          { label: "Produits", href: "/admin/catalogue" },
+          { label: "Rangement", href: "/admin/catalogue" },
           ...(category ? [{ label: category.name, href: `/admin/catalogue/${category.id}` }] : []),
           { label: type.name },
         ]}

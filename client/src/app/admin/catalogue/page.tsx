@@ -15,7 +15,7 @@ import { CanEdit } from "@/features/admin/ReadOnly";
 const KINDS = Object.keys(KIND_LABELS) as ProductKind[];
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
 
-// Écran 1 du Catalogue : les catégories, avec ce qu'elles contiennent et leur stock.
+// Écran 1 du Rangement : les catégories et ce qu'elles contiennent.
 // On y entre comme dans la Boutique : catégorie, marque, série, modèle.
 export default function CatalogPage() {
   const { data: categories, isLoading, error } = useCatalogQuery();
@@ -39,8 +39,8 @@ export default function CatalogPage() {
     <div className="max-w-5xl space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl sm:text-3xl">Produits</h1>
-          <p className="text-ink-muted">Ajoute et personnalise les produits, par catégorie.</p>
+          <h1 className="text-2xl sm:text-3xl">Rangement</h1>
+          <p className="text-ink-muted">Range les produits par catégorie, marque et série, comme dans la Boutique.</p>
         </div>
         <StockExportButton />
       </div>
@@ -72,8 +72,6 @@ export default function CatalogPage() {
                   ? `${plural(category.brandCount, "marque")} · ${plural(category.seriesCount, "série")} · ${plural(category.modelCount, "modèle")}`
                   : `Sans séries · ${plural(category.productCount, "produit")}`
               }
-              newStock={category.newStock}
-              dealCount={category.dealCount}
             />
           </li>
         ))}

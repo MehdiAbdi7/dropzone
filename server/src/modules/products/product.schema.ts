@@ -63,9 +63,13 @@ export const adminProductListQuerySchema = z.object({
   q: z.string().trim().min(1).max(100).optional(),
   status: z.enum(["draft", "published"]).optional(),
   category: slug.optional(),
-  sort: z.enum(["recent", "name-asc", "name-desc", "price-asc", "price-desc"]).default("recent"),
+  sort: z.enum(["recent", "name-asc", "name-desc", "price-asc", "price-desc", "stocked-desc"]).default("recent"),
   // Les produits d'une marque, ou d'un type d'accessoires (page d'un type du Catalogue).
   brand: z.coerce.number().int().positive().optional(),
+  // La page « Stock » fusionnée (20/12) : neuf ou occasion, en stock ou en rupture, fiches à compléter.
+  condition: z.enum(["new", "refurbished"]).optional(),
+  stock: z.enum(["in", "out"]).optional(),
+  incomplete: z.literal("1").optional(),
   ...paginationQuery,
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });

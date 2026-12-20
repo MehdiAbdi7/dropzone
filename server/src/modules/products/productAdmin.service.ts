@@ -21,19 +21,45 @@ const ADMIN_PRODUCT_SORTS = {
   "name-desc": [{ name: "desc" }, { id: "desc" }],
   "price-asc": [{ newPrice: { sort: "asc", nulls: "last" } }, { name: "asc" }, { id: "asc" }],
   "price-desc": [{ newPrice: { sort: "desc", nulls: "last" } }, { name: "asc" }, { id: "asc" }],
+  "stocked-desc": [{ stockedAt: "desc" }, { id: "desc" }],
 } satisfies Record<AdminProductListQuery["sort"], Prisma.ProductOrderByWithRelationInput[]>;
 
-export async function listAdminProducts(query: AdminProductListQuery) {
-  // La recherche du gérant : le nom du produit, ou la référence ou la référence d'une variante
-  // (« 51057 », la référence qu'un client donne au téléphone).
+// Les filtres qui disent QUELS produits on regarde (recherche, rayon, état). Les compteurs de la page les partagent avec la
+// liste : ils comptent ce qu'on regarde, puis la liste y ajoute le statut, le stock ou « à compléter ».
+function scopeWhere(query: AdminProductListQuery): Prisma.ProductWhereInput {
+  // La recherche du gérant : le nom du produit, ou la référence ou l'IMEI d'une variante (« 51057 », la référence qu'un
+  // client donne au téléphone).
   const contains = query.q ? { contains: escapeLike(query.q), mode: "insensitive" as const } : null;
-  const where: Prisma.ProductWhereInput = {
-    status: query.status,
+  return {
     category: query.category ? { slug: query.category } : undefined,
     brandId: query.brand,
+    variants: query.condition ? { some: { condition: query.condition } } : undefined,
     OR: contains
-      ? [{ name: contains }, { variants: { some: { OR: [{ reference: contains }, { reference: contains }, { serialNumber: contains }] } } }]
+      ? [{ name: contains }, { variants: { some: { OR: [{ reference: contains }, { serialNumber: contains }] } } }]
       : undefined,
+  };
+}
+
+// En rupture : aucune variante (de l'état demandé) n'a de stock. En stock : au moins une en a.
+function stockWhere(stock: "in" | "out", condition: AdminProductListQuery["condition"]): Prisma.ProductWhereInput {
+  const inStock: Prisma.ProductVariantWhereInput = { condition, stock: { gt: 0 } };
+  return { variants: stock === "in" ? { some: inStock } : { none: inStock } };
+}
+
+// À compléter : sans photo, ou (pour le Gérant seulement, le seul à voir les coûts) une variante sans prix d'achat.
+function incompleteWhere(seesCosts: boolean): Prisma.ProductWhereInput {
+  const noPhoto: Prisma.ProductWhereInput = { images: { none: {} } };
+  return seesCosts ? { OR: [noPhoto, { variants: { some: { purchasePrice: null } } }] } : noPhoto;
+}
+
+export async function listAdminProducts(query: AdminProductListQuery, seesCosts = false) {
+  const where: Prisma.ProductWhereInput = {
+    ...scopeWhere(query),
+    status: query.status,
+    AND: [
+      ...(query.stock ? [stockWhere(query.stock, query.condition)] : []),
+      ...(query.incomplete ? [incompleteWhere(seesCosts)] : []),
+    ],
   };
   const orderBy = ADMIN_PRODUCT_SORTS[query.sort];
   const [total, products] = await prisma.$transaction([
@@ -49,6 +75,7 @@ export async function listAdminProducts(query: AdminProductListQuery) {
         status: true,
         minPrice: true,
         newPrice: true,
+        stockedAt: true,
         category: { select: { name: true, slug: true } },
         maker: { select: { id: true, name: true } },
         images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
@@ -68,6 +95,33 @@ export async function listAdminProducts(query: AdminProductListQuery) {
       .reduce((sum, variant) => sum + variant.stock, 0),
   }));
   return { data, pagination: paginationMeta(query.page, query.limit, total) };
+}
+
+// Les compteurs et la valeur du stock. La valeur d'achat ne sort que pour le Gérant (`withoutCosts` la retire sinon) ;
+// les unités sans prix d'achat sont comptées à part, pour que le total ne paraisse pas complet quand il ne l'est pas.
+export async function summarizeAdminProducts(query: AdminProductListQuery, seesCosts = false) {
+  const scope = scopeWhere(query);
+  const count = (extra: Prisma.ProductWhereInput) => prisma.product.count({ where: { AND: [scope, extra] } });
+  const [all, inStock, out, drafts, incomplete, variants] = await prisma.$transaction([
+    count({}),
+    count(stockWhere("in", query.condition)),
+    count(stockWhere("out", query.condition)),
+    count({ status: "draft" }),
+    count(incompleteWhere(seesCosts)),
+    prisma.productVariant.findMany({
+      where: { product: scope, condition: query.condition, stock: { gt: 0 } },
+      select: { stock: true, price: true, purchasePrice: true },
+    }),
+  ]);
+  let saleValue = 0;
+  let purchaseValue = 0;
+  let unitsWithoutCost = 0;
+  for (const variant of variants) {
+    saleValue += variant.stock * variant.price;
+    if (variant.purchasePrice === null) unitsWithoutCost += variant.stock;
+    else purchaseValue += variant.stock * variant.purchasePrice;
+  }
+  return { all, inStock, out, drafts, incomplete, saleValue, purchaseValue, unitsWithoutCost };
 }
 
 export async function getAdminProduct(id: number) {
