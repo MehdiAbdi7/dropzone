@@ -52,7 +52,7 @@ describe("GET /admin/products/summary", () => {
 
     const { data } = (await agent.get("/admin/products/summary?category=smartphones")).body;
     // iPhone (3 neufs, 2 occasions) et le Flip en brouillon (2 neufs).
-    expect(data).toMatchObject({ all: 2, inStock: 2, out: 0, drafts: 1 });
+    expect(data).toMatchObject({ all: 2, inStock: 2, out: 0, drafts: 1, incomplete: 2 });
     expect(data.saleValue).toBe(3 * 245_000 + 185_000 + 150_000 + 2 * 175_000);
     expect(data.purchaseValue).toBe(3 * 200_000);
     // Deux occasions et le Flip n'ont pas de prix d'achat : la valeur d'achat le dit.

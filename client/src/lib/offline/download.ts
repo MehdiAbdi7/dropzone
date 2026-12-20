@@ -56,6 +56,7 @@ export function readsFor(role: Role, today: string): string[] {
   when(
     canAccess(role, "/admin/produits"),
     "/admin/products?page=1&sort=recent",
+    "/admin/products/summary",
     "/admin/brands",
     "/admin/accessory-makers",
     "/admin/models",

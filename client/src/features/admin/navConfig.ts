@@ -82,12 +82,13 @@ export const SECTIONS: NavSection[] = [
     label: "Produits et stock",
     short: "Produits",
     icon: GridIcon,
-    href: "/admin/catalogue",
+    href: "/admin/produits",
     primary: true,
     owns: (path) => anyUnder(path, ["/admin/catalogue", "/admin/produits", "/admin/reprises"]),
     tabs: [
-      { label: "Produits", href: "/admin/catalogue", match: (path) => under(path, "/admin/catalogue") },
+      // Depuis le 20/12, une seule liste pour tout le stock ; « Rangement » range la boutique (séries, affiches, ordre).
       { label: "Stock", href: "/admin/produits", match: (path) => under(path, "/admin/produits") },
+      { label: "Rangement", href: "/admin/catalogue", match: (path) => under(path, "/admin/catalogue") },
       // Les téléphones repris en échange, à mettre en vente (lot 5).
       { label: "Reprises", href: "/admin/reprises", match: (path) => under(path, "/admin/reprises") },
     ],

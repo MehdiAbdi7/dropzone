@@ -66,7 +66,6 @@ export const adminProductListQuerySchema = z.object({
   sort: z.enum(["recent", "name-asc", "name-desc", "price-asc", "price-desc", "stocked-desc"]).default("recent"),
   // Les produits d'une marque, ou d'un type d'accessoires (page d'un type du Catalogue).
   brand: z.coerce.number().int().positive().optional(),
-  series: z.coerce.number().int().positive().optional(),
   // La page « Stock » fusionnée (20/12) : neuf ou occasion, en stock ou en rupture, fiches à compléter.
   condition: z.enum(["new", "refurbished"]).optional(),
   stock: z.enum(["in", "out"]).optional(),

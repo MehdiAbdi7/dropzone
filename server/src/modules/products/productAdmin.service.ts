@@ -33,7 +33,6 @@ function scopeWhere(query: AdminProductListQuery): Prisma.ProductWhereInput {
   return {
     category: query.category ? { slug: query.category } : undefined,
     brandId: query.brand,
-    deviceModel: query.series ? { seriesId: query.series } : undefined,
     variants: query.condition ? { some: { condition: query.condition } } : undefined,
     OR: contains
       ? [{ name: contains }, { variants: { some: { OR: [{ reference: contains }, { serialNumber: contains }] } } }]
@@ -100,14 +99,15 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
 
 // Les compteurs et la valeur du stock. La valeur d'achat ne sort que pour le Gérant (`withoutCosts` la retire sinon) ;
 // les unités sans prix d'achat sont comptées à part, pour que le total ne paraisse pas complet quand il ne l'est pas.
-export async function summarizeAdminProducts(query: AdminProductListQuery) {
+export async function summarizeAdminProducts(query: AdminProductListQuery, seesCosts = false) {
   const scope = scopeWhere(query);
   const count = (extra: Prisma.ProductWhereInput) => prisma.product.count({ where: { AND: [scope, extra] } });
-  const [all, inStock, out, drafts, variants] = await prisma.$transaction([
+  const [all, inStock, out, drafts, incomplete, variants] = await prisma.$transaction([
     count({}),
     count(stockWhere("in", query.condition)),
     count(stockWhere("out", query.condition)),
     count({ status: "draft" }),
+    count(incompleteWhere(seesCosts)),
     prisma.productVariant.findMany({
       where: { product: scope, condition: query.condition, stock: { gt: 0 } },
       select: { stock: true, price: true, purchasePrice: true },
@@ -121,7 +121,7 @@ export async function summarizeAdminProducts(query: AdminProductListQuery) {
     if (variant.purchasePrice === null) unitsWithoutCost += variant.stock;
     else purchaseValue += variant.stock * variant.purchasePrice;
   }
-  return { all, inStock, out, drafts, saleValue, purchaseValue, unitsWithoutCost };
+  return { all, inStock, out, drafts, incomplete, saleValue, purchaseValue, unitsWithoutCost };
 }
 
 export async function getAdminProduct(id: number) {

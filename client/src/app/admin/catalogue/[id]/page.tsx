@@ -51,7 +51,7 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
 
   return (
     <div className="max-w-5xl space-y-4">
-      <AdminBreadcrumb items={[{ label: "Produits", href: "/admin/catalogue" }, { label: category.name }]} />
+      <AdminBreadcrumb items={[{ label: "Rangement", href: "/admin/catalogue" }, { label: category.name }]} />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h1 className="text-2xl sm:text-3xl">{category.name}</h1>
@@ -80,8 +80,6 @@ function CategoryView({ data }: { data: AdminCatalogCategoryPage }) {
                   ? `${brand.seriesCount} série${brand.seriesCount > 1 ? "s" : ""} · ${brand.productCount} produit${brand.productCount > 1 ? "s" : ""}`
                   : `${brand.productCount} produit${brand.productCount > 1 ? "s" : ""}`
               }
-              newStock={brand.newStock}
-              dealCount={brand.dealCount}
             />
           </li>
         ))}
