@@ -49,16 +49,17 @@ export default function ConfirmationView({ number }: { number: string | undefine
           {unlimited ? (
             <div className="space-y-2">
               <p>
-                <strong>Réservation illimitée</strong> : votre appareil est gardé pour vous, sans date limite.
+                Pour valider votre réservation, vous verserez une avance de{" "}
+                <strong className="font-display text-xl">{formatPrice(pickup.advanceAmount ?? 0)}</strong>.
               </p>
               <p>
-                Le magasin vous appelle pour confirmer. Vous recevrez ensuite le <strong>numéro BaridiMob</strong> sur la page{" "}
+                Le magasin vous appelle. Les numéros <strong>BaridiMob et CCP</strong> apparaîtront ensuite sur la page{" "}
                 <Link href={`/suivi?numero=${number ?? ""}`} className="text-blue-ink underline">
                   Suivi
                 </Link>{" "}
-                de votre commande, pour envoyer l&apos;avance de{" "}
-                <strong className="font-display text-xl">{formatPrice(pickup.advanceAmount ?? 0)}</strong>. Votre réservation est
-                confirmée dès que le magasin la reçoit.
+                de votre commande. Vous aurez alors <strong>1 jour</strong> pour verser l&apos;avance et y envoyer la photo de votre reçu,
+                sinon l&apos;appareil est remis en vente. Votre réservation est validée dès que le
+                magasin a vérifié le versement.
               </p>
             </div>
           ) : (

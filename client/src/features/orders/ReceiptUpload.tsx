@@ -82,7 +82,7 @@ export default function ReceiptUpload({ receipt, send }: { receipt: ReceiptState
         type="file"
         accept="image/*"
         className="sr-only"
-        aria-label="Photo du reçu BaridiMob"
+        aria-label="Photo du reçu de versement"
         onChange={(event) => onPick(event.target.files?.[0])}
       />
       {picked ? (

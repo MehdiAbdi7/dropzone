@@ -167,7 +167,7 @@ function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose:
 const EXIT_TEXT: Partial<Record<AdminOrder["status"], string>> = {
   cancelled: "Cette commande a été annulée. Le stock de chaque article est revenu.",
   returned: "Le colis est revenu : le stock est remis en vente et les frais de retour sont comptés dans l'historique.",
-  expired: "Le client n'est pas venu à temps : la réservation a expiré et le stock est revenu.",
+  expired: "La réservation a expiré (avance non versée à temps, ou client non venu) et le stock est revenu.",
 };
 
 const FINISHED_TEXT: Partial<Record<AdminOrder["status"], string>> = {

@@ -40,7 +40,7 @@ export default function ValidatePickup({
     <div className="space-y-3">
       <p className="font-semibold">Le client est venu ?</p>
       {alreadyPaid > 0 ? (
-        <p className="text-sm text-ink-muted">Avance BaridiMob déjà reçue : {formatPrice(alreadyPaid)}. Le client paie seulement le reste.</p>
+        <p className="text-sm text-ink-muted">Avance déjà reçue : {formatPrice(alreadyPaid)}. Le client paie seulement le reste.</p>
       ) : null}
       <NegotiatePrices items={items} prices={prices} onPrice={onPrice} shippingFee={shippingFee} />
       <div className="flex flex-wrap items-end gap-3">

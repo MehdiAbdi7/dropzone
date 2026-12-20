@@ -35,7 +35,7 @@ export default function SettingsPage() {
   const { data, isError } = useStoreHoursQuery();
   // Chaque réglage est derrière un bouton, dans sa fenêtre (refonte du 18/11).
   const [open, setOpen] = useState<"hours" | "invoice" | "reservation" | "costPin" | null>(null);
-  // L'avance et le numéro BaridiMob : l'admin seul (l'API refuse les autres rôles).
+  // L'avance et les numéros de paiement : l'admin seul (l'API refuse les autres rôles).
   const isAdmin = useAdminRole() === "admin";
   const reservation = useReservationSettingsQuery(undefined, { skip: !isAdmin });
   const close = () => setOpen(null);
@@ -53,8 +53,8 @@ export default function SettingsPage() {
         />
         {isAdmin ? (
           <SettingButton
-            title="Réservation illimitée"
-            text="L'avance BaridiMob demandée au client et le numéro sur lequel il l'envoie."
+            title="Réservation au magasin"
+            text="L'avance demandée au client pour réserver, et les numéros BaridiMob et CCP sur lesquels il la verse."
             disabled={!reservation.data}
             onClick={() => setOpen("reservation")}
           />
@@ -84,7 +84,7 @@ export default function SettingsPage() {
         ) : null}
       </EditDialog>
       {isAdmin ? (
-        <EditDialog open={open === "reservation"} title="Réservation illimitée" size="sm" onClose={close}>
+        <EditDialog open={open === "reservation"} title="Réservation au magasin" size="sm" onClose={close}>
           {reservation.data ? <ReservationForm initial={reservation.data} onDone={close} /> : null}
         </EditDialog>
       ) : null}
@@ -258,20 +258,21 @@ function HoursForm({ initial }: { initial: StoreHours }) {
   );
 }
 
-// L'avance et le numéro BaridiMob de la réservation illimitée (18/11). Avance à 0 ou numéro vide : l'offre est
-// coupée, le formulaire de commande ne la propose pas. Le numéro n'est jamais public : le client le reçoit dans
-// le suivi de sa commande quand le magasin clique « Envoyer le numéro BaridiMob ».
+// L'avance et les numéros de paiement d'une réservation (20/12). Avance à 0 ou aucun numéro : la réservation au
+// magasin est coupée. Les numéros ne sont jamais publics : le client les reçoit dans le suivi de sa commande quand le
+// magasin clique « Envoyer les numéros ».
 function ReservationForm({ initial, onDone }: { initial: ReservationSettings; onDone: () => void }) {
   const [advance, setAdvance] = useState(initial.advance > 0 ? String(initial.advance) : "");
   const [number, setNumber] = useState(initial.baridiNumber);
+  const [ccp, setCcp] = useState(initial.ccpNumber);
   const [save, { isLoading, error }] = useSaveReservationSettingsMutation();
   const amount = advance.trim() === "" ? 0 : Number(advance);
-  const active = amount > 0 && number.trim() !== "";
+  const active = amount > 0 && (number.trim() !== "" || ccp.trim() !== "");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
-      await save({ advance: amount, baridiNumber: number.trim() }).unwrap();
+      await save({ advance: amount, baridiNumber: number.trim(), ccpNumber: ccp.trim() }).unwrap();
       onDone();
     } catch {
       // L'erreur RTK Query est affichée sous le formulaire ; rien n'est fermé.
@@ -281,8 +282,8 @@ function ReservationForm({ initial, onDone }: { initial: ReservationSettings; on
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <p className="text-sm text-ink-muted">
-        Le client qui choisit « Réservation illimitée » garde l&apos;appareil sans date limite contre cette avance, qu&apos;il envoie par BaridiMob
-        après votre appel. L&apos;avance est déduite du prix à son passage.
+        Toute réservation au magasin demande cette avance. Après votre appel, le client la verse par BaridiMob ou par CCP et envoie
+        son reçu depuis le suivi. L&apos;avance est déduite du prix à son passage.
       </p>
       <label className="block text-sm font-semibold">
         <span className="label">Avance demandée (DA)</span>
@@ -292,8 +293,12 @@ function ReservationForm({ initial, onDone }: { initial: ReservationSettings; on
         <span className="label">Numéro BaridiMob (RIP)</span>
         <input className="input font-mono" value={number} maxLength={40} onChange={(event) => setNumber(event.target.value)} />
       </label>
+      <label className="block text-sm font-semibold">
+        <span className="label">Numéro CCP et clé</span>
+        <input className="input font-mono" value={ccp} maxLength={40} onChange={(event) => setCcp(event.target.value)} />
+      </label>
       <p className="text-sm font-semibold" aria-live="polite">
-        {active ? "L'offre est proposée aux clients." : "L'offre n'est pas proposée : il faut une avance et un numéro."}
+        {active ? "La réservation est proposée aux clients." : "La réservation n'est pas proposée : il faut une avance et au moins un numéro."}
       </p>
       {error ? (
         <p role="alert" className="field-error">

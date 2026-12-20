@@ -15,9 +15,6 @@ export type PhoneOrderDraft = {
   commune: string;
   address: string;
   shippingFee: number;
-  reservationMode: "two_days" | "unlimited";
-  pickupDate: string;
-  pickupTime: string;
 };
 
 export const emptyPhoneDraft = (fulfillment: PhoneOrderDraft["fulfillment"]): PhoneOrderDraft => ({
@@ -26,9 +23,6 @@ export const emptyPhoneDraft = (fulfillment: PhoneOrderDraft["fulfillment"]): Ph
   commune: "",
   address: "",
   shippingFee: Number.NaN,
-  reservationMode: "two_days",
-  pickupDate: "",
-  pickupTime: "",
 });
 
 // Ce que l'API refuserait de toute façon, dit tout de suite en français (null : rien à redire).
@@ -42,10 +36,6 @@ export function phoneOrderProblem(draft: PhoneOrderDraft): string | null {
       return "Les frais de livraison : un nombre entier de dinars, de 0 à 100 000.";
     }
     return null;
-  }
-  if (draft.reservationMode === "two_days") {
-    if (draft.pickupDate === "") return "Choisissez le jour de la réservation.";
-    if (draft.pickupTime === "") return "Choisissez l'heure de la réservation.";
   }
   return null;
 }
@@ -64,12 +54,12 @@ export function phoneOrderShipping(subtotal: number, draft: PhoneOrderDraft): nu
 export const phoneOrderTotal = (subtotal: number, draft: PhoneOrderDraft): number =>
   subtotal + phoneOrderShipping(subtotal, draft);
 
-// Ce que le vendeur doit savoir d'une réservation illimitée : le numéro BaridiMob et l'avance se gèrent depuis la
-// page Commandes, qu'un simple vendeur n'a pas (lot 7). Il est renvoyé vers un responsable au lieu d'un bouton absent.
-export function unlimitedReservationNote(canManageOrders: boolean, advance: number): string {
+// Ce que le vendeur doit savoir d'une réservation : les numéros et l'avance se gèrent depuis la page Commandes, qu'un
+// simple vendeur n'a pas (lot 7). Il est renvoyé vers un responsable au lieu d'un bouton absent.
+export function reservationNote(canManageOrders: boolean, advance: number): string {
   return canManageOrders
-    ? `L'appareil est gardé sans date limite. Depuis la commande, envoyez ensuite le numéro BaridiMob au client (il le voit dans son suivi), puis confirmez l'avance de ${formatPrice(advance)} quand elle arrive.`
-    : `L'appareil est gardé sans date limite. Un responsable des commandes enverra ensuite le numéro BaridiMob au client et confirmera l'avance de ${formatPrice(advance)} quand elle arrive.`;
+    ? `Avance obligatoire de ${formatPrice(advance)}. Depuis la commande, envoyez ensuite les numéros au client (il les voit dans son suivi), puis validez la réservation quand l'avance arrive.`
+    : `Avance obligatoire de ${formatPrice(advance)}. Un responsable des commandes enverra les numéros au client et validera la réservation quand l'avance arrive.`;
 }
 
 // Le corps de POST /admin/orders.
@@ -95,12 +85,7 @@ export function buildPhoneOrderBody(
       ...(Number.isNaN(draft.shippingFee) ? {} : { shippingFee: draft.shippingFee }),
     };
   }
-  return {
-    fulfillment: "pickup" as const,
-    ...common,
-    reservationMode: draft.reservationMode,
-    ...(draft.reservationMode === "two_days" ? { pickupDate: draft.pickupDate, pickupTime: draft.pickupTime } : {}),
-  };
+  return { fulfillment: "pickup" as const, ...common };
 }
 
 export type PhoneOrderBody = ReturnType<typeof buildPhoneOrderBody>;

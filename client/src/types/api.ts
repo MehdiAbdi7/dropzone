@@ -332,6 +332,9 @@ export type OrderDetail = {
   reservationMode?: "two_days" | "unlimited" | null;
   advanceAmount?: number | null;
   baridiNumber?: string | null;
+  ccpNumber?: string | null;
+  // La fin du délai d'un jour pour verser l'avance (20/12) ; null : pas de délai en cours.
+  reservedUntil?: string | null;
   baridiSharedAt?: string | null;
   advancePaidAt?: string | null;
   // Le reçu BaridiMob envoyé par le client (12/12) : seulement son état, jamais la photo. null : rien envoyé.

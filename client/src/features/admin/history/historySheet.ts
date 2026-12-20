@@ -25,10 +25,10 @@ export function productsText(order: HistoryOrder): string {
   return [...sold, ...(order.tradeIns ?? []).map(tradeInLine)].join("\n") || "—";
 }
 
-// Le canal, avec pour une réservation sa durée : « Réservation illimitée » ou « Réservation 2 jours ».
+// Le canal, avec pour une réservation sa durée : « Réservation avec avance » ou « Réservation 2 jours ».
 export function channelText(order: HistoryOrder): string {
   if (order.type !== "pickup") return TYPE_SHORT[order.type];
-  if (order.reservationMode === "unlimited") return "Réservation illimitée";
+  if (order.reservationMode === "unlimited") return "Réservation avec avance";
   return order.reservationMode === "two_days" ? "Réservation 2 jours" : "Réservation";
 }
 
@@ -40,7 +40,7 @@ export function paymentText(order: HistoryOrder): string {
   return order.payments
     .map((payment, index) => {
       const label = PAYMENT_METHOD_LABELS[payment.method];
-      const advance = unlimited && index === 0 && payment.method === "baridimob" ? "Avance " : "";
+      const advance = unlimited && index === 0 && (payment.method === "baridimob" || payment.method === "ccp") ? "Avance " : "";
       return `${index > 0 ? "+ " : ""}${advance}${label} ${formatPrice(payment.amount)}`;
     })
     .join("\n");

@@ -83,6 +83,7 @@ export const ACCESS_RULES: AccessRule[] = [
   // La page Commandes. Supprimer une commande reste au Gérant.
   { method: "PATCH", path: "/orders/:id/status", roles: ORDERS },
   { method: "POST", path: "/orders/:id/baridi-number", roles: ORDERS },
+  { method: "POST", path: "/orders/:id/advance", roles: ORDERS },
   { method: "POST", path: "/orders/:id/advance-received", roles: ORDERS },
   { method: "GET", path: "/orders/:id/receipt", roles: ORDERS },
   { method: "POST", path: "/orders/:id/receipt/refuse", roles: ORDERS },

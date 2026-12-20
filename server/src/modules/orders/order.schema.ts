@@ -57,25 +57,9 @@ const deliveryOrderSchema = z.object({
   address: z.string().trim().min(5).max(200),
 });
 
-// La réservation au magasin (14/11) : l'un des deux jours proposés (13/11 : le jour exact, pas
-// « demain »), à une heure proposée par le formulaire. Le jour et l'heure sont revérifiés par le
-// serveur avec les horaires du magasin (createOrder).
-//
-// Depuis le 18/11, deux façons de réserver : `two_days` (par défaut, comme avant : un jour et une heure,
-// jusqu'à la fermeture du magasin) ou `unlimited` (sans date, contre une avance BaridiMob réglée par le magasin).
-const pickupOrderSchema = z
-  .object({
-    ...orderBase,
-    fulfillment: z.literal("pickup"),
-    reservationMode: z.enum(["two_days", "unlimited"]).default("two_days"),
-    pickupDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Choisissez le jour où vous passerez" }).optional(),
-    pickupTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: "Choisissez une heure" }).optional(),
-  })
-  .superRefine((order, ctx) => {
-    if (order.reservationMode !== "two_days") return;
-    if (!order.pickupDate) ctx.addIssue({ code: "custom", path: ["pickupDate"], message: "Choisissez le jour où vous passerez" });
-    if (!order.pickupTime) ctx.addIssue({ code: "custom", path: ["pickupTime"], message: "Choisissez une heure" });
-  });
+// La réservation au magasin. Depuis le 20/12 (décision du patron), une seule façon de réserver : une avance obligatoire,
+// sans jour ni heure. Le serveur fixe tout : le formulaire n'envoie que les coordonnées du client.
+const pickupOrderSchema = z.object({ ...orderBase, fulfillment: z.literal("pickup") });
 
 // Sans `fulfillment`, la commande est une livraison : l'ancien formulaire continue de marcher.
 export const createOrderSchema = z.preprocess(
@@ -217,21 +201,15 @@ const phoneDeliverySchema = z.object({
   shippingFee: z.number().int({ error: "Un montant en dinars, sans virgule" }).min(0).max(100_000).optional(),
 });
 
-// La réservation : deux jours (jour et heure obligatoires, revérifiés par le serveur) ou illimitée (sans date,
-// contre l'avance BaridiMob des réglages), comme pour la commande du site.
-const phonePickupSchema = z
-  .object({
-    ...phoneOrderBase,
-    fulfillment: z.literal("pickup"),
-    reservationMode: z.enum(["two_days", "unlimited"]).default("two_days"),
-    pickupDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Choisissez le jour de la réservation" }).optional(),
-    pickupTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: "Choisissez une heure" }).optional(),
-  })
-  .superRefine((order, ctx) => {
-    if (order.reservationMode !== "two_days") return;
-    if (!order.pickupDate) ctx.addIssue({ code: "custom", path: ["pickupDate"], message: "Choisissez le jour de la réservation" });
-    if (!order.pickupTime) ctx.addIssue({ code: "custom", path: ["pickupTime"], message: "Choisissez une heure" });
-  });
+// La réservation prise par téléphone suit la même règle que celle du site : une avance, sans jour ni heure.
+const phonePickupSchema = z.object({ ...phoneOrderBase, fulfillment: z.literal("pickup") });
 
 export const phoneOrderBodySchema = z.discriminatedUnion("fulfillment", [phoneDeliverySchema, phonePickupSchema]);
 export type PhoneOrderInput = z.infer<typeof phoneOrderBodySchema>;
+
+// L'avance d'une réservation (20/12) : versée par BaridiMob ou par CCP, pour que l'argent du jour soit juste.
+export const advanceReceivedSchema = z.object({
+  method: z.enum(["baridimob", "ccp"], { error: "BaridiMob ou CCP" }).default("baridimob"),
+});
+
+export const advanceAmountSchema = z.object({ amount: z.number().int().positive({ error: "Un montant supérieur à 0" }) });

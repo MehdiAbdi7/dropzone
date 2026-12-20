@@ -19,7 +19,7 @@ export default function OrderPhotos({ order }: { order: AdminOrder }) {
   const [remove, removeState] = useRemoveOrderPhotoMutation();
   const { data: photos = [] } = useOrderPhotosQuery(order.id, { skip: !open });
 
-  const waiting = (order.type === "delivery" && order.status === "pending") || (order.type === "pickup" && order.status === "reserved");
+  const waiting = (order.type === "delivery" && order.status === "pending") || (order.type === "pickup" && order.status === "reserved" && !order.advancePaidAt);
   if (!waiting) return null;
 
   const count = order.photos?.length ?? 0;
@@ -49,7 +49,7 @@ export default function OrderPhotos({ order }: { order: AdminOrder }) {
       <EditDialog open={open} title="Photos pour le client" size="sm" closeLabel="Fermer" onClose={() => setOpen(false)}>
         <div className="space-y-3">
           <p className="text-sm text-ink-muted">
-            Le client les voit sur sa page de suivi. Elles s&apos;effacent dès que la commande {order.type === "pickup" ? "est retirée" : "est confirmée"}.
+            Le client les voit sur sa page de suivi. Elles s&apos;effacent dès que la commande {order.type === "pickup" ? "est validée (avance reçue)" : "est confirmée"}.
           </p>
           {photos.length > 0 ? (
             <ul className="grid grid-cols-2 gap-2">

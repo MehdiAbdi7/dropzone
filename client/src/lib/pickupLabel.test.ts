@@ -26,7 +26,7 @@ describe("reservationWhere", () => {
     expect(reservationWhere({ ...base, pickupDate: "2026-11-15", pickupTime: "15:30" })).toContain("Réservation au magasin");
   });
   it("une réservation illimitée dit son avance", () => {
-    expect(reservationWhere({ ...base, reservationMode: "unlimited", advanceAmount: 20_000 })).toMatch(/Réservation illimitée au magasin \(avance de 20.000/);
+    expect(reservationWhere({ ...base, reservationMode: "unlimited", advanceAmount: 20_000 })).toMatch(/Réservation au magasin \(avance de 20.000/);
   });
   it("une livraison n'a rien à dire", () => {
     expect(reservationWhere({ ...base, type: "delivery" })).toBeNull();

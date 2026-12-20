@@ -12,9 +12,6 @@ const values = {
   note: "",
   acceptTerms: true,
   acceptLimitations: false,
-  pickupDate: "2026-11-15",
-  pickupTime: "15:30",
-  reservationMode: "two_days" as const,
 };
 const cart = { items: [{ reference: "IP-NEW-256", quantity: 1 }], cartHash: "a".repeat(64) };
 
@@ -25,27 +22,16 @@ describe("checkoutBody", () => {
     expect(body).not.toHaveProperty("pickupTime");
   });
 
-  it("un retrait envoie le jour et l'heure, sans adresse", () => {
+  it("une réservation n'envoie que les coordonnées : ni adresse, ni jour, ni heure", () => {
     const body = checkoutBody("pickup", values, cart);
-    expect(body).toMatchObject({ fulfillment: "pickup", pickupDate: "2026-11-15", pickupTime: "15:30" });
-    expect(body).not.toHaveProperty("wilaya");
-    expect(body).not.toHaveProperty("address");
+    expect(body).toMatchObject({ fulfillment: "pickup" });
+    for (const key of ["wilaya", "address", "pickupDate", "pickupTime", "reservationMode"]) {
+      expect(body, key).not.toHaveProperty(key);
+    }
   });
 
   it("n'envoie pas une remarque vide", () => {
     expect(checkoutBody("pickup", values, cart)).not.toHaveProperty("note");
     expect(checkoutBody("pickup", { ...values, note: "Je passe vers 15h" }, cart).note).toBe("Je passe vers 15h");
-  });
-
-  // La réservation illimitée avec avance BaridiMob (18/11) : pas de jour ni d'heure.
-  it("une réservation illimitée n'envoie ni jour ni heure", () => {
-    const body = checkoutBody("pickup", { ...values, reservationMode: "unlimited" }, cart);
-    expect(body).toMatchObject({ fulfillment: "pickup", reservationMode: "unlimited" });
-    expect(body).not.toHaveProperty("pickupDate");
-    expect(body).not.toHaveProperty("pickupTime");
-  });
-
-  it("une réservation de deux jours le dit aussi", () => {
-    expect(checkoutBody("pickup", values, cart)).toMatchObject({ reservationMode: "two_days", pickupDate: "2026-11-15" });
   });
 });

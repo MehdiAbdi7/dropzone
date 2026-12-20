@@ -113,7 +113,7 @@ describe("historySheet", () => {
     );
     const table = sheet.blocks[1].tables[0];
     const [date, reference, product, channel, payment] = table.rows[0];
-    expect([date, reference, channel]).toEqual(["05/12/2026", "051226-03", "Réservation illimitée"]);
+    expect([date, reference, channel]).toEqual(["05/12/2026", "051226-03", "Réservation avec avance"]);
     expect(product).toBe("iPhone 15, 128 Go, Noir ×1");
     expect(payment).toContain("Avance BaridiMob");
     expect(payment).toContain("+ Espèces");

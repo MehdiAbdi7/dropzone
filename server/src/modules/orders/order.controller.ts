@@ -18,6 +18,7 @@ import {
   previewCart,
   trackOrder,
   receiveAdvance,
+  setAdvance,
   shareBaridiNumber,
   validatePickup,
 } from "./order.service.js";
@@ -106,8 +107,12 @@ export async function postBaridiNumber(req: Request, res: Response) {
   res.json({ data: await shareBaridiNumber(Number(req.params.id), actedAt(res)) });
 }
 
+export async function postAdvance(req: Request, res: Response) {
+  res.json({ data: await setAdvance(Number(req.params.id), req.body.amount) });
+}
+
 export async function postAdvanceReceived(req: Request, res: Response) {
-  res.json({ data: await receiveAdvance(Number(req.params.id), res.locals.user!.id, actedAt(res)) });
+  res.json({ data: await receiveAdvance(Number(req.params.id), res.locals.user!.id, req.body.method, actedAt(res)) });
 }
 
 // Le reçu BaridiMob (12/12) : le client l'envoie (numéro + téléphone, ou depuis son compte), le magasin le lit et peut le refuser.

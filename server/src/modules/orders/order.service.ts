@@ -8,7 +8,7 @@ import { paginate, paginationMeta } from "../../utils/pagination.js";
 import { numberFilters, type WantedNumber } from "../../utils/reference.js";
 import { buildConditionReport, refreshMinPrice } from "../products/product.service.js";
 import { sameColor } from "../models/modelColors.js";
-import { algiersClosingTime, hoursOn, algiersDate, pickupDays, pickupSlots } from "../../utils/algiersTime.js";
+import { algiersDate } from "../../utils/algiersTime.js";
 import { ensureCashDay } from "../cash/cash.service.js";
 import { getOnlineOrdersPaused, getReservationSettings, getStoreHours, getUnlimitedAdvance } from "../store/store.service.js";
 import { issueDailyNumber } from "./dailyNumber.js";
@@ -17,7 +17,7 @@ import { negotiateOrderPrices } from "./negotiation.service.js";
 import { lockOrder } from "./orderLock.js";
 import { STATUS_LABELS } from "./orderStatus.js";
 import { orderProfit } from "./orderMath.js";
-import { restockItems } from "./reservations.js";
+import { advanceDeadline, restockItems } from "./reservations.js";
 import type { AdminOrderListQuery, CartItemInput, CreateOrderInput, Fulfillment } from "./order.schema.js";
 
 const MAX_QUANTITY = 10;
@@ -207,26 +207,20 @@ export async function previewCart(items: CartItemInput[], fulfillment: Fulfillme
   return priceCart(prisma, items, fulfillment);
 }
 
-// Le jour et la fin de réservation d'un retrait, après vérification du créneau : le serveur fait
-// foi (un créneau passé entre l'affichage du formulaire et l'envoi est refusé).
-// Partagé avec la commande prise par téléphone (19/11) : seuls le jour et l'heure comptent.
-export async function pickupSlot(tx: Tx, input: { pickupDate?: string; pickupTime?: string }, now: Date) {
-  // Le schéma exige déjà le jour et l'heure d'une réservation de deux jours ; ceci rassure TypeScript.
-  if (!input.pickupDate || !input.pickupTime) {
-    throw new AppError(400, "Choisissez le jour et l'heure de votre passage");
+// La réservation (20/12) : une seule façon, avec une avance obligatoire et sans date. L'avance réglée par le magasin,
+// ramenée au total pour un article qui coûte moins qu'elle.
+export async function reservationFields(tx: Tx) {
+  const advance = await getUnlimitedAdvance(tx);
+  if (advance === null) {
+    throw new AppError(400, "La réservation au magasin n'est pas disponible pour le moment");
   }
-  const hours = await getStoreHours(tx);
-  // Le jour doit être l'un des deux que le formulaire proposait, puis l'heure l'un de ses créneaux.
-  if (!pickupDays(hours, now).includes(input.pickupDate) || !pickupSlots(hours, input.pickupDate, now).includes(input.pickupTime)) {
-    throw new AppError(400, "Ce créneau n'est pas disponible");
-  }
-  return {
-    pickupDate: new Date(`${input.pickupDate}T00:00:00Z`),
-    pickupTime: input.pickupTime,
-    // L'appareil est gardé jusqu'à la fermeture du magasin ce jour-là (19/11), pas jusqu'à minuit : passé l'heure,
-    // plus personne ne vient le chercher, il doit revenir en vente. Les horaires du jour de la commande font foi.
-    reservedUntil: algiersClosingTime(input.pickupDate, hoursOn(hours, input.pickupDate)!.closingTime),
-  };
+  return (total: number) => ({
+    pickupDate: null,
+    pickupTime: null,
+    reservedUntil: null,
+    reservationMode: "unlimited" as const,
+    advanceAmount: Math.min(advance, total),
+  });
 }
 
 // La baisse conditionnelle du stock : « seulement s'il en reste assez ». Deux clients qui prennent
@@ -272,18 +266,8 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
       throw new AppError(503, "Les commandes en ligne sont suspendues pour le moment. Réessayez plus tard ou appelez le magasin.");
     }
     const now = new Date();
-    // Deux jours : un créneau vérifié. Illimitée : pas de date, mais l'avance doit être réglée (18/11).
-    const unlimited = input.fulfillment === "pickup" && input.reservationMode === "unlimited";
-    const advance = unlimited ? await getUnlimitedAdvance(tx) : null;
-    if (unlimited && advance === null) {
-      throw new AppError(400, "La réservation illimitée n'est pas disponible pour le moment");
-    }
-    const pickup =
-      input.fulfillment !== "pickup"
-        ? null
-        : unlimited
-          ? { pickupDate: null, pickupTime: null, reservedUntil: null, reservationMode: "unlimited" as const, advanceAmount: advance }
-          : { ...(await pickupSlot(tx, input, now)), reservationMode: "two_days" as const, advanceAmount: null };
+    // La réservation est vérifiée d'abord : refusée, elle ne doit rien coûter.
+    const reservation = input.fulfillment === "pickup" ? await reservationFields(tx) : null;
     const cart = await priceCart(tx, input.items, input.fulfillment);
     if (!cart.canOrder) {
       throw new AppError(409, "Votre panier a changé, vérifiez-le avant de commander", {
@@ -313,7 +297,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
         phone: input.phone,
         ...(input.fulfillment === "delivery"
           ? { type: "delivery" as const, wilaya: input.wilaya, commune: input.commune, address: input.address }
-          : { type: "pickup" as const, status: "reserved" as const, ...pickup }),
+          : { type: "pickup" as const, status: "reserved" as const, ...reservation!(cart.total) }),
         note: input.note,
         subtotal: cart.subtotal,
         shippingFee: cart.shippingFee,
@@ -380,8 +364,10 @@ const orderDetailSelect = {
   reservationMode: true,
   advanceAmount: true,
   baridiNumber: true,
+  ccpNumber: true,
   baridiSharedAt: true,
   advancePaidAt: true,
+  reservedUntil: true,
   // L'état du reçu envoyé (jamais la photo) : le client sait s'il est envoyé, en attente ou refusé (12/12).
   receipt: { select: { uploadedAt: true, refusedAt: true, refusalReason: true } },
   // Les photos de l'appareil : seuls leurs numéros ici, les images se demandent à part (voir orderPhoto.service).
@@ -856,25 +842,44 @@ export async function collectDelivery(id: number, method: PaymentMethod, userId:
 // deuxième clic, ou un autre onglet, ne l'envoie pas deux fois.
 export async function shareBaridiNumber(id: number, now: Date = new Date()) {
   return prisma.$transaction(async (tx) => {
-    const { baridiNumber } = await getReservationSettings(tx);
-    if (baridiNumber.trim() === "") {
-      throw new AppError(409, "Renseignez d'abord le numéro BaridiMob dans Réglages");
+    const { baridiNumber, ccpNumber } = await getReservationSettings(tx);
+    if (baridiNumber.trim() === "" && ccpNumber.trim() === "") {
+      throw new AppError(409, "Renseignez d'abord le numéro BaridiMob ou CCP dans Réglages");
     }
     const { count } = await tx.order.updateMany({
       where: { id, type: "pickup", status: "reserved", reservationMode: "unlimited", baridiSharedAt: null },
-      data: { baridiNumber, baridiSharedAt: now },
+      data: { baridiNumber: baridiNumber || null, ccpNumber: ccpNumber || null, baridiSharedAt: now, reservedUntil: advanceDeadline(now) },
     });
     if (count !== 1) {
-      await explainNotUnlimited(tx, id, "Le numéro BaridiMob a déjà été envoyé à ce client");
+      await explainNotUnlimited(tx, id, "Les numéros ont déjà été envoyés à ce client");
     }
-    return { id, baridiNumber, baridiSharedAt: now };
+    return { id, baridiNumber, ccpNumber, baridiSharedAt: now };
+  });
+}
+
+// L'avance d'une commande (20/12) : le réglage donne la valeur de départ, le magasin peut l'adapter à un client tant
+// qu'elle n'est pas reçue, sans dépasser le total.
+export async function setAdvance(id: number, amount: number) {
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({ where: { id }, select: { total: true } });
+    if (order && amount > order.total) {
+      throw new AppError(400, "L'avance ne peut pas dépasser le total de la commande");
+    }
+    const { count } = await tx.order.updateMany({
+      where: { id, type: "pickup", status: "reserved", reservationMode: "unlimited", advancePaidAt: null },
+      data: { advanceAmount: amount },
+    });
+    if (count !== 1) {
+      await explainNotUnlimited(tx, id, "L'avance de cette réservation est déjà reçue");
+    }
+    return { id, advanceAmount: amount };
   });
 }
 
 // L'avance reçue (18/11) : le magasin a vu le virement. La réservation reste « réservée » (elle passe « en cours »
 // dans la liste) et l'avance entre dans l'argent du jour en BaridiMob, hors du tiroir. Pas besoin de journée de
 // caisse ouverte : comme l'argent d'une livraison, ce n'est pas de l'argent liquide du tiroir. Une seule fois.
-export async function receiveAdvance(id: number, userId: number, now: Date = new Date()) {
+export async function receiveAdvance(id: number, userId: number, method: "baridimob" | "ccp", now: Date = new Date()) {
   return prisma.$transaction(async (tx) => {
     const { count } = await tx.order.updateMany({
       where: {
@@ -885,17 +890,19 @@ export async function receiveAdvance(id: number, userId: number, now: Date = new
         baridiSharedAt: { not: null },
         advancePaidAt: null,
       },
-      data: { advancePaidAt: now },
+      data: { advancePaidAt: now, reservedUntil: null },
     });
     if (count !== 1) {
-      await explainNotUnlimited(tx, id, "L'avance de cette réservation est déjà reçue, ou le numéro BaridiMob n'a pas encore été envoyé");
+      await explainNotUnlimited(tx, id, "L'avance de cette réservation est déjà reçue, ou les numéros n'ont pas encore été envoyés");
     }
+    // La réservation est validée : les photos envoyées au client ont fait leur travail (comme à la confirmation d'une livraison).
+    await tx.orderPhoto.deleteMany({ where: { orderId: id } });
     const order = await tx.order.findUniqueOrThrow({ where: { id }, select: { advanceAmount: true } });
     await tx.moneyMovement.create({
       data: {
         businessDate: new Date(`${algiersDate(now)}T00:00:00Z`),
         amount: order.advanceAmount ?? 0,
-        method: "baridimob",
+        method,
         kind: "pickup",
         orderType: "pickup",
         orderId: id,
@@ -913,7 +920,7 @@ async function explainNotUnlimited(tx: Tx, id: number, already: string): Promise
   const order = await tx.order.findUnique({ where: { id }, select: { type: true, status: true, reservationMode: true } });
   if (!order) throw new AppError(404, "Commande introuvable");
   if (order.type !== "pickup" || order.reservationMode !== "unlimited") {
-    throw new AppError(409, "Cette commande n'est pas une réservation illimitée");
+    throw new AppError(409, "Cette commande n'est pas une réservation avec avance");
   }
   if (order.status !== "reserved") {
     throw new AppError(409, `Cette réservation est ${STATUS_LABELS[order.status]}`);

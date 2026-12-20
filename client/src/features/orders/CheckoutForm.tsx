@@ -11,25 +11,23 @@ import { StoreIcon, TruckIcon } from "@/components/ui/icons";
 import { clearCart, setFulfillment } from "@/features/cart/cartSlice";
 import CartSummary from "@/features/cart/CartSummary";
 import { WILAYAS } from "@/config/wilayas";
-import { algiersDate, describePickupDay, pickupDays, pickupSlots } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { useHydrated } from "@/lib/useHydrated";
-import { useNow } from "@/lib/useNow";
 import type { User } from "@/types/api";
 import { useCartPreview } from "@/features/cart/useCartPreview";
 import { checkoutBody } from "./checkoutBody";
 import CheckoutDock from "./CheckoutDock";
 import { CheckoutBlock, ChoiceTile } from "./CheckoutLayout";
 import CheckoutRecap from "./CheckoutRecap";
-import { useCreateOrderMutation, useOnlineOrdersQuery, useReservationOfferQuery, useStoreHoursQuery } from "./ordersApi";
+import { useCreateOrderMutation, useOnlineOrdersQuery, useReservationOfferQuery } from "./ordersApi";
 import { saveLastOrder } from "./lastOrder";
 
 // Les mêmes règles que le serveur (createOrderSchema), pour prévenir avant l'envoi.
 // Le serveur revérifie tout : le front ne fait que rendre l'erreur plus rapide.
 // Depuis le 14/11, le client choisit la livraison ou la réservation au magasin : l'adresse n'est
-// exigée que pour une livraison, le créneau que pour un retrait.
+// exigée que pour une livraison.
 const schema = z
   .object({
     fullName: z.string().trim().min(3, { error: "Votre nom et prénom (3 caractères au minimum)" }),
@@ -41,9 +39,6 @@ const schema = z
     wilaya: z.string(),
     commune: z.string().trim(),
     address: z.string().trim(),
-    reservationMode: z.enum(["two_days", "unlimited"]),
-    pickupDate: z.string(),
-    pickupTime: z.string(),
     note: z.string().trim().max(500).optional(),
     acceptTerms: z.boolean().refine((value) => value, { error: "Acceptez les conditions générales pour commander" }),
     acceptLimitations: z.boolean(),
@@ -54,12 +49,6 @@ const schema = z
       if (!values.wilaya) issue("wilaya", "Choisissez votre wilaya");
       if (values.commune.length < 2) issue("commune", "Votre commune");
       if (values.address.length < 5) issue("address", "L'adresse de livraison (rue, numéro, repère)");
-    } else if (values.reservationMode === "unlimited") {
-      // Sans date : l'avance BaridiMob tient lieu de réservation.
-    } else if (!values.pickupDate) {
-      issue("pickupDate", "Choisissez le jour où vous passerez");
-    } else if (!values.pickupTime) {
-      issue("pickupTime", "Choisissez l'heure à laquelle vous passerez");
     }
   });
 type Values = z.input<typeof schema>;
@@ -70,13 +59,11 @@ export default function CheckoutForm({ user }: { user: User | null }) {
   const { items, hydrated: loaded } = useAppSelector((state) => state.cart);
   const hydrated = useHydrated() && loaded;
   const [createOrder, { isLoading, error }] = useCreateOrderMutation();
-  const { data: hours } = useStoreHoursQuery();
   const { data: offer } = useReservationOfferQuery();
   const unlimitedAdvance = offer?.unlimitedAdvance ?? null;
   // La pause des commandes (09/12) : relue chaque minute, pour qu'une page restée ouverte le sache. Le serveur la refuse de toute façon.
   const { data: online } = useOnlineOrdersQuery(undefined, { pollingInterval: 60_000 });
   const paused = online?.paused === true;
-  const now = useNow();
   const validation = useRef<HTMLElement>(null);
 
   // Loi 18-05, art. 12 : aucune case cochée d'avance, aucune wilaya choisie d'avance.
@@ -85,7 +72,6 @@ export default function CheckoutForm({ user }: { user: User | null }) {
     register,
     handleSubmit,
     setError,
-    setValue,
     control,
     formState: { errors },
   } = useForm<Values>({
@@ -97,20 +83,12 @@ export default function CheckoutForm({ user }: { user: User | null }) {
       wilaya: user?.addressWilaya ?? "",
       commune: user?.addressCommune ?? "",
       address: user?.addressLine ?? "",
-      reservationMode: "two_days",
-      pickupDate: "",
-      pickupTime: "",
       note: "",
       acceptTerms: false,
       acceptLimitations: false,
     },
   });
   const fulfillment = useWatch({ control, name: "fulfillment" });
-  const chosenDate = useWatch({ control, name: "pickupDate" });
-  // La réservation illimitée n'est choisie que si le magasin la propose (avance et numéro réglés).
-  const chosenMode = useWatch({ control, name: "reservationMode" });
-  const unlimited = fulfillment === "pickup" && chosenMode === "unlimited" && unlimitedAdvance !== null;
-
   // `request` : référence et quantités seulement (les descriptions gardées ne partent pas au serveur).
   // L'aperçu suit le mode de réception : un retrait n'a pas de frais de livraison.
   const { data: preview, refetch, request } = useCartPreview({ skip: !hydrated, fulfillment });
@@ -123,25 +101,6 @@ export default function CheckoutForm({ user }: { user: User | null }) {
       dispatch(setFulfillment("delivery"));
     };
   }, [dispatch, fulfillment]);
-
-  // Toujours deux jours proposés, nommés (« Samedi », « Dimanche ») : la nuit, après la fermeture,
-  // ce sont demain et après-demain, pour qu'on puisse réserver une affaire vue le soir.
-  const today = algiersDate(now);
-  const days = hours ? pickupDays(hours, now) : [];
-  const daySlots = hours && chosenDate ? pickupSlots(hours, chosenDate, now) : [];
-
-  // Le jour choisi n'est plus proposé (rien de choisi encore, ou le magasin vient de fermer et la
-  // liste a glissé d'un jour) : on prend le premier jour proposé.
-  const daysKey = days.join(",");
-  useEffect(() => {
-    if (days.length > 0 && !days.includes(chosenDate)) setValue("pickupDate", days[0]);
-    // `days` est recalculé à chaque rendu : sa clé texte évite de relancer l'effet pour rien.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [daysKey, chosenDate, setValue]);
-  // Changer de jour efface l'heure choisie : elle n'existe peut-être pas l'autre jour.
-  useEffect(() => {
-    setValue("pickupTime", "");
-  }, [chosenDate, setValue]);
 
   if (!hydrated) {
     return <p className="text-ink-muted">Chargement du panier…</p>;
@@ -177,16 +136,10 @@ export default function CheckoutForm({ user }: { user: User | null }) {
       setError("acceptLimitations", { message: "Acceptez les limitations pour commander ces appareils" });
       return;
     }
-    // Le créneau a pu passer depuis l'affichage (le formulaire est resté ouvert) : le serveur le
-    // refuserait, on prévient tout de suite.
-    if (values.fulfillment === "pickup" && !unlimited && !daySlots.includes(values.pickupTime)) {
-      setError("pickupTime", { message: "Ce créneau n'est plus disponible, choisissez-en un autre" });
-      return;
-    }
     const parsed = schema.parse(values);
     try {
       const order = await createOrder(
-        checkoutBody(parsed.fulfillment, { ...parsed, reservationMode: unlimited ? "unlimited" : "two_days" }, { items: request, cartHash: preview!.cartHash }),
+        checkoutBody(parsed.fulfillment, parsed, { items: request, cartHash: preview!.cartHash }),
       ).unwrap();
       try {
         sessionStorage.setItem("dropzone-last-order", JSON.stringify(order));
@@ -212,7 +165,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8"
+      className="checkout-form grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8"
     >
       {/* Sur téléphone : le résumé replié, les trois blocs, puis le total. `order` les range ; sur ordinateur, les blocs
           sont à gauche et le récapitulatif avec le total restent collés à droite. */}
@@ -237,17 +190,19 @@ export default function CheckoutForm({ user }: { user: User | null }) {
         </CheckoutBlock>
 
         <CheckoutBlock number={2} id="contact" title="Vos coordonnées">
-          <Field id="fullName" label="Nom et prénom" error={errors.fullName?.message}>
-            <input {...register("fullName")} {...fieldProps("fullName")} className="input" autoComplete="name" />
-          </Field>
-          <Field
-            id="phone"
-            label="Téléphone"
-            error={errors.phone?.message}
-            hint={fulfillment === "delivery" ? "Le magasin vous appelle pour confirmer." : "Pour vous prévenir si besoin."}
-          >
-            <input {...register("phone")} {...fieldProps("phone")} className="input" type="tel" autoComplete="tel" inputMode="tel" />
-          </Field>
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <Field id="fullName" label="Nom et prénom" error={errors.fullName?.message}>
+              <input {...register("fullName")} {...fieldProps("fullName")} className="input" autoComplete="name" placeholder="Amine Benali" />
+            </Field>
+            <Field
+              id="phone"
+              label="Téléphone"
+              error={errors.phone?.message}
+              hint={fulfillment === "delivery" ? "Le magasin vous appelle pour confirmer." : "Pour vous prévenir si besoin."}
+            >
+              <input {...register("phone")} {...fieldProps("phone")} className="input" type="tel" autoComplete="tel" inputMode="tel" placeholder="0555 12 34 56" />
+            </Field>
+          </div>
 
           {fulfillment === "delivery" ? (
             <>
@@ -263,97 +218,44 @@ export default function CheckoutForm({ user }: { user: User | null }) {
                   </select>
                 </Field>
                 <Field id="commune" label="Commune" error={errors.commune?.message}>
-                  <input {...register("commune")} {...fieldProps("commune")} className="input" autoComplete="address-level2" />
+                  <input {...register("commune")} {...fieldProps("commune")} className="input" autoComplete="address-level2" placeholder="Kouba" />
                 </Field>
               </div>
               <Field id="address" label="Adresse" error={errors.address?.message}>
-                <input {...register("address")} {...fieldProps("address")} className="input" autoComplete="street-address" />
+                <input {...register("address")} {...fieldProps("address")} className="input" autoComplete="street-address" placeholder="Rue, numéro, bâtiment, repère" />
               </Field>
             </>
+          ) : unlimitedAdvance === null ? (
+            <p role="alert" className="field-error">
+              La réservation au magasin n&apos;est pas disponible pour le moment. Choisissez la livraison ou appelez le magasin.
+            </p>
           ) : (
-            <div className="space-y-4">
-              {/* Deux façons de réserver (18/11) : deux jours sans avance, ou illimitée contre une avance
-                  BaridiMob dont le magasin règle le montant. Le choix n'apparaît que si l'offre est réglée. */}
-              {unlimitedAdvance !== null ? (
-                <fieldset>
-                  <legend className="mb-2 text-sm font-semibold">Comment réserver ?</legend>
-                  <div className="grid grid-cols-2 gap-3">
-                    <ChoiceTile checked={!unlimited} title="Réservation de 2 jours" text="Sans avance : vous passez le jour choisi.">
-                      <input type="radio" value="two_days" {...register("reservationMode")} />
-                    </ChoiceTile>
-                    <ChoiceTile
-                      checked={unlimited}
-                      title="Réservation illimitée"
-                      text={`Avance BaridiMob de ${formatPrice(unlimitedAdvance)}, sans date limite.`}
-                    >
-                      <input type="radio" value="unlimited" {...register("reservationMode")} />
-                    </ChoiceTile>
-                  </div>
-                </fieldset>
-              ) : null}
-              {unlimited ? (
-                <div className="space-y-2 rounded-lg border border-line bg-surface-2 p-3 text-sm">
-                  <p className="font-semibold">Comment ça se passe</p>
-                  <ol className="list-decimal space-y-1 pl-5">
-                    <li>Vous confirmez votre commande. L&apos;appareil est gardé pour vous, sans date limite.</li>
-                    <li>Le magasin vous appelle pour confirmer.</li>
-                    <li>
-                      Vous recevez le numéro BaridiMob dans le suivi de votre commande, et vous envoyez l&apos;avance de{" "}
-                      <strong>{formatPrice(unlimitedAdvance ?? 0)}</strong>.
-                    </li>
-                    <li>Dès que le magasin la reçoit, votre réservation est confirmée. Vous payez le reste en venant chercher l&apos;appareil.</li>
-                  </ol>
-                </div>
-              ) : !hours ? (
-                <p className="text-sm text-ink-muted">Chargement des horaires du magasin…</p>
-              ) : days.length === 0 ? (
-                <p className="text-sm text-ink-muted">La réservation au magasin n&apos;est pas disponible pour le moment.</p>
-              ) : (
-                <>
-                  <fieldset>
-                    <legend className="mb-2 text-sm font-semibold">Quel jour passez-vous ?</legend>
-                    <div className="grid grid-cols-2 gap-3">
-                      {days.map((day) => {
-                        const label = describePickupDay(day, today);
-                        return (
-                          <ChoiceTile
-                            key={day}
-                            checked={chosenDate === day}
-                            title={label.weekday}
-                            text={label.relative ? `${label.relative} · ${label.date}` : label.date}
-                          >
-                            <input type="radio" value={day} {...register("pickupDate")} />
-                          </ChoiceTile>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-                  <Field id="pickupTime" label="À quelle heure ?" error={errors.pickupTime?.message}>
-                    <select {...register("pickupTime")} {...fieldProps("pickupTime")} className="input">
-                      <option value="">Choisir…</option>
-                      {daySlots.map((slot) => (
-                        <option key={slot} value={slot}>
-                          {slot.replace(":", "h")}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <p className="rounded-lg border border-line bg-surface-2 p-3 text-sm">
-                    Votre appareil est réservé jusqu&apos;à la fermeture du magasin le jour choisi. Vous le payez au magasin.
-                  </p>
-                </>
-              )}
+            // La réservation (20/12) : une seule façon, avec une avance. Les numéros ne sont donnés qu'après l'appel.
+            <div className="space-y-2 rounded-lg border border-blue-ink bg-blue-soft p-4 text-sm">
+              <p className="font-display text-base font-bold">
+                Avance à verser pour valider : {formatPrice(Math.min(unlimitedAdvance, preview.total))}
+              </p>
+              <ol className="list-decimal space-y-1 pl-5">
+                <li>Vous confirmez votre commande.</li>
+                <li>Le magasin vous appelle.</li>
+                <li>Les numéros BaridiMob et CCP apparaissent sur la page de suivi de votre commande.</li>
+                <li>
+                  <strong>Vous avez 1 jour</strong> pour verser l&apos;avance et envoyer la photo du reçu, sinon l&apos;appareil est remis en
+                  vente.
+                </li>
+                <li>Le magasin vérifie et valide votre réservation. Vous payez le reste en venant chercher l&apos;appareil.</li>
+              </ol>
             </div>
           )}
         </CheckoutBlock>
 
-        <CheckoutBlock number={3} id="validation" title="Validation" ref={validation}>
+        <CheckoutBlock number={3} id="validation" title={needsLimitations ? "Remarque et limitations" : "Remarque"} ref={validation}>
           <Field
             id="note"
             label={fulfillment === "delivery" ? "Remarque pour le livreur (facultatif)" : "Remarque pour le magasin (facultatif)"}
             error={errors.note?.message}
           >
-            <textarea {...register("note")} id="note" className="input min-h-20" rows={3} />
+            <textarea {...register("note")} id="note" className="input min-h-20" rows={3} placeholder="Par exemple : appelez-moi après 17 h" />
           </Field>
 
           {needsLimitations ? (
@@ -405,7 +307,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
                 instants ou appelez le magasin.
               </p>
             ) : null}
-            <button type="submit" className="btn btn-primary w-full" disabled={isLoading || paused}>
+            <button type="submit" className="btn btn-primary w-full" disabled={isLoading || paused || (fulfillment === "pickup" && unlimitedAdvance === null)}>
               {isLoading ? "Envoi…" : fulfillment === "delivery" ? "Confirmer la commande" : "Réserver mon appareil"}
             </button>
           </CartSummary>

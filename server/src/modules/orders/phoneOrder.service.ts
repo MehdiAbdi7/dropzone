@@ -3,9 +3,8 @@ import { computeShippingFee } from "../../config/shipping.js";
 import { AppError } from "../../utils/AppError.js";
 import { offlineColumns, type OfflineStamp } from "../offline/offline.service.js";
 import { refreshMinPrice } from "../products/product.service.js";
-import { getUnlimitedAdvance } from "../store/store.service.js";
 import { issueDailyNumber } from "./dailyNumber.js";
-import { pickupSlot, takeStock, variantCosts, withPickupDay } from "./order.service.js";
+import { reservationFields, takeStock, variantCosts, withPickupDay } from "./order.service.js";
 import type { PhoneOrderInput } from "./order.schema.js";
 import { priceTicket, ticketItems } from "./ticket.service.js";
 
@@ -20,21 +19,15 @@ export async function createPhoneOrder(input: PhoneOrderInput, userId: number, n
     // Le lieu et le moment d'abord : une réservation refusée ne doit rien coûter, ni stock ni numéro du jour.
     let where;
     let shippingOf: (subtotal: number) => number;
+    // La réservation (20/12) : la même avance que sur le site, fixée une fois le total connu.
+    let reservation: Awaited<ReturnType<typeof reservationFields>> | null = null;
     if (input.fulfillment === "delivery") {
       where = { type: "delivery" as const, status: "pending" as const, wilaya: input.wilaya, commune: input.commune, address: input.address };
       // Les frais saisis à la main priment ; sinon ceux du site.
       shippingOf = (subtotal) => input.shippingFee ?? computeShippingFee(subtotal);
     } else {
-      // Illimitée : pas de date, mais l'avance et le numéro BaridiMob doivent être réglés (comme sur le site).
-      const unlimited = input.reservationMode === "unlimited";
-      const advance = unlimited ? await getUnlimitedAdvance(tx) : null;
-      if (unlimited && advance === null) {
-        throw new AppError(400, "La réservation illimitée n'est pas disponible pour le moment");
-      }
-      const pickup = unlimited
-        ? { pickupDate: null, pickupTime: null, reservedUntil: null, reservationMode: "unlimited" as const, advanceAmount: advance }
-        : { ...(await pickupSlot(tx, input, now)), reservationMode: "two_days" as const, advanceAmount: null };
-      where = { type: "pickup" as const, status: "reserved" as const, ...pickup };
+      reservation = await reservationFields(tx);
+      where = { type: "pickup" as const, status: "reserved" as const };
       shippingOf = () => 0;
     }
 
@@ -53,6 +46,7 @@ export async function createPhoneOrder(input: PhoneOrderInput, userId: number, n
         businessDate,
         ...offlineColumns(offline),
         ...where,
+        ...reservation?.(priced.subtotal + shippingFee),
         takenById: userId,
         fullName: input.fullName,
         phone: input.phone,

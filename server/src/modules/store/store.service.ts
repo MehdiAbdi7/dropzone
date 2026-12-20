@@ -42,18 +42,18 @@ export async function removeDayHours(date: string) {
 
 // La réservation illimitée (18/11). Côté admin : l'avance et le numéro. Côté public : seulement le montant de
 // l'avance, et seulement si l'offre est complète (avance > 0 et numéro renseigné) ; le numéro ne sort jamais ici.
-export async function getReservationSettings(db: Tx = prisma): Promise<{ advance: number; baridiNumber: string }> {
+export async function getReservationSettings(db: Tx = prisma): Promise<{ advance: number; baridiNumber: string; ccpNumber: string }> {
   const settings = await db.storeSettings.findUniqueOrThrow({
     where: { id: 1 },
-    select: { reservationAdvance: true, baridiNumber: true },
+    select: { reservationAdvance: true, baridiNumber: true, ccpNumber: true },
   });
-  return { advance: settings.reservationAdvance, baridiNumber: settings.baridiNumber };
+  return { advance: settings.reservationAdvance, baridiNumber: settings.baridiNumber, ccpNumber: settings.ccpNumber };
 }
 
-export async function setReservationSettings(input: { advance: number; baridiNumber: string }) {
+export async function setReservationSettings(input: { advance: number; baridiNumber: string; ccpNumber: string }) {
   await prisma.storeSettings.update({
     where: { id: 1 },
-    data: { reservationAdvance: input.advance, baridiNumber: input.baridiNumber },
+    data: { reservationAdvance: input.advance, baridiNumber: input.baridiNumber, ccpNumber: input.ccpNumber },
   });
   return getReservationSettings();
 }
@@ -75,6 +75,6 @@ export async function setOnlineOrdersPaused(paused: boolean): Promise<boolean> {
 
 // L'avance proposée aux clients, ou null quand l'offre est coupée ou incomplète.
 export async function getUnlimitedAdvance(db: Tx = prisma): Promise<number | null> {
-  const { advance, baridiNumber } = await getReservationSettings(db);
-  return advance > 0 && baridiNumber.trim() !== "" ? advance : null;
+  const { advance, baridiNumber, ccpNumber } = await getReservationSettings(db);
+  return advance > 0 && (baridiNumber.trim() !== "" || ccpNumber.trim() !== "") ? advance : null;
 }

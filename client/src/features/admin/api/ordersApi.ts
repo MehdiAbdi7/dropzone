@@ -23,6 +23,7 @@ type OrderReception = {
   baridiNumber?: string | null;
   baridiSharedAt?: string | null;
   advancePaidAt?: string | null;
+  ccpNumber?: string | null;
   // Les photos de l'appareil montrées au client (17/12) : leurs numéros ; les images via `useOrderPhotosQuery`.
   photos?: { id: number }[];
   // Le reçu BaridiMob du client (12/12) : son état ; la photo se lit à part (`useOrderReceiptQuery`).
@@ -225,9 +226,14 @@ const ordersApi = api.injectEndpoints({
       query: ({ id, reason }) => ({ url: `/admin/orders/${id}/receipt/refuse`, method: "POST", body: { reason } }),
       invalidatesTags: (_result, _error, { id }) => ["Orders", { type: "Orders", id }],
     }),
-    receiveAdvance: build.mutation<unknown, number>({
-      query: (id) => ({ url: `/admin/orders/${id}/advance-received`, method: "POST", body: {} }),
-      invalidatesTags: (_result, _error, id) => ["Orders", { type: "Orders", id }, "Stats", "Cash", "History"],
+    receiveAdvance: build.mutation<unknown, { id: number; method: "baridimob" | "ccp" }>({
+      query: ({ id, method }) => ({ url: `/admin/orders/${id}/advance-received`, method: "POST", body: { method } }),
+      invalidatesTags: (_result, _error, { id }) => ["Orders", { type: "Orders", id }, "Stats", "Cash", "History"],
+    }),
+    // L'avance d'une commande, changée tant qu'elle n'est pas reçue (20/12).
+    setAdvance: build.mutation<unknown, { id: number; amount: number }>({
+      query: ({ id, amount }) => ({ url: `/admin/orders/${id}/advance`, method: "POST", body: { amount } }),
+      invalidatesTags: (_result, _error, { id }) => ["Orders", { type: "Orders", id }, "Stats", "Cash", "History"],
     }),
     // Encaisser une livraison livrée (17/11, lot 4) : l'argent est arrivé, hors caisse.
     collectDelivery: build.mutation<unknown, { id: number; method: PaymentMethod }>({
@@ -265,6 +271,7 @@ export const {
   useLazyFindPickupQuery,
   useShareBaridiNumberMutation,
   useReceiveAdvanceMutation,
+  useSetAdvanceMutation,
   useOrderReceiptQuery,
   useOrderPhotosQuery,
   useAddOrderPhotoMutation,

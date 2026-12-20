@@ -22,6 +22,7 @@ import {
   postCollect,
   postOrder,
   postPhoneOrder,
+  postAdvance,
   postAdvanceReceived,
   postBaridiNumber,
   postPickup,
@@ -46,7 +47,7 @@ import {
   pickupFindQuerySchema,
   previewBodySchema,
   receiptBodySchema,
-  refuseReceiptSchema,
+  refuseReceiptSchema, advanceAmountSchema, advanceReceivedSchema,
   returnBodySchema,
   statusBodySchema,
   storeSaleBodySchema,
@@ -114,7 +115,8 @@ orderAdminRouter.post(
 
 // La réservation illimitée (18/11) : envoyer le numéro BaridiMob au client, puis confirmer l'avance reçue.
 orderAdminRouter.post("/orders/:id/baridi-number", replayable, validate({ params: idParamsSchema }), postBaridiNumber);
-orderAdminRouter.post("/orders/:id/advance-received", replayable, validate({ params: idParamsSchema }), postAdvanceReceived);
+orderAdminRouter.post("/orders/:id/advance", validate({ params: idParamsSchema, body: advanceAmountSchema }), postAdvance);
+orderAdminRouter.post("/orders/:id/advance-received", replayable, validate({ params: idParamsSchema, body: advanceReceivedSchema }), postAdvanceReceived);
 orderAdminRouter.get("/orders/:id/receipt", validate({ params: idParamsSchema }), getAdminReceipt);
 orderAdminRouter.post("/orders/:id/receipt/refuse", validate({ params: idParamsSchema, body: refuseReceiptSchema }), postRefuseReceipt);
 orderAdminRouter.get("/orders/:id/photos", validate({ params: idParamsSchema }), getAdminPhotos);

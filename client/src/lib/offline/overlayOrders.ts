@@ -137,7 +137,7 @@ function apply(before: Order, op: QueuedOp): Order {
   if (action === "advance-received") next.advancePaidAt = at;
   const amount = moneyOf(order, action, op.body);
   // L'avance est toujours un virement BaridiMob.
-  const method = action === "advance-received" ? "baridimob" : op.body.method;
+  const method = action === "advance-received" ? (op.body.method ?? "baridimob") : op.body.method;
   if (amount !== 0) {
     next.payments = [...(order.payments ?? []), { id: localId(op.clientId), createdAt: at, amount, method, kind: action === "return" ? "return_fee" : "pickup", note: null }];
     next.paid = Number(order.paid ?? 0) + amount;

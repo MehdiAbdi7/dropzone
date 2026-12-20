@@ -136,8 +136,8 @@ function BaridiBlock({ order, sendReceipt }: { order: OrderDetail; sendReceipt?:
   const advance = formatPrice(order.advanceAmount ?? 0);
   if (order.advancePaidAt) {
     return (
-      <section aria-label="Réservation illimitée" className="rounded-lg border border-blue-ink bg-blue-soft p-4">
-        <p className="font-display font-bold">Réservation confirmée</p>
+      <section aria-label="Réservation validée" className="rounded-lg border border-blue-ink bg-blue-soft p-4">
+        <p className="font-display font-bold">Réservation validée</p>
         <p className="text-sm">
           Nous avons bien reçu votre avance de {advance}. Votre appareil est gardé pour vous : passez le chercher quand vous
           voulez, vous payerez seulement le reste ({formatPrice(order.total - (order.advanceAmount ?? 0))}).
@@ -145,15 +145,37 @@ function BaridiBlock({ order, sendReceipt }: { order: OrderDetail; sendReceipt?:
       </section>
     );
   }
-  if (order.baridiNumber) {
+  if (order.baridiNumber || order.ccpNumber) {
     return (
-      <section aria-label="Avance BaridiMob" className="space-y-2 rounded-lg border border-blue-ink bg-blue-soft p-4">
-        <p className="font-display font-bold">Envoyez votre avance par BaridiMob</p>
+      <section aria-label="Avance à verser" className="space-y-2 rounded-lg border border-blue-ink bg-blue-soft p-4">
+        <p className="font-display font-bold">Versez votre avance par BaridiMob ou CCP</p>
         <p className="text-sm">
           Montant de l&apos;avance : <strong className="font-display text-lg">{advance}</strong>
         </p>
-        <p className="text-sm">Numéro BaridiMob du magasin :</p>
-        <p className="font-mono text-lg font-bold tracking-wide select-all">{order.baridiNumber}</p>
+        {[
+          // Le logo officiel de l'application BaridiMob (App Store). Pas de logo officiel trouvé pour le CCP.
+          { label: "BaridiMob (RIP)", number: order.baridiNumber, logo: "/paiement/baridimob.jpg" },
+          { label: "CCP (compte et clé)", number: order.ccpNumber, logo: null },
+        ].map(({ label, number, logo }) =>
+          number ? (
+            <div key={label} className="flex items-center gap-3">
+              {logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logo} alt="" width={48} height={48} className="size-12 shrink-0 rounded-lg" />
+              ) : null}
+              <div className="min-w-0">
+                <p className="text-sm">{label} :</p>
+                <p className="font-mono text-lg font-bold tracking-wide break-all select-all">{number}</p>
+              </div>
+            </div>
+          ) : null,
+        )}
+        {order.reservedUntil ? (
+          <p role="alert" className="rounded-lg border border-red bg-red-soft p-3 text-sm font-semibold">
+            Vous avez 1 jour : envoyez votre reçu avant le {formatDate(order.reservedUntil)}, sinon l&apos;appareil est remis en
+            vente.
+          </p>
+        ) : null}
         <p className="text-sm text-ink-muted">
           Votre réservation est confirmée dès que le magasin reçoit l&apos;avance. Cette page se mettra à jour : rechargez-la
           pour voir l&apos;état.
@@ -163,10 +185,10 @@ function BaridiBlock({ order, sendReceipt }: { order: OrderDetail; sendReceipt?:
     );
   }
   return (
-    <section aria-label="Réservation illimitée" className="space-y-1 rounded-lg border border-line bg-surface-2 p-4">
-      <p className="font-display font-bold">Réservation illimitée : en attente de l&apos;appel du magasin</p>
+    <section aria-label="Réservation en attente" className="space-y-1 rounded-lg border border-line bg-surface-2 p-4">
+      <p className="font-display font-bold">En attente de l&apos;appel du magasin</p>
       <p className="text-sm">
-        Le magasin vous appelle pour confirmer. Le numéro BaridiMob pour envoyer l&apos;avance de {advance} apparaîtra ici ensuite.
+        Le magasin vous appelle. Les numéros BaridiMob et CCP pour verser l&apos;avance de {advance} apparaîtront ici ensuite. Vous aurez alors 1 jour pour la verser et envoyer votre reçu, sinon l&apos;appareil est remis en vente.
       </p>
     </section>
   );

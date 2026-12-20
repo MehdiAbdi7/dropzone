@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../src/app.js";
 import { prisma } from "../src/config/db.js";
 import { computeShippingFee } from "../src/config/shipping.js";
-import { algiersClosingTime, pickupDays, pickupSlots } from "../src/utils/algiersTime.js";
 import { createCatalog, loginAs, resetDb } from "./helpers.js";
 
 // La commande prise par téléphone (19/11) : le vendeur saisit au back-office une livraison ou une réservation
@@ -121,80 +120,35 @@ describe("POST /admin/orders, livraison", () => {
 
 // Les horaires de départ de resetDb : 09:00 à 20:00, aucun jour fermé. Les jours et les créneaux se lisent avec
 // les mêmes fonctions que le serveur, jamais en dur.
-const HOURS = { openingTime: "09:00", closingTime: "20:00", closedDays: [] as number[] };
 const NOW = at("2026-11-16T10:00");
 
-const reservation = (over: Record<string, unknown> = {}) => {
-  const [day] = pickupDays(HOURS, NOW).slice(1);
-  return {
-    fulfillment: "pickup",
-    fullName: "Amine Test",
-    phone: "0555 12 34 56",
-    pickupDate: day,
-    pickupTime: pickupSlots(HOURS, day, NOW)[0],
-    lines: [{ reference: "IP-NEW-256", quantity: 1 }],
-    ...over,
-  };
-};
+const reservation = (over: Record<string, unknown> = {}) => ({
+  fulfillment: "pickup",
+  fullName: "Amine Test",
+  phone: "0555 12 34 56",
+  lines: [{ reference: "IP-NEW-256", quantity: 1 }],
+  ...over,
+});
 
 const turnOnUnlimited = () =>
   prisma.storeSettings.update({ where: { id: 1 }, data: { reservationAdvance: 5000, baridiNumber: "00799999000123456789" } });
 
 describe("POST /admin/orders, réservation", () => {
-  it("crée une réservation de deux jours : réservée, créneau vérifié, sans frais, stock pris", async () => {
-    const { agent, user } = await loginAs("seller");
-    const body = reservation();
-    const before = await stockOf("IP-NEW-256");
-    const response = await agent.post("/admin/orders").send(body);
-    expect(response.status).toBe(201);
-    expect(response.body.data).toMatchObject({ type: "pickup", status: "reserved", reservationMode: "two_days", total: 245_000 });
-    expect(response.body.data.pickupDate).toBe(body.pickupDate);
-
-    const order = await prisma.order.findFirstOrThrow();
-    expect(order).toMatchObject({ type: "pickup", status: "reserved", shippingFee: 0, takenById: user.id, pickupTime: body.pickupTime });
-    expect(order.reservedUntil?.getTime()).toBe(algiersClosingTime(body.pickupDate as string, HOURS.closingTime).getTime());
-    expect(await stockOf("IP-NEW-256")).toBe(before - 1);
-    expect(await prisma.moneyMovement.count()).toBe(0);
-  });
-
-  it("refuse un jour hors des deux proposés et un créneau déjà passé", async () => {
-    const { agent } = await loginAs("seller");
-    const far = await agent.post("/admin/orders").send(reservation({ pickupDate: "2026-11-21" }));
-    expect(far.status).toBe(400);
-    expect(far.body.error.message).toBe("Ce créneau n'est pas disponible");
-
-    expect(pickupSlots(HOURS, "2026-11-16", NOW)).not.toContain("09:00");
-    const past = await agent.post("/admin/orders").send(reservation({ pickupDate: "2026-11-16", pickupTime: "09:00" }));
-    expect(past.status).toBe(400);
-    expect(past.body.error.message).toBe("Ce créneau n'est pas disponible");
-    expect(await prisma.order.count()).toBe(0);
-  });
-
-  it("refuse une réservation de deux jours sans jour ni heure", async () => {
-    const { agent } = await loginAs("seller");
-    const response = await agent.post("/admin/orders").send(reservation({ pickupDate: undefined, pickupTime: undefined }));
-    expect(response.status).toBe(400);
-    expect(JSON.stringify(response.body)).toContain("pickupDate");
-    expect(await prisma.order.count()).toBe(0);
-  });
-
-  it("illimitée : sans date, l'avance des réglages est copiée sur la commande", async () => {
+  it("sans jour ni heure, l'avance des réglages est copiée sur la commande", async () => {
     await turnOnUnlimited();
     const { agent } = await loginAs("seller");
-    const response = await agent
-      .post("/admin/orders")
-      .send(reservation({ reservationMode: "unlimited", pickupDate: undefined, pickupTime: undefined }));
+    const response = await agent.post("/admin/orders").send(reservation());
     expect(response.status).toBe(201);
     expect(response.body.data).toMatchObject({ status: "reserved", reservationMode: "unlimited", advanceAmount: 5000, pickupDate: null });
     const order = await prisma.order.findFirstOrThrow();
     expect(order).toMatchObject({ reservationMode: "unlimited", advanceAmount: 5000, pickupDate: null, pickupTime: null, reservedUntil: null });
   });
 
-  it("illimitée refusée tant que l'avance ou le numéro BaridiMob ne sont pas réglés", async () => {
+  it("refusée tant que l'avance ou le numéro BaridiMob ne sont pas réglés", async () => {
     const { agent } = await loginAs("seller");
-    const unlimited = reservation({ reservationMode: "unlimited", pickupDate: undefined, pickupTime: undefined });
+    const unlimited = reservation();
 
-    const off = "La réservation illimitée n'est pas disponible pour le moment";
+    const off = "La réservation au magasin n'est pas disponible pour le moment";
     const noAdvance = await agent.post("/admin/orders").send(unlimited);
     expect([noAdvance.status, noAdvance.body.error.message]).toEqual([400, off]);
     await prisma.storeSettings.update({ where: { id: 1 }, data: { reservationAdvance: 5000 } });

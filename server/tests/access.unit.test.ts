@@ -32,6 +32,7 @@ const ORDER_WRITES = [
   "POST /orders/:id/invoice",
   "PATCH /orders/:id/status",
   "POST /orders/:id/pickup",
+  "POST /orders/:id/advance",
   "POST /orders/:id/baridi-number",
   "POST /orders/:id/advance-received",
   "POST /orders/:id/receipt/refuse",

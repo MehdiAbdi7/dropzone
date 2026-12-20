@@ -30,8 +30,8 @@ export const dayQuerySchema = z.object({ date });
 // La pause des commandes en ligne (09/12) : strictement vrai ou faux, jamais « oui » ni 1.
 export const onlineOrdersSchema = z.object({ paused: z.boolean({ error: "Vrai ou faux" }) });
 
-// L'avance de la réservation illimitée et le numéro BaridiMob (18/11), réglés par l'admin. Avance 0 ou numéro
-// vide : l'offre est coupée, le formulaire de commande ne la propose pas.
+// L'avance d'une réservation et les numéros BaridiMob et CCP, réglés par l'admin. Avance 0 ou aucun numéro : la
+// réservation est coupée, le formulaire de commande ne la propose pas.
 export const reservationSettingsSchema = z.object({
   advance: z
     .number({ error: "Saisissez l'avance en dinars (0 pour couper l'offre)" })
@@ -39,5 +39,6 @@ export const reservationSettingsSchema = z.object({
     .min(0)
     .max(10_000_000),
   baridiNumber: z.string().trim().max(40, { error: "40 caractères au plus" }),
+  ccpNumber: z.string().trim().max(40, { error: "40 caractères au plus" }).default(""),
 });
 export type ReservationSettings = z.infer<typeof reservationSettingsSchema>;

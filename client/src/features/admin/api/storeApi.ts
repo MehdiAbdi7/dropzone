@@ -38,7 +38,7 @@ const onlineOrdersApi = api.injectEndpoints({
 });
 
 // La réservation illimitée (18/11) : l'avance et le numéro BaridiMob, lus et réglés par l'admin seul.
-export type ReservationSettings = { advance: number; baridiNumber: string };
+export type ReservationSettings = { advance: number; baridiNumber: string; ccpNumber: string };
 
 const reservationApi = api.injectEndpoints({
   endpoints: (build) => ({
