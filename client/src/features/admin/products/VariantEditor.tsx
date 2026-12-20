@@ -39,6 +39,8 @@ type Props = {
   onChange: (variant: VariantDraft) => void;
   // Sans `onRemove` (ajout depuis la page d'une couleur), pas de bouton « Retirer ».
   onRemove?: () => void;
+  // L'onglet ouvert d'abord : « Prix et stock » quand on vient du Stock.
+  initialTab?: VariantTabId;
   // Un arrivage de neuf vient d'être enregistré (27/11) : le stock et le prix d'achat moyen d'après. La fiche met à jour ses
   // champs ET ce qu'elle croit enregistré, sinon « Enregistrer » renverrait l'ancien stock par-dessus l'arrivage.
   onArrived?: (result: VariantArrivalResult) => void;
@@ -74,9 +76,10 @@ export default function VariantEditor({
   lockedColor,
   onChange,
   onRemove,
+  initialTab = "features",
   onArrived,
 }: Props) {
-  const [chosenTab, setChosenTab] = useState<VariantTabId>("features");
+  const [chosenTab, setChosenTab] = useState<VariantTabId>(initialTab);
   const [arrivalOpen, setArrivalOpen] = useState(false);
   // En consultation : les onglets restent utilisables, leur contenu est neutralisé.
   const canEdit = useCanEdit();
@@ -142,30 +145,16 @@ export default function VariantEditor({
     <fieldset className="overflow-hidden rounded-xl border border-line bg-surface">
       <legend className="sr-only">Variante {index + 1}</legend>
 
-      {/* Le titre de la fenêtre dit déjà « Occasion n° 2 » : plus de bandeau coloré. Une seule ligne fine : l'état et le retrait. */}
-      {canEdit && (canBeRefurbished || onRemove) ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 sm:px-5">
-          {canBeRefurbished ? (
-            <div role="group" aria-label="État" className="segmented">
-              {(["new", "refurbished"] as const).map((condition) => (
-                <button
-                  key={condition}
-                  type="button"
-                  aria-pressed={variant.condition === condition}
-                  onClick={() => onChange(withCondition(variant, kind, condition))}
-                >
-                  {CONDITION_LABELS[condition]}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <span />
-          )}
-          {onRemove ? (
-            <button type="button" className="text-sm font-semibold text-red underline" onClick={onRemove}>
-              Retirer cette variante
-            </button>
-          ) : null}
+      {/* Le titre de la fenêtre dit déjà « Occasion n° 2 » : plus de bandeau coloré. Neuf ou occasion, en une ligne. */}
+      {canEdit && canBeRefurbished ? (
+        <div className="border-b border-line px-4 py-2 sm:px-5">
+          <div role="group" aria-label="État" className="segmented">
+            {(["new", "refurbished"] as const).map((condition) => (
+              <button key={condition} type="button" aria-pressed={variant.condition === condition} onClick={() => onChange(withCondition(variant, kind, condition))}>
+                {CONDITION_LABELS[condition]}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -374,6 +363,14 @@ export default function VariantEditor({
           </div>
         )}
       </fieldset>
+      {/* Retirer est tout en bas (20/12) : ce n'est pas la première chose à proposer. */}
+      {canEdit && onRemove ? (
+        <div className="border-t border-line px-4 py-3 sm:px-5">
+          <button type="button" className="text-sm font-semibold text-red underline" onClick={onRemove}>
+            Retirer cette variante
+          </button>
+        </div>
+      ) : null}
     </fieldset>
   );
 }

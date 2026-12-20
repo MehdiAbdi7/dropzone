@@ -1,19 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { useAdminProductQuery } from "@/features/admin/api/productsApi";
 import ColorTag from "@/features/admin/ColorTag";
 import { useCanEdit } from "@/features/admin/ReadOnly";
 import { formatOptions, formatPrice } from "@/lib/format";
 import { stockGroups } from "./stockGroups";
-import VariantArrivalDialog from "./VariantArrivalDialog";
 
 // Le détail d'un stock (10/12, demande de Mehdi : voir la quantité de chaque chose), rangé par état puis par couleur
 // (11/12) : une ligne par variante, ruptures comprises (20/12, pour les réapprovisionner). Toucher une ligne ouvre
 // sa fenêtre par-dessus (20/12, `onEditVariant`), sans quitter la page ; un accessoire, dont les versions s'enregistrent
-// ensemble, ouvre sa fiche. « + » ajoute un arrivage sur place.
+// ensemble, ouvre sa fiche. Un arrivage se saisit dans la fenêtre de la variante, sous le champ Stock : un seul endroit.
 export default function StockVariants({
   productId,
   sheetHref,
@@ -28,8 +27,6 @@ export default function StockVariants({
 }) {
   const { data, isError } = useAdminProductQuery(productId);
   const canEdit = useCanEdit();
-  // La variante dont la fenêtre « Arrivage » est ouverte.
-  const [arrival, setArrival] = useState<number | null>(null);
   if (isError) return <p role="alert" className="field-error">Le détail ne répond pas, réessaie.</p>;
   if (!data) return <p className="text-sm text-ink-muted">Chargement…</p>;
   const groups = stockGroups(data.variants, { empty: true });
@@ -95,19 +92,6 @@ export default function StockVariants({
                           </span>
                           <Chevron />
                         </Row>
-                        {canEdit && variant.condition === "new" ? (
-                          <button
-                            type="button"
-                            className="mr-2 grid size-8 shrink-0 place-items-center rounded-lg border border-line text-ink-muted transition-colors hover:border-blue-ink hover:text-ink"
-                            aria-label={`Arrivage : ${formatOptions(variant.options) || "modèle unique"}`}
-                            title="Arrivage"
-                            onClick={() => setArrival(variant.id)}
-                          >
-                            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                              <path d="M12 5v14M5 12h14" />
-                            </svg>
-                          </button>
-                        ) : null}
                       </li>
                     );
                   })}
@@ -117,7 +101,6 @@ export default function StockVariants({
           </div>
         </section>
       ))}
-      <VariantArrivalDialog open={arrival !== null} variantId={arrival ?? 0} productId={productId} onClose={() => setArrival(null)} onDone={() => setArrival(null)} />
     </div>
   );
 }

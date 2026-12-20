@@ -21,7 +21,8 @@ export default function ModelColorsPanel({
   onAddVariant,
 }: {
   modelId: number;
-  onAddVariant: (color: string, condition: "new" | "refurbished") => void;
+  // Ajouter du stock d'une couleur, depuis une fiche complète. Absent dans la Vitrine (20/12), qui ne touche pas au stock.
+  onAddVariant?: (color: string, condition: "new" | "refurbished") => void;
 }) {
   const { data, isLoading, error } = useModelColorsQuery(modelId);
   const [upload, uploadState] = useUploadColorPhotoMutation();
@@ -76,14 +77,16 @@ export default function ModelColorsPanel({
                   <p className="text-xs text-ink-muted">
                     {row.newStock} neuf{row.newStock > 1 ? "s" : ""} · {row.refurbishedCount} occasion{row.refurbishedCount > 1 ? "s" : ""}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" className="btn btn-primary btn-small" onClick={() => onAddVariant(row.name, "new")}>
-                      + Neuf
-                    </button>
-                    <button type="button" className="btn btn-primary btn-small" onClick={() => onAddVariant(row.name, "refurbished")}>
-                      + Occasion
-                    </button>
-                  </div>
+                  {onAddVariant ? (
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-primary btn-small" onClick={() => onAddVariant(row.name, "new")}>
+                        + Neuf
+                      </button>
+                      <button type="button" className="btn btn-primary btn-small" onClick={() => onAddVariant(row.name, "refurbished")}>
+                        + Occasion
+                      </button>
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap gap-2">
                     <label className="btn btn-secondary btn-small cursor-pointer">
                       {busy ? "Envoi…" : row.photoUrl ? "Changer" : "Ajouter la photo"}

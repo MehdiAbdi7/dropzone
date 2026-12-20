@@ -63,12 +63,22 @@ describe("la Vitrine", () => {
     await prisma.product.update({ where: { id: charger.id }, data: { description: "", specs: {} } });
     const { agent } = await loginAs("admin");
     const row = (await agent.get("/admin/products?q=Chargeur")).body.data.find((product: { id: number }) => product.id === charger.id);
-    expect(row.missing).toEqual(["photo", "description", "caractéristiques"]);
+    // Un accessoire n'a pas de caractéristiques à remplir : elles ne lui manquent pas.
+    expect(row.missing).toEqual(["photo", "description"]);
 
     await prisma.productImage.create({ data: { productId: charger.id, url: "https://x.test/a.webp", publicId: "a", position: 0 } });
     await prisma.product.update({ where: { id: charger.id }, data: { description: "20 W", specs: { Puissance: "20 W" } } });
     const after = (await agent.get("/admin/products?q=Chargeur")).body.data.find((product: { id: number }) => product.id === charger.id);
     expect(after.missing).toEqual([]);
     expect(after).not.toHaveProperty("description");
+  });
+
+  it("filtre les fiches à compléter et les complètes", async () => {
+    const { charger } = await createCatalog();
+    await prisma.productImage.create({ data: { productId: charger.id, url: "https://x.test/a.webp", publicId: "a", position: 0 } });
+    await prisma.product.update({ where: { id: charger.id }, data: { description: "20 W", specs: { Puissance: "20 W" } } });
+    const { agent } = await loginAs("admin");
+    expect(names((await agent.get("/admin/products?showcase=complete")).body)).toEqual(["Chargeur USB-C 20 W"]);
+    expect(names((await agent.get("/admin/products?showcase=incomplete")).body)).not.toContain("Chargeur USB-C 20 W");
   });
 });

@@ -300,11 +300,12 @@ export default function ProductForm({
         try {
           await uploadImage({ id: created.id, file: coverPhoto }).unwrap();
         } catch {
-          router.push(`/admin/produits/${created.id}?cree=1&photoErreur=1`);
+          router.push(`/admin/produits/${created.id}?cree=1&photoErreur=1&retour=%2Fadmin%2Fproduits`);
           return;
         }
       }
-      router.push(`/admin/produits/${created.id}?cree=1`);
+      // Créé depuis le Stock : le retour de la fiche y ramène (20/12), pas à la Vitrine.
+      router.push(`/admin/produits/${created.id}?cree=1&retour=%2Fadmin%2Fproduits`);
     } catch {
       // Les erreurs s'affichent au-dessus du bouton.
     }
@@ -388,7 +389,8 @@ export default function ProductForm({
   const infoTile = (
     <SheetTile
       title="Nom et description"
-      status={draft.name.trim() ? (draft.description.trim() ? draft.name : `${draft.name} · description à écrire`) : "Nom à écrire"}
+      // Le nom est déjà le titre de la page : la tuile dit seulement où en est la description (20/12).
+      status={!draft.name.trim() ? "Nom à écrire" : draft.description.trim() ? "Description écrite" : "Description à écrire"}
       state={draft.name.trim() && draft.description.trim() ? "done" : "todo"}
       preview={<DocumentIcon size={20} />}
       onClick={() => setOpen("info")}
@@ -397,8 +399,8 @@ export default function ProductForm({
   const typeTile = (
     <SheetTile
       title="Type et marque"
-      status={category ? [brandName, makerName].filter(Boolean).join(" · ") || category.name : "À choisir"}
-      state={category ? "done" : "todo"}
+      status={category ? [brandName, makerName].filter(Boolean).join(" · ") || "Type à choisir" : "À choisir"}
+      state={category && brandName ? "done" : "todo"}
       preview={<ClipboardCheckIcon size={20} />}
       onClick={() => setOpen("category")}
     />
@@ -487,7 +489,8 @@ export default function ProductForm({
         />
       ) : (
         <SheetList>
-          {showVitrine ? photosTile : null}
+          {/* La photo d'un appareil se règle dans Vitrine › Logos, séries et modèles (20/12) : pas de tuile Photos ici. */}
+          {showVitrine && part !== "vitrine" ? photosTile : null}
           {kind ? (
             <>
               {showVitrine ? infoTile : null}
@@ -588,7 +591,7 @@ export default function ProductForm({
       </EditDialog>
 
       <EditDialog open={listOpen === "colors"} title="Couleurs et photos" locked={!canEdit} onClose={() => setListOpen(null)}>
-        {colorModelId ? <ModelColorsPanel modelId={colorModelId} onAddVariant={(color, condition) => addVariant(condition, color)} /> : null}
+        {colorModelId ? <ModelColorsPanel modelId={colorModelId} onAddVariant={part === "vitrine" ? undefined : (color, condition) => addVariant(condition, color)} /> : null}
       </EditDialog>
 
       <EditDialog
@@ -649,6 +652,7 @@ export default function ProductForm({
             kind={kind}
             canBeRefurbished={isDevice}
             giftOptions={giftOptions}
+            initialTab={variantOnly && editedVariant.id ? "price" : "features"}
             modelColors={models.find((model) => model.id === draft.deviceModelId)?.colors ?? []}
             productId={productId}
             productName={draft.name}

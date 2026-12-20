@@ -79,7 +79,7 @@ function Editor({ data }: { data: AdminSeriesPage }) {
 
 // « + Ajouter un modèle à la série » : un modèle existant sans série, du même fabricant,
 // ou un nouveau modèle créé ici puis rangé en fin de série.
-function AddModel({
+export function AddModel({
   data,
   candidates,
   onAdd,
@@ -117,8 +117,8 @@ function AddModel({
 
   return (
     <>
-      <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-        Ajouter un modèle à la série
+      <button type="button" className="btn btn-primary btn-small" onClick={() => setOpen(true)}>
+        + Modèle
       </button>
       <EditDialog open={open} title="Ajouter à la série" onClose={() => setOpen(false)} closeLabel="Annuler">
     <section aria-labelledby="add-model-title" className="space-y-3">

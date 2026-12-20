@@ -39,7 +39,17 @@ type Actions = {
 
 // L'en-tête de la liste : le rayon ouvert, et ses boutons toujours au même endroit (« + » pour le niveau du dessous,
 // « Modifier », « Supprimer »).
-export default function RayonHeader({ selection, onSelect }: { selection: Selection; onSelect: (selection: Selection) => void }) {
+export default function RayonHeader({
+  selection,
+  onSelect,
+  rootTitle,
+}: {
+  selection: Selection;
+  onSelect: (selection: Selection) => void;
+  // Le titre tout en haut, donné par la Vitrine, seule à ajouter, modifier et supprimer un rayon depuis le 20/12
+  // (demande de Mehdi : pas deux fois les mêmes boutons). Sans lui (le Stock), l'en-tête ne fait que nommer le rayon.
+  rootTitle?: string;
+}) {
   const { data: categories = [] } = useCatalogQuery();
   const category = categories.find((item) => item.slug === selection.category);
   const { data: categoryPage } = useCatalogCategoryQuery(category?.id ?? 0, { skip: !category });
@@ -62,7 +72,7 @@ export default function RayonHeader({ selection, onSelect }: { selection: Select
   const up = (to: Partial<Selection>) => () => onSelect({ ...selection, ...to });
 
   let actions: Actions = {
-    title: "Tous les produits",
+    title: rootTitle ?? "Tous les produits",
     path: "",
     add: { label: "+ Catégorie", title: "Nouvelle catégorie", window: (done) => <NewCategory onDone={done} /> },
   };
@@ -127,7 +137,8 @@ export default function RayonHeader({ selection, onSelect }: { selection: Select
       },
     };
   }
-  const { title, path, add, edit, remove } = actions;
+  const { title, path } = actions;
+  const { add, edit, remove } = rootTitle ? actions : ({} as Partial<Actions>);
 
   return (
     <div className="space-y-2">

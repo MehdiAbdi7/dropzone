@@ -22,7 +22,7 @@ import { formatPrice } from "@/lib/format";
 const VIEWS = [
   ["", "Tous", {}],
   ["out", "Ruptures", { stock: "out" }],
-  ["incomplete", "À compléter", { incomplete: "1" }],
+  ["incomplete", "Prix à compléter", { incomplete: "1" }],
   ["draft", "Brouillons", { status: "draft" }],
 ] as const satisfies readonly (readonly [string, string, AdminProductFilters])[];
 
@@ -34,7 +34,6 @@ const CONDITIONS = [
 
 const SORTS = [
   ["recent", "Récents"],
-  ["stocked-desc", "Derniers arrivés"],
   ["name-asc", "Nom, A à Z"],
   ["price-asc", "Prix croissant"],
   ["price-desc", "Prix décroissant"],
@@ -154,7 +153,9 @@ function Products() {
         </CanEdit>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+      {/* Sur ordinateur, Exporter est au bout de la ligne des filtres (20/12, demande de Mehdi : loin de Modifier et
+          Supprimer) ; sur téléphone, seul sur sa ligne. */}
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <Select
           label="État"
           value={condition}
@@ -182,14 +183,12 @@ function Products() {
             setPage(1);
           }}
         />
+        <div className="col-span-3 flex justify-end sm:ml-auto">
+          <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
+        </div>
       </div>
 
-      {/* Seul sur sa ligne (20/12) : il ne se confond pas avec les gestes sur un produit. */}
-      <div className="flex justify-end">
-        <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
-      </div>
-
-      <div className="space-y-3">
+      <div className="space-y-3 sm:pt-3">
           <RayonHeader selection={selection} onSelect={select} />
           {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}
           {error ? (

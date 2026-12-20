@@ -15,6 +15,8 @@ export type AdminProductRow = {
   usedPrice?: number | null;
   image: string | null;
   category: { name: string; slug: string };
+  // La marque de la Boutique, ou le type d'un accessoire. Absent d'une API pas encore déployée.
+  brandId?: number | null;
   // La marque d'un accessoire (Anker dans Chargeurs), null sans marque.
   maker: { id: number; name: string } | null;
   variantCount: number;
@@ -36,6 +38,8 @@ export type AdminProductFilters = {
   status?: string;
   stock?: "in" | "out";
   incomplete?: "1";
+  // L'onglet Vitrine (20/12) : les fiches à compléter ou les complètes.
+  showcase?: "incomplete" | "complete";
   sort?: "recent" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stocked-desc";
 };
 
@@ -89,7 +93,8 @@ export type AdminProduct = {
   minPrice: number;
   specs: Options;
   categoryId: number;
-  category: { id: number; name: string; kind: ProductKind };
+  // `slug` : le lien de la catégorie dans le chemin de la fiche (Vitrine filtrée). Absent d'une API plus ancienne.
+  category: { id: number; name: string; slug?: string; kind: ProductKind };
   deviceModelId: number | null;
   // La série du modèle (24/11) : le chemin de la fiche. Absente d'une API pas encore déployée.
   deviceModel: { id: number; brand: string; name: string; series?: { id: number; name: string } | null } | null;
