@@ -306,6 +306,13 @@ export const BellIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const LaptopIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="4.5" y="5" width="15" height="10.5" rx="1.5" />
+    <path d="M2 18.5h20" />
+  </Icon>
+);
+
 export const PhoneIcon = (props: IconProps) => (
   <Icon {...props}>
     <rect x="6" y="2.5" width="12" height="19" rx="2.5" />

@@ -12,6 +12,9 @@ import { getPalette } from "@/lib/palette";
 import AffairCarousel, { type AffairSlideData } from "./AffairCarousel";
 import { carouselSlides, slidePhoto } from "./showcase";
 import { dealDevices, heroDevices, type StagePhotos } from "./stageLayout";
+import TypedText from "./TypedText";
+import TypeOnView from "./TypeOnView";
+import TypedTitle from "./TypedTitle";
 
 // Les parties de l'accueil qui lisent l'API.
 // Chacune est un Server Component async : tant que son `await` attend l'API, React montre
@@ -64,33 +67,44 @@ export async function Deals() {
   );
 }
 
+const DEALS_EYEBROW = "Les occasions du moment";
+const DEALS_TITLE = "Testées et ";
+const DEALS_ACCENT = "décrites pièce par pièce";
+
 // Le bandeau lui-même : le même pendant l'attente (avec la roue) et une fois prêt.
 export function DealsBanner({ stage }: { stage: ReactNode }) {
   return (
     <section aria-labelledby="deals-title" className="scroll-mt-4 px-8 py-14">
-      {/* La bordure ne se voit qu'en thème sombre, où le bandeau touche un fond aussi noir que lui. */}
-      <div className="hero-glow relative shadow-[var(--shadow)] grid items-center gap-6 overflow-hidden rounded-[var(--radius-block)] border border-line px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:py-6">
-        <div className="relative z-10 space-y-4 text-center md:text-left">
+      {/* Le bord : `banner-edge` (components.css). */}
+      <div className="hero-glow banner-edge relative grid items-center gap-6 overflow-hidden rounded-[var(--radius-block)] px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:py-6">
+        {/* Les textes arrivent comme ceux du hero (20/12) : écrits lettre par lettre, puis le paragraphe et le bouton montent. */}
+        <TypeOnView className="relative z-10 space-y-4 text-center md:text-left">
           <p className="text-sm font-bold tracking-[0.14em] text-red uppercase">
-            Les occasions du moment
+            <span className="sr-only">{DEALS_EYEBROW}</span>
+            <TypedText text={DEALS_EYEBROW} />
           </p>
           <h2
             id="deals-title"
-            className="text-3xl font-extrabold tracking-tight sm:text-4xl"
+            aria-label={`${DEALS_TITLE}${DEALS_ACCENT}`}
+            className="text-3xl sm:text-4xl"
           >
-            Testées et{" "}
-            <span className="text-gradient">décrites pièce par pièce</span>
+            <TypedText text={DEALS_TITLE} from={DEALS_EYEBROW.length} />
+            <span className="text-gradient">
+              <TypedText text={DEALS_ACCENT} from={DEALS_EYEBROW.length + DEALS_TITLE.length} />
+            </span>
           </h2>
-          <p className="mx-auto max-w-md text-ink-muted md:mx-0">
+          <p className="hero-reveal mx-auto max-w-md text-ink-muted md:mx-0">
             Note, batterie, pièces d&apos;origine ou compatibles, avec ou sans
             boîte : chaque occasion a sa radiographie, et certaines ont des
             accessoires offerts.
           </p>
-          <Link href="/boutique" className="btn btn-primary">
-            Voir les occasions
-            <ArrowRightIcon size={18} />
-          </Link>
-        </div>
+          <div className="hero-reveal [--reveal-order:1]">
+            <Link href="/boutique" className="btn btn-primary">
+              Voir les occasions
+              <ArrowRightIcon size={18} />
+            </Link>
+          </div>
+        </TypeOnView>
         {stage}
       </div>
     </section>
@@ -173,9 +187,7 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
       <div className="mb-8 text-center">
         <div className="flex items-center justify-center gap-3">
           <span className="rule-gradient w-6 sm:w-16" aria-hidden="true" />
-          <h2 id="families-title" className="text-2xl sm:text-3xl">
-            Ce que dit la fiche d&apos;une occasion
-          </h2>
+          <TypedTitle id="families-title" className="text-2xl sm:text-3xl" title="Ce que dit la fiche d'une occasion" />
           <span
             className="rule-gradient w-6 -scale-x-100 sm:w-16"
             aria-hidden="true"

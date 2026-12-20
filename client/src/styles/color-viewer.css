@@ -539,12 +539,18 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
-    /* « Ajouter au panier » toujours visible (18/12) : collé en bas de la fiche quand elle défile (fenêtre basse). Pas de fond ni de flou :
-       le bouton est plein et occupe toute la largeur, il n'a pas besoin de plaque. */
+    /* « Ajouter au panier » toujours visible (18/12) : collé en bas de la fiche quand elle défile (fenêtre basse). Le bloc a un
+       fond plein (20/12) : sans lui, le texte de la fiche passait derrière la quantité et se mélangeait avec elle. */
     .viewer-offers .buy-dock {
       position: sticky;
-      bottom: 0;
+      /* Jusqu'au bord bas de la fiche : sa marge intérieure (12 px) laissait passer une ligne de texte sous le bouton. */
+      bottom: -0.75rem;
       z-index: 1;
+      margin-inline: -0.5rem;
+      margin-bottom: -0.5rem;
+      padding: 0.5rem 0.5rem 0.75rem;
+      border-top: 1px solid var(--color-line);
+      background: var(--color-surface);
     }
     .viewer-offers .buy-dock .btn-primary {
       display: flex;

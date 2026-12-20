@@ -71,7 +71,8 @@ export default async function ShopSeriesPage({
   const palette = await getPalette();
 
   return (
-    <ShopBackdrop contentMax={1100}>
+    // `top` : sans la marge basse des pages courtes, qui laissait un grand vide sous l'affiche (20/12).
+    <ShopBackdrop contentMax={1100} top>
       {/* Marges comme les autres pages du parcours (`py-4`) : le parcours est collé en haut, il n'a plus
           besoin de la grande marge (`py-12`) du temps du fil d'Ariane. Tout doit tenir d'un coup. */}
       <div className="container-page space-y-4 py-4">

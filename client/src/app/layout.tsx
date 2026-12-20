@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope, Montserrat } from "next/font/google";
 import StoreProvider from "./StoreProvider";
 import InstallEventScript from "@/components/ui/InstallEventScript";
+import NeonSync from "@/components/ui/NeonSync";
 import OldDeviceScript from "@/components/ui/OldDeviceScript";
 import ScreenFitScript from "@/components/ui/ScreenFitScript";
 import Splash from "@/components/ui/Splash";
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           recherche tant que SITE_INDEXABLE n'est pas à true (noindex et robots.txt, config/site.ts). */}
       <body className="flex min-h-full flex-col">
         <Splash />
+        <NeonSync />
         <StoreProvider>
           <ShopPageTransition>{children}</ShopPageTransition>
         </StoreProvider>

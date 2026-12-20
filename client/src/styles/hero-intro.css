@@ -6,8 +6,8 @@
      `opacity` : le dégradé découpé dans le texte (text-gradient) suit alors les lettres déjà écrites. */
   .typed {
     animation:
-      typed-letter 1ms calc(var(--typed-order) * 45ms) both,
-      typed-caret 45ms calc(var(--typed-order) * 45ms);
+      typed-letter 1ms calc(var(--typed-order) * var(--typed-step, 45ms)) both,
+      typed-caret var(--typed-step, 45ms) calc(var(--typed-order) * var(--typed-step, 45ms));
   }
   @keyframes typed-letter {
     from {
@@ -84,7 +84,25 @@
     }
   }
 
-  /* Les néons derrière la photo d'une carte, accessoires et « Notre sélection » (19/12, demande de Mehdi) : ceux de la
+  /* Les décors des coins respirent au même rythme (20/12). Ils sont moins forts au repos (0,72), d'où leur propre
+     animation : même baisse, au quart. Pas sur les colonnes Neuf / Occasion (leur décor ne s'allume qu'au choix), ni au
+     back-office (un outil de travail). */
+  @media (prefers-reduced-motion: no-preference) {
+    .neon-deco:not(.poster-column-linked, .admin-skin, .admin-skin *)::after {
+      animation: neon-corner 3.2s ease-in-out infinite;
+    }
+  }
+  @keyframes neon-corner {
+    0%,
+    100% {
+      opacity: 0.72;
+    }
+    50% {
+      opacity: 0.18;
+    }
+  }
+
+  /* Les néons derrière la photo d'une carte d'accessoire (19/12, demande de Mehdi) : ceux de la
      visionneuse, au-dessus du socle seulement. Une image figée (public/neon-card.svg) : le flou est dessiné une fois,
      l'animation ne change que l'opacité, donc le défilement reste léger avec beaucoup de cartes. */
   /* Les néons des cartes : ceux du hero, placés comme lui par rapport au socle (19/12). L'image va de -100 à 700 et de
@@ -99,51 +117,10 @@
     z-index: -1;
     pointer-events: none;
     background: url("/neon-card.svg") center / contain no-repeat;
-  }
-  /* Le même dessin sur les cartes des catégories (19/12), centré derrière la composition et entier dans sa place
-     (`cqw`, `cqh` : la taille du cadre de CategoryArt). */
-  .category-neon {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: min(100cqw, 137cqh);
-    aspect-ratio: 800 / 580;
-    translate: -50% -50%;
-    z-index: -1;
-    pointer-events: none;
-    background: url("/neon-card.svg") center / contain no-repeat;
-  }
-  /* La grande tuile (19/12, « comme sur le socle du hero ») : le même dessin, aux proportions du hero par rapport au
-     socle. Largeur et décalage sont ceux de `.card-neon`, exprimés en % du socle de la catégorie. */
-  .category-neon-hero {
-    position: absolute;
-    left: 50%;
-    /* Descendu (19/12, « pas bien positionnés par rapport aux smartphones ») : centré sur les téléphones, plus bas que
-       dans le hero, où le produit est plus haut que large. */
-    bottom: -215%;
-    width: 162.6%;
-    aspect-ratio: 800 / 580;
-    translate: -50% 0;
-    z-index: -1;
-    pointer-events: none;
-    background: url("/neon-card.svg") center / contain no-repeat;
-  }
-  /* Cartes des produits, « Notre sélection » et accessoires (19/12, « trop flashy derrière les photos ») : même intensité
-     que les catégories. */
-  .card-neon {
+    /* « Trop flashy derrière les photos » (19/12) : intensité adoucie. `filter`, car l'animation règle déjà `opacity`. */
     filter: opacity(0.6);
   }
-  /* Sur ordinateur, les grandes surfaces éclairaient trop (19/12, « trop flashy ») : `filter`, car l'animation règle
-     déjà `opacity`. */
-  @media (min-width: 1024px) {
-    .category-neon,
-    .category-neon-hero {
-      filter: opacity(0.6);
-    }
-  }
   @media (prefers-reduced-motion: no-preference) {
-    .category-neon-hero,
-    .category-neon,
     .card-neon {
       animation: neon-pulse 3.2s ease-in-out infinite;
     }
@@ -163,6 +140,26 @@
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+
+  /* Le même effet plus bas dans la page (TypeOnView, 20/12) : rien ne part tant qu'on n'y est pas, et l'animation commence
+     à zéro à l'arrivée. Le texte y est plus long que dans le hero (60 lettres) : le paragraphe attend un peu plus. */
+  [data-typing="wait"] :is(.typed, .hero-reveal) {
+    animation: none;
+    visibility: hidden;
+  }
+  [data-typing="shown"] .hero-reveal {
+    animation-delay: calc(2.3s + var(--reveal-order, 0) * 0.2s);
+  }
+
+  /* Les avis, à partir de `sm` (la grille) : six textes qui s'écrivent en même temps fatiguent les yeux (20/12), ils sont
+     donc là tout de suite. Sur téléphone, un seul à la fois : il s'écrit. */
+  @media (min-width: 640px) {
+    .review-text [data-typing] .typed,
+    .review-text .typed {
+      animation: none;
+      visibility: visible;
     }
   }
 

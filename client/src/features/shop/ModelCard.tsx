@@ -19,7 +19,7 @@ export default function ModelCard({
   const body = (
     <>
       <div className="relative aspect-square overflow-hidden rounded-[10px] bg-surface-2">
-        <StandPhoto src={product.image} alt="" sizes={sizes} />
+        <StandPhoto src={product.image} alt="" sizes={sizes} plinth={false} />
         {soldOut ? (
           <span className="badge badge-out absolute left-2 top-2">Épuisé</span>
         ) : null}
