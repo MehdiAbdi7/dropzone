@@ -222,14 +222,14 @@ function Products() {
               colonnes Neuf et Occasion (ou la seule choisie), prix et quantité, et deux petites icônes au bout ; sur
               téléphone la photo, le nom, une ligne par état, et une flèche ; les cartes, la photo en grand, les deux états et deux icônes. Toucher la ligne ou la carte ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
           {layout === "cards" ? (
-            <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(4,minmax(0,1fr))]" aria-busy={isFetching}>
+            <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 sm:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]" aria-busy={isFetching}>
               {rows?.map((product) => (
                 <li key={product.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:bg-surface-2/60">
                   <button type="button" className="flex flex-1 flex-col text-left" onClick={() => setOpened(product.id)}>
-                    <span className="relative block aspect-square w-full bg-surface-2">
-                      <ProductImage src={product.image} alt="" sizes="(min-width: 1280px) 20vw, (min-width: 640px) 30vw, 45vw" className="p-2" />
+                    <span className="relative block aspect-[4/3] w-full bg-surface-2">
+                      <ProductImage src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" className="p-3" />
                     </span>
-                    <span className="flex flex-1 flex-col gap-1.5 p-3">
+                    <span className="flex flex-1 flex-col gap-1 p-2.5">
                       <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
                       <span className="truncate text-xs text-ink-muted">{product.maker?.name ?? product.category.name}</span>
                       <span className="mt-auto space-y-0.5 pt-1 text-xs tabular-nums">
