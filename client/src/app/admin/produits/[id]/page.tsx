@@ -20,6 +20,8 @@ export default function EditProductPage() {
   const photoError = useSearchParams().get("photoErreur") === "1";
   // `?liste=neuf` ou `?liste=occasion` : ouvre cette liste d'office (lien du Catalogue).
   const list = useSearchParams().get("liste");
+  // `?variante=<id>` : ouvre cette variante d'office (une ligne du stock de la page Produits).
+  const variant = useSearchParams().get("variante");
   const router = useRouter();
   const { data: product, isError } = useAdminProductQuery(Number(id));
   const [deleteProduct, { error: deleteError }] = useDeleteProductMutation();
@@ -100,6 +102,7 @@ export default function EditProductPage() {
         ownReferences={product.variants.map((variant) => variant.reference)}
         onSaved={() => setSavedAt(Date.now())}
         initialList={list === "neuf" ? "new" : list === "occasion" ? "used" : undefined}
+        initialVariant={Number(variant) || undefined}
         trail={productTrail({ category: product.category, brand: product.brand ?? null, maker: product.maker ?? null, deviceModel: product.deviceModel ? { name: product.deviceModel.name, series: product.deviceModel.series ?? null } : null })}
         photos={{ count: product.images.length, cover: product.images[0]?.url ?? null, panel: <ImageManager product={product} /> }}
       />

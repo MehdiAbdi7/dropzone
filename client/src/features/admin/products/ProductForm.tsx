@@ -33,6 +33,7 @@ import {
   missingPartOrigins,
   unitDraft,
   type ProductDraft,
+  type VariantDraft,
 } from "./productDraft";
 import type { ProductKind } from "@/types/api";
 import ModelColorsPanel from "./ModelColorsPanel";
@@ -45,7 +46,7 @@ import { axesOf } from "../accessory/accessoryVersions";
 import { withoutLostModels } from "../accessory/modelGroups";
 import VariantEditor from "./VariantEditor";
 import VariantGroupPanel from "./VariantList";
-import { groupState, groupStatus, variantGroups } from "./variantGroups";
+import { groupState, groupStatus, optionsWithoutColor, variantGroups } from "./variantGroups";
 import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 
 // Le formulaire produit, rempli dans l'ordre où le vendeur pense :
@@ -63,6 +64,7 @@ export default function ProductForm({
   onSaved,
   photos,
   initialList,
+  initialVariant,
   trail,
 }: {
   productId?: number;
@@ -71,6 +73,8 @@ export default function ProductForm({
   photos?: { count: number; cover: string | null; panel: ReactNode };
   // La liste à ouvrir d'office (24/11) : le lien « + Ajouter un appareil » du Catalogue arrive avec `?liste=neuf`.
   initialList?: "new" | "used";
+  // La variante à ouvrir d'office (20/12) : une ligne du stock touchée sur la page Produits arrive avec `?variante=<id>`.
+  initialVariant?: number;
   // Le chemin de la fiche (24/11, modification) : Catalogue › catégorie › marque › série › modèle, en liens. À la
   // création, il se construit d'après le choix en cours.
   trail?: Crumb[];
@@ -107,7 +111,8 @@ export default function ProductForm({
   const { data: models = [] } = useModelsQuery();
   const palette = usePalette();
   // La fenêtre ouverte : une partie de la fiche, ou une variante ("variant:<clé>").
-  const [open, setOpen] = useState<string | null>(null);
+  const startVariant = initialVariant ? initial.variants.find((variant) => variant.id === initialVariant) : undefined;
+  const [open, setOpen] = useState<string | null>(startVariant ? `variant:${startVariant.key}` : null);
   // Le premier pas de la création (24/11, demande de Mehdi : la catégorie et le modèle se choisissent AVANT la fiche).
   // Déjà fait quand on arrive depuis la carte d'un modèle ou la page d'un type (catégorie et modèle, ou type, remplis) ;
   // une fiche existante n'y repasse pas.
@@ -117,7 +122,9 @@ export default function ProductForm({
   useAnnounceBackStep(!isEdit && started ? backToChoice : null);
   // La liste ouverte, Neuf scellé ou Occasion (24/11) : une fenêtre à part, qui reste ouverte derrière la fenêtre d'une
   // variante (on en ouvre une depuis la liste, on ferme, on revient à la liste).
-  const [listOpen, setListOpen] = useState<"new" | "used" | "colors" | null>(initialList ?? null);
+  const [listOpen, setListOpen] = useState<"new" | "used" | "colors" | null>(
+    initialList ?? (startVariant ? (startVariant.condition === "new" ? "new" : "used") : null),
+  );
   // Une erreur du formulaire lui-même au moment d'envoyer (pas une réponse de l'API).
   const [sendError, setSendError] = useState<string | null>(null);
   const [createProduct, createState] = useCreateProductMutation();
@@ -285,6 +292,8 @@ export default function ProductForm({
   }
 
   // Le pied de chaque fenêtre en modification : ce qui bloque, l'erreur de l'API, Annuler et Enregistrer.
+  // Une fenêtre qui a son pied « Annuler / Enregistrer » ferme d'une croix en haut, sans deuxième « Annuler » (20/12).
+  const hasFooter = isEdit && !accessory && canEdit;
   const footer = (extra?: ReactNode) =>
     isEdit && !accessory ? (
       <WindowFooter
@@ -549,6 +558,7 @@ export default function ProductForm({
         title={isEdit ? "Changer la catégorie ou le modèle" : "Catégorie et modèle"}
         onClose={closeWindow}
         closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}
+        closeIcon={hasFooter}
       >
         {isEdit ? (
           <p role="note" className="rounded-lg border border-line bg-amber-soft p-3 text-sm text-ink">
@@ -570,12 +580,12 @@ export default function ProductForm({
         {footer()}
       </EditDialog>
 
-      <EditDialog open={open === "info"} locked={!canEdit} title="Nom et description" onClose={closeWindow} closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}>
+      <EditDialog open={open === "info"} locked={!canEdit} title="Nom et description" onClose={closeWindow} closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"} closeIcon={hasFooter}>
         <InfoFields draft={draft} set={set} />
         {footer()}
       </EditDialog>
 
-      <EditDialog open={open === "specs"} locked={!canEdit} title="Caractéristiques du modèle" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"}>
+      <EditDialog open={open === "specs"} locked={!canEdit} title="Caractéristiques du modèle" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"} closeIcon={hasFooter}>
         <SpecsFields draft={draft} set={set} />
         {footer()}
       </EditDialog>
@@ -586,11 +596,12 @@ export default function ProductForm({
           editedVariant
             ? accessory
               ? `${versionLabel(editedVariant.options)}${editedVariant.status === "draft" ? " · brouillon" : ""}`
-              : `${CONDITION_LABELS[editedVariant.condition]} n° ${groupIndex + 1}${editedVariant.status === "draft" ? " · brouillon" : ""}`
+              : `${variantName(editedVariant) || `${CONDITION_LABELS[editedVariant.condition]} n° ${groupIndex + 1}`}${editedVariant.status === "draft" ? " · brouillon" : ""}`
             : "Variante"
         }
         onClose={closeWindow}
         closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}
+        closeIcon={hasFooter}
       >
         {editedVariant && kind ? (
           <VariantEditor
@@ -682,4 +693,9 @@ export default function ProductForm({
       ) : null}
     </form>
   );
+}
+
+// Le titre de la fenêtre d'une variante (20/12) : ce qu'on vend, « Burgundy · 256 Go », plutôt qu'un numéro.
+function variantName(variant: VariantDraft) {
+  return [variant.options.Couleur, optionsWithoutColor(variant)].filter(Boolean).join(" · ");
 }

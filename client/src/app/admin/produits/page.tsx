@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ProductImage from "@/components/ui/ProductImage";
 import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, useDeleteProductMutation, type AdminProductFilters, type AdminProductRow } from "@/features/admin/api/productsApi";
 import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
 import EditDialog from "@/features/admin/products/EditDialog";
-import StockVariants from "@/features/admin/products/StockVariants";
+import StockVariants, { Chevron } from "@/features/admin/products/StockVariants";
 import RayonHeader from "@/features/admin/rayons/RayonHeader";
 import RayonNav from "@/features/admin/rayons/RayonNav";
 import { readSelection, selectionParams, type Selection } from "@/features/admin/rayons/selection";
@@ -100,47 +100,27 @@ function Products() {
     setSelection(next);
     setPage(1);
   }
-  // Les mêmes boutons au bout d'une ligne et dans la fenêtre du stock : des icônes sur téléphone, pour que le produit
-  // tienne sur une ligne.
-  const actions = (product: AdminProductRow) => {
-    const edit = canEdit ? "Modifier" : "Voir";
-    const trash = (
-      <>
-        <Icon d={TRASH} />
-        <span className="hidden sm:inline">Supprimer</span>
-      </>
+  // Supprimer : seulement un produit sans stock (sinon grisé, avec la raison), après confirmation.
+  const deleteButton = (product: AdminProductRow, className: string, content: ReactNode) =>
+    stockOf(product) > 0 ? (
+      <button type="button" className={className} disabled aria-label={`Supprimer ${product.name} (impossible, ${stockOf(product)} en stock)`} title={`Impossible : ${stockOf(product)} en stock`}>
+        {content}
+      </button>
+    ) : (
+      <ConfirmDialog
+        trigger={content}
+        triggerLabel={`Supprimer ${product.name}`}
+        triggerClassName={className}
+        title={`Supprimer « ${product.name} » ?`}
+        confirmLabel="Supprimer"
+        onConfirm={() => {
+          setOpened(null);
+          void deleteProduct(product.id);
+        }}
+      >
+        La fiche, ses variantes et ses photos seront effacées. La suppression ne se défait pas.
+      </ConfirmDialog>
     );
-    return (
-      <>
-        <Link href={sheetHref(product.id)} className={`btn btn-primary ${ACTION}`} aria-label={`${edit} ${product.name}`}>
-          <Icon d={PENCIL} />
-          <span className="hidden sm:inline">{edit}</span>
-        </Link>
-        <CanEdit>
-          {stockOf(product) > 0 ? (
-            <button type="button" className={`btn btn-danger ${ACTION}`} disabled aria-label={`Supprimer ${product.name} (impossible, ${stockOf(product)} en stock)`} title={`${stockOf(product)} en stock`}>
-              {trash}
-            </button>
-          ) : (
-            <ConfirmDialog
-              trigger={trash}
-              triggerLabel={`Supprimer ${product.name}`}
-              triggerClassName={`btn btn-danger ${ACTION}`}
-              title={`Supprimer « ${product.name} » ?`}
-              confirmLabel="Supprimer"
-              onConfirm={() => {
-                setOpened(null);
-                void deleteProduct(product.id);
-              }}
-            >
-              La fiche, ses variantes et ses photos seront effacées. La suppression ne se défait pas.
-            </ConfirmDialog>
-          )}
-        </CanEdit>
-      </>
-    );
-  };
-
   return (
     <div className="space-y-3">
       {/* Le titre est déjà dit par le sous-onglet « Produits » : la hauteur va aux produits. */}
@@ -217,29 +197,54 @@ function Products() {
             </div>
           ) : null}
 
-          {/* Des lignes qui se replient quand la place manque : la photo et le nom, puis le prix, le stock et les boutons.
-              Toucher le produit montre son stock par variante. */}
-          <ul className="space-y-2" aria-busy={isFetching}>
-            {rows?.map((product) => (
-              <li key={product.id} className="flex items-center gap-2 rounded-xl border border-line bg-surface p-2 transition-colors hover:bg-surface-2">
-                <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setOpened(product.id)}>
-                  <Thumbnail src={product.image} />
-                  <span className="min-w-0">
-                    <span className="block text-sm leading-snug font-semibold sm:text-base">{product.name}</span>
-                    {/* La quantité à côté du prix, dans sa pastille : discrète, et le nom garde toute la largeur. */}
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums sm:text-sm">
-                      {priceFrom(product)}
-                      <span className="rounded bg-surface-2 px-1.5 text-xs whitespace-nowrap">
-                        Qté <span className="font-semibold text-ink">{stockOf(product)}</span>
+          {/* Une seule carte, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
+              colonnes Prix et Stock alignées et deux petites icônes au bout ; sur téléphone la photo, le nom, le prix et
+              la quantité, et une flèche. Toucher la ligne ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
+          <div className="overflow-hidden rounded-xl border border-line bg-surface">
+            <div className="hidden items-center border-b border-line bg-surface-2/60 text-xs font-bold tracking-wide text-ink-muted uppercase sm:flex">
+              <span className={`${COLUMNS} flex-1 px-4 py-2`}>
+                <span>Produit</span>
+                <span className="text-right">Prix</span>
+                <span className="text-right">Stock</span>
+              </span>
+              <span className="w-24 shrink-0" />
+            </div>
+            <ul className="divide-y divide-line" aria-busy={isFetching}>
+              {rows?.map((product) => (
+                <li key={product.id} className="flex items-center transition-colors hover:bg-surface-2/60">
+                  <button type="button" className={`${COLUMNS} flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left sm:px-4`} onClick={() => setOpened(product.id)}>
+                    <span className="flex min-w-0 flex-1 items-center gap-3">
+                      <Thumbnail src={product.image} />
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums sm:hidden">
+                          {priceFrom(product)}
+                          <span className="rounded bg-surface-2 px-1.5 whitespace-nowrap">
+                            Qté <span className="font-semibold text-ink">{stockOf(product)}</span>
+                          </span>
+                        </span>
+                        <span className="hidden truncate text-xs text-ink-muted sm:block">
+                          {[product.maker?.name ?? product.category.name, `${product.variantCount} variante${product.variantCount > 1 ? "s" : ""}`].join(" · ")}
+                        </span>
                       </span>
                     </span>
+                    <span className="hidden text-right text-sm tabular-nums sm:block">{priceFrom(product)}</span>
+                    <span className={`hidden text-right text-sm font-semibold tabular-nums sm:block ${stockOf(product) === 0 ? "text-ink-muted" : ""}`}>{stockOf(product)}</span>
+                    <span className="sm:hidden">
+                      <Chevron />
+                    </span>
+                  </button>
+                  <span className="hidden w-24 shrink-0 justify-end gap-1 pr-3 sm:flex">
+                    <Link href={sheetHref(product.id)} className={ICON_BUTTON} aria-label={`${canEdit ? "Modifier" : "Voir"} ${product.name}`} title={canEdit ? "Modifier" : "Voir"}>
+                      <Icon d={PENCIL} />
+                    </Link>
+                    <CanEdit>{deleteButton(product, `${ICON_BUTTON} hover:text-red`, <Icon d={TRASH} />)}</CanEdit>
                   </span>
-                </button>
-                <span className="flex shrink-0 gap-1.5 sm:gap-2">{actions(product)}</span>
-              </li>
-            ))}
-            {rows?.length === 0 ? <li className="p-6 text-ink-muted">Aucun produit.</li> : null}
-          </ul>
+                </li>
+              ))}
+              {rows?.length === 0 ? <li className="p-6 text-sm text-ink-muted">Aucun produit.</li> : null}
+            </ul>
+          </div>
 
           {data && !selection.maker && data.pagination.pages > 1 ? (
             <div className="flex items-center justify-between gap-3">
@@ -266,12 +271,24 @@ function Products() {
         </Link>
         </div>
       </EditDialog>
-      <EditDialog open={detail !== undefined} title={detail?.name ?? "Stock"} size="md" onClose={() => setOpened(null)}>
+      <EditDialog open={detail !== undefined} title={detail?.name ?? "Stock"} size="md" closeLabel="Fermer" closeIcon onClose={() => setOpened(null)}>
         {detail ? (
-          <div className="space-y-4">
+          <>
             <StockVariants productId={detail.id} sheetHref={sheetHref(detail.id)} />
-            <div className="flex flex-wrap justify-end gap-2">{actions(detail)}</div>
-          </div>
+            {/* Les deux gestes sur le produit, collés en bas de la fenêtre : supprimer à gauche, modifier à droite. */}
+            <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center gap-3 border-t border-line bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
+              <CanEdit>
+                {stockOf(detail) > 0 ? (
+                  <span className="text-xs text-ink-muted">Supprimable une fois le stock à zéro.</span>
+                ) : (
+                  deleteButton(detail, "btn btn-small btn-danger", "Supprimer")
+                )}
+              </CanEdit>
+              <Link href={sheetHref(detail.id)} className="btn btn-primary btn-small btn-calm ml-auto whitespace-nowrap">
+                {canEdit ? "Modifier la fiche" : "Voir la fiche"}
+              </Link>
+            </div>
+          </>
         ) : null}
       </EditDialog>
     </div>
@@ -287,14 +304,16 @@ const priceFrom = (product: AdminProductRow) => {
 
 const stockOf = (product: AdminProductRow) => product.newStock + product.refurbishedAvailable;
 
-// Les boutons au bout d'un produit : un carré sur téléphone, avec son mot ensuite.
-const ACTION = "btn-small size-10 p-0 sm:size-auto sm:px-3 sm:py-1.5";
+// Les colonnes d'une ligne sur ordinateur : le produit, le prix, le stock (les mêmes que l'en-tête).
+const COLUMNS = "sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_4rem] sm:gap-4";
+// Une petite icône sans fond au bout d'une ligne, qui s'éclaire au survol.
+const ICON_BUTTON = "grid size-9 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink-muted";
 const PENCIL = "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.500l4 4";
 const TRASH = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6";
 
 function Icon({ d }: { d: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 sm:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} />
     </svg>
   );
@@ -318,7 +337,7 @@ function Select({ label, value, options, onChange }: { label: string; value: str
 
 function Thumbnail({ src }: { src: string | null }) {
   return (
-    <span className="relative size-12 shrink-0 sm:size-14 overflow-hidden rounded-lg bg-surface-2">
+    <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-surface-2">
       <ProductImage src={src} alt="" sizes="56px" className="p-0.5" />
     </span>
   );
