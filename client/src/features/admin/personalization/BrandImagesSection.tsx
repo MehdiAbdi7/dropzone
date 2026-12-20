@@ -4,8 +4,7 @@ import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import ProductImage from "@/components/ui/ProductImage";
-import EditDialog from "@/features/admin/products/EditDialog";
-import ModelColorsPanel from "@/features/admin/products/ModelColorsPanel";
+import { useReplaceMainImageMutation } from "@/features/admin/api/productsApi";
 import {
   useBrandsQuery,
   useCatalogBrandQuery,
@@ -53,7 +52,7 @@ function Devices({ brands }: { brands: AdminBrand[] }) {
         </Grid>
       </Block>
       {brand ? (
-        <Block title="Séries et modèles" hint="L'image de chaque série, puis les photos de chaque modèle, couleur par couleur.">
+        <Block title="Séries et modèles" hint="L'image de chaque série, puis la photo de chaque modèle. Toucher une image pour la changer.">
           <Pills label="Marque" items={brands} chosen={brand.id} onChoose={setChosen} />
           <SeriesCovers key={brand.id} brandId={brand.id} />
         </Block>
@@ -130,35 +129,41 @@ function SeriesCovers({ brandId }: { brandId: number }) {
   );
 }
 
-// Les modèles d'une série : toucher un modèle ouvre ses couleurs et leurs photos (celles de la Boutique).
+// Les modèles d'une série et leur photo, celle de leur affiche dans la Boutique (20/12, demande de Mehdi : la photo
+// du modèle, pas celles des couleurs). Toucher une carte la remplace. Un modèle jamais mis en stock n'a pas encore de
+// fiche, donc pas de photo : sa carte le dit.
 function SeriesModels({ seriesId }: { seriesId: number }) {
   const { data } = useCatalogSeriesQuery(seriesId);
-  const [open, setOpen] = useState<{ id: number; name: string } | null>(null);
+  const [replace, state] = useReplaceMainImageMutation();
   if (data && data.models.length === 0) return <p className="text-sm text-ink-muted">Aucun modèle dans cette série.</p>;
   return (
     <>
+      {state.error ? <p className="field-error">{errorMessage(state.error)}</p> : null}
       <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-        {data?.models.map((model) => (
-          <li key={model.id}>
-            <button
-              type="button"
-              className="flex h-full w-full flex-col gap-2 rounded-xl border border-line bg-surface p-2 text-center text-sm transition-colors hover:border-blue-ink"
-              onClick={() => setOpen({ id: model.id, name: model.name })}
-            >
-              <span className="relative block aspect-square w-full overflow-hidden rounded-lg bg-surface-2">
-                {model.product?.image ? <ProductImage src={model.product.image} alt="" sizes="120px" className="p-1" /> : <Empty />}
-              </span>
-              <span className="w-full truncate font-semibold">{model.name}</span>
-              <span className="text-xs text-ink-muted">
-                {model.colors.length} couleur{model.colors.length > 1 ? "s" : ""}
-              </span>
-            </button>
-          </li>
-        ))}
+        {data?.models.map((model) => {
+          const product = model.product;
+          const photo = (
+            <span className="relative block aspect-square w-full overflow-hidden rounded-lg bg-surface-2">
+              {product?.image ? <ProductImage src={product.image} alt="" sizes="120px" className="p-1" /> : product ? <Empty /> : null}
+            </span>
+          );
+          return (
+            <li key={model.id}>
+              {product ? (
+                <Picker label={model.name} onPick={(file) => replace({ id: product.id, file })}>
+                  {photo}
+                </Picker>
+              ) : (
+                <div className="flex h-full flex-col gap-2 rounded-xl border border-dashed border-line p-2 text-center text-sm text-ink-muted">
+                  {photo}
+                  <span className="w-full truncate font-semibold">{model.name}</span>
+                  <span className="text-xs">Pas encore en stock</span>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
-      <EditDialog open={open !== null} title={open ? `Photos · ${open.name}` : "Photos"} size="md" closeLabel="Fermer" closeIcon onClose={() => setOpen(null)}>
-        {open ? <ModelColorsPanel modelId={open.id} /> : null}
-      </EditDialog>
     </>
   );
 }

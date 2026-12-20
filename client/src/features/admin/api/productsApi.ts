@@ -36,6 +36,8 @@ export type AdminProductFilters = {
   status?: string;
   stock?: "in" | "out";
   incomplete?: "1";
+  // L'onglet Vitrine (20/12) : les fiches à compléter ou les complètes.
+  showcase?: "incomplete" | "complete";
   sort?: "recent" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stocked-desc";
 };
 

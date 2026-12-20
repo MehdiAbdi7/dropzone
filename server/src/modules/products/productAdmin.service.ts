@@ -53,6 +53,9 @@ function incompleteWhere(seesCosts: boolean): Prisma.ProductWhereInput {
   return seesCosts ? { OR: [noPhoto, { variants: { some: { purchasePrice: null } } }] } : noPhoto;
 }
 
+// Une vitrine incomplète : sans photo, sans description ou sans caractéristiques (le même calcul que `missing`).
+const showcaseIncomplete: Prisma.ProductWhereInput = { OR: [{ images: { none: {} } }, { description: "" }, { specs: { equals: {} } }] };
+
 export async function listAdminProducts(query: AdminProductListQuery, seesCosts = false) {
   const where: Prisma.ProductWhereInput = {
     ...scopeWhere(query),
@@ -60,6 +63,7 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
     AND: [
       ...(query.stock ? [stockWhere(query.stock, query.condition)] : []),
       ...(query.incomplete ? [incompleteWhere(seesCosts)] : []),
+      ...(query.showcase ? [query.showcase === "incomplete" ? showcaseIncomplete : { NOT: showcaseIncomplete }] : []),
     ],
   };
   const orderBy = ADMIN_PRODUCT_SORTS[query.sort];

@@ -72,6 +72,8 @@ export const adminProductListQuerySchema = z.object({
   condition: z.enum(["new", "refurbished"]).optional(),
   stock: z.enum(["in", "out"]).optional(),
   incomplete: z.literal("1").optional(),
+  // L'onglet Vitrine (20/12) : les fiches à qui il manque une photo, la description ou les caractéristiques, ou les complètes.
+  showcase: z.enum(["incomplete", "complete"]).optional(),
   ...paginationQuery,
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
