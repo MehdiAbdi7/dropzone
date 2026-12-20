@@ -3,6 +3,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { pickupLabel } from "@/lib/pickupLabel";
 import type { OrderDetail, OrderPhoto, ReceiptState } from "@/types/api";
 import { advanceSplit, orderProgress, totalLabel, type OrderProgress } from "./orderProgress";
+import FreshShopOnStop from "./FreshShopOnStop";
 import OrderLine from "./OrderLine";
 import OrderPhotoGallery from "./OrderPhotoGallery";
 import OrderSlipSection from "./OrderSlipSection";
@@ -55,6 +56,7 @@ export default function OrderDetailView({
 
       <div className="space-y-4">
         <ProgressCard progress={progress} />
+        {progress.kind === "stopped" ? <FreshShopOnStop /> : null}
 
         {pickup && order.pickupDate && order.pickupTime ? (
           <p className="rounded-lg border border-line bg-surface-2 p-4">

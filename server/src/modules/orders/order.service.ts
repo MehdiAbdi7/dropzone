@@ -724,6 +724,12 @@ export async function validatePickup(
 ) {
   return prisma.$transaction(async (tx) => {
     await ensureCashDay(tx, now);
+    // Une réservation avec avance se CONFIRME d'abord (avance reçue), puis se paie au passage du client (20/12) : pas de
+    // « récupérée » en sautant la confirmation.
+    const reservation = await tx.order.findUnique({ where: { id }, select: { type: true, status: true, reservationMode: true, advancePaidAt: true } });
+    if (reservation?.type === "pickup" && reservation.status === "reserved" && reservation.reservationMode === "unlimited" && !reservation.advancePaidAt) {
+      throw new AppError(409, "Confirmez d'abord la réservation (avance reçue) avant de la payer");
+    }
     // Conditionnelle : un deuxième clic, ou l'expiration de la fermeture, a pu passer avant. Seul
     // l'appel qui fait passer la commande de « réservée » à « récupérée » encaisse.
     const { count } = await tx.order.updateMany({

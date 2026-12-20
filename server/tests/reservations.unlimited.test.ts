@@ -171,14 +171,16 @@ describe("Le numéro BaridiMob et l'avance", () => {
     ]);
   });
 
-  it("sans avance, le retrait encaisse tout, même sans date limite", async () => {
+  it("sans avance reçue, on ne peut pas payer le retrait : il faut d'abord confirmer la réservation (20/12)", async () => {
     const { order } = await ordered();
     vi.setSystemTime(at("2026-12-02T16:00"));
     const { agent: admin } = await loginAs("admin", "admin3@test.dz");
     await admin.post("/admin/cash/open").send({ openingFloat: 0 }).expect(201);
-    await admin.post(`/admin/orders/${order.id}/pickup`).send({ method: "cash" }).expect(200);
-    const movements = await prisma.moneyMovement.findMany({ where: { orderId: order.id } });
-    expect(movements.map((movement) => movement.amount)).toEqual([order.total]);
+    const response = await admin.post(`/admin/orders/${order.id}/pickup`).send({ method: "cash" });
+    expect(response.status).toBe(409);
+    expect(response.body.error.message).toMatch(/Confirmez d'abord/);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("reserved");
+    expect(await prisma.moneyMovement.count({ where: { orderId: order.id } })).toBe(0);
   });
 
   it("annuler remet l'appareil en stock", async () => {

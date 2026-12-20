@@ -4,7 +4,8 @@ import { checkoutBody } from "./checkoutBody";
 // Le corps envoyé à POST /orders (14/11) : une livraison avec son adresse, un retrait avec son
 // jour et son heure, jamais l'adresse (l'API la refuserait comme inutile, et elle n'a pas de sens).
 const values = {
-  fullName: "Amine Test",
+  firstName: "Amine",
+  lastName: "Test",
   phone: "0555123456",
   wilaya: "Alger",
   commune: "Kouba",

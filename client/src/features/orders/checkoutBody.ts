@@ -1,10 +1,12 @@
 import type { CartItem } from "@/types/api";
+import { joinName } from "@/lib/personName";
 import type { Fulfillment } from "./ordersApi";
 
 // Ce que le formulaire de commande a rempli (adresse ET créneau : le mode choisi décide de ce
 // qui part).
 export type CheckoutValues = {
-  fullName: string;
+  firstName: string;
+  lastName: string;
   phone: string;
   wilaya: string;
   commune: string;
@@ -24,7 +26,8 @@ export function checkoutBody(
   const base = {
     items: cart.items,
     cartHash: cart.cartHash,
-    fullName: values.fullName,
+    // L'API garde un seul nom complet : « Prénom Nom ».
+    fullName: joinName(values),
     phone: values.phone,
     acceptTerms: values.acceptTerms,
     acceptLimitations: values.acceptLimitations,

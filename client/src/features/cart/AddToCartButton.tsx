@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "@/components/ui/icons";
 import { formatPrice } from "@/lib/format";
@@ -16,6 +17,7 @@ import QuantityStepper from "./QuantityStepper";
 // `onAdded` : appelé juste après l'ajout (la fenêtre d'un accessoire se ferme, 13/11).
 export default function AddToCartButton({ variant, onAdded }: { variant: Variant; onAdded?: () => void }) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const inCart = useAppSelector((state) => state.cart.items.find((item) => item.reference === variant.reference))?.quantity ?? 0;
   const hydrated = useHydrated();
   const [added, setAdded] = useState(false);
@@ -25,6 +27,13 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const [wanted, setWanted] = useState(1);
+  // « Commander » (21/12) : l'article va au panier, puis le client arrive directement sur le formulaire. Déjà au maximum
+  // dans le panier, rien n'est ajouté : on le mène seulement à la commande.
+  const orderNow = () => {
+    if (quantity > 0) dispatch(addItem({ reference: variant.reference, quantity, max: quantity + (hydrated ? inCart : 0) }));
+    onAdded?.();
+    router.push("/commande");
+  };
 
   // Avant l'hydratation, le serveur ne connaît pas le panier : on compte 0 au panier.
   const limit = quantityLimit(variant, hydrated ? inCart : 0);
@@ -79,6 +88,9 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
           ) : (
             `Ajouter au panier · ${formatPrice(variant.price * quantity)}`
           )}
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={orderNow}>
+          Commander
         </button>
         {/* aria-live : un lecteur d'écran annonce l'ajout. `empty:hidden` : vide, il ne prend pas la place d'un 2e élément (12 px d'écart qui décalaient le bouton). */}
         <p aria-live="polite" className="text-sm empty:hidden">
