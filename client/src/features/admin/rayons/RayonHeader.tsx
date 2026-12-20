@@ -43,12 +43,15 @@ export default function RayonHeader({
   selection,
   onSelect,
   rootTitle,
+  aside,
 }: {
   selection: Selection;
   onSelect: (selection: Selection) => void;
   // Le titre tout en haut, donné par la Vitrine, seule à ajouter, modifier et supprimer un rayon depuis le 20/12
   // (demande de Mehdi : pas deux fois les mêmes boutons). Sans lui (le Stock), l'en-tête ne fait que nommer le rayon.
   rootTitle?: string;
+  // Ce qui se colle au bout de la ligne du titre (le Stock y met le choix Tableau ou Cartes).
+  aside?: ReactNode;
 }) {
   const { data: categories = [] } = useCatalogQuery();
   const category = categories.find((item) => item.slug === selection.category);
@@ -147,6 +150,7 @@ export default function RayonHeader({
           {path ? <p className="text-xs text-ink-muted">{path}</p> : null}
           <h2 className="truncate text-xl">{title}</h2>
         </div>
+        {aside}
         <CanEdit>
           <div className="flex flex-wrap items-center gap-2">
             {add ? (

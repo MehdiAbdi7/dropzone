@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { SearchIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, useDeleteProductMutation, type AdminProductFilters, type AdminProductRow } from "@/features/admin/api/productsApi";
@@ -140,74 +141,80 @@ function Products() {
       {/* Le titre est déjà dit par le sous-onglet « Produits » : la hauteur va aux produits. */}
       <h1 className="sr-only">Produits</h1>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Chercher un produit</span>
-          <input
-            className="input"
-            type="search"
-            placeholder="Chercher…"
-            value={q}
-            onChange={(event) => {
-              setQ(event.target.value);
+      {/* Un cadre néon comme les autres pages (20/12) : la recherche et ses boutons, puis quatre cases de même largeur. */}
+      <div className="card flex flex-col gap-3 p-3">
+        <div className="flex items-center gap-2">
+          <label className="admin-search min-w-0 flex-1">
+            <span className="sr-only">Chercher un produit</span>
+            <SearchIcon size={18} />
+            <input
+              className="input"
+              type="search"
+              autoComplete="off"
+              placeholder="Chercher un produit…"
+              value={q}
+              onChange={(event) => {
+                setQ(event.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+          <button type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+            Rayon ▾
+          </button>
+          <CanEdit>
+            <Link href={newHref} className="btn btn-primary" aria-label="Nouveau produit">
+              +<span className="hidden sm:inline"> Nouveau produit</span>
+            </Link>
+          </CanEdit>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Select
+            label="État"
+            value={condition}
+            options={CONDITIONS}
+            onChange={(value) => {
+              setCondition(value as (typeof CONDITIONS)[number][0]);
               setPage(1);
             }}
           />
-        </label>
-        <button type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
-          Rayon ▾
-        </button>
-        <CanEdit>
-          <Link href={newHref} className="btn btn-primary" aria-label="Nouveau produit">
-            +<span className="hidden sm:inline"> Nouveau produit</span>
-          </Link>
-        </CanEdit>
-      </div>
-
-      {/* Sur ordinateur, Exporter est au bout de la ligne des filtres (20/12, demande de Mehdi : loin de Modifier et
-          Supprimer) ; sur téléphone, seul sur sa ligne. */}
-      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <Select
-          label="État"
-          value={condition}
-          options={CONDITIONS}
-          onChange={(value) => {
-            setCondition(value as (typeof CONDITIONS)[number][0]);
-            setPage(1);
-          }}
-        />
-        <Select
-          label="Afficher"
-          value={view}
-          options={VIEWS.map(([value, label]) => [value, label] as const)}
-          onChange={(value) => {
-            setView(value);
-            setPage(1);
-          }}
-        />
-        <Select
-          label="Trier"
-          value={sort}
-          options={SORTS}
-          onChange={(value) => {
-            setSort(value as (typeof SORTS)[number][0]);
-            setPage(1);
-          }}
-        />
-        <div className="col-span-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:ml-auto sm:flex sm:justify-end">
-          <div role="group" aria-label="Affichage de la liste" className="segmented min-w-0">
-            {LAYOUTS.map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <Select
+            label="Afficher"
+            value={view}
+            options={VIEWS.map(([value, label]) => [value, label] as const)}
+            onChange={(value) => {
+              setView(value);
+              setPage(1);
+            }}
+          />
+          <Select
+            label="Trier"
+            value={sort}
+            options={SORTS}
+            onChange={(value) => {
+              setSort(value as (typeof SORTS)[number][0]);
+              setPage(1);
+            }}
+          />
           <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
         </div>
       </div>
 
-      <div className="space-y-3 sm:pt-3">
-          <RayonHeader selection={selection} onSelect={select} />
+      <div className="space-y-3">
+          {/* Le choix Tableau ou Cartes est au bout du titre de la liste : on voit qu'il ne change que la liste. */}
+          <RayonHeader
+            selection={selection}
+            onSelect={select}
+            aside={
+              <div role="group" aria-label="Affichage de la liste" className="segmented">
+                {LAYOUTS.map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            }
+          />
           {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}
           {error ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm">
@@ -412,7 +419,7 @@ function Select({ label, value, options, onChange }: { label: string; value: str
   return (
     <label className="min-w-0">
       <span className="sr-only">{label}</span>
-      <select className="input min-h-10 w-full py-1 text-sm sm:w-auto" value={value} onChange={(event) => onChange(event.target.value)}>
+      <select className="input min-h-10 w-full py-1 text-sm" value={value} onChange={(event) => onChange(event.target.value)}>
         {options.map(([key, name]) => (
           <option key={key} value={key}>
             {name}

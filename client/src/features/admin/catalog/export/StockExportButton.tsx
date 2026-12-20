@@ -64,7 +64,7 @@ export default function StockExportButton({ scope = {} }: { scope?: ExportScope 
 
   return (
     <>
-      <button type="button" className="btn btn-primary btn-small shrink-0" onClick={openDialog}>
+      <button type="button" className="btn btn-primary min-h-10 w-full py-1 text-sm" onClick={openDialog}>
         Exporter
       </button>
       {open ? <StockExportDialog scope={scope} day={day} onClose={() => setOpen(false)} onExcel={excel} onPdf={pdf} onPrint={print} error={error} /> : null}
