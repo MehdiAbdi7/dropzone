@@ -18,10 +18,13 @@ export default function StockVariants({
   productId,
   sheetHref,
   onEditVariant,
+  onAddVariant,
 }: {
   productId: number;
   sheetHref: string;
   onEditVariant: (variantId: number) => void;
+  // Ajouter du stock d'une autre sorte (20/12) : une nouvelle variante, dans la même fenêtre par-dessus.
+  onAddVariant: (condition: "new" | "refurbished") => void;
 }) {
   const { data, isError } = useAdminProductQuery(productId);
   const canEdit = useCanEdit();
@@ -30,11 +33,37 @@ export default function StockVariants({
   if (isError) return <p role="alert" className="field-error">Le détail ne répond pas, réessaie.</p>;
   if (!data) return <p className="text-sm text-ink-muted">Chargement…</p>;
   const groups = stockGroups(data.variants, { empty: true });
-  if (groups.length === 0) return <p className="text-sm text-ink-muted">Aucune variante.</p>;
   const inPlace = data.category.kind !== "accessory";
+  // Les ajouts : un neuf ou une occasion pour un appareil ; une version d'accessoire s'ajoute dans sa fiche.
+  const adds = canEdit ? (
+    <div className="flex flex-wrap gap-2">
+      {inPlace ? (
+        <>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => onAddVariant("new")}>
+            + Neuf scellé
+          </button>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => onAddVariant("refurbished")}>
+            + Occasion
+          </button>
+        </>
+      ) : (
+        <Link href={`${sheetHref}&liste=neuf`} className="btn btn-secondary btn-small">
+          + Version
+        </Link>
+      )}
+    </div>
+  ) : null;
+  if (groups.length === 0)
+    return (
+      <div className="space-y-3">
+        {adds}
+        <p className="text-sm text-ink-muted">Aucune variante.</p>
+      </div>
+    );
   const rowClass = "flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-2";
   return (
     <div className="space-y-5">
+      {adds}
       {groups.map((group) => (
         <section key={group.condition} className="space-y-2">
           <h3 className="flex items-baseline justify-between gap-2 text-xs font-bold tracking-wide text-ink-muted uppercase">

@@ -17,14 +17,15 @@ function NewProductForm() {
   // « Nouvel accessoire » depuis la page d'une marque d'accessoires : la marque est déjà choisie.
   const makerId = Number(params.get("fabricant")) || null;
   const prefill = categoryId && brandId ? { deviceModelId, categoryId, brandId, makerId, name: params.get("nom") ?? "" } : undefined;
-  return <ProductForm initial={emptyDraft(prefill)} />;
+  // Créé depuis le Stock (20/12) : le modèle et les variantes ; les photos et les textes se font ensuite dans la Vitrine.
+  return <ProductForm initial={emptyDraft(prefill)} part="stock" />;
 }
 
 export default function NewProductPage() {
   return (
     <div className="max-w-5xl space-y-4 sm:space-y-6">
       <Link href="/admin/produits" className="text-sm text-blue-ink underline">
-        Produits
+        Stock
       </Link>
       <h1 className="text-xl sm:text-3xl">Nouveau produit</h1>
       <Suspense fallback={<p className="text-ink-muted">Chargement…</p>}>

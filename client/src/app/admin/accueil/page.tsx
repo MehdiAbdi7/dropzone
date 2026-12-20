@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useStageQuery } from "@/features/admin/api/stageApi";
-import BrandImagesSection from "@/features/admin/personalization/BrandImagesSection";
 import AccessoryTypesSection from "@/features/admin/personalization/AccessoryTypesSection";
 import CategoriesSection from "@/features/admin/personalization/CategoriesSection";
 import PersonalizationCard from "@/features/admin/personalization/PersonalizationCard";
@@ -50,7 +49,6 @@ export default function PersonalizationPage() {
       <HomeSection />
       <CategoriesSection />
       <AccessoryTypesSection />
-      <BrandImagesSection />
     </div>
   );
 }

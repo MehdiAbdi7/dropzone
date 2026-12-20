@@ -19,11 +19,13 @@ Mehdi : « tout est chamboulé », « rien n'est bien ordonné ».
   1. *Du stock à un produit existant* : chercher le produit, puis la fenêtre « nouvelle variante ».
   2. *Un nouveau produit* : choisir le modèle (ou le type pour un accessoire) ; le produit prend le nom du modèle, puis
      la fenêtre de sa première variante s'ouvre.
-- **Brouillon ou en ligne** : choisi au moment de la création d'un produit et de l'ajout d'une variante (sélecteur en
-  pilule `.segmented`, déjà en place pour les variantes). Rien n'est mis en ligne sans ce choix.
+- **Brouillon ou en ligne** : choisi dans la fenêtre de chaque variante créée ou ajoutée (sélecteur « Publiée /
+  Brouillon » du pied). Le statut du produit n'existe plus côté écran depuis le 23/11 : c'est celui des variantes.
+- **Description facultative** à l'API : un produit se crée depuis le Stock sans texte ; la Vitrine le signale.
 - **Vitrine** : réservée à l'admin (lecture et modification). Une grille des produits avec leur photo et ce qui manque
-  (« 2 photos manquantes », « sans description ») ; un produit ouvre une page en sections : Photos, Nom et description,
-  Caractéristiques, Couleurs et leurs photos. « Changer le modèle » et « Voir sur la boutique » y vont. Plus de tuiles
+  (« 2 photos manquantes », « sans description ») ; un produit ouvre sa fiche, réduite à quatre blocs qui ouvrent chacun leur
+  fenêtre : Photos, Nom et description, Caractéristiques, Couleurs et leurs photos. Une seconde partie, « Logos et
+  séries », reprend les logos des marques et les couvertures des séries (sorties de la Personnalisation). « Changer le modèle » et « Voir sur la boutique » y vont. Plus de tuiles
   Neuf scellé et Occasion.
 - **Liens croisés** : « Voir le stock » dans la Vitrine, « Voir la vitrine » dans la fenêtre du stock (admin seulement).
 - **Supprimer un produit** : dans Stock, à stock zéro seulement (comme aujourd'hui).

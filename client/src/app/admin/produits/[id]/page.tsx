@@ -1,18 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import { useAdminProductQuery, useDeleteProductMutation } from "@/features/admin/api/productsApi";
+import { useAdminProductQuery } from "@/features/admin/api/productsApi";
 import ImageManager from "@/features/admin/products/ImageManager";
 import ProductPhoto from "@/features/admin/products/ProductPhoto";
 import { useAnnounceBackStep } from "@/features/admin/BackStepContext";
-import { productParent, productTrail } from "@/features/admin/products/productTrail";
+import { productTrail } from "@/features/admin/products/productTrail";
 import ProductForm from "@/features/admin/products/ProductForm";
 import { draftFromProduct } from "@/features/admin/products/productDraft";
-import { errorMessage } from "@/lib/errors";
-import { OwnerOnly } from "@/features/admin/ReadOnly";
 
 export default function EditProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -22,15 +19,13 @@ export default function EditProductPage() {
   const list = useSearchParams().get("liste");
   // `?variante=<id>` : ouvre cette variante d'office (une ligne du stock de la page Produits).
   const variant = useSearchParams().get("variante");
-  const router = useRouter();
   const { data: product, isError } = useAdminProductQuery(Number(id));
-  const [deleteProduct, { error: deleteError }] = useDeleteProductMutation();
   const [savedAt, setSavedAt] = useState<number | null>(null);
   // Venu du Stock, le bouton retour y ramène tel qu'on l'a laissé (11/12) ; sinon, à la série de l'appareil (au type
   // d'un accessoire). Seule une adresse du Stock est acceptée.
   const asked = useSearchParams().get("retour");
-  const fromStock = asked && /^\/admin\/produits(\?|$)/.test(asked) ? asked : null;
-  useAnnounceBackStep(product ? (fromStock ?? productParent(product)) : null);
+  const fromStock = asked && /^\/admin\/(produits|vitrine)(\?|$)/.test(asked) ? asked : null;
+  useAnnounceBackStep(product ? (fromStock ?? "/admin/vitrine") : null);
 
   if (isError) {
     return <p role="alert">Ce produit est introuvable.</p>;
@@ -59,28 +54,12 @@ export default function EditProductPage() {
               Voir sur la boutique
             </Link>
           ) : null}
-          <OwnerOnly>
-            <ConfirmDialog
-              trigger="Supprimer"
-              triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
-              title={`Supprimer « ${product.name} » ?`}
-              confirmLabel="Supprimer"
-              onConfirm={async () => {
-                try {
-                  await deleteProduct(product.id).unwrap();
-                  router.push("/admin/produits");
-                } catch {
-                  // Affiché sous l'en-tête.
-                }
-              }}
-            >
-              Ses variantes et ses photos seront supprimées. Les commandes passées restent intactes : elles ont recopié le nom, la
-              référence et le prix. Cette action ne se défait pas.
-            </ConfirmDialog>
-          </OwnerOnly>
+          {/* Le stock du produit (20/12) : ses variantes, ses quantités, et sa suppression, sur l'onglet Stock. */}
+          <Link href={`/admin/produits?q=${encodeURIComponent(product.name)}&detail=${product.id}`} className="btn btn-secondary btn-small">
+            Voir le stock
+          </Link>
         </div>
       </div>
-      {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}
       {created ? (
         <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 font-semibold">
           Produit créé. {photoError ? "La photo n’a pas pu être envoyée ; réessayez depuis la tuile Photos." : "Vous pouvez compléter ses photos depuis la tuile Photos."}
@@ -103,6 +82,7 @@ export default function EditProductPage() {
         onSaved={() => setSavedAt(Date.now())}
         initialList={list === "neuf" ? "new" : list === "occasion" ? "used" : undefined}
         initialVariant={Number(variant) || undefined}
+        part={list || variant ? undefined : "vitrine"}
         trail={productTrail({ category: product.category, brand: product.brand ?? null, maker: product.maker ?? null, deviceModel: product.deviceModel ? { name: product.deviceModel.name, series: product.deviceModel.series ?? null } : null })}
         photos={{ count: product.images.length, cover: product.images[0]?.url ?? null, panel: <ImageManager product={product} /> }}
       />

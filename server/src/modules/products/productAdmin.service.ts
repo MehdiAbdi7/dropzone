@@ -77,6 +77,9 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
         minPrice: true,
         newPrice: true,
         stockedAt: true,
+        description: true,
+        specs: true,
+        _count: { select: { images: true } },
         category: { select: { name: true, slug: true } },
         maker: { select: { id: true, name: true } },
         images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
@@ -84,8 +87,14 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
       },
     }),
   ]);
-  const data = products.map(({ variants, images, ...product }) => ({
+  const data = products.map(({ variants, images, description, specs, _count, ...product }) => ({
     ...product,
+    // Ce qui manque à la vitrine du produit (20/12), pour l'onglet Vitrine : sans le texte entier dans la liste.
+    missing: [
+      ...(_count.images === 0 ? ["photo"] : []),
+      ...(description.trim() ? [] : ["description"]),
+      ...(Object.keys((specs ?? {}) as object).length > 0 ? [] : ["caractéristiques"]),
+    ],
     // Le moins cher des occasions encore en stock (10/12) : le pendant de `newPrice`.
     usedPrice: variants.filter((v) => v.condition === "refurbished" && v.stock > 0).reduce<number | null>((min, v) => (min === null || v.price < min ? v.price : min), null),
     image: images[0]?.url ?? null,

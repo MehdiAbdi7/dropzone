@@ -41,14 +41,3 @@ export function selectionTrail({ category, brand, last }: { category: string | n
   return [CATALOGUE, ...[category, brand, last].flatMap((label) => (label ? [{ label }] : []))];
 }
 
-// L'étape précédente d'une fiche, pour le bouton retour (02/12) : la série d'un appareil, le type d'un accessoire, sinon
-// ce qui est juste au-dessus. Le fil ne suffit pas : le type d'un accessoire sans marque y est le dernier morceau, sans lien.
-export function productParent(product: TrailProduct): string {
-  if (product.deviceModel) {
-    if (product.deviceModel.series) return `/admin/catalogue/series/${product.deviceModel.series.id}`;
-    if (product.brand) return `/admin/catalogue/marques/${product.brand.id}`;
-  } else if (product.brand) {
-    return `/admin/catalogue/types/${product.brand.id}`;
-  }
-  return `/admin/catalogue/${product.category.id}`;
-}

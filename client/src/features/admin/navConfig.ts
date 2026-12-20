@@ -45,6 +45,8 @@ export type NavSection = {
   tabs?: NavTab[];
 };
 
+// La fiche d'un produit (/admin/produits/12) : sa vitrine.
+const isProductSheet = (path: string) => /^\/admin\/produits\/\d+/.test(path);
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 const anyUnder = (path: string, prefixes: string[]) => prefixes.some((prefix) => under(path, prefix));
 
@@ -84,10 +86,12 @@ export const SECTIONS: NavSection[] = [
     icon: GridIcon,
     href: "/admin/produits",
     primary: true,
-    owns: (path) => anyUnder(path, ["/admin/catalogue", "/admin/produits", "/admin/reprises"]),
+    owns: (path) => anyUnder(path, ["/admin/catalogue", "/admin/produits", "/admin/vitrine", "/admin/reprises"]),
     tabs: [
-      // Depuis le 20/12, une seule page : les rayons et leurs produits (l'ancien « Rangement » y est).
-      { label: "Produits", href: "/admin/produits", match: (path) => under(path, "/admin/produits") || under(path, "/admin/catalogue") },
+      // Depuis le 20/12, deux métiers : le Stock (les rayons, leurs produits et leurs variantes, l'ancien « Rangement »
+      // compris) et la Vitrine (photos, textes, logos et couvertures, pour l'admin). La fiche d'un produit est sa vitrine.
+      { label: "Stock", href: "/admin/produits", match: (path) => (under(path, "/admin/produits") && !isProductSheet(path)) || under(path, "/admin/catalogue") },
+      { label: "Vitrine", href: "/admin/vitrine", match: (path) => under(path, "/admin/vitrine") || isProductSheet(path) },
       // Les téléphones repris en échange, à mettre en vente (lot 5).
       { label: "Reprises", href: "/admin/reprises", match: (path) => under(path, "/admin/reprises") },
     ],

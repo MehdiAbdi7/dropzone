@@ -56,3 +56,19 @@ describe("le filtre par série", () => {
     expect(names((await agent.get(`/admin/products?series=${series.id}`)).body)).toEqual([phone.name]);
   });
 });
+
+describe("la Vitrine", () => {
+  it("dit ce qui manque à chaque produit : photo, description, caractéristiques", async () => {
+    const { charger } = await createCatalog();
+    await prisma.product.update({ where: { id: charger.id }, data: { description: "", specs: {} } });
+    const { agent } = await loginAs("admin");
+    const row = (await agent.get("/admin/products?q=Chargeur")).body.data.find((product: { id: number }) => product.id === charger.id);
+    expect(row.missing).toEqual(["photo", "description", "caractéristiques"]);
+
+    await prisma.productImage.create({ data: { productId: charger.id, url: "https://x.test/a.webp", publicId: "a", position: 0 } });
+    await prisma.product.update({ where: { id: charger.id }, data: { description: "20 W", specs: { Puissance: "20 W" } } });
+    const after = (await agent.get("/admin/products?q=Chargeur")).body.data.find((product: { id: number }) => product.id === charger.id);
+    expect(after.missing).toEqual([]);
+    expect(after).not.toHaveProperty("description");
+  });
+});

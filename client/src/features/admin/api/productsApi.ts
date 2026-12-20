@@ -18,6 +18,8 @@ export type AdminProductRow = {
   // La marque d'un accessoire (Anker dans Chargeurs), null sans marque.
   maker: { id: number; name: string } | null;
   variantCount: number;
+  // Ce qui manque à la vitrine (20/12) : « photo », « description », « caractéristiques ». Absent d'une API pas encore déployée.
+  missing?: string[];
   newStock: number;
   refurbishedAvailable: number;
   // La dernière entrée en stock (20/12) : absente d'une API pas encore déployée.

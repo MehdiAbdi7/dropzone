@@ -11,7 +11,6 @@ import { useChoicesQuery } from "@/features/admin/api/choicesApi";
 import { type GiftOption, type VariantArrivalResult } from "@/features/admin/api/productsApi";
 import { CostInput, useCosts } from "@/features/admin/costs/CostGuard";
 import ChoicePicker from "./ChoicePicker";
-import ColorPhotoField from "./ColorPhotoField";
 import ConditionSheet from "./ConditionSheet";
 import GiftEditor from "./GiftEditor";
 import VariantArrivalDialog from "./VariantArrivalDialog";
@@ -29,8 +28,6 @@ type Props = {
   giftOptions: GiftOption[];
   // Les couleurs officielles du modèle choisi : proposées en premier pour l'option Couleur.
   modelColors?: string[];
-  // Le modèle choisi : la photo de la couleur de la variante s'envoie sous lui (06/11).
-  modelId?: number | null;
   // Le produit enregistré (26/11) : l'onglet « Photos et vidéo » relit sa fiche. Absent à la création d'un produit.
   productId?: number;
   // Le nom du produit, écrit sur l'étiquette.
@@ -71,7 +68,6 @@ export default function VariantEditor({
   canBeRefurbished,
   giftOptions,
   modelColors = [],
-  modelId = null,
   productId,
   productName,
   optionKeys,
@@ -102,7 +98,6 @@ export default function VariantEditor({
   const { isVisible } = useCosts();
   const costKey = `variant:${variant.key}`;
   const costsVisible = isVisible(costKey);
-  const color = lockedColor ?? variant.options.Couleur;
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
@@ -247,16 +242,7 @@ export default function VariantEditor({
             <VariantPhones variant={variant} id={id("phones")} onChange={(ids) => set({ compatibleModelIds: ids })} />
           ) : null}
 
-          {/* La photo suit la couleur : elle vient après le choix de la couleur, plus avant. */}
-          {modelId ? (
-            <div className="border-t border-line pt-4">
-              {color ? (
-                <ColorPhotoField modelId={modelId} color={color} />
-              ) : (
-                <p className="text-sm text-ink-muted">Choisis une couleur pour gérer sa photo.</p>
-              )}
-            </div>
-          ) : null}
+          {/* La photo d'une couleur est de la vitrine (20/12) : elle se règle dans « Couleurs et photos » de la Vitrine. */}
         </div>
 
         <div role="tabpanel" id={id("panel-price")} aria-labelledby={id("tab-price")} hidden={tab !== "price"} className="space-y-4">

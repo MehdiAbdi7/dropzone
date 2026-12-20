@@ -220,7 +220,8 @@ export const variantSchema = z
 export const productBodySchema = z
   .object({
     name: z.string().trim().min(2).max(120),
-    description: z.string().trim().min(1).max(5000),
+    // Facultative depuis le 20/12 : un produit se crée depuis le Stock (modèle et variantes), la Vitrine le présente ensuite.
+    description: z.string().trim().max(5000).default(""),
     categoryId: z.number().int().positive(),
     deviceModelId: z.number().int().positive().nullable().default(null),
     brandId: z.number().int().positive().nullable().default(null),

@@ -14,7 +14,7 @@ import VariantQuickEdit from "@/features/admin/products/VariantQuickEdit";
 import RayonHeader from "@/features/admin/rayons/RayonHeader";
 import RayonNav from "@/features/admin/rayons/RayonNav";
 import { readSelection, selectionParams, type Selection } from "@/features/admin/rayons/selection";
-import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
+import { CanEdit } from "@/features/admin/ReadOnly";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 
@@ -87,14 +87,14 @@ function Products() {
     ...(selection.maker ? { limit: 50, page: 1 } : { page }),
   });
   const rows = selection.maker ? data?.data.filter((product) => product.maker?.id === selection.maker) : data?.data;
-  const canEdit = useCanEdit();
   const [deleteProduct, { error: deleteError }] = useDeleteProductMutation();
   const { data: categories } = useCatalogQuery();
   const category = categories?.find((item) => item.slug === selection.category);
   const { data: makers = [] } = useMakersQuery();
   const detail = rows?.find((product) => product.id === opened);
   // La variante modifiée par-dessus le stock.
-  const [variantEdit, setVariantEdit] = useState<{ productId: number; variantId: number } | null>(null);
+  // Une variante existante (`variantId`) ou une nouvelle (`condition`).
+  const [variantEdit, setVariantEdit] = useState<{ productId: number; variantId?: number; condition?: "new" | "refurbished" } | null>(null);
   const closeVariant = useCallback(() => setVariantEdit(null), []);
   // La création reprend le rayon affiché (le formulaire veut la catégorie et la marque ensemble).
   const maker = makers.some((item) => item.id === selection.maker) ? `&fabricant=${selection.maker}` : "";
@@ -239,8 +239,8 @@ function Products() {
                     </span>
                   </button>
                   <span className="hidden w-24 shrink-0 justify-end gap-1 pr-3 sm:flex">
-                    <Link href={sheetHref(product.id)} className={ICON_BUTTON} aria-label={`${canEdit ? "Modifier" : "Voir"} ${product.name}`} title={canEdit ? "Modifier" : "Voir"}>
-                      <Icon d={PENCIL} />
+                    <Link href={sheetHref(product.id)} className={ICON_BUTTON} aria-label={`Vitrine de ${product.name}`} title="Vitrine : photos et textes">
+                      <Icon d={PICTURE} />
                     </Link>
                     <CanEdit>{deleteButton(product, `${ICON_BUTTON} hover:text-red`, <Icon d={TRASH} />)}</CanEdit>
                   </span>
@@ -278,7 +278,12 @@ function Products() {
       <EditDialog open={detail !== undefined} title={detail?.name ?? "Stock"} size="md" closeLabel="Fermer" closeIcon onClose={() => setOpened(null)}>
         {detail ? (
           <>
-            <StockVariants productId={detail.id} sheetHref={sheetHref(detail.id)} onEditVariant={(variantId) => setVariantEdit({ productId: detail.id, variantId })} />
+            <StockVariants
+              productId={detail.id}
+              sheetHref={sheetHref(detail.id)}
+              onEditVariant={(variantId) => setVariantEdit({ productId: detail.id, variantId })}
+              onAddVariant={(condition) => setVariantEdit({ productId: detail.id, condition })}
+            />
             {/* Les deux gestes sur le produit, collés en bas de la fenêtre : supprimer à gauche, modifier à droite. */}
             <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center gap-3 border-t border-line bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
               <CanEdit>
@@ -288,8 +293,9 @@ function Products() {
                   deleteButton(detail, "btn btn-small btn-danger", "Supprimer")
                 )}
               </CanEdit>
-              <Link href={sheetHref(detail.id)} className="btn btn-primary btn-small btn-calm ml-auto whitespace-nowrap">
-                {canEdit ? "Modifier la fiche" : "Voir la fiche"}
+              <Link href={sheetHref(detail.id)} className="btn btn-secondary btn-small ml-auto whitespace-nowrap">
+                <Icon d={PICTURE} />
+                Vitrine
               </Link>
             </div>
           </>
@@ -314,7 +320,7 @@ const stockOf = (product: AdminProductRow) => product.newStock + product.refurbi
 const COLUMNS = "sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_4rem] sm:gap-4";
 // Une petite icône sans fond au bout d'une ligne, qui s'éclaire au survol.
 const ICON_BUTTON = "grid size-9 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink-muted";
-const PENCIL = "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.500l4 4";
+const PICTURE = "M4 5h16v14H4zM4 16l5-5 4 4M13 14l2-2 5 5M9 8.5h.01";
 const TRASH = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6";
 
 function Icon({ d }: { d: string }) {

@@ -205,9 +205,12 @@ describe("l'onglet actif d'une section", () => {
     expect(tabHref("/admin/commandes", "type=pickup&status=reserved")).toBe("/admin/commandes?type=pickup");
   });
 
-  it("les anciennes pages du Rangement restent sous « Produits »", () => {
+  it("Stock et Vitrine : le Rangement et la création sous Stock, la fiche d'un produit sous Vitrine", () => {
     expect(tabHref("/admin/catalogue/modeles/3")).toBe("/admin/produits");
-    expect(tabHref("/admin/produits/12")).toBe("/admin/produits");
+    expect(tabHref("/admin/produits")).toBe("/admin/produits");
+    expect(tabHref("/admin/produits/nouveau")).toBe("/admin/produits");
+    expect(tabHref("/admin/produits/12")).toBe("/admin/vitrine");
+    expect(tabHref("/admin/vitrine")).toBe("/admin/vitrine");
   });
 
   it("Personnalisation : Boutique et Listes", () => {
