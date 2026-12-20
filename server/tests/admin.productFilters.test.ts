@@ -44,46 +44,6 @@ describe("GET /admin/products, les filtres", () => {
   });
 });
 
-// Le seuil de stock bas (20/12) : par variante neuve, 2 quand rien n'est saisi, 0 pour ne jamais alerter.
-describe("le stock bas", () => {
-  it("liste les neufs publiés sous leur seuil, sans les ruptures ni les occasions", async () => {
-    const { charger, phoneCase } = await createCatalog();
-    const set = (reference: string, data: { stock?: number; lowStockAt?: number }) => prisma.productVariant.update({ where: { reference }, data });
-    const { agent } = await loginAs("admin");
-    const low = async () => (await agent.get("/admin/products?stock=low&category=accessoires")).body;
-
-    // Chargeur : 5 en stock, seuil par défaut 2 : pas bas. Coque : 10.
-    expect(names(await low())).toEqual([]);
-    await set("CHG-20W", { stock: 2 });
-    await set("COQ-IP15PM", { lowStockAt: 10 });
-    const body = await low();
-    expect(names(body)).toEqual([charger.name, phoneCase.name].sort());
-    expect(body.data.every((product: { lowStock: boolean }) => product.lowStock)).toBe(true);
-
-    // Zéro : jamais d'alerte. Une rupture n'est pas un stock bas.
-    await set("COQ-IP15PM", { lowStockAt: 0 });
-    await set("CHG-20W", { stock: 0 });
-    expect(names(await low())).toEqual([]);
-    expect((await agent.get("/admin/products?stock=low&condition=refurbished")).body.data).toEqual([]);
-  });
-
-  it("enregistre le seuil avec la fiche", async () => {
-    const { charger } = await createCatalog();
-    const { agent } = await loginAs("admin");
-    const { data: product } = (await agent.get(`/admin/products/${charger.id}`)).body;
-    const body = {
-      name: product.name,
-      description: product.description,
-      categoryId: product.categoryId,
-      brandId: product.brandId,
-      status: product.status,
-      variants: [{ id: product.variants[0].id, reference: "CHG-20W", price: 2500, stock: 5, lowStockAt: 7 }],
-    };
-    await agent.patch(`/admin/products/${charger.id}`).send(body).expect(200);
-    expect((await prisma.productVariant.findUniqueOrThrow({ where: { reference: "CHG-20W" } })).lowStockAt).toBe(7);
-  });
-});
-
 describe("le filtre par série", () => {
   it("ne garde que les produits des modèles de la série", async () => {
     const { phone } = await createCatalog();

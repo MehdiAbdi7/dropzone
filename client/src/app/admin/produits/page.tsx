@@ -20,7 +20,6 @@ import { formatPrice } from "@/lib/format";
 // Ce qu'on affiche : tout, ou seulement ce qui demande un geste.
 const VIEWS = [
   ["", "Tous", {}],
-  ["low", "Stock bas", { stock: "low" }],
   ["out", "Ruptures", { stock: "out" }],
   ["incomplete", "À compléter", { incomplete: "1" }],
   ["draft", "Brouillons", { status: "draft" }],

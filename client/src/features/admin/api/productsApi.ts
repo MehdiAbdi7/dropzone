@@ -20,8 +20,6 @@ export type AdminProductRow = {
   variantCount: number;
   newStock: number;
   refurbishedAvailable: number;
-  // Un neuf publié est sous son seuil (20/12) : absent d'une API pas encore déployée.
-  lowStock?: boolean;
   // La dernière entrée en stock (20/12) : absente d'une API pas encore déployée.
   stockedAt?: string;
 };
@@ -34,7 +32,7 @@ export type AdminProductFilters = {
   series?: number;
   condition?: Condition;
   status?: string;
-  stock?: "in" | "out" | "low";
+  stock?: "in" | "out";
   incomplete?: "1";
   sort?: "recent" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stocked-desc";
 };
@@ -47,8 +45,6 @@ export type AdminVariant = {
   // Le prix d'achat (14/11), admin seulement ; null = inconnu.
   purchasePrice: number | null;
   stock: number;
-  // Le seuil de stock bas d'un neuf (20/12) ; null = le seuil du magasin ; absent d'une API pas encore déployée.
-  lowStockAt?: number | null;
   condition: Condition;
   grade: number | null;
   batteryHealth: number | null;

@@ -16,8 +16,6 @@ export type VariantDraft = {
   price: string;
   // Le prix d'achat (14/11) : vide = inconnu.
   purchasePrice: string;
-  // Le seuil de stock bas d'un neuf, texte tant qu'on tape ; vide = le seuil du magasin.
-  lowStockAt: string;
   stock: string;
   // Le stock lu à l'ouverture de la fiche (13/12), que l'API compare au sien. Absent d'une variante pas encore créée.
   loadedStock?: number;
@@ -85,7 +83,6 @@ export function emptyVariant(condition: Condition = "new", kind?: ProductKind): 
     options: {},
     price: "",
     purchasePrice: "",
-    lowStockAt: "",
     stock: condition === "refurbished" ? "1" : "",
     grade: "",
     batteryHealth: "",
@@ -260,7 +257,6 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       // `== null` : un compte sans coûts reçoit la fiche sans cette clé.
       purchasePrice: variant.purchasePrice == null ? "" : String(variant.purchasePrice),
       stock: String(variant.stock),
-      lowStockAt: variant.lowStockAt == null ? "" : String(variant.lowStockAt),
       loadedStock: variant.stock,
       grade: variant.grade === null ? "" : String(variant.grade),
       batteryHealth: variant.batteryHealth === null ? "" : String(variant.batteryHealth),
@@ -339,8 +335,6 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
     price: toNumber(variant.price),
     purchasePrice: toNullable(variant.purchasePrice),
     stock: toNumber(variant.stock),
-    // `?? ""` : un brouillon gardé avant ce champ ne l'a pas.
-    lowStockAt: toNullable(variant.lowStockAt ?? ""),
     loadedStock: variant.loadedStock,
     grade: toNullable(variant.grade),
     batteryHealth: toNullable(variant.batteryHealth),

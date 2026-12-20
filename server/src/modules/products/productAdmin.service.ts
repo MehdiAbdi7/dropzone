@@ -15,9 +15,6 @@ import { toMediaView } from "./variantMedia.service.js";
 
 const MAX_IMAGES = 6;
 
-// Le seuil de stock bas d'un neuf dont la fiche n'en dit pas (20/12).
-const LOW_STOCK_DEFAULT = 2;
-
 const ADMIN_PRODUCT_SORTS = {
   recent: [{ createdAt: "desc" }, { id: "desc" }],
   "name-asc": [{ name: "asc" }, { id: "asc" }],
@@ -44,20 +41,8 @@ function scopeWhere(query: AdminProductListQuery): Prisma.ProductWhereInput {
   };
 }
 
-// Stock bas : un neuf publié qui reste, sous son seuil. Une occasion est un exemplaire unique, elle n'en a pas. La base
-// compare le stock à la colonne du seuil (« fields »), ou au seuil du magasin quand elle est vide.
-const lowStockVariant = (): Prisma.ProductVariantWhereInput => ({
-  condition: "new",
-  status: "published",
-  OR: [
-    { lowStockAt: null, stock: { gt: 0, lte: LOW_STOCK_DEFAULT } },
-    { stock: { gt: 0, lte: prisma.productVariant.fields.lowStockAt } },
-  ],
-});
-
-// En rupture : aucune variante (de l'état demandé) n'a de stock. En stock : au moins une en a. Stock bas : voir plus haut.
-function stockWhere(stock: "in" | "out" | "low", condition: AdminProductListQuery["condition"]): Prisma.ProductWhereInput {
-  if (stock === "low") return { variants: { some: { AND: [lowStockVariant(), { condition }] } } };
+// En rupture : aucune variante (de l'état demandé) n'a de stock. En stock : au moins une en a.
+function stockWhere(stock: "in" | "out", condition: AdminProductListQuery["condition"]): Prisma.ProductWhereInput {
   const inStock: Prisma.ProductVariantWhereInput = { condition, stock: { gt: 0 } };
   return { variants: stock === "in" ? { some: inStock } : { none: inStock } };
 }
@@ -95,7 +80,7 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
         category: { select: { name: true, slug: true } },
         maker: { select: { id: true, name: true } },
         images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
-        variants: { select: { condition: true, stock: true, price: true, status: true, lowStockAt: true } },
+        variants: { select: { condition: true, stock: true, price: true, status: true } },
       },
     }),
   ]);
@@ -105,7 +90,6 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
     usedPrice: variants.filter((v) => v.condition === "refurbished" && v.stock > 0).reduce<number | null>((min, v) => (min === null || v.price < min ? v.price : min), null),
     image: images[0]?.url ?? null,
     variantCount: variants.length,
-    lowStock: variants.some((v) => v.condition === "new" && v.status === "published" && v.stock > 0 && v.stock <= (v.lowStockAt ?? LOW_STOCK_DEFAULT)),
     newStock: variants.filter((v) => v.condition === "new").reduce((sum, v) => sum + v.stock, 0),
     refurbishedAvailable: variants
       .filter((v) => v.condition === "refurbished")

@@ -6,7 +6,7 @@ de place. La page doit d'abord montrer les produits qu'on a et permettre de les 
 
 ## Buts et non-buts
 - Buts : un seul écran ; « Modifier » et « Supprimer » toujours au même endroit ; peu de chiffres ; PC et téléphone.
-- Non-buts : changer la boutique, les droits, la base (hors seuil de stock bas, déjà fait), la fiche produit.
+- Non-buts : changer la boutique, les droits, la base (aucune migration : le seuil de stock bas a été retiré à la demande de Mehdi), la fiche produit.
 - Échec si : un réglage d'aujourd'hui disparaît, ou si la page redevient chargée.
 
 ## Approches
