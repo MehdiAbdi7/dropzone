@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ProductImage from "@/components/ui/ProductImage";
 import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
@@ -10,6 +10,7 @@ import { useAdminProductsQuery, useDeleteProductMutation, type AdminProductFilte
 import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
 import EditDialog from "@/features/admin/products/EditDialog";
 import StockVariants, { Chevron } from "@/features/admin/products/StockVariants";
+import VariantQuickEdit from "@/features/admin/products/VariantQuickEdit";
 import RayonHeader from "@/features/admin/rayons/RayonHeader";
 import RayonNav from "@/features/admin/rayons/RayonNav";
 import { readSelection, selectionParams, type Selection } from "@/features/admin/rayons/selection";
@@ -92,6 +93,9 @@ function Products() {
   const category = categories?.find((item) => item.slug === selection.category);
   const { data: makers = [] } = useMakersQuery();
   const detail = rows?.find((product) => product.id === opened);
+  // La variante modifiée par-dessus le stock.
+  const [variantEdit, setVariantEdit] = useState<{ productId: number; variantId: number } | null>(null);
+  const closeVariant = useCallback(() => setVariantEdit(null), []);
   // La création reprend le rayon affiché (le formulaire veut la catégorie et la marque ensemble).
   const maker = makers.some((item) => item.id === selection.maker) ? `&fabricant=${selection.maker}` : "";
   const newHref = category && selection.brand ? `/admin/produits/nouveau?categorie=${category.id}&marque=${selection.brand}${maker}` : "/admin/produits/nouveau";
@@ -274,7 +278,7 @@ function Products() {
       <EditDialog open={detail !== undefined} title={detail?.name ?? "Stock"} size="md" closeLabel="Fermer" closeIcon onClose={() => setOpened(null)}>
         {detail ? (
           <>
-            <StockVariants productId={detail.id} sheetHref={sheetHref(detail.id)} />
+            <StockVariants productId={detail.id} sheetHref={sheetHref(detail.id)} onEditVariant={(variantId) => setVariantEdit({ productId: detail.id, variantId })} />
             {/* Les deux gestes sur le produit, collés en bas de la fenêtre : supprimer à gauche, modifier à droite. */}
             <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center gap-3 border-t border-line bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
               <CanEdit>
@@ -291,6 +295,8 @@ function Products() {
           </>
         ) : null}
       </EditDialog>
+      {/* La variante touchée dans le stock s'ouvre par-dessus, sans quitter la page ; fermée, on retrouve le stock. */}
+      {variantEdit ? <VariantQuickEdit {...variantEdit} onClose={closeVariant} /> : null}
     </div>
   );
 }

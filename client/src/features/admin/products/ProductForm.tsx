@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ClipboardCheckIcon, DocumentIcon, GridIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS, SPEC_SUGGESTIONS } from "@/config/catalog";
@@ -65,6 +65,8 @@ export default function ProductForm({
   photos,
   initialList,
   initialVariant,
+  variantOnly = false,
+  onDone,
   trail,
 }: {
   productId?: number;
@@ -75,6 +77,10 @@ export default function ProductForm({
   initialList?: "new" | "used";
   // La variante à ouvrir d'office (20/12) : une ligne du stock touchée sur la page Produits arrive avec `?variante=<id>`.
   initialVariant?: number;
+  // Seulement la fenêtre de cette variante (20/12), ouverte par-dessus la page Produits : ni chemin ni tuiles derrière.
+  // `onDone` : la fenêtre s'est fermée (annulée ou enregistrée), la page Produits reprend la main.
+  variantOnly?: boolean;
+  onDone?: () => void;
   // Le chemin de la fiche (24/11, modification) : Catalogue › catégorie › marque › série › modèle, en liens. À la
   // création, il se construit d'après le choix en cours.
   trail?: Crumb[];
@@ -123,8 +129,12 @@ export default function ProductForm({
   // La liste ouverte, Neuf scellé ou Occasion (24/11) : une fenêtre à part, qui reste ouverte derrière la fenêtre d'une
   // variante (on en ouvre une depuis la liste, on ferme, on revient à la liste).
   const [listOpen, setListOpen] = useState<"new" | "used" | "colors" | null>(
-    initialList ?? (startVariant ? (startVariant.condition === "new" ? "new" : "used") : null),
+    initialList ?? (startVariant && !variantOnly ? (startVariant.condition === "new" ? "new" : "used") : null),
   );
+  // Seule, la fenêtre de la variante rend la main dès qu'elle se ferme.
+  useEffect(() => {
+    if (variantOnly && open === null) onDone?.();
+  }, [variantOnly, open, onDone]);
   // Une erreur du formulaire lui-même au moment d'envoyer (pas une réponse de l'API).
   const [sendError, setSendError] = useState<string | null>(null);
   const [createProduct, createState] = useCreateProductMutation();
@@ -387,7 +397,7 @@ export default function ProductForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
-      {!started ? (
+      {variantOnly ? null : !started ? (
         <section className="space-y-4">
           <div>
             <h2 className="font-display text-base font-bold">Quel produit ajoutes-tu ?</h2>

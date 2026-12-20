@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { useAdminProductQuery } from "@/features/admin/api/productsApi";
 import ColorTag from "@/features/admin/ColorTag";
@@ -12,8 +12,17 @@ import VariantArrivalDialog from "./VariantArrivalDialog";
 
 // Le détail d'un stock (10/12, demande de Mehdi : voir la quantité de chaque chose), rangé par état puis par couleur
 // (11/12) : une ligne par variante, ruptures comprises (20/12, pour les réapprovisionner). Toucher une ligne ouvre
-// cette variante dans la fiche, déjà dépliée (20/12) : plus de détour par la liste. « + » ajoute un arrivage sur place.
-export default function StockVariants({ productId, sheetHref }: { productId: number; sheetHref: string }) {
+// sa fenêtre par-dessus (20/12, `onEditVariant`), sans quitter la page ; un accessoire, dont les versions s'enregistrent
+// ensemble, ouvre sa fiche. « + » ajoute un arrivage sur place.
+export default function StockVariants({
+  productId,
+  sheetHref,
+  onEditVariant,
+}: {
+  productId: number;
+  sheetHref: string;
+  onEditVariant: (variantId: number) => void;
+}) {
   const { data, isError } = useAdminProductQuery(productId);
   const canEdit = useCanEdit();
   // La variante dont la fenêtre « Arrivage » est ouverte.
@@ -22,6 +31,8 @@ export default function StockVariants({ productId, sheetHref }: { productId: num
   if (!data) return <p className="text-sm text-ink-muted">Chargement…</p>;
   const groups = stockGroups(data.variants, { empty: true });
   if (groups.length === 0) return <p className="text-sm text-ink-muted">Aucune variante.</p>;
+  const inPlace = data.category.kind !== "accessory";
+  const rowClass = "flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-2";
   return (
     <div className="space-y-5">
       {groups.map((group) => (
@@ -44,10 +55,7 @@ export default function StockVariants({ productId, sheetHref }: { productId: num
                     const options = Object.fromEntries(Object.entries(variant.options).filter(([key]) => key !== "Couleur"));
                     return (
                       <li key={variant.id} className="flex items-center">
-                        <Link
-                          href={`${sheetHref}&variante=${variant.id}`}
-                          className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 transition-colors hover:bg-surface-2"
-                        >
+                        <Row className={rowClass} href={inPlace ? null : `${sheetHref}&variante=${variant.id}`} onClick={() => onEditVariant(variant.id)}>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">{formatOptions(options) || "Modèle unique"}</span>
                             {variant.reference ? <span className="block truncate text-xs text-ink-muted">{variant.reference}</span> : null}
@@ -57,7 +65,7 @@ export default function StockVariants({ productId, sheetHref }: { productId: num
                             <span className="block text-xs text-ink-muted">× {variant.stock}</span>
                           </span>
                           <Chevron />
-                        </Link>
+                        </Row>
                         {canEdit && variant.condition === "new" ? (
                           <button
                             type="button"
@@ -82,6 +90,19 @@ export default function StockVariants({ productId, sheetHref }: { productId: num
       ))}
       <VariantArrivalDialog open={arrival !== null} variantId={arrival ?? 0} productId={productId} onClose={() => setArrival(null)} onDone={() => setArrival(null)} />
     </div>
+  );
+}
+
+// Une ligne qui ouvre la variante : un bouton sur place, ou un lien vers la fiche.
+function Row({ href, onClick, className, children }: { href: string | null; onClick: () => void; className: string; children: ReactNode }) {
+  return href ? (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <button type="button" className={className} onClick={onClick}>
+      {children}
+    </button>
   );
 }
 
