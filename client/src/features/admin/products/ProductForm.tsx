@@ -588,7 +588,7 @@ export default function ProductForm({
       </EditDialog>
 
       <EditDialog open={listOpen === "colors"} title="Couleurs et photos" locked={!canEdit} onClose={() => setListOpen(null)}>
-        {colorModelId ? <ModelColorsPanel modelId={colorModelId} onAddVariant={(color, condition) => addVariant(condition, color)} /> : null}
+        {colorModelId ? <ModelColorsPanel modelId={colorModelId} onAddVariant={part === "vitrine" ? undefined : (color, condition) => addVariant(condition, color)} /> : null}
       </EditDialog>
 
       <EditDialog
