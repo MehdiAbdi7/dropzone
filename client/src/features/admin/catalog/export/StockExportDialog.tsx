@@ -28,9 +28,6 @@ import {
 // La clé du prix d'achat de l'export : un seul code le débloque pour le fichier.
 export const STOCK_COST_KEY = "stock:export";
 
-// Les titres de la fenêtre : gros et tous pareils, avec un trait bleu pour les repérer d'un coup d'œil.
-const TITLE = "border-l-4 border-blue pl-2 font-display text-lg font-extrabold";
-
 type Props = {
   scope: ExportScope;
   day: string;
@@ -41,8 +38,9 @@ type Props = {
   error: string | null;
 };
 
-// La fenêtre « Exporter le stock » (refaite le 17/12) : on coche ce qu'on veut, de la catégorie jusqu'au modèle, l'état, le
-// stock et le statut, on choisit l'ordre des lignes, puis Excel, PDF ou Imprimer. Le rangement du fichier est automatique.
+// La fenêtre « Exporter le stock » (17/12) : de la catégorie jusqu'au modèle, l'état, le stock et le statut, l'ordre des
+// lignes, puis Excel, PDF ou Imprimer. Depuis le 20/12 (demande de Mehdi : ne plus tout étaler), chaque choix est un
+// bouton qui dit ce qui est retenu et ouvre sa fenêtre. Le rangement du fichier est automatique.
 // En bas, toujours visible : le titre du futur fichier et ce qu'il contiendra.
 export default function StockExportDialog({ scope, day, onClose, onExcel, onPdf, onPrint, error }: Props) {
   const { data, error: loadError } = useCatalogSheetQuery();
@@ -67,6 +65,7 @@ function Form({ products, scope, day, onExcel, onPdf, onPrint, error }: Omit<Pro
   const [filters, setFilters] = useState<Filters>(() => startFilters(products, scope));
   const [sortBy, setSortBy] = useState<SortBy>("name");
   const [purchase, setPurchase] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const { isVisible, reveal } = useCosts();
   const { data: me } = useMeQuery();
   // Le fichier Excel : le patron et le responsable magasin.
@@ -96,76 +95,140 @@ function Form({ products, scope, day, onExcel, onPdf, onPrint, error }: Omit<Pro
     setFilters({ ...filters, [field]: current.includes(value) ? current.filter((item) => item !== value) : [...current, value] });
   }
 
-  const level = (title: string, items: Choice[], key: (product: SheetProduct) => string) =>
-    items.length === 0 ? null : (
-      <Section title={title} onAll={() => setLevel(items, true)} onNone={() => setLevel(items, false)}>
-        <Grouped items={items}>
-          {(item) => <Check key={item.key} checked={!hidden.has(item.key)} label={item.label} note={unitsFor(key, item.key)} onChange={() => toggleHidden(item.key)} />}
-        </Grouped>
-      </Section>
-    );
+  // Ce qu'un bouton résume : tout, rien, un ou deux noms, sinon un compte.
+  const summary = (selected: string[], total: number) =>
+    selected.length === total ? "Tout" : selected.length === 0 ? "Rien" : selected.length <= 2 ? selected.join(", ") : `${selected.length} sur ${total}`;
 
-  return (
-    <div className="space-y-6">
-      <p className="text-sm text-ink-muted">Coche ce que tu veux dans le fichier. Le rangement (par catégorie, marque, série ou modèle) se fait tout seul.</p>
+  const level = (id: string, title: string, items: Choice[], key: (product: SheetProduct) => string): Panel[] =>
+    items.length === 0
+      ? []
+      : [
+          {
+            id,
+            title,
+            summary: summary(items.filter((item) => !hidden.has(item.key)).map((item) => item.label), items.length),
+            onAll: () => setLevel(items, true),
+            onNone: () => setLevel(items, false),
+            content: (
+              <Grouped items={items}>
+                {(item) => <Check key={item.key} checked={!hidden.has(item.key)} label={item.label} note={unitsFor(key, item.key)} onChange={() => toggleHidden(item.key)} />}
+              </Grouped>
+            ),
+          },
+        ];
 
-      <Section
-        title="Catégories"
-        onAll={() => setFilters({ ...filters, categories: choices.categories })}
-        onNone={() => setFilters({ ...filters, categories: [] })}
-      >
+  const pair = <K extends "conditions" | "stock" | "statuses">(id: string, title: string, field: K, options: [Filters[K][number], string][]): Panel => ({
+    id,
+    title,
+    summary: summary(options.filter(([value]) => (filters[field] as string[]).includes(value)).map(([, label]) => label), options.length),
+    content: (
+      <Pair>
+        {options.map(([value, label]) => (
+          <Check key={value} checked={(filters[field] as string[]).includes(value)} label={label} onChange={() => toggleIn(field, value)} />
+        ))}
+      </Pair>
+    ),
+  });
+
+  const panels: Panel[] = [
+    {
+      id: "categories",
+      title: "Catégories",
+      summary: summary(filters.categories, choices.categories.length),
+      onAll: () => setFilters({ ...filters, categories: choices.categories }),
+      onNone: () => setFilters({ ...filters, categories: [] }),
+      content: (
         <List>
           {choices.categories.map((category) => (
             <Check key={category} checked={filters.categories.includes(category)} label={category} note={unitsFor(categoryOf, category)} onChange={() => toggleIn("categories", category)} />
           ))}
         </List>
-      </Section>
-      {level("Marques", choices.brands, brandKey)}
-      {level("Séries", choices.series, seriesKey)}
-      {level("Modèles", choices.models, modelKey)}
-
-      <Section title="État">
-        <Pair>
-          <Check checked={filters.conditions.includes("new")} label="Neuf" onChange={() => toggleIn("conditions", "new")} />
-          <Check checked={filters.conditions.includes("refurbished")} label="Occasion" onChange={() => toggleIn("conditions", "refurbished")} />
-        </Pair>
-      </Section>
-      <Section title="Stock">
-        <Pair>
-          <Check checked={filters.stock.includes("in")} label="En stock" onChange={() => toggleIn("stock", "in")} />
-          <Check checked={filters.stock.includes("out")} label="Épuisés" onChange={() => toggleIn("stock", "out")} />
-        </Pair>
-      </Section>
-      <Section title="Statut">
-        <Pair>
-          <Check checked={filters.statuses.includes("published")} label="En ligne" onChange={() => toggleIn("statuses", "published")} />
-          <Check checked={filters.statuses.includes("draft")} label="Brouillons" onChange={() => toggleIn("statuses", "draft")} />
-        </Pair>
-      </Section>
-
-      <Section title="Ordre des lignes">
-        <select aria-label="Ordre des lignes" className="input w-full" value={sortBy} onChange={(event) => setSortBy(event.target.value as SortBy)}>
+      ),
+    },
+    ...level("brands", "Marques", choices.brands, brandKey),
+    ...level("series", "Séries", choices.series, seriesKey),
+    ...level("models", "Modèles", choices.models, modelKey),
+    pair("conditions", "État", "conditions", [["new", "Neuf"], ["refurbished", "Occasion"]]),
+    pair("stock", "Stock", "stock", [["in", "En stock"], ["out", "Épuisés"]]),
+    pair("statuses", "Statut", "statuses", [["published", "En ligne"], ["draft", "Brouillons"]]),
+    {
+      id: "sort",
+      title: "Ordre des lignes",
+      summary: SORTS.find((sort) => sort.key === sortBy)?.label ?? "",
+      content: (
+        <List>
           {SORTS.map((sort) => (
-            <option key={sort.key} value={sort.key}>
+            <button
+              key={sort.key}
+              type="button"
+              aria-pressed={sortBy === sort.key}
+              className={`rounded-lg border px-3 py-2.5 text-left font-semibold ${sortBy === sort.key ? "border-blue bg-blue/10" : "border-line bg-surface"}`}
+              onClick={() => {
+                setSortBy(sort.key);
+                setOpenId(null);
+              }}
+            >
               {sort.label}
-            </option>
+            </button>
           ))}
-        </select>
-      </Section>
+        </List>
+      ),
+    },
+    ...(hasCosts
+      ? [
+          {
+            id: "purchase",
+            title: "Prix d'achat",
+            summary: withPurchase ? "Avec la marge" : purchase ? "Code à saisir" : "Sans",
+            content: (
+              <>
+                <Check checked={purchase} label="Ajouter le prix d'achat et la marge" onChange={() => setPurchase(!purchase)} />
+                {purchase && !isVisible(STOCK_COST_KEY) ? (
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+                    Masqué : il ne sera pas écrit sans le code.
+                    <button type="button" className="btn btn-secondary btn-small" onClick={() => reveal(STOCK_COST_KEY)}>
+                      Saisir le code
+                    </button>
+                  </p>
+                ) : null}
+              </>
+            ),
+          },
+        ]
+      : []),
+  ];
+  const opened = panels.find((panel) => panel.id === openId);
 
-      {hasCosts ? (
-        <Section title="Prix d'achat">
-          <Check checked={purchase} label="Ajouter le prix d'achat et la marge" onChange={() => setPurchase(!purchase)} />
-          {purchase && !isVisible(STOCK_COST_KEY) ? (
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-              Masqué : il ne sera pas écrit sans le code.
-              <button type="button" className="btn btn-secondary btn-small" onClick={() => reveal(STOCK_COST_KEY)}>
-                Saisir le code
-              </button>
-            </p>
-          ) : null}
-        </Section>
-      ) : null}
+  return (
+    <div className="space-y-4">
+      <ul className="grid gap-2 min-[360px]:grid-cols-2">
+        {panels.map((panel) => (
+          <li key={panel.id}>
+            <button
+              type="button"
+              className="flex h-full w-full flex-col items-start gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-blue-ink"
+              onClick={() => setOpenId(panel.id)}
+            >
+              <span className="font-bold">{panel.title}</span>
+              <span className={`line-clamp-2 text-sm ${panel.summary === "Rien" ? "text-red" : "text-ink-muted"}`}>{panel.summary}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <EditDialog open={Boolean(opened)} title={opened?.title ?? ""} size="sm" closeLabel="Terminé" onClose={() => setOpenId(null)}>
+        {opened?.onAll && opened.onNone ? (
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-secondary btn-small" onClick={opened.onAll}>
+              Tout
+            </button>
+            <button type="button" className="btn btn-secondary btn-small" onClick={opened.onNone}>
+              Rien
+            </button>
+          </div>
+        ) : null}
+        {opened?.content}
+      </EditDialog>
 
       {/* Collé en bas : le titre du fichier, ce qu'il contiendra, et les boutons, même quand les listes sont longues. */}
       <div className="sticky -bottom-4 -mx-4 -mb-4 space-y-2 border-t border-line bg-surface p-4 sm:-bottom-5 sm:-mx-5 sm:-mb-5">
@@ -198,26 +261,8 @@ function Form({ products, scope, day, onExcel, onPdf, onPrint, error }: Omit<Pro
   );
 }
 
-function Section({ title, onAll, onNone, children }: { title: string; onAll?: () => void; onNone?: () => void; children: React.ReactNode }) {
-  return (
-    <section aria-label={title} className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className={TITLE}>{title}</h3>
-        {onAll && onNone ? (
-          <div className="flex shrink-0 gap-2">
-            <button type="button" className="btn btn-secondary btn-small" onClick={onAll}>
-              Tout
-            </button>
-            <button type="button" className="btn btn-secondary btn-small" onClick={onNone}>
-              Rien
-            </button>
-          </div>
-        ) : null}
-      </div>
-      {children}
-    </section>
-  );
-}
+// Un choix de l'export : son bouton (titre et résumé) et le contenu de sa fenêtre.
+type Panel = { id: string; title: string; summary: string; content: React.ReactNode; onAll?: () => void; onNone?: () => void };
 
 // Une case par ligne (deux colonnes sur un écran large) : un nom long passe à la ligne DANS sa case, jamais à côté. Sur
 // ordinateur, une longue liste défile dans son cadre ; sur téléphone, elle s'étend (deux défilements l'un dans l'autre gênent le doigt).
