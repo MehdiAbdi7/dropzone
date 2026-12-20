@@ -22,7 +22,7 @@ import { formatPrice } from "@/lib/format";
 const VIEWS = [
   ["", "Tous", {}],
   ["out", "Ruptures", { stock: "out" }],
-  ["incomplete", "À compléter", { incomplete: "1" }],
+  ["incomplete", "Prix à compléter", { incomplete: "1" }],
   ["draft", "Brouillons", { status: "draft" }],
 ] as const satisfies readonly (readonly [string, string, AdminProductFilters])[];
 
@@ -34,7 +34,6 @@ const CONDITIONS = [
 
 const SORTS = [
   ["recent", "Récents"],
-  ["stocked-desc", "Derniers arrivés"],
   ["name-asc", "Nom, A à Z"],
   ["price-asc", "Prix croissant"],
   ["price-desc", "Prix décroissant"],

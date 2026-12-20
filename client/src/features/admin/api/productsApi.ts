@@ -15,6 +15,8 @@ export type AdminProductRow = {
   usedPrice?: number | null;
   image: string | null;
   category: { name: string; slug: string };
+  // La marque de la Boutique, ou le type d'un accessoire. Absent d'une API pas encore déployée.
+  brandId?: number | null;
   // La marque d'un accessoire (Anker dans Chargeurs), null sans marque.
   maker: { id: number; name: string } | null;
   variantCount: number;

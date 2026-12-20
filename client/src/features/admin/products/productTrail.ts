@@ -1,11 +1,9 @@
 import type { Crumb } from "@/features/shop/Breadcrumb";
+import { vitrineHref } from "@/features/admin/vitrine/vitrineHref";
 import type { ProductKind } from "@/types/api";
 
 // Le chemin d'un produit sous le titre de sa fiche (24/11, demande de Mehdi). La fiche vit dans l'onglet Vitrine depuis
-// le 20/12 : chaque morceau ramène dans la Vitrine, jamais dans le Stock (Mehdi : « ça envoie vers Stock »).
-// Vitrine › Smartphones › iPhone › iPhone 18 › iPhone 18 Pro : la catégorie filtre les fiches, la marque et la série
-// les cherchent par leur nom (elles sont dans le nom du produit). Un accessoire : son type et sa marque ne sont pas
-// dans son nom (« Chargeur USB-C 20 W »), ils se lisent sans lien. Le dernier morceau est la page en cours.
+// le 20/12 : chaque morceau ramène à son étape de la Vitrine, jamais au Stock. Le dernier est la page en cours, sans lien.
 
 type TrailProduct = {
   category: { id: number; name: string; slug?: string; kind: ProductKind };
@@ -16,26 +14,23 @@ type TrailProduct = {
   deviceModel: { name: string; series?: { id: number; name: string } | null } | null;
 };
 
-const VITRINE = "/admin/vitrine";
-
-function vitrine(params: Record<string, string | undefined>): string {
-  const query = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
-  return query ? `${VITRINE}?${query}` : VITRINE;
-}
-
 export function productTrail(product: TrailProduct): Crumb[] {
-  const categorie = product.category.slug;
-  const trail: Crumb[] = [{ label: "Vitrine", href: VITRINE }, { label: product.category.name, href: vitrine({ categorie }) }];
+  const category = product.category.slug ?? "";
+  const brand = product.brand?.id;
+  const trail: Crumb[] = [
+    { label: "Vitrine", href: vitrineHref({}) },
+    { label: product.category.name, href: vitrineHref({ category }) },
+  ];
   if (product.deviceModel) {
-    if (product.brand) trail.push({ label: product.brand.name, href: vitrine({ categorie, q: product.brand.name }) });
+    if (product.brand) trail.push({ label: product.brand.name, href: vitrineHref({ category, brand }) });
     // Une série qui porte le nom du modèle (« iPhone 13 » seul dans sa série) : un seul morceau, pas « iPhone 13 › iPhone 13 ».
     const series = product.deviceModel.series;
-    if (series && series.name !== product.deviceModel.name) trail.push({ label: series.name, href: vitrine({ categorie, q: series.name }) });
+    if (series && series.name !== product.deviceModel.name) trail.push({ label: series.name, href: vitrineHref({ category, brand, series: series.id }) });
     trail.push({ label: product.deviceModel.name });
     return trail;
   }
-  if (product.brand) trail.push({ label: product.brand.name });
-  if (product.maker) trail.push({ label: product.maker.name });
+  if (product.brand) trail.push({ label: product.brand.name, href: vitrineHref({ category, brand }) });
+  if (product.maker) trail.push({ label: product.maker.name, href: vitrineHref({ category, brand, maker: product.maker.id }) });
   return trail;
 }
 

@@ -15,8 +15,8 @@ describe("productTrail", () => {
     expect(productTrail(iphone18Pro)).toEqual([
       { label: "Vitrine", href: "/admin/vitrine" },
       { label: "Smartphones", href: "/admin/vitrine?categorie=smartphones" },
-      { label: "iPhone", href: "/admin/vitrine?categorie=smartphones&q=iPhone" },
-      { label: "iPhone 18", href: "/admin/vitrine?categorie=smartphones&q=iPhone+18" },
+      { label: "iPhone", href: "/admin/vitrine?categorie=smartphones&marque=4" },
+      { label: "iPhone 18", href: "/admin/vitrine?categorie=smartphones&marque=4&serie=11" },
       { label: "iPhone 18 Pro" },
     ]);
   });
@@ -59,8 +59,8 @@ describe("productTrail", () => {
     expect(productTrail(charger)).toEqual([
       { label: "Vitrine", href: "/admin/vitrine" },
       { label: "Accessoires", href: "/admin/vitrine?categorie=accessoires" },
-      { label: "Chargeurs" },
-      { label: "Anker" },
+      { label: "Chargeurs", href: "/admin/vitrine?categorie=accessoires&marque=9" },
+      { label: "Anker", href: "/admin/vitrine?categorie=accessoires&marque=9&fabricant=3" },
     ]);
   });
 

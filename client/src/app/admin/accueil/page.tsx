@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { useStageQuery } from "@/features/admin/api/stageApi";
-import AccessoryTypesSection from "@/features/admin/personalization/AccessoryTypesSection";
-import CategoriesSection from "@/features/admin/personalization/CategoriesSection";
 import PersonalizationCard from "@/features/admin/personalization/PersonalizationCard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import DeviceStage from "@/features/home/DeviceStage";
@@ -34,21 +32,17 @@ function split(devices: StageDevice[], filled: Record<string, unknown>) {
 
 // Personnalisation (11/11) : tout ce que le gérant règle en photos, une seule fois, et qui
 // s'affiche partout sur le site. L'accueil (06/11) : les photos des deux socles, le hero et le
-// bandeau des affaires. Les catégories : leur composition, la même sur l'accueil et dans la
-// Boutique. Les logos et les couvertures de séries aussi (20/12).
+// bandeau des affaires. Les images de la Boutique (catégories, marques, séries, modèles) se règlent dans la Vitrine (20/12).
 export default function PersonalizationPage() {
   return (
     <div className="max-w-6xl space-y-12">
       <div className="space-y-1">
         <h1 className="text-3xl">Personnalisation</h1>
         <p className="text-ink-muted">
-          Ce que tu règles ici s&apos;affiche partout sur le site : une photo changée ici change sur l&apos;accueil comme
-          dans la Boutique.
+          Les photos de l&apos;accueil. Celles de la Boutique se changent dans « Produits et stock », onglet Vitrine.
         </p>
       </div>
       <HomeSection />
-      <CategoriesSection />
-      <AccessoryTypesSection />
     </div>
   );
 }

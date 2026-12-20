@@ -54,7 +54,10 @@ function incompleteWhere(seesCosts: boolean): Prisma.ProductWhereInput {
 }
 
 // Une vitrine incomplète : sans photo, sans description ou sans caractéristiques (le même calcul que `missing`).
-const showcaseIncomplete: Prisma.ProductWhereInput = { OR: [{ images: { none: {} } }, { description: "" }, { specs: { equals: {} } }] };
+// Un accessoire n'a pas de caractéristiques à remplir : elles ne lui manquent pas.
+const showcaseIncomplete: Prisma.ProductWhereInput = {
+  OR: [{ images: { none: {} } }, { description: "" }, { specs: { equals: {} }, category: { kind: { not: "accessory" } } }],
+};
 
 export async function listAdminProducts(query: AdminProductListQuery, seesCosts = false) {
   const where: Prisma.ProductWhereInput = {
@@ -79,12 +82,14 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
         slug: true,
         status: true,
         minPrice: true,
+        // Le type d'un accessoire : la Vitrine liste à part ceux qui n'en ont pas.
+        brandId: true,
         newPrice: true,
         stockedAt: true,
         description: true,
         specs: true,
         _count: { select: { images: true } },
-        category: { select: { name: true, slug: true } },
+        category: { select: { name: true, slug: true, kind: true } },
         maker: { select: { id: true, name: true } },
         images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
         variants: { select: { condition: true, stock: true, price: true, status: true } },
@@ -97,7 +102,7 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
     missing: [
       ...(_count.images === 0 ? ["photo"] : []),
       ...(description.trim() ? [] : ["description"]),
-      ...(Object.keys((specs ?? {}) as object).length > 0 ? [] : ["caractéristiques"]),
+      ...(product.category.kind === "accessory" || Object.keys((specs ?? {}) as object).length > 0 ? [] : ["caractéristiques"]),
     ],
     // Le moins cher des occasions encore en stock (10/12) : le pendant de `newPrice`.
     usedPrice: variants.filter((v) => v.condition === "refurbished" && v.stock > 0).reduce<number | null>((min, v) => (min === null || v.price < min ? v.price : min), null),

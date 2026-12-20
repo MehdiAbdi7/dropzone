@@ -399,8 +399,8 @@ export default function ProductForm({
   const typeTile = (
     <SheetTile
       title="Type et marque"
-      status={category ? [brandName, makerName].filter(Boolean).join(" · ") || category.name : "À choisir"}
-      state={category ? "done" : "todo"}
+      status={category ? [brandName, makerName].filter(Boolean).join(" · ") || "Type à choisir" : "À choisir"}
+      state={category && brandName ? "done" : "todo"}
       preview={<ClipboardCheckIcon size={20} />}
       onClick={() => setOpen("category")}
     />
@@ -652,6 +652,7 @@ export default function ProductForm({
             kind={kind}
             canBeRefurbished={isDevice}
             giftOptions={giftOptions}
+            initialTab={variantOnly && editedVariant.id ? "price" : "features"}
             modelColors={models.find((model) => model.id === draft.deviceModelId)?.colors ?? []}
             productId={productId}
             productName={draft.name}

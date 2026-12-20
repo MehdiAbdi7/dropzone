@@ -1,20 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
-import ProductImage from "@/components/ui/ProductImage";
-import { useCategoriesQuery } from "@/features/admin/api/catalogApi";
-import { useAdminProductsQuery, type AdminProductRow } from "@/features/admin/api/productsApi";
-import BrandImagesSection, { EditBadge } from "@/features/admin/personalization/BrandImagesSection";
-
-// Les fiches à montrer : toutes, celles à compléter (ce qui demande un geste), ou les complètes.
-const STATES = [
-  ["", "Toutes"],
-  ["incomplete", "À compléter"],
-  ["complete", "Complètes"],
-] as const;
-type State = (typeof STATES)[number][0];
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { ArrowLeftIcon } from "@/components/ui/icons";
+import { useCatalogCategoryQuery, useCatalogQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
+import { useAdminProductsQuery } from "@/features/admin/api/productsApi";
+import RayonHeader from "@/features/admin/rayons/RayonHeader";
+import { readSelection, type Selection } from "@/features/admin/rayons/selection";
+import { Brands, Categories, Makers, Models, Products, SeriesList, Types } from "@/features/admin/vitrine/VitrineSteps";
+import { vitrineHref } from "@/features/admin/vitrine/vitrineHref";
 
 export default function VitrinePage() {
   return (
@@ -24,179 +18,102 @@ export default function VitrinePage() {
   );
 }
 
-// L'onglet Vitrine (20/12, demande de Mehdi : séparer la présentation du stock) : ce que le client voit de chaque produit,
-// pour l'admin. Deux parties : les fiches (photo, nom, ce qui manque) et les images des rayons (logos, couvertures et
-// photos des modèles, venues de la Personnalisation). Les choix vivent dans l'adresse : le retour d'une fiche ramène ici.
+// L'onglet Vitrine (20/12, demande de Mehdi) : la Boutique recréée étape par étape, pour l'admin, avec « Modifier » sur
+// chaque chose. L'étape vit dans l'adresse : le retour du navigateur remonte d'un niveau. La recherche et « À compléter »
+// court-circuitent les étapes pour aller droit à une fiche.
 function Vitrine() {
   const params = useSearchParams();
-  const [part, setPart] = useState<"fiches" | "images">(params.get("partie") === "images" ? "images" : "fiches");
+  const router = useRouter();
+  const selection = readSelection(params);
   const [q, setQ] = useState(params.get("q") ?? "");
-  const [category, setCategory] = useState(params.get("categorie") ?? "");
-  const [state, setState] = useState<State>(STATES.find(([value]) => value === params.get("etat"))?.[0] ?? "");
-  const [page, setPage] = useState(Number(params.get("page")) || 1);
-  const query = { partie: part === "images" ? part : "", q, categorie: category, etat: state, page: page > 1 ? String(page) : "" };
-  const here = `/admin/vitrine?${new URLSearchParams(Object.entries(query).filter(([, value]) => value !== "")).toString()}`;
-  useEffect(() => {
-    window.history.replaceState(null, "", here);
-  }, [here]);
-  // Un filtre changé repart de la première page.
-  const reset = <T,>(set: (value: T) => void) => (value: T) => {
-    set(value);
-    setPage(1);
-  };
+  const [incomplete, setIncomplete] = useState(params.get("etat") === "incomplete");
+  const searching = q.trim() !== "" || incomplete;
+  const go = (next: Selection) => router.push(vitrineHref(next));
+  const stepHref = vitrineHref(selection);
+  // L'adresse où la fiche doit ramener : l'étape, ou la recherche en cours.
+  const search = new URLSearchParams();
+  if (q) search.set("q", q);
+  if (incomplete) search.set("etat", "incomplete");
+  const here = searching ? `/admin/vitrine?${search}` : stepHref;
 
   return (
     <div className="space-y-4">
       <h1 className="sr-only">Vitrine</h1>
-      <div role="group" aria-label="Partie de la vitrine" className="segmented">
-        <button type="button" aria-pressed={part === "fiches"} onClick={() => setPart("fiches")}>
-          Fiches produits
-        </button>
-        <button type="button" aria-pressed={part === "images"} onClick={() => setPart("images")}>
-          Logos, séries et modèles
+      <div className="flex gap-2">
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">Chercher une fiche</span>
+          <input className="input" type="search" placeholder="Chercher une fiche…" value={q} onChange={(event) => setQ(event.target.value)} />
+        </label>
+        <button type="button" className={`btn shrink-0 ${incomplete ? "btn-primary" : "btn-secondary"}`} aria-pressed={incomplete} onClick={() => setIncomplete(!incomplete)}>
+          À compléter
         </button>
       </div>
-      {part === "images" ? (
-        <BrandImagesSection />
+      {searching ? <Results q={q.trim()} incomplete={incomplete} here={here} /> : <Steps selection={selection} go={go} here={here} />}
+    </div>
+  );
+}
+
+function Steps({ selection, go, here }: { selection: Selection; go: (next: Selection) => void; here: string }) {
+  const { data: counted = [] } = useCatalogQuery();
+  const { data: categories = [] } = useCategoriesQuery();
+  const current = counted.find((item) => item.slug === selection.category);
+  const category = categories.find((item) => item.slug === selection.category);
+  const { data: page } = useCatalogCategoryQuery(current?.id ?? 0, { skip: !current });
+  const brand = page?.brands.find((item) => item.id === selection.brand);
+  const accessory = current?.kind === "accessory";
+  // Le niveau au-dessus, pour le bouton « Retour » de l'en-tête.
+  const up = selection.series || selection.maker ? { ...selection, series: null, maker: null } : selection.brand ? { ...selection, brand: null } : { ...selection, category: "" };
+
+  return (
+    <div className="space-y-3">
+      {selection.category ? (
+        <button type="button" className="btn btn-secondary btn-small gap-2" onClick={() => go(up)}>
+          <ArrowLeftIcon size={16} />
+          Retour
+          <span className="font-normal text-ink-muted">· {selection.series || selection.maker ? brand?.name : selection.brand ? current?.name : "Catégories"}</span>
+        </button>
+      ) : null}
+      {/* L'en-tête du rayon, le même que dans le Stock : ajouter, renommer, supprimer au niveau ouvert. */}
+      <RayonHeader selection={selection} onSelect={go} rootTitle="La Boutique" />
+      {!selection.category ? (
+        <Categories />
+      ) : !current || !category ? null : !selection.brand ? (
+        accessory ? <Types categoryId={current.id} category={category} /> : <Brands categoryId={current.id} category={category.slug} />
+      ) : accessory ? (
+        <Makers category={category.slug} categoryId={current.id} typeId={selection.brand} makerId={selection.maker} here={here} />
+      ) : selection.series ? (
+        <Models seriesId={selection.series} here={here} />
       ) : (
-        <Sheets
-          q={q}
-          category={category}
-          state={state}
-          page={page}
-          here={here}
-          onSearch={reset(setQ)}
-          onCategory={reset(setCategory)}
-          onState={reset(setState)}
-          onPage={setPage}
-        />
+        <SeriesList category={category.slug} brandId={selection.brand} />
       )}
     </div>
   );
 }
 
-function Sheets({
-  q,
-  category,
-  state,
-  page,
-  here,
-  onSearch,
-  onCategory,
-  onState,
-  onPage,
-}: {
-  q: string;
-  category: string;
-  state: State;
-  page: number;
-  here: string;
-  onSearch: (q: string) => void;
-  onCategory: (slug: string) => void;
-  onState: (state: State) => void;
-  onPage: (page: number) => void;
-}) {
-  const { data: categories = [] } = useCategoriesQuery();
-  const { data, isFetching, error, refetch } = useAdminProductsQuery({
-    q: q || undefined,
-    category: category || undefined,
-    showcase: state || undefined,
-    sort: "name-asc",
-    page,
-  });
-  const total = data?.pagination.total;
+function Results({ q, incomplete, here }: { q: string; incomplete: boolean; here: string }) {
+  const [page, setPage] = useState(1);
+  const { data, error } = useAdminProductsQuery({ q: q || undefined, showcase: incomplete ? "incomplete" : undefined, sort: "name-asc", page });
+  if (error) return <p className="field-error">Impossible de charger les fiches. Vérifiez la connexion puis réessayez.</p>;
+  if (!data) return <p className="text-sm text-ink-muted">Chargement…</p>;
   return (
     <div className="space-y-3">
-      <label className="block">
-        <span className="sr-only">Chercher une fiche</span>
-        <input className="input" type="search" placeholder="Chercher une fiche…" value={q} onChange={(event) => onSearch(event.target.value)} />
-      </label>
-      {/* La catégorie, puis l'état de la fiche : deux rangées de pilules, comme dans « Logos, séries et modèles ». */}
-      <div role="group" aria-label="Catégorie" className="segmented">
-        <button type="button" aria-pressed={category === ""} onClick={() => onCategory("")}>
-          Toutes
-        </button>
-        {categories.map((item) => (
-          <button key={item.id} type="button" aria-pressed={category === item.slug} onClick={() => onCategory(item.slug)}>
-            {item.name}
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="État de la fiche" className="segmented">
-          {STATES.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={state === value} onClick={() => onState(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        {total !== undefined ? (
-          <p className="text-sm text-ink-muted tabular-nums">
-            {total} fiche{total > 1 ? "s" : ""}
-          </p>
-        ) : null}
-      </div>
-      {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm">
-          <p>Impossible de charger les fiches. Vérifiez la connexion puis réessayez.</p>
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => refetch()}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
-      {/* Une grille de fiches : la photo en grand (c'est ce que le client voit), le nom, la catégorie et ce qui manque. */}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-busy={isFetching}>
-        {data?.data.map((product) => (
-          <li key={product.id}>
-            <Link
-              href={`/admin/produits/${product.id}?retour=${encodeURIComponent(here)}`}
-              className="group flex h-full flex-col gap-2 rounded-xl border border-line bg-surface p-2 transition-colors hover:border-blue-ink"
-            >
-              <span className="relative aspect-square overflow-hidden rounded-lg bg-surface-2">
-                <ProductImage src={product.image} alt="" sizes="(min-width: 640px) 200px, 45vw" className="p-2" />
-                <EditBadge />
-              </span>
-              <span className="px-1">
-                <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
-                <span className="block truncate text-xs text-ink-muted">{product.maker?.name ?? product.category.name}</span>
-              </span>
-              <Missing product={product} />
-            </Link>
-          </li>
-        ))}
-        {data?.data.length === 0 ? (
-          <li className="col-span-full rounded-xl border border-dashed border-line p-6 text-center text-sm text-ink-muted">
-            {state === "incomplete" ? "Toutes les fiches sont complètes." : "Aucune fiche."}
-          </li>
-        ) : null}
-      </ul>
-      {data && data.pagination.pages > 1 ? (
+      <p className="text-sm text-ink-muted">
+        {data.pagination.total} fiche{data.pagination.total > 1 ? "s" : ""}
+      </p>
+      <Products products={data.data} here={here} />
+      {data.pagination.pages > 1 ? (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-ink-muted tabular-nums">
-            Page {data.pagination.page} sur {data.pagination.pages}
+          <button type="button" className="btn btn-secondary btn-small" disabled={page === 1} onClick={() => setPage(page - 1)}>
+            Précédente
+          </button>
+          <p className="text-sm text-ink-muted">
+            Page {page} sur {data.pagination.pages}
           </p>
-          <div className="flex gap-2">
-            <button type="button" className="btn btn-secondary btn-small" disabled={page === 1} onClick={() => onPage(page - 1)}>
-              Précédente
-            </button>
-            <button type="button" className="btn btn-secondary btn-small" disabled={page >= data.pagination.pages} onClick={() => onPage(page + 1)}>
-              Suivante
-            </button>
-          </div>
+          <button type="button" className="btn btn-secondary btn-small" disabled={page >= data.pagination.pages} onClick={() => setPage(page + 1)}>
+            Suivante
+          </button>
         </div>
       ) : null}
     </div>
-  );
-}
-
-// Une ligne sous la fiche : ce qui manque (pastille orange), ou « Complète » (pastille verte).
-function Missing({ product }: { product: AdminProductRow }) {
-  const missing = product.missing ?? [];
-  const done = missing.length === 0;
-  return (
-    <span className="mt-auto flex items-start gap-1.5 px-1 text-xs text-ink-muted">
-      <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full" style={{ background: done ? "var(--green)" : "#ffb547" }} />
-      {done ? "Complète" : `Sans ${missing.join(", ")}`}
-    </span>
   );
 }

@@ -63,7 +63,8 @@ describe("la Vitrine", () => {
     await prisma.product.update({ where: { id: charger.id }, data: { description: "", specs: {} } });
     const { agent } = await loginAs("admin");
     const row = (await agent.get("/admin/products?q=Chargeur")).body.data.find((product: { id: number }) => product.id === charger.id);
-    expect(row.missing).toEqual(["photo", "description", "caractéristiques"]);
+    // Un accessoire n'a pas de caractéristiques à remplir : elles ne lui manquent pas.
+    expect(row.missing).toEqual(["photo", "description"]);
 
     await prisma.productImage.create({ data: { productId: charger.id, url: "https://x.test/a.webp", publicId: "a", position: 0 } });
     await prisma.product.update({ where: { id: charger.id }, data: { description: "20 W", specs: { Puissance: "20 W" } } });

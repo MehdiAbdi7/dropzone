@@ -39,7 +39,16 @@ type Actions = {
 
 // L'en-tête de la liste : le rayon ouvert, et ses boutons toujours au même endroit (« + » pour le niveau du dessous,
 // « Modifier », « Supprimer »).
-export default function RayonHeader({ selection, onSelect }: { selection: Selection; onSelect: (selection: Selection) => void }) {
+export default function RayonHeader({
+  selection,
+  onSelect,
+  rootTitle,
+}: {
+  selection: Selection;
+  onSelect: (selection: Selection) => void;
+  // Le titre tout en haut, donné par la Vitrine, seule à pouvoir créer une catégorie (20/12).
+  rootTitle?: string;
+}) {
   const { data: categories = [] } = useCatalogQuery();
   const category = categories.find((item) => item.slug === selection.category);
   const { data: categoryPage } = useCatalogCategoryQuery(category?.id ?? 0, { skip: !category });
@@ -62,9 +71,9 @@ export default function RayonHeader({ selection, onSelect }: { selection: Select
   const up = (to: Partial<Selection>) => () => onSelect({ ...selection, ...to });
 
   let actions: Actions = {
-    title: "Tous les produits",
+    title: rootTitle ?? "Tous les produits",
     path: "",
-    add: { label: "+ Catégorie", title: "Nouvelle catégorie", window: (done) => <NewCategory onDone={done} /> },
+    add: rootTitle ? { label: "+ Catégorie", title: "Nouvelle catégorie", window: (done) => <NewCategory onDone={done} /> } : undefined,
   };
   if (series && brand && category) {
     actions = {
