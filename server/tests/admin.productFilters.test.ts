@@ -73,6 +73,14 @@ describe("la Vitrine", () => {
     expect(after).not.toHaveProperty("description");
   });
 
+  it("donne le prix par état, avec « plusieurs » quand ils diffèrent", async () => {
+    const { charger } = await createCatalog();
+    const { agent } = await loginAs("admin");
+    const row = (await agent.get("/admin/products?q=Chargeur")).body.data.find((product: { id: number }) => product.id === charger.id);
+    expect(row.prices.new).toMatchObject({ from: expect.any(Number), several: expect.any(Boolean) });
+    expect(row.prices.refurbished).toBeNull();
+  });
+
   it("filtre les fiches à compléter et les complètes", async () => {
     const { charger } = await createCatalog();
     await prisma.productImage.create({ data: { productId: charger.id, url: "https://x.test/a.webp", publicId: "a", position: 0 } });

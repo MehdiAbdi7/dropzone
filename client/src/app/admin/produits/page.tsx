@@ -17,6 +17,7 @@ import { readSelection, selectionParams, type Selection } from "@/features/admin
 import { CanEdit } from "@/features/admin/ReadOnly";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
+import type { Condition } from "@/types/api";
 
 // Ce qu'on affiche : tout, ou seulement ce qui demande un geste.
 const VIEWS = [
@@ -85,6 +86,9 @@ function Products() {
     sort,
     ...(selection.maker ? { limit: 50, page: 1 } : { page }),
   });
+  // Les états montrés dans la liste : les deux côte à côte, ou celui choisi. Jamais additionnés.
+  const shown = CONDITIONS.filter((item): item is (typeof CONDITIONS)[1] | (typeof CONDITIONS)[2] => item[0] !== "" && (condition === "" || item[0] === condition));
+  const columns = shown.length === 2 ? TWO_COLUMNS : ONE_COLUMN;
   const rows = selection.maker ? data?.data.filter((product) => product.maker?.id === selection.maker) : data?.data;
   const [deleteProduct, { error: deleteError }] = useDeleteProductMutation();
   const { data: categories } = useCatalogQuery();
@@ -201,38 +205,56 @@ function Products() {
           ) : null}
 
           {/* Une seule carte, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
-              colonnes Prix et Stock alignées et deux petites icônes au bout ; sur téléphone la photo, le nom, le prix et
-              la quantité, et une flèche. Toucher la ligne ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
+              colonnes Neuf et Occasion (ou la seule choisie), prix et quantité, et deux petites icônes au bout ; sur
+              téléphone la photo, le nom, une ligne par état, et une flèche. Toucher la ligne ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
           <div className="overflow-hidden rounded-xl border border-line bg-surface">
             <div className="hidden items-center border-b border-line bg-surface-2/60 text-xs font-bold tracking-wide text-ink-muted uppercase sm:flex">
-              <span className={`${COLUMNS} flex-1 px-4 py-2`}>
+              <span className={`${columns} flex-1 px-4 py-2`}>
                 <span>Produit</span>
-                <span className="text-right">Prix</span>
-                <span className="text-right">Stock</span>
+                {shown.map(([value, label]) => (
+                  <span key={value} className="text-right">
+                    {label}
+                  </span>
+                ))}
               </span>
               <span className="w-24 shrink-0" />
             </div>
             <ul className="divide-y divide-line" aria-busy={isFetching}>
               {rows?.map((product) => (
                 <li key={product.id} className="flex items-center transition-colors hover:bg-surface-2/60">
-                  <button type="button" className={`${COLUMNS} flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left sm:px-4`} onClick={() => setOpened(product.id)}>
+                  <button type="button" className={`${columns} flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left sm:px-4`} onClick={() => setOpened(product.id)}>
                     <span className="flex min-w-0 flex-1 items-center gap-3">
                       <Thumbnail src={product.image} />
                       <span className="min-w-0">
                         <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums sm:hidden">
-                          {priceFrom(product)}
-                          <span className="rounded bg-surface-2 px-1.5 whitespace-nowrap">
-                            Qté <span className="font-semibold text-ink">{stockOf(product)}</span>
-                          </span>
-                        </span>
+                        {shown.map(([value, label]) =>
+                          product.prices?.[value] ? (
+                            <span key={value} className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums sm:hidden">
+                              <span className="font-semibold">{label}</span>
+                              {priceLabel(product, value)}
+                              <span className="rounded bg-surface-2 px-1.5 whitespace-nowrap">
+                                Qté <span className="font-semibold text-ink">{quantityOf(product, value)}</span>
+                              </span>
+                            </span>
+                          ) : null,
+                        )}
                         <span className="hidden truncate text-xs text-ink-muted sm:block">
                           {[product.maker?.name ?? product.category.name, `${product.variantCount} variante${product.variantCount > 1 ? "s" : ""}`].join(" · ")}
                         </span>
                       </span>
                     </span>
-                    <span className="hidden text-right text-sm tabular-nums sm:block">{priceFrom(product)}</span>
-                    <span className={`hidden text-right text-sm font-semibold tabular-nums sm:block ${stockOf(product) === 0 ? "text-ink-muted" : ""}`}>{stockOf(product)}</span>
+                    {shown.map(([value]) => (
+                      <span key={value} className="hidden text-right tabular-nums sm:block">
+                        {product.prices?.[value] ? (
+                          <>
+                            <span className="block text-sm font-semibold">{priceLabel(product, value)}</span>
+                            <span className="block text-xs text-ink-muted">Qté {quantityOf(product, value)}</span>
+                          </>
+                        ) : (
+                          <span className="text-sm text-ink-muted">—</span>
+                        )}
+                      </span>
+                    ))}
                     <span className="sm:hidden">
                       <Chevron />
                     </span>
@@ -306,17 +328,19 @@ function Products() {
   );
 }
 
-// Le prix le plus bas en vente, neuf ou occasion.
-const priceFrom = (product: AdminProductRow) => {
-  const prices = [product.newStock > 0 ? product.newPrice : null, product.usedPrice].filter((price): price is number => price != null);
-  const price = prices.length > 0 ? Math.min(...prices) : product.newPrice;
-  return price == null ? "—" : formatPrice(price);
+// Le prix d'un état : « dès » quand ses variantes n'ont pas toutes le même.
+const priceLabel = (product: AdminProductRow, condition: Condition) => {
+  const price = product.prices?.[condition];
+  if (!price) return "—";
+  return price.several ? `dès ${formatPrice(price.from)}` : formatPrice(price.from);
 };
+const quantityOf = (product: AdminProductRow, condition: Condition) => (condition === "new" ? product.newStock : product.refurbishedAvailable);
 
 const stockOf = (product: AdminProductRow) => product.newStock + product.refurbishedAvailable;
 
-// Les colonnes d'une ligne sur ordinateur : le produit, le prix, le stock (les mêmes que l'en-tête).
-const COLUMNS = "sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_4rem] sm:gap-4";
+// Les colonnes d'une ligne sur ordinateur : le produit, puis une colonne par état montré (les mêmes que l'en-tête).
+const ONE_COLUMN = "sm:grid sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-4";
+const TWO_COLUMNS = "sm:grid sm:grid-cols-[minmax(0,1fr)_9rem_9rem] sm:gap-4";
 // Une petite icône sans fond au bout d'une ligne, qui s'éclaire au survol.
 const ICON_BUTTON = "grid size-9 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink-muted";
 const PICTURE = "M4 5h16v14H4zM4 16l5-5 4 4M13 14l2-2 5 5M9 8.5h.01";

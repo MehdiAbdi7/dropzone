@@ -11,6 +11,8 @@ export type AdminProductRow = {
   status: ProductStatus;
   minPrice: number;
   newPrice: number | null;
+  // Le prix par état (20/12) : le moins cher et s'il y en a d'autres ; null sans exemplaire. Absent d'une API plus ancienne.
+  prices?: Record<Condition, { from: number; several: boolean } | null>;
   // Le moins cher des occasions en stock : absent d'une API pas encore déployée.
   usedPrice?: number | null;
   image: string | null;

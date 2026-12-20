@@ -59,6 +59,17 @@ const showcaseIncomplete: Prisma.ProductWhereInput = {
   OR: [{ images: { none: {} } }, { description: "" }, { specs: { equals: {} }, category: { kind: { not: "accessory" } } }],
 };
 
+// Le prix d'un état dans la liste du Stock (20/12) : le moins cher, et s'il y en a d'autres (« dès »). Les variantes en
+// stock d'abord ; en rupture, toutes, pour que le prix reste lisible. Null : aucun exemplaire de cet état.
+function priceOf(variants: { condition: string; stock: number; price: number }[], condition: "new" | "refurbished") {
+  const all = variants.filter((variant) => variant.condition === condition);
+  const inStock = all.filter((variant) => variant.stock > 0);
+  const prices = (inStock.length > 0 ? inStock : all).map((variant) => variant.price);
+  if (prices.length === 0) return null;
+  const from = Math.min(...prices);
+  return { from, several: prices.some((price) => price !== from) };
+}
+
 export async function listAdminProducts(query: AdminProductListQuery, seesCosts = false) {
   const where: Prisma.ProductWhereInput = {
     ...scopeWhere(query),
@@ -104,6 +115,7 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
       ...(description.trim() ? [] : ["description"]),
       ...(product.category.kind === "accessory" || Object.keys((specs ?? {}) as object).length > 0 ? [] : ["caractéristiques"]),
     ],
+    prices: { new: priceOf(variants, "new"), refurbished: priceOf(variants, "refurbished") },
     // Le moins cher des occasions encore en stock (10/12) : le pendant de `newPrice`.
     usedPrice: variants.filter((v) => v.condition === "refurbished" && v.stock > 0).reduce<number | null>((min, v) => (min === null || v.price < min ? v.price : min), null),
     image: images[0]?.url ?? null,
