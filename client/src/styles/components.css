@@ -265,8 +265,6 @@
   .banner-edge {
     border: 1px solid color-mix(in srgb, var(--brand-blue) 32%, var(--line));
     box-shadow:
-      inset 16px 0 26px -18px var(--brand-red),
-      inset -16px 0 26px -18px var(--brand-blue),
       0 18px 40px -22px rgb(61 75 255 / 0.45);
   }
   @media (hover: none) {
