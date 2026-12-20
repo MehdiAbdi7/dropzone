@@ -180,7 +180,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
               <ChoiceTile
                 checked={fulfillment === "pickup"}
                 title="Réservation au magasin"
-                text="Sans frais, payé au magasin."
+                text="Avance demandée, le reste au magasin."
                 icon={<StoreIcon size={24} />}
               >
                 <input type="radio" value="pickup" {...register("fulfillment")} />
@@ -198,7 +198,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
               id="phone"
               label="Téléphone"
               error={errors.phone?.message}
-              hint={fulfillment === "delivery" ? "Le magasin vous appelle pour confirmer." : "Pour vous prévenir si besoin."}
+              hint={fulfillment === "delivery" ? "Le magasin vous appelle pour confirmer." : "Le magasin vous appelle pour confirmer."}
             >
               <input {...register("phone")} {...fieldProps("phone")} className="input" type="tel" autoComplete="tel" inputMode="tel" placeholder="0555 12 34 56" />
             </Field>

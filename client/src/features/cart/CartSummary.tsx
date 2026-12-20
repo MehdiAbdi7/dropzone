@@ -33,7 +33,7 @@ export default function CartSummary({
         </div>
       </dl>
       <p className="text-xs text-ink-muted">
-        {pickup ? "Paiement au magasin, quand vous récupérez votre commande." : `Paiement à la livraison. ${FREE_SHIPPING_LABEL}`}
+        {pickup ? "Une avance valide la réservation, le reste se paie au magasin." : `Paiement à la livraison. ${FREE_SHIPPING_LABEL}`}
       </p>
       {children}
     </aside>
