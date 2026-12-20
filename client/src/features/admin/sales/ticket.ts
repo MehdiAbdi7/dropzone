@@ -140,11 +140,13 @@ const isPhone = (value: string) => /^0[2-7]\d{8}$/.test(value.replace(/[\s.-]/g,
 
 // Les variantes d'UN modèle parmi ce que la recherche par mots a trouvé (chercher « iPhone 15 Pro »
 // renvoie aussi « iPhone 15 Pro Max »). Aucun nom identique (nom de modèle de la série différent du
-// nom du produit) : on garde tout, mieux vaut trop que rien.
+// nom du produit) : on garde ce qui reste, mais jamais un modèle voisin dont le nom ne fait que PROLONGER celui
+// choisi (« iPhone 17 » ne reçoit pas « iPhone 17 Pro », 20/12).
 export function hitsOfModel(hits: VariantHit[], modelName: string): VariantHit[] {
   const wanted = modelName.trim().toLowerCase();
-  const exact = hits.filter((hit) => hit.productName.trim().toLowerCase() === wanted);
-  return exact.length > 0 ? exact : hits;
+  const nameOf = (hit: VariantHit) => hit.productName.trim().toLowerCase();
+  const exact = hits.filter((hit) => nameOf(hit) === wanted);
+  return exact.length > 0 ? exact : hits.filter((hit) => !nameOf(hit).startsWith(`${wanted} `));
 }
 
 // Le nom : 3 caractères au minimum, comme le serveur (obligatoire depuis le 16/12).

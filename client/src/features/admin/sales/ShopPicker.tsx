@@ -405,8 +405,10 @@ function Variants({
   const [condition, setCondition] = useState<Condition>(undefined);
   // L'appareil dont on regarde la fiche (bouton « Détail » des cartes).
   const [detail, setDetail] = useState<VariantHit | null>(null);
-  const { data, isError, isFetching } = useSearchVariantsQuery({ q: model.name, category: category.slug, condition, limit: 200 });
-  const hits = data ? hitsOfModel(data.hits, model.name) : [];
+  // On cherche TOUS les états puis on filtre ici : le modèle est reconnu à son nom dans tous les états, sinon un modèle
+  // sans occasion (l'iPhone 17) se voyait attribuer celles de son voisin (l'iPhone 17 Pro) (20/12).
+  const { data, isError, isFetching } = useSearchVariantsQuery({ q: model.name, category: category.slug, limit: 200 });
+  const hits = data ? hitsOfModel(data.hits, model.name).filter((hit) => !condition || hit.condition === condition) : [];
   const states: { value: Condition; label: string }[] = [
     { value: undefined, label: "Tous les états" },
     { value: "new", label: CONDITION_LABELS.new },
