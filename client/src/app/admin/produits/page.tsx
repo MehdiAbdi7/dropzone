@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { SearchIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, useDeleteProductMutation, type AdminProductFilters, type AdminProductRow } from "@/features/admin/api/productsApi";
 import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
@@ -140,74 +142,83 @@ function Products() {
       {/* Le titre est déjà dit par le sous-onglet « Produits » : la hauteur va aux produits. */}
       <h1 className="sr-only">Produits</h1>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Chercher un produit</span>
-          <input
-            className="input"
-            type="search"
-            placeholder="Chercher…"
-            value={q}
-            onChange={(event) => {
-              setQ(event.target.value);
+      {/* Un cadre néon comme les autres pages (20/12) : la recherche et ses boutons, puis quatre cases de même largeur. */}
+      <div className="card flex flex-col gap-3 p-3">
+        <div className="flex items-center gap-2">
+          <label className="admin-search min-w-0 flex-1">
+            <span className="sr-only">Chercher un produit</span>
+            <SearchIcon size={18} />
+            <input
+              className="input"
+              type="search"
+              autoComplete="off"
+              placeholder="Chercher un produit…"
+              value={q}
+              onChange={(event) => {
+                setQ(event.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+          <button type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+            Rayon ▾
+          </button>
+          <CanEdit>
+            <Link href={newHref} className="btn btn-primary" aria-label="Nouveau produit">
+              +<span className="hidden sm:inline"> Nouveau produit</span>
+            </Link>
+          </CanEdit>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Select
+            label="État"
+            value={condition}
+            options={CONDITIONS}
+            onChange={(value) => {
+              setCondition(value as (typeof CONDITIONS)[number][0]);
               setPage(1);
             }}
           />
-        </label>
-        <button type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
-          Rayon ▾
-        </button>
-        <CanEdit>
-          <Link href={newHref} className="btn btn-primary" aria-label="Nouveau produit">
-            +<span className="hidden sm:inline"> Nouveau produit</span>
-          </Link>
-        </CanEdit>
-      </div>
-
-      {/* Sur ordinateur, Exporter est au bout de la ligne des filtres (20/12, demande de Mehdi : loin de Modifier et
-          Supprimer) ; sur téléphone, seul sur sa ligne. */}
-      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <Select
-          label="État"
-          value={condition}
-          options={CONDITIONS}
-          onChange={(value) => {
-            setCondition(value as (typeof CONDITIONS)[number][0]);
-            setPage(1);
-          }}
-        />
-        <Select
-          label="Afficher"
-          value={view}
-          options={VIEWS.map(([value, label]) => [value, label] as const)}
-          onChange={(value) => {
-            setView(value);
-            setPage(1);
-          }}
-        />
-        <Select
-          label="Trier"
-          value={sort}
-          options={SORTS}
-          onChange={(value) => {
-            setSort(value as (typeof SORTS)[number][0]);
-            setPage(1);
-          }}
-        />
-        <div className="col-span-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:ml-auto sm:flex sm:justify-end">
-          <div role="group" aria-label="Affichage de la liste" className="segmented min-w-0">
-            {LAYOUTS.map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)}>
-                {label}
-              </button>
-            ))}
+          <Select
+            label="Montrer"
+            value={view}
+            options={VIEWS.map(([value, label]) => [value, label] as const)}
+            onChange={(value) => {
+              setView(value);
+              setPage(1);
+            }}
+          />
+          <Select
+            label="Trier par"
+            value={sort}
+            options={SORTS}
+            onChange={(value) => {
+              setSort(value as (typeof SORTS)[number][0]);
+              setPage(1);
+            }}
+          />
+          <div className="min-w-0">
+            <span className={LABEL}>Fichier</span>
+            <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
           </div>
-          <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
         </div>
       </div>
 
-      <div className="space-y-3 sm:pt-3">
-          <RayonHeader selection={selection} onSelect={select} />
+      <div className="space-y-3">
+          {/* Le choix Tableau ou Cartes est au bout du titre de la liste : on voit qu'il ne change que la liste. */}
+          <RayonHeader
+            selection={selection}
+            onSelect={select}
+            aside={
+              <div role="group" aria-label="Affichage de la liste" className="segmented">
+                {LAYOUTS.map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            }
+          />
           {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}
           {error ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm">
@@ -218,16 +229,16 @@ function Products() {
             </div>
           ) : null}
 
-          {/* Deux façons de lister (20/12, choix Tableau ou Cartes) : le tableau, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
+          {/* Deux façons de lister (20/12, choix Tableau ou Cartes ; les cartes posent la photo sur le socle de la boutique) : le tableau, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
               colonnes Neuf et Occasion (ou la seule choisie), prix et quantité, et deux petites icônes au bout ; sur
               téléphone la photo, le nom, une ligne par état, et une flèche ; les cartes, la photo en grand, les deux états et deux icônes. Toucher la ligne ou la carte ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
           {layout === "cards" ? (
             <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 sm:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]" aria-busy={isFetching}>
               {rows?.map((product) => (
-                <li key={product.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:bg-surface-2/60">
+                <li key={product.id} className="card flex flex-col overflow-hidden rounded-xl">
                   <button type="button" className="flex flex-1 flex-col text-left" onClick={() => setOpened(product.id)}>
-                    <span className="relative block aspect-[4/3] w-full bg-surface-2">
-                      <ProductImage src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" className="p-3" />
+                    <span className="relative block aspect-[4/3] w-full bg-surface-2/40">
+                      <StandPhoto src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" />
                     </span>
                     <span className="flex flex-1 flex-col gap-1 p-2.5">
                       <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
@@ -259,7 +270,7 @@ function Products() {
               {rows?.length === 0 ? <li className="col-span-full p-6 text-sm text-ink-muted">Aucun produit.</li> : null}
             </ul>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-line bg-surface">
+            <div className="card overflow-hidden rounded-xl">
               <div className="hidden items-center border-b border-line bg-surface-2/60 text-xs font-bold tracking-wide text-ink-muted uppercase sm:flex">
                 <span className={`${columns} flex-1 px-4 py-2`}>
                   <span>Produit</span>
@@ -407,12 +418,15 @@ function Icon({ d }: { d: string }) {
   );
 }
 
+// Le petit titre au-dessus de chaque case des filtres : on sait ce que chacune règle.
+const LABEL = "mb-1 block text-xs font-semibold";
+
 // Une liste déroulante compacte : les filtres tiennent sur une ligne.
 function Select({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (value: string) => void }) {
   return (
     <label className="min-w-0">
-      <span className="sr-only">{label}</span>
-      <select className="input min-h-10 w-full py-1 text-sm sm:w-auto" value={value} onChange={(event) => onChange(event.target.value)}>
+      <span className={LABEL}>{label}</span>
+      <select className="admin-select w-full" value={value} onChange={(event) => onChange(event.target.value)}>
         {options.map(([key, name]) => (
           <option key={key} value={key}>
             {name}
