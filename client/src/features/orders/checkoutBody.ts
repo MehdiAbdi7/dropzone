@@ -12,14 +12,10 @@ export type CheckoutValues = {
   note?: string;
   acceptTerms: boolean;
   acceptLimitations: boolean;
-  pickupDate: string;
-  pickupTime: string;
-  // « two_days » : un jour et une heure, jusqu'à la fermeture du magasin ; « unlimited » : sans date, contre une avance BaridiMob (18/11).
-  reservationMode: "two_days" | "unlimited";
 };
 
-// Le corps de POST /orders (14/11) : une livraison avec son adresse, un retrait avec son jour
-// et son heure. Une remarque vide n'est pas envoyée.
+// Le corps de POST /orders (14/11) : une livraison avec son adresse ; une réservation sans rien de plus (20/12 : l'avance
+// est fixée par le serveur). Une remarque vide n'est pas envoyée.
 export function checkoutBody(
   fulfillment: Fulfillment,
   values: CheckoutValues,
@@ -36,13 +32,5 @@ export function checkoutBody(
   };
   return fulfillment === "delivery"
     ? { ...base, fulfillment, wilaya: values.wilaya, commune: values.commune, address: values.address }
-    : values.reservationMode === "unlimited"
-      ? { ...base, fulfillment, reservationMode: "unlimited" as const }
-      : {
-          ...base,
-          fulfillment,
-          reservationMode: "two_days" as const,
-          pickupDate: values.pickupDate,
-          pickupTime: values.pickupTime,
-        };
+    : { ...base, fulfillment };
 }

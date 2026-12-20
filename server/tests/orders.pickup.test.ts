@@ -39,89 +39,23 @@ afterEach(() => {
 });
 
 describe("POST /orders en retrait au magasin", () => {
-  it("réserve l'appareil : stock retiré, sans frais de livraison, réservé jusqu'à la fermeture le jour choisi", async () => {
+  it("réserve l'appareil : stock retiré, sans frais de livraison, sans jour ni fin de réservation", async () => {
+    await prisma.storeSettings.update({ where: { id: 1 }, data: { reservationAdvance: 3_000, ccpNumber: "0012345678 90" } });
     const before = await stockOf("IP-NEW-256");
-    const response = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(TOMORROW, "15:30"));
+    const response = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup" });
+    await prisma.storeSettings.update({ where: { id: 1 }, data: { reservationAdvance: 0, ccpNumber: "" } });
     expect(response.status).toBe(201);
-    expect(response.body.data).toMatchObject({ type: "pickup", pickupDate: "2026-11-15", pickupTime: "15:30" });
     expect(await stockOf("IP-NEW-256")).toBe(before - 1);
 
     const order = await prisma.order.findFirstOrThrow();
-    expect(order).toMatchObject({ status: "reserved", type: "pickup", shippingFee: 0, wilaya: null, address: null });
+    expect(order).toMatchObject({ status: "reserved", type: "pickup", shippingFee: 0, wilaya: null, address: null, reservedUntil: null });
     expect(order.total).toBe(order.subtotal);
-    // Fermeture à 20h (horaires de départ) le 15/11 à Alger : 19h UTC, et non minuit.
-    expect(order.reservedUntil?.toISOString()).toBe("2026-11-15T19:00:00.000Z");
   });
 
   it("numérote chaque commande dans sa journée", async () => {
     const first = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(TODAY, "15:00"));
     const second = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }]);
     expect([first.body.data.dailyNumber, second.body.data.dailyNumber]).toEqual([1, 2]);
-  });
-
-  it("refuse un créneau hors des horaires, déjà passé, ou un jour fermé", async () => {
-    const tooLate = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(TODAY, "20:00"));
-    expect(tooLate.status).toBe(400);
-    expect(tooLate.body.error.message).toBe("Ce créneau n'est pas disponible");
-
-    const past = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(TODAY, "09:30"));
-    expect(past.status).toBe(400);
-
-    // Le 15/11/2026 est un dimanche (0) : un jour fermé n'est jamais proposé.
-    await prisma.storeSettings.update({ where: { id: 1 }, data: { closedDays: [0] } });
-    const closed = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(TOMORROW, "15:30"));
-    expect(closed.status).toBe(400);
-    expect(await prisma.order.count()).toBe(0);
-  });
-
-  it("saute le jour fermé : le lundi prend sa place parmi les deux jours proposés", async () => {
-    await prisma.storeSettings.update({ where: { id: 1 }, data: { closedDays: [0] } });
-    const response = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(DAY_AFTER, "15:30"));
-    expect(response.status).toBe(201);
-    expect(response.body.data).toMatchObject({ pickupDate: DAY_AFTER });
-  });
-
-  it("refuse un jour qui n'est pas l'un des deux proposés", async () => {
-    // À 10h le samedi, les deux jours sont samedi et dimanche : lundi n'est pas encore ouvert.
-    const tooFar = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(DAY_AFTER, "15:30"));
-    expect(tooFar.status).toBe(400);
-    expect(tooFar.body.error.message).toBe("Ce créneau n'est pas disponible");
-    expect(await prisma.order.count()).toBe(0);
-  });
-
-  it("refuse l'ancien format « today » / « tomorrow » et une date mal écrite", async () => {
-    const old = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {
-      ...pickup(TODAY, "15:00"),
-      pickupDate: undefined,
-      pickupDay: "today",
-    });
-    expect(old.status).toBe(400);
-    const wrong = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup("demain", "15:00"));
-    expect(wrong.status).toBe(400);
-  });
-
-  // Les stories d'affaires sortent à 21h : la nuit, le client réserve pour demain ou après-demain.
-  it("la nuit, propose demain et après-demain, et plus aujourd'hui", async () => {
-    vi.setSystemTime(at("2026-11-14T21:30"));
-    const today = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(TODAY, "19:30"));
-    expect(today.status).toBe(400);
-
-    const tomorrow = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(TOMORROW, "09:00"));
-    expect(tomorrow.status).toBe(201);
-    const dayAfter = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(DAY_AFTER, "09:00"));
-    expect(dayAfter.status).toBe(201);
-    expect(dayAfter.body.data).toMatchObject({ pickupDate: DAY_AFTER });
-
-    const order = await prisma.order.findFirstOrThrow({ orderBy: { id: "desc" } });
-    expect(order.reservedUntil?.toISOString()).toBe("2026-11-16T19:00:00.000Z");
-  });
-
-  it("suit l'heure de fermeture réglée par le magasin le jour de la réservation", async () => {
-    await prisma.storeSettings.update({ where: { id: 1 }, data: { closingTime: "18:30" } });
-    const response = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], pickup(TOMORROW, "15:30"));
-    expect(response.status).toBe(201);
-    const order = await prisma.order.findFirstOrThrow();
-    expect(order.reservedUntil?.toISOString()).toBe("2026-11-15T17:30:00.000Z");
   });
 
   it("n'exige pas d'adresse pour un retrait, et l'exige toujours pour une livraison", async () => {

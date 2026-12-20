@@ -60,16 +60,16 @@ describe("slipRows", () => {
 
   it("réservation illimitée : l'avance par BaridiMob, puis le reste au magasin le jour de la venue", () => {
     expect(slipRows(unlimited()).payNote).toBe(
-      `Avance à envoyer par BaridiMob : ${formatPrice(20_000)}. Reste à payer au magasin le jour de votre venue : ${formatPrice(139_000)}.`,
+      `Avance à verser : ${formatPrice(20_000)}. Reste à payer au magasin le jour de votre venue : ${formatPrice(139_000)}.`,
     );
     expect(slipRows(unlimited({ advancePaidAt: "2026-11-16T10:00:00.000Z" })).payNote).toBe(
-      `Avance reçue par BaridiMob : ${formatPrice(20_000)}. Reste à payer au magasin le jour de votre venue : ${formatPrice(139_000)}.`,
+      `Avance reçue : ${formatPrice(20_000)}. Reste à payer au magasin le jour de votre venue : ${formatPrice(139_000)}.`,
     );
   });
 
   it("réservation illimitée récupérée : l'avance et le reste sont payés", () => {
     expect(slipRows(unlimited({ status: "picked_up", advancePaidAt: "2026-11-16T10:00:00.000Z" })).payNote).toBe(
-      `Avance payée par BaridiMob : ${formatPrice(20_000)}. Reste payé au magasin : ${formatPrice(139_000)}.`,
+      `Avance payée : ${formatPrice(20_000)}. Reste payé au magasin : ${formatPrice(139_000)}.`,
     );
   });
 
@@ -116,7 +116,7 @@ describe("Le bon d'une réservation illimitée dont l'avance est reçue (12/12)"
   const received = { ...order({ type: "pickup", status: "reserved", reservationMode: "unlimited" }), advanceAmount: 20_000, advancePaidAt: "2026-11-16T10:00:00.000Z" };
   it("détaille l'avance reçue et le reste à payer", () => {
     const split = slipRows(received).split;
-    expect(split?.advance.label).toBe("Avance reçue par BaridiMob");
+    expect(split?.advance.label).toBe("Avance reçue");
     expect(split?.rest.label).toContain("Reste à payer au magasin");
     expect(split?.advance.amount).toContain("20");
   });

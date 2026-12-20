@@ -47,7 +47,7 @@ export default function PosterColumn({
           className="poster-glow"
           style={{ background: `radial-gradient(closest-side, ${glowColor(model.posterColor, palette)}, transparent 75%)` }}
         />
-        <StandPhoto src={model.image} alt="" sizes="(min-width: 768px) 25vw, 78vw" priority={priority} />
+        <StandPhoto src={model.image} alt="" sizes="(min-width: 768px) 25vw, 78vw" priority={priority} plinth={false} />
       </div>
       <h2 className={`poster-name text-lg font-bold text-ink ${status ? "line-through" : ""}`}>{model.name}</h2>
 

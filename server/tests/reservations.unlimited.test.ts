@@ -44,7 +44,7 @@ describe("Réglages de la réservation illimitée", () => {
   it("l'admin règle l'avance et le numéro ; le public ne voit que le montant", async () => {
     await configure(25_000, "0079 9999");
     const { agent } = await loginAs("admin", "autre@test.dz");
-    expect((await agent.get("/admin/store/reservation")).body.data).toEqual({ advance: 25_000, baridiNumber: "0079 9999" });
+    expect((await agent.get("/admin/store/reservation")).body.data).toEqual({ advance: 25_000, baridiNumber: "0079 9999", ccpNumber: "" });
     const publicOffer = await request(app).get("/store/reservation");
     expect(publicOffer.body.data).toEqual({ unlimitedAdvance: 25_000 });
     expect(JSON.stringify(publicOffer.body)).not.toContain("0079");
@@ -96,20 +96,6 @@ describe("Commander une réservation illimitée", () => {
     expect(response.status).toBe(400);
   });
 
-  it("la réservation de deux jours marche toujours et exige un créneau", async () => {
-    await configure();
-    const without = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], { fulfillment: "pickup", reservationMode: "two_days" });
-    expect(without.status).toBe(400);
-    const ok = await previewThenOrder([{ reference: "IP-NEW-256", quantity: 1 }], {
-      fulfillment: "pickup",
-      pickupDate: "2026-11-18",
-      pickupTime: "15:00",
-    });
-    expect(ok.status).toBe(201);
-    const order = await prisma.order.findUniqueOrThrow({ where: { number: ok.body.data.number } });
-    expect(order).toMatchObject({ reservationMode: "two_days", advanceAmount: null });
-    expect(order.reservedUntil).not.toBeNull();
-  });
 });
 
 describe("Le numéro BaridiMob et l'avance", () => {

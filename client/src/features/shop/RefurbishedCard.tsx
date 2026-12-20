@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import AddToCartButton from "@/features/cart/AddToCartButton";
 import BatteryGauge from "@/features/products/BatteryGauge";
@@ -44,6 +45,7 @@ export default function RefurbishedCard({
   const own = unitRows(variant);
   // Le nombre de cycles est rangé dans le tableau : il ne se répète pas en tête de fiche.
   const details = chargeCycles(variant.details) === null ? variant.details : null;
+  const summary = [color, variant.options.Stockage].filter(Boolean).join(" · ");
   const colorRow: [string, ReactNode][] = color
     ? [
         [
@@ -72,7 +74,13 @@ export default function RefurbishedCard({
       {details || typeof variant.grade === "number" ? (
         // La note remonte à côté du schéma seulement quand elle est seule : un texte passerait sous le schéma.
         <header className={`flex items-start justify-between gap-3 ${details ? "" : "lg:-mb-12"}`}>
-          <p className="min-w-0 break-words font-semibold">{details}</p>
+          <div className="min-w-0">
+            {/* Sous lg, la place à gauche de la note restait vide (20/12) : l'état, la couleur et le stockage de cet appareil.
+                Sur ordinateur, le schéma remonte à cet endroit. */}
+            <p className="font-display text-xl font-bold lg:hidden">{CONDITION_LABELS.refurbished}</p>
+            {summary ? <p className="text-sm text-ink-muted lg:hidden">{summary}</p> : null}
+            {details ? <p className="break-words font-semibold max-lg:mt-1">{details}</p> : null}
+          </div>
           {typeof variant.grade === "number" ? (
             <GradeBadge grade={variant.grade} />
           ) : null}

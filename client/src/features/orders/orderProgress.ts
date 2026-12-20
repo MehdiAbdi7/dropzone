@@ -52,7 +52,7 @@ export function advanceSplit(order: Payment & Pick<OrderDetail, "total">) {
   const advance = order.advanceAmount ?? 0;
   const finished = isFinished(order.status);
   return {
-    advanceLabel: finished ? "Avance payée par BaridiMob" : order.advancePaidAt ? "Avance reçue par BaridiMob" : "Avance à envoyer par BaridiMob",
+    advanceLabel: finished ? "Avance payée" : order.advancePaidAt ? "Avance reçue" : "Avance à verser",
     advance,
     restLabel: finished ? "Reste payé au magasin" : "Reste à payer au magasin le jour de votre venue",
     rest: order.total - advance,

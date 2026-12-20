@@ -21,7 +21,7 @@ export function reservationWhere(order: {
 }): string | null {
   if (order.type !== "pickup") return null;
   if (order.reservationMode === "unlimited") {
-    return `Réservation illimitée au magasin (avance de ${formatPrice(order.advanceAmount ?? 0)})`;
+    return `Réservation au magasin (avance de ${formatPrice(order.advanceAmount ?? 0)})`;
   }
   return order.pickupDate && order.pickupTime ? `Réservation au magasin ${pickupLabel(order.pickupDate, order.pickupTime)}` : null;
 }

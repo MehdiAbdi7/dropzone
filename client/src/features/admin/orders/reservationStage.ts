@@ -1,5 +1,5 @@
-// L'étape d'une réservation illimitée avec avance BaridiMob (18/11), vue du magasin : « call » (le magasin doit
-// encore appeler le client et lui envoyer le numéro), « advance » (le numéro est envoyé, le magasin attend
+// L'étape d'une réservation avec avance, vue du magasin : « call » (le magasin doit
+// encore appeler le client et lui envoyer les numéros), « advance » (les numéros sont envoyés, le magasin attend
 // l'avance), « confirmed » (l'avance est reçue : la réservation est confirmée, « en cours »). null pour une
 // réservation de deux jours, qui n'a pas d'avance.
 export type UnlimitedStage = "call" | "advance" | "confirmed";

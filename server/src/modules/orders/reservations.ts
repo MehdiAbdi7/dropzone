@@ -12,6 +12,10 @@ export async function restockItems(tx: Tx, items: { reference: string; quantity:
   await refreshMinPrice(tx, items.map((item) => item.productId));
 }
 
+// Le délai pour verser l'avance et envoyer son reçu (20/12) : 24 h à partir de l'envoi des numéros. Passé ce délai, la
+// réservation expire comme un retrait non récupéré (`reservedUntil`, ci-dessous).
+export const advanceDeadline = (now: Date) => new Date(now.getTime() + 24 * 60 * 60 * 1000);
+
 // Les retraits non récupérés (14/11) : après la fermeture du magasin le jour choisi (`reservedUntil`, 19/11 : ce
 // n'est plus minuit), la commande passe « expirée » et ses articles reviennent en stock. Rien ne tourne à
 // l'heure dite (l'API dort sur Render) : cette fonction est appelée à la lecture (releaseReservationsMiddleware),

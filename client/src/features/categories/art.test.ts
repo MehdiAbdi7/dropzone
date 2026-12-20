@@ -153,7 +153,8 @@ describe("withStand", () => {
   });
 
   it("garde un appareil qui dépasse du socle", () => {
-    const result = withStand({ minX: 0, minY: 0, width: 1, height: 0.8 });
-    expect(result).toEqual({ minX: 0, minY: 0, width: 1, height: 0.8 });
+    // Le socle descend sous le cadre : la zone de départ commence plus bas que lui.
+    const result = withStand({ minX: 0, minY: -0.2, width: 1, height: 1 });
+    expect(result).toEqual({ minX: 0, minY: -0.2, width: 1, height: 1 });
   });
 });

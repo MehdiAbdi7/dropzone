@@ -16,8 +16,8 @@ export async function addOrderPhoto(orderId: number, file: Express.Multer.File |
   return prisma.$transaction(async (tx) => {
     // Le verrou : deux envois en même temps ne dépassent pas la limite, et une confirmation au même instant passe avant ou après.
     await lockOrder(tx, orderId);
-    const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { type: true, status: true, _count: { select: { photos: true } } } });
-    const waiting = (order.type === "delivery" && order.status === "pending") || (order.type === "pickup" && order.status === "reserved");
+    const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { type: true, status: true, advancePaidAt: true, _count: { select: { photos: true } } } });
+    const waiting = (order.type === "delivery" && order.status === "pending") || (order.type === "pickup" && order.status === "reserved" && !order.advancePaidAt);
     if (!waiting) throw new AppError(409, "Les photos s'ajoutent tant que la commande n'est pas confirmée");
     if (order._count.photos >= MAX_ORDER_PHOTOS) throw new AppError(409, `${MAX_ORDER_PHOTOS} photos au maximum par commande`);
     return tx.orderPhoto.create({ data: { orderId, mimeType, data }, select: { id: true } });

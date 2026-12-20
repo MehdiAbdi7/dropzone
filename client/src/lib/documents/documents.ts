@@ -140,7 +140,7 @@ export function ticketDoc(paper: Paper, shop: Shop): Doc {
         ? [...(paid > 0 ? [row("Déjà payé", formatPrice(paid))] : []), row("À payer à la livraison", formatPrice(paper.total - paid), true)]
         : [row("Net à payer", formatPrice(paper.total), true)]),
       // Une réservation illimitée récupérée (12/12) : l'avance venue par BaridiMob, puis le reste payé ce jour-là au magasin.
-      ...(paper.advance ? [row("Avance reçue par BaridiMob", formatPrice(paper.advance)), row("Reste payé au magasin", formatPrice(paper.total - paper.advance), true)] : []),
+      ...(paper.advance ? [row("Avance déjà reçue", formatPrice(paper.advance)), row("Reste payé au magasin", formatPrice(paper.total - paper.advance), true)] : []),
       ...(taken > 0 ? [row("Repris au client", formatPrice(taken)), row(paper.total >= taken ? "Différence payée" : "Rendu au client", formatPrice(Math.abs(paper.total - taken)), true)] : []),
       ...(method && !unpaid ? [line("text", paper.advance ? `Reste payé : ${method}` : `Payé : ${method}`)] : []),
       ...mention(shop),
@@ -192,7 +192,7 @@ export function orderFormDoc(paper: Paper, shop: Shop): Doc {
       ...shipping(paper),
       row("Total", formatPrice(paper.total), true),
       ...(paper.advance
-        ? [row("Avance reçue par BaridiMob", formatPrice(paper.advance)), row("Reste à payer au magasin", formatPrice(paper.total - paper.advance), true)]
+        ? [row("Avance déjà reçue", formatPrice(paper.advance)), row("Reste à payer au magasin", formatPrice(paper.total - paper.advance), true)]
         : paid > 0 ? [row("Déjà payé", formatPrice(paid)), row("Reste à payer", formatPrice(paper.total - paid), true)] : [line("bold", `À payer ${place}`)]),
       ...mention(shop),
       rule,

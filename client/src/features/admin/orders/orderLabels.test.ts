@@ -16,7 +16,7 @@ describe("receptionLabel", () => {
   it("une réservation illimitée dit son avance, sans date", () => {
     expect(
       receptionLabel({ type: "pickup", wilaya: null, pickupDate: null, pickupTime: null, reservationMode: "unlimited", advanceAmount: 20_000 }),
-    ).toMatch(/^Réservation illimitée · avance 20.000/);
+    ).toMatch(/^Réservation · avance 20.000/);
   });
 
   it("une vente au magasin le dit simplement", () => {

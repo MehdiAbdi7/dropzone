@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import { useChangeStatusMutation, useReceiveAdvanceMutation, useShareBaridiNumberMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
+import { useChangeStatusMutation, useReceiveAdvanceMutation, useSetAdvanceMutation, useShareBaridiNumberMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
 import CollectDelivery from "@/features/admin/deliveries/CollectDelivery";
 import ReturnDelivery from "@/features/admin/deliveries/ReturnDelivery";
 import { errorMessage } from "@/lib/errors";
@@ -43,7 +43,7 @@ export default function StepActions({ order }: { order: AdminOrder }) {
     <div className="space-y-4">
       {order.status === "delivered" ? <CollectDelivery orderId={order.id} total={order.total} /> : null}
 
-      {pickup && order.status === "reserved" && order.reservationMode === "unlimited" ? <BaridiActions order={order} /> : null}
+      {pickup && order.status === "reserved" && order.reservationMode === "unlimited" ? <AdvanceActions order={order} /> : null}
 
       {pickup && order.status === "reserved" ? (
         <ValidatePickup
@@ -104,38 +104,64 @@ export default function StepActions({ order }: { order: AdminOrder }) {
   );
 }
 
-// La réservation illimitée avec avance BaridiMob (18/11), côté magasin. 1) On appelle le client ; « Envoyer le
-// numéro BaridiMob » le rend visible dans son suivi. 2) Quand le virement est arrivé, « Avance reçue » écrit
-// l'avance dans l'argent du jour (BaridiMob) et la réservation passe « en cours ». 3) Au retrait, « Valider la
-// réservation » n'encaisse que le reste.
-function BaridiActions({ order }: { order: AdminOrder }) {
+// La réservation avec avance, côté magasin. 1) On appelle le client ; « Envoyer les numéros » rend BaridiMob et CCP
+// visibles dans son suivi. 2) Il verse l'avance et envoie son reçu ; après vérification, « Valider la réservation reçue »
+// écrit l'avance dans l'argent du jour. 3) Au retrait, on n'encaisse que le reste.
+function AdvanceActions({ order }: { order: AdminOrder }) {
   const [share, shareState] = useShareBaridiNumberMutation();
   const [receive, receiveState] = useReceiveAdvanceMutation();
   const stage = unlimitedStage(order) ?? "call";
-  const error = shareState.error ?? receiveState.error;
+  const [method, setMethod] = useState<"baridimob" | "ccp">("baridimob");
+  const [change, changeState] = useSetAdvanceMutation();
+  const [amount, setAmount] = useState(String(order.advanceAmount ?? ""));
+  const error = shareState.error ?? receiveState.error ?? changeState.error;
   const advance = formatPrice(order.advanceAmount ?? 0);
 
   return (
-    <section aria-label="Avance BaridiMob" className="space-y-3 rounded-lg border border-line bg-surface-2 p-4">
+    <section aria-label="Avance de la réservation" className="space-y-3 rounded-lg border border-line bg-surface-2 p-4">
       <p className="font-display font-bold">
-        Réservation illimitée · avance {advance} · <span className={stage === "confirmed" ? "text-blue-ink" : "text-red"}>{unlimitedStageLabel(stage)}</span>
+        Réservation · avance {advance} · <span className={stage === "confirmed" ? "text-blue-ink" : "text-red"}>{unlimitedStageLabel(stage)}</span>
       </p>
+      {stage !== "confirmed" ? (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void change({ id: order.id, amount: Number(amount) });
+          }}
+        >
+          <label className="text-sm font-semibold">
+            <span className="label">Avance de cette commande (DA)</span>
+            <input className="input w-40" inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/\D/g, ""))} />
+          </label>
+          <button type="submit" className="btn btn-secondary" disabled={changeState.isLoading || Number(amount) <= 0 || Number(amount) === order.advanceAmount}>
+            Changer l&apos;avance
+          </button>
+        </form>
+      ) : null}
       {stage === "call" ? (
         <>
           <p className="text-sm text-ink-muted">
-            Appelez le client pour confirmer, puis envoyez-lui le numéro BaridiMob : il le verra dans le suivi de sa commande.
+            Appelez le client et dites-lui d&apos;ouvrir le suivi de sa commande, puis envoyez-lui les numéros BaridiMob et CCP. Il aura alors 1 jour pour envoyer son reçu, sinon l&apos;appareil revient en vente.
           </p>
           <button type="button" className="btn btn-primary" disabled={shareState.isLoading} onClick={() => share(order.id)}>
-            Envoyer le numéro BaridiMob
+            Envoyer les numéros
           </button>
         </>
       ) : null}
       {stage === "advance" ? (
         <>
           <p className="text-sm text-ink-muted">
-            Numéro envoyé au client ({order.baridiNumber}). Quand le virement de {advance} est arrivé, confirmez-le : il entre dans
-            l&apos;argent du jour en BaridiMob.
+            Numéros envoyés au client. Quand le versement de {advance} est arrivé, choisissez par où il est venu puis validez : il
+            entre dans l&apos;argent du jour.
           </p>
+          <div role="group" aria-label="Versement reçu par" className="segmented">
+            {(["baridimob", "ccp"] as const).map((value) => (
+              <button key={value} type="button" aria-pressed={method === value} onClick={() => setMethod(value)}>
+                {value === "ccp" ? "CCP" : "BaridiMob"}
+              </button>
+            ))}
+          </div>
           <p className="text-sm font-semibold">
             {!order.receipt
               ? "Le client n'a pas encore envoyé de reçu."
@@ -144,19 +170,19 @@ function BaridiActions({ order }: { order: AdminOrder }) {
                 : "Le client a envoyé son reçu : comparez-le avec « Voir le reçu », en haut, avant de confirmer."}
           </p>
           <ConfirmDialog
-            trigger="Avance reçue"
-            title={`Avance reçue pour la commande ${order.reference} ?`}
+            trigger="Valider la réservation reçue"
+            title={`Valider la réservation ${order.reference} ?`}
             confirmLabel="Oui, l'avance est reçue"
-            onConfirm={() => receive(order.id)}
+            onConfirm={() => receive({ id: order.id, method })}
           >
-            {advance} sont écrits dans l&apos;argent d&apos;aujourd&apos;hui (BaridiMob) et la réservation est confirmée. Ce clic ne se
-            défait pas.
+            {advance} sont écrits dans l&apos;argent d&apos;aujourd&apos;hui ({method === "ccp" ? "CCP" : "BaridiMob"}), la réservation est validée
+            et les photos envoyées au client sont effacées. Ce clic ne se défait pas.
           </ConfirmDialog>
         </>
       ) : null}
       {stage === "confirmed" ? (
         <p className="text-sm text-ink-muted">
-          Avance reçue : la réservation est confirmée. Le client ne paiera que {formatPrice(order.total - (order.advanceAmount ?? 0))} à son
+          Avance reçue : la réservation est validée. Le client ne paiera que {formatPrice(order.total - (order.advanceAmount ?? 0))} à son
           passage.
         </p>
       ) : null}

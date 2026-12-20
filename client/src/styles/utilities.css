@@ -419,6 +419,50 @@
     filter: drop-shadow(0 3px 2px var(--photo-shadow-near)) drop-shadow(0 8px 10px var(--photo-shadow-far));
   }
 
+  /* L'ombre de l'appareil posée sur le dessus du socle (20/12, demande de Mehdi) : un ovale foncé à l'endroit du contact.
+     Un simple dégradé, sans flou, donc gratuit à dessiner. Écrit avant la photo (`::before`), il passe dessous. */
+  .stand:not(.stand-bare) > .stand-photo::before,
+  .viewer-frame .viewer-layer::before,
+  .category-stand::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    translate: -50% 50%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.5) 55%, transparent);
+  }
+  /* Le bas de la place de la photo est la ligne de contact (voir `.stand-photo`). */
+  .stand:not(.stand-bare) > .stand-photo::before {
+    bottom: 0;
+    width: calc(var(--stand) * 0.7);
+    height: calc(var(--plinth-h) * 0.32);
+  }
+  .viewer-frame .viewer-layer::before {
+    --stand: min(84cqw, 135cqh);
+    --plinth-h: min(calc(var(--stand) * 0.3), 30cqh);
+    bottom: calc(8px + var(--plinth-h) * 0.7);
+    width: calc(var(--stand) * 0.7);
+    height: calc(var(--plinth-h) * 0.32);
+  }
+  .viewer-frame:has(> .viewer-neon) .viewer-layer::before {
+    --stand: calc(min(80cqw, 108cqh) * 0.82);
+    --plinth-h: min(calc(var(--stand) * 0.31), 30cqh);
+    bottom: calc(8px + min(80cqw, 108cqh) * 0.05 + var(--plinth-h) * 0.7);
+  }
+  @media (min-width: 1024px) {
+    .viewer-frame:has(> .viewer-neon) .viewer-layer::before {
+      --stand: calc(min(92cqw, 115cqh) * 0.82);
+      bottom: calc(8px + min(92cqw, 115cqh) * 0.05 + var(--plinth-h) * 0.7);
+    }
+  }
+  /* Catégories : sur le dessus du socle, dont le milieu est à 30 % de sa hauteur. */
+  .category-stand::after {
+    bottom: 70%;
+    width: 86%;
+    height: 34%;
+  }
+
   /* La page Accessoires sur téléphone (19/12) : au défilement rapide, des cartes arrivaient coupées sur fond noir.
      `drop-shadow` suit le contour de chaque appareil et se recalcule au dessin : remplacé par une ombre ovale au pied de
      la photo, un simple dégradé. */

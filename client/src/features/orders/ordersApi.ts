@@ -18,8 +18,7 @@ type CheckoutBase = {
 
 type CheckoutInput =
   | (CheckoutBase & { fulfillment: "delivery"; wilaya: string; commune: string; address: string })
-  | (CheckoutBase & { fulfillment: "pickup"; reservationMode: "two_days"; pickupDate: string; pickupTime: string })
-  | (CheckoutBase & { fulfillment: "pickup"; reservationMode: "unlimited" });
+  | (CheckoutBase & { fulfillment: "pickup" });
 
 export type PlacedOrder = {
   number: number;

@@ -1,3 +1,4 @@
+import { advanceDeadline } from "./reservations.js";
 import { prisma } from "../../config/db.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
@@ -18,11 +19,14 @@ export async function sendReceipt(where: Prisma.OrderWhereInput, file: Express.M
   if (!file) throw new AppError(400, "Choisissez la photo de votre reçu");
   const mimeType = imageTypeOf(file.buffer);
   if (!mimeType) throw new AppError(400, "La photo doit être au format JPEG, PNG ou WebP");
-  const order = await prisma.order.findFirst({ where, select: { id: true, type: true, status: true, reservationMode: true, baridiSharedAt: true, advancePaidAt: true } });
+  const order = await prisma.order.findFirst({ where, select: { id: true, type: true, status: true, reservationMode: true, baridiSharedAt: true, advancePaidAt: true, reservedUntil: true } });
   if (!order) throw new AppError(404, "Aucune commande ne correspond à ce numéro et ce téléphone");
   if (order.advancePaidAt) throw new AppError(409, "Votre avance est déjà reçue, il n'y a rien à envoyer");
   if (order.type !== "pickup" || order.reservationMode !== "unlimited" || order.status !== "reserved" || !order.baridiSharedAt) {
     throw new AppError(409, "Cette commande n'attend pas de reçu pour le moment");
+  }
+  if (order.reservedUntil && order.reservedUntil <= now) {
+    throw new AppError(409, "Le délai d'un jour est passé, appelez le magasin");
   }
   const data = new Uint8Array(file.buffer);
   await prisma.orderReceipt.upsert({
@@ -30,6 +34,8 @@ export async function sendReceipt(where: Prisma.OrderWhereInput, file: Express.M
     create: { orderId: order.id, mimeType, data, uploadedAt: now },
     update: { mimeType, data, uploadedAt: now, refusedAt: null, refusalReason: null },
   });
+  // Reçu envoyé à temps : le délai s'arrête, c'est au magasin de vérifier.
+  await prisma.order.update({ where: { id: order.id }, data: { reservedUntil: null } });
   // La même forme que dans le suivi : l'écran du client en déduit « envoyé, en cours de vérification ».
   return { uploadedAt: now, refusedAt: null, refusalReason: null };
 }
@@ -58,5 +64,7 @@ export async function refuseReceipt(orderId: number, reason: string, now: Date =
     if (!receipt) throw new AppError(404, "Le client n'a envoyé aucun reçu");
     throw new AppError(409, receipt.refusedAt ? "Ce reçu est déjà refusé" : "L'avance de cette réservation est déjà reçue");
   }
+  // Refusé : le client a de nouveau un jour pour en envoyer un autre.
+  await prisma.order.update({ where: { id: orderId }, data: { reservedUntil: advanceDeadline(now) } });
   return { orderId, refusedAt: now };
 }

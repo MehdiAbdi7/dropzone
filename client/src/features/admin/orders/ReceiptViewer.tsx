@@ -59,7 +59,7 @@ export default function ReceiptViewer({ order }: { order: AdminOrder }) {
             </p>
           ) : photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- une image en base64 de la base, pas un fichier du site
-            <img src={`data:${photo.mimeType};base64,${photo.data}`} alt={`Reçu BaridiMob envoyé par ${order.fullName}`} className="mx-auto max-h-[60vh] w-auto rounded-lg border border-line" />
+            <img src={`data:${photo.mimeType};base64,${photo.data}`} alt={`Reçu de versement envoyé par ${order.fullName}`} className="mx-auto max-h-[60vh] w-auto rounded-lg border border-line" />
           ) : (
             <p className="text-sm text-ink-muted">{isFetching ? "Chargement…" : "Aucune photo."}</p>
           )}

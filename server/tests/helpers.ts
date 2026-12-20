@@ -1,6 +1,8 @@
 import bcrypt from "bcryptjs";
 import request from "supertest";
 import app from "../src/app.js";
+import { algiersClosingTime, hoursOn } from "../src/utils/algiersTime.js";
+import { getStoreHours } from "../src/modules/store/store.service.js";
 import { prisma } from "../src/config/db.js";
 import type { Role } from "../src/generated/prisma/client.js";
 import { drainSoldMediaPurges } from "../src/middlewares/purgeSoldMedia.js";
@@ -239,7 +241,33 @@ export async function previewThenOrder(
   client: ReturnType<typeof request> | ReturnType<typeof request.agent> = request(app),
 ) {
   const preview = await request(app).post("/orders/preview").send({ items });
-  return client
-    .post("/orders")
-    .send({ items, ...customer, cartHash: preview.body.data.cartHash, ...extra });
+  const send = (body: Record<string, unknown>) =>
+    client.post("/orders").send({ items, ...customer, cartHash: preview.body.data.cartHash, ...body });
+  // Un jour et une heure : une réservation de deux jours d'avant le 20/12. On ne peut plus en créer, mais il en reste en
+  // base : leur expiration et leur retrait doivent continuer de marcher.
+  const { pickupDate, pickupTime, ...rest } = extra;
+  return typeof pickupDate === "string" ? legacyReservation(() => send(rest), pickupDate, String(pickupTime)) : send(extra);
+}
+
+// Passe la commande avec la règle d'aujourd'hui, puis lui donne la forme d'une réservation de deux jours.
+export async function legacyReservation(create: () => request.Test, pickupDate: string, pickupTime: string) {
+  const where = { id: 1 };
+  const before = await prisma.storeSettings.findUniqueOrThrow({ where, select: { reservationAdvance: true, baridiNumber: true } });
+  await prisma.storeSettings.update({ where, data: { reservationAdvance: 1, baridiNumber: "test" } });
+  const response = await create();
+  await prisma.storeSettings.update({ where, data: before });
+  if (response.status !== 201) return response;
+  const hours = await getStoreHours(prisma);
+  await prisma.order.update({
+    where: { number: response.body.data.number },
+    data: {
+      reservationMode: "two_days",
+      advanceAmount: null,
+      pickupDate: new Date(`${pickupDate}T00:00:00Z`),
+      pickupTime,
+      reservedUntil: algiersClosingTime(pickupDate, hoursOn(hours, pickupDate)!.closingTime),
+    },
+  });
+  Object.assign(response.body.data, { reservationMode: "two_days", advanceAmount: null, pickupDate, pickupTime });
+  return response;
 }

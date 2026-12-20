@@ -52,6 +52,7 @@ describe("réglages du magasin", () => {
         weekHours: {},
         reservationAdvance: 0,
         baridiNumber: "",
+        ccpNumber: "",
         costPinHash: null,
         costPinOfflineHash: null,
         onlineOrdersPaused: false,

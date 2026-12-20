@@ -11,7 +11,7 @@ export function pickupSteps(mode: OrderDetail["reservationMode"]): typeof PICKUP
   }
   return PICKUP_STEPS.map((step) =>
     step.status === "reserved"
-      ? { ...step, text: "Appareil réservé à votre nom, sans date limite. Vous le récupérez quand vous voulez et réglez le reste au magasin." }
+      ? { ...step, text: "Appareil réservé à votre nom. Une fois l'avance reçue, il est gardé sans date limite et vous réglez le reste au magasin." }
       : step,
   );
 }

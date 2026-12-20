@@ -260,6 +260,15 @@
       linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
       linear-gradient(90deg, color-mix(in srgb, var(--brand-blue) 75%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 75%, transparent) 18%, color-mix(in srgb, var(--brand-violet) 75%, transparent) 40%, color-mix(in srgb, var(--brand-pink) 76%, transparent) 62%, color-mix(in srgb, var(--brand-red) 76%, transparent) 82%, color-mix(in srgb, var(--brand-red) 76%, transparent) 100%) border-box;
   }
+  /* Le bandeau des occasions (20/12) : sa bordure de carte se perdait dans le fond clair. Un bord plus soutenu, une
+     lueur rouge à gauche et bleue à droite, et une ombre qui le détache. Pas de bordure en dégradé (03/12). */
+  .banner-edge {
+    border: 1px solid color-mix(in srgb, var(--brand-blue) 32%, var(--line));
+    box-shadow:
+      inset 16px 0 26px -18px var(--brand-red),
+      inset -16px 0 26px -18px var(--brand-blue),
+      0 18px 40px -22px rgb(61 75 255 / 0.45);
+  }
   @media (hover: none) {
     .card {
       backdrop-filter: none;
@@ -424,6 +433,10 @@
       height: 4rem;
     }
   }
+  /* 10/10 : le même vert foncé que la jauge de batterie (20/12). */
+  .grade-wheel[data-tone="top"] {
+    --tone: var(--color-green-deep);
+  }
   .grade-wheel[data-tone="fair"] {
     --tone: #e8a23a;
   }
@@ -450,17 +463,8 @@
     stroke: var(--tone);
     stroke-linecap: round;
     stroke-dasharray: var(--filled) 100;
-    animation: grade-fill 0.9s ease-out both;
-  }
-  @keyframes grade-fill {
-    from {
-      stroke-dasharray: 0 100;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .grade-ring {
-      animation: none;
-    }
+    /* La longueur suit la note qui monte (GradeBadge.tsx) ; la couleur change en fondu d'un palier au suivant. */
+    transition: stroke 0.35s ease;
   }
   .grade-value {
     font-family: var(--font-display);
@@ -1572,6 +1576,10 @@
     inset: 6px 6px calc(var(--stand-bottom, 8px) + var(--plinth-h) * 0.7);
     /* La photo passe toujours devant les néons, y compris quand ils pulsent. */
     z-index: 1;
+  }
+  /* Sans socle, rien à réserver sous l'appareil. */
+  .stand-bare .stand-photo {
+    inset: 6px;
   }
   .stand-photo img {
     padding: 0 !important;

@@ -5,7 +5,7 @@ import {
   phoneOrderProblem,
   phoneOrderShipping,
   phoneOrderTotal,
-  unlimitedReservationNote,
+  reservationNote,
   type PhoneOrderDraft,
 } from "./phoneOrder";
 import type { TicketLine } from "./ticket";
@@ -37,8 +37,6 @@ const delivery = (over: Partial<PhoneOrderDraft> = {}): PhoneOrderDraft => ({
 });
 const pickup = (over: Partial<PhoneOrderDraft> = {}): PhoneOrderDraft => ({
   ...emptyPhoneDraft("pickup"),
-  pickupDate: "2026-11-17",
-  pickupTime: "15:00",
   ...over,
 });
 
@@ -63,14 +61,8 @@ describe("phoneOrderProblem, livraison", () => {
 });
 
 describe("phoneOrderProblem, réservation", () => {
-  it("deux jours : le jour et l'heure sont obligatoires", () => {
+  it("rien à choisir : l'avance est fixée par le serveur", () => {
     expect(phoneOrderProblem(pickup())).toBeNull();
-    expect(phoneOrderProblem(pickup({ pickupDate: "" }))).toContain("jour");
-    expect(phoneOrderProblem(pickup({ pickupTime: "" }))).toContain("heure");
-  });
-
-  it("illimitée : rien d'autre à choisir", () => {
-    expect(phoneOrderProblem(pickup({ reservationMode: "unlimited", pickupDate: "", pickupTime: "" }))).toBeNull();
   });
 });
 
@@ -102,18 +94,12 @@ describe("buildPhoneOrderBody", () => {
     expect(body.note).toBe("rappeler avant 17h");
   });
 
-  it("réservation de deux jours : le jour et l'heure, jamais d'adresse ni de frais", () => {
+  it("réservation : ni jour, ni heure, ni adresse, ni frais", () => {
     const body = buildPhoneOrderBody(ticket, pickup());
-    expect(body).toMatchObject({ fulfillment: "pickup", reservationMode: "two_days", pickupDate: "2026-11-17", pickupTime: "15:00" });
-    expect(body).not.toHaveProperty("wilaya");
-    expect(body).not.toHaveProperty("shippingFee");
-  });
-
-  it("réservation illimitée : ni jour ni heure", () => {
-    const body = buildPhoneOrderBody(ticket, pickup({ reservationMode: "unlimited" }));
-    expect(body).toMatchObject({ fulfillment: "pickup", reservationMode: "unlimited" });
-    expect(body).not.toHaveProperty("pickupDate");
-    expect(body).not.toHaveProperty("pickupTime");
+    expect(body).toMatchObject({ fulfillment: "pickup" });
+    for (const key of ["pickupDate", "pickupTime", "reservationMode", "wilaya", "shippingFee"]) {
+      expect(body, key).not.toHaveProperty(key);
+    }
   });
 
   it("transmet l'acceptation des limitations", () => {
@@ -155,13 +141,13 @@ describe("phoneOrderTotal", () => {
   });
 });
 
-describe("unlimitedReservationNote", () => {
+describe("reservationNote", () => {
   it("dit au responsable des commandes quoi faire ensuite", () => {
-    expect(unlimitedReservationNote(true, 5_000)).toMatch(/envoyez ensuite le numéro BaridiMob/);
+    expect(reservationNote(true, 3_000)).toMatch(/envoyez ensuite les numéros/);
   });
 
   it("renvoie un vendeur, qui n'a pas ces boutons, vers un responsable", () => {
-    const note = unlimitedReservationNote(false, 5_000);
+    const note = reservationNote(false, 3_000);
     expect(note).toMatch(/responsable/);
     expect(note).not.toMatch(/envoyez/);
   });

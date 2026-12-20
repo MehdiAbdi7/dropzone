@@ -149,7 +149,7 @@ describe("les documents à imprimer", () => {
 describe("bon de commande d'une réservation illimitée (12/12)", () => {
   it("détaille l'avance BaridiMob reçue et le reste à payer au magasin", () => {
     const text = textOf(orderFormDoc({ ...sale, type: "pickup", status: "reserved", total: 100_000, advance: 20_000 }, shop));
-    expect(text).toContain("Avance reçue par BaridiMob");
+    expect(text).toContain("Avance déjà reçue");
     expect(text).toContain("Reste à payer au magasin");
     expect(text).not.toContain("À payer au magasin");
   });
@@ -158,7 +158,7 @@ describe("bon de commande d'une réservation illimitée (12/12)", () => {
 describe("ticket d'une réservation illimitée récupérée (12/12)", () => {
   it("sépare l'avance BaridiMob du reste payé au magasin", () => {
     const text = textOf(ticketDoc({ ...sale, type: "pickup", status: "picked_up", total: 100_000, advance: 20_000, method: "cash" }, shop));
-    expect(text).toContain("Avance reçue par BaridiMob");
+    expect(text).toContain("Avance déjà reçue");
     expect(text).toContain("Reste payé au magasin");
     expect(text).toContain("Reste payé : Espèces");
   });

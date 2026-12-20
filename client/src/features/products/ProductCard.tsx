@@ -28,7 +28,7 @@ export default function ProductCard({
   tabIndex?: -1;
   // Image chargée tout de suite : les copies d'un carrousel en boucle (voir ProductImage).
   eager?: boolean;
-  // La carte de « Notre sélection » : néons derrière la photo, texte centré, « Voir le produit ». Plus de décor dans les coins
+  // La carte de « Notre sélection » : texte centré, « Voir le produit ». Plus de décor dans les coins
   // (19/12, avis design : trois couches de néon, le produit ne respirait plus).
   deco?: boolean;
   // Les teintes réglées dans Listes, pour la pastille devant la couleur ; une couleur sans teinte reste un nom seul.
@@ -49,16 +49,18 @@ export default function ProductCard({
     <Link
       href={productHref}
       tabIndex={tabIndex}
-      className={`card group flex w-full flex-col gap-2 p-2 transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]`}
+      className={`card ${deco ? "neon-deco " : ""}group flex w-full flex-col gap-2 p-2 transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]`}
     >
-      <div className={`relative aspect-[4/3] overflow-hidden rounded-[10px] ${deco ? "bg-[var(--card-photo-bg)]" : "bg-surface-2"}`}>
-        <StandPhoto src={product.image} alt="" sizes={sizes} eager={eager} backdrop={deco ? <div aria-hidden="true" className="card-neon" /> : undefined} />
+      {/* « Notre sélection » (20/12) : la photo est posée sur la carte elle-même, sans rectangle d'une autre teinte. Sans découpe non
+          plus : elle tranchait net l'ombre sous le socle, ce qui se voyait comme une coupure. */}
+      <div className={`relative aspect-[4/3] rounded-[10px] ${deco ? "" : "overflow-hidden bg-surface-2"}`}>
+        <StandPhoto src={product.image} alt="" sizes={sizes} eager={eager} />
         <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
           {!product.inStock ? <span className="badge badge-out">Rupture</span> : null}
         </div>
       </div>
       {/* « Notre sélection » : tout est centré, comme le prix et le bouton (19/12, « équilibre-la bien »). */}
-      <div className={`flex flex-1 flex-col gap-1 px-0 sm:px-1 ${deco ? "items-center text-center" : "pb-0.5"}`}>
+      <div className={`flex flex-1 flex-col gap-1 px-0 sm:px-1 ${deco ? "relative z-[1] items-center text-center" : "pb-0.5"}`}>
         <div className={`flex min-h-5 flex-wrap items-center gap-1 ${deco ? "justify-center" : ""}`}>
           {product.hasRefurbished ? (
             <span className="badge badge-refurb">{CONDITION_LABELS.refurbished}</span>

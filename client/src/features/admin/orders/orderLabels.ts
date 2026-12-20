@@ -21,7 +21,7 @@ export function receptionLabel(order: {
   advanceAmount?: number | null;
 }): string {
   if (order.type === "pickup" && order.reservationMode === "unlimited") {
-    return `Réservation illimitée · avance ${formatPrice(order.advanceAmount ?? 0)}`;
+    return `Réservation · avance ${formatPrice(order.advanceAmount ?? 0)}`;
   }
   if (order.type === "pickup" && order.pickupDate && order.pickupTime) {
     return `Réservation · ${pickupLabel(order.pickupDate.slice(0, 10), order.pickupTime)}`;

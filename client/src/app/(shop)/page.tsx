@@ -26,6 +26,7 @@ import {
   TOP_GUARANTEES,
 } from "@/features/home/homeContent";
 import { STORE_INFO } from "@/config/storeInfo";
+import TypedTitle from "@/features/home/TypedTitle";
 
 // Les traits de néon ne vivent que dans la marge, à l'extérieur du carrousel (25/11, remarque de
 // Mehdi : ils passaient sous les cartes, et le fondu des bords du carrousel les laissait voir à
@@ -155,12 +156,7 @@ export default function HomePage() {
                   className="rule-gradient w-4 sm:w-16"
                   aria-hidden="true"
                 />
-                <h2
-                  id="categories-title"
-                  className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl"
-                >
-                  Acheter par catégorie
-                </h2>
+                <TypedTitle id="categories-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Acheter par catégorie" />
                 <span
                   className="rule-gradient w-4 -scale-x-100 sm:w-16"
                   aria-hidden="true"
@@ -219,9 +215,7 @@ export default function HomePage() {
               <div className="w-full">
                 <div className="flex items-center justify-center gap-3">
                   <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
-                  <h2 id="latest-title" className="text-2xl sm:text-3xl">
-                    Notre sélection
-                  </h2>
+                  <TypedTitle id="latest-title" className="text-2xl sm:text-3xl" title="Notre sélection" />
                   <span className="rule-gradient w-6 -scale-x-100 sm:w-10" aria-hidden="true" />
                 </div>
                 <p className="mt-1 text-ink-muted">

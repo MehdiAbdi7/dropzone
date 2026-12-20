@@ -622,6 +622,8 @@ model Order {
   reservationMode     ReservationMode? @map("reservation_mode")
   advanceAmount       Int?        @map("advance_amount")
   baridiNumber        String?     @map("baridi_number")
+  // Le numéro CCP, copié en même temps que le BaridiMob (20/12).
+  ccpNumber           String?     @map("ccp_number")
   baridiSharedAt      DateTime?   @map("baridi_shared_at")
   advancePaidAt       DateTime?   @map("advance_paid_at")
   // La photo du reçu BaridiMob envoyée par le client (12/12) : une seule, remplacée à chaque envoi.
@@ -898,6 +900,7 @@ model StoreSettings {
   // commande quand le magasin l'envoie au client.
   reservationAdvance Int    @default(0) @map("reservation_advance")
   baridiNumber       String @default("") @map("baridi_number")
+  ccpNumber          String @default("") @map("ccp_number")
   // Le code à 4 chiffres des prix d'achat (27/11), gardé chiffré (scrypt, sel au hasard), jamais en clair. Vide (null) : aucun
   // code réglé, le back-office ne cache rien. Jamais renvoyé par une route : on ne lit que « un code existe-t-il ».
   costPinHash        String? @map("cost_pin_hash")

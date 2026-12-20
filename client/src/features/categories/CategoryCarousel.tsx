@@ -46,7 +46,7 @@ export default function CategoryCarousel({ categories }: { categories: Category[
                 href={`/boutique/${category.slug}`}
                 aria-hidden={copy !== 1}
                 tabIndex={copy !== 1 ? -1 : undefined}
-                className="card category-card group block shrink-0 basis-[32%] transition-[border-color,transform] sm:basis-[250px] sm:hover:-translate-y-0.5"
+                className="card neon-deco category-card group block shrink-0 basis-[32%] transition-[border-color,transform] sm:basis-[250px] sm:hover:-translate-y-0.5"
               >
                 {/* overflow-hidden : le cadre de CategoryArt dépasse un peu sous la vignette, ce qui
                     ferait défiler le carrousel à la verticale (voir plus haut, overflow-x). */}
@@ -55,7 +55,6 @@ export default function CategoryCarousel({ categories }: { categories: Category[
                     category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
                     className="absolute inset-x-2 top-3 bottom-0 sm:inset-x-3 sm:top-4"
                     sizes="250px"
-                    neon
                   />
                 </span>
                 <span className="block px-1 pt-1 pb-2 text-center font-display text-[0.7rem] font-bold sm:px-3 sm:pb-4 sm:text-lg">{category.name}</span>

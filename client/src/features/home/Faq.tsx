@@ -1,5 +1,6 @@
 import { FREE_SHIPPING_LABEL } from "@/config/shipping";
 import { inSentence, STORE_INFO } from "@/config/storeInfo";
+import TypedTitle from "./TypedTitle";
 
 // Les questions fréquentes, sous les avis (19/12, demande de Mehdi). Les réponses reprennent ce que disent déjà les
 // conditions de vente et storeInfo.ts : rien de nouveau n'est promis ici.
@@ -39,9 +40,7 @@ export default function Faq() {
     <section aria-labelledby="faq-title" className="container-page space-y-6 pb-14">
       <div className="flex items-center justify-center gap-3 sm:gap-4">
         <span className="rule-gradient w-4 shrink-0 sm:w-16" aria-hidden="true" />
-        <h2 id="faq-title" className="text-center text-2xl sm:text-3xl">
-          Questions fréquentes
-        </h2>
+        <TypedTitle id="faq-title" className="text-center text-2xl sm:text-3xl" title="Questions fréquentes" />
         <span className="rule-gradient w-4 shrink-0 -scale-x-100 sm:w-16" aria-hidden="true" />
       </div>
       <div className="mx-auto max-w-3xl space-y-3">

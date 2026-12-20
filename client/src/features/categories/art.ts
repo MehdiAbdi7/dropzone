@@ -95,7 +95,9 @@ export function categoryDevices(category: Pick<Category, "kind" | "photos" | "fa
 // Le socle prédéfini des catégories (12/12, demande de Mehdi) : toujours à la même place du cadre, dans l'éditeur de
 // Personnalisation comme sur le site. Le gérant pose ses photos dessus : son milieu est à y = 10,5 %, là où les places
 // par défaut (defaultBox) mettent déjà le bas des appareils. En % du cadre : x et w de sa largeur, y et h de sa hauteur.
-export const STAND = { x: 6, y: 2, w: 88, h: 17 };
+// Sa forme est celle du socle des produits (20/12) : hauteur = 0,3 fois la largeur, soit 33 % de la hauteur du cadre.
+// Il descend sous le cadre (y négatif) pour que son milieu reste à 10,5 % : les appareils ne bougent pas.
+export const STAND = { x: 6, y: -12.6, w: 88, h: 33 };
 
 // Sa position, pour l'élément `.category-stand` (même repère que les appareils : depuis le bas à gauche).
 export const standStyle = { left: `${STAND.x}%`, bottom: `${STAND.y}%`, width: `${STAND.w}%`, height: `${STAND.h}%` };

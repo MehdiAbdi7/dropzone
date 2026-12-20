@@ -60,15 +60,14 @@ function CategoryTile({ category, layout }: { category: Category; layout: "large
 
   return (
     <div
-      className={`category-card max-sm:[--art-scale:0.88] ${large ? "lg:[--art-scale:0.64] lg:[--art-shift:0.1]" : "lg:[--art-scale:1.2]"} group relative flex h-[8.25rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:h-40 lg:h-auto ${large ? "lg:flex-col" : ""} ${
+      className={`category-card neon-deco max-sm:[--art-scale:1] ${large ? "lg:[--art-scale:0.82] lg:[--art-shift:0.1]" : "lg:[--art-scale:1.2]"} group relative flex h-[8.25rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:h-40 lg:h-auto ${large ? "lg:flex-col" : ""} ${
         empty
           ? "opacity-45"
           : "transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg has-[a:focus-visible]:-translate-y-1 has-[a:focus-visible]:border-blue-ink"
       }`}
     >
-      {/* Sur téléphone, `--art-scale` rapetisse la composition (19/12, « on dirait un X seulement ») : elle couvrait le
-          centre des néons, il n'en dépassait que les diagonales. Sur ordinateur aussi, pour que les traits dépassent au-dessus
-          et au-dessous des appareils (19/12). */}
+      {/* `--art-scale` règle la taille de la composition. Les appareils avaient été réduits pour laisser dépasser les néons ;
+          sans eux, ils sont plus grands (20/12). */}
       {/* La photo : à droite sur téléphone, en haut sur ordinateur, où elle prend toute la place libre.
           `pointer-events-none` (remarque de Mehdi, 12/12) : les appareils, empilés au-dessus du lien étiré, prenaient le
           clic pour eux ; seul le nom menait au rayon. Le clic traverse maintenant la photo jusqu'au lien. */}
@@ -77,8 +76,6 @@ function CategoryTile({ category, layout }: { category: Category; layout: "large
           category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
           className={`absolute inset-1 sm:inset-2 ${large ? "lg:inset-4" : "lg:inset-2"}`}
           fill={large ? 0.92 : 0.88}
-          neon={!empty}
-          heroNeon={large}
           sizes={layout === "small" ? "(min-width: 1024px) 300px, 45vw" : "(min-width: 1024px) 600px, 45vw"}
         />
       </span>

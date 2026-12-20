@@ -42,7 +42,7 @@ const ORDER_ACTIONS: Record<string, string> = {
   collect: "Livraison encaissée",
   return: "Colis retourné",
   pickup: "Réservation récupérée",
-  "baridi-number": "Numéro BaridiMob envoyé",
+  "baridi-number": "Numéros de paiement envoyés",
   "advance-received": "Avance reçue",
 };
 

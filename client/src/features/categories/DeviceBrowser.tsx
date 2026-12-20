@@ -1,5 +1,6 @@
 "use client";
 
+import PageTitle from "@/components/ui/PageTitle";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Palette } from "@/config/colors";
@@ -131,8 +132,8 @@ export default function DeviceBrowser({
   return (
     <div className="container-page space-y-5 py-4">
       <CategoryJourney category={category} brand={chosenBrand} />
-      <header className="space-y-1">
-        <h1 className="text-3xl">{category.name}</h1>
+      <header className="space-y-1 text-center">
+        <PageTitle title={category.name} />
         <p className="text-ink-muted">{chosenBrand ? "Choisissez votre série" : "Choisissez la marque puis la série"}, de la plus récente à la plus ancienne.</p>
       </header>
 

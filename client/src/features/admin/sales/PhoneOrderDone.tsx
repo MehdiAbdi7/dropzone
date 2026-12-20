@@ -2,7 +2,6 @@ import Link from "next/link";
 import { canAccess } from "@/features/admin/access";
 import type { PhoneOrderDone as Done } from "@/features/admin/api/phoneOrderApi";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
-import { algiersDate, describePickupDay } from "@/lib/algiersTime";
 import { formatPrice } from "@/lib/format";
 import OfflineNotice from "../OfflineNotice";
 import DoneCard, { Notices } from "./DoneCard";
@@ -34,16 +33,10 @@ export default function PhoneOrderDone({ order, onNew }: { order: Done; onNew: (
           <p className="text-sm text-ink-muted">{isReservation ? "Payé au magasin." : "Payé à la réception."}</p>
         </>
       )}
-      {order.reservationMode === "two_days" && order.pickupDate && order.pickupTime ? (
-        <p>
-          Le client passe le {describePickupDay(order.pickupDate, algiersDate(new Date())).weekday.toLowerCase()}{" "}
-          {describePickupDay(order.pickupDate, algiersDate(new Date())).date} à {order.pickupTime.replace(":", "h")}.
-        </p>
-      ) : null}
       {order.reservationMode === "unlimited" ? (
         <p>
-          Réservation illimitée : l&apos;appareil est gardé sans date limite contre une avance BaridiMob de{" "}
-          <strong>{formatPrice(order.advanceAmount ?? 0)}</strong>.
+          Avance à verser pour valider la réservation : <strong>{formatPrice(order.advanceAmount ?? 0)}</strong>. Le client trouvera les
+          numéros sur la page Suivi quand vous les aurez envoyés.
         </p>
       ) : null}
       {/* Le client suit sa commande avec ce numéro et son téléphone, sur la page Suivi du site. */}

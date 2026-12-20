@@ -34,7 +34,7 @@ export default function ChoiceColumn({
           className="poster-glow"
           style={{ background: `radial-gradient(closest-side, ${glowColor(column.glow, palette)}, transparent 75%)` }}
         />
-        <StandPhoto src={column.image} alt="" sizes="(min-width: 768px) 25vw, 78vw" priority={priority} />
+        <StandPhoto src={column.image} alt="" sizes="(min-width: 768px) 25vw, 78vw" priority={priority} plinth={false} />
       </div>
       {column.badge ? (
         <span className={`badge ${column.badge === "new" ? "badge-new" : "badge-refurb"}`}>
