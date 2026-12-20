@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useAdminProductQuery } from "@/features/admin/api/productsApi";
 import ImageManager from "@/features/admin/products/ImageManager";
 import { useAnnounceBackStep } from "@/features/admin/BackStepContext";
 import { productTrail } from "@/features/admin/products/productTrail";
 import ProductForm from "@/features/admin/products/ProductForm";
+import VariantQuickEdit from "@/features/admin/products/VariantQuickEdit";
+import { CanEdit } from "@/features/admin/ReadOnly";
 import { draftFromProduct } from "@/features/admin/products/productDraft";
 
 export default function EditProductPage() {
@@ -20,6 +22,9 @@ export default function EditProductPage() {
   const variant = useSearchParams().get("variante");
   const { data: product, isError } = useAdminProductQuery(Number(id));
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  // Ajouter du stock sans quitter la fiche (20/12, demande de Mehdi) : la fenêtre d'une nouvelle variante, par-dessus.
+  const [adding, setAdding] = useState<"new" | "refurbished" | null>(null);
+  const stopAdding = useCallback(() => setAdding(null), []);
   // Venu du Stock, le bouton retour y ramène tel qu'on l'a laissé (11/12) ; sinon, à la série de l'appareil (au type
   // d'un accessoire). Seule une adresse du Stock est acceptée.
   const asked = useSearchParams().get("retour");
@@ -51,11 +56,31 @@ export default function EditProductPage() {
           </Link>
         </div>
       </div>
+      {/* Un appareil : un neuf ou une occasion de plus. Un accessoire : ses versions s'enregistrent ensemble, dans leur liste. */}
+      <CanEdit>
+        <div className="flex flex-wrap gap-2">
+          {product.category.kind === "accessory" ? (
+            <Link href={`/admin/produits/${product.id}?liste=neuf${asked ? `&retour=${encodeURIComponent(asked)}` : ""}`} className="btn btn-primary btn-small">
+              + Version
+            </Link>
+          ) : (
+            <>
+              <button type="button" className="btn btn-primary btn-small" onClick={() => setAdding("new")}>
+                + Neuf scellé
+              </button>
+              <button type="button" className="btn btn-primary btn-small" onClick={() => setAdding("refurbished")}>
+                + Occasion
+              </button>
+            </>
+          )}
+        </div>
+      </CanEdit>
+      {adding ? <VariantQuickEdit productId={product.id} condition={adding} onClose={stopAdding} /> : null}
       {created ? (
         <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 font-semibold">
           Produit créé.{" "}
           {product.deviceModel
-            ? "Sa photo se règle dans Vitrine › Logos, séries et modèles."
+            ? "Sa photo se change dans la Vitrine, avec le crayon sur la case du modèle."
             : photoError
               ? "La photo n’a pas pu être envoyée ; réessayez depuis la tuile Photos."
               : "Vous pouvez compléter ses photos depuis la tuile Photos."}
