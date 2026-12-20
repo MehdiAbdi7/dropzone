@@ -48,6 +48,7 @@ const CONSULTATION: AccessRule[] = [
     "/catalog/brands/:id",
     "/catalog/series/:id",
     "/products",
+    "/products/summary",
     "/products/:id",
   ].map((path): AccessRule => ({ method: "GET", path, roles: CLIENT_DESK })),
   { method: "GET", path: "/orders", roles: ORDER_LIST },

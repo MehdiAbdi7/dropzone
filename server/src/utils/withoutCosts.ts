@@ -1,8 +1,9 @@
 // Ce que la marchandise a coûté au magasin et ce qu'il gagne dessus : jamais montré au vendeur ni au
 // responsable commande (lot 7). On retire ces clés, à n'importe quelle profondeur d'une réponse.
 // `partsCost` : ce que les pièces d'une réparation ont coûté (atelier, étape 3). `repairCost` : la remise en état d'un
-// téléphone repris (04/12, les reprises sont consultables).
-const COST_KEYS = new Set(["unitCost", "purchasePrice", "profit", "margin", "partsCost", "repairCost", "dismantleLoss"]);
+// téléphone repris (04/12, les reprises sont consultables). `purchaseValue`, `unitsWithoutCost` : la valeur d'achat du
+// stock (20/12).
+const COST_KEYS = new Set(["unitCost", "purchasePrice", "profit", "margin", "partsCost", "repairCost", "dismantleLoss", "purchaseValue", "unitsWithoutCost"]);
 
 // Les dépenses du magasin ne sortent pas non plus du compte du Gérant.
 const OWNER_KEYS = ["expenses"];

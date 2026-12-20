@@ -7,6 +7,7 @@ import {
   getGiftOptions,
   getProduct,
   getProducts,
+  getProductSummary,
   getVariantArrivals,
   getVariants,
   patchProduct,
@@ -52,6 +53,8 @@ productAdminRouter.get("/variants/:id/arrivals", validate({ params: idParamsSche
 // Le sélecteur de variantes du comptoir : vente au magasin et fenêtre « Modifier » (lot 3).
 productAdminRouter.get("/variants", validate({ query: variantSearchQuerySchema }), getVariants);
 productAdminRouter.get("/products", validate({ query: adminProductListQuerySchema }), getProducts);
+// Les compteurs et la valeur du stock de la page « Stock ». Avant `/products/:id`, qui prendrait « summary » pour un numéro.
+productAdminRouter.get("/products/summary", validate({ query: adminProductListQuerySchema }), getProductSummary);
 productAdminRouter.post("/products", validate({ body: productBodySchema }), postProduct);
 productAdminRouter.get("/products/:id", validate({ params: idParamsSchema }), getProduct);
 productAdminRouter.patch(
