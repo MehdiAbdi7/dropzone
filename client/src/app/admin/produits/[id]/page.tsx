@@ -53,7 +53,12 @@ export default function EditProductPage() {
       </div>
       {created ? (
         <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 font-semibold">
-          Produit créé. {photoError ? "La photo n’a pas pu être envoyée ; réessayez depuis la tuile Photos." : "Vous pouvez compléter ses photos depuis la tuile Photos."}
+          Produit créé.{" "}
+          {product.deviceModel
+            ? "Sa photo se règle dans Vitrine › Logos, séries et modèles."
+            : photoError
+              ? "La photo n’a pas pu être envoyée ; réessayez depuis la tuile Photos."
+              : "Vous pouvez compléter ses photos depuis la tuile Photos."}
         </p>
       ) : null}
 

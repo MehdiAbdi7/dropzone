@@ -488,7 +488,8 @@ export default function ProductForm({
         />
       ) : (
         <SheetList>
-          {showVitrine ? photosTile : null}
+          {/* La photo d'un appareil se règle dans Vitrine › Logos, séries et modèles (20/12) : pas de tuile Photos ici. */}
+          {showVitrine && part !== "vitrine" ? photosTile : null}
           {kind ? (
             <>
               {showVitrine ? infoTile : null}
