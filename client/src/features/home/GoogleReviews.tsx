@@ -46,10 +46,6 @@ function Stars() {
   );
 }
 
-// Un avis s'écrit en 3 secondes au plus, quelle que soit sa longueur (20/12) : à la vitesse d'un titre, un long avis
-// prendrait plus de vingt secondes et le client partirait avant de l'avoir lu.
-const REVIEW_MS = 3000;
-
 // Les avis Google sur l'accueil : la note, quelques avis, et le lien vers tous les autres. Les textes sont entiers
 // partout (19/12, « plus besoin de lire la suite »). Sur téléphone, un avis à la fois, centré, qu'on change avec les flèches
 // ou au doigt ; à partir de `sm`, une grille.
@@ -98,13 +94,8 @@ export default function GoogleReviews() {
             {reviews.map((review) => (
               <li key={review.author} className="card neon-deco flex w-full shrink-0 snap-center flex-col gap-3 p-5 sm:w-auto">
                 <Stars />
-                <blockquote className="review-text flex-1 text-sm whitespace-pre-line">
-                  {/* Chaque avis attend d'être à l'écran : sur téléphone, il s'écrit quand on y arrive avec la flèche.
-                      Sur grand écran, les avis sont en grille et ne s'écrivent pas (hero-intro.css). */}
-                  <TypeOnView>
-                    <span className="sr-only">{review.text}</span>
-                    <TypedText text={review.text} step={Math.min(45, Math.round(REVIEW_MS / review.text.length))} />
-                  </TypeOnView>
+                <blockquote className="flex-1 text-sm whitespace-pre-line">
+                  {review.text}
                 </blockquote>
                 <p className="text-sm">
                   <span className="block font-bold">{review.author}</span>

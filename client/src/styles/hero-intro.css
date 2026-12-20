@@ -6,8 +6,8 @@
      `opacity` : le dégradé découpé dans le texte (text-gradient) suit alors les lettres déjà écrites. */
   .typed {
     animation:
-      typed-letter 1ms calc(var(--typed-order) * var(--typed-step, 45ms)) both,
-      typed-caret var(--typed-step, 45ms) calc(var(--typed-order) * var(--typed-step, 45ms));
+      typed-letter 1ms calc(var(--typed-order) * 45ms) both,
+      typed-caret 45ms calc(var(--typed-order) * 45ms);
   }
   @keyframes typed-letter {
     from {
@@ -151,16 +151,6 @@
   }
   [data-typing="shown"] .hero-reveal {
     animation-delay: calc(2.3s + var(--reveal-order, 0) * 0.2s);
-  }
-
-  /* Les avis, à partir de `sm` (la grille) : six textes qui s'écrivent en même temps fatiguent les yeux (20/12), ils sont
-     donc là tout de suite. Sur téléphone, un seul à la fois : il s'écrit. */
-  @media (min-width: 640px) {
-    .review-text [data-typing] .typed,
-    .review-text .typed {
-      animation: none;
-      visibility: visible;
-    }
   }
 
   /* « Drop » : chaque appareil tombe à sa place, l'un après l'autre, avec un petit rebond. */
