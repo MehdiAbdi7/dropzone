@@ -288,6 +288,17 @@ export default function VariantEditor({
                 onChange={(event) => set({ stock: event.target.value.replace(/\D/g, "") })}
               />
             </Field>
+            {refurbished ? null : (
+              <Field id={id("low-stock")} label="Alerte stock bas" hint="Vide : à 2. Zéro : jamais.">
+                <input
+                  id={id("low-stock")}
+                  className="input"
+                  inputMode="numeric"
+                  value={variant.lowStockAt ?? ""}
+                  onChange={(event) => set({ lowStockAt: event.target.value.replace(/\D/g, "").slice(0, 3) })}
+                />
+              </Field>
+            )}
           </div>
           {/* Du stock de neuf reçu à un autre prix d'achat (27/11) : on l'ajoute à cette variante, son prix d'achat devient la
               moyenne. Seulement pour un neuf déjà enregistré (l'arrivage part tout de suite à l'API). */}

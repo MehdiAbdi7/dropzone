@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../src/config/db.js";
 import { createCatalog, loginAs, resetDb } from "./helpers.js";
 
-// La page « Stock » fusionnée (20/12) : filtres en stock / rupture, neuf / occasion, fiches à compléter, et les compteurs.
+// La page « Stock » fusionnée (20/12) : filtres en stock / rupture, neuf / occasion, fiches à compléter, 
 beforeEach(resetDb);
 
 const names = (body: { data: { name: string }[] }) => body.data.map((product) => product.name).sort();
@@ -44,30 +44,42 @@ describe("GET /admin/products, les filtres", () => {
   });
 });
 
-describe("GET /admin/products/summary", () => {
-  it("compte les produits et la valeur du stock, filtres de base compris", async () => {
-    await createCatalog();
-    await prisma.productVariant.updateMany({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+// Le seuil de stock bas (20/12) : par variante neuve, 2 quand rien n'est saisi, 0 pour ne jamais alerter.
+describe("le stock bas", () => {
+  it("liste les neufs publiés sous leur seuil, sans les ruptures ni les occasions", async () => {
+    const { charger, phoneCase } = await createCatalog();
+    const set = (reference: string, data: { stock?: number; lowStockAt?: number }) => prisma.productVariant.update({ where: { reference }, data });
     const { agent } = await loginAs("admin");
+    const low = async () => (await agent.get("/admin/products?stock=low&category=accessoires")).body;
 
-    const { data } = (await agent.get("/admin/products/summary?category=smartphones")).body;
-    // iPhone (3 neufs, 2 occasions) et le Flip en brouillon (2 neufs).
-    expect(data).toMatchObject({ all: 2, inStock: 2, out: 0, drafts: 1, incomplete: 2 });
-    expect(data.saleValue).toBe(3 * 245_000 + 185_000 + 150_000 + 2 * 175_000);
-    expect(data.purchaseValue).toBe(3 * 200_000);
-    // Deux occasions et le Flip n'ont pas de prix d'achat : la valeur d'achat le dit.
-    expect(data.unitsWithoutCost).toBe(4);
+    // Chargeur : 5 en stock, seuil par défaut 2 : pas bas. Coque : 10.
+    expect(names(await low())).toEqual([]);
+    await set("CHG-20W", { stock: 2 });
+    await set("COQ-IP15PM", { lowStockAt: 10 });
+    const body = await low();
+    expect(names(body)).toEqual([charger.name, phoneCase.name].sort());
+    expect(body.data.every((product: { lowStock: boolean }) => product.lowStock)).toBe(true);
+
+    // Zéro : jamais d'alerte. Une rupture n'est pas un stock bas.
+    await set("COQ-IP15PM", { lowStockAt: 0 });
+    await set("CHG-20W", { stock: 0 });
+    expect(names(await low())).toEqual([]);
+    expect((await agent.get("/admin/products?stock=low&condition=refurbished")).body.data).toEqual([]);
   });
 
-  it("ne donne aucun prix d'achat au vendeur, et refuse le technicien", async () => {
-    await createCatalog();
-    const { agent: seller } = await loginAs("seller");
-    const { data } = (await seller.get("/admin/products/summary")).body;
-    expect(data.all).toBeGreaterThan(0);
-    expect(data).not.toHaveProperty("purchaseValue");
-    expect(data).not.toHaveProperty("unitsWithoutCost");
-
-    const { agent: technician } = await loginAs("technician");
-    await technician.get("/admin/products/summary").expect(403);
+  it("enregistre le seuil avec la fiche", async () => {
+    const { charger } = await createCatalog();
+    const { agent } = await loginAs("admin");
+    const { data: product } = (await agent.get(`/admin/products/${charger.id}`)).body;
+    const body = {
+      name: product.name,
+      description: product.description,
+      categoryId: product.categoryId,
+      brandId: product.brandId,
+      status: product.status,
+      variants: [{ id: product.variants[0].id, reference: "CHG-20W", price: 2500, stock: 5, lowStockAt: 7 }],
+    };
+    await agent.patch(`/admin/products/${charger.id}`).send(body).expect(200);
+    expect((await prisma.productVariant.findUniqueOrThrow({ where: { reference: "CHG-20W" } })).lowStockAt).toBe(7);
   });
 });

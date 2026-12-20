@@ -5,6 +5,10 @@ export type StockLine = { id: number; condition: "new" | "refurbished"; options:
 // « 1 To » est plus grand que « 512 Go » : on compare en Go, pas le texte.
 const size = (value: string | undefined) => (value ? parseFloat(value) * (/to|tb/i.test(value) ? 1000 : 1) || 0 : 0);
 
+// Le même calcul que le serveur : un neuf qui reste, sous son seuil (2 quand la fiche n'en dit pas, 0 pour jamais).
+export const isLowStock = (variant: { condition: "new" | "refurbished"; stock: number; lowStockAt?: number | null }) =>
+  variant.condition === "new" && variant.stock > 0 && variant.stock <= (variant.lowStockAt ?? 2);
+
 // `empty` : garder aussi les variantes à zéro (20/12), la page « Stock » les réapprovisionne.
 export function stockGroups<T extends StockLine>(variants: T[], { empty = false } = {}) {
   return (["new", "refurbished"] as const).flatMap((condition) => {

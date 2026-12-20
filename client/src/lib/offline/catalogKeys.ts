@@ -20,7 +20,6 @@ const SCREEN_PATHS = [
   "/admin/history",
   "/admin/statistics",
   "/admin/products",
-  "/admin/products/summary",
   "/admin/brands",
   "/admin/accessory-makers",
   "/admin/models",

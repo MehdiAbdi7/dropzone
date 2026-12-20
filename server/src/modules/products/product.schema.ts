@@ -68,7 +68,7 @@ export const adminProductListQuerySchema = z.object({
   brand: z.coerce.number().int().positive().optional(),
   // La page « Stock » fusionnée (20/12) : neuf ou occasion, en stock ou en rupture, fiches à compléter.
   condition: z.enum(["new", "refurbished"]).optional(),
-  stock: z.enum(["in", "out"]).optional(),
+  stock: z.enum(["in", "out", "low"]).optional(),
   incomplete: z.literal("1").optional(),
   ...paginationQuery,
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -173,6 +173,8 @@ export const variantSchema = z
     // Le stock que la fiche a lu à son ouverture (13/12) : s'il a changé depuis (vente, arrivage), l'enregistrement est
     // refusé au lieu d'écraser le stock. Absent à la création et dans les imports.
     loadedStock: z.number().int().min(0).max(10_000).optional(),
+    // Le seuil de stock bas d'un neuf (20/12) : vide, le seuil du magasin ; 0, jamais d'alerte.
+    lowStockAt: z.number().int().min(0).max(999).nullable().default(null),
     // Brouillon ou publiée (23/11) : sans statut, une variante est publiée (anciens envois, imports).
     status: z.enum(["draft", "published"]).default("published"),
     condition: z.enum(["new", "refurbished"]).default("new"),

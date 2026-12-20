@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stockGroups, type StockLine } from "./stockGroups";
+import { isLowStock, stockGroups, type StockLine } from "./stockGroups";
 
 const line = (id: number, condition: StockLine["condition"], Couleur: string, Stockage: string, stock = 1): StockLine => ({
   id,
@@ -33,5 +33,16 @@ describe("le détail du stock", () => {
     const groups = stockGroups([line(5, "new", "Bleu", "128 Go", 0)], { empty: true });
     expect(groups[0]?.total).toBe(0);
     expect(groups[0]?.colors[0]?.lines.map((item) => item.id)).toEqual([5]);
+  });
+});
+
+describe("le stock bas", () => {
+  it("alerte un neuf sous son seuil, jamais une rupture, une occasion ou un seuil à zéro", () => {
+    expect(isLowStock({ condition: "new", stock: 2 })).toBe(true);
+    expect(isLowStock({ condition: "new", stock: 3 })).toBe(false);
+    expect(isLowStock({ condition: "new", stock: 3, lowStockAt: 5 })).toBe(true);
+    expect(isLowStock({ condition: "new", stock: 0 })).toBe(false);
+    expect(isLowStock({ condition: "new", stock: 1, lowStockAt: 0 })).toBe(false);
+    expect(isLowStock({ condition: "refurbished", stock: 1 })).toBe(false);
   });
 });

@@ -20,32 +20,22 @@ export type AdminProductRow = {
   variantCount: number;
   newStock: number;
   refurbishedAvailable: number;
+  // Un neuf publié est sous son seuil (20/12) : absent d'une API pas encore déployée.
+  lowStock?: boolean;
   // La dernière entrée en stock (20/12) : absente d'une API pas encore déployée.
   stockedAt?: string;
 };
 
-// Les filtres de la page « Stock » : la liste et les compteurs reçoivent les mêmes.
+// Les filtres de la page « Stock ».
 export type AdminProductFilters = {
   q?: string;
   category?: string;
   brand?: number;
   condition?: Condition;
   status?: string;
-  stock?: "in" | "out";
+  stock?: "in" | "out" | "low";
   incomplete?: "1";
   sort?: "recent" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stocked-desc";
-};
-
-// Les compteurs et la valeur du stock. `purchaseValue` et `unitsWithoutCost` : pour le Gérant seulement.
-export type AdminProductSummary = {
-  all: number;
-  inStock: number;
-  out: number;
-  drafts: number;
-  incomplete: number;
-  saleValue: number;
-  purchaseValue?: number;
-  unitsWithoutCost?: number;
 };
 
 export type AdminVariant = {
@@ -56,6 +46,8 @@ export type AdminVariant = {
   // Le prix d'achat (14/11), admin seulement ; null = inconnu.
   purchasePrice: number | null;
   stock: number;
+  // Le seuil de stock bas d'un neuf (20/12) ; null = le seuil du magasin ; absent d'une API pas encore déployée.
+  lowStockAt?: number | null;
   condition: Condition;
   grade: number | null;
   batteryHealth: number | null;
@@ -153,11 +145,6 @@ const productsApi = api.injectEndpoints({
       query: (params) => ({ url: "/admin/products", params }),
       providesTags: ["Products"],
     }),
-    adminProductSummary: build.query<AdminProductSummary, AdminProductFilters>({
-      query: (params) => ({ url: "/admin/products/summary", params }),
-      transformResponse: data<AdminProductSummary>,
-      providesTags: ["Products"],
-    }),
     adminProduct: build.query<AdminProduct, number>({
       query: (id) => `/admin/products/${id}`,
       transformResponse: data<AdminProduct>,
@@ -240,7 +227,6 @@ const productsApi = api.injectEndpoints({
 
 export const {
   useAdminProductsQuery,
-  useAdminProductSummaryQuery,
   useAdminProductQuery,
   useCreateProductMutation,
   useUpdateProductMutation,

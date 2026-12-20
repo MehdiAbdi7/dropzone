@@ -11,6 +11,7 @@ export default function ProductImage({
   eager = false,
   urgent = false,
   offline = false,
+  className = "p-4",
 }: {
   src: string | null;
   alt: string;
@@ -23,6 +24,8 @@ export default function ProductImage({
   urgent?: boolean;
   // Au comptoir (sélecteur de produits) : si la photo ne charge pas, sa copie gardée pour le hors ligne.
   offline?: boolean;
+  // La marge autour de la photo. Une miniature la réduit : 16 px ne laissaient presque rien à voir (20/12).
+  className?: string;
 }) {
   if (!src) {
     return <div className="h-full w-full " aria-hidden="true" />;
@@ -40,7 +43,7 @@ export default function ProductImage({
       // après. Sans cela (02/12), elles prenaient la place de l'image principale, qui arrivait en dernier.
       fetchPriority={urgent ? "high" : eager ? "low" : undefined}
       unoptimized={src.endsWith(".svg")}
-      className="object-contain p-4"
+      className={`object-contain ${className}`}
     />
   );
 }

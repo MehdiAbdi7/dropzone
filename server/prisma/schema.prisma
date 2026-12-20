@@ -347,6 +347,7 @@ model ProductVariant {
   // Le prix d'achat du magasin (14/11), admin seulement, jamais montré sur le site.
   purchasePrice    Int?          @map("purchase_price")
   stock            Int
+  lowStockAt       Int?          @map("low_stock_at")
   stockedAt        DateTime      @default(now()) @map("stocked_at")
   condition        Condition     @default(new)
   // La fiche d'état d'une affaire (`refurbished`), vide pour un neuf scellé (`new`).
