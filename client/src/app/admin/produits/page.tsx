@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useState, type ReactNode } from "reac
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { SearchIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
+import StandPhoto from "@/components/ui/StandPhoto";
 import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, useDeleteProductMutation, type AdminProductFilters, type AdminProductRow } from "@/features/admin/api/productsApi";
 import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
@@ -228,7 +229,7 @@ function Products() {
             </div>
           ) : null}
 
-          {/* Deux façons de lister (20/12, choix Tableau ou Cartes) : le tableau, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
+          {/* Deux façons de lister (20/12, choix Tableau ou Cartes ; les cartes posent la photo sur le socle de la boutique) : le tableau, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
               colonnes Neuf et Occasion (ou la seule choisie), prix et quantité, et deux petites icônes au bout ; sur
               téléphone la photo, le nom, une ligne par état, et une flèche ; les cartes, la photo en grand, les deux états et deux icônes. Toucher la ligne ou la carte ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
           {layout === "cards" ? (
@@ -237,7 +238,7 @@ function Products() {
                 <li key={product.id} className="card flex flex-col overflow-hidden rounded-xl">
                   <button type="button" className="flex flex-1 flex-col text-left" onClick={() => setOpened(product.id)}>
                     <span className="relative block aspect-[4/3] w-full bg-surface-2/40">
-                      <ProductImage src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" className="p-3" />
+                      <StandPhoto src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" />
                     </span>
                     <span className="flex flex-1 flex-col gap-1 p-2.5">
                       <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
