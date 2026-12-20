@@ -179,7 +179,7 @@ function Products() {
             }}
           />
           <Select
-            label="Afficher"
+            label="Montrer"
             value={view}
             options={VIEWS.map(([value, label]) => [value, label] as const)}
             onChange={(value) => {
@@ -188,7 +188,7 @@ function Products() {
             }}
           />
           <Select
-            label="Trier"
+            label="Trier par"
             value={sort}
             options={SORTS}
             onChange={(value) => {
@@ -196,7 +196,10 @@ function Products() {
               setPage(1);
             }}
           />
-          <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
+          <div className="min-w-0">
+            <span className={LABEL}>Fichier</span>
+            <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
+          </div>
         </div>
       </div>
 
@@ -414,12 +417,15 @@ function Icon({ d }: { d: string }) {
   );
 }
 
+// Le petit titre au-dessus de chaque case des filtres : on sait ce que chacune règle.
+const LABEL = "mb-1 block text-xs font-semibold";
+
 // Une liste déroulante compacte : les filtres tiennent sur une ligne.
 function Select({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (value: string) => void }) {
   return (
     <label className="min-w-0">
-      <span className="sr-only">{label}</span>
-      <select className="input min-h-10 w-full py-1 text-sm" value={value} onChange={(event) => onChange(event.target.value)}>
+      <span className={LABEL}>{label}</span>
+      <select className="admin-select w-full" value={value} onChange={(event) => onChange(event.target.value)}>
         {options.map(([key, name]) => (
           <option key={key} value={key}>
             {name}
