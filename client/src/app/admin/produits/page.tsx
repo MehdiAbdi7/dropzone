@@ -234,9 +234,9 @@ function Products() {
           {layout === "cards" ? (
             <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 sm:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]" aria-busy={isFetching}>
               {rows?.map((product) => (
-                <li key={product.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:bg-surface-2/60">
+                <li key={product.id} className="card flex flex-col overflow-hidden rounded-xl">
                   <button type="button" className="flex flex-1 flex-col text-left" onClick={() => setOpened(product.id)}>
-                    <span className="relative block aspect-[4/3] w-full bg-surface-2">
+                    <span className="relative block aspect-[4/3] w-full bg-surface-2/40">
                       <ProductImage src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" className="p-3" />
                     </span>
                     <span className="flex flex-1 flex-col gap-1 p-2.5">
@@ -269,7 +269,7 @@ function Products() {
               {rows?.length === 0 ? <li className="col-span-full p-6 text-sm text-ink-muted">Aucun produit.</li> : null}
             </ul>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-line bg-surface">
+            <div className="card overflow-hidden rounded-xl">
               <div className="hidden items-center border-b border-line bg-surface-2/60 text-xs font-bold tracking-wide text-ink-muted uppercase sm:flex">
                 <span className={`${columns} flex-1 px-4 py-2`}>
                   <span>Produit</span>
