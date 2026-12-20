@@ -61,11 +61,15 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
           </span>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {/* « Commander » est l'action principale (21/12) : grand, avec le prix. « Ajouter au panier » est bleu aussi mais plus petit. */}
+        <button type="button" className="btn btn-primary w-auto px-6 whitespace-nowrap sm:px-10" onClick={orderNow}>
+          <span>Commander<span className="max-sm:hidden"> · {formatPrice(variant.price * Math.max(quantity, 1))}</span></span>
+        </button>
         <button
           ref={button}
           type="button"
-          className={`btn flex-1 ${justAdded ? "btn-added" : "btn-primary"}`}
+          className={`btn btn-small w-auto ${justAdded ? "btn-added" : "btn-primary"}`}
           disabled={limit === 0}
           onClick={() => {
             dispatch(addItem({ reference: variant.reference, quantity, max: quantity + (hydrated ? inCart : 0) }));
@@ -81,16 +85,16 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
           {justAdded ? (
             <span className="inline-flex items-center gap-2">
               <CheckIcon className="added-check size-5" />
-              Ajouté au panier
+              Ajouté
             </span>
           ) : limit === 0 ? (
-            "Déjà au maximum dans votre panier"
+            "Déjà au panier"
           ) : (
-            `Ajouter au panier · ${formatPrice(variant.price * quantity)}`
+            <span>
+              <span className="max-sm:hidden">Ajouter au</span>
+              <span className="sm:hidden">Au</span> panier
+            </span>
           )}
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={orderNow}>
-          Commander
         </button>
         {/* aria-live : un lecteur d'écran annonce l'ajout. `empty:hidden` : vide, il ne prend pas la place d'un 2e élément (12 px d'écart qui décalaient le bouton). */}
         <p aria-live="polite" className="text-sm empty:hidden">
