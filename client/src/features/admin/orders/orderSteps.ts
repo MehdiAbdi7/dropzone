@@ -21,9 +21,21 @@ const PICKUP_STEPS: { status: OrderStatus; label: string }[] = [
   { status: "picked_up", label: "Récupérée" },
 ];
 
-export function orderSteps(type: OrderType, status: OrderStatus): OrderStep[] {
-  const base = type === "delivery" ? DELIVERY_STEPS : type === "pickup" ? PICKUP_STEPS : [];
-  const at = base.findIndex((step) => step.status === status);
+// Une réservation avec avance (20/12) a une étape de plus : « Confirmée » une fois l'avance reçue. Elle est encore
+// « réservée » pour l'API : l'étape se lit dans `confirmed`. Le client n'est « récupérée » qu'après être venu payer le reste.
+export type StepOptions = { unlimited?: boolean; confirmed?: boolean };
+
+const PICKUP_ADVANCE_STEPS: { status: OrderStatus; label: string }[] = [
+  { status: "reserved", label: "Réservée" },
+  { status: "reserved", label: "Confirmée" },
+  { status: "picked_up", label: "Récupérée" },
+];
+
+export function orderSteps(type: OrderType, status: OrderStatus, options: StepOptions = {}): OrderStep[] {
+  const advance = type === "pickup" && options.unlimited === true;
+  const base = type === "delivery" ? DELIVERY_STEPS : type === "pickup" ? (advance ? PICKUP_ADVANCE_STEPS : PICKUP_STEPS) : [];
+  const first = base.findIndex((step) => step.status === status);
+  const at = advance && status === "reserved" && options.confirmed ? first + 1 : first;
 
   // Une sortie : on ne sait pas de quelle étape la commande est partie (une annulation peut venir de
   // « À confirmer » comme d'« Expédiée »), donc toutes les étapes restent grises.
@@ -50,9 +62,11 @@ export function initialStep(steps: OrderStep[]): number {
 // Le badge placé devant une commande dans le tableau : où elle en est, d'un coup d'œil. « 3/5 ·
 // Expédiée » pour une étape du circuit ; le nom seul pour une sortie (annulée, retournée, expirée) ou
 // une vente au magasin, qui n'ont pas de position.
-export function stepBadge(type: OrderType, status: OrderStatus): string {
-  const steps = orderSteps(type, status);
-  const at = steps.findIndex((step) => step.status === status);
+export function stepBadge(type: OrderType, status: OrderStatus, options: StepOptions = {}): string {
+  const steps = orderSteps(type, status, options);
+  // L'étape en cours ; sinon la dernière étape finie qui porte cet état (« Récupérée »).
+  const current = steps.findIndex((step) => step.state === "current");
+  const at = current !== -1 ? current : steps.map((step) => step.state === "done" && step.status === status).lastIndexOf(true);
   if (at === -1 || steps[at].state === "exit") return STATUS_LABELS[status];
   const total = steps.filter((step) => step.state !== "exit").length;
   return `${at + 1}/${total} · ${steps[at].label}`;

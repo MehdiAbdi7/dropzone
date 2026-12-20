@@ -34,6 +34,16 @@ describe("orderSteps", () => {
     expect(labels("pickup", "picked_up")).toEqual(["Réservée:done", "Récupérée:done"]);
   });
 
+  it("une réservation avec avance a trois étapes : Réservée, Confirmée (avance reçue), Récupérée (20/12)", () => {
+    const steps = (status: Parameters<typeof orderSteps>[1], confirmed: boolean) =>
+      orderSteps("pickup", status, { unlimited: true, confirmed }).map((step) => `${step.label}:${step.state}`);
+    expect(steps("reserved", false)).toEqual(["Réservée:current", "Confirmée:upcoming", "Récupérée:upcoming"]);
+    expect(steps("reserved", true)).toEqual(["Réservée:done", "Confirmée:current", "Récupérée:upcoming"]);
+    expect(steps("picked_up", true)).toEqual(["Réservée:done", "Confirmée:done", "Récupérée:done"]);
+    expect(stepBadge("pickup", "reserved", { unlimited: true, confirmed: true })).toBe("2/3 · Confirmée");
+    expect(initialStep(orderSteps("pickup", "reserved", { unlimited: true, confirmed: true }))).toBe(1);
+  });
+
   it("une sortie (annulée, retournée, expirée) ajoute une pastille de sortie et grise les étapes", () => {
     expect(labels("delivery", "returned")).toEqual([
       "À confirmer:upcoming",

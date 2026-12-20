@@ -28,7 +28,7 @@ export default function OrderStepper({
   return (
     <ol className="flex" aria-label="Étapes de la commande">
       {steps.map((step, index) => (
-        <li key={step.status} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.5">
+        <li key={step.label} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.5">
           {index > 0 ? (
             <span
               aria-hidden="true"

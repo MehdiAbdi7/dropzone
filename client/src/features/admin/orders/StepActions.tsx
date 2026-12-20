@@ -8,6 +8,7 @@ import ReturnDelivery from "@/features/admin/deliveries/ReturnDelivery";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import NegotiatePrices from "./NegotiatePrices";
+import ReceiptViewer from "./ReceiptViewer";
 import ValidatePickup from "./ValidatePickup";
 import { negotiationState } from "./negotiation";
 import { unlimitedStage, unlimitedStageLabel } from "./reservationStage";
@@ -45,7 +46,8 @@ export default function StepActions({ order }: { order: AdminOrder }) {
 
       {pickup && order.status === "reserved" && order.reservationMode === "unlimited" ? <AdvanceActions order={order} /> : null}
 
-      {pickup && order.status === "reserved" ? (
+      {/* Un retrait avec avance ne se paie qu'une fois confirmé (avance reçue) : plus de « Récupérée » en sautant l'étape (20/12). */}
+      {pickup && order.status === "reserved" && (order.reservationMode !== "unlimited" || order.advancePaidAt) ? (
         <ValidatePickup
           orderId={order.id}
           negotiation={negotiation}
@@ -105,7 +107,7 @@ export default function StepActions({ order }: { order: AdminOrder }) {
 }
 
 // La réservation avec avance, côté magasin. 1) On appelle le client ; « Envoyer les numéros » rend BaridiMob et CCP
-// visibles dans son suivi. 2) Il verse l'avance et envoie son reçu ; après vérification, « Valider la réservation reçue »
+// visibles dans son suivi. 2) Il verse l'avance et envoie son reçu ; après vérification, « Confirmer la réservation »
 // écrit l'avance dans l'argent du jour. 3) Au retrait, on n'encaisse que le reste.
 function AdvanceActions({ order }: { order: AdminOrder }) {
   const [share, shareState] = useShareBaridiNumberMutation();
@@ -122,6 +124,8 @@ function AdvanceActions({ order }: { order: AdminOrder }) {
       <p className="font-display font-bold">
         Réservation · avance {advance} · <span className={stage === "confirmed" ? "text-blue-ink" : "text-red"}>{unlimitedStageLabel(stage)}</span>
       </p>
+      {/* Le reçu du client est ici, dans le bloc de la réservation (20/12). */}
+      {order.receipt ? <ReceiptViewer order={order} /> : null}
       {stage !== "confirmed" ? (
         <form
           className="flex flex-wrap items-end gap-2"
@@ -167,11 +171,11 @@ function AdvanceActions({ order }: { order: AdminOrder }) {
               ? "Le client n'a pas encore envoyé de reçu."
               : order.receipt.refusedAt
                 ? "Reçu refusé, en attente d'un autre."
-                : "Le client a envoyé son reçu : comparez-le avec « Voir le reçu », en haut, avant de confirmer."}
+                : "Le client a envoyé son reçu : comparez-le avec « Voir le reçu » avant de confirmer."}
           </p>
           <ConfirmDialog
-            trigger="Valider la réservation reçue"
-            title={`Valider la réservation ${order.reference} ?`}
+            trigger="Confirmer la réservation"
+            title={`Confirmer la réservation ${order.reference} ?`}
             confirmLabel="Oui, l'avance est reçue"
             onConfirm={() => receive({ id: order.id, method })}
           >

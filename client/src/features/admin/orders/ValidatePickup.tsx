@@ -60,7 +60,7 @@ export default function ValidatePickup({
           disabled={isLoading || negotiation.problem !== null}
           onClick={() => validate({ id: orderId, method, prices: negotiation.toSend })}
         >
-          Valider la réservation · {alreadyPaid > 0 ? "reste " : ""}{Number.isNaN(negotiation.total) ? "—" : formatPrice(negotiation.total - alreadyPaid)}
+          Payer · {alreadyPaid > 0 ? "reste " : ""}{Number.isNaN(negotiation.total) ? "—" : formatPrice(negotiation.total - alreadyPaid)}
         </button>
       </div>
       {error ? (

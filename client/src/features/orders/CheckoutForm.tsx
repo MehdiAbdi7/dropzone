@@ -30,7 +30,8 @@ import { saveLastOrder } from "./lastOrder";
 // exigée que pour une livraison.
 const schema = z
   .object({
-    fullName: z.string().trim().min(3, { error: "Votre nom et prénom (3 caractères au minimum)" }),
+    firstName: z.string().trim().min(2, { error: "Votre prénom (2 caractères au minimum)" }),
+    lastName: z.string().trim().min(2, { error: "Votre nom (2 caractères au minimum)" }),
     phone: z
       .string()
       .transform((value) => value.replace(/[\s.-]/g, ""))
@@ -77,7 +78,8 @@ export default function CheckoutForm({ user }: { user: User | null }) {
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
-      fullName: user ? `${user.firstName} ${user.lastName}` : "",
+      firstName: user?.firstName ?? "",
+      lastName: user?.lastName ?? "",
       phone: user?.phone ?? "",
       fulfillment: "delivery",
       wilaya: user?.addressWilaya ?? "",
@@ -191,8 +193,11 @@ export default function CheckoutForm({ user }: { user: User | null }) {
 
         <CheckoutBlock number={2} id="contact" title="Vos coordonnées">
           <div className="grid items-start gap-4 sm:grid-cols-2">
-            <Field id="fullName" label="Nom et prénom" error={errors.fullName?.message}>
-              <input {...register("fullName")} {...fieldProps("fullName")} className="input" autoComplete="name" placeholder="Amine Benali" />
+            <Field id="firstName" label="Prénom" error={errors.firstName?.message}>
+              <input {...register("firstName")} {...fieldProps("firstName")} className="input" autoComplete="given-name" placeholder="Amine" />
+            </Field>
+            <Field id="lastName" label="Nom" error={errors.lastName?.message}>
+              <input {...register("lastName")} {...fieldProps("lastName")} className="input" autoComplete="family-name" placeholder="Benali" />
             </Field>
             <Field
               id="phone"

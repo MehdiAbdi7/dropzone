@@ -2,6 +2,7 @@
 
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useState, type SetStateAction } from "react";
+import NameFields from "@/components/ui/NameFields";
 import { CloseIcon, EyeIcon, SwapIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS, PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useLazySearchVariantsQuery } from "@/features/admin/api/salesApi";
@@ -316,15 +317,7 @@ export default function ModePanel({
 
       <EditDialog open={open === "client"} title={mode === "sale" || exchange ? "Client et paiement" : "Client"} size="sm" onClose={close}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-semibold">
-            <span className="label">Nom du client</span>
-            <input
-              className="input"
-              autoComplete="off"
-              value={state.form.fullName}
-              onChange={(event) => setState((current) => ({ ...current, form: { ...current.form, fullName: event.target.value } }))}
-            />
-          </label>
+          <NameFields value={state.form.fullName} onChange={(fullName) => setState((current) => ({ ...current, form: { ...current.form, fullName } }))} />
           <label className="block text-sm font-semibold">
             <span className="label">Téléphone du client</span>
             <input

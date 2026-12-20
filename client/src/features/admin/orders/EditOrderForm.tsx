@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import NameFields from "@/components/ui/NameFields";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useEditOrderMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
 import EditDialog from "@/features/admin/products/EditDialog";
@@ -132,10 +133,7 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
         ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-semibold">
-            <span className="label">Nom et prénom</span>
-            <input className="input" value={fullName} onChange={(event) => setFullName(event.target.value)} />
-          </label>
+          <NameFields value={fullName} onChange={setFullName} />
           <label className="block text-sm font-semibold">
             <span className="label">Téléphone</span>
             <input className="input" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />

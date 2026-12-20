@@ -1,5 +1,7 @@
 "use client";
 
+import NameFields from "@/components/ui/NameFields";
+
 // Un nombre vide reste vide (null) : on ne l'envoie jamais comme 0. `NaN` : le texte n'est pas un nombre.
 export const toLabor = (text: string): number | null => (text.trim() === "" ? null : Number(text));
 export const digitsOnly = (text: string) => text.replace(/\D/g, "");
@@ -43,10 +45,7 @@ export type ClientFields = { fullName: string; phone: string };
 export function ClientInputs({ value, onChange }: { value: ClientFields; onChange: (next: ClientFields) => void }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="block text-sm font-semibold">
-        <span className="label">Nom du client</span>
-        <input className="input" autoComplete="off" maxLength={80} value={value.fullName} onChange={(event) => onChange({ ...value, fullName: event.target.value })} />
-      </label>
+      <NameFields value={value.fullName} onChange={(fullName) => onChange({ ...value, fullName })} />
       <label className="block text-sm font-semibold">
         <span className="label">Téléphone du client</span>
         <input className="input" inputMode="tel" autoComplete="off" value={value.phone} onChange={(event) => onChange({ ...value, phone: event.target.value })} />

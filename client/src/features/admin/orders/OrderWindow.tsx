@@ -72,7 +72,8 @@ function OrderWindowBody({ id, onClose, details }: { id: number; onClose: () => 
 
   // `key` = l'état : quand la commande change d'étape (le bouton vient de servir), la fenêtre se
   // replace sur la nouvelle étape en cours, au lieu de rester sur l'ancienne.
-  return <OrderContent key={order.status} order={order} onClose={onClose} details={details} />;
+  // L'avance reçue ne change pas l'état de l'API (encore « réservée ») mais fait passer à l'étape « Confirmée ».
+  return <OrderContent key={`${order.status}-${order.advancePaidAt ? "confirmee" : ""}`} order={order} onClose={onClose} details={details} />;
 }
 
 type View = "steps" | "details" | "edit";
@@ -84,7 +85,7 @@ function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose:
   // Le Magasin remet aussi les réservations : leur facture est à lui (16/12).
   const counterSale = order.type === "in_store" || order.type === "exchange" || (role === "store_manager" && order.type === "pickup");
   const seesInvoice = canEdit(role, "/admin/commandes") || (counterSale && canAccess(role, "/admin/facture"));
-  const steps = orderSteps(order.type, order.status);
+  const steps = orderSteps(order.type, order.status, { unlimited: order.reservationMode === "unlimited", confirmed: Boolean(order.advancePaidAt) });
   const [selected, setSelected] = useState(() => initialStep(steps));
   // Sans étapes (une vente au magasin), seul « Détails » existe.
   const [view, setView] = useState<View>(details || steps.length === 0 ? "details" : "steps");
@@ -116,8 +117,8 @@ function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose:
       </header>
 
       <div className="space-y-5 p-5">
-        {/* La photo est réservée à qui traite les commandes (le serveur le vérifie). */}
-        {canEdit(role, "/admin/commandes") ? <ReceiptViewer order={order} /> : null}
+        {/* Les photos de l'appareil sont réservées à qui traite les commandes (le serveur le vérifie). Le reçu du client,
+            lui, est dans le bloc de la réservation (étape « Réservée »), pas ici (20/12). */}
         {canEdit(role, "/admin/commandes") ? <OrderPhotos order={order} /> : null}
         {/* La facture (lot 6) : livraison à partir de « En préparation », retrait une fois récupéré, vente et
             échange tout de suite. Préremplie avec toutes les infos de la commande. */}
@@ -198,7 +199,14 @@ function StepPanel({ order, step, steps }: { order: AdminOrder; step: OrderStep;
 
   if (step.state === "done") {
     const finished = step.status === order.status;
-    return <p className="text-ink-muted">{finished ? (FINISHED_TEXT[order.status] ?? "Étape terminée.") : "Étape terminée."}</p>;
+    // L'étape « Réservée » d'un retrait garde le reçu consultable une fois la réservation confirmée ou récupérée.
+    const keepsReceipt = order.type === "pickup" && step.status === "reserved" && step.label === "Réservée" && canAct;
+    return (
+      <div className="space-y-3">
+        <p className="text-ink-muted">{finished ? (FINISHED_TEXT[order.status] ?? "Étape terminée.") : "Étape terminée."}</p>
+        {keepsReceipt ? <ReceiptViewer order={order} /> : null}
+      </div>
+    );
   }
 
   // Une étape à venir : on dit où en est la commande (une commande sortie n'avance plus).
