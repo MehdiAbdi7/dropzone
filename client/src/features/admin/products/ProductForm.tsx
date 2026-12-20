@@ -300,11 +300,12 @@ export default function ProductForm({
         try {
           await uploadImage({ id: created.id, file: coverPhoto }).unwrap();
         } catch {
-          router.push(`/admin/produits/${created.id}?cree=1&photoErreur=1`);
+          router.push(`/admin/produits/${created.id}?cree=1&photoErreur=1&retour=%2Fadmin%2Fproduits`);
           return;
         }
       }
-      router.push(`/admin/produits/${created.id}?cree=1`);
+      // Créé depuis le Stock : le retour de la fiche y ramène (20/12), pas à la Vitrine.
+      router.push(`/admin/produits/${created.id}?cree=1&retour=%2Fadmin%2Fproduits`);
     } catch {
       // Les erreurs s'affichent au-dessus du bouton.
     }

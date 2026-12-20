@@ -91,7 +91,8 @@ export type AdminProduct = {
   minPrice: number;
   specs: Options;
   categoryId: number;
-  category: { id: number; name: string; kind: ProductKind };
+  // `slug` : le lien de la catégorie dans le chemin de la fiche (Vitrine filtrée). Absent d'une API plus ancienne.
+  category: { id: number; name: string; slug?: string; kind: ProductKind };
   deviceModelId: number | null;
   // La série du modèle (24/11) : le chemin de la fiche. Absente d'une API pas encore déployée.
   deviceModel: { id: number; brand: string; name: string; series?: { id: number; name: string } | null } | null;

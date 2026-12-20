@@ -115,7 +115,7 @@ export async function getAdminProduct(id: number) {
   const product = await prisma.product.findUnique({
     where: { id },
     include: {
-      category: { select: { id: true, name: true, kind: true } },
+      category: { select: { id: true, name: true, slug: true, kind: true } },
       // La série du modèle : le chemin de la fiche (Catalogue › catégorie › marque › série) en fait des liens.
       deviceModel: { select: { id: true, brand: true, name: true, series: { select: { id: true, name: true } } } },
       brand: { select: { id: true, name: true, slug: true, logoUrl: true } },
