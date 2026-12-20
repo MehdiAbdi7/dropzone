@@ -53,7 +53,7 @@ function Vitrine() {
           Fiches produits
         </button>
         <button type="button" aria-pressed={part === "images"} onClick={() => setPart("images")}>
-          Logos et séries
+          Logos, séries et modèles
         </button>
       </div>
       {part === "images" ? (
@@ -111,7 +111,7 @@ function Sheets({
         <span className="sr-only">Chercher une fiche</span>
         <input className="input" type="search" placeholder="Chercher une fiche…" value={q} onChange={(event) => onSearch(event.target.value)} />
       </label>
-      {/* La catégorie, puis l'état de la fiche : deux rangées de pilules, comme dans « Logos et séries ». */}
+      {/* La catégorie, puis l'état de la fiche : deux rangées de pilules, comme dans « Logos, séries et modèles ». */}
       <div role="group" aria-label="Catégorie" className="segmented">
         <button type="button" aria-pressed={category === ""} onClick={() => onCategory("")}>
           Toutes
@@ -160,6 +160,7 @@ function Sheets({
                 <span className="block truncate text-xs text-ink-muted">{product.maker?.name ?? product.category.name}</span>
               </span>
               <Missing product={product} />
+              <span className="btn btn-secondary btn-small w-full">Modifier</span>
             </Link>
           </li>
         ))}

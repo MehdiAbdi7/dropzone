@@ -110,7 +110,7 @@ function SeriesCovers({ brandId }: { brandId: number }) {
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {data?.series.map((series) => (
           <li key={series.id}>
-            <Picker label={series.name} onPick={(file) => upload({ id: series.id, file })}>
+            <Picker label={series.name} empty={!series.coverUrl} onPick={(file) => upload({ id: series.id, file })}>
               <span className="relative block aspect-[16/7] w-full overflow-hidden rounded-lg bg-surface-2">
                 {series.coverUrl ? <Image src={series.coverUrl} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" /> : <Empty />}
               </span>
@@ -150,7 +150,7 @@ function SeriesModels({ seriesId }: { seriesId: number }) {
           return (
             <li key={model.id}>
               {product ? (
-                <Picker label={model.name} onPick={(file) => replace({ id: product.id, file })}>
+                <Picker label={model.name} empty={!product.image} onPick={(file) => replace({ id: product.id, file })}>
                   {photo}
                 </Picker>
               ) : (
@@ -202,24 +202,26 @@ function Grid({ children }: { children: ReactNode }) {
 function LogoPicker({ label, url, onPick }: { label: string; url: string | null; onPick: (file: File) => void }) {
   return (
     <li>
-      <Picker label={label} onPick={onPick}>
+      <Picker label={label} empty={!url} onPick={onPick}>
         <span className="grid h-14 w-full place-items-center rounded-lg bg-surface-2">{url ? <BrandLogo url={url} size={32} /> : <Empty />}</span>
       </Picker>
     </li>
   );
 }
 
-// Une image absente : une invitation discrète, pas un « + » perdu.
+// Une image absente : un cadre en pointillés, le bouton « Ajouter » de la carte dit quoi faire.
 function Empty() {
-  return <span className="grid h-full w-full place-items-center text-xs text-ink-muted">Ajouter</span>;
+  return <span aria-hidden="true" className="block h-full w-full rounded-lg border border-dashed border-line" />;
 }
 
-// Un <label> autour du champ fichier : toucher la carte ouvre le sélecteur.
-function Picker({ label, onPick, children }: { label: string; onPick: (file: File) => void; children: ReactNode }) {
+// Un <label> autour du champ fichier : toucher la carte ouvre le sélecteur. Le bouton « Modifier » (ou « Ajouter »)
+// dit qu'on peut la toucher (20/12, demande de Mehdi) ; c'est un simple dessin, toute la carte reste cliquable.
+function Picker({ label, empty, onPick, children }: { label: string; empty: boolean; onPick: (file: File) => void; children: ReactNode }) {
   return (
     <label className="flex h-full cursor-pointer flex-col gap-2 rounded-xl border border-line bg-surface p-2 text-center text-sm transition-colors focus-within:border-blue-ink hover:border-blue-ink">
       {children}
       <span className="w-full truncate font-semibold">{label}</span>
+      <span className="btn btn-secondary btn-small mt-auto w-full">{empty ? "Ajouter" : "Modifier"}</span>
       <input
         type="file"
         accept="image/jpeg,image/png,image/webp"
