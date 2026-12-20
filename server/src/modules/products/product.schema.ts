@@ -66,6 +66,8 @@ export const adminProductListQuerySchema = z.object({
   sort: z.enum(["recent", "name-asc", "name-desc", "price-asc", "price-desc", "stocked-desc"]).default("recent"),
   // Les produits d'une marque, ou d'un type d'accessoires (page d'un type du Catalogue).
   brand: z.coerce.number().int().positive().optional(),
+  // Les produits des modèles d'une série (page « Produits », 20/12).
+  series: z.coerce.number().int().positive().optional(),
   // La page « Stock » fusionnée (20/12) : neuf ou occasion, en stock ou en rupture, fiches à compléter.
   condition: z.enum(["new", "refurbished"]).optional(),
   stock: z.enum(["in", "out"]).optional(),
@@ -218,7 +220,8 @@ export const variantSchema = z
 export const productBodySchema = z
   .object({
     name: z.string().trim().min(2).max(120),
-    description: z.string().trim().min(1).max(5000),
+    // Facultative depuis le 20/12 : un produit se crée depuis le Stock (modèle et variantes), la Vitrine le présente ensuite.
+    description: z.string().trim().max(5000).default(""),
     categoryId: z.number().int().positive(),
     deviceModelId: z.number().int().positive().nullable().default(null),
     brandId: z.number().int().positive().nullable().default(null),

@@ -6,6 +6,7 @@ import { useId, useRef, type ReactNode } from "react";
 // L'élément natif <dialog> gère seul le focus, la touche Échap et le fond.
 export default function ConfirmDialog({
   trigger,
+  triggerLabel,
   title,
   children,
   confirmLabel,
@@ -13,7 +14,9 @@ export default function ConfirmDialog({
   triggerClassName = "btn btn-danger",
   confirmClassName = "btn btn-danger",
 }: {
-  trigger: string;
+  trigger: ReactNode;
+  // Le nom lu par les lecteurs d'écran quand le bouton n'est qu'une icône.
+  triggerLabel?: string;
   title: string;
   children: ReactNode;
   confirmLabel: string;
@@ -28,7 +31,7 @@ export default function ConfirmDialog({
 
   return (
     <>
-      <button type="button" className={triggerClassName} onClick={() => dialog.current?.showModal()}>
+      <button type="button" className={triggerClassName} aria-label={triggerLabel} onClick={() => dialog.current?.showModal()}>
         {trigger}
       </button>
       <dialog

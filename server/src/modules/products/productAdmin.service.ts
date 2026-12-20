@@ -24,8 +24,8 @@ const ADMIN_PRODUCT_SORTS = {
   "stocked-desc": [{ stockedAt: "desc" }, { id: "desc" }],
 } satisfies Record<AdminProductListQuery["sort"], Prisma.ProductOrderByWithRelationInput[]>;
 
-// Les filtres qui disent QUELS produits on regarde (recherche, rayon, état). Les compteurs de la page les partagent avec la
-// liste : ils comptent ce qu'on regarde, puis la liste y ajoute le statut, le stock ou « à compléter ».
+// Les filtres qui disent QUELS produits on regarde (recherche, rayon, état). La liste y ajoute le statut, le stock ou
+// « à compléter ».
 function scopeWhere(query: AdminProductListQuery): Prisma.ProductWhereInput {
   // La recherche du gérant : le nom du produit, ou la référence ou l'IMEI d'une variante (« 51057 », la référence qu'un
   // client donne au téléphone).
@@ -33,6 +33,7 @@ function scopeWhere(query: AdminProductListQuery): Prisma.ProductWhereInput {
   return {
     category: query.category ? { slug: query.category } : undefined,
     brandId: query.brand,
+    deviceModel: query.series ? { seriesId: query.series } : undefined,
     variants: query.condition ? { some: { condition: query.condition } } : undefined,
     OR: contains
       ? [{ name: contains }, { variants: { some: { OR: [{ reference: contains }, { serialNumber: contains }] } } }]
@@ -76,15 +77,24 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
         minPrice: true,
         newPrice: true,
         stockedAt: true,
+        description: true,
+        specs: true,
+        _count: { select: { images: true } },
         category: { select: { name: true, slug: true } },
         maker: { select: { id: true, name: true } },
         images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
-        variants: { select: { condition: true, stock: true, price: true } },
+        variants: { select: { condition: true, stock: true, price: true, status: true } },
       },
     }),
   ]);
-  const data = products.map(({ variants, images, ...product }) => ({
+  const data = products.map(({ variants, images, description, specs, _count, ...product }) => ({
     ...product,
+    // Ce qui manque à la vitrine du produit (20/12), pour l'onglet Vitrine : sans le texte entier dans la liste.
+    missing: [
+      ...(_count.images === 0 ? ["photo"] : []),
+      ...(description.trim() ? [] : ["description"]),
+      ...(Object.keys((specs ?? {}) as object).length > 0 ? [] : ["caractéristiques"]),
+    ],
     // Le moins cher des occasions encore en stock (10/12) : le pendant de `newPrice`.
     usedPrice: variants.filter((v) => v.condition === "refurbished" && v.stock > 0).reduce<number | null>((min, v) => (min === null || v.price < min ? v.price : min), null),
     image: images[0]?.url ?? null,
@@ -95,33 +105,6 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
       .reduce((sum, variant) => sum + variant.stock, 0),
   }));
   return { data, pagination: paginationMeta(query.page, query.limit, total) };
-}
-
-// Les compteurs et la valeur du stock. La valeur d'achat ne sort que pour le Gérant (`withoutCosts` la retire sinon) ;
-// les unités sans prix d'achat sont comptées à part, pour que le total ne paraisse pas complet quand il ne l'est pas.
-export async function summarizeAdminProducts(query: AdminProductListQuery, seesCosts = false) {
-  const scope = scopeWhere(query);
-  const count = (extra: Prisma.ProductWhereInput) => prisma.product.count({ where: { AND: [scope, extra] } });
-  const [all, inStock, out, drafts, incomplete, variants] = await prisma.$transaction([
-    count({}),
-    count(stockWhere("in", query.condition)),
-    count(stockWhere("out", query.condition)),
-    count({ status: "draft" }),
-    count(incompleteWhere(seesCosts)),
-    prisma.productVariant.findMany({
-      where: { product: scope, condition: query.condition, stock: { gt: 0 } },
-      select: { stock: true, price: true, purchasePrice: true },
-    }),
-  ]);
-  let saleValue = 0;
-  let purchaseValue = 0;
-  let unitsWithoutCost = 0;
-  for (const variant of variants) {
-    saleValue += variant.stock * variant.price;
-    if (variant.purchasePrice === null) unitsWithoutCost += variant.stock;
-    else purchaseValue += variant.stock * variant.purchasePrice;
-  }
-  return { all, inStock, out, drafts, incomplete, saleValue, purchaseValue, unitsWithoutCost };
 }
 
 export async function getAdminProduct(id: number) {

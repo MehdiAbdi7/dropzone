@@ -8,14 +8,14 @@ import {
   useDeleteMakerMutation,
   useMakersQuery,
   useUpdateMakerMutation,
-  useUploadMakerLogoMutation,
   type AdminMaker,
 } from "@/features/admin/api/catalogApi";
 
 // Les marques d'un type d'accessoires (Apple, Samsung, Anker dans Chargeurs), dans l'ordre des
 // tuiles de la Boutique : l'étape marque entre le type et les affiches (12/11). L'API pose toute
 // seule le logo d'une marque connue (Simple Icons) ; sinon, on envoie le sien.
-export default function MakersEditor({ typeId, typeName }: { typeId: number; typeName: string }) {
+// `only` : « Modifier » une seule marque (page « Produits ») : sa ligne, sans le formulaire d'ajout.
+export default function MakersEditor({ typeId, typeName, only }: { typeId: number; typeName: string; only?: number }) {
   const { data: all = [] } = useMakersQuery();
   const makers = all.filter((maker) => maker.typeId === typeId);
   const [create, createState] = useCreateMakerMutation();
@@ -50,7 +50,7 @@ export default function MakersEditor({ typeId, typeName }: { typeId: number; typ
       <p className="text-sm font-semibold">Marques de « {typeName} »</p>
       {makers.length > 0 ? (
         <ul className="space-y-2">
-          {makers.map((maker, index) => (
+          {makers.map((maker, index) => only !== undefined && maker.id !== only ? null : (
             <li key={maker.id}>
               <MakerRow
                 maker={maker}
@@ -65,7 +65,7 @@ export default function MakersEditor({ typeId, typeName }: { typeId: number; typ
         <p className="text-sm text-ink-muted">Aucune marque pour l&apos;instant : les produits du type s&apos;affichent tous ensemble.</p>
       )}
 
-      <form onSubmit={onCreate} className="flex flex-wrap items-end gap-2">
+      <form onSubmit={onCreate} className="flex flex-wrap items-end gap-2" hidden={only !== undefined}>
         <label className="min-w-40 flex-1">
           <span className="label">Ajouter une marque</span>
           <input className="input" value={name} placeholder="Apple, Samsung, Anker…" onChange={(event) => setName(event.target.value)} />
@@ -91,10 +91,9 @@ function MakerRow({
   onMove: (step: -1 | 1) => void;
 }) {
   const [update, updateState] = useUpdateMakerMutation();
-  const [upload, uploadState] = useUploadMakerLogoMutation();
   const [remove, removeState] = useDeleteMakerMutation();
   const [name, setName] = useState(maker.name);
-  const error = updateState.error ?? uploadState.error ?? removeState.error;
+  const error = updateState.error ?? removeState.error;
 
   return (
     <div className="space-y-1">
@@ -135,22 +134,6 @@ function MakerRow({
         >
           Enregistrer
         </button>
-        {/* Un <label> autour du champ fichier : le bouton ouvre le sélecteur, sans JavaScript en plus. */}
-        <label className="btn btn-secondary btn-small cursor-pointer">
-          {uploadState.isLoading ? "Envoi…" : maker.logoUrl ? "Changer le logo" : "Envoyer un logo"}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) {
-                upload({ id: maker.id, file });
-              }
-              event.target.value = "";
-            }}
-          />
-        </label>
         <button type="button" className="btn btn-danger btn-small" onClick={() => remove(maker.id)}>
           Supprimer
         </button>

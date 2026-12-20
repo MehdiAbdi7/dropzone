@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ClipboardCheckIcon, DocumentIcon, GridIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS, SPEC_SUGGESTIONS } from "@/config/catalog";
@@ -33,6 +33,7 @@ import {
   missingPartOrigins,
   unitDraft,
   type ProductDraft,
+  type VariantDraft,
 } from "./productDraft";
 import type { ProductKind } from "@/types/api";
 import ModelColorsPanel from "./ModelColorsPanel";
@@ -45,7 +46,7 @@ import { axesOf } from "../accessory/accessoryVersions";
 import { withoutLostModels } from "../accessory/modelGroups";
 import VariantEditor from "./VariantEditor";
 import VariantGroupPanel from "./VariantList";
-import { groupState, groupStatus, variantGroups } from "./variantGroups";
+import { groupState, groupStatus, optionsWithoutColor, variantGroups } from "./variantGroups";
 import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
 
 // Le formulaire produit, rempli dans l'ordre où le vendeur pense :
@@ -63,6 +64,11 @@ export default function ProductForm({
   onSaved,
   photos,
   initialList,
+  initialVariant,
+  initialVariantKey,
+  variantOnly = false,
+  onDone,
+  part,
   trail,
 }: {
   productId?: number;
@@ -71,6 +77,17 @@ export default function ProductForm({
   photos?: { count: number; cover: string | null; panel: ReactNode };
   // La liste à ouvrir d'office (24/11) : le lien « + Ajouter un appareil » du Catalogue arrive avec `?liste=neuf`.
   initialList?: "new" | "used";
+  // La variante à ouvrir d'office (20/12) : une ligne du stock touchée sur la page Produits arrive avec `?variante=<id>`.
+  initialVariant?: number;
+  // La même chose par la clé du brouillon : une variante pas encore enregistrée (ajout depuis le Stock).
+  initialVariantKey?: string;
+  // Seulement la fenêtre de cette variante (20/12), ouverte par-dessus la page Produits : ni chemin ni tuiles derrière.
+  // `onDone` : la fenêtre s'est fermée (annulée ou enregistrée), la page Produits reprend la main.
+  variantOnly?: boolean;
+  onDone?: () => void;
+  // Le côté de la fiche montré (20/12) : « vitrine » (photos, nom, description, caractéristiques, couleurs) ou « stock »
+  // (les variantes : création depuis l'onglet Stock). Sans lui, tout.
+  part?: "vitrine" | "stock";
   // Le chemin de la fiche (24/11, modification) : Catalogue › catégorie › marque › série › modèle, en liens. À la
   // création, il se construit d'après le choix en cours.
   trail?: Crumb[];
@@ -107,7 +124,8 @@ export default function ProductForm({
   const { data: models = [] } = useModelsQuery();
   const palette = usePalette();
   // La fenêtre ouverte : une partie de la fiche, ou une variante ("variant:<clé>").
-  const [open, setOpen] = useState<string | null>(null);
+  const startVariant = initial.variants.find((variant) => (initialVariantKey ? variant.key === initialVariantKey : initialVariant !== undefined && variant.id === initialVariant));
+  const [open, setOpen] = useState<string | null>(startVariant ? `variant:${startVariant.key}` : null);
   // Le premier pas de la création (24/11, demande de Mehdi : la catégorie et le modèle se choisissent AVANT la fiche).
   // Déjà fait quand on arrive depuis la carte d'un modèle ou la page d'un type (catégorie et modèle, ou type, remplis) ;
   // une fiche existante n'y repasse pas.
@@ -117,7 +135,15 @@ export default function ProductForm({
   useAnnounceBackStep(!isEdit && started ? backToChoice : null);
   // La liste ouverte, Neuf scellé ou Occasion (24/11) : une fenêtre à part, qui reste ouverte derrière la fenêtre d'une
   // variante (on en ouvre une depuis la liste, on ferme, on revient à la liste).
-  const [listOpen, setListOpen] = useState<"new" | "used" | "colors" | null>(initialList ?? null);
+  const [listOpen, setListOpen] = useState<"new" | "used" | "colors" | null>(
+    initialList ?? (startVariant && !variantOnly ? (startVariant.condition === "new" ? "new" : "used") : null),
+  );
+  const showVitrine = part !== "stock";
+  const showStock = part !== "vitrine";
+  // Seule, la fenêtre de la variante rend la main dès qu'elle se ferme.
+  useEffect(() => {
+    if (variantOnly && open === null) onDone?.();
+  }, [variantOnly, open, onDone]);
   // Une erreur du formulaire lui-même au moment d'envoyer (pas une réponse de l'API).
   const [sendError, setSendError] = useState<string | null>(null);
   const [createProduct, createState] = useCreateProductMutation();
@@ -285,6 +311,8 @@ export default function ProductForm({
   }
 
   // Le pied de chaque fenêtre en modification : ce qui bloque, l'erreur de l'API, Annuler et Enregistrer.
+  // Une fenêtre qui a son pied « Annuler / Enregistrer » ferme d'une croix en haut, sans deuxième « Annuler » (20/12).
+  const hasFooter = isEdit && !accessory && canEdit;
   const footer = (extra?: ReactNode) =>
     isEdit && !accessory ? (
       <WindowFooter
@@ -378,7 +406,7 @@ export default function ProductForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
-      {!started ? (
+      {variantOnly ? null : !started ? (
         <section className="space-y-4">
           <div>
             <h2 className="font-display text-base font-bold">Quel produit ajoutes-tu ?</h2>
@@ -399,7 +427,13 @@ export default function ProductForm({
             set={set}
           />
           <div className="flex justify-end">
-            <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={!choiceDone} onClick={() => setStarted(true)}>
+            <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={!choiceDone}
+              onClick={() => {
+                setStarted(true);
+                // Créé depuis le Stock (20/12) : la fenêtre de la première variante s'ouvre aussitôt (un appareil).
+                if (part === "stock" && isDevice && draft.variants[0]) setOpen(`variant:${draft.variants[0].key}`);
+              }}
+            >
               Continuer
             </button>
           </div>
@@ -427,36 +461,48 @@ export default function ProductForm({
         )}
       </div>
 
-      {accessory ? (
+      {accessory && part === "vitrine" ? (
+        <SheetList>
+          {photosTile}
+          {infoTile}
+          {typeTile}
+        </SheetList>
+      ) : accessory ? (
         <AccessorySheet
           draft={draft}
           set={set}
           typeName={brandName}
           onOpenVariant={(key) => setOpen(`variant:${key}`)}
           tiles={
-            <>
-              {photosTile}
-              {infoTile}
-              {typeTile}
-            </>
+            part === "stock" ? (
+              infoTile
+            ) : (
+              <>
+                {photosTile}
+                {infoTile}
+                {typeTile}
+              </>
+            )
           }
         />
       ) : (
         <SheetList>
-          {photosTile}
+          {showVitrine ? photosTile : null}
           {kind ? (
             <>
-              {infoTile}
-              <SheetTile
-                title="Caractéristiques"
-                status={filledSpecs.length > 0 ? `${filledSpecs.length} renseignée${filledSpecs.length > 1 ? "s" : ""}` : "Facultatif"}
-                state={filledSpecs.length > 0 ? "done" : "optional"}
-                preview={<GridIcon size={20} />}
-                onClick={() => setOpen("specs")}
-              />
+              {showVitrine ? infoTile : null}
+              {showVitrine ? (
+                <SheetTile
+                  title="Caractéristiques"
+                  status={filledSpecs.length > 0 ? `${filledSpecs.length} renseignée${filledSpecs.length > 1 ? "s" : ""}` : "Facultatif"}
+                  state={filledSpecs.length > 0 ? "done" : "optional"}
+                  preview={<GridIcon size={20} />}
+                  onClick={() => setOpen("specs")}
+                />
+              ) : null}
               {/* Un appareil a choisi sa catégorie et son modèle avant la fiche (chemin en haut). */}
-              {isDevice ? null : typeTile}
-              {colorModelId ? (
+              {isDevice || !showVitrine ? null : typeTile}
+              {colorModelId && showVitrine ? (
                 <SheetTile
                   title="Couleurs et photos"
                   status={modelColors ? colorsInfo.text : "Chargement…"}
@@ -471,15 +517,17 @@ export default function ProductForm({
                   onClick={() => setListOpen("colors")}
                 />
               ) : null}
-              <SheetTile
-                title="Neuf scellé"
-                status={groupStatus(fresh, "new")}
-                state={groupState(fresh)}
-                preview={<span className="font-display text-base font-bold text-blue-ink">{fresh.variants.length}</span>}
-                onClick={() => setListOpen("new")}
-              />
+              {showStock ? (
+                <SheetTile
+                  title="Neuf scellé"
+                  status={groupStatus(fresh, "new")}
+                  state={groupState(fresh)}
+                  preview={<span className="font-display text-base font-bold text-blue-ink">{fresh.variants.length}</span>}
+                  onClick={() => setListOpen("new")}
+                />
+              ) : null}
               {/* Un accessoire ne se vend que neuf, les autres sortes d'appareils aussi en occasion. */}
-              {isDevice ? (
+              {isDevice && showStock ? (
                 <SheetTile
                   title="Occasion"
                   status={groupStatus(used, "used")}
@@ -549,6 +597,7 @@ export default function ProductForm({
         title={isEdit ? "Changer la catégorie ou le modèle" : "Catégorie et modèle"}
         onClose={closeWindow}
         closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}
+        closeIcon={hasFooter}
       >
         {isEdit ? (
           <p role="note" className="rounded-lg border border-line bg-amber-soft p-3 text-sm text-ink">
@@ -570,12 +619,12 @@ export default function ProductForm({
         {footer()}
       </EditDialog>
 
-      <EditDialog open={open === "info"} locked={!canEdit} title="Nom et description" onClose={closeWindow} closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}>
+      <EditDialog open={open === "info"} locked={!canEdit} title="Nom et description" onClose={closeWindow} closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"} closeIcon={hasFooter}>
         <InfoFields draft={draft} set={set} />
         {footer()}
       </EditDialog>
 
-      <EditDialog open={open === "specs"} locked={!canEdit} title="Caractéristiques du modèle" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"}>
+      <EditDialog open={open === "specs"} locked={!canEdit} title="Caractéristiques du modèle" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"} closeIcon={hasFooter}>
         <SpecsFields draft={draft} set={set} />
         {footer()}
       </EditDialog>
@@ -586,11 +635,12 @@ export default function ProductForm({
           editedVariant
             ? accessory
               ? `${versionLabel(editedVariant.options)}${editedVariant.status === "draft" ? " · brouillon" : ""}`
-              : `${CONDITION_LABELS[editedVariant.condition]} n° ${groupIndex + 1}${editedVariant.status === "draft" ? " · brouillon" : ""}`
+              : `${variantName(editedVariant) || (editedVariant.id ? `${CONDITION_LABELS[editedVariant.condition]} n° ${groupIndex + 1}` : `Nouveau : ${CONDITION_LABELS[editedVariant.condition].toLowerCase()}`)}${editedVariant.status === "draft" ? " · brouillon" : ""}`
             : "Variante"
         }
         onClose={closeWindow}
         closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}
+        closeIcon={hasFooter}
       >
         {editedVariant && kind ? (
           <VariantEditor
@@ -600,7 +650,6 @@ export default function ProductForm({
             canBeRefurbished={isDevice}
             giftOptions={giftOptions}
             modelColors={models.find((model) => model.id === draft.deviceModelId)?.colors ?? []}
-            modelId={isDevice ? draft.deviceModelId : null}
             productId={productId}
             productName={draft.name}
             optionKeys={accessory ? axesOf(draft.variants) : undefined}
@@ -682,4 +731,9 @@ export default function ProductForm({
       ) : null}
     </form>
   );
+}
+
+// Le titre de la fenêtre d'une variante (20/12) : ce qu'on vend, « Burgundy · 256 Go », plutôt qu'un numéro.
+function variantName(variant: VariantDraft) {
+  return [variant.options.Couleur, optionsWithoutColor(variant)].filter(Boolean).join(" · ");
 }

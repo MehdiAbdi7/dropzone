@@ -18,34 +18,25 @@ export type AdminProductRow = {
   // La marque d'un accessoire (Anker dans Chargeurs), null sans marque.
   maker: { id: number; name: string } | null;
   variantCount: number;
+  // Ce qui manque à la vitrine (20/12) : « photo », « description », « caractéristiques ». Absent d'une API pas encore déployée.
+  missing?: string[];
   newStock: number;
   refurbishedAvailable: number;
   // La dernière entrée en stock (20/12) : absente d'une API pas encore déployée.
   stockedAt?: string;
 };
 
-// Les filtres de la page « Stock » : la liste et les compteurs reçoivent les mêmes.
+// Les filtres de la page « Stock ».
 export type AdminProductFilters = {
   q?: string;
   category?: string;
   brand?: number;
+  series?: number;
   condition?: Condition;
   status?: string;
   stock?: "in" | "out";
   incomplete?: "1";
   sort?: "recent" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stocked-desc";
-};
-
-// Les compteurs et la valeur du stock. `purchaseValue` et `unitsWithoutCost` : pour le Gérant seulement.
-export type AdminProductSummary = {
-  all: number;
-  inStock: number;
-  out: number;
-  drafts: number;
-  incomplete: number;
-  saleValue: number;
-  purchaseValue?: number;
-  unitsWithoutCost?: number;
 };
 
 export type AdminVariant = {
@@ -153,11 +144,6 @@ const productsApi = api.injectEndpoints({
       query: (params) => ({ url: "/admin/products", params }),
       providesTags: ["Products"],
     }),
-    adminProductSummary: build.query<AdminProductSummary, AdminProductFilters>({
-      query: (params) => ({ url: "/admin/products/summary", params }),
-      transformResponse: data<AdminProductSummary>,
-      providesTags: ["Products"],
-    }),
     adminProduct: build.query<AdminProduct, number>({
       query: (id) => `/admin/products/${id}`,
       transformResponse: data<AdminProduct>,
@@ -240,7 +226,6 @@ const productsApi = api.injectEndpoints({
 
 export const {
   useAdminProductsQuery,
-  useAdminProductSummaryQuery,
   useAdminProductQuery,
   useCreateProductMutation,
   useUpdateProductMutation,

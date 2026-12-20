@@ -97,7 +97,6 @@ function VariantRow({ variant, onEdit }: { variant: VariantDraft; onEdit: () => 
         </span>
         <span className="block text-xs break-words text-ink-muted">
           {variant.reference || "référence à écrire"}
-          {variant.reference ? ` · Réf. ${variant.reference}` : ""}
         </span>
       </span>
       <span className="text-right">

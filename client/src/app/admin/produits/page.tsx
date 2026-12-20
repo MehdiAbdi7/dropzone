@@ -2,67 +2,69 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ProductImage from "@/components/ui/ProductImage";
-import { useAdminProductSummaryQuery, useAdminProductsQuery, type AdminProductFilters, type AdminProductRow, type AdminProductSummary } from "@/features/admin/api/productsApi";
-import { useBrandsQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
+import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
+import { useAdminProductsQuery, useDeleteProductMutation, type AdminProductFilters, type AdminProductRow } from "@/features/admin/api/productsApi";
 import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
-import { Cost } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
-import StockVariants from "@/features/admin/products/StockVariants";
+import StockVariants, { Chevron } from "@/features/admin/products/StockVariants";
+import VariantQuickEdit from "@/features/admin/products/VariantQuickEdit";
+import RayonHeader from "@/features/admin/rayons/RayonHeader";
+import RayonNav from "@/features/admin/rayons/RayonNav";
+import { readSelection, selectionParams, type Selection } from "@/features/admin/rayons/selection";
 import { CanEdit } from "@/features/admin/ReadOnly";
+import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 
-// Les compteurs du haut servent aussi de filtre : chacun ajoute sa condition à la recherche en cours.
+// Ce qu'on affiche : tout, ou seulement ce qui demande un geste.
 const VIEWS = [
-  { key: "", label: "Tous", count: (s: AdminProductSummary) => s.all, filters: {} },
-  { key: "in", label: "En stock", count: (s: AdminProductSummary) => s.inStock, filters: { stock: "in" } },
-  { key: "out", label: "Rupture", count: (s: AdminProductSummary) => s.out, filters: { stock: "out" } },
-  { key: "draft", label: "Brouillons", count: (s: AdminProductSummary) => s.drafts, filters: { status: "draft" } },
-  { key: "incomplete", label: "À compléter", count: (s: AdminProductSummary) => s.incomplete, filters: { incomplete: "1" } },
-] satisfies { key: string; label: string; count: (s: AdminProductSummary) => number; filters: AdminProductFilters }[];
+  ["", "Tous", {}],
+  ["out", "Ruptures", { stock: "out" }],
+  ["incomplete", "À compléter", { incomplete: "1" }],
+  ["draft", "Brouillons", { status: "draft" }],
+] as const satisfies readonly (readonly [string, string, AdminProductFilters])[];
 
 const CONDITIONS = [
-  ["", "Tous les états"],
+  ["", "Tout état"],
   ["new", "Neuf"],
   ["refurbished", "Occasion"],
 ] as const;
 
 const SORTS = [
   ["recent", "Récents"],
-  ["stocked-desc", "Arrivés"],
-  ["name-asc", "A à Z"],
-  ["price-asc", "Prix ↑"],
-  ["price-desc", "Prix ↓"],
+  ["stocked-desc", "Derniers arrivés"],
+  ["name-asc", "Nom, A à Z"],
+  ["price-asc", "Prix croissant"],
+  ["price-desc", "Prix décroissant"],
 ] as const;
-
-// La date de la colonne « Entrée » : courte, le tableau doit tenir dans la largeur.
-const shortDate = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" });
 
 export default function AdminProductsPage() {
   return (
     <Suspense>
-      <Stock />
+      <Products />
     </Suspense>
   );
 }
 
-// La liste unique du stock (20/12). La recherche, les filtres, le tri, la page et le détail ouvert vivent dans l'adresse
-// (11/12) : le retour depuis une fiche produit ramène exactement ici.
-function Stock() {
+// La page « Produits » (20/12) : le rayon se choisit dans une fenêtre, la page ne montre que ses produits, « Modifier » et « Supprimer » toujours au
+// même endroit. La recherche, le rayon, les filtres, le tri, la page et le détail ouvert vivent dans l'adresse (11/12) :
+// le retour depuis une fiche produit ramène exactement ici.
+function Products() {
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
-  const [view, setView] = useState<string>(VIEWS.find((item) => item.key === params.get("vue"))?.key ?? "");
+  const [view, setView] = useState<string>(VIEWS.find(([value]) => value === params.get("vue"))?.[0] ?? "");
   const [condition, setCondition] = useState<(typeof CONDITIONS)[number][0]>(CONDITIONS.find(([value]) => value === params.get("etat"))?.[0] ?? "");
-  const [category, setCategory] = useState(params.get("categorie") ?? "");
-  const [brand, setBrand] = useState<number | null>(Number(params.get("marque")) || null);
+  const [selection, setSelection] = useState(() => readSelection(params));
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>(SORTS.find(([value]) => value === params.get("tri"))?.[0] ?? "recent");
   // Le produit dont on regarde le détail du stock.
   const [opened, setOpened] = useState<number | null>(Number(params.get("detail")) || null);
   const [page, setPage] = useState(Number(params.get("page")) || 1);
+  const [choosing, setChoosing] = useState(false);
 
   const query = new URLSearchParams(
-    Object.entries({ q, vue: view, etat: condition, categorie: category, marque: brand, tri: sort === "recent" ? "" : sort, page: page > 1 ? page : "", detail: opened })
+    Object.entries({ q, vue: view, etat: condition, ...selectionParams(selection), tri: sort === "recent" ? "" : sort, page: page > 1 ? page : "", detail: opened })
       .filter(([, value]) => value)
       .map(([key, value]) => [key, String(value)]),
   ).toString();
@@ -73,288 +75,282 @@ function Stock() {
   // Toujours un « ? » : le détail y ajoute `&liste=`.
   const sheetHref = (id: number) => `/admin/produits/${id}?retour=${encodeURIComponent(here)}`;
 
-  const scope: AdminProductFilters = { q: q || undefined, category: category || undefined, brand: brand ?? undefined, condition: condition || undefined };
-  const { data, isFetching, error, refetch } = useAdminProductsQuery({ ...scope, ...VIEWS.find((item) => item.key === view)?.filters, sort, page });
-  const { data: summary } = useAdminProductSummaryQuery(scope);
-  const { data: categories, error: categoriesError } = useCategoriesQuery();
-  const { data: brands, error: brandsError } = useBrandsQuery();
-  const selectedCategory = categories?.find((item) => item.slug === category);
-  const categoryBrands = brands?.filter((item) => item.categoryId === selectedCategory?.id) ?? [];
-  const detail = data?.data.find((product) => product.id === opened);
-  // La création reprend la catégorie et la marque affichées (le formulaire les veut toutes les deux).
-  const newHref = selectedCategory && brand ? `/admin/produits/nouveau?categorie=${selectedCategory.id}&marque=${brand}` : "/admin/produits/nouveau";
+  // Une marque d'accessoires : un type en compte peu, ses produits se lisent d'un coup et se trient ici.
+  const { data, isFetching, error, refetch } = useAdminProductsQuery({
+    q: q || undefined,
+    category: selection.category || undefined,
+    brand: selection.brand ?? undefined,
+    series: selection.series ?? undefined,
+    condition: condition || undefined,
+    ...VIEWS.find(([value]) => value === view)?.[2],
+    sort,
+    ...(selection.maker ? { limit: 50, page: 1 } : { page }),
+  });
+  const rows = selection.maker ? data?.data.filter((product) => product.maker?.id === selection.maker) : data?.data;
+  const [deleteProduct, { error: deleteError }] = useDeleteProductMutation();
+  const { data: categories } = useCatalogQuery();
+  const category = categories?.find((item) => item.slug === selection.category);
+  const { data: makers = [] } = useMakersQuery();
+  const detail = rows?.find((product) => product.id === opened);
+  // La variante modifiée par-dessus le stock.
+  // Une variante existante (`variantId`) ou une nouvelle (`condition`).
+  const [variantEdit, setVariantEdit] = useState<{ productId: number; variantId?: number; condition?: "new" | "refurbished" } | null>(null);
+  const closeVariant = useCallback(() => setVariantEdit(null), []);
+  // La création reprend le rayon affiché (le formulaire veut la catégorie et la marque ensemble).
+  const maker = makers.some((item) => item.id === selection.maker) ? `&fabricant=${selection.maker}` : "";
+  const newHref = category && selection.brand ? `/admin/produits/nouveau?categorie=${category.id}&marque=${selection.brand}${maker}` : "/admin/produits/nouveau";
 
+  function select(next: Selection) {
+    setSelection(next);
+    setPage(1);
+  }
+  // Supprimer : seulement un produit sans stock (sinon grisé, avec la raison), après confirmation.
+  const deleteButton = (product: AdminProductRow, className: string, content: ReactNode) =>
+    stockOf(product) > 0 ? (
+      <button type="button" className={className} disabled aria-label={`Supprimer ${product.name} (impossible, ${stockOf(product)} en stock)`} title={`Impossible : ${stockOf(product)} en stock`}>
+        {content}
+      </button>
+    ) : (
+      <ConfirmDialog
+        trigger={content}
+        triggerLabel={`Supprimer ${product.name}`}
+        triggerClassName={className}
+        title={`Supprimer « ${product.name} » ?`}
+        confirmLabel="Supprimer"
+        onConfirm={() => {
+          setOpened(null);
+          void deleteProduct(product.id);
+        }}
+      >
+        La fiche, ses variantes et ses photos seront effacées. La suppression ne se défait pas.
+      </ConfirmDialog>
+    );
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl">Stock</h1>
-        <div className="flex flex-wrap gap-2">
-          {/* L'export part de la catégorie et de la marque affichées. */}
-          <StockExportButton scope={{ categoryId: selectedCategory?.id, brandId: brand ?? undefined }} />
-          <CanEdit>
-            <Link href={newHref} className="btn btn-primary">
-              Nouveau produit
-            </Link>
-          </CanEdit>
-        </div>
+      {/* Le titre est déjà dit par le sous-onglet « Produits » : la hauteur va aux produits. */}
+      <h1 className="sr-only">Produits</h1>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">Chercher un produit</span>
+          <input
+            className="input"
+            type="search"
+            placeholder="Chercher…"
+            value={q}
+            onChange={(event) => {
+              setQ(event.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <button type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+          Rayon ▾
+        </button>
+        <CanEdit>
+          <Link href={newHref} className="btn btn-primary" aria-label="Nouveau produit">
+            +<span className="hidden sm:inline"> Nouveau produit</span>
+          </Link>
+        </CanEdit>
       </div>
 
-      <label className="block">
-        <span className="sr-only">Chercher un produit</span>
-        <input
-          className="input"
-          type="search"
-          placeholder="Nom, référence ou IMEI…"
-          value={q}
-          onChange={(event) => {
-            setQ(event.target.value);
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+        <Select
+          label="État"
+          value={condition}
+          options={CONDITIONS}
+          onChange={(value) => {
+            setCondition(value as (typeof CONDITIONS)[number][0]);
             setPage(1);
           }}
         />
-      </label>
-
-      <div role="group" aria-label="Que regarder" className="segmented">
-        {VIEWS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            aria-pressed={view === item.key}
-            onClick={() => {
-              setView(item.key);
-              setPage(1);
-            }}
-          >
-            {item.label}
-            {summary ? <span className="ml-1 tabular-nums opacity-70">{item.count(summary)}</span> : null}
-          </button>
-        ))}
+        <Select
+          label="Afficher"
+          value={view}
+          options={VIEWS.map(([value, label]) => [value, label] as const)}
+          onChange={(value) => {
+            setView(value);
+            setPage(1);
+          }}
+        />
+        <Select
+          label="Trier"
+          value={sort}
+          options={SORTS}
+          onChange={(value) => {
+            setSort(value as (typeof SORTS)[number][0]);
+            setPage(1);
+          }}
+        />
       </div>
 
-      <div className="space-y-2">
-        {categoriesError ? <p className="field-error">Impossible de charger les catégories.</p> : null}
-        {categories ? (
-          <div role="group" aria-label="Catégorie" className="segmented">
-            {[{ slug: "", name: "Toutes" }, ...categories].map((item) => (
-              <button
-                key={item.slug}
-                type="button"
-                aria-pressed={category === item.slug}
-                onClick={() => {
-                  setCategory(item.slug);
-                  setBrand(null);
-                  setPage(1);
-                }}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {brandsError ? <p className="field-error">Impossible de charger les marques.</p> : null}
-        {/* La marque vient après la catégorie : seulement ses marques à elle. */}
-        {categoryBrands.length > 0 ? (
-          <div role="group" aria-label="Marque" className="segmented">
-            <button
-              type="button"
-              aria-pressed={brand === null}
-              onClick={() => {
-                setBrand(null);
-                setPage(1);
-              }}
-            >
-              Toutes les marques
-            </button>
-            {categoryBrands.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={brand === item.id}
-                onClick={() => {
-                  setBrand(brand === item.id ? null : item.id);
-                  setPage(1);
-                }}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          <div role="group" aria-label="État" className="segmented">
-            {CONDITIONS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={condition === value}
-                onClick={() => {
-                  setCondition(value);
-                  setPage(1);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div role="group" aria-label="Trier" className="segmented">
-            {SORTS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={sort === value}
-                onClick={() => {
-                  setSort(value);
-                  setPage(1);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+      {/* Seul sur sa ligne (20/12) : il ne se confond pas avec les gestes sur un produit. */}
+      <div className="flex justify-end">
+        <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
       </div>
 
-      {summary ? <StockValue summary={summary} /> : null}
+      <div className="space-y-3">
+          <RayonHeader selection={selection} onSelect={select} />
+          {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}
+          {error ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm">
+              <p>Impossible de charger les produits. Vérifiez la connexion puis réessayez.</p>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => refetch()}>
+                Réessayer
+              </button>
+            </div>
+          ) : null}
 
-      {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm">
-          <p>Impossible de charger les produits. Vérifiez la connexion puis réessayez.</p>
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => refetch()}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
-
-      {/* Un tableau sur PC, une ligne compacte par produit sur téléphone ; le détail des variantes s'ouvre dans une fenêtre. */}
-      <ul className="space-y-2 lg:hidden" aria-busy={isFetching}>
-        {data?.data.map((product) => (
-          <li key={product.id}>
-            <button type="button" className="card flex w-full items-center gap-3 p-2 text-left" onClick={() => setOpened(product.id)}>
-              <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-surface-2">
-                <ProductImage src={product.image} alt="" sizes="56px" />
+          {/* Une seule carte, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
+              colonnes Prix et Stock alignées et deux petites icônes au bout ; sur téléphone la photo, le nom, le prix et
+              la quantité, et une flèche. Toucher la ligne ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
+          <div className="overflow-hidden rounded-xl border border-line bg-surface">
+            <div className="hidden items-center border-b border-line bg-surface-2/60 text-xs font-bold tracking-wide text-ink-muted uppercase sm:flex">
+              <span className={`${COLUMNS} flex-1 px-4 py-2`}>
+                <span>Produit</span>
+                <span className="text-right">Prix</span>
+                <span className="text-right">Stock</span>
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
-                <span className="text-xs text-ink-muted tabular-nums">
-                  Neuf {product.newStock} · Occasion {product.refurbishedAvailable}
-                </span>
-              </span>
-              <StockBadge product={product} />
-            </button>
-          </li>
-        ))}
-        {data && data.data.length === 0 ? <li className="card p-6 text-ink-muted">Aucun produit.</li> : null}
-      </ul>
-
-      <div className="card hidden overflow-x-auto lg:block" aria-busy={isFetching}>
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col">Produit</th>
-              <th scope="col">Neuf</th>
-              <th scope="col">Occasion</th>
-              <th scope="col" className="text-right">Total</th>
-              <th scope="col">Entrée</th>
-              <th scope="col">
-                <span className="sr-only">Détail</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.data.map((product) => (
-              <tr key={product.id} className="cursor-pointer" onClick={() => setOpened(product.id)}>
-                <td>
-                  <span className="flex items-center gap-3">
-                    <span className="relative size-11 shrink-0 overflow-hidden rounded-md bg-surface-2">
-                      <ProductImage src={product.image} alt="" sizes="44px" />
+              <span className="w-24 shrink-0" />
+            </div>
+            <ul className="divide-y divide-line" aria-busy={isFetching}>
+              {rows?.map((product) => (
+                <li key={product.id} className="flex items-center transition-colors hover:bg-surface-2/60">
+                  <button type="button" className={`${COLUMNS} flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left sm:px-4`} onClick={() => setOpened(product.id)}>
+                    <span className="flex min-w-0 flex-1 items-center gap-3">
+                      <Thumbnail src={product.image} />
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums sm:hidden">
+                          {priceFrom(product)}
+                          <span className="rounded bg-surface-2 px-1.5 whitespace-nowrap">
+                            Qté <span className="font-semibold text-ink">{stockOf(product)}</span>
+                          </span>
+                        </span>
+                        <span className="hidden truncate text-xs text-ink-muted sm:block">
+                          {[product.maker?.name ?? product.category.name, `${product.variantCount} variante${product.variantCount > 1 ? "s" : ""}`].join(" · ")}
+                        </span>
+                      </span>
                     </span>
-                    <span className="min-w-0">
-                      <Link href={sheetHref(product.id)} className="font-semibold hover:text-blue-ink" onClick={(event) => event.stopPropagation()}>
-                        {product.name}
-                      </Link>
-                      <span className="block text-xs text-ink-muted">{[product.category.name, product.maker?.name].filter(Boolean).join(" · ")}</span>
+                    <span className="hidden text-right text-sm tabular-nums sm:block">{priceFrom(product)}</span>
+                    <span className={`hidden text-right text-sm font-semibold tabular-nums sm:block ${stockOf(product) === 0 ? "text-ink-muted" : ""}`}>{stockOf(product)}</span>
+                    <span className="sm:hidden">
+                      <Chevron />
                     </span>
-                    <StockBadge product={product} />
-                  </span>
-                </td>
-                <td>
-                  <StockCell quantity={product.newStock} price={product.newPrice} />
-                </td>
-                <td>
-                  <StockCell quantity={product.refurbishedAvailable} price={product.usedPrice} />
-                </td>
-                <td className="text-right font-display font-bold tabular-nums">{product.newStock + product.refurbishedAvailable}</td>
-                <td className="text-sm whitespace-nowrap text-ink-muted">{product.stockedAt ? shortDate.format(new Date(product.stockedAt)) : "—"}</td>
-                <td className="text-right">
-                  <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpened(product.id)}>
-                    Détail
                   </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {data && data.data.length === 0 ? <p className="p-6 text-ink-muted">Aucun produit.</p> : null}
+                  <span className="hidden w-24 shrink-0 justify-end gap-1 pr-3 sm:flex">
+                    <Link href={sheetHref(product.id)} className={ICON_BUTTON} aria-label={`Vitrine de ${product.name}`} title="Vitrine : photos et textes">
+                      <Icon d={PICTURE} />
+                    </Link>
+                    <CanEdit>{deleteButton(product, `${ICON_BUTTON} hover:text-red`, <Icon d={TRASH} />)}</CanEdit>
+                  </span>
+                </li>
+              ))}
+              {rows?.length === 0 ? <li className="p-6 text-sm text-ink-muted">Aucun produit.</li> : null}
+            </ul>
+          </div>
+
+          {data && !selection.maker && data.pagination.pages > 1 ? (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-ink-muted tabular-nums">
+                Page {data.pagination.page} sur {data.pagination.pages}
+              </p>
+              <div className="flex gap-2">
+                <button type="button" className="btn btn-secondary btn-small" disabled={page === 1} onClick={() => setPage(page - 1)}>
+                  Précédente
+                </button>
+                <button type="button" className="btn btn-secondary btn-small" disabled={page >= data.pagination.pages} onClick={() => setPage(page + 1)}>
+                  Suivante
+                </button>
+              </div>
+            </div>
+          ) : null}
       </div>
 
-      <EditDialog open={detail !== undefined} title={detail?.name ?? "Stock"} size="md" onClose={() => setOpened(null)}>
+      <EditDialog open={choosing} title="Choisir un rayon" size="md" closeLabel="Voir les produits" onClose={() => setChoosing(false)}>
+        <RayonNav selection={selection} onSelect={select} />
+        <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+        <Link href="/admin/catalogue/modeles" className="btn btn-secondary">
+          Tous les modèles
+        </Link>
+        </div>
+      </EditDialog>
+      <EditDialog open={detail !== undefined} title={detail?.name ?? "Stock"} size="md" closeLabel="Fermer" closeIcon onClose={() => setOpened(null)}>
         {detail ? (
-          <div className="space-y-4 p-4">
-            <StockVariants productId={detail.id} sheetHref={sheetHref(detail.id)} />
-            <Link href={sheetHref(detail.id)} className="btn btn-primary w-full">
-              Ouvrir la fiche
-            </Link>
-          </div>
+          <>
+            <StockVariants
+              productId={detail.id}
+              sheetHref={sheetHref(detail.id)}
+              onEditVariant={(variantId) => setVariantEdit({ productId: detail.id, variantId })}
+              onAddVariant={(condition) => setVariantEdit({ productId: detail.id, condition })}
+            />
+            {/* Les deux gestes sur le produit, collés en bas de la fenêtre : supprimer à gauche, modifier à droite. */}
+            <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center gap-3 border-t border-line bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
+              <CanEdit>
+                {stockOf(detail) > 0 ? (
+                  <span className="text-xs text-ink-muted">Supprimable une fois le stock à zéro.</span>
+                ) : (
+                  deleteButton(detail, "btn btn-small btn-danger", "Supprimer")
+                )}
+              </CanEdit>
+              <Link href={sheetHref(detail.id)} className="btn btn-secondary btn-small ml-auto whitespace-nowrap">
+                <Icon d={PICTURE} />
+                Vitrine
+              </Link>
+            </div>
+          </>
         ) : null}
       </EditDialog>
-
-      {data && data.pagination.pages > 1 ? (
-        <div className="flex items-center justify-center gap-3">
-          <button type="button" className="btn btn-secondary btn-small" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Précédente
-          </button>
-          <p className="text-sm">
-            Page {data.pagination.page} sur {data.pagination.pages}
-          </p>
-          <button type="button" className="btn btn-secondary btn-small" disabled={page >= data.pagination.pages} onClick={() => setPage(page + 1)}>
-            Suivante
-          </button>
-        </div>
-      ) : null}
+      {/* La variante touchée dans le stock s'ouvre par-dessus, sans quitter la page ; fermée, on retrouve le stock. */}
+      {variantEdit ? <VariantQuickEdit {...variantEdit} onClose={closeVariant} /> : null}
     </div>
   );
 }
 
-// La valeur du stock affiché. L'achat n'arrive que pour le Gérant, et reste derrière le code des prix d'achat.
-function StockValue({ summary }: { summary: AdminProductSummary }) {
+// Le prix le plus bas en vente, neuf ou occasion.
+const priceFrom = (product: AdminProductRow) => {
+  const prices = [product.newStock > 0 ? product.newPrice : null, product.usedPrice].filter((price): price is number => price != null);
+  const price = prices.length > 0 ? Math.min(...prices) : product.newPrice;
+  return price == null ? "—" : formatPrice(price);
+};
+
+const stockOf = (product: AdminProductRow) => product.newStock + product.refurbishedAvailable;
+
+// Les colonnes d'une ligne sur ordinateur : le produit, le prix, le stock (les mêmes que l'en-tête).
+const COLUMNS = "sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_4rem] sm:gap-4";
+// Une petite icône sans fond au bout d'une ligne, qui s'éclaire au survol.
+const ICON_BUTTON = "grid size-9 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink-muted";
+const PICTURE = "M4 5h16v14H4zM4 16l5-5 4 4M13 14l2-2 5 5M9 8.5h.01";
+const TRASH = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6";
+
+function Icon({ d }: { d: string }) {
   return (
-    <p className="text-sm text-ink-muted">
-      Valeur du stock à la vente : <span className="font-bold text-ink tabular-nums">{formatPrice(summary.saleValue)}</span>
-      {summary.purchaseValue === undefined ? null : (
-        <>
-          {" · à l'achat : "}
-          <Cost label="Valeur d'achat du stock" id="stock-value">
-            {formatPrice(summary.purchaseValue)}
-          </Cost>
-          {summary.unitsWithoutCost ? ` (${summary.unitsWithoutCost} sans prix d'achat, non comptés)` : null}
-        </>
-      )}
-    </p>
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
   );
 }
 
-// La rupture et le brouillon se voient sans ouvrir la ligne.
-function StockBadge({ product }: { product: AdminProductRow }) {
-  if (product.newStock + product.refurbishedAvailable === 0) return <span className="badge badge-out shrink-0">Rupture</span>;
-  if (product.status !== "published") return <span className="badge badge-out shrink-0">Brouillon</span>;
-  return null;
+// Une liste déroulante compacte : les filtres tiennent sur une ligne.
+function Select({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (value: string) => void }) {
+  return (
+    <label className="min-w-0">
+      <span className="sr-only">{label}</span>
+      <select className="input min-h-10 w-full py-1 text-sm sm:w-auto" value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map(([key, name]) => (
+          <option key={key} value={key}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
-// La quantité et le prix d'un état, côte à côte ; « — » quand il n'y en a pas.
-function StockCell({ quantity, price }: { quantity: number; price: number | null | undefined }) {
+function Thumbnail({ src }: { src: string | null }) {
   return (
-    <span className="flex flex-col whitespace-nowrap">
-      <span className={`font-display font-bold tabular-nums ${quantity === 0 ? "text-ink-muted" : ""}`}>{quantity} en stock</span>
-      <span className="text-xs text-ink-muted tabular-nums">{price == null ? "—" : `dès ${formatPrice(price)}`}</span>
+    <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-surface-2">
+      <ProductImage src={src} alt="" sizes="56px" className="p-0.5" />
     </span>
   );
 }

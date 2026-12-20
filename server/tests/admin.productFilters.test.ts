@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../src/config/db.js";
 import { createCatalog, loginAs, resetDb } from "./helpers.js";
 
-// La page « Stock » fusionnée (20/12) : filtres en stock / rupture, neuf / occasion, fiches à compléter, et les compteurs.
+// La page « Stock » fusionnée (20/12) : filtres en stock / rupture, neuf / occasion, fiches à compléter, 
 beforeEach(resetDb);
 
 const names = (body: { data: { name: string }[] }) => body.data.map((product) => product.name).sort();
@@ -44,30 +44,31 @@ describe("GET /admin/products, les filtres", () => {
   });
 });
 
-describe("GET /admin/products/summary", () => {
-  it("compte les produits et la valeur du stock, filtres de base compris", async () => {
-    await createCatalog();
-    await prisma.productVariant.updateMany({ where: { reference: "IP-NEW-256" }, data: { purchasePrice: 200_000 } });
+describe("le filtre par série", () => {
+  it("ne garde que les produits des modèles de la série", async () => {
+    const { phone } = await createCatalog();
+    const brand = await prisma.brand.findFirstOrThrow({ where: { id: phone.brandId! } });
+    const series = await prisma.series.create({ data: { brandId: brand.id, name: "Série test", slug: "serie-test" } });
+    const model = await prisma.deviceModel.create({ data: { brand: "Apple", name: "Modèle test", slug: "modele-test", kind: "phone", seriesId: series.id } });
+    await prisma.product.update({ where: { id: phone.id }, data: { deviceModelId: model.id } });
     const { agent } = await loginAs("admin");
 
-    const { data } = (await agent.get("/admin/products/summary?category=smartphones")).body;
-    // iPhone (3 neufs, 2 occasions) et le Flip en brouillon (2 neufs).
-    expect(data).toMatchObject({ all: 2, inStock: 2, out: 0, drafts: 1, incomplete: 2 });
-    expect(data.saleValue).toBe(3 * 245_000 + 185_000 + 150_000 + 2 * 175_000);
-    expect(data.purchaseValue).toBe(3 * 200_000);
-    // Deux occasions et le Flip n'ont pas de prix d'achat : la valeur d'achat le dit.
-    expect(data.unitsWithoutCost).toBe(4);
+    expect(names((await agent.get(`/admin/products?series=${series.id}`)).body)).toEqual([phone.name]);
   });
+});
 
-  it("ne donne aucun prix d'achat au vendeur, et refuse le technicien", async () => {
-    await createCatalog();
-    const { agent: seller } = await loginAs("seller");
-    const { data } = (await seller.get("/admin/products/summary")).body;
-    expect(data.all).toBeGreaterThan(0);
-    expect(data).not.toHaveProperty("purchaseValue");
-    expect(data).not.toHaveProperty("unitsWithoutCost");
+describe("la Vitrine", () => {
+  it("dit ce qui manque à chaque produit : photo, description, caractéristiques", async () => {
+    const { charger } = await createCatalog();
+    await prisma.product.update({ where: { id: charger.id }, data: { description: "", specs: {} } });
+    const { agent } = await loginAs("admin");
+    const row = (await agent.get("/admin/products?q=Chargeur")).body.data.find((product: { id: number }) => product.id === charger.id);
+    expect(row.missing).toEqual(["photo", "description", "caractéristiques"]);
 
-    const { agent: technician } = await loginAs("technician");
-    await technician.get("/admin/products/summary").expect(403);
+    await prisma.productImage.create({ data: { productId: charger.id, url: "https://x.test/a.webp", publicId: "a", position: 0 } });
+    await prisma.product.update({ where: { id: charger.id }, data: { description: "20 W", specs: { Puissance: "20 W" } } });
+    const after = (await agent.get("/admin/products?q=Chargeur")).body.data.find((product: { id: number }) => product.id === charger.id);
+    expect(after.missing).toEqual([]);
+    expect(after).not.toHaveProperty("description");
   });
 });
