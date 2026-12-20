@@ -46,7 +46,8 @@ export default function RayonHeader({
 }: {
   selection: Selection;
   onSelect: (selection: Selection) => void;
-  // Le titre tout en haut, donné par la Vitrine, seule à pouvoir créer une catégorie (20/12).
+  // Le titre tout en haut, donné par la Vitrine, seule à ajouter, modifier et supprimer un rayon depuis le 20/12
+  // (demande de Mehdi : pas deux fois les mêmes boutons). Sans lui (le Stock), l'en-tête ne fait que nommer le rayon.
   rootTitle?: string;
 }) {
   const { data: categories = [] } = useCatalogQuery();
@@ -73,7 +74,7 @@ export default function RayonHeader({
   let actions: Actions = {
     title: rootTitle ?? "Tous les produits",
     path: "",
-    add: rootTitle ? { label: "+ Catégorie", title: "Nouvelle catégorie", window: (done) => <NewCategory onDone={done} /> } : undefined,
+    add: { label: "+ Catégorie", title: "Nouvelle catégorie", window: (done) => <NewCategory onDone={done} /> },
   };
   if (series && brand && category) {
     actions = {
@@ -136,7 +137,8 @@ export default function RayonHeader({
       },
     };
   }
-  const { title, path, add, edit, remove } = actions;
+  const { title, path } = actions;
+  const { add, edit, remove } = rootTitle ? actions : ({} as Partial<Actions>);
 
   return (
     <div className="space-y-2">
