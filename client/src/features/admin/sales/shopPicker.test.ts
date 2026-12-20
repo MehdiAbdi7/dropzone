@@ -15,4 +15,10 @@ describe("hitsOfModel", () => {
   it("montre tout ce qui a été trouvé si aucun nom ne correspond exactement", () => {
     expect(hitsOfModel(hits, "iPhone 15 Pro (2023)")).toEqual(hits);
   });
+  // Le bogue du 20/12 : l'iPhone 17 n'avait aucune occasion, la recherche « iPhone 17 » ne rendait que celles de l'iPhone 17 Pro
+  // et du Pro Max, et le parcours les montrait sous l'iPhone 17.
+  it("ne montre jamais un modèle voisin quand le modèle choisi n'a rien", () => {
+    const neighbours = [hit("P", "iPhone 17 Pro"), hit("Q", "iPhone 17 Pro Max")];
+    expect(hitsOfModel(neighbours, "iPhone 17")).toEqual([]);
+  });
 });
