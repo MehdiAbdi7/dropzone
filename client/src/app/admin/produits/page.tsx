@@ -33,6 +33,12 @@ const CONDITIONS = [
   ["refurbished", "Occasion"],
 ] as const;
 
+// La façon de lister : un tableau (une ligne par produit) ou des cartes (la photo en grand).
+const LAYOUTS = [
+  ["table", "Tableau"],
+  ["cards", "Cartes"],
+] as const;
+
 const SORTS = [
   ["recent", "Récents"],
   ["name-asc", "Nom, A à Z"],
@@ -62,9 +68,10 @@ function Products() {
   const [opened, setOpened] = useState<number | null>(Number(params.get("detail")) || null);
   const [page, setPage] = useState(Number(params.get("page")) || 1);
   const [choosing, setChoosing] = useState(false);
+  const [layout, setLayout] = useState<(typeof LAYOUTS)[number][0]>(params.get("affichage") === "cards" ? "cards" : "table");
 
   const query = new URLSearchParams(
-    Object.entries({ q, vue: view, etat: condition, ...selectionParams(selection), tri: sort === "recent" ? "" : sort, page: page > 1 ? page : "", detail: opened })
+    Object.entries({ q, vue: view, etat: condition, ...selectionParams(selection), tri: sort === "recent" ? "" : sort, affichage: layout === "cards" ? "cards" : "", page: page > 1 ? page : "", detail: opened })
       .filter(([, value]) => value)
       .map(([key, value]) => [key, String(value)]),
   ).toString();
@@ -187,7 +194,14 @@ function Products() {
             setPage(1);
           }}
         />
-        <div className="col-span-3 flex justify-end sm:ml-auto">
+        <div className="col-span-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:ml-auto sm:flex sm:justify-end">
+          <div role="group" aria-label="Affichage de la liste" className="segmented min-w-0">
+            {LAYOUTS.map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)}>
+                {label}
+              </button>
+            ))}
+          </div>
           <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
         </div>
       </div>
@@ -204,62 +218,37 @@ function Products() {
             </div>
           ) : null}
 
-          {/* Une seule carte, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
+          {/* Deux façons de lister (20/12, choix Tableau ou Cartes) : le tableau, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
               colonnes Neuf et Occasion (ou la seule choisie), prix et quantité, et deux petites icônes au bout ; sur
-              téléphone la photo, le nom, une ligne par état, et une flèche. Toucher la ligne ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
-          <div className="overflow-hidden rounded-xl border border-line bg-surface">
-            <div className="hidden items-center border-b border-line bg-surface-2/60 text-xs font-bold tracking-wide text-ink-muted uppercase sm:flex">
-              <span className={`${columns} flex-1 px-4 py-2`}>
-                <span>Produit</span>
-                {shown.map(([value, label]) => (
-                  <span key={value} className="text-right">
-                    {label}
-                  </span>
-                ))}
-              </span>
-              <span className="w-24 shrink-0" />
-            </div>
-            <ul className="divide-y divide-line" aria-busy={isFetching}>
+              téléphone la photo, le nom, une ligne par état, et une flèche ; les cartes, la photo en grand, les deux états et deux icônes. Toucher la ligne ou la carte ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
+          {layout === "cards" ? (
+            <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 sm:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]" aria-busy={isFetching}>
               {rows?.map((product) => (
-                <li key={product.id} className="flex items-center transition-colors hover:bg-surface-2/60">
-                  <button type="button" className={`${columns} flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left sm:px-4`} onClick={() => setOpened(product.id)}>
-                    <span className="flex min-w-0 flex-1 items-center gap-3">
-                      <Thumbnail src={product.image} />
-                      <span className="min-w-0">
-                        <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
-                        {shown.map(([value, label]) =>
-                          product.prices?.[value] ? (
-                            <span key={value} className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums sm:hidden">
-                              <span className="font-semibold">{label}</span>
-                              {priceLabel(product, value)}
-                              <span className="rounded bg-surface-2 px-1.5 whitespace-nowrap">
-                                Qté <span className="font-semibold text-ink">{quantityOf(product, value)}</span>
-                              </span>
-                            </span>
-                          ) : null,
-                        )}
-                        <span className="hidden truncate text-xs text-ink-muted sm:block">
-                          {[product.maker?.name ?? product.category.name, `${product.variantCount} variante${product.variantCount > 1 ? "s" : ""}`].join(" · ")}
-                        </span>
-                      </span>
+                <li key={product.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:bg-surface-2/60">
+                  <button type="button" className="flex flex-1 flex-col text-left" onClick={() => setOpened(product.id)}>
+                    <span className="relative block aspect-[4/3] w-full bg-surface-2">
+                      <ProductImage src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" className="p-3" />
                     </span>
-                    {shown.map(([value]) => (
-                      <span key={value} className="hidden text-right tabular-nums sm:block">
-                        {product.prices?.[value] ? (
-                          <>
-                            <span className="block text-sm font-semibold">{priceLabel(product, value)}</span>
-                            <span className="block text-xs text-ink-muted">Qté {quantityOf(product, value)}</span>
-                          </>
-                        ) : (
-                          <span className="text-sm text-ink-muted">—</span>
-                        )}
+                    <span className="flex flex-1 flex-col gap-1 p-2.5">
+                      <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
+                      <span className="truncate text-xs text-ink-muted">{product.maker?.name ?? product.category.name}</span>
+                      <span className="mt-auto space-y-0.5 pt-1 text-xs tabular-nums">
+                        {shown.map(([value, label]) => (
+                          <span key={value} className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                            <span className="text-ink-muted">{label}</span>
+                            {product.prices?.[value] ? (
+                              <span className="font-semibold">
+                                {priceLabel(product, value)} <span className="font-normal text-ink-muted">· {quantityOf(product, value)}</span>
+                              </span>
+                            ) : (
+                              <span className="text-ink-muted">—</span>
+                            )}
+                          </span>
+                        ))}
                       </span>
-                    ))}
-                    <span className="sm:hidden">
-                      <Chevron />
                     </span>
                   </button>
-                  <span className="hidden w-24 shrink-0 justify-end gap-1 pr-3 sm:flex">
+                  <span className="flex justify-end gap-1 border-t border-line px-2 py-1">
                     <Link href={sheetHref(product.id)} className={ICON_BUTTON} aria-label={`Vitrine de ${product.name}`} title="Vitrine : photos et textes">
                       <Icon d={PICTURE} />
                     </Link>
@@ -267,9 +256,73 @@ function Products() {
                   </span>
                 </li>
               ))}
-              {rows?.length === 0 ? <li className="p-6 text-sm text-ink-muted">Aucun produit.</li> : null}
+              {rows?.length === 0 ? <li className="col-span-full p-6 text-sm text-ink-muted">Aucun produit.</li> : null}
             </ul>
-          </div>
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-line bg-surface">
+              <div className="hidden items-center border-b border-line bg-surface-2/60 text-xs font-bold tracking-wide text-ink-muted uppercase sm:flex">
+                <span className={`${columns} flex-1 px-4 py-2`}>
+                  <span>Produit</span>
+                  {shown.map(([value, label]) => (
+                    <span key={value} className="text-right">
+                      {label}
+                    </span>
+                  ))}
+                </span>
+                <span className="w-24 shrink-0" />
+              </div>
+              <ul className="divide-y divide-line" aria-busy={isFetching}>
+                {rows?.map((product) => (
+                  <li key={product.id} className="flex items-center transition-colors hover:bg-surface-2/60">
+                    <button type="button" className={`${columns} flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left sm:px-4`} onClick={() => setOpened(product.id)}>
+                      <span className="flex min-w-0 flex-1 items-center gap-3">
+                        <Thumbnail src={product.image} />
+                        <span className="min-w-0">
+                          <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
+                          {shown.map(([value, label]) =>
+                            product.prices?.[value] ? (
+                              <span key={value} className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums sm:hidden">
+                                <span className="font-semibold">{label}</span>
+                                {priceLabel(product, value)}
+                                <span className="rounded bg-surface-2 px-1.5 whitespace-nowrap">
+                                  Qté <span className="font-semibold text-ink">{quantityOf(product, value)}</span>
+                                </span>
+                              </span>
+                            ) : null,
+                          )}
+                          <span className="hidden truncate text-xs text-ink-muted sm:block">
+                            {[product.maker?.name ?? product.category.name, `${product.variantCount} variante${product.variantCount > 1 ? "s" : ""}`].join(" · ")}
+                          </span>
+                        </span>
+                      </span>
+                      {shown.map(([value]) => (
+                        <span key={value} className="hidden text-right tabular-nums sm:block">
+                          {product.prices?.[value] ? (
+                            <>
+                              <span className="block text-sm font-semibold">{priceLabel(product, value)}</span>
+                              <span className="block text-xs text-ink-muted">Qté {quantityOf(product, value)}</span>
+                            </>
+                          ) : (
+                            <span className="text-sm text-ink-muted">—</span>
+                          )}
+                        </span>
+                      ))}
+                      <span className="sm:hidden">
+                        <Chevron />
+                      </span>
+                    </button>
+                    <span className="hidden w-24 shrink-0 justify-end gap-1 pr-3 sm:flex">
+                      <Link href={sheetHref(product.id)} className={ICON_BUTTON} aria-label={`Vitrine de ${product.name}`} title="Vitrine : photos et textes">
+                        <Icon d={PICTURE} />
+                      </Link>
+                      <CanEdit>{deleteButton(product, `${ICON_BUTTON} hover:text-red`, <Icon d={TRASH} />)}</CanEdit>
+                    </span>
+                  </li>
+                ))}
+                {rows?.length === 0 ? <li className="p-6 text-sm text-ink-muted">Aucun produit.</li> : null}
+              </ul>
+            </div>
+          )}
 
           {data && !selection.maker && data.pagination.pages > 1 ? (
             <div className="flex items-center justify-between gap-3">
