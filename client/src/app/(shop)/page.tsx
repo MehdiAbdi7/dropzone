@@ -215,11 +215,11 @@ export default function HomePage() {
               <div className="w-full">
                 <div className="flex items-center justify-center gap-3">
                   <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
-                  <TypedTitle id="latest-title" className="text-2xl sm:text-3xl" title="Notre sélection" />
+                  <TypedTitle id="latest-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Nos derniers arrivages" />
                   <span className="rule-gradient w-6 -scale-x-100 sm:w-10" aria-hidden="true" />
                 </div>
                 <p className="mt-1 text-ink-muted">
-                  Les derniers arrivages, neufs scellés et occasions.
+                  Neufs scellés et occasions.
                 </p>
               </div>
               <Link

@@ -84,10 +84,11 @@
     }
   }
 
-  /* Les décors des coins respirent au même rythme (20/12). Ils sont moins forts au repos (0,72), d'où leur propre
+  /* Les décors des coins respirent au même rythme (20/12), à la souris seulement : sur téléphone, les dizaines de coins
+     animés de l'accueil prenaient chacun une couche graphique et le navigateur finissait par recharger la page. Ils sont moins forts au repos (0,72), d'où leur propre
      animation : même baisse, au quart. Pas sur les colonnes Neuf / Occasion (leur décor ne s'allume qu'au choix), ni au
      back-office (un outil de travail). */
-  @media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .neon-deco:not(.poster-column-linked, .admin-skin, .admin-skin *)::after {
       animation: neon-corner 3.2s ease-in-out infinite;
     }
@@ -151,6 +152,20 @@
   }
   [data-typing="shown"] .hero-reveal {
     animation-delay: calc(2.3s + var(--reveal-order, 0) * 0.2s);
+  }
+
+  /* Sur téléphone, pas d'écriture lettre par lettre (20/12) : l'affichage des titres y buggait. Le texte est là tout de
+     suite, et ce qui montait après le titre ne l'attend plus. */
+  @media (hover: none) {
+    .typed,
+    [data-typing="wait"] .typed {
+      animation: none;
+      visibility: visible;
+    }
+    .hero-reveal,
+    [data-typing="shown"] .hero-reveal {
+      animation-delay: calc(var(--reveal-order, 0) * 0.15s);
+    }
   }
 
   /* « Drop » : chaque appareil tombe à sa place, l'un après l'autre, avec un petit rebond. */

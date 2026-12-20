@@ -75,8 +75,8 @@ const DEALS_ACCENT = "décrites pièce par pièce";
 export function DealsBanner({ stage }: { stage: ReactNode }) {
   return (
     <section aria-labelledby="deals-title" className="scroll-mt-4 px-8 py-14">
-      {/* Le bord : `banner-edge` (components.css). */}
-      <div className="hero-glow banner-edge relative grid items-center gap-6 overflow-hidden rounded-[var(--radius-block)] px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:py-6">
+      {/* Le même bord fin que les cartes de produit (20/12). */}
+      <div className="hero-glow border border-line relative grid items-center gap-6 overflow-hidden rounded-[var(--radius-block)] px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:py-6">
         {/* Les textes arrivent comme ceux du hero (20/12) : écrits lettre par lettre, puis le paragraphe et le bouton montent. */}
         <TypeOnView className="relative z-10 space-y-4 text-center md:text-left">
           <p className="text-sm font-bold tracking-[0.14em] text-red uppercase">

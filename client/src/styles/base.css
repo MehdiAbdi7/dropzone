@@ -3,6 +3,8 @@
 @layer base {
   html {
     background: var(--bg);
+    /* Tirer la page vers le bas ne la recharge plus (20/12) : sur téléphone, remonter un peu vite relançait tout. */
+    overscroll-behavior-y: contain;
   }
 
   body {
