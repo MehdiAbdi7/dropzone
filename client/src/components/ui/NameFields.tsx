@@ -18,7 +18,8 @@ export default function NameFields({ value, onChange, firstLabel = "Prénom", la
   };
 
   return (
-    <>
+    // Côte à côte dès que la place le permet (9 rem au moins chacun) ; sur un très petit écran, l'un sous l'autre.
+    <div className="col-span-full grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
       <label className="block text-sm font-semibold">
         <span className="label">{firstLabel}</span>
         <input className="input" autoComplete="off" maxLength={39} value={parts.firstName} onChange={(event) => change({ ...parts, firstName: event.target.value })} />
@@ -27,6 +28,6 @@ export default function NameFields({ value, onChange, firstLabel = "Prénom", la
         <span className="label">{lastLabel}</span>
         <input className="input" autoComplete="off" maxLength={39} value={parts.lastName} onChange={(event) => change({ ...parts, lastName: event.target.value })} />
       </label>
-    </>
+    </div>
   );
 }

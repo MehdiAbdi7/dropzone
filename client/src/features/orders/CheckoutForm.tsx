@@ -193,12 +193,14 @@ export default function CheckoutForm({ user }: { user: User | null }) {
 
         <CheckoutBlock number={2} id="contact" title="Vos coordonnées">
           <div className="grid items-start gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] items-start gap-4 sm:col-span-2">
             <Field id="firstName" label="Prénom" error={errors.firstName?.message}>
               <input {...register("firstName")} {...fieldProps("firstName")} className="input" autoComplete="given-name" placeholder="Amine" />
             </Field>
             <Field id="lastName" label="Nom" error={errors.lastName?.message}>
               <input {...register("lastName")} {...fieldProps("lastName")} className="input" autoComplete="family-name" placeholder="Benali" />
             </Field>
+            </div>
             <Field
               id="phone"
               label="Téléphone"
