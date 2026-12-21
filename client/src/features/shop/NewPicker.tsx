@@ -132,7 +132,7 @@ export default function NewPicker({
                     stock > 0 ? (
                       <span
                         aria-label={`${stock} en stock`}
-                        className={`absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[0.6875rem] font-bold leading-none text-black shadow-sm ring-2 ring-surface ${stock === 1 ? "bg-amber-400" : "bg-emerald-400"}`}
+                        className={`absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[0.6875rem] font-bold leading-none text-white shadow-sm ring-2 ring-surface ${stock === 1 ? "bg-red" : "bg-blue"}`}
                       >
                         {stock}
                       </span>
