@@ -138,12 +138,26 @@ function BaridiBlock({ order, sendReceipt }: { order: OrderDetail; sendReceipt?:
   const advance = formatPrice(order.advanceAmount ?? 0);
   if (order.advancePaidAt) {
     return (
-      <section aria-label="Réservation validée" className="rounded-lg border border-blue-ink bg-blue-soft p-4">
-        <p className="font-display font-bold">Réservation validée</p>
+      <section aria-label="Réservation confirmée" className="space-y-3 rounded-lg border border-blue-ink bg-blue-soft p-4">
+        <p className="font-display font-bold">Réservation confirmée</p>
         <p className="text-sm">
-          Nous avons bien reçu votre avance de {advance}. Votre appareil est gardé pour vous : passez le chercher quand vous
-          voulez, vous payerez seulement le reste ({formatPrice(order.total - (order.advanceAmount ?? 0))}).
+          Nous avons bien reçu votre avance. Votre appareil est gardé à votre nom : passez le chercher quand vous voulez.
         </p>
+        <dl className="space-y-1 rounded-lg bg-surface-2 p-3 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-ink-muted">Total de la commande</dt>
+            <dd className="whitespace-nowrap">{formatPrice(order.total)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-ink-muted">Avance déjà versée</dt>
+            <dd className="whitespace-nowrap">{formatPrice(order.advanceAmount ?? 0)}</dd>
+          </div>
+          <div className="flex justify-between gap-3 border-t border-line pt-1 text-base font-semibold">
+            <dt>Reste à payer au magasin</dt>
+            <dd className="whitespace-nowrap font-display font-bold">{formatPrice(order.total - (order.advanceAmount ?? 0))}</dd>
+          </div>
+        </dl>
+        <p className="text-sm text-ink-muted">Le reste se règle sur place, à la remise de l&apos;appareil.</p>
       </section>
     );
   }
