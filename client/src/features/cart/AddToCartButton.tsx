@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CheckIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, CartIcon, CheckIcon, PlusIcon } from "@/components/ui/icons";
 import { formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { useHydrated } from "@/lib/useHydrated";
@@ -65,12 +65,14 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
         {/* « Commander » est l'action principale (21/12) : grand, avec le prix. « Ajouter au panier » est bleu aussi mais plus petit. */}
         <button type="button" className="btn btn-primary w-auto px-6 whitespace-nowrap sm:px-10" onClick={orderNow}>
           <span>Commander<span className="max-sm:hidden"> · {formatPrice(variant.price * Math.max(quantity, 1))}</span></span>
+          <ArrowRightIcon size={18} aria-hidden />
         </button>
         <button
           ref={button}
           type="button"
           className={`btn btn-small w-auto ${justAdded ? "btn-added" : "btn-primary"}`}
           disabled={limit === 0}
+          aria-label={justAdded || limit === 0 ? undefined : "Ajouter au panier"}
           onClick={() => {
             dispatch(addItem({ reference: variant.reference, quantity, max: quantity + (hydrated ? inCart : 0) }));
             if (button.current) flyToCart(button.current);
@@ -90,10 +92,14 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
           ) : limit === 0 ? (
             "Déjà au panier"
           ) : (
-            <span>
-              <span className="max-sm:hidden">Ajouter au</span>
-              <span className="sm:hidden">Au</span> panier
-            </span>
+            <>
+              {/* Les icônes « + » et panier partout ; le texte seulement dès la taille tablette (le nom reste lu par `aria-label`). */}
+              <span aria-hidden className="inline-flex items-center gap-1">
+                <PlusIcon size={16} />
+                <CartIcon size={20} />
+              </span>
+              <span className="max-sm:hidden">Ajouter au panier</span>
+            </>
           )}
         </button>
         {/* aria-live : un lecteur d'écran annonce l'ajout. `empty:hidden` : vide, il ne prend pas la place d'un 2e élément (12 px d'écart qui décalaient le bouton). */}
