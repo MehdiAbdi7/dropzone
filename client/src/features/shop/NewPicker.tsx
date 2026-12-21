@@ -32,6 +32,17 @@ function stockLabel(stock: number, first: boolean): string {
   return `${stock} restant${stock > 1 ? "s" : ""}`;
 }
 
+// Dans la fiche (couleur déjà choisie) : pas de phrase, une petite pastille seulement quand il en reste peu.
+function lowStockBadge(stock: number): string | null {
+  if (stock === 0) {
+    return "épuisé";
+  }
+  if (stock === 1) {
+    return "Dernier";
+  }
+  return stock <= 3 ? `Plus que ${stock}` : null;
+}
+
 // Le choix d'un neuf : couleur, puis stockage… avec, sur chaque valeur, ce qui reste
 // vraiment. Une valeur épuisée reste visible, barrée, et ne se clique pas. La palette
 // (teintes réglées dans Listes) donne la pastille de chaque couleur. `colorChosen` : la
@@ -128,7 +139,15 @@ export default function NewPicker({
                   ) : null}
                   {colorChosen && selected[key] === value ? <CheckIcon className="size-4 shrink-0" /> : null}
                   {value}
-                  <span className="text-xs font-normal opacity-80">{stockLabel(stock, index === 0)}</span>
+                  {colorChosen ? (
+                    lowStockBadge(stock) ? (
+                      <span className="rounded-full bg-amber-400/90 px-1.5 py-px text-[0.625rem] font-bold uppercase leading-4 tracking-wide text-black">
+                        {lowStockBadge(stock)}
+                      </span>
+                    ) : null
+                  ) : (
+                    <span className="text-xs font-normal opacity-80">{stockLabel(stock, index === 0)}</span>
+                  )}
                 </button>
               );
             })}
