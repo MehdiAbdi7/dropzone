@@ -748,14 +748,22 @@
       bottom: calc(6rem + env(safe-area-inset-bottom));
       z-index: 10;
       margin-inline: -0.5rem;
-      padding: 0.5rem;
+      padding: 0.625rem 0.75rem;
+      /* Une barre en verre (21/12) : le texte de la fiche passe dessous, flouté, au lieu de buter contre un bloc plein.
+         Un filet bleu la détache, une lueur bleue en haut rappelle les néons du site. */
+      border: 1px solid color-mix(in oklab, var(--color-blue) 45%, var(--color-line));
       border-radius: var(--radius-card);
-      background: var(--color-surface);
-      box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.45);
+      background: color-mix(in oklab, var(--color-surface) 88%, transparent);
+      -webkit-backdrop-filter: blur(14px) saturate(1.5);
+      backdrop-filter: blur(14px) saturate(1.5);
+      box-shadow:
+        0 -12px 28px -12px rgb(0 0 0 / 0.6),
+        0 0 20px -8px color-mix(in oklab, var(--color-blue) 60%, transparent),
+        inset 0 1px 0 rgb(255 255 255 / 0.06);
     }
-    /* Marges réduites : « Ajouter au panier · 395 000 DA » tient sur une ligne à 375 px. */
+    /* Marges réduites : « Commander » et « + panier » tiennent sur une ligne à 375 px. */
     .buy-dock .btn-primary {
-      padding-inline: 0.5rem;
+      padding-inline: 0.75rem;
     }
   }
 
