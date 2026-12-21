@@ -25,7 +25,14 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
   const [justAdded, setJustAdded] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const linkTimer = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      window.clearTimeout(linkTimer.current);
+    },
+    [],
+  );
   const [wanted, setWanted] = useState(1);
   // « Commander » (21/12) : l'article va au panier, puis le client arrive directement sur le formulaire. Déjà au maximum
   // dans le panier, rien n'est ajouté : on le mène seulement à la commande.
@@ -53,24 +60,28 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
       {/* Un seul exemplaire possible (une occasion) et rien au panier : le sélecteur de quantité ne sert à rien, on le cache (30/11, la carte tenait pas dans l'écran). */}
       {limit > 1 || inCart > 0 ? (
         <div className="flex flex-wrap items-center gap-3">
-          <QuantityStepper value={quantity} max={limit} onChange={setWanted} />
+          {/* Tout le stock est déjà au panier (21/12) : un sélecteur bloqué à 0 ne sert à rien, le message suffit. */}
+          {limit > 0 ? <QuantityStepper value={quantity} max={limit} onChange={setWanted} /> : null}
           <span className="text-sm text-ink-muted">
             {inCart > 0 && hydrated
-              ? `${inCart} déjà au panier, encore ${limit} possible${limit > 1 ? "s" : ""}`
+              ? limit > 0
+                ? `${inCart} déjà au panier, encore ${limit} possible${limit > 1 ? "s" : ""}`
+                : `${inCart} au panier, c'est le maximum`
               : `${Math.min(variant.stock, MAX_PER_LINE)} au plus`}
           </span>
         </div>
       ) : null}
-      <div className="flex items-center justify-center gap-3 max-[19rem]:flex-wrap">
+      <div className="flex flex-col items-center gap-2">
+      <div className="flex w-full items-center justify-center gap-3 max-[19rem]:flex-wrap">
         {/* « Commander » est l'action principale (21/12) : grand, avec le prix. « Ajouter au panier » est bleu aussi mais plus petit. */}
-        <button type="button" className="btn btn-primary min-h-12 flex-1 gap-2 rounded-xl px-3 whitespace-nowrap sm:min-h-11 sm:w-auto sm:flex-none sm:px-10" onClick={orderNow}>
+        <button type="button" className="btn btn-primary min-h-12 flex-[2] gap-2 rounded-xl px-3 whitespace-nowrap sm:min-h-11 sm:w-auto sm:flex-none sm:px-10" onClick={orderNow}>
           <span>Commander<span className="max-sm:hidden"> · {formatPrice(variant.price * Math.max(quantity, 1))}</span></span>
           <ArrowRightIcon size={18} aria-hidden className="max-[22rem]:hidden" />
         </button>
         <button
           ref={button}
           type="button"
-          className={`btn min-h-12 w-auto shrink-0 rounded-xl px-5 sm:min-h-11 sm:px-4 sm:text-sm ${justAdded ? "btn-added" : "btn-primary"}`}
+          className={`btn min-h-12 w-auto rounded-xl whitespace-nowrap sm:min-h-11 sm:px-4 sm:text-sm ${justAdded ? "btn-added" : "btn-primary"} ${justAdded || limit === 0 ? "min-w-0 flex-1 px-3 sm:flex-none" : "shrink-0 px-5"}`}
           disabled={limit === 0}
           aria-label={justAdded || limit === 0 ? undefined : "Ajouter au panier"}
           onClick={() => {
@@ -79,7 +90,11 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
             setJustAdded(true);
             window.clearTimeout(timer.current);
             timer.current = window.setTimeout(() => setJustAdded(false), 1800);
+            // Le lien « Voir le panier » s'efface après coup (21/12) : il restait affiché pour toujours, coincé contre les
+            // boutons dans la barre d'achat fixe du mobile.
             setAdded(true);
+            window.clearTimeout(linkTimer.current);
+            linkTimer.current = window.setTimeout(() => setAdded(false), 4000);
             setWanted(1);
             onAdded?.();
           }}
@@ -90,7 +105,11 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
               Ajouté
             </span>
           ) : limit === 0 ? (
-            "Déjà au panier"
+            <>
+              {/* Plus court sur mobile (21/12) : « Commander » doit rester le plus large des deux boutons. */}
+              <span className="sm:hidden">Au panier</span>
+              <span className="max-sm:hidden">Déjà au panier</span>
+            </>
           ) : (
             <>
               {/* Les icônes « + » et panier partout ; le texte seulement dès la taille tablette (le nom reste lu par `aria-label`). */}
@@ -105,7 +124,9 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
             </>
           )}
         </button>
-        {/* aria-live : un lecteur d'écran annonce l'ajout. `empty:hidden` : vide, il ne prend pas la place d'un 2e élément (12 px d'écart qui décalaient le bouton). */}
+      </div>
+        {/* aria-live : un lecteur d'écran annonce l'ajout. Sur sa propre ligne (21/12) : coincé dans la rangée des boutons, le
+            lien écrasait leur largeur. `empty:hidden` : vide, il ne prend aucune place. */}
         <p aria-live="polite" className="text-sm empty:hidden">
           {added ? (
             <Link href="/panier" className="font-semibold text-blue-ink underline">
