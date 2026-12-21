@@ -95,7 +95,7 @@ export default function NewPicker({
   // Les choix (stockage…). Couleur déjà choisie (la visionneuse) : ils entrent dans le coin haut gauche de la fiche, en face de
   // « Neuf scellé » (21/12), au lieu de flotter au-dessus d'elle.
   const options = choices.map(({ key, values }, index) => (
-        <fieldset key={key} className={colorChosen ? "flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed border-blue-ink/50 bg-surface-2 px-3 py-2" : undefined}>
+        <fieldset key={key} className={colorChosen ? "flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-blue/45 bg-blue/10 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]" : undefined}>
           {colorChosen ? (
             <>
               {/* Dans la fiche : un petit titre comme « L'appareil », puis les puces sur la même ligne. */}

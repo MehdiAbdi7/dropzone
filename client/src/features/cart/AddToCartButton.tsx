@@ -74,14 +74,14 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
       <div className="flex flex-col items-center gap-2">
       <div className="flex w-full items-center justify-center gap-3 max-[19rem]:flex-wrap">
         {/* « Commander » est l'action principale (21/12) : grand, avec le prix. « Ajouter au panier » est bleu aussi mais plus petit. */}
-        <button type="button" className="btn btn-primary min-h-12 flex-1 gap-2 rounded-xl px-3 whitespace-nowrap sm:min-h-11 sm:w-auto sm:flex-none sm:px-10" onClick={orderNow}>
+        <button type="button" className="btn btn-primary min-h-12 flex-[2] gap-2 rounded-xl px-3 whitespace-nowrap sm:min-h-11 sm:w-auto sm:flex-none sm:px-10" onClick={orderNow}>
           <span>Commander<span className="max-sm:hidden"> · {formatPrice(variant.price * Math.max(quantity, 1))}</span></span>
           <ArrowRightIcon size={18} aria-hidden className="max-[22rem]:hidden" />
         </button>
         <button
           ref={button}
           type="button"
-          className={`btn min-h-12 w-auto shrink-0 rounded-xl px-5 sm:min-h-11 sm:px-4 sm:text-sm ${justAdded ? "btn-added" : "btn-primary"}`}
+          className={`btn min-h-12 w-auto rounded-xl whitespace-nowrap sm:min-h-11 sm:px-4 sm:text-sm ${justAdded ? "btn-added" : "btn-primary"} ${justAdded || limit === 0 ? "min-w-0 flex-1 px-3 sm:flex-none" : "shrink-0 px-5"}`}
           disabled={limit === 0}
           aria-label={justAdded || limit === 0 ? undefined : "Ajouter au panier"}
           onClick={() => {
@@ -105,7 +105,11 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
               Ajouté
             </span>
           ) : limit === 0 ? (
-            "Déjà au panier"
+            <>
+              {/* Plus court sur mobile (21/12) : « Commander » doit rester le plus large des deux boutons. */}
+              <span className="sm:hidden">Au panier</span>
+              <span className="max-sm:hidden">Déjà au panier</span>
+            </>
           ) : (
             <>
               {/* Les icônes « + » et panier partout ; le texte seulement dès la taille tablette (le nom reste lu par `aria-label`). */}
