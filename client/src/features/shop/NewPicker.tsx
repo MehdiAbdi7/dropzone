@@ -94,8 +94,18 @@ export default function NewPicker({
   // Les choix (stockage…). Couleur déjà choisie (la visionneuse) : ils entrent dans le coin haut gauche de la fiche, en face de
   // « Neuf scellé » (21/12), au lieu de flotter au-dessus d'elle.
   const options = choices.map(({ key, values }, index) => (
-        <fieldset key={key}>
-          <legend className="label">{key}</legend>
+        <fieldset key={key} className={colorChosen ? "flex flex-wrap items-center gap-x-3 gap-y-2" : undefined}>
+          {colorChosen ? (
+            <>
+              {/* Dans la fiche : un petit titre comme « L'appareil », puis les puces sur la même ligne. */}
+              <legend className="sr-only">{key}</legend>
+              <span aria-hidden className="spec-group-title !mb-0 !border-0 !pb-0">
+                {key}
+              </span>
+            </>
+          ) : (
+            <legend className="label">{key}</legend>
+          )}
           <div className="flex flex-wrap gap-2">
             {values.map(({ value, stock }) => {
               const swatch = key === "Couleur" ? swatchOf(value, palette) : null;
@@ -103,7 +113,7 @@ export default function NewPicker({
                 <button
                   key={value}
                   type="button"
-                  className={`chip ${priceOutOfBudget(pickable.filter((variant) => variant.stock > 0 && variant.options[key] === value).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
+                  className={`chip ${colorChosen ? "min-h-8 px-3 py-1" : ""} ${priceOutOfBudget(pickable.filter((variant) => variant.stock > 0 && variant.options[key] === value).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
                   aria-pressed={selected[key] === value}
                   disabled={stock === 0}
                   onClick={() => setSelected(selectOption(pickable, keys, selected, key, value))}

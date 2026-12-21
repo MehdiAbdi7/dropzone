@@ -35,10 +35,10 @@ export default function NewCard({ variant, palette, specs = [], budgeted = true,
     <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-4 lg:py-3">
       {budgeted ? <BudgetNote price={variant.price} /> : null}
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est en clair sur le bouton d'ajout au panier. */}
-      <header className={`flex justify-between gap-3 ${options ? "items-start" : "items-baseline"}`}>
+      <header className={`flex justify-between gap-3 ${options ? "items-center" : "items-baseline"}`}>
         {/* `options` : les choix (stockage…), dans le coin haut gauche, en face de « Neuf scellé ». */}
         {options ? (
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0 space-y-2">
             {options}
             {variant.details ? <p className="break-words font-semibold">{variant.details}</p> : null}
           </div>
