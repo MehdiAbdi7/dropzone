@@ -91,9 +91,9 @@ export default function NewPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current.reference]);
 
-  return (
-    <div className="space-y-5">
-      {choices.map(({ key, values }, index) => (
+  // Les choix (stockage…). Couleur déjà choisie (la visionneuse) : ils entrent dans le coin haut gauche de la fiche, en face de
+  // « Neuf scellé » (21/12), au lieu de flotter au-dessus d'elle.
+  const options = choices.map(({ key, values }, index) => (
         <fieldset key={key}>
           <legend className="label">{key}</legend>
           <div className="flex flex-wrap gap-2">
@@ -122,10 +122,14 @@ export default function NewPicker({
             })}
           </div>
         </fieldset>
-      ))}
+  ));
+
+  return (
+    <div className="space-y-5">
+      {colorChosen ? null : options}
 
       {/* La fiche du neuf choisi : la même structure que celle d'une occasion (NewCard). */}
-      {current ? <NewCard variant={current} palette={palette} specs={specs} budgeted={device} /> : null}
+      {current ? <NewCard variant={current} palette={palette} specs={specs} budgeted={device} options={colorChosen ? options : undefined} /> : null}
     </div>
   );
 }
