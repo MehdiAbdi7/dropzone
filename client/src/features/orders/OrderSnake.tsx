@@ -41,7 +41,7 @@ export default function OrderSnake({ steps, finished }: { steps: ProgressStep[];
         <ol className="absolute inset-0">
           {steps.map((step, index) => (
             <li
-              key={step.status}
+              key={step.title}
               aria-current={step.state === "current" ? "step" : undefined}
               className="absolute flex -translate-x-1/2 flex-col items-center gap-1 text-center"
               // 1.25rem : la moitié d'une boule, pour que son centre tombe sur le point du serpent.

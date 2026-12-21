@@ -38,6 +38,15 @@ describe("orderProgress", () => {
     expect(states(orderProgress({ type: "pickup", status: "reserved" }))).toEqual(["current", "upcoming"]);
   });
 
+  it("une réservation avec avance a trois étapes, Confirmée s'allume quand l'avance est reçue", () => {
+    const order = { type: "pickup", status: "reserved", reservationMode: "unlimited" } as const;
+    const waiting = orderProgress(order);
+    expect(waiting.kind === "ongoing" && waiting.steps.map((step) => step.title)).toEqual(["Réservée", "Confirmée", "Récupérée"]);
+    expect(states(waiting)).toEqual(["current", "upcoming", "upcoming"]);
+    expect(states(orderProgress({ ...order, advancePaidAt: "2026-12-21T10:00:00.000Z" }))).toEqual(["done", "current", "upcoming"]);
+    expect(states(orderProgress({ ...order, status: "picked_up", advancePaidAt: "2026-12-21T10:00:00.000Z" }))).toEqual(["done", "done", "done"]);
+  });
+
   it.each(["cancelled", "expired", "returned"] as const)("une commande %s s'arrête : un message, pas de serpent", (status) => {
     expect(delivery(status).kind).toBe("stopped");
   });

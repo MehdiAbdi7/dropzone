@@ -13,7 +13,7 @@ export type OrderProgress =
   | { kind: "finished"; title: string; steps: ProgressStep[] }
   | { kind: "stopped"; message: string };
 
-type Order = Pick<OrderDetail, "type" | "status" | "reservationMode">;
+type Order = Pick<OrderDetail, "type" | "status" | "reservationMode"> & Partial<Pick<OrderDetail, "advancePaidAt">>;
 
 const STOPPED: Partial<Record<OrderStatus, string>> = {
   cancelled: "Cette commande a été annulée.",
@@ -30,10 +30,17 @@ export function orderProgress(order: Order): OrderProgress {
   const pickup = order.type === "pickup";
   const source = pickup ? pickupSteps(order.reservationMode) : STATUS_STEPS;
   const finished = isFinished(order.status);
-  const reached = source.findIndex((step) => step.status === order.status);
-  const steps = source.map((step, index): ProgressStep => ({
+  // Une réservation avec avance a une étape de plus (21/12) : « Confirmée » une fois l'avance reçue. Pour l'API elle
+  // reste « réservée » : on la lit dans advancePaidAt.
+  const withAdvance = pickup && order.reservationMode === "unlimited";
+  const list: { status: OrderStatus; text: string; title?: string }[] = withAdvance
+    ? [source[0], { status: "reserved", title: "Confirmée", text: "Avance reçue : l'appareil est gardé à votre nom, vous réglez le reste au magasin." }, ...source.slice(1)]
+    : source;
+  const base = list.findIndex((step) => step.status === order.status);
+  const reached = withAdvance && order.status === "reserved" && order.advancePaidAt ? base + 1 : base;
+  const steps = list.map((step, index): ProgressStep => ({
     status: step.status,
-    title: STATUS_LABELS[step.status],
+    title: step.title ?? STATUS_LABELS[step.status],
     text: step.text,
     state: finished || index < reached ? "done" : index === reached ? "current" : "upcoming",
   }));
