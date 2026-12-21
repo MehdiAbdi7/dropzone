@@ -94,9 +94,12 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
           ) : (
             <>
               {/* Les icônes « + » et panier partout ; le texte seulement dès la taille tablette (le nom reste lu par `aria-label`). */}
-              <span aria-hidden className="inline-flex items-center gap-1">
-                <PlusIcon size={16} />
-                <CartIcon size={20} />
+              {/* Le panier avec une pastille « + » sur son coin haut droit, comme dans les applis d'achat. */}
+              <span aria-hidden className="relative inline-flex sm:mr-2">
+                <CartIcon size={22} />
+                <span className="absolute -top-1.5 -right-2 flex size-4 items-center justify-center rounded-full bg-white text-blue shadow-sm">
+                  <PlusIcon size={11} className="[stroke-width:3.5]" />
+                </span>
               </span>
               <span className="max-sm:hidden">Ajouter au panier</span>
             </>
