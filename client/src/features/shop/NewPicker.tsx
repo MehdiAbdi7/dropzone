@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CheckIcon } from "@/components/ui/icons";
 import { DEVICE_KINDS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductKind, Variant } from "@/types/api";
@@ -94,13 +95,13 @@ export default function NewPicker({
   // Les choix (stockage…). Couleur déjà choisie (la visionneuse) : ils entrent dans le coin haut gauche de la fiche, en face de
   // « Neuf scellé » (21/12), au lieu de flotter au-dessus d'elle.
   const options = choices.map(({ key, values }, index) => (
-        <fieldset key={key} className={colorChosen ? "flex flex-wrap items-center gap-x-3 gap-y-2" : undefined}>
+        <fieldset key={key} className={colorChosen ? "flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed border-blue-ink/50 bg-surface-2 px-3 py-2" : undefined}>
           {colorChosen ? (
             <>
               {/* Dans la fiche : un petit titre comme « L'appareil », puis les puces sur la même ligne. */}
               <legend className="sr-only">{key}</legend>
-              <span aria-hidden className="spec-group-title !mb-0 !border-0 !pb-0">
-                {key}
+              <span aria-hidden className="spec-group-title !mb-0 !border-0 !pb-0 max-sm:basis-full">
+                {key === "Stockage" ? "Choisissez le stockage" : `Choisissez : ${key.toLowerCase()}`}
               </span>
             </>
           ) : (
@@ -113,7 +114,7 @@ export default function NewPicker({
                 <button
                   key={value}
                   type="button"
-                  className={`chip ${colorChosen ? "min-h-8 px-3 py-1" : ""} ${priceOutOfBudget(pickable.filter((variant) => variant.stock > 0 && variant.options[key] === value).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
+                  className={`chip ${colorChosen ? "min-h-8 whitespace-nowrap px-3 py-1" : ""} ${priceOutOfBudget(pickable.filter((variant) => variant.stock > 0 && variant.options[key] === value).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
                   aria-pressed={selected[key] === value}
                   disabled={stock === 0}
                   onClick={() => setSelected(selectOption(pickable, keys, selected, key, value))}
@@ -125,6 +126,7 @@ export default function NewPicker({
                       style={{ background: swatch }}
                     />
                   ) : null}
+                  {colorChosen && selected[key] === value ? <CheckIcon className="size-4 shrink-0" /> : null}
                   {value}
                   <span className="text-xs font-normal opacity-80">{stockLabel(stock, index === 0)}</span>
                 </button>
