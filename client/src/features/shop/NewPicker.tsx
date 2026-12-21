@@ -32,17 +32,6 @@ function stockLabel(stock: number, first: boolean): string {
   return `${stock} restant${stock > 1 ? "s" : ""}`;
 }
 
-// Dans la fiche (couleur déjà choisie) : pas de phrase, une petite pastille seulement quand il en reste peu.
-function lowStockBadge(stock: number): string | null {
-  if (stock === 0) {
-    return "épuisé";
-  }
-  if (stock === 1) {
-    return "Dernier";
-  }
-  return stock <= 3 ? `Plus que ${stock}` : null;
-}
-
 // Le choix d'un neuf : couleur, puis stockage… avec, sur chaque valeur, ce qui reste
 // vraiment. Une valeur épuisée reste visible, barrée, et ne se clique pas. La palette
 // (teintes réglées dans Listes) donne la pastille de chaque couleur. `colorChosen` : la
@@ -125,7 +114,7 @@ export default function NewPicker({
                 <button
                   key={value}
                   type="button"
-                  className={`chip ${colorChosen ? "min-h-8 whitespace-nowrap px-3 py-1" : ""} ${priceOutOfBudget(pickable.filter((variant) => variant.stock > 0 && variant.options[key] === value).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
+                  className={`chip ${colorChosen ? "relative min-h-8 whitespace-nowrap px-3 py-1" : ""} ${priceOutOfBudget(pickable.filter((variant) => variant.stock > 0 && variant.options[key] === value).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
                   aria-pressed={selected[key] === value}
                   disabled={stock === 0}
                   onClick={() => setSelected(selectOption(pickable, keys, selected, key, value))}
@@ -140,9 +129,12 @@ export default function NewPicker({
                   {colorChosen && selected[key] === value ? <CheckIcon className="size-4 shrink-0" /> : null}
                   {value}
                   {colorChosen ? (
-                    lowStockBadge(stock) ? (
-                      <span className="rounded-full bg-amber-400/90 px-1.5 py-px text-[0.625rem] font-bold uppercase leading-4 tracking-wide text-black">
-                        {lowStockBadge(stock)}
+                    stock > 0 ? (
+                      <span
+                        aria-label={`${stock} en stock`}
+                        className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-amber-400 text-[0.6875rem] font-bold leading-none text-black shadow-sm ring-2 ring-surface"
+                      >
+                        {stock}
                       </span>
                     ) : null
                   ) : (
