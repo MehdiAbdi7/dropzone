@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { NeonSides, fadeToward } from "@/features/home/NeonLines";
 
-// Le fond des pages du parcours d'achat (25/11, demande de Mehdi : le haut de page était vide) : une
-// lueur très douce en haut, et sur ordinateur les traits de néon de l'accueil dans les marges, en
+// Le fond des pages du parcours d'achat (25/11, demande de Mehdi : le haut de page était vide) : sur
+// ordinateur, les traits de néon de l'accueil dans les marges, en
 // fondu vers le contenu. Les traits ne passent jamais sous le contenu : chaque bande a la largeur de
 // la marge libre à côté de lui (`contentMax` = largeur du contenu de la page, plus 60 px d'air), et
 // aucune sous cette largeur (même règle que « Notre sélection » de l'accueil). Le fond passe sous l'en-tête (03/12).
@@ -11,7 +11,6 @@ export default function ShopBackdrop({ contentMax, top = false, children }: { co
   return (
     <div className="page-backdrop relative -mt-header flex flex-col pt-header lg:min-h-svh">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <div className="shop-glow" />
         <div className="absolute inset-y-0 left-0 hidden overflow-hidden lg:block" style={{ width, ...fadeToward("right") }}>
           <NeonSides id="shop-left" side="left" />
         </div>

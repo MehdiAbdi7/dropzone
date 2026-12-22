@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import EdgeHint from "@/components/ui/EdgeHint";
 import { GOOGLE_RATING, publishedReviews, REVIEWS } from "./reviews";
-import TypedText from "./TypedText";
-import TypedTitle from "./TypedTitle";
-import TypeOnView from "./TypeOnView";
+import RisingWords from "./RisingWords";
+import RisingTitle from "./RisingTitle";
+import RiseOnView from "./RiseOnView";
 
 // Le « G » de Google, en ses quatre couleurs (20/12). Décoratif : le mot « Google » est toujours écrit à côté.
 function GoogleLogo({ className = "size-4" }: { className?: string }) {
@@ -65,15 +65,20 @@ export default function GoogleReviews() {
   return (
     <section aria-labelledby="reviews-title" className="container-page space-y-6 py-14">
       <div className="space-y-2 text-center">
-        <TypedTitle id="reviews-title" className="text-2xl sm:text-3xl" title="L'avis de nos clients" />
+        {/* Le même filet en dégradé de chaque côté que les autres titres de section (22/12). */}
+        <div className="flex items-center justify-center gap-3 sm:gap-4">
+          <span className="rule-gradient w-6 shrink-0 sm:w-16" aria-hidden="true" />
+          <RisingTitle id="reviews-title" className="text-2xl sm:text-3xl" title="L'avis de nos clients" />
+          <span className="rule-gradient w-6 shrink-0 -scale-x-100 sm:w-16" aria-hidden="true" />
+        </div>
         <p className="flex flex-wrap items-center justify-center gap-2 text-ink-muted">
           <strong className="font-display text-xl text-ink">{GOOGLE_RATING.score}</strong>
           <Stars />
           <GoogleLogo className="size-5" />
-          <TypeOnView as="span">
+          <RiseOnView as="span">
             <span className="sr-only">{`${GOOGLE_RATING.count} avis sur Google`}</span>
-            <TypedText text={`${GOOGLE_RATING.count} avis sur Google`} />
-          </TypeOnView>
+            <RisingWords text={`${GOOGLE_RATING.count} avis sur Google`} />
+          </RiseOnView>
         </p>
       </div>
 

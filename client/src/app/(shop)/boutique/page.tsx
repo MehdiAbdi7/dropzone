@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PageTitle from "@/components/ui/PageTitle";
+import RisingSubtitle from "@/features/home/RisingSubtitle";
 import CategoryGrid from "@/features/categories/CategoryGrid";
 import ShopSearch from "@/features/categories/ShopSearch";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
@@ -23,7 +24,7 @@ export default async function ShopPage() {
         <header className="flex flex-col items-center gap-3 text-center">
           <div className="space-y-1">
             <PageTitle title="Boutique" />
-            <p className="hidden text-ink-muted sm:block">Choisissez un rayon, ou cherchez directement votre modèle.</p>
+            <RisingSubtitle className="hidden text-ink-muted sm:block" text="Choisissez un rayon, ou cherchez directement votre modèle." />
           </div>
           <ShopSearch className="w-full sm:w-[28rem]" placeholder="Chercher un modèle, ex. iPhone 15" />
         </header>

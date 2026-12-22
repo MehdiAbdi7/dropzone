@@ -9,7 +9,7 @@ import { StageLoading } from "@/features/home/DeviceStage";
 import GoogleReviews from "@/features/home/GoogleReviews";
 import Guarantees from "@/features/home/Guarantees";
 import Reveal from "@/features/home/Reveal";
-import TypedText from "@/features/home/TypedText";
+import RisingWords from "@/features/home/RisingWords";
 import {
   AffairSheet,
   AffairShowcase,
@@ -26,7 +26,8 @@ import {
   TOP_GUARANTEES,
 } from "@/features/home/homeContent";
 import { STORE_INFO } from "@/config/storeInfo";
-import TypedTitle from "@/features/home/TypedTitle";
+import RisingSubtitle from "@/features/home/RisingSubtitle";
+import RisingTitle from "@/features/home/RisingTitle";
 
 // Les traits de néon ne vivent que dans la marge, à l'extérieur du carrousel (25/11, remarque de
 // Mehdi : ils passaient sous les cartes, et le fondu des bords du carrousel les laissait voir à
@@ -44,9 +45,15 @@ const LATEST_SIDE_DECORATION_WIDTH = "max(0px, calc((100vw - 1260px) / 2))";
 // prête (le « streaming »). La page elle-même n'attend rien, donc loading.tsx ne s'affiche
 // plus ici. Les parties qui lisent l'API sont dans features/home/HomeSections.tsx, les
 // textes dans features/home/homeContent.tsx.
-// Le titre du hero, en deux parties : la seconde en dégradé.
 const TITLE = "Le bon appareil.";
-const TITLE_ACCENT = "Neuf scellé ou d'occasion.";
+// Le titre du hero, sur deux lignes. La seconde en trois couleurs (22/12, demande de Mehdi) : « Neuf scellé » en bleu, « d'occasion. » en rouge,
+// et seul « ou » porte le dégradé entre les deux.
+const EYEBROW = "Sélectionnés d'Europe";
+const EYEBROW_PLACE = `· ${STORE_INFO.town}, ${STORE_INFO.city}`;
+const TITLE_BLUE = "Neuf scellé";
+const TITLE_OR = "ou";
+const TITLE_RED = "d'occasion.";
+const TITLE_ACCENT = `${TITLE_BLUE} ${TITLE_OR} ${TITLE_RED}`;
 
 export default function HomePage() {
   return (
@@ -65,13 +72,6 @@ export default function HomePage() {
         // de hauteur d'écran (elles faisaient grandir les affiches au défilement).
         className="relative isolate -mt-header overflow-hidden pt-header lg:flex lg:min-h-svh lg:flex-col lg:[--hero-h:clamp(28rem,calc(100svh_-_14rem),70rem)]"
       >
-        {/* Le fond du hero (18/12) : le halo (hero-glow) est sur son propre calque, qui se dissout vers le bas (masque) au lieu
-            de s'arrêter net sur le bord de la section des catégories. En dessous, on retrouve le halo de la page (le <main>) : plus
-            de ligne dure. `isolate` sur la section et `-z-10` ici : le calque passe derrière le contenu du hero mais reste visible. */}
-        <div
-          aria-hidden="true"
-          className="hero-glow pointer-events-none absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,#000_calc(100%-8rem),transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%-8rem),transparent)]"
-        />
         {/* Sur mobile (11/11), le hero est resserré pour que « Voir la boutique » reste visible
             sans défiler, même sur un petit écran : espacements, titre et texte plus courts.
             Il est centré, comme l'image du dessous, avec une seule barre de recherche (la loupe
@@ -82,9 +82,12 @@ export default function HomePage() {
             {/* Où est le magasin, dès la première ligne. Sur téléphone, un peu plus petit ; si la ligne ne tient pas,
                 elle se coupe entre les deux morceaux, jamais au milieu. */}
             <p className="text-sm font-bold tracking-[0.14em] text-red uppercase max-sm:mb-4 max-sm:text-xs max-sm:tracking-[0.1em]">
-              <span className="whitespace-nowrap">Sélectionnés d&apos;Europe</span>{" "}
+              <span className="sr-only">{`${EYEBROW} ${EYEBROW_PLACE}`}</span>
               <span className="whitespace-nowrap">
-                · {STORE_INFO.town}, {STORE_INFO.city}
+                <RisingWords text={EYEBROW} />
+              </span>{" "}
+              <span className="whitespace-nowrap">
+                <RisingWords text={EYEBROW_PLACE} from={2} />
               </span>
             </p>
             <h1
@@ -94,22 +97,26 @@ export default function HomePage() {
               // téléphone, environ 39 px sur un grand, pour tenir face à l'image.
               className="text-[clamp(2rem,9vw,2.5rem)] leading-[1.1] text-balance font-extrabold sm:text-wrap tracking-tight max-sm:mb-5 sm:text-5xl lg:text-[3.5rem]"
             >
-              <TypedText text={TITLE} />
-              <span className="text-gradient mx-auto block w-fit pb-1 sm:mx-0">
-                <TypedText text={TITLE_ACCENT} from={TITLE.length} />
+              <RisingWords text={TITLE} />
+              <span className="mx-auto block w-fit pb-1 sm:mx-0">
+                <RisingWords text={TITLE_BLUE} from={3} className="text-blue" />{" "}
+                <RisingWords
+                  text={TITLE_OR}
+                  from={5}
+                  className="bg-[linear-gradient(90deg,var(--blue),var(--brand-violet),var(--brand-pink),var(--red))] bg-clip-text text-transparent"
+                />{" "}
+                <RisingWords text={TITLE_RED} from={6} className="text-red" />
               </span>
             </h1>
-            <p className="hero-reveal mx-auto max-w-lg text-base text-ink-muted sm:mx-0 sm:text-lg">
-              {/* Sur mobile, une phrase : le détail de la fiche est expliqué plus bas dans la page. */}
-              <span className="sm:hidden">
-                Chaque occasion est testée et décrite pièce par pièce.
-              </span>
-              <span className="hidden sm:inline">
-                Smartphones, PC portables et tablettes importés d&apos;Europe.
-                Chaque occasion est testée et décrite pièce par pièce : note,
-                batterie, pièces changées et boîte.
-              </span>
-            </p>
+            {/* Sur mobile, une phrase : le détail de la fiche est expliqué plus bas dans la page. */}
+            <RisingSubtitle
+              className="mx-auto max-w-lg text-base text-ink-muted [--rise-start:0.7s] sm:hidden"
+              text="Chaque occasion est testée et décrite pièce par pièce."
+            />
+            <RisingSubtitle
+              className="hidden max-w-lg text-lg text-ink-muted [--rise-start:0.7s] sm:block"
+              text={"Smartphones, PC portables et tablettes importés d'Europe. Chaque occasion est testée et décrite pièce par pièce\u00a0: note, batterie, pièces changées et boîte."}
+            />
             <div className="hero-reveal [--reveal-order:1] flex flex-wrap justify-center gap-3 max-sm:mb-5 sm:justify-start">
               <Link
                 href="/boutique"
@@ -156,15 +163,13 @@ export default function HomePage() {
                   className="rule-gradient w-4 sm:w-16"
                   aria-hidden="true"
                 />
-                <TypedTitle id="categories-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Acheter par catégorie" />
+                <RisingTitle id="categories-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Acheter par catégorie" />
                 <span
                   className="rule-gradient w-4 -scale-x-100 sm:w-16"
                   aria-hidden="true"
                 />
               </div>
-              <p className="mt-2 text-ink-muted">
-                Trouvez l&apos;appareil qu&apos;il vous faut.
-              </p>
+              <RisingSubtitle onView className="mt-2 text-ink-muted" text="Trouvez l'appareil qu'il vous faut." />
             </div>
             {/* Lues dans l'API : la roue pendant l'attente, comme les autres parties de l'accueil. */}
             <Suspense
@@ -215,12 +220,10 @@ export default function HomePage() {
               <div className="w-full">
                 <div className="flex items-center justify-center gap-3">
                   <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
-                  <TypedTitle id="latest-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Nos derniers arrivages" />
+                  <RisingTitle id="latest-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Nos derniers arrivages" />
                   <span className="rule-gradient w-6 -scale-x-100 sm:w-10" aria-hidden="true" />
                 </div>
-                <p className="mt-1 text-ink-muted">
-                  Neufs scellés et occasions.
-                </p>
+                <RisingSubtitle onView className="mt-1 text-ink-muted" text="Neufs scellés et occasions." />
               </div>
               <Link
                 href="/boutique"

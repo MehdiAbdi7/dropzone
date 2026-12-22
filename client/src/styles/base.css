@@ -7,8 +7,22 @@
     overscroll-behavior-y: contain;
   }
 
+  /* Le voile bleu et rouge du fond (22/12, demande de Mehdi : des lueurs dosées, sans zone qu'on remarque). Un seul dégradé
+     droit, du rouge à gauche au bleu à droite comme les néons, étalé sur tout l'écran : il n'a ni centre ni bord. Il reste
+     fixe pendant le défilement, donc aucune section ne change de teinte. Le noir est sur <html>, dessous ; <body> n'a pas de
+     fond, il cacherait le voile. À l'écran seulement : les tickets et documents s'impriment sans lui. */
+  @media screen {
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(100deg, var(--veil-red), var(--veil-violet), var(--veil-blue));
+    }
+  }
+
   body {
-    background: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;

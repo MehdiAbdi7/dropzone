@@ -9,8 +9,7 @@ export default function NotFound() {
   return (
     <>
       <Header />
-      {/* La lueur sur toute la largeur : posée sur le conteneur, elle s'arrêtait en rectangle. */}
-      <main id="contenu" className="hero-glow flex flex-1 flex-col">
+      <main id="contenu" className="flex flex-1 flex-col">
         <div className="container-page flex flex-1 flex-col items-center justify-center gap-5 py-20 text-center">
           <h1 className="text-4xl">Cette page n&apos;existe pas.</h1>
           <p className="max-w-md text-ink-muted">

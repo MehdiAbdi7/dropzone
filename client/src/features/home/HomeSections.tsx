@@ -12,9 +12,10 @@ import { getPalette } from "@/lib/palette";
 import AffairCarousel, { type AffairSlideData } from "./AffairCarousel";
 import { carouselSlides, slidePhoto } from "./showcase";
 import { dealDevices, heroDevices, type StagePhotos } from "./stageLayout";
-import TypedText from "./TypedText";
-import TypeOnView from "./TypeOnView";
-import TypedTitle from "./TypedTitle";
+import RisingWords from "./RisingWords";
+import RiseOnView from "./RiseOnView";
+import RisingSubtitle from "./RisingSubtitle";
+import RisingTitle from "./RisingTitle";
 
 // Les parties de l'accueil qui lisent l'API.
 // Chacune est un Server Component async : tant que son `await` attend l'API, React montre
@@ -68,43 +69,41 @@ export async function Deals() {
 }
 
 const DEALS_EYEBROW = "Les occasions du moment";
-const DEALS_TITLE = "Testées et ";
-const DEALS_ACCENT = "décrites pièce par pièce";
+// Le rouge est la couleur de l'occasion (22/12) : « pièce par pièce » et le bouton du bandeau.
+const DEALS_TITLE = "Testées et décrites";
+const DEALS_ACCENT = "pièce par pièce";
 
 // Le bandeau lui-même : le même pendant l'attente (avec la roue) et une fois prêt.
 export function DealsBanner({ stage }: { stage: ReactNode }) {
   return (
     <section aria-labelledby="deals-title" className="scroll-mt-4 px-8 py-14">
-      {/* Le même bord fin que les cartes de produit (20/12). */}
-      <div className="hero-glow border border-line relative grid items-center gap-6 overflow-hidden rounded-[var(--radius-block)] px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:py-6">
-        {/* Les textes arrivent comme ceux du hero (20/12) : écrits lettre par lettre, puis le paragraphe et le bouton montent. */}
-        <TypeOnView className="relative z-10 space-y-4 text-center md:text-left">
+      {/* La carte du site, comme la capsule des garanties sous le hero (22/12) : même fond, même bord, mêmes néons de coin. */}
+      <div className="card neon-deco relative grid items-center gap-6 overflow-hidden rounded-[var(--radius-block)] px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:py-6">
+        {/* Les textes arrivent comme ceux du hero (20/12) : mot par mot, puis le bouton. */}
+        <RiseOnView className="relative z-10 space-y-4 text-center md:text-left">
           <p className="text-sm font-bold tracking-[0.14em] text-red uppercase">
             <span className="sr-only">{DEALS_EYEBROW}</span>
-            <TypedText text={DEALS_EYEBROW} />
+            <RisingWords text={DEALS_EYEBROW} />
           </p>
           <h2
             id="deals-title"
-            aria-label={`${DEALS_TITLE}${DEALS_ACCENT}`}
+            aria-label={`${DEALS_TITLE} ${DEALS_ACCENT}`}
             className="text-3xl sm:text-4xl"
           >
-            <TypedText text={DEALS_TITLE} from={DEALS_EYEBROW.length} />
-            <span className="text-gradient">
-              <TypedText text={DEALS_ACCENT} from={DEALS_EYEBROW.length + DEALS_TITLE.length} />
-            </span>
+            {/* `from` : les quatre mots du surtitre, puis les trois du titre, montent d'abord. */}
+            <RisingWords text={DEALS_TITLE} from={4} /> <RisingWords text={DEALS_ACCENT} from={7} className="text-red" />
           </h2>
-          <p className="hero-reveal mx-auto max-w-md text-ink-muted md:mx-0">
-            Note, batterie, pièces d&apos;origine ou compatibles, avec ou sans
-            boîte : chaque occasion a sa radiographie, et certaines ont des
-            accessoires offerts.
-          </p>
+          <RisingSubtitle
+            className="mx-auto max-w-md text-ink-muted [--rise-start:0.85s] md:mx-0"
+            text={"Note, batterie, pièces d'origine ou compatibles, avec ou sans boîte\u00a0: chaque occasion a sa radiographie, et certaines ont des accessoires offerts."}
+          />
           <div className="hero-reveal [--reveal-order:1]">
-            <Link href="/boutique" className="btn btn-primary">
+            <Link href="/boutique" className="btn btn-primary btn-deal">
               Voir les occasions
               <ArrowRightIcon size={18} />
             </Link>
           </div>
-        </TypeOnView>
+        </RiseOnView>
         {stage}
       </div>
     </section>
@@ -187,16 +186,17 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
       <div className="mb-8 text-center">
         <div className="flex items-center justify-center gap-3">
           <span className="rule-gradient w-6 sm:w-16" aria-hidden="true" />
-          <TypedTitle id="families-title" className="text-2xl sm:text-3xl" title="Ce que dit la fiche d'une occasion" />
+          <RisingTitle id="families-title" className="text-2xl sm:text-3xl" title="Ce que dit la fiche d'une occasion" />
           <span
             className="rule-gradient w-6 -scale-x-100 sm:w-16"
             aria-hidden="true"
           />
         </div>
-        <p className="mx-auto mt-2 max-w-xl text-ink-muted">
-          Avant de commander, vous voyez la note, la batterie et tout ce qui a
-          été changé. Trois familles, toujours dans le même ordre.
-        </p>
+        <RisingSubtitle
+          onView
+          className="mx-auto mt-2 max-w-xl text-ink-muted"
+          text="Avant de commander, vous voyez la note, la batterie et tout ce qui a été changé. Trois familles, toujours dans le même ordre."
+        />
       </div>
       <div className="grid gap-8">
         {/* Téléphone : trois petites tuiles côte à côte (icône et titre), le texte vient dès 640 px (30/11, « ça fait trop » sur téléphone). */}

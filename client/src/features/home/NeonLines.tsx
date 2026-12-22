@@ -85,20 +85,61 @@ function Strokes({
   );
 }
 
+// La lumière qui sort de chaque trait (22/12, demande de Mehdi) : le même dessin en plus épais et flou, avec un cœur presque
+// blanc comme un tube à pleine puissance. Posée sur les traits, elle n'apparaît qu'au moment où ils s'allument : le CSS
+// n'anime que l'opacité de ce calque (hero-intro.css), le flou est dessiné une seule fois. Même dessin dans public/neon-card.svg.
+const LIGHTS = [
+  { paths: RED_PATHS, color: "#ff2e4d", core: "#ffc2ca" },
+  { paths: BLUE_PATHS, color: "#3d4bff", core: "#c3c8ff" },
+];
+
+function NeonLight({ id }: { id: string }) {
+  const filter = `neon-light-${id}`;
+  return (
+    <svg
+      viewBox="0 0 600 480"
+      className="neon-light pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      {...STROKE}
+      aria-hidden="true"
+    >
+      <defs>
+        <filter id={filter} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="7" result="near" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="22" result="far" />
+          <feMerge>
+            <feMergeNode in="far" />
+            <feMergeNode in="far" />
+            <feMergeNode in="near" />
+          </feMerge>
+        </filter>
+      </defs>
+      {LIGHTS.map(({ paths, color, core }) => (
+        <g key={color}>
+          <path d={paths.join("")} stroke={color} strokeWidth={11} filter={`url(#${filter})`} />
+          <path d={paths.join("")} stroke={core} strokeWidth={2.5} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 // Derrière le socle (hero, bandeau des affaires) : les deux couleurs dans un seul dessin.
 export default function NeonLines({ id, halo = false }: { id: string; halo?: boolean }) {
   const glow = `neon-glow-${id}`;
   return (
-    <svg
-      viewBox="0 0 600 480"
-      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-      {...STROKE}
-      aria-hidden="true"
-    >
-      <Glow id={glow} halo={halo} />
-      <Strokes paths={RED_PATHS} color="#ff2e4d" opacity={0.75} glow={glow} />
-      <Strokes paths={BLUE_PATHS} color="#3d4bff" opacity={0.85} glow={glow} />
-    </svg>
+    <>
+      <svg
+        viewBox="0 0 600 480"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+        {...STROKE}
+        aria-hidden="true"
+      >
+        <Glow id={glow} halo={halo} />
+        <Strokes paths={RED_PATHS} color="#ff2e4d" opacity={0.75} glow={glow} />
+        <Strokes paths={BLUE_PATHS} color="#3d4bff" opacity={0.85} glow={glow} />
+      </svg>
+      {halo ? <NeonLight id={id} /> : null}
+    </>
   );
 }
 

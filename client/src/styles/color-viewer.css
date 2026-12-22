@@ -155,8 +155,9 @@
     translate: -50% 50%;
   }
   /* Des traits nets à toutes les tailles (19/12, « propres et le même design partout ») : l'épaisseur reste en pixels
-     au lieu de rétrécir avec le dessin, sinon les petits néons se lisaient par morceaux. Pareil dans neon-card.svg. */
-  .viewer-neon path {
+     au lieu de rétrécir avec le dessin, sinon les petits néons se lisaient par morceaux. Pareil dans neon-card.svg.
+     Pas la lumière qui sort des traits (`[filter]`, NeonLight) : à 2 px, elle ne se voyait plus (22/12). */
+  .viewer-neon path:not([filter]) {
     vector-effect: non-scaling-stroke;
     stroke-width: 2px;
   }

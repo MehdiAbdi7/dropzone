@@ -16,6 +16,7 @@ export default function SeriesCard({
   onSelect,
   palette,
   priority,
+  split = false,
 }: {
   series: SeriesSummary;
   href?: string;
@@ -23,6 +24,9 @@ export default function SeriesCard({
   onSelect?: () => void;
   palette: Palette;
   priority: boolean;
+  // La Boutique (22/12, demande de Mehdi) : le nom en bas à gauche et le nombre de modèles en bas à droite, sur une seule ligne.
+  // Le comptoir garde le nom au-dessus de la pastille.
+  split?: boolean;
 }) {
   const modelCount = series.models.length;
   // Au comptoir, la couverture a une copie pour le hors ligne ; sur le site public, l'image ordinaire.
@@ -63,11 +67,17 @@ export default function SeriesCard({
       {/* Même bandeau que SeriesTile du Catalogue (tailles comprises) : le nom au dégradé,
           puis une pastille avec le nombre de modèles. Ni prix ni bouton « Voir » (choix de
           Mehdi) : toute l'affiche est le lien. */}
-      <div className="absolute inset-x-0 bottom-0 z-10 space-y-1.5 p-2 sm:space-y-2 sm:p-3">
-        <h2 className="series-title w-fit max-w-full truncate text-base leading-tight font-extrabold sm:text-xl">
+      <div
+        className={
+          split
+            ? "absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2 p-2 sm:p-3"
+            : "absolute inset-x-0 bottom-0 z-10 space-y-1.5 p-2 sm:space-y-2 sm:p-3"
+        }
+      >
+        <h2 className="series-title w-fit max-w-full min-w-0 truncate text-base leading-tight font-extrabold sm:text-xl">
           {series.name}
         </h2>
-        <div className="flex min-w-0 flex-wrap gap-1 text-[10px] font-bold sm:gap-1.5 sm:text-xs">
+        <div className={`flex flex-wrap gap-1 text-[10px] font-bold sm:gap-1.5 sm:text-xs ${split ? "shrink-0 justify-end" : "min-w-0"}`}>
           <span className="rounded-full border border-white/25 bg-black/75 px-1.5 py-0.5 text-white sm:px-2">
             {modelCount} modèle{modelCount > 1 ? "s" : ""}
           </span>

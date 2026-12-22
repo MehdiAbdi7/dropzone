@@ -45,6 +45,14 @@
   .btn-primary:not(:disabled):hover {
     background: var(--blue-hover);
   }
+  /* Le bouton des occasions (22/12, demande de Mehdi) : le bouton plein, en rouge, la couleur qui identifie l'occasion. */
+  .btn-deal {
+    background: var(--red);
+    color: var(--on-red);
+  }
+  .btn-deal:not(:disabled):hover {
+    background: color-mix(in srgb, var(--red) 88%, #fff);
+  }
   /* Un éclat de lumière traverse de temps en temps tous les boutons bleus (19/12) : d'abord celui du hero seulement.
      `transform` seulement (sur la carte graphique, sans redessiner) ; l'éclat passe toutes les 3,2 s (« qu'on le remarque bien », 19/12), le reste du
      temps le bouton est calme. Pas sur un bouton grisé, ni sur ceux des cartes
@@ -80,7 +88,7 @@
   /* Le léger halo des boutons pleins, seulement sur fond sombre. */
   .brand-dark .btn-primary,
   [data-theme="dark"] .btn-primary {
-    box-shadow: 0 8px 24px -10px rgb(61 75 255 / 0.9);
+    box-shadow: 0 8px 24px -10px transparent;
   }
   /* Le bouton d'ajout au panier juste après le clic (06/12) : vert, avec une coche qui se dessine et un petit rebond. */
   .btn-added {
@@ -820,7 +828,7 @@
   .neon-deco:has(.card-neon, .viewer-neon):not(.viewer)::after {
     background:
       var(--neon-lines-blue) right bottom / min(65%, 7.75rem) auto no-repeat,
-      radial-gradient(12.5rem 9.5rem at 100% 100%, rgb(61 75 255 / 0.22), transparent 70%);
+      radial-gradient(12.5rem 9.5rem at 100% 100%, transparent, transparent 70%);
   }
   .neon-deco::after {
     content: "";
@@ -833,8 +841,8 @@
     background:
       var(--neon-lines-red) left top / min(65%, 7.75rem) auto no-repeat,
       var(--neon-lines-blue) right bottom / min(65%, 7.75rem) auto no-repeat,
-      radial-gradient(12.5rem 9.5rem at 0 0, rgb(255 46 77 / 0.17), transparent 70%),
-      radial-gradient(12.5rem 9.5rem at 100% 100%, rgb(61 75 255 / 0.22), transparent 70%);
+      radial-gradient(12.5rem 9.5rem at 0 0, transparent, transparent 70%),
+      radial-gradient(12.5rem 9.5rem at 100% 100%, transparent, transparent 70%);
     box-shadow: var(--neon-edge);
   }
   @media (min-width: 640px) {
@@ -953,12 +961,12 @@
     border: 1px solid color-mix(in srgb, var(--blue-ink) 28%, var(--line));
     border-radius: 22px;
     background:
-      radial-gradient(14rem 6rem at 0 0, rgb(255 46 77 / 0.16), transparent 70%),
-      radial-gradient(14rem 6rem at 100% 100%, rgb(61 75 255 / 0.2), transparent 70%),
+      radial-gradient(14rem 6rem at 0 0, transparent, transparent 70%),
+      radial-gradient(14rem 6rem at 100% 100%, transparent, transparent 70%),
       color-mix(in srgb, var(--surface) 90%, transparent);
     box-shadow:
-      -10px 12px 28px -20px rgb(255 46 77 / 0.55),
-      10px 12px 28px -20px rgb(61 75 255 / 0.65);
+      -10px 12px 28px -20px transparent,
+      10px 12px 28px -20px transparent;
     backdrop-filter: blur(14px);
   }
   /* La fenêtre d'achat d'un accessoire (04/12) : la même lueur rouge et bleue que la capsule ; le décor néon
@@ -966,12 +974,12 @@
   .accessory-window {
     border: 1px solid color-mix(in srgb, var(--blue-ink) 30%, var(--line));
     background:
-      radial-gradient(22rem 14rem at 0 0, rgb(255 46 77 / 0.12), transparent 70%),
-      radial-gradient(22rem 14rem at 100% 100%, rgb(61 75 255 / 0.18), transparent 70%),
+      radial-gradient(22rem 14rem at 0 0, transparent, transparent 70%),
+      radial-gradient(22rem 14rem at 100% 100%, transparent, transparent 70%),
       var(--surface);
     box-shadow:
-      -18px 24px 60px -30px rgb(255 46 77 / 0.6),
-      18px 24px 60px -30px rgb(61 75 255 / 0.7);
+      -18px 24px 60px -30px transparent,
+      18px 24px 60px -30px transparent;
   }
   /* Le champ de recherche de la capsule Accessoires : la même taille que les boutons. */
   .filter-search {
@@ -1539,24 +1547,6 @@
       display: none;
     }
   }
-  /* La lueur du haut des pages du parcours d'achat (25/11) : bleu à gauche, rouge à droite, très
-     faible (valeurs vues et validées par Mehdi sur la maquette), un peu plus forte en sombre pour
-     rester visible. Les traits de néon des marges sont dans ShopBackdrop. */
-  .shop-glow {
-    --glow-b: 10%;
-    --glow-r: 8%;
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 440px;
-    background:
-      radial-gradient(60% 100% at 18% 0%, color-mix(in srgb, var(--blue) var(--glow-b), transparent), transparent 70%),
-      radial-gradient(55% 100% at 85% 0%, color-mix(in srgb, var(--red) var(--glow-r), transparent), transparent 70%);
-  }
-  [data-theme="dark"] .shop-glow {
-    --glow-b: 20%;
-    --glow-r: 14%;
-  }
-
   /* La place du socle sous les appareils d'une catégorie (12/12). CategoryArt la positionne ; le socle lui-même est
      celui des produits (18/12, « le même socle sur les catégories », voir utilities.css). */
   .category-stand {
