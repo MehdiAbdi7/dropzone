@@ -71,10 +71,15 @@ html[data-splash="on"] .splash-logo {
 }
 
 /* L'ouverture du hero (titre, néons, appareils) attend que le rideau soit levé, sinon elle se jouerait derrière. */
-html[data-splash="on"] .typed,
+html[data-splash="on"] .rise-word,
 html[data-splash="on"] .hero-reveal,
 html[data-splash="on"] .btn-primary::after,
-html[data-splash="on"] .stage-intro * {
+html[data-splash="on"] .stage-intro *,
+html[data-splash="on"] .stage > svg,
+html[data-splash="on"] .viewer-neon > svg,
+html[data-splash="on"] .neon-sides > svg,
+html[data-splash="on"] .plinth-light,
+html[data-splash="on"] .neon-deco::after {
   animation-play-state: paused !important;
 }
 

@@ -2,12 +2,22 @@ import type { ComponentProps, ReactNode } from "react";
 import { stagePhoto } from "@/features/home/stageLayout";
 import ProductImage from "./ProductImage";
 
+// Le socle : le flanc et le dessus sont dessinés en CSS (utilities.css) ; à l'intérieur, la lumière qui sort du cercle rouge
+// et bleu, au rythme des néons (22/12).
+export function Plinth() {
+  return (
+    <div aria-hidden="true" className="stage-plinth">
+      <div className="plinth-light" />
+    </div>
+  );
+}
+
 // Le socle du hero en petit, pour un seul produit (18/12) : le halo, le flanc et le dessus bordé de rouge et de bleu.
 export function Stand() {
   return (
     <>
       <div aria-hidden="true" className="stage-halo" />
-      <div aria-hidden="true" className="stage-plinth" />
+      <Plinth />
     </>
   );
 }

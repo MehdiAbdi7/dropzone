@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import Spinner from "@/components/ui/Spinner";
+import { Plinth } from "@/components/ui/StandPhoto";
 import NeonLines from "./NeonLines";
 import type { Box, StageDevice } from "./stageLayout";
 
@@ -55,7 +56,7 @@ export function StageDecor({ id }: { id: string }) {
     <>
       <NeonLines id={id} halo />
       <div className="stage-halo" />
-      <div className="stage-plinth" />
+      <Plinth />
     </>
   );
 }

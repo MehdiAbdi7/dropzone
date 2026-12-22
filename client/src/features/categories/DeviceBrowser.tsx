@@ -1,6 +1,7 @@
 "use client";
 
 import PageTitle from "@/components/ui/PageTitle";
+import RisingSubtitle from "@/features/home/RisingSubtitle";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Palette } from "@/config/colors";
@@ -134,7 +135,7 @@ export default function DeviceBrowser({
       <CategoryJourney category={category} brand={chosenBrand} />
       <header className="space-y-1 text-center">
         <PageTitle title={category.name} />
-        <p className="text-ink-muted">{chosenBrand ? "Choisissez votre série" : "Choisissez la marque puis la série"}, de la plus récente à la plus ancienne.</p>
+        <RisingSubtitle className="text-ink-muted" text={`${chosenBrand ? "Choisissez votre série" : "Choisissez la marque puis la série"}, de la plus récente à la plus ancienne.`} />
       </header>
 
       {/* La capsule (25/11, demande de Mehdi) : la recherche et la liste des marques, collées sous
@@ -186,6 +187,7 @@ export default function DeviceBrowser({
                 href={`/boutique/${category.slug}/${group.brand.slug}/${one.slug}${query}`}
                 palette={palette}
                 priority={index === 0}
+                split
               />
             </li>
           ))}

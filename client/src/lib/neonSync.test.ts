@@ -1,19 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { NEON_CYCLE_MS, syncedStart } from "./neonSync";
+import { NEON_CYCLE_MS, followsClock, syncedStart } from "./neonSync";
 
 describe("syncedStart", () => {
-  it("fait partir une pulsation au prochain début de cycle", () => {
-    expect(syncedStart(1000, 0, 1000)).toBe(NEON_CYCLE_MS);
-    expect(syncedStart(5000, 0, 5000)).toBe(2 * NEON_CYCLE_MS);
+  it("place une pulsation là où en sont déjà les autres", () => {
+    expect(syncedStart(1500, 0, 1500, 500)).toBe(500);
+    expect(syncedStart(6000, 0, 6000, 500)).toBe(500 + NEON_CYCLE_MS);
   });
 
   it("tient compte du délai de l'animation", () => {
-    // Le socle du hero attend 2,2 s : son premier cycle doit quand même tomber sur l'horloge commune.
-    expect(syncedStart(0, 2200, 2200)).toBe(NEON_CYCLE_MS - 2200);
+    expect(syncedStart(1000, 900, 1900, 500)).toBe(500 - 900);
   });
 
   it("ne touche pas une pulsation déjà calée", () => {
-    expect(syncedStart(NEON_CYCLE_MS, 0, 7000)).toBeNull();
-    expect(syncedStart(-2200, 2200, 7000)).toBeNull();
+    expect(syncedStart(500, 0, 7000, 500)).toBeNull();
+    expect(syncedStart(500 + NEON_CYCLE_MS - 900, 900, 7000, 500)).toBeNull();
+  });
+});
+
+describe("followsClock", () => {
+  it("accepte moins d'une milliseconde d'écart, des deux côtés", () => {
+    expect(followsClock(500.4, 0, 500)).toBe(true);
+    expect(followsClock(499.6, 0, 500)).toBe(true);
+    expect(followsClock(520, 0, 500)).toBe(false);
   });
 });

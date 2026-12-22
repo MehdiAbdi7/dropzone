@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import PageTitle from "@/components/ui/PageTitle";
 import { NeonSides } from "./NeonLines";
+import RisingSubtitle from "./RisingSubtitle";
 
 // Le décor des pages « simples » : connexion, suivi, mentions, conditions (03/12). Les halos du hero et ses traits de
 // néon, rouges à gauche, bleus à droite (discrets sur téléphone), le titre et le contenu au centre (un peu au-dessus quand il y a un titre). Le fond passe sous
@@ -10,7 +11,7 @@ import { NeonSides } from "./NeonLines";
 // (aucune unité de hauteur d'écran, elle bouge quand la barre d'adresse se replie).
 export default function NeonStage({ title, intro, children }: { title?: string; intro?: string; children: ReactNode }) {
   return (
-    <div className="page-backdrop hero-glow relative -mt-header flex min-h-[48rem] flex-col overflow-clip pt-header lg:min-h-svh">
+    <div className="page-backdrop relative -mt-header flex min-h-[48rem] flex-col overflow-clip pt-header lg:min-h-svh">
       {/* Adoucis : autour d'un formulaire ou d'un texte, les traits à pleine force attiraient l'œil. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60">
         <div className="relative h-[44rem] max-h-full lg:sticky lg:top-0 lg:h-svh">
@@ -21,7 +22,7 @@ export default function NeonStage({ title, intro, children }: { title?: string; 
         {title ? (
           <header className="max-w-3xl space-y-2 text-center">
             <PageTitle title={title} />
-            {intro ? <p className="text-ink-muted">{intro}</p> : null}
+            {intro ? <RisingSubtitle className="text-ink-muted" text={intro} /> : null}
           </header>
         ) : null}
         {children}

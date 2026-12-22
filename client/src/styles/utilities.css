@@ -47,13 +47,9 @@
     background: var(--gradient-brand);
   }
 
-  /* Le fond du hero : la couleur du fond du thème (noir ou gris clair), un halo bleu
-     derrière le socle, un peu de rouge en haut à gauche. */
-  .hero-glow {
-    background:
-      radial-gradient(55% 70% at 78% 60%, var(--glow-blue), transparent 70%),
-      radial-gradient(35% 45% at 6% 12%, var(--glow-red), transparent 70%),
-      var(--bg);
+  /* Le socle du hero et celui des occasions, sans leur halo bleu et rouge. */
+  .stage-quiet > .stage-halo {
+    display: none;
   }
 
   /* Le fond du back-office (18/11) : les mêmes halos bleu et rouge que le hero de la boutique, aux
@@ -112,12 +108,12 @@
     background:
       radial-gradient(
         ellipse 48% 38% at 50% 54%,
-        rgb(61 75 255 / 0.13),
+        transparent,
         transparent 76%
       ),
       radial-gradient(
         ellipse 32% 26% at 48% 58%,
-        rgb(61 75 255 / 0.08),
+        transparent,
         transparent 78%
       ),
       linear-gradient(180deg, transparent 58%, rgb(0 0 0 / 0.12));
@@ -221,7 +217,7 @@
       ),
       radial-gradient(
         ellipse 48% 28% at 50% 100%,
-        rgb(61 75 255 / 0.16),
+        transparent,
         transparent 78%
       ),
       linear-gradient(180deg, #1a1d29 0%, #12141d 56%, #090b10 100%);
@@ -243,7 +239,7 @@
     border-color: var(--line);
     background: linear-gradient(180deg, #171a24, #0d0f15 72%);
     box-shadow:
-      0 28px 80px -42px rgb(61 75 255 / 0.44),
+      0 28px 80px -42px transparent,
       inset 0 1px 0 rgb(255 255 255 / 0.08);
   }
   [data-theme="dark"] .product-stage-image img {
@@ -327,6 +323,18 @@
     right: 9%;
     bottom: 3%;
     height: 32%;
+    isolation: isolate;
+  }
+  /* La lumière du cercle (22/12, demande de Mehdi). Une lumière se voit sur ce qu'elle touche : le fil du bord, son reflet sur
+     le dessus, une coulée sur le flanc et un halo autour. Tout est dans une image fixe, qui déborde du socle de 80 unités sur
+     492 × 154 : d'où les marges négatives. `isolation` sur le socle garde ce calque sous l'appareil. L'opacité est animée dans
+     hero-intro.css (neon-light) ; sans animation, il est éteint. */
+  .plinth-light {
+    position: absolute;
+    inset: -51.95% -16.26%;
+    z-index: 1;
+    opacity: 0;
+    background: url("/plinth-light.svg") center / 100% 100% no-repeat;
   }
   /* Le flanc du socle : un cylindre, arrondi en bas comme la face du dessus. Le relief (19/12) : les côtés dans
      l'ombre, un reflet au milieu et le bas plus sombre. Il descend un peu sous le cadre : un socle plus épais. */
@@ -357,13 +365,13 @@
     box-shadow:
       0 5px 7px -1px var(--plinth-shade),
       inset 0 3px 8px var(--plinth-shade),
-      0 0 18px rgb(61 75 255 / 0.22),
-      0 0 40px rgb(255 46 77 / 0.1);
+      0 0 18px transparent,
+      0 0 40px transparent;
   }
   .stage-item {
     position: absolute;
     aspect-ratio: 1;
-    filter: drop-shadow(0 0 14px rgb(61 75 255 / 0.35));
+    filter: drop-shadow(0 0 14px transparent);
   }
 
   /* Le socle du hero ci-dessus (.stage-plinth) ramené à la taille d'un produit, ici et dans les visionneuses. Le
