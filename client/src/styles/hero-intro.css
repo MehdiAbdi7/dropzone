@@ -191,3 +191,46 @@
     }
   }
 }
+
+/* Le hero sur téléphone (23/12, demande de Mehdi). À l'ouverture, les barres du navigateur prennent de la place : le texte et
+   le socle sont réduits pour tenir en entier au-dessus du menu. Au défilement elles se replient, et les deux grandissent
+   ensemble jusqu'à leur vraie taille. Le socle remonte aussi de la hauteur que le texte réduit libère, en gardant ses néons
+   à distance du bouton.
+   Leur place est réservée en entier dès le départ et seul `transform` change : rien ne bouge autour, et le navigateur joue
+   le zoom sans JavaScript. Pas d'unité de hauteur d'écran ici : elle change quand les barres se replient, et faisait
+   grandir les affiches par à-coups (25/11). */
+@media (max-width: 639px) {
+  .hero-text,
+  .stage.hero-stage {
+    --hero-small: scale(0.9);
+    transform: var(--hero-small);
+    transform-origin: 50% 0;
+  }
+  .stage.hero-stage {
+    --hero-small: translateY(-2.5rem) scale(0.72);
+  }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-text,
+      .stage.hero-stage {
+        animation: hero-zoom linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 130px;
+      }
+    }
+  }
+  /* Un navigateur plus ancien (iPhone avant iOS 26) : tout reste réduit, sans le vide réservé au zoom. */
+  @supports not (animation-timeline: scroll()) {
+    .stage.hero-stage {
+      margin-bottom: calc(-22% - 2.5rem);
+    }
+  }
+}
+@keyframes hero-zoom {
+  from {
+    transform: var(--hero-small);
+  }
+  to {
+    transform: translateY(0) scale(1);
+  }
+}

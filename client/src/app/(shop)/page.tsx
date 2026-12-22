@@ -77,8 +77,8 @@ export default function HomePage() {
             Il est centré, comme l'image du dessous, avec une seule barre de recherche (la loupe
             dedans). Les écarts suivent les groupes : serrés dans un groupe (surtitre et titre,
             bouton et recherche), larges entre deux. À partir de sm, la mise en page d'origine. */}
-        <div className="container-page hero-container grid items-center gap-10 py-10 sm:gap-8 lg:w-full lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:pt-6 lg:pb-5">
-          <div className="space-y-8 text-center sm:space-y-6 sm:text-left">
+        <div className="container-page hero-container grid items-center gap-9 pt-4 pb-10 sm:gap-8 sm:pt-10 lg:w-full lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:pt-6 lg:pb-5">
+          <div className="hero-text space-y-8 text-center sm:space-y-6 sm:text-left">
             {/* Où est le magasin, dès la première ligne. Sur téléphone, un peu plus petit ; si la ligne ne tient pas,
                 elle se coupe entre les deux morceaux, jamais au milieu. */}
             <p className="text-sm font-bold tracking-[0.14em] text-red uppercase max-sm:mb-4 max-sm:text-xs max-sm:tracking-[0.1em]">
@@ -110,14 +110,14 @@ export default function HomePage() {
             </h1>
             {/* Sur mobile, une phrase : le détail de la fiche est expliqué plus bas dans la page. */}
             <RisingSubtitle
-              className="mx-auto max-w-lg text-base text-ink-muted [--rise-start:0.7s] sm:hidden"
+              className="mx-auto max-w-lg text-base text-ink-muted [--rise-start:0.7s] max-sm:mb-5 sm:hidden"
               text="Chaque occasion est testée et décrite pièce par pièce."
             />
             <RisingSubtitle
               className="hidden max-w-lg text-lg text-ink-muted [--rise-start:0.7s] sm:block"
               text={"Smartphones, PC portables et tablettes importés d'Europe. Chaque occasion est testée et décrite pièce par pièce\u00a0: note, batterie, pièces changées et boîte."}
             />
-            <div className="hero-reveal [--reveal-order:1] flex flex-wrap justify-center gap-3 max-sm:mb-5 sm:justify-start">
+            <div className="hero-reveal [--reveal-order:1] flex flex-wrap justify-center gap-3 sm:justify-start">
               <Link
                 href="/boutique"
                 className="btn btn-primary max-sm:min-h-12 max-sm:px-8"
@@ -185,7 +185,7 @@ export default function HomePage() {
       <Reveal>
         <section
           aria-labelledby="latest-title"
-          className="relative pt-6 pb-14 sm:py-14"
+          className="relative pt-6 pb-4 sm:pt-14"
           style={
             {
               "--latest-side-decoration-width": LATEST_SIDE_DECORATION_WIDTH,
@@ -225,13 +225,6 @@ export default function HomePage() {
                 </div>
                 <RisingSubtitle onView className="mt-1 text-ink-muted" text="Neufs scellés et occasions." />
               </div>
-              <Link
-                href="/boutique"
-                className="btn btn-primary px-7"
-              >
-                Aller à la Boutique
-                <ArrowRightIcon size={16} />
-              </Link>
             </div>
             <Suspense
               fallback={<SectionLoading label="Chargement de la sélection…" />}

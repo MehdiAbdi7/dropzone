@@ -1,0 +1,24 @@
+/* Les catégories de l'accueil sur téléphone et écran tactile (22/12) : une grille où elles sont toutes visibles, sans
+   défilement ni boucle. Une seule copie de la liste est dessinée. La même condition est dans driftRules.ts (STILL_QUERY) :
+   les deux doivent rester pareilles. Hors couche : ces règles doivent l'emporter sur les classes Tailwind du carrousel. */
+@media (hover: none), (max-width: 639px) {
+  .category-scroller {
+    overflow: visible;
+    mask-image: none;
+  }
+  .category-track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Toutes les rangées à la même hauteur, même si un nom passe un jour sur deux lignes. */
+    grid-auto-rows: 1fr;
+  }
+  .category-track > :not([data-copy="1"]) {
+    display: none;
+  }
+}
+/* Une tablette a la place de les mettre sur une ligne. */
+@media (hover: none) and (min-width: 640px) {
+  .category-track {
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  }
+}
