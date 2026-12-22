@@ -74,8 +74,14 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
       <div className="flex flex-col items-center gap-2">
       <div className="flex w-full items-center justify-center gap-3 max-[19rem]:flex-wrap">
         {/* « Commander » est l'action principale (21/12) : grand, avec le prix. « Ajouter au panier » est bleu aussi mais plus petit. */}
-        <button type="button" className="btn btn-primary min-h-12 flex-[2] gap-2 rounded-xl px-3 whitespace-nowrap sm:min-h-11 sm:w-auto sm:flex-none sm:px-10" onClick={orderNow}>
-          <span>Commander<span className="max-sm:hidden"> · {formatPrice(variant.price * Math.max(quantity, 1))}</span></span>
+        <button type="button" className="btn btn-primary min-h-12 flex-[2] gap-3 rounded-xl px-3 whitespace-nowrap max-sm:py-0 sm:min-h-11 sm:w-auto sm:flex-none sm:px-10" onClick={orderNow}>
+          {/* Sur téléphone, le prix sous « Commander » (22/12) : c'est le seul endroit où il reste visible, et sur une ligne un
+              gros prix ne tiendrait pas à côté du panier. */}
+          <span className="max-sm:flex max-sm:flex-col max-sm:items-center max-sm:leading-tight">
+            <span className="max-sm:text-xs max-sm:font-semibold">Commander</span>
+            <span aria-hidden="true" className="max-sm:hidden"> · </span>
+            <span className="max-sm:font-display max-sm:text-[1.0625rem] max-sm:font-bold">{formatPrice(variant.price * Math.max(quantity, 1))}</span>
+          </span>
           <ArrowRightIcon size={18} aria-hidden className="max-[22rem]:hidden" />
         </button>
         <button
