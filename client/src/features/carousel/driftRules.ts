@@ -5,6 +5,10 @@
 // défilement se fait en pixels entiers. La piste restait donc immobile sur plus d'une image sur trois, sans régularité :
 // c'est la saccade qu'on voyait. Un déplacement, lui, se dessine au sous-pixel.
 
+// Sur téléphone et écran tactile (22/12), les catégories ne défilent pas : une grille, avec une seule copie de la liste.
+// La même condition est dans carousel.css, qui cache les deux autres copies.
+export const STILL_QUERY = "(hover: none), (max-width: 639px)";
+
 // Combien de temps la page doit être immobile avant qu'on écrive `scrollLeft`. Le défilement tactile de la page
 // continue par élan après le lever du doigt : 250 ms de calme couvrent la fin de cet élan.
 export const PAGE_SCROLL_QUIET_MS = 250;

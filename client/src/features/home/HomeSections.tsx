@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import Spinner from "@/components/ui/Spinner";
-import ProductGrid from "@/features/products/ProductGrid";
-import ArrivalsCarousel from "./ArrivalsCarousel";
+import { ARRIVAL_TYPES, arrivalsShown } from "./arrivalTypes";
+import LatestTabs from "./LatestTabs";
 import { publicFetch, publicFetchPage } from "@/lib/publicFetch";
 import type { ProductCard, ProductDetail } from "@/types/api";
 import DeviceStage from "./DeviceStage";
@@ -110,15 +110,15 @@ export function DealsBanner({ stage }: { stage: ReactNode }) {
   );
 }
 
-// Les 12 derniers arrivages (12/11) : les variantes d'appareils en stock, de l'article ajouté ou
-// réapprovisionné le plus récemment au plus ancien. Les accessoires n'y sont pas.
+// Les derniers arrivages de chaque type (12/11, par type le 22/12) : ce que chaque onglet demande est dans arrivalTypes.ts.
+// Un type sans stock n'apparaît pas dans le sélecteur.
 export async function LatestProducts() {
   // La palette : la pastille devant la couleur de chaque carte.
-  const [latest, palette] = await Promise.all([
-    publicFetchPage<ProductCard>("/products?sort=arrivages&appareils=1&enstock=1&limit=12"),
+  const [lists, palette] = await Promise.all([
+    Promise.all(ARRIVAL_TYPES.map(({ path }) => publicFetchPage<ProductCard>(path))),
     getPalette(),
   ]);
-  if (!latest) {
+  if (lists.every((list) => !list)) {
     return (
       <p role="alert" className="card p-6">
         Le catalogue ne répond pas pour le moment. Rechargez la page dans
@@ -126,12 +126,10 @@ export async function LatestProducts() {
       </p>
     );
   }
-  // Avec trop peu d'appareils, la boucle montrerait le même plusieurs fois côte à côte : la grille.
-  return latest.data.length >= 5 ? (
-    <ArrivalsCarousel products={latest.data} palette={palette} />
-  ) : (
-    <ProductGrid products={latest.data} wide />
+  const groups = ARRIVAL_TYPES.map((type, index) => ({ ...type, products: arrivalsShown(lists[index]?.data ?? [], type.bySubcategory) })).filter(
+    ({ products }) => products.length > 0,
   );
+  return groups.length > 0 ? <LatestTabs groups={groups} palette={palette} /> : null;
 }
 
 // Les DERNIÈRES occasions ajoutées au stock, une à la fois dans un carrousel (30/11, demande de Mehdi) : la photo de l'appareil et la même

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { CAROUSEL_SCROLL_QUIET_MS, driftDelay, isUserScroll, loopStart, recenterDelay } from "./driftRules";
+import { CAROUSEL_SCROLL_QUIET_MS, STILL_QUERY, driftDelay, isUserScroll, loopStart, recenterDelay } from "./driftRules";
 
 // Repris du carrousel de Niwa Food (11/11) : sur DropZone, il défile seul et se saisit au doigt ou à la molette.
 
@@ -18,8 +18,11 @@ const RESUME_DELAY_MS = 2500;
 //    seul, au sous-pixel, même quand JavaScript est occupé (voir driftRules).
 // Les copies étant identiques, le retour au début de l'animation ne se voit pas.
 //
-// Pas de scroll-snap sur le conteneur : il ramènerait à l'ancre après chaque écriture.
-export function useInfiniteCarousel(itemCount: number, autoplaySpeed = AUTOPLAY_SPEED_PX_S) {
+// `stillOnPhone` (22/12, les catégories) : sur téléphone (STILL_QUERY), rien de tout cela, une seule copie est affichée, en
+// grille (carousel.css). Quatre cartes tiennent à l'écran : les faire défiler n'apportait rien.
+//
+// Pas de scroll-snap sur le conteneur quand il boucle : il ramènerait à l'ancre après chaque écriture.
+export function useInfiniteCarousel(itemCount: number, autoplaySpeed = AUTOPLAY_SPEED_PX_S, stillOnPhone = false) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   // Des refs et non du state : ces valeurs changent à chaque geste, le state provoquerait un rendu à chaque fois.
@@ -104,11 +107,21 @@ export function useInfiniteCarousel(itemCount: number, autoplaySpeed = AUTOPLAY_
     // Écouté et non testé une fois : « Réduire les animations » peut être basculé pendant que la page est ouverte.
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+    const stillQuery = window.matchMedia(STILL_QUERY);
+
     // (Re)construit l'animation : au départ, et quand la taille des cartes change.
     function build() {
       const scroller = scrollerRef.current;
       const rail = trackRef.current;
       if (!scroller || !rail) return;
+      if (stillOnPhone && stillQuery.matches) {
+        // Passage en mode téléphone page ouverte (fenêtre rétrécie, tablette tournée) : on arrête la boucle.
+        if (period.current) scroller.scrollLeft = 0;
+        drift.current?.cancel();
+        drift.current = null;
+        period.current = 0;
+        return;
+      }
       // La longueur d'une copie, mesurée entre une carte et la même carte de la copie suivante.
       const first = rail.children[0];
       const twin = rail.children[itemCount];
@@ -166,6 +179,7 @@ export function useInfiniteCarousel(itemCount: number, autoplaySpeed = AUTOPLAY_
     window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("scroll", onPageScroll, { passive: true });
     motionQuery.addEventListener("change", build);
+    stillQuery.addEventListener("change", build);
 
     build();
 
@@ -177,13 +191,14 @@ export function useInfiniteCarousel(itemCount: number, autoplaySpeed = AUTOPLAY_
       window.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("scroll", onPageScroll);
       motionQuery.removeEventListener("change", build);
+      stillQuery.removeEventListener("change", build);
       drift.current?.cancel();
       drift.current = null;
       period.current = 0;
       if (settleTimer.current) clearTimeout(settleTimer.current);
       if (resumeTimer.current) clearTimeout(resumeTimer.current);
     };
-  }, [autoplaySpeed, itemCount, driftOffset, place, update]);
+  }, [autoplaySpeed, itemCount, stillOnPhone, driftOffset, place, update]);
 
   // ---------- Les gestes ----------
 

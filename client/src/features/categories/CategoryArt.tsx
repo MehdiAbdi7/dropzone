@@ -29,6 +29,7 @@ export default function CategoryArt({
   fill = 0.9,
   sizes = "(min-width: 1024px) 600px, 90vw",
   stand = true,
+  eager = false,
 }: {
   category: Pick<Category, "kind" | "photos" | "fallbackImage">;
   className?: string;
@@ -36,6 +37,9 @@ export default function CategoryArt({
   fill?: number;
   sizes?: string;
   stand?: boolean;
+  // Photos chargées tout de suite, comme `eager` de ProductImage : dans un carrousel, « à la demande », elles arrivaient une
+  // fois la carte à l'écran, et le dessin se redimensionnait sous les yeux du client (22/12).
+  eager?: boolean;
 }) {
   const devices = categoryDevices(category);
   const [aspects, setAspects] = useState<Record<string, number>>({});
@@ -66,6 +70,8 @@ export default function CategoryArt({
               alt=""
               fill
               sizes={sizes}
+              loading={eager ? "eager" : undefined}
+              fetchPriority={eager ? "low" : undefined}
               unoptimized={device.src.endsWith(".svg")}
               className="category-photo object-contain object-bottom"
               onLoad={(event) => {
