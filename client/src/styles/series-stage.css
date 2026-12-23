@@ -201,8 +201,18 @@
     pointer-events: none;
     opacity: 0.75;
   }
+  /* Thème clair (23/12, demande de Mehdi) : la couleur exacte de l'affiche, sans blanc mélangé dedans (il la rendait grise) ni
+     saturation ajoutée. Le fond sombre ne se voit que le temps que l'affiche arrive. */
+  html[data-theme="light"] .stage-panel {
+    border-color: transparent;
+    background: #14151f;
+    box-shadow: 0 18px 44px -26px rgb(30 34 80 / 0.5);
+  }
   html[data-theme="light"] .stage-light {
-    opacity: 0.6;
+    opacity: 1;
+  }
+  html[data-theme="light"] .stage-glow {
+    filter: blur(24px);
   }
   .stage-glow,
   .stage-cover {
