@@ -22,6 +22,18 @@
   .flip__face--back[data-active="false"] {
     transform: perspective(1600px) rotateY(180deg);
   }
+  /* Téléphone et tablette : chaque face se centre dans la hauteur visible, et non dans la case de la face la plus haute
+     (l'inscription), ce qui poussait la connexion hors de l'écran (23/12). Une face plus haute que l'écran commence en
+     haut. Les 6.25rem sont les marges de NeonStage : 0.75rem en haut, 5.5rem pour la barre du bas. */
+  @media (max-width: 63.99rem) {
+    .flip__face {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-self: start;
+      min-height: calc(var(--view-h, 768) * 1px - var(--spacing-header) - 6.25rem - env(safe-area-inset-bottom));
+    }
+  }
   /* Qui demande moins d'animations change de face d'un coup. La face qui part ne disparaît qu'à la fin. */
   @media (prefers-reduced-motion: no-preference) {
     .flip__face {
