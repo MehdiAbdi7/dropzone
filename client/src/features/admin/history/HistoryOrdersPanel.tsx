@@ -39,7 +39,7 @@ export default function HistoryOrdersPanel({
   onOpen: (id: number) => void;
 }) {
   const repairs = type === "repair";
-  const sales = filterOrders(data.orders, list);
+  const sales = filterOrders(data, list);
   const ordersPage = pageOf(sales, list.page);
   const repairsPage = pageOf(data.repairs, list.page);
   const { page, pages, count } = repairs ? repairsPage : ordersPage;

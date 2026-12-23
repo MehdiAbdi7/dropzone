@@ -117,7 +117,7 @@ function Statistics() {
       versus: versusText(previousView),
       tab: view.type,
       // La liste complète, avec les mêmes filtres que l'écran.
-      orders: sections.includes("orders") && full.currentData ? filterOrders(full.currentData.orders, list) : [],
+      orders: sections.includes("orders") && full.currentData ? filterOrders(full.currentData, list) : [],
       showProfit: isVisible(PROFIT_KEY),
     });
   }
@@ -156,7 +156,7 @@ function Statistics() {
 
   const details: { key: Detail; label: string; count?: number }[] = [
     { key: "overview", label: "Résumé" },
-    { key: "orders", label: repairTab ? "Réparations" : "Toutes les ventes", count: listData ? (repairTab ? listData.repairs.length : filterOrders(listData.orders, list).length) : undefined },
+    { key: "orders", label: repairTab ? "Réparations" : "Toutes les ventes", count: listData ? (repairTab ? listData.repairs.length : filterOrders(listData, list).length) : undefined },
   ];
 
   return (

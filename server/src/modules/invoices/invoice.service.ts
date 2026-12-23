@@ -70,7 +70,16 @@ export async function issueInvoice(id: number, now: Date = new Date(), role?: Ro
       select: { amount: true, method: true, kind: true },
     });
     const paymentMovements = movements.filter((movement) => (PAYMENT_KINDS as readonly string[]).includes(movement.kind));
+    // L'IMEI ou le numéro de série de chaque appareil (23/12), lu sur la variante par sa référence : une occasion l'a, un neuf
+    // scellé non. Une variante supprimée depuis n'en donne pas.
+    const variants = await tx.productVariant.findMany({
+      where: { reference: { in: order.items.map((item) => item.reference) } },
+      select: { reference: true, serialNumber: true },
+    });
+    const serialOf = new Map(variants.map((variant) => [variant.reference, variant.serialNumber]));
     const lines = order.items.map((item) => ({
+      reference: item.reference,
+      serialNumber: serialOf.get(item.reference) ?? null,
       name: item.name,
       options: item.options,
       condition: item.condition,

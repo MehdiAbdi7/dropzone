@@ -91,7 +91,7 @@ export default function HistoryPrintSheet({ sheet }: { sheet: Sheet }) {
         const first = stacked ? undefined : block.tables[0];
         const others = stacked ? block.tables : block.tables.slice(1);
         return (
-          <section key={block.title} data-flow={stacked ? "" : undefined} className={stacked ? "space-y-3 pt-4" : "space-y-1.5"}>
+          <section key={block.title} className={stacked ? "space-y-3 pt-4" : "space-y-1.5"}>
             <h2 className="border-b-2 border-black pb-0.5 text-[13px] font-extrabold">{block.title}</h2>
             {block.empty ? (
               <p>{block.empty}</p>
@@ -109,7 +109,7 @@ export default function HistoryPrintSheet({ sheet }: { sheet: Sheet }) {
                   </p>
                 ))}
                 {!stacked && others.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-4 pt-1">
+                  <div className="grid grid-cols-2 items-start gap-4 pt-1">
                     {others.map((table) => (
                       <Table key={table.head.join("|")} table={table} />
                     ))}

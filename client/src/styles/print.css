@@ -13,6 +13,11 @@
   html:has(dialog[open]) {
     overflow: visible;
   }
+  /* Le papier reste blanc en thème sombre, même quand le navigateur imprime les fonds. */
+  html[data-theme] {
+    color-scheme: light;
+    background: #fff;
+  }
   @page {
     size: A4;
     margin: 12mm;
@@ -43,14 +48,23 @@
   .history-sheet thead {
     display: table-header-group;
   }
+  /* Le total, lui, une seule fois à la fin : répété en bas de chaque feuille, il passait pour le total de la feuille. */
+  .history-sheet tfoot {
+    display: table-row-group;
+  }
   /* Une ligne de tableau ou de totaux ne se coupe pas entre deux feuilles. */
   .print-only tr,
   .print-only li,
   .print-only section {
     break-inside: avoid;
   }
-  /* Sauf un long bloc de tableaux (une catégorie du catalogue) : il se coupe entre deux tableaux, sinon il laisse un grand vide. */
-  .print-only section[data-flow] {
+  /* Sauf dans la feuille des Statistiques et du catalogue (23/12) : une longue liste de ventes ne tient pas sur une page. Sans
+     coupure permise, elle partait entière à la page 2 et la première restait vide. Elle se coupe entre deux lignes. */
+  .history-sheet section {
     break-inside: auto;
+  }
+  /* Un titre ne reste jamais seul en bas d'une page, loin de son tableau. */
+  .history-sheet h2 {
+    break-after: avoid;
   }
 }

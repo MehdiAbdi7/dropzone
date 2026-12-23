@@ -4,7 +4,7 @@ import { warrantyLabel } from "@/config/warranty";
 import type { Invoice } from "@/features/admin/api/invoiceApi";
 import { formatOptions, formatPrice } from "@/lib/format";
 import { tradeInName, tradeInState } from "@/lib/tradeIn";
-import { customerAddress, exchangeText, invoiceDate, invoiceTypeLabel, legalLines, paymentText } from "./invoiceView";
+import { customerAddress, exchangeText, invoiceDate, invoiceTypeLabel, legalLines, lineCodes, paymentText } from "./invoiceView";
 
 // La facture A4 (lot 6). Papier blanc, texte noir, quel que soit le thème : c'est un document qu'on donne au
 // client. Tout vient du serveur (réglages du magasin, commande, numéro). Elle est posée deux fois : à l'écran,
@@ -69,6 +69,7 @@ function Sheet({ invoice }: { invoice: Invoice }) {
                   {Object.keys(line.options).length ? ` · ${formatOptions(line.options)}` : ""}
                   {warrantyLabel(line.warrantyMonths) ? ` · ${warrantyLabel(line.warrantyMonths)}` : ""}
                 </p>
+                {lineCodes(line) ? <p className="text-xs text-neutral-700">{lineCodes(line)}</p> : null}
                 {line.conditionReport ? <p className="text-xs text-neutral-700">{line.conditionReport}</p> : null}
               </td>
               <td className="px-2 py-2 text-right tabular-nums">{line.quantity}</td>

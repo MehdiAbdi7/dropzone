@@ -54,3 +54,7 @@ export function applyVat(invoice: Invoice, on: boolean): Invoice {
     difference: invoice.difference === null ? null : invoice.difference + invoice.vat.amount,
   };
 }
+
+// Ce qui prouve quel appareil a été vendu (23/12) : sa référence, et son IMEI ou numéro de série quand la fiche le connaît.
+export const lineCodes = ({ reference, serialNumber }: Pick<Invoice["lines"][number], "reference" | "serialNumber">): string =>
+  [reference ? `Réf. ${reference}` : "", serialNumber ? `N° de série / IMEI : ${serialNumber}` : ""].filter(Boolean).join(" · ");

@@ -48,6 +48,8 @@ export type HistoryOrder = {
   fullName: string;
   phone: string;
   total: number;
+  // Les frais de livraison compris dans `total` (23/12) ; absent d'une réponse gardée d'avant.
+  shippingFee?: number;
   paid: number;
   cashedOn: string[];
   // Le jour de la vente (premier paiement) ; null tant que rien n'est encaissé.
@@ -118,7 +120,7 @@ export type History = {
   days: HistoryDay[];
   orders: HistoryOrder[];
   ordersTruncated: boolean;
-  // Les réparations rendues de la période, seulement sous l'onglet « Réparations ».
+  // Les réparations rendues de la période, sous le Total et sous l'onglet « Réparations ».
   repairs: HistoryRepair[];
   changes: {
     id: number;

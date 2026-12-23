@@ -123,6 +123,8 @@ describe("GET /admin/history", () => {
 
     const data = (await history(agent, "2026-11-10", "2026-11-10")).body.data;
     expect(data.totals).toMatchObject({ salesCount: 3, profit: 50, unknownCostSales: 1 });
+    // Total de la vente − livraison = ce qu'elle apporte au chiffre d'affaires.
+    expect(data.orders.find((o: { id: number }) => o.id === simple.id)).toMatchObject({ total: 800, shippingFee: 600 });
     const byId = new Map(data.orders.map((o: { id: number; profit: number | null }) => [o.id, o.profit]));
     expect(byId.get(simple.id)).toBe(40);
     expect(byId.get(withGift.id)).toBe(10);

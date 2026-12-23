@@ -9,6 +9,8 @@ import type { Sheet, SheetTable } from "./historySheet";
 
 const MARGIN = 10; // mm
 const GREY = 90;
+// La place qu'il faut sous le titre d'une partie pour son en-tête et ses premières lignes ; sinon elle commence la feuille d'après.
+const BLOCK_START = 40; // mm
 
 // Les polices de base de jsPDF ne connaissent pas certains caractères : l'espace fine qui sépare les milliers
 // (« 174 000 DA ») et le signe moins typographique. Ils sont remplacés par leurs équivalents simples.
@@ -32,6 +34,8 @@ function drawTable(doc: jsPDF, table: SheetTable, startY: number) {
     foot: table.foot ? [table.foot.map(clean)] : undefined,
     // La ligne de total seulement à la fin du tableau, pas en bas de chaque feuille.
     showFoot: "lastPage",
+    // Une vente sur deux lignes (l'article, puis sa référence et son IMEI) ne se coupe pas entre deux feuilles.
+    rowPageBreak: "avoid",
     theme: "plain",
     styles: { font: "helvetica", fontSize: table.dense ? 6.5 : 8, cellPadding: table.dense ? 1 : table.title ? 3 : 1.2, textColor: 0, lineColor: 210, lineWidth: { bottom: 0.2 } },
     headStyles: { fillColor: 240, fontStyle: "bold", fontSize: table.dense ? 6 : 7 },
@@ -91,6 +95,10 @@ export function buildHistoryPdf(sheet: Sheet): jsPDF {
 
   for (const block of sheet.blocks) {
     y += 2;
+    if (y > height - MARGIN - BLOCK_START) {
+      doc.addPage();
+      y = MARGIN + 4;
+    }
     line(block.title, 11, true);
     doc.setDrawColor(0).setLineWidth(0.4).line(MARGIN, y - 3, width - MARGIN, y - 3);
     if (block.empty) {

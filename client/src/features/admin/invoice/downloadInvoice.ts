@@ -5,7 +5,7 @@ import { invoiceDoc } from "@/lib/documents/documents";
 import { downloadDoc } from "@/lib/documents/pdf";
 import { formatOptions, formatPrice } from "@/lib/format";
 import { tradeInName, tradeInState } from "@/lib/tradeIn";
-import { customerAddress, exchangeText, legalLines, paymentText } from "./invoiceView";
+import { customerAddress, exchangeText, legalLines, lineCodes, paymentText } from "./invoiceView";
 
 // La facture en fichier (10/12) : les mêmes informations que la feuille A4 à l'écran.
 export function downloadInvoice(invoice: Invoice) {
@@ -28,7 +28,7 @@ export function downloadInvoice(invoice: Invoice) {
       customer: [customer.fullName, customer.phone, customerAddress(customer) ?? ""].filter(Boolean),
       lines: invoice.lines.map((line) => ({
         name: line.name,
-        detail: [CONDITION_LABELS[line.condition], Object.keys(line.options).length ? formatOptions(line.options) : "", warrantyLabel(line.warrantyMonths) ?? "", line.conditionReport ?? ""]
+        detail: [CONDITION_LABELS[line.condition], Object.keys(line.options).length ? formatOptions(line.options) : "", warrantyLabel(line.warrantyMonths) ?? "", lineCodes(line), line.conditionReport ?? ""]
           .filter(Boolean)
           .join(" · "),
         quantity: line.quantity,

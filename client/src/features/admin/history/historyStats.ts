@@ -1,4 +1,4 @@
-import type { HistoryOrder } from "@/features/admin/api/historyApi";
+import type { History, HistoryOrder } from "@/features/admin/api/historyApi";
 import type { OrdersSort } from "@/features/admin/orders/ordersView";
 import type { OrderStatus } from "@/types/api";
 
@@ -26,11 +26,19 @@ export type OrderFilters = { sort: OrdersSort };
 const FINISHED: OrderStatus[] = ["picked_up", "collected"];
 export const isFinished = (order: HistoryOrder) => FINISHED.includes(order.status);
 
+// Payée pendant la période : la règle du bilan (23/12). Le serveur envoie aussi les commandes seulement CRÉÉES dans la période ;
+// payées le mois d'après, elles comptent le mois d'après, dans le bilan comme dans la liste.
+type Period = Pick<History, "orders" | "from" | "to">;
+const soldIn = ({ orders, from, to }: Period) => orders.filter((order) => order.saleDate !== null && order.saleDate >= from && order.saleDate <= to);
+
+// Les ventes que le bilan compte et que la liste ne montre pas : l'avance d'une réservation, un colis retourné.
+export const unfinishedSales = (history: Period): HistoryOrder[] => soldIn(history).filter((order) => !isFinished(order));
+
 // Les ventes de la liste : seulement les terminées. Le serveur les envoie déjà les plus récentes d'abord : « plus
 // anciennes d'abord » est donc la liste à l'envers. `[...list]` copie avant `reverse()`, qui modifierait la liste reçue
 // (celle du cache de RTK Query, partagée avec le reste de la page).
-export function filterOrders(orders: HistoryOrder[], filters: OrderFilters): HistoryOrder[] {
-  const kept = orders.filter(isFinished);
+export function filterOrders(history: Period, filters: OrderFilters): HistoryOrder[] {
+  const kept = soldIn(history).filter(isFinished);
   return filters.sort === "oldest" ? [...kept].reverse() : kept;
 }
 

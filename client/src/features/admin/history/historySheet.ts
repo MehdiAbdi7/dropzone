@@ -1,11 +1,11 @@
-import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
-import type { History, HistoryOrder } from "@/features/admin/api/historyApi";
+import { CONDITION_LABELS, PAYMENT_METHOD_LABELS } from "@/config/catalog";
+import type { History, HistoryOrder, HistoryRepair } from "@/features/admin/api/historyApi";
 import { formatDate, formatPrice } from "@/lib/format";
 import { tradeInLine } from "@/lib/tradeIn";
 import type { PaymentMethod } from "@/types/api";
 import { CHANNEL_LABELS, CHANNEL_ORDER } from "./HistoryChannels";
-import { discountText, profitText, TYPE_SHORT } from "./HistoryOrders";
-import { averageBasket, evolution } from "./historyStats";
+import { discountText, productCodes, profitText, TYPE_SHORT } from "./HistoryOrders";
+import { averageBasket, evolution, unfinishedSales } from "./historyStats";
 import { summaryWords, type HistoryView } from "./historyView";
 
 // Le CONTENU de la feuille de l'Historique (06/12), sans aucune mise en forme : des titres, des tableaux de textes, des
@@ -15,12 +15,13 @@ import { summaryWords, type HistoryView } from "./historyView";
 // La date complète « 05/12/2026 » d'un jour ISO.
 export const fullDate = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
 
-// Ce qui a été vendu, une ligne par article : « iPhone 15, 128 Go, Noir ×1 » (« offert » pour un cadeau). Le nom du client
-// n'y est jamais : la feuille est la liste de ce qui s'est vendu (demande de Mehdi, 06/12).
+// Ce qui a été vendu, une ligne par article : « iPhone 15, 128 Go, Noir, Neuf scellé ×1 » (« offert » pour un cadeau). L'état
+// (23/12) manque seulement dans une réponse gardée hors ligne d'avant : la ligne s'écrit alors sans lui. Le nom du client
+// n'y est jamais, la référence et l'IMEI sont juste dessous : la feuille est la liste de ce qui s'est vendu (demande de Mehdi, 06/12).
 export function productsText(order: HistoryOrder): string {
   const sold = order.products.map((item) => {
-    const options = item.options ? Object.values(item.options).join(", ") : "";
-    return `${item.name}${options ? `, ${options}` : ""} ×${item.quantity}${item.gift ? " (offert)" : ""}`;
+    const details = [item.name, ...Object.values(item.options ?? {}), ...(item.condition ? [CONDITION_LABELS[item.condition]] : [])];
+    return [`${details.join(", ")} ×${item.quantity}${item.gift ? " (offert)" : ""}`, productCodes(item)].filter(Boolean).join("\n");
   });
   return [...sold, ...(order.tradeIns ?? []).map(tradeInLine)].join("\n") || "—";
 }
@@ -149,6 +150,7 @@ function summaryBlock({ data, previous, versus, tab, showProfit }: SheetInput): 
 }
 
 function repairsBlock({ data, showProfit }: SheetInput): SheetBlock {
+  const sum = (pick: (repair: HistoryRepair) => number) => data.repairs.reduce((total, repair) => total + pick(repair), 0);
   const head = ["N°", "Rendue le", "Appareil", "Payé", ...(showProfit ? ["Bénéfice"] : [])];
   return {
     title: `Réparations rendues (${data.repairs.length})`,
@@ -162,6 +164,7 @@ function repairsBlock({ data, showProfit }: SheetInput): SheetBlock {
           formatPrice(repair.paidAmount),
           ...(showProfit ? [formatPrice(repair.profit)] : []),
         ]),
+        foot: ["Total", "", "", formatPrice(sum((repair) => repair.paidAmount)), ...(showProfit ? [formatPrice(sum((repair) => repair.profit))] : [])],
         numeric: showProfit ? [3, 4] : [3],
       },
     ],
@@ -170,11 +173,31 @@ function repairsBlock({ data, showProfit }: SheetInput): SheetBlock {
   };
 }
 
-function ordersBlock({ orders, showProfit }: SheetInput): SheetBlock {
+// Ce qui relie la liste au chiffre d'affaires du bilan (23/12), écrit seulement quand les deux totaux diffèrent.
+function reconciliation({ data, tab }: SheetInput, shipping: number): string[] {
+  const unfinished = unfinishedSales(data);
+  const missing = unfinished.reduce((total, order) => total + articlesTotal(order), 0);
+  return [
+    ...(shipping > 0 ? ["Les frais de livraison ne comptent pas dans le chiffre d'affaires : comparer la colonne « Articles »."] : []),
+    ...(tab === undefined && data.repairs.length > 0 ? ["Les réparations, comptées dans le chiffre d'affaires, ont leur propre liste."] : []),
+    ...(unfinished.length > 0
+      ? [`Le bilan compte aussi ${unfinished.length} vente(s) pas terminée(s) (avance payée, colis retourné) pour ${formatPrice(missing)} : absentes de cette liste.`]
+      : []),
+  ];
+}
+
+// Ce qu'une vente apporte au chiffre d'affaires : son total sans la livraison.
+const articlesTotal = (order: HistoryOrder) => order.total - (order.shippingFee ?? 0);
+
+function ordersBlock(input: SheetInput): SheetBlock {
+  const { orders, showProfit } = input;
   const sum = (pick: (order: HistoryOrder) => number) => orders.reduce((total, order) => total + pick(order), 0);
   // Une commande au bénéfice inconnu rendrait la somme fausse : on écrit alors « incomplet ».
   const knownProfit = orders.every((order) => order.saleDate === null || order.profit !== null);
-  const head = ["Date", "Commande", "Produit vendu", "Canal", "Paiement", "Total", ...(showProfit ? ["Bénéfice"] : []), "Réduction"];
+  const shipping = sum((order) => order.shippingFee ?? 0);
+  // Sans aucune livraison payante, « Articles » et « Total » diraient la même chose : une seule colonne.
+  const amounts = (articles: number, fee: number) => (shipping > 0 ? [formatPrice(articles), formatPrice(fee), formatPrice(articles + fee)] : [formatPrice(articles)]);
+  const head = ["Date", "Commande", "Produit vendu", "Canal", "Paiement", ...(shipping > 0 ? ["Articles", "Livraison"] : []), "Total", ...(showProfit ? ["Bénéfice"] : []), "Réduction"];
   return {
     title: `Ventes (${orders.length})`,
     tables: [
@@ -186,7 +209,7 @@ function ordersBlock({ orders, showProfit }: SheetInput): SheetBlock {
           productsText(order),
           channelText(order),
           paymentText(order),
-          formatPrice(order.total),
+          ...amounts(articlesTotal(order), order.shippingFee ?? 0),
           ...(showProfit ? [profitText(order)] : []),
           discountText(order.discount),
         ]),
@@ -196,14 +219,14 @@ function ordersBlock({ orders, showProfit }: SheetInput): SheetBlock {
           "",
           "",
           "",
-          formatPrice(sum((order) => order.total)),
+          ...amounts(sum(articlesTotal), shipping),
           ...(showProfit ? [knownProfit ? formatPrice(sum((order) => order.profit ?? 0)) : "incomplet"] : []),
           discountText(sum((order) => order.discount)),
         ],
         numeric: head.map((_, index) => index).slice(5),
       },
     ],
-    notes: [],
+    notes: reconciliation(input, shipping),
     empty: orders.length === 0 ? "Aucune vente ne correspond." : null,
   };
 }
@@ -254,7 +277,9 @@ export function historySheet(input: SheetInput): Sheet {
   const has = (section: PrintSection) => input.sections.includes(section);
   const blocks: SheetBlock[] = [];
   if (has("summary")) blocks.push(summaryBlock(input));
-  if (has("orders")) blocks.push(input.tab === "repair" ? repairsBlock(input) : ordersBlock(input));
+  if (has("orders") && input.tab !== "repair") blocks.push(ordersBlock(input));
+  // Sous le Total, les réparations suivent les ventes, s'il y en a : leur argent est dans le bilan.
+  if (has("orders") && (input.tab === "repair" || (input.tab === undefined && input.data.repairs.length > 0))) blocks.push(repairsBlock(input));
   if (has("days")) blocks.push(daysBlock(input));
   return {
     title: input.title,

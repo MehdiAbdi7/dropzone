@@ -35,6 +35,9 @@ export type Invoice = {
   // null tant que rien n'est payé (une livraison se paie à la réception).
   payment: { methods: PaymentMethod[]; paid: number } | null;
   lines: {
+    // Le code de l'étiquette, et l'IMEI ou le numéro de série quand la fiche le connaît (23/12).
+    reference?: string;
+    serialNumber?: string | null;
     name: string;
     options: Options;
     condition: Condition;

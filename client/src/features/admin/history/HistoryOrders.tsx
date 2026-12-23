@@ -50,7 +50,7 @@ function productDetails(product: HistoryOrder["products"][number]): string {
 }
 
 // La référence, et l'IMEI ou le numéro de série quand on le connaît.
-const productCodes = (product: HistoryOrder["products"][number]) =>
+export const productCodes = (product: HistoryOrder["products"][number]) =>
   [product.reference ? `Réf. ${product.reference}` : "", product.serialNumber ? `IMEI ${product.serialNumber}` : ""].filter(Boolean).join(" · ");
 
 // Les appareils d'une vente, les uns sous les autres.
