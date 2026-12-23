@@ -6,6 +6,7 @@ import { useTradeInsQuery } from "@/features/admin/api/exchangeApi";
 import { useStatsQuery } from "@/features/admin/api/ordersApi";
 import { useOverviewQuery, type OverviewDays } from "@/features/admin/api/overviewApi";
 import ActivityChart from "@/features/admin/dashboard/ActivityChart";
+import ChannelsCard from "@/features/admin/dashboard/ChannelsCard";
 import type { Metric, OverviewPoint } from "@/features/admin/dashboard/chartMath";
 import { versusYesterday } from "@/features/admin/dashboard/dashboardRules";
 import { ordersHref } from "@/features/admin/navConfig";
@@ -13,8 +14,8 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { formatPrice } from "@/lib/format";
 
 // L'accueil de l'admin, court depuis le 23/12 (il faisait trois écrans de téléphone et répétait les Statistiques) :
-// ce qui attend le magasin, trois chiffres du jour comparés à hier, et un seul graphique. Le détail (canaux, ventes,
-// mois) est dans Statistiques.
+// ce qui attend le magasin, trois chiffres du jour comparés à hier, le graphique et la roue des ventes par canal. Le
+// détail (derniers articles vendus, mois) est dans Statistiques.
 export default function AdminDashboard() {
   const [pickupsOpen, setPickupsOpen] = useState(false);
   const [days, setDays] = useState<OverviewDays>(7);
@@ -114,17 +115,25 @@ export default function AdminDashboard() {
         </p>
       ) : null}
 
-      <ActivityChart
-        series={overview.data?.series}
-        days={days}
-        onDays={setDays}
-        metric={metric}
-        onMetric={setMetric}
-        profitUnknown={overview.data?.profitUnknown ?? 0}
-        // Pendant le changement de période, l'ancienne réponse reste affichée (RTK Query la garde) : seul le premier
-        // chargement montre « … ».
-        loading={overview.isLoading}
-      />
+      {/* Le graphique et la roue : côte à côte sur grand écran, l'un sous l'autre sinon. `min-w-0` : sans lui, un
+          graphique large élargirait la page au lieu de s'adapter à l'écran. Pendant le changement de période,
+          l'ancienne réponse reste affichée (RTK Query la garde) : seul le premier chargement montre « … ». */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
+          <ActivityChart
+            series={overview.data?.series}
+            days={days}
+            onDays={setDays}
+            metric={metric}
+            onMetric={setMetric}
+            profitUnknown={overview.data?.profitUnknown ?? 0}
+            loading={overview.isLoading}
+          />
+        </div>
+        <div className="min-w-0">
+          <ChannelsCard channels={overview.data?.channels} days={days} loading={overview.isLoading} />
+        </div>
+      </div>
 
       <p className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-ink-muted">

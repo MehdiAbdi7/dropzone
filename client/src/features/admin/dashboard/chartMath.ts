@@ -1,4 +1,4 @@
-// Les calculs des graphiques du tableau de bord (20/11), sans écran : l'échelle, les repères et les
+// Les calculs des graphiques du tableau de bord (20/11), sans écran : l'échelle, les repères, l'anneau et les
 // libellés. Les graphiques sont dessinés à la main en SVG (pas de bibliothèque) : ce fichier est tout ce qu'il faut
 // comprendre pour les lire.
 
@@ -41,6 +41,27 @@ export function shortAmount(value: number): string {
   if (Math.abs(value) >= 1_000_000) return `${decimal(value / 1_000_000)} M`;
   if (Math.abs(value) >= 1_000) return `${decimal(value / 1_000)} k`;
   return String(value);
+}
+
+// L'anneau : le contour d'un cercle de circonférence `circumference`, coupé en arcs proportionnels aux valeurs.
+// Chaque arc dit sa longueur et où il commence (la somme des précédents), pour `stroke-dasharray` et
+// `stroke-dashoffset`. Rien à dessiner quand tout est à zéro.
+export function donutSegments(values: number[], circumference: number): { length: number; offset: number }[] {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (total === 0) return [];
+  let offset = 0;
+  return values.map((value) => {
+    const length = (value / total) * circumference;
+    const segment = { length, offset };
+    offset += length;
+    return segment;
+  });
+}
+
+// La part de chacun en pourcentage entier (la somme peut faire 99 ou 101 : c'est de l'affichage).
+export function percentages(values: number[]): number[] {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  return values.map((value) => (total === 0 ? 0 : Math.round((value / total) * 100)));
 }
 
 // La période en toutes lettres, pour les sous-titres : « aujourd'hui » ou « sur 7 jours » (30/11).

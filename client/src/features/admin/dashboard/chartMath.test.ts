@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   axisTicks,
+  donutSegments,
   labelEvery,
   pointLabel,
   periodLabel,
   metricValue,
   niceMax,
+  percentages,
   shortAmount,
   shortDayLabel,
   totalOf,
@@ -53,6 +55,34 @@ describe("shortAmount", () => {
     expect(shortAmount(250_000)).toBe("250 k");
     expect(shortAmount(1_500_000)).toBe("1,5 M");
     expect(shortAmount(2_000_000)).toBe("2 M");
+  });
+});
+
+describe("donutSegments", () => {
+  it("coupe la circonférence en parts proportionnelles, chacune commençant où finit la précédente", () => {
+    expect(donutSegments([1, 1], 100)).toEqual([
+      { length: 50, offset: 0 },
+      { length: 50, offset: 50 },
+    ]);
+    expect(donutSegments([3, 1, 0, 4], 80)).toEqual([
+      { length: 30, offset: 0 },
+      { length: 10, offset: 30 },
+      { length: 0, offset: 40 },
+      { length: 40, offset: 40 },
+    ]);
+  });
+
+  it("n'a rien à dessiner quand tout est à zéro", () => {
+    expect(donutSegments([0, 0, 0], 100)).toEqual([]);
+    expect(donutSegments([], 100)).toEqual([]);
+  });
+});
+
+describe("percentages", () => {
+  it("donne la part de chacun en pourcentage entier", () => {
+    expect(percentages([1, 1])).toEqual([50, 50]);
+    expect(percentages([1, 3])).toEqual([25, 75]);
+    expect(percentages([0, 0])).toEqual([0, 0]);
   });
 });
 
