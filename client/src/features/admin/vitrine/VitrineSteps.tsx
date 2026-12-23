@@ -19,13 +19,14 @@ import {
   useUploadSeriesCoverMutation,
 } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, useReplaceMainImageMutation, type AdminProductRow } from "@/features/admin/api/productsApi";
+import { useUploadStagePhotoMutation } from "@/features/admin/api/stageApi";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { AddModel } from "@/features/admin/rayons/SeriesEditor";
 import CategoryArt from "@/features/categories/CategoryArt";
 import { errorMessage } from "@/lib/errors";
 import type { Category } from "@/types/api";
 import { NoImage, PhotoPencil, Tile, TileGrid, WindowPencil } from "./Tile";
-import { CategoryEditor, TypeEditor } from "./TileEditors";
+import { CategoryEditor } from "./TileEditors";
 import { ficheHref, vitrineHref } from "./vitrineHref";
 
 // Les étapes de la Vitrine, dans l'ordre de la Boutique. Un appareil : catégorie, marque, série, modèle, fiche. Un
@@ -168,21 +169,22 @@ export function Products({ products, here }: { products: AdminProductRow[]; here
   );
 }
 
-// Les types d'une catégorie d'accessoires.
+// Les types d'une catégorie d'accessoires : une affiche chacun, comme les séries (23/12). Sans elle, la Boutique montre ses
+// articles sur le socle.
 export function Types({ categoryId, category }: { categoryId: number; category: Category }) {
   const { data, error } = useCatalogCategoryQuery(categoryId);
   // La Boutique ne montre que les types qui ont un article publié : les autres n'ont pas encore de photos.
   const { data: catalog } = useAccessoryCatalogQuery(category.slug);
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [upload, state] = useUploadStagePhotoMutation();
   // Les articles sans type ne sont rangés nulle part : sans cette liste, on ne pourrait pas les ouvrir d'ici.
   const { data: all } = useAdminProductsQuery({ category: category.slug, sort: "name-asc", limit: 50, page: 1 });
   const orphans = all?.data.filter((product) => product.brandId === null) ?? [];
   if (!data) return <Wait error={error} />;
   const shop = new Map(catalog ? typeTiles(catalog).map((tile) => [tile.slug, tile.image]) : []);
   const photosOf = (id: number) => catalog?.types.find((type) => type.id === id)?.photos ?? [];
-  const opened = data.brands.find((type) => type.id === openId);
   return (
     <>
+      {state.error ? <p className="field-error">{errorMessage(state.error)}</p> : null}
       {data.brands.length === 0 ? <Wait empty="Aucun type. Ajoutes-en un avec « + Type »." /> : null}
       <TileGrid>
         {data.brands.map((type) => (
@@ -191,8 +193,14 @@ export function Types({ categoryId, category }: { categoryId: number; category: 
             href={vitrineHref({ category: category.slug, brand: type.id })}
             name={type.name}
             meta={plural(type.productCount, "article")}
-            image={<TypeArt photos={photosOf(type.id)} image={shop.get(type.slug) ?? null} sizes="240px" />}
-            edit={<WindowPencil label={type.name} onClick={() => setOpenId(type.id)} />}
+            image={
+              type.coverUrl ? (
+                <ProductImage src={type.coverUrl} alt="" sizes="(min-width: 640px) 240px, 45vw" />
+              ) : (
+                <TypeArt photos={photosOf(type.id)} image={shop.get(type.slug) ?? null} sizes="240px" />
+              )
+            }
+            edit={<PhotoPencil label={type.name} empty={!type.coverUrl} onPick={(file) => upload({ stage: `type-${type.id}`, slot: "cover", file })} />}
           />
         ))}
       </TileGrid>
@@ -202,9 +210,6 @@ export function Types({ categoryId, category }: { categoryId: number; category: 
           <Products products={orphans} here={vitrineHref({ category: category.slug })} />
         </>
       ) : null}
-      <EditDialog open={Boolean(opened)} title={opened?.name ?? ""} closeIcon onClose={() => setOpenId(null)}>
-        {opened ? <TypeEditor id={opened.id} photos={photosOf(opened.id)} /> : null}
-      </EditDialog>
     </>
   );
 }

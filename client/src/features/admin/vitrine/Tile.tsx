@@ -70,7 +70,7 @@ export function PhotoPencil({ label, empty, onPick }: { label: string; empty: bo
   );
 }
 
-// La pastille qui ouvre une fenêtre de réglages (les photos sur le socle d'une catégorie ou d'un type).
+// La pastille qui ouvre une fenêtre de réglages (les photos sur le socle d'une catégorie).
 export function WindowPencil({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" className={BADGE} title="Modifier l'image" aria-label={`Modifier l'image de ${label}`} onClick={onClick}>

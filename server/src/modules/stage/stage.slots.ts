@@ -19,6 +19,10 @@ export const MAX_EXTRA_SLOTS = 20;
 export const COMPOSITION_STAGE = /^(category|type)-([1-9]\d{0,8})$/;
 export const COMPOSITION_SLOT = /^extra-[1-6]$/;
 
+// L'affiche d'un type d'accessoires (23/12, demande de Mehdi : une image entière, comme les séries, au lieu de photos à
+// poser sur le socle). Rangée avec ses photos : même envoi, même ménage quand le type est supprimé.
+export const COVER_SLOT = "cover";
+
 export type CompositionKind = "category" | "type";
 
 export const compositionStageName = (kind: CompositionKind, id: number) => `${kind}-${id}`;
@@ -32,8 +36,9 @@ export function compositionOf(stage: string): { kind: CompositionKind; id: numbe
 export const isStageName = (stage: string) => (STAGE_NAMES as string[]).includes(stage) || COMPOSITION_STAGE.test(stage);
 
 export function isSlotOf(stage: string, slot: string) {
-  if (COMPOSITION_STAGE.test(stage)) {
-    return COMPOSITION_SLOT.test(slot);
+  const composition = compositionOf(stage);
+  if (composition) {
+    return COMPOSITION_SLOT.test(slot) || (composition.kind === "type" && slot === COVER_SLOT);
   }
   const named = (STAGE_SLOTS as Record<string, readonly string[]>)[stage];
   return named !== undefined && (named.includes(slot) || EXTRA_SLOT.test(slot));

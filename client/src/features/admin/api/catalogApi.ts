@@ -61,6 +61,8 @@ type AdminCatalogBrand = Stock & {
   name: string;
   slug: string;
   logoUrl: string | null;
+  // L'affiche d'un type d'accessoires ; absente d'une API pas encore à jour.
+  coverUrl?: string | null;
   seriesCount: number;
   productCount: number;
 };
@@ -242,7 +244,7 @@ const catalogApi = api.injectEndpoints({
     catalogCategory: build.query<AdminCatalogCategoryPage, number>({
       query: (id) => `/admin/catalog/categories/${id}`,
       transformResponse: data<AdminCatalogCategoryPage>,
-      providesTags: ["Series", "Categories", "Brands", "Products"],
+      providesTags: ["Series", "Categories", "Brands", "Products", "Stage"],
     }),
     catalogBrand: build.query<AdminCatalogBrandPage, number>({
       query: (id) => `/admin/catalog/brands/${id}`,

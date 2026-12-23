@@ -1,47 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { PhoneIcon } from "@/components/ui/icons";
-import type { Palette } from "@/config/colors";
-import type { SeriesSummary } from "@/types/api";
-import { telHref } from "@/lib/phone";
-import SeriesCover from "./SeriesCover";
 import { seriesLayout } from "./seriesLayout";
 import SeriesTear from "./SeriesTear";
 
-// Au-delà, les modèles sont comptés (« + 6 ») : un ThinkPad en a 18.
-const SHOWN_MODELS = 5;
-const THUMB_SIZES = "(min-width: 1024px) 240px, (min-width: 768px) 190px, 33vw";
+// Au-delà, les pastilles sont comptées (« + 6 ») : un ThinkPad a 18 modèles.
+const SHOWN_CHIPS = 5;
+const THUMB_SIZES = "(min-width: 1024px) 240px, (min-width: 768px) 260px, 60vw";
 const SCENE_SIZES = "(min-width: 1024px) 1040px, 100vw";
 
-// Le bas de la grande affiche : le nom de la série, ses modèles et le bouton.
-function Caption({ series }: { series: SeriesSummary }) {
-  const extra = series.models.length - SHOWN_MODELS;
+// Ce que la vitrine montre : une série d'appareils, ou un type d'accessoires.
+export type StageItem = {
+  slug: string;
+  name: string;
+  soldOut: boolean;
+  // « 3 modèles », sur téléphone : l'affiche y est trop petite pour les pastilles.
+  count: string;
+  chips: string[];
+  // L'image, qui remplit son parent. `hasCover` : une vraie affiche, une seule image que l'on peut déchirer.
+  cover: (sizes: string, priority?: boolean) => ReactNode;
+  hasCover: boolean;
+};
+
+// Le bas de la grande affiche : le nom, les pastilles et le bouton.
+function Caption({ item }: { item: StageItem }) {
+  const extra = item.chips.length - SHOWN_CHIPS;
   return (
     <div className="stage-caption">
       <div className="min-w-0 space-y-0.5 md:space-y-2.5">
         {/* Les affiches de PC et de tablettes ne portent pas le nom de la série. */}
-        <h2 className="truncate text-xl leading-tight font-extrabold md:text-3xl xl:text-4xl">{series.name}</h2>
-        {/* Sur téléphone, l'affiche est trop petite pour les noms : le nombre suffit. */}
-        <span className="text-xs font-semibold md:hidden">
-          {series.models.length} modèle{series.models.length > 1 ? "s" : ""}
-        </span>
+        <h2 className="truncate text-xl leading-tight font-extrabold md:text-3xl xl:text-4xl">{item.name}</h2>
+        <span className="text-xs font-semibold md:hidden">{item.count}</span>
         <ul className="flex min-w-0 flex-wrap gap-1.5 max-md:hidden">
           {[
-            ...series.models.slice(0, SHOWN_MODELS),
+            ...item.chips.slice(0, SHOWN_CHIPS),
             ...(extra > 0 ? [`+ ${extra}`] : []),
-          ].map((model) => (
+          ].map((chip) => (
             <li
-              key={model}
+              key={chip}
               className="rounded-full border border-white/20 bg-black/70 px-3 py-1 text-sm font-semibold"
             >
-              {model}
+              {chip}
             </li>
           ))}
         </ul>
       </div>
-      {series.soldOut ? (
+      {item.soldOut ? (
         <span className="shrink-0 rounded-full bg-[#d61f45] px-3 py-1 text-xs font-bold md:px-4 md:py-2 md:text-sm">
           Épuisé
         </span>
@@ -57,18 +63,8 @@ function Caption({ series }: { series: SeriesSummary }) {
 // La vitrine des séries (23/12, demande de Mehdi : mieux qu'une grille, et tout à l'écran dès l'arrivée). La grande affiche
 // ouvre la série, et sa couleur éclaire le conteneur ; à côté (ordinateur) ou dessous (téléphone, tablette), toutes les
 // séries en mini-affiches : toucher l'une d'elles déchire la grande et la révèle derrière. Les tailles sont dans
-// series-stage.css. Donner une `key` par marque, pour repartir de la première. `phone` : le numéro du rayon.
-export default function SeriesStage({
-  series,
-  hrefOf,
-  palette,
-  phone,
-}: {
-  series: SeriesSummary[];
-  hrefOf: (slug: string) => string;
-  palette: Palette;
-  phone: string;
-}) {
+// series-stage.css. Donner une `key` par marque, pour repartir de la première.
+export default function SeriesStage({ label, series, hrefOf }: { label: string; series: StageItem[]; hrefOf: (slug: string) => string }) {
   const [picked, setPicked] = useState<string | null>(null);
   // Les images déjà demandées restent en place : y revenir ne montre jamais de scène vide.
   const [seen, setSeen] = useState<string[]>([]);
@@ -104,7 +100,7 @@ export default function SeriesStage({
   }
 
   // Animations réduites : simple fondu, sans déchirure.
-  function show(one: SeriesSummary, thumb: HTMLElement) {
+  function show(one: StageItem, thumb: HTMLElement) {
     if (!active || one === active) return;
     setPicked(one.slug);
     setPrevious(active.slug);
@@ -115,7 +111,7 @@ export default function SeriesStage({
     screen?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
     // L'affiche à déchirer : la plus nette des images déjà chargées de la scène (la grande est écrite après la petite).
     const image = [...(screen?.querySelectorAll<HTMLImageElement>(".stage-cover[data-on] img") ?? [])].filter((img) => img.complete && img.naturalWidth > 0).at(-1);
-    setTorn(calm || !image || !active.coverUrl ? null : { image, id: (torn?.id ?? 0) + 1 });
+    setTorn(calm || !image || !active.hasCover ? null : { image, id: (torn?.id ?? 0) + 1 });
   }
 
   const scene = (
@@ -128,17 +124,12 @@ export default function SeriesStage({
             data-on={one === active || undefined}
           >
             {/* La mini-affiche, déjà chargée, dessous : jamais de scène noire pendant que la grande arrive. */}
-            <SeriesCover series={one} palette={palette} sizes={THUMB_SIZES} />
-            <SeriesCover
-              series={one}
-              palette={palette}
-              sizes={SCENE_SIZES}
-              priority={one === active && !picked}
-            />
+            {one.cover(THUMB_SIZES)}
+            {one.cover(SCENE_SIZES, one === active && !picked)}
           </div>
         ) : null,
       )}
-      <Caption series={active} />
+      <Caption item={active} />
       {/* Une nouvelle `key` relance la déchirure à chaque clic. */}
       {torn ? <SeriesTear key={torn.id} image={torn.image} onDone={() => setTorn(null)} /> : null}
     </>
@@ -146,7 +137,7 @@ export default function SeriesStage({
 
   return (
     <section
-      aria-label="Séries"
+      aria-label={label}
       className="series-stage"
       data-alone={alone || undefined}
       style={sizes}
@@ -161,7 +152,7 @@ export default function SeriesStage({
                 className="stage-glow"
                 data-on={one === active || undefined}
               >
-                <SeriesCover series={one} palette={palette} sizes="64px" />
+                {one.cover("64px")}
               </div>
             ) : null,
           )}
@@ -179,9 +170,9 @@ export default function SeriesStage({
           </Link>
         )}
 
-        {alone ? null : (
-          <ul className="stage-thumbs">
-            {series.map((one) => (
+        {/* Une seule série : pas de mini-affiche, mais sur téléphone et tablette la case d'aide remplit le conteneur. */}
+        <ul className={`stage-thumbs ${alone ? "lg:hidden" : ""}`}>
+            {(alone ? [] : series).map((one) => (
               <li key={one.slug}>
                 <button
                   type="button"
@@ -193,11 +184,7 @@ export default function SeriesStage({
                   onClick={(event) => show(one, event.currentTarget)}
                 >
                   <span className="stage-poster">
-                    <SeriesCover
-                      series={one}
-                      palette={palette}
-                      sizes={THUMB_SIZES}
-                    />
+                    {one.cover(THUMB_SIZES)}
                   </span>
                   <span className="stage-label">{one.name}</span>
                   {one.soldOut ? (
@@ -210,19 +197,15 @@ export default function SeriesStage({
               <li
                 className={`stage-rest ${small.left ? "" : "max-md:hidden"} ${tablet.left ? "" : "md:max-lg:hidden"} ${desktop.left ? "" : "lg:hidden"}`}
               >
-                {/* Téléphone et tablette : on appelle. Ordinateur : la section « Vous hésitez encore ? », plus bas. */}
-                <a href={telHref(phone)} className="stage-help lg:hidden">
+                {/* Vers la section « Vous hésitez encore ? », plus bas dans la page. */}
+                <a href="#choice-help" className="stage-help" data-wide={series.length <= 2 || undefined}>
                   <PhoneIcon size={18} className="text-blue-ink" />
                   Besoin d&apos;aide ?
-                </a>
-                <a href="#choice-help" className="stage-help max-lg:hidden">
-                  <PhoneIcon size={18} className="text-blue-ink" />
-                  Besoin d&apos;aide ?
+                  {series.length <= 2 ? <span className="font-normal text-ink-muted lg:hidden">On vous aide à choisir le bon modèle.</span> : null}
                 </a>
               </li>
             ) : null}
-          </ul>
-        )}
+        </ul>
       </div>
     </section>
   );

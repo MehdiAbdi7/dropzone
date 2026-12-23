@@ -7,12 +7,12 @@ import { useEffect, useState } from "react";
 import type { Palette } from "@/config/colors";
 import { type Budget, budgetLabel, budgetSearch, filterByBudget, inBudget, nearestOutside, seriesPrices } from "@/features/shop/budget";
 import BudgetPicker from "@/features/shop/BudgetPicker";
-import { CAPSULE_WRAP } from "@/features/shop/capsule";
 import { OTHERS } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
 import ModelCard from "@/features/shop/ModelCard";
 import { CategoryJourney } from "@/features/shop/ProductJourney";
-import ChoiceHelp, { helpFor } from "@/features/shop/ChoiceHelp";
+import ChoiceHelp from "@/features/shop/ChoiceHelp";
+import SeriesCover from "@/features/shop/SeriesCover";
 import SeriesStage from "@/features/shop/SeriesStage";
 import { setBudget, useBudget } from "@/features/shop/useBudget";
 import { formatPrice } from "@/lib/format";
@@ -132,16 +132,19 @@ export default function DeviceBrowser({
   }, [currentName, category.name]);
 
   return (
-    <div className="container-page space-y-5 py-4 lg:flex lg:flex-1 lg:flex-col">
+    <div className="container-page py-4 lg:flex lg:flex-1 lg:flex-col">
+      {/* Le premier écran : sur téléphone, il descend jusqu'à la barre du bas (series-stage.css) ; l'aide vient après. */}
+      <div className="series-view shrink-0 space-y-5">
       <CategoryJourney category={category} brand={chosenBrand} />
       <header className="series-head space-y-1 text-center">
         <PageTitle title={category.name} />
         <RisingSubtitle className="text-ink-muted" text={`${chosenBrand ? "Choisissez votre série" : "Choisissez la marque puis la série"}.`} />
       </header>
 
-      {/* La capsule (25/11, demande de Mehdi) : la marque, le budget et l'usage, collés sous l'en-tête au défilement. Pas de
+      {/* La capsule (25/11, demande de Mehdi) : la marque, le budget et l'usage. Elle défile avec la page (23/12) :
+          seule la barre du parcours reste collée sous l'en-tête, les deux au même endroit se chevauchaient. Pas de
           recherche ici (23/12) : toutes les séries sont à l'écran, et la loupe du menu cherche un modèle précis. */}
-      <div className={CAPSULE_WRAP}>
+      <div className="relative z-10">
         <div className="filter-capsule sm:mx-auto sm:w-fit">
           {/* Pas de bouton pour une catégorie sans aucune marque : il ouvrirait une liste vide. */}
           {brandOptions.length > 0 ? (
@@ -177,7 +180,18 @@ export default function DeviceBrowser({
           ))}
         </ul>
       ) : group && series.length > 0 ? (
-        <SeriesStage key={group.brand.slug} series={series} hrefOf={seriesHref} palette={palette} phone={helpFor(category.kind).phone} />
+        <SeriesStage
+          key={group.brand.slug}
+          label="Séries"
+          series={series.map((one) => ({
+            ...one,
+            count: `${one.models.length} modèle${one.models.length > 1 ? "s" : ""}`,
+            chips: one.models,
+            cover: (sizes, priority) => <SeriesCover series={one} palette={palette} sizes={sizes} priority={priority} />,
+            hasCover: Boolean(one.coverUrl),
+          }))}
+          hrefOf={seriesHref}
+        />
       ) : (
         <div className="card space-y-3 p-6">
           <p>
@@ -199,6 +213,7 @@ export default function DeviceBrowser({
           ) : null}
         </div>
       )}
+      </div>
       <ChoiceHelp category={category} />
     </div>
   );

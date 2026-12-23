@@ -5,8 +5,8 @@ import StageEditor from "@/features/admin/StageEditor";
 import { compositionDevices } from "@/features/categories/art";
 import type { CategoryPhoto } from "@/types/api";
 
-// Une composition de photos sur le socle, pour la tuile d'une catégorie (11/11) ou d'un type d'accessoires (18/12) :
-// l'éditeur à gauche, les photos à droite. `stage` : « category-<id> » ou « type-<id> ».
+// Une composition de photos sur le socle, pour la tuile d'une catégorie (11/11) : l'éditeur à gauche, les
+// photos à droite. `stage` : « category-<id> ».
 export const MAX_PHOTOS = 6;
 
 // Le premier emplacement libre (« extra-2 » si extra-1 et extra-3 sont pris), ou null s'il n'y en a plus.

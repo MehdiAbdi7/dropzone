@@ -981,30 +981,6 @@
       -18px 24px 60px -30px transparent,
       18px 24px 60px -30px transparent;
   }
-  /* Le champ de recherche de la capsule Accessoires : la même taille que les boutons. */
-  .filter-search {
-    display: flex;
-    min-width: 0;
-    min-height: 44px;
-    flex: 1 1 0;
-    align-items: center;
-    gap: 10px;
-    padding: 0 14px;
-    border: 1px solid var(--line);
-    border-radius: 15px;
-    background: var(--surface);
-  }
-  .filter-search:focus-within {
-    border-color: var(--blue-ink);
-  }
-  .filter-search input {
-    width: 100%;
-    min-width: 0;
-    background: transparent;
-    color: var(--ink);
-    font-size: 1rem;
-    outline: none;
-  }
   @media (min-width: 640px) {
     .filter-capsule {
       flex-wrap: nowrap;
@@ -1295,11 +1271,6 @@
   /* Au-dessus d'une affiche : exactement le fond du conteneur de l'affiche (.poster, series-posters.css).
      Pas `overflow: hidden` comme elle : la liste
      d'une étape doit sortir de la barre. */
-  /* Liste d'une étape ouverte (19/12) : la barre passe devant la capsule de filtres, collante au même niveau et écrite
-     après elle. Seulement le temps de la liste, et sous l'en-tête (z 30). */
-  .journey:has(.journey-pop) {
-    z-index: 25;
-  }
   .journey-poster {
     border-radius: 22px;
     background: var(--panel-bg);

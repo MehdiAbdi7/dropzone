@@ -40,6 +40,64 @@
     }
   }
 
+  /* Téléphone et tablette : à l'arrivée, le conteneur descend jusqu'à la barre du bas et le pied de page ne se voit pas
+     (23/12, demande de Mehdi). S'il reste de la place, les lignes de mini-affiches grandissent ; s'il en manque, on défile.
+     `--view-h` : la fenêtre mesurée à l'ouverture (ScreenFitScript), qui ne bouge pas quand les barres du navigateur se
+     replient. La marge du bas est la place de la barre de navigation. */
+  @media (max-width: 63.99rem) {
+    .series-view:has(> .series-stage) {
+      display: flex;
+      flex-direction: column;
+      /* Moins l'en-tête et la marge du haut de la page (1rem). */
+      min-height: calc(var(--view-h, 664) * 1px - var(--spacing-header) - 1rem);
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    .series-stage {
+      display: grid;
+      flex: 1;
+    }
+    .stage-panel {
+      grid-template-rows: auto 1fr;
+    }
+    .stage-thumbs {
+      grid-auto-rows: 1fr;
+    }
+    .stage-thumbs > li {
+      position: relative;
+      place-self: stretch;
+      min-width: 0;
+      aspect-ratio: 16 / 9;
+    }
+    .stage-thumbs > .stage-rest {
+      min-height: 3.5rem;
+      aspect-ratio: auto;
+    }
+    /* Deux séries : leurs affiches gardent leur forme, la case d'aide prend le reste. */
+    .stage-thumbs:has(> :nth-child(2) + .stage-rest > [data-wide]) {
+      grid-template-rows: auto minmax(auto, 1fr);
+    }
+    /* Seule sur sa ligne (une ou deux séries) : plus grande, et on voit la couleur du conteneur à travers. */
+    .stage-thumbs .stage-help[data-wide] {
+      gap: 0.5rem;
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--surface) 55%, transparent);
+      font-size: 1rem;
+    }
+    .stage-help[data-wide] > svg {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+    .stage-help[data-wide] > span {
+      font-size: 0.8125rem;
+    }
+    .stage-thumbs .stage-thumb {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+  }
+
   @media (min-width: 64rem) {
     /* Tout se voit à l'arrivée, sans défiler et sans rien couper : la grande affiche et les mini-affiches sont en 16/9,
        comme les couvertures. On cherche donc la hauteur H qui remplit la place :
@@ -112,6 +170,16 @@
     /* La capsule de filtres, juste après. */
     .series-head:has(~ .series-stage) + * {
       margin-top: -0.5rem !important;
+    }
+  }
+
+  /* Accessoires : pas de barre de filtres au-dessus, l'affiche prend sa place. */
+  .series-view:not(:has(.filter-capsule)) > .series-stage {
+    --above: 17.5rem;
+  }
+  @media (max-height: 54rem) {
+    .series-view:not(:has(.filter-capsule)) > .series-stage {
+      --above: 11.5rem;
     }
   }
 

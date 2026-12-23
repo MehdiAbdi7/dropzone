@@ -3,6 +3,7 @@ import { prisma } from "../../config/db.js";
 import type { Condition } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { requireSlug } from "../../utils/slugify.js";
+import { typeCovers } from "../stage/stage.service.js";
 import { colorsOf, resolvePosterColor } from "./series.service.js";
 import { sortSeries } from "./seriesOrder.js";
 
@@ -73,10 +74,13 @@ export async function catalogCategory(id: number) {
     throw new AppError(404, "Catégorie introuvable");
   }
   const { brands, ...rest } = category;
+  // Une catégorie d'accessoires : ses « marques » sont des types, qui ont une affiche.
+  const covers = category.kind === "accessory" ? await typeCovers() : null;
   return {
     category: rest,
     brands: brands.map(({ _count, products, ...brand }) => ({
       ...brand,
+      coverUrl: covers?.get(brand.id) ?? null,
       seriesCount: _count.series,
       productCount: products.length,
       ...stockOf(products.flatMap((product) => product.variants)),
