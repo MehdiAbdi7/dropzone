@@ -210,7 +210,7 @@ export default function NotchNav({
               </linearGradient>
             </defs>
             <path ref={pathRef} id="notch-nav-shape" className="bottom-nav__fill" />
-            {/* Le décor des cartes du site : lueur et traits néon rouges à gauche, bleus à droite, découpés à la forme
+            {/* Le décor des cartes du site : lueur et traits néon bleus à gauche, rouges à droite, découpés à la forme
                 de la barre (l'encoche reste vide). */}
             <clipPath id="notch-nav-clip">
               <use href="#notch-nav-shape" />
@@ -224,11 +224,11 @@ export default function NotchNav({
               <stop offset="1" style={{ stopColor: "var(--brand-blue)", stopOpacity: 0 }} />
             </radialGradient>
             <g clipPath="url(#notch-nav-clip)" className="bottom-nav__decor">
-              <ellipse cx="0" cy="0" rx="140" ry="90" fill="url(#notch-nav-red)" />
-              <ellipse cx="100%" cy="100%" rx="140" ry="90" fill="url(#notch-nav-blue)" />
-              <path className="bottom-nav__neon-red" d="M-4 30 26 0 M-4 56 22 30 V14 L38 -2" />
+              <ellipse cx="0" cy="0" rx="140" ry="90" fill="url(#notch-nav-blue)" />
+              <ellipse cx="100%" cy="100%" rx="140" ry="90" fill="url(#notch-nav-red)" />
+              <path className="bottom-nav__neon-blue" d="M-4 30 26 0 M-4 56 22 30 V14 L38 -2" />
               <svg x="100%" y="100%" overflow="visible">
-                <path className="bottom-nav__neon-blue" d="M4 -30 -26 0 M4 -56 -22 -30 V-14 L-38 2" />
+                <path className="bottom-nav__neon-red" d="M4 -30 -26 0 M4 -56 -22 -30 V-14 L-38 2" />
               </svg>
             </g>
             <path ref={outlineRef} className="bottom-nav__outline" />

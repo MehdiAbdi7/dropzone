@@ -84,8 +84,8 @@
     /* La lumière qui sort des traits, en plus léger que derrière les socles (22/12). Elle est dans l'image, pas sur un calque
        de plus : elle monte et baisse avec le trait. Seulement là où le coin s'anime, sinon elle resterait allumée. */
     .neon-deco:not(.poster-column-linked, .admin-skin, .admin-skin *) {
-      --neon-lines-red: url("/neon-corner-red.svg");
-      --neon-lines-blue: url("/neon-corner-blue.svg");
+      --neon-lines-left: url("/neon-corner-left.svg");
+      --neon-lines-right: url("/neon-corner-right.svg");
     }
     .neon-deco:not(.poster-column-linked, .admin-skin, .admin-skin *)::after {
       animation: neon-corner var(--neon-breath);
@@ -121,6 +121,30 @@
   @media (prefers-reduced-motion: no-preference) {
     .card-neon {
       animation: neon-pulse var(--neon-breath);
+    }
+  }
+
+  /* Thème clair (23/12, remarque de Mehdi : « les néons ont l'air flous ») : le cœur presque blanc des traits disparaissait sur
+     le fond clair, il ne restait que leur halo. Il devient bleu et rouge profonds, et le halo est allégé : le trait
+     redevient net. Une image SVG ne connaît pas le thème de la page, d'où les fichiers `-light`. */
+  html[data-theme="light"] {
+    .neon-halo {
+      opacity: 0.45;
+    }
+    .neon-core {
+      stroke: #1c28d9;
+    }
+    .neon-core[data-side="right"] {
+      stroke: #e00f30;
+    }
+    .card-neon {
+      background-image: url("/neon-card-light.svg");
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .neon-deco:not(.poster-column-linked, .admin-skin, .admin-skin *) {
+        --neon-lines-left: url("/neon-corner-left-light.svg");
+        --neon-lines-right: url("/neon-corner-right-light.svg");
+      }
     }
   }
 
@@ -192,22 +216,59 @@
   }
 }
 
-/* Le hero sur téléphone (23/12, demande de Mehdi). À l'ouverture, les barres du navigateur prennent de la place : le texte et
-   le socle sont réduits pour tenir en entier au-dessus du menu. Au défilement elles se replient, et les deux grandissent
-   ensemble jusqu'à leur vraie taille. Le socle remonte aussi de la hauteur que le texte réduit libère, en gardant ses néons
-   à distance du bouton.
-   Leur place est réservée en entier dès le départ et seul `transform` change : rien ne bouge autour, et le navigateur joue
-   le zoom sans JavaScript. Pas d'unité de hauteur d'écran ici : elle change quand les barres se replient, et faisait
-   grandir les affiches par à-coups (25/11). */
+/* Le hero sur téléphone (23/12, demande de Mehdi). À l'ouverture, le texte et le socle remplissent l'écran, du menu du haut à
+   celui du bas, quel que soit le téléphone et le navigateur (Instagram laisse plus de hauteur que Safari). Au défilement, les
+   barres du navigateur se replient et les deux grandissent ensemble jusqu'à leur vraie taille.
+
+   Le calcul part de --view-h et --view-w, la fenêtre mesurée une fois à l'ouverture (ScreenFitScript). Ce sont des nombres
+   sans unité, en pixels, pour pouvoir les diviser. Pas d'unité de hauteur d'écran : elle change quand les barres se
+   replient, et faisait grandir les affiches par à-coups (25/11).
+
+   La place est réservée en entier dès le départ et seul `transform` change : rien ne bouge autour, sans JavaScript. */
 @media (max-width: 639px) {
+  .hero-container {
+    --w: var(--view-w, 390);
+    --h: var(--view-h, 664);
+    --title: clamp(33, var(--w) * 0.105, 46);
+    /* Hauteurs à la vraie taille. Le texte : surtitre, trois lignes de titre (interligne 1,1), deux lignes de sous-titre et
+       bouton. Le socle : son cadre 5/4. L'écart entre les deux : 36. */
+    --text-h: calc(172 + 3.3 * var(--title));
+    --stage-w: min(var(--w) - 32, 416);
+    --stage-h: calc(0.8 * var(--stage-w));
+    --need: calc(var(--text-h) + 36 + var(--stage-h));
+    /* La place : la fenêtre, moins l'en-tête et sa marge (92), le menu du bas (68) et un peu d'air (18). */
+    --room: calc(var(--h) - 178);
+    --fit: min(1, var(--room) / var(--need));
+    /* Le texte rétrécit moins que le socle, pour rester lisible. Le socle prend tout ce qui reste. */
+    --text-scale: calc(1 - 0.6 * (1 - var(--fit)));
+    --gap-small: calc(36 * var(--fit));
+    --stage-scale: clamp(0.4, (var(--room) - var(--gap-small) - var(--text-scale) * var(--text-h)) / var(--stage-h), 1);
+    /* Un écran plus haut que nécessaire : le surplus aère le haut et le milieu, au lieu de faire un vide en bas. */
+    --spare: max(0, var(--room) - var(--need));
+    padding-top: calc((16 + 0.3 * var(--spare)) * 1px);
+    row-gap: calc((36 + 0.3 * var(--spare)) * 1px);
+    /* Les garanties commencent sous l'écran : elles ne dépassent pas derrière le menu du bas. */
+    padding-bottom: calc(max(40, var(--h) - 92 - var(--need) - 0.6 * var(--spare)) * 1px);
+  }
+  .hero-title {
+    font-size: calc(var(--title) * 1px);
+  }
+  /* Un écran court (iPhone SE) : sans le sous-titre (68 avec sa marge), le socle garde une taille correcte. */
+  [data-short-screen] .hero-container {
+    --text-h: calc(104 + 3.3 * var(--title));
+  }
+  [data-short-screen] .hero-text > .rise-soft {
+    display: none;
+  }
   .hero-text,
   .stage.hero-stage {
-    --hero-small: scale(0.9);
+    --hero-small: scale(var(--text-scale));
     transform: var(--hero-small);
     transform-origin: 50% 0;
   }
   .stage.hero-stage {
-    --hero-small: translateY(-2.5rem) scale(0.72);
+    --hero-small: translateY(calc((var(--text-scale) * var(--text-h) + var(--gap-small) - var(--text-h) - 36) * 1px)) scale(var(--stage-scale));
+    max-width: calc(var(--stage-w) * 1px);
   }
   @supports (animation-timeline: scroll()) {
     @media (prefers-reduced-motion: no-preference) {
@@ -219,11 +280,21 @@
       }
     }
   }
-  /* Un navigateur plus ancien (iPhone avant iOS 26) : tout reste réduit, sans le vide réservé au zoom. */
+  /* Un navigateur plus ancien (iPhone avant iOS 26) : la même ouverture, sans zoom ni le vide réservé au zoom. */
   @supports not (animation-timeline: scroll()) {
     .stage.hero-stage {
-      margin-bottom: calc(-22% - 2.5rem);
+      margin-bottom: calc(min(0, var(--room) - var(--need)) * 1px);
     }
+  }
+}
+@media (min-width: 640px) {
+  .hero-title {
+    font-size: 3rem;
+  }
+}
+@media (min-width: 1024px) {
+  .hero-title {
+    font-size: 3.5rem;
   }
 }
 @keyframes hero-zoom {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
-import { accessoryHint, filtersHref, makersOf, readFilters, searchProducts, sortProducts, typeTiles, visibleProducts } from "./filters";
+import { accessoryHint, filtersHref, makersOf, readFilters, sortProducts, typeTiles, visibleProducts } from "./filters";
 
 const item = (over: Partial<AccessoryItem>): AccessoryItem => ({
   name: "Produit",
@@ -114,24 +114,6 @@ describe("accessoryHint", () => {
   });
 });
 
-describe("searchProducts", () => {
-  const list = [
-    item({ name: "Écouteurs sans fil", maker: { name: "Anker", slug: "anker" } }),
-    item({ name: "Câble USB-C", maker: { name: "Apple", slug: "apple" } }),
-  ];
-  const names = (query: string) => searchProducts(list, query).map((product) => product.name);
-
-  it("cherche chaque mot dans le nom et la marque, sans accents ni majuscules", () => {
-    expect(names("ecouteurs ANKER")).toEqual(["Écouteurs sans fil"]);
-    expect(names("cable")).toEqual(["Câble USB-C"]);
-    expect(names("cable anker")).toEqual([]);
-  });
-
-  it("garde tout quand rien n'est tapé", () => {
-    expect(names("   ")).toHaveLength(2);
-  });
-});
-
 describe("sortProducts", () => {
   const list = [item({ name: "B", minPrice: 2000 }), item({ name: "A", minPrice: 1000 }), item({ name: "C", minPrice: 3000 })];
   const names = (sort: string | null) => sortProducts(list, sort).map((product) => product.name);
@@ -157,8 +139,8 @@ describe("typeTiles", () => {
       ],
     });
     expect(tiles).toEqual([
-      { slug: "chargeurs", name: "Chargeurs", count: 2, minPrice: 1500, image: "a.webp", photos: [] },
-      { slug: "cables", name: "Câbles", count: 1, minPrice: 1000, image: "b.webp", photos: [] },
+      { slug: "chargeurs", name: "Chargeurs", count: 2, minPrice: 1500, image: "a.webp", coverUrl: null, photos: [] },
+      { slug: "cables", name: "Câbles", count: 1, minPrice: 1000, image: "b.webp", coverUrl: null, photos: [] },
     ]);
   });
 });

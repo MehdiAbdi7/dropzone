@@ -1,7 +1,7 @@
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { SELLABLE, lowestInStock } from "../products/product.service.js";
-import { compositions } from "../stage/stage.service.js";
+import { compositions, typeCovers } from "../stage/stage.service.js";
 
 // Le catalogue d'une catégorie d'accessoires en un appel (12/11) : la page Accessoires de la
 // Boutique filtre par type (Chargeurs, Coques…) et par marque (Anker…) sur place.
@@ -16,8 +16,8 @@ export async function getAccessoryCatalog(categorySlug: string) {
     throw new AppError(404, "Catégorie d'accessoires introuvable");
   }
 
-  // La composition de la tuile de chaque type, réglée dans Personnalisation (18/12).
-  const photos = await compositions("type");
+  // L'affiche de chaque type, envoyée depuis la Vitrine ; sans elle, ses photos sur le socle (18/12).
+  const [covers, photos] = await Promise.all([typeCovers(), compositions("type")]);
   const types = await prisma.brand.findMany({
     where: { categoryId: category.id },
     orderBy: [{ position: "asc" }, { id: "asc" }],
@@ -46,6 +46,7 @@ export async function getAccessoryCatalog(categorySlug: string) {
       .filter((type) => type.products.length > 0)
       .map((type) => ({
         id: type.id,
+        coverUrl: covers.get(type.id) ?? null,
         photos: photos.get(type.id) ?? [],
         name: type.name,
         slug: type.slug,

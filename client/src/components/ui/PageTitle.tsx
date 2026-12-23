@@ -13,7 +13,7 @@ export default function PageTitle({ title }: { title: string }) {
       <h1 aria-label={title} className="text-[clamp(1.5rem,7vw,1.875rem)] text-balance sm:text-4xl">
         <RisingWords text={title} />
       </h1>
-      <span className={`${rule} -scale-x-100`} aria-hidden="true" />
+      <span className={rule} aria-hidden="true" />
     </div>
   );
 }

@@ -62,7 +62,7 @@ export default function LatestTabs({ groups, palette }: { groups: ArrivalGroup[]
           {group.allLabel}
           <ArrowRightIcon size={18} />
         </Link>
-        <span className="rule-gradient hidden max-w-40 flex-1 -scale-x-100 [mask-image:linear-gradient(to_left,black_75%,transparent)] sm:block" aria-hidden="true" />
+        <span className="rule-gradient hidden max-w-40 flex-1 [mask-image:linear-gradient(to_right,black_75%,transparent)] sm:block" aria-hidden="true" />
       </div>
     </div>
   );

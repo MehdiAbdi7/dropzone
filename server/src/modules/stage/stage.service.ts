@@ -3,6 +3,7 @@ import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import type { StageLayout } from "./stage.schema.js";
 import {
+  COVER_SLOT,
   EXTRA_SLOT,
   MAX_EXTRA_SLOTS,
   STAGE_SLOTS,
@@ -57,7 +58,7 @@ export type CompositionPhoto = { slot: string; url: string; x: number | null; y:
 // photos de chacune suivent l'ordre de leurs emplacements (extra-1, extra-2…).
 export async function compositions(kind: CompositionKind): Promise<Map<number, CompositionPhoto[]>> {
   const rows = await prisma.stageSlot.findMany({
-    where: { stage: { startsWith: `${kind}-` }, url: { not: null } },
+    where: { stage: { startsWith: `${kind}-` }, slot: { not: COVER_SLOT }, url: { not: null } },
     select: { stage: true, slot: true, url: true, x: true, y: true, w: true, z: true },
   });
   const byId = new Map<number, CompositionPhoto[]>();
@@ -68,6 +69,12 @@ export async function compositions(kind: CompositionKind): Promise<Map<number, C
     }
   }
   return byId;
+}
+
+// L'affiche de chaque type d'accessoires qui en a une, par numéro de type.
+export async function typeCovers(): Promise<Map<number, string>> {
+  const rows = await prisma.stageSlot.findMany({ where: { slot: COVER_SLOT, url: { not: null } }, select: { stage: true, url: true } });
+  return new Map(rows.flatMap(({ stage, url }) => (url ? [[compositionOf(stage)?.id ?? 0, url] as const] : [])));
 }
 
 // Les photos d'une catégorie ou d'un type supprimé : ses lignes, puis ses images sur Cloudinary.

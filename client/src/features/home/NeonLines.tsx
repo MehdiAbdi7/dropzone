@@ -1,4 +1,5 @@
-// Les traits de néon, comme sur les bannières de DropZone : rouges à gauche, bleus à droite. Du
+// Les traits de néon, comme sur les bannières de DropZone : bleus à gauche, rouges à droite, dans le sens du
+// logo (23/12, demande de Mehdi : ils étaient à l'inverse). Du
 // SVG plutôt qu'une image : quelques centaines d'octets, net à toutes les tailles. Le filtre
 // `glow` floute une copie du trait et la pose dessous, d'où le halo.
 // `id` doit être unique sur la page : c'est le nom du filtre, que chaque dessin référence.
@@ -13,25 +14,25 @@ export function fadeToward(direction: "left" | "right"): CSSProperties {
   return { maskImage: mask, WebkitMaskImage: mask };
 }
 
-// Les traits, dans le repère 600 × 480 du socle. Les rouges débordent à gauche (x négatifs), les
-// bleus à droite (au-delà de 600) : posés derrière le socle, ils sortent du cadre comme sur les
+// Les traits, dans le repère 600 × 480 du socle. Les bleus débordent à gauche (x négatifs), les
+// rouges à droite (au-delà de 600) : posés derrière le socle, ils sortent du cadre comme sur les
 // bannières. Partagés par le socle (NeonLines) et les bords d'une section (NeonSides).
-const RED_PATHS = [
+const LEFT_PATHS = [
   "M-40 70 100 210v110",
   "M-60 190 50 300h110",
   "M40 -20 230 170",
   "M-30 390 90 270",
   "M10 500 150 360h70",
 ];
-const BLUE_PATHS = [
+const RIGHT_PATHS = [
   "M640 70 500 210v110",
   "M660 190 550 300H440",
   "M560 -20 370 170",
   "M650 330a150 150 0 0 0-150 150",
   "M590 500 450 360h-70",
 ];
-const MOBILE_LOWER_RED_PATHS = ["M-55 345 15 415", "M-45 445 25 515"];
-const MOBILE_LOWER_BLUE_PATHS = ["M655 345 585 415", "M645 445 575 515"];
+const MOBILE_LOWER_LEFT_PATHS = ["M-55 345 15 415", "M-45 445 25 515"];
+const MOBILE_LOWER_RIGHT_PATHS = ["M655 345 585 415", "M645 445 575 515"];
 
 // `halo` (19/12, demande de Mehdi, le hero) : un second flou, large, sous le premier, pour que les traits éclairent
 // autour d'eux. Il est fusionné deux fois pour rester visible, et la zone du filtre est agrandie pour ne pas le couper.
@@ -89,8 +90,8 @@ function Strokes({
 // blanc comme un tube à pleine puissance. Posée sur les traits, elle n'apparaît qu'au moment où ils s'allument : le CSS
 // n'anime que l'opacité de ce calque (hero-intro.css), le flou est dessiné une seule fois. Même dessin dans public/neon-card.svg.
 const LIGHTS = [
-  { paths: RED_PATHS, color: "#ff2e4d", core: "#ffc2ca" },
-  { paths: BLUE_PATHS, color: "#3d4bff", core: "#c3c8ff" },
+  { side: "left", paths: LEFT_PATHS, color: "#3d4bff", core: "#c3c8ff" },
+  { side: "right", paths: RIGHT_PATHS, color: "#ff2e4d", core: "#ffc2ca" },
 ];
 
 function NeonLight({ id }: { id: string }) {
@@ -113,10 +114,10 @@ function NeonLight({ id }: { id: string }) {
           </feMerge>
         </filter>
       </defs>
-      {LIGHTS.map(({ paths, color, core }) => (
+      {LIGHTS.map(({ side, paths, color, core }) => (
         <g key={color}>
-          <path d={paths.join("")} stroke={color} strokeWidth={11} filter={`url(#${filter})`} />
-          <path d={paths.join("")} stroke={core} strokeWidth={2.5} />
+          <path d={paths.join("")} className="neon-halo" stroke={color} strokeWidth={11} filter={`url(#${filter})`} />
+          <path d={paths.join("")} className="neon-core" data-side={side} stroke={core} strokeWidth={2.5} />
         </g>
       ))}
     </svg>
@@ -135,8 +136,8 @@ export default function NeonLines({ id, halo = false }: { id: string; halo?: boo
         aria-hidden="true"
       >
         <Glow id={glow} halo={halo} />
-        <Strokes paths={RED_PATHS} color="#ff2e4d" opacity={0.75} glow={glow} />
-        <Strokes paths={BLUE_PATHS} color="#3d4bff" opacity={0.85} glow={glow} />
+        <Strokes paths={LEFT_PATHS} color="#3d4bff" opacity={0.85} glow={glow} />
+        <Strokes paths={RIGHT_PATHS} color="#ff2e4d" opacity={0.75} glow={glow} />
       </svg>
       {halo ? <NeonLight id={id} /> : null}
     </>
@@ -144,7 +145,7 @@ export default function NeonLines({ id, halo = false }: { id: string; halo?: boo
 }
 
 // Sur les bords d'une section (les catégories de l'accueil, 11/11) : les mêmes traits, mais
-// séparés, les rouges collés au bord gauche, les bleus au bord droit, pour encadrer le contenu
+// séparés, les bleus collés au bord gauche, les rouges au bord droit, pour encadrer le contenu
 // sans passer dessous. Chaque côté ne montre que sa moitié du repère (`viewBox`), à la hauteur de
 // la section. Sur téléphone, certaines sections les affichent plus discrètement en arrière-plan.
 // `neon-sides` : la classe par laquelle la pulsation de lumière trouve ces traits (hero-intro.css).
@@ -189,13 +190,13 @@ export function NeonSides({
           {...STROKE}
         >
           <Glow id={glow} />
-          <Strokes paths={RED_PATHS} color="#ff2e4d" opacity={0.75} glow={glow} />
+          <Strokes paths={LEFT_PATHS} color="#3d4bff" opacity={0.85} glow={glow} />
           {extendMobile ? (
             <g className="sm:hidden">
               <Strokes
-                paths={MOBILE_LOWER_RED_PATHS}
-                color="#ff2e4d"
-                opacity={0.75}
+                paths={MOBILE_LOWER_LEFT_PATHS}
+                color="#3d4bff"
+                opacity={0.85}
                 glow={glow}
               />
             </g>
@@ -211,17 +212,17 @@ export function NeonSides({
         >
           <Glow id={`${glow}-droite`} />
           <Strokes
-            paths={BLUE_PATHS}
-            color="#3d4bff"
-            opacity={0.85}
+            paths={RIGHT_PATHS}
+            color="#ff2e4d"
+            opacity={0.75}
             glow={`${glow}-droite`}
           />
           {extendMobile ? (
             <g className="sm:hidden">
               <Strokes
-                paths={MOBILE_LOWER_BLUE_PATHS}
-                color="#3d4bff"
-                opacity={0.85}
+                paths={MOBILE_LOWER_RIGHT_PATHS}
+                color="#ff2e4d"
+                opacity={0.75}
                 glow={`${glow}-droite`}
               />
             </g>

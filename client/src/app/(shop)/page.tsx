@@ -93,9 +93,9 @@ export default function HomePage() {
             <h1
               id="hero-title"
               aria-label={`${TITLE} ${TITLE_ACCENT}`}
-              // Sur mobile, la taille suit la largeur de l'écran : 32 px sur un petit
-              // téléphone, environ 39 px sur un grand, pour tenir face à l'image.
-              className="text-[clamp(2rem,9vw,2.5rem)] leading-[1.1] text-balance font-extrabold sm:text-wrap tracking-tight max-sm:mb-5 sm:text-5xl lg:text-[3.5rem]"
+              // Sur mobile, la taille suit la largeur de l'écran : 34 px sur un petit téléphone, 46 px sur un
+              // grand (hero-intro.css, qui s'en sert aussi pour calculer la place du socle).
+              className="hero-title leading-[1.1] text-balance font-extrabold sm:text-wrap tracking-tight max-sm:mb-5"
             >
               <RisingWords text={TITLE} />
               <span className="mx-auto block w-fit pb-1 sm:mx-0">
@@ -110,7 +110,7 @@ export default function HomePage() {
             </h1>
             {/* Sur mobile, une phrase : le détail de la fiche est expliqué plus bas dans la page. */}
             <RisingSubtitle
-              className="mx-auto max-w-lg text-base text-ink-muted [--rise-start:0.7s] max-sm:mb-5 sm:hidden"
+              className="mx-auto max-w-[19rem] text-base text-balance text-ink-muted [--rise-start:0.7s] max-sm:mb-5 sm:hidden"
               text="Chaque occasion est testée et décrite pièce par pièce."
             />
             <RisingSubtitle
@@ -135,7 +135,7 @@ export default function HomePage() {
         </div>
 
         {/* 2. Les garanties, en capsule au bas du hero (03/12), avec le cadre et le décor néon des cartes du site
-            (rouge en haut à gauche, bleu en bas à droite). Pas de Reveal : elle est dans le premier écran. */}
+            (bleu en haut à gauche, rouge en bas à droite). Pas de Reveal : elle est dans le premier écran. */}
         <div role="group" aria-label="Nos garanties" className="container-page relative pb-4">
           <div className="card neon-deco px-3 py-4 sm:px-6">
             <Guarantees items={TOP_GUARANTEES} compact />
@@ -144,7 +144,7 @@ export default function HomePage() {
       </section>
 
       {/* 3. Les catégories. La section prend toute la largeur pour que les traits de néon
-          (rouges à gauche, bleus à droite, comme derrière le socle) touchent les bords de
+          (bleus à gauche, rouges à droite, comme derrière le socle) touchent les bords de
           l'écran ; le contenu reste centré au-dessus, dans container-page. */}
       <Reveal>
         <section
@@ -165,7 +165,7 @@ export default function HomePage() {
                 />
                 <RisingTitle id="categories-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Acheter par catégorie" />
                 <span
-                  className="rule-gradient w-4 -scale-x-100 sm:w-16"
+                  className="rule-gradient w-4 sm:w-16"
                   aria-hidden="true"
                 />
               </div>
@@ -221,7 +221,7 @@ export default function HomePage() {
                 <div className="flex items-center justify-center gap-3">
                   <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
                   <RisingTitle id="latest-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Nos derniers arrivages" />
-                  <span className="rule-gradient w-6 -scale-x-100 sm:w-10" aria-hidden="true" />
+                  <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
                 </div>
                 <RisingSubtitle onView className="mt-1 text-ink-muted" text="Neufs scellés et occasions." />
               </div>

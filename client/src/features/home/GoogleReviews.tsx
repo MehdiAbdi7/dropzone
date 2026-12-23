@@ -69,7 +69,7 @@ export default function GoogleReviews() {
         <div className="flex items-center justify-center gap-3 sm:gap-4">
           <span className="rule-gradient w-6 shrink-0 sm:w-16" aria-hidden="true" />
           <RisingTitle id="reviews-title" className="text-2xl sm:text-3xl" title="L'avis de nos clients" />
-          <span className="rule-gradient w-6 shrink-0 -scale-x-100 sm:w-16" aria-hidden="true" />
+          <span className="rule-gradient w-6 shrink-0 sm:w-16" aria-hidden="true" />
         </div>
         <p className="flex flex-wrap items-center justify-center gap-2 text-ink-muted">
           <strong className="font-display text-xl text-ink">{GOOGLE_RATING.score}</strong>

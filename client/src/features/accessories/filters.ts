@@ -31,18 +31,6 @@ export function visibleProducts(catalog: AccessoryCatalog, filters: AccessoryFil
   );
 }
 
-// La recherche de la barre (04/12) : chaque mot tapé doit se retrouver dans le nom ou la marque,
-// sans tenir compte des accents ni des majuscules (« ecouteurs » trouve « Écouteurs »).
-const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
-export function searchProducts(products: AccessoryItem[], query: string): AccessoryItem[] {
-  const words = plain(query).split(/\s+/).filter(Boolean);
-  return products.filter((product) => {
-    const text = plain(`${product.name} ${product.maker?.name ?? ""}`);
-    return words.every((word) => text.includes(word));
-  });
-}
-
 export const SORT_OPTIONS = [
   { value: null, label: "Notre ordre", detail: "", logoUrl: null },
   { value: "prix-croissant", label: "Prix croissant", detail: "", logoUrl: null },
@@ -94,14 +82,14 @@ export function accessoryHint(item: AccessoryItem): string {
 }
 
 // Les tuiles de la page sans type choisi (18/12, demande de Mehdi : trop d'accessoires pour tout montrer d'un coup). Un
-// type sans article n'a pas de tuile. Sa photo : celle d'un pack (bloc + câble, demande de Mehdi), qui montre mieux le type,
+// type sans article n'a pas de tuile. Son affiche, ou à défaut ses photos sur le socle. À défaut encore, la photo d'un pack (bloc + câble, demande de Mehdi), qui montre mieux le type,
 // sinon la première de ses articles qui en a une.
 export function typeTiles(catalog: AccessoryCatalog) {
-  return catalog.types.flatMap(({ slug, name, photos }) => {
+  return catalog.types.flatMap(({ slug, name, coverUrl = null, photos }) => {
     const list = catalog.products.filter((product) => product.type === slug);
     if (list.length === 0) return [];
     const shown = list.filter((product) => product.image);
     const image = (shown.find((product) => product.name.startsWith("Pack")) ?? shown[0])?.image ?? null;
-    return [{ slug, name, count: list.length, minPrice: Math.min(...list.map((product) => product.minPrice)), image, photos }];
+    return [{ slug, name, count: list.length, minPrice: Math.min(...list.map((product) => product.minPrice)), image, coverUrl, photos }];
   });
 }

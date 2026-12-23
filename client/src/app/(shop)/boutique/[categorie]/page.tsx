@@ -52,7 +52,7 @@ export default async function ShopCategoryPage({
 
   if (DEVICE_KINDS.includes(category.kind)) {
     return (
-      <ShopBackdrop contentMax={1200}>
+      <ShopBackdrop contentMax={1200} fill>
         <DevicePage category={category} />
       </ShopBackdrop>
     );
@@ -62,8 +62,8 @@ export default async function ShopCategoryPage({
     return UNAVAILABLE;
   }
   return (
-    <ShopBackdrop contentMax={1200}>
-      <AccessoryFromAddress catalog={catalog} />
+    <ShopBackdrop contentMax={1200} fill>
+      <AccessoryFromAddress catalog={catalog} shelf={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }} />
     </ShopBackdrop>
   );
 }

@@ -196,7 +196,15 @@ export type AccessoryItem = {
 // `GET /accessories/:category` : les types (avec leurs marques) et tous les accessoires publiés.
 export type AccessoryCatalog = {
   category: { name: string; slug: string };
-  types: { id: number; name: string; slug: string; photos: CategoryPhoto[]; makers: { name: string; slug: string; logoUrl: string | null }[] }[];
+  types: {
+    id: number;
+    name: string;
+    slug: string;
+    // Son affiche ; absente d'une API pas encore à jour.
+    coverUrl?: string | null;
+    photos: CategoryPhoto[];
+    makers: { name: string; slug: string; logoUrl: string | null }[];
+  }[];
   products: AccessoryItem[];
 };
 

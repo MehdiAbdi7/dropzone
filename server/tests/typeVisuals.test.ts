@@ -50,6 +50,18 @@ describe("La composition d'un type d'accessoires", () => {
     expect((await send(`type-${typeId}`, "extra-7")).status).toBe(400);
   });
 
+  it("range l'affiche du type à part de ses photos, et la donne à la Boutique et à la Vitrine", async () => {
+    expect((await firstType()).coverUrl).toBeNull();
+    expect((await send(`type-${typeId}`, "cover")).status).toBe(200);
+    expect(await firstType()).toMatchObject({ coverUrl: "https://x/socle.webp", photos: [] });
+    const page = (await admin.get(`/admin/catalog/categories/${catalog.accessories.id}`)).body.data;
+    expect(page.brands.find((type: { id: number }) => type.id === typeId).coverUrl).toBe("https://x/socle.webp");
+  });
+
+  it("refuse une affiche à une catégorie : elle garde ses photos sur le socle", async () => {
+    expect((await send(`category-${catalog.accessories.id}`, "cover")).status).toBe(400);
+  });
+
   it("efface les photos quand le type est supprimé", async () => {
     const empty = await prisma.brand.create({ data: { categoryId: catalog.accessories.id, name: "Vide", slug: "vide" } });
     await send(`type-${empty.id}`, "extra-1");

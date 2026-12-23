@@ -186,7 +186,7 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
           <span className="rule-gradient w-6 sm:w-16" aria-hidden="true" />
           <RisingTitle id="families-title" className="text-2xl sm:text-3xl" title="Ce que dit la fiche d'une occasion" />
           <span
-            className="rule-gradient w-6 -scale-x-100 sm:w-16"
+            className="rule-gradient w-6 sm:w-16"
             aria-hidden="true"
           />
         </div>
