@@ -6,19 +6,19 @@ import { ListIcon } from "@/components/ui/icons";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import ExchangeDone from "@/features/admin/exchange/ExchangeDone";
 import EditDialog from "@/features/admin/products/EditDialog";
+import { HeadButton, PageActions, PageTabs } from "@/features/admin/PageSlots";
 import { useCanEdit } from "@/features/admin/ReadOnly";
 import PhoneOrderDone from "@/features/admin/sales/PhoneOrderDone";
 import SaleDone from "@/features/admin/sales/SaleDone";
 import SessionLists from "@/features/admin/sales/SessionLists";
-import ShopPicker from "@/features/admin/sales/ShopPicker";
 import { useStoredState } from "@/lib/useStoredState";
+import CatalogueBlock from "./CatalogueBlock";
 import { counterModes, EMPTY_MODES, modeFrom, MODES, type Mode } from "./counter";
 import ModePanel from "./ModePanel";
-import { ChoosePhone } from "./PhoneTile";
 import type { Done } from "./useTicket";
 
-// Le comptoir (10/12) : Vente, Livraison, Réservation et Échange sur une seule page. Sur ordinateur elle tient sur un
-// écran sans défiler ; sur téléphone et tablette elle défile.
+// Le comptoir (10/12, refait le 23/12) : Vente, Livraison, Réservation et Échange sur une seule page, avec le bloc du catalogue
+// et le ticket. Sur ordinateur elle tient sur un écran, seul le ticket défile.
 // Le mode vit dans l'adresse (`?mode=`) sans recharger la page (donc aussi sans réseau), la saisie de chaque
 // mode sur le téléphone (useStoredState) : la page quittée puis reprise est telle qu'on l'a laissée.
 export default function ComptoirPage() {
@@ -49,35 +49,19 @@ export default function ComptoirPage() {
 
   return (
     <div className="counter">
-      {/* Sur un écran peu haut, le titre et les onglets partagent une ligne. */}
-      <div className="flex flex-col gap-3 short:flex-row short:items-center short:gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl sm:text-2xl">Comptoir</h1>
-        <button type="button" className="btn btn-secondary btn-small gap-2 lg:hidden" onClick={() => setListOpen(true)}>
-          <ListIcon />
-          {current.list}
-        </button>
-      </div>
-      <div className="flex items-center gap-2 short:flex-1">
-        {/* Les puces tiennent dès 320 px : chacune a la largeur de son mot. */}
+      {/* Les gestes et la liste sont dans l'en-tête de la page (23/12), comme les onglets et les boutons partout ailleurs. */}
+      <PageTabs>
         <div role="group" aria-label="Geste du comptoir" className="segmented">
           {allowed.map((item) => (
-            <button
-              key={item.mode}
-              type="button"
-              aria-pressed={mode === item.mode}
-              onClick={() => show(item.mode)}
-            >
+            <button key={item.mode} type="button" aria-pressed={mode === item.mode} onClick={() => show(item.mode)}>
               {item.label}
             </button>
           ))}
         </div>
-        <button type="button" className="btn btn-secondary btn-small ml-auto hidden gap-2 lg:inline-flex" onClick={() => setListOpen(true)}>
-          <ListIcon />
-          {current.list}
-        </button>
-      </div>
-      </div>
+      </PageTabs>
+      <PageActions>
+        <HeadButton icon={ListIcon} label={current.list} onClick={() => setListOpen(true)} />
+      </PageActions>
 
       {done ? (
         <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
@@ -107,14 +91,9 @@ export default function ComptoirPage() {
 }
 
 function Consultation() {
-  const [open, setOpen] = useState(false);
   return (
     <div className="counter">
-      <h1 className="text-xl sm:text-2xl">Comptoir</h1>
-      <ChoosePhone onClick={() => setOpen(true)} />
-      <EditDialog open={open} title="Choisir un produit" onClose={() => setOpen(false)}>
-        <ShopPicker />
-      </EditDialog>
+      <CatalogueBlock />
     </div>
   );
 }

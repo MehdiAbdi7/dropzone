@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import { algiersDate } from "@/lib/algiersTime";
 import { formatPrice } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
-import { DashboardList } from "./DashboardCard";
+import { DashboardList, DashboardRow } from "./DashboardCard";
 import { todaysPickups } from "./dashboardRules";
 
 // Les réservations attendues aujourd'hui : le même bloc pour le vendeur et le responsable commande.
@@ -16,22 +15,20 @@ export default function PickupsList() {
 
   return (
     <DashboardList
-      title="Réservations attendues aujourd'hui"
+      title="Attendus aujourd'hui"
       query={query}
       items={pickups}
-      empty="Aucune réservation aujourd'hui."
-      href="/admin/commandes"
-      linkLabel="Les commandes"
+      empty="Aucun client n'a réservé pour aujourd'hui."
+      href="/admin/commandes?type=pickup"
+      linkLabel="Réservations"
       render={(order) => (
-        <li key={order.id}>
-          <Link href={`/admin/commandes/${order.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-blue-ink">
-            <span>
-              <span className="font-display font-bold tabular-nums">{order.pickupTime?.replace(":", "h")}</span> {order.fullName}{" "}
-              <span className="text-ink-muted">· {order.reference}</span>
-            </span>
-            <span className="font-semibold tabular-nums">{formatPrice(order.total)}</span>
-          </Link>
-        </li>
+        <DashboardRow
+          key={order.id}
+          href={`/admin/commandes/${order.id}`}
+          title={order.fullName}
+          note={[order.pickupTime?.replace(":", "h"), order.reference].filter(Boolean).join(" · ")}
+          value={formatPrice(order.total)}
+        />
       )}
     />
   );

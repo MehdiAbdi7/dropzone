@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
+import { ExportIcon } from "@/components/ui/icons";
 import PrintCopy from "@/components/ui/PrintCopy";
 import HistoryPrintSheet from "@/features/admin/history/HistoryPrintSheet";
 import { pdfFileName, type Sheet } from "@/features/admin/history/historySheet";
+import { HeadButton } from "@/features/admin/PageSlots";
 import { algiersDate } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
 import type { ExcelInput } from "./stockExcel";
@@ -12,7 +14,7 @@ import type { ExportScope } from "./stockExport";
 import StockExportDialog from "./StockExportDialog";
 import { stockSheet } from "./stockSheet";
 
-// Le bouton « Exporter » des pages du Catalogue et de l'onglet Stock, avec sa fenêtre et la copie qui s'imprime. `scope` : ce
+// Le bouton « Exporter » de l'onglet Stock, dans l'en-tête de la page, avec sa fenêtre et la copie qui s'imprime. `scope` : ce
 // que la page regarde (une catégorie, une marque, une série), coché d'avance ; sans lui, tout le stock. Impression : la feuille
 // est posée dans la page DANS le clic (flushSync) puis l'impression s'ouvre. Le PDF et l'Excel sont fabriqués dans le
 // navigateur, avec des bibliothèques chargées seulement au besoin.
@@ -64,9 +66,7 @@ export default function StockExportButton({ scope = {} }: { scope?: ExportScope 
 
   return (
     <>
-      <button type="button" className="btn btn-primary w-full" onClick={openDialog}>
-        Exporter
-      </button>
+      <HeadButton icon={ExportIcon} label="Exporter" onClick={openDialog} />
       {open ? <StockExportDialog scope={scope} day={day} onClose={() => setOpen(false)} onExcel={excel} onPdf={pdf} onPrint={print} error={error} /> : null}
       {job ? (
         <PrintCopy>

@@ -4,6 +4,7 @@ import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useState, useId, type FormEvent } from "react";
 import { useInvoiceSettingsQuery, useSaveInvoiceSettingsMutation, type InvoiceSettings } from "@/features/admin/api/invoiceApi";
 import { errorMessage } from "@/lib/errors";
+import Loading from "@/features/admin/ui/Loading";
 
 // Réglages › Facture (lot 6) : ce qui s'imprime en tête et en bas de chaque facture. Un champ laissé vide
 // n'apparaît pas. Les identifiants légaux (RC, NIF, NIS…) sont à remplir avec les vrais, et la facture est à
@@ -25,7 +26,7 @@ const TEXT_FIELDS: { key: keyof InvoiceSettings; label: string; hint?: string }[
 export default function InvoiceSettingsSection() {
   const { data, isError } = useInvoiceSettingsQuery();
   if (isError) return <p role="alert">Les réglages de la facture ne répondent pas.</p>;
-  if (!data) return <p className="text-ink-muted">Chargement…</p>;
+  if (!data) return <Loading />;
   // Monté une fois les réglages lus : le formulaire part des valeurs enregistrées, puis garde les siennes.
   return <InvoiceSettingsForm initial={data} />;
 }

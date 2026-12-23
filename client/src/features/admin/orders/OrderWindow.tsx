@@ -1,22 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { WithFooter } from "@/components/ui/DialogFooter";
-import { CloseIcon } from "@/components/ui/icons";
+import { useEffect, useState } from "react";
+import { ArrowLeftIcon } from "@/components/ui/icons";
 import { ORDER_TYPE_LABELS, STATUS_LABELS } from "@/config/catalog";
 import { useAdminOrderQuery, type AdminOrder } from "@/features/admin/api/ordersApi";
 import { acknowledge } from "@/features/admin/alerts/acknowledged";
 import { invoiceAvailable } from "@/features/admin/invoice/invoiceRules";
 import { documentsFor } from "@/lib/documents/documents";
 import DocumentsWindow from "@/features/admin/documents/DocumentsWindow";
-import { isOwnCloseEvent } from "@/features/admin/products/dialogEvents";
 import { formatDate } from "@/lib/format";
 import EditOrderForm from "./EditOrderForm";
 import OrderDetails from "./OrderDetails";
 import { CallSheet } from "./OrderInfo";
 import OrderPhotos from "./OrderPhotos";
-import OrderStepper from "./OrderStepper";
 import ReceiptViewer from "./ReceiptViewer";
 import StepActions from "./StepActions";
 import { takenByLabel } from "./orderLabels";
@@ -28,14 +25,14 @@ import { canAccess, canEdit } from "@/features/admin/access";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import PaperButtons from "@/features/admin/documents/PaperButtons";
 import OfflineBadge from "@/features/admin/OfflineBadge";
+import Loading from "@/features/admin/ui/Loading";
+import Stepper from "@/features/admin/ui/Stepper";
+import Window, { WindowBody, WindowHead } from "@/features/admin/ui/Window";
 
-// La fenêtre d'une commande, ouverte au clic sur une ligne du tableau. Au centre sur ordinateur, une
-// feuille qui monte du bas sur téléphone (`.order-window`). Elle s'ouvre sur l'étape où en est la
-// commande ; la frise permet de voir les autres étapes. L'élément natif <dialog> gère le fond, le
-// focus et la touche Échap. `id` vient de l'adresse (`?commande=12`) : null = fermée.
+// La fenêtre d'une commande, ouverte au clic sur sa carte. Elle s'ouvre sur l'étape où en est la commande : le client, ce
+// qu'il achète et le bouton de l'étape ; la frise permet de voir les autres. `id` vient de l'adresse (`?commande=12`) : null =
+// fermée.
 export default function OrderWindow({ id, onClose, details = false }: { id: number | null; onClose: () => void; details?: boolean }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const open = id !== null;
   // Un geste qui ne change pas l'étape ne se voit pas dans la fenêtre : elle se ferme et le message reste sur la page.
   const notice = useSentNotice();
   function finish(sent: SentNotice) {
@@ -43,27 +40,11 @@ export default function OrderWindow({ id, onClose, details = false }: { id: numb
     onClose();
   }
 
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) element.showModal();
-    if (!open && element.open) element.close();
-  }, [open]);
-
   return (
     <>
-      <dialog
-        ref={dialog}
-        // Seulement sa propre fermeture : celle d'une fenêtre ouverte dedans (la fiche d'un article) remonte jusqu'ici.
-        onClose={(event) => {
-          if (isOwnCloseEvent(event)) onClose();
-        }}
-        aria-label="Commande"
-        className="order-window border border-line bg-surface p-0 text-ink backdrop:bg-black/70"
-      >
-        {/* Le contenu n'est monté que fenêtre ouverte : chaque ouverture repart de la commande telle qu'elle est. */}
-        <WithFooter>{id !== null ? <OrderWindowBody id={id} onClose={onClose} onSent={finish} details={details} /> : null}</WithFooter>
-      </dialog>
+      <Window open={id !== null} label="Commande" onClose={onClose}>
+        {id !== null ? <OrderWindowBody id={id} onClose={onClose} onSent={finish} details={details} /> : null}
+      </Window>
       {notice.element}
     </>
   );
@@ -74,15 +55,23 @@ function OrderWindowBody({ id, onClose, onSent, details }: { id: number; onClose
 
   if (isError) {
     return (
-      <div className="space-y-4 p-6">
-        <p role="alert">Cette commande est introuvable.</p>
-        <button type="button" className="btn btn-secondary" onClick={onClose}>
-          Fermer
-        </button>
-      </div>
+      <>
+        <WindowHead title="Commande introuvable" onClose={onClose} />
+        <WindowBody>
+          <p role="alert">Elle a peut-être été supprimée, ou l&apos;appareil n&apos;a pas de réseau.</p>
+        </WindowBody>
+      </>
     );
   }
-  if (!order) return <p className="p-6 text-ink-muted">Chargement…</p>;
+  if (!order)
+    return (
+      <>
+        <WindowHead title="Commande" onClose={onClose} />
+        <WindowBody>
+          <Loading />
+        </WindowBody>
+      </>
+    );
 
   // `key` = l'état : quand la commande change d'étape (le bouton vient de servir), la fenêtre se
   // replace sur la nouvelle étape en cours, au lieu de rester sur l'ancienne.
@@ -120,26 +109,23 @@ function OrderContent({ order, onClose, onSent, details }: { order: AdminOrder; 
   const hasPapers = photos || invoice || documentsFor(paper).length > 0;
 
   return (
-    <div>
-      <header className="sticky top-0 z-20 flex items-start justify-between gap-3 border-b border-line border-l-4 border-l-blue bg-surface px-5 py-3">
-        <div className="min-w-0">
-          <h2 className="text-lg">
+    <>
+      <WindowHead
+        title={
+          <>
             Commande {order.reference}
             <OfflineBadge syncedAt={order.offlineSyncedAt} soldAt={order.createdAt} />
-          </h2>
-          <p className="text-sm text-ink-muted">
-            {ORDER_TYPE_LABELS[order.type]} · {formatDate(order.createdAt)}
-          </p>
-          {takenByLabel(order) ? <p className="text-sm font-semibold">{takenByLabel(order)}</p> : null}
-        </div>
-        <button type="button" className="icon-btn shrink-0" aria-label="Fermer la commande" onClick={onClose}>
-          <CloseIcon />
-        </button>
-      </header>
+          </>
+        }
+        sub={[`${ORDER_TYPE_LABELS[order.type]} du ${formatDate(order.createdAt)}`, takenByLabel(order)].filter(Boolean).join(". ")}
+        closeLabel="Fermer la commande"
+        onClose={onClose}
+      />
 
-      <div className="space-y-5 p-5">
+      <WindowBody>
         {steps.length > 0 ? (
-          <OrderStepper
+          <Stepper
+            label="Étapes de la commande"
             steps={steps}
             selected={view === "steps" ? selected : null}
             onSelect={(index) => {
@@ -180,14 +166,15 @@ function OrderContent({ order, onClose, onSent, details }: { order: AdminOrder; 
         {view === "details" ? <OrderDetails order={order} onEdit={() => setView("edit")} onDeleted={onClose} /> : null}
         {view === "edit" ? (
           <div className="space-y-4">
-            <button type="button" className="text-sm text-blue-ink underline" onClick={() => setView("details")}>
-              ← Retour aux détails
+            <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={() => setView("details")}>
+              <ArrowLeftIcon size={16} />
+              Retour aux détails
             </button>
             <EditOrderForm order={order} onDone={() => setView("details")} />
           </div>
         ) : null}
-      </div>
-    </div>
+      </WindowBody>
+    </>
   );
 }
 
@@ -206,19 +193,14 @@ const FINISHED_TEXT: Partial<Record<AdminOrder["status"], string>> = {
 function StepPanel({ order, step, steps, onSent }: { order: AdminOrder; step: OrderStep; steps: OrderStep[]; onSent: (notice: SentNotice) => void }) {
   const canAct = canEdit(useAdminRole(), "/admin/commandes");
   if (step.state === "current") {
-    // En consultation : la fiche du client quand il y en a une, jamais les boutons.
-    if (!canAct) {
-      return order.status === "pending" || order.status === "reserved" ? <CallSheet order={order} /> : <p className="text-ink-muted">Étape en cours : {step.label}.</p>;
-    }
-    // « À confirmer » (le client attend un appel) et « Réservée » (il vient au magasin) : la fiche du
-    // client passe avant les boutons.
-    return order.status === "pending" || order.status === "reserved" ? (
+    // En consultation : la fiche du client, jamais les boutons.
+    if (!canAct) return <CallSheet order={order} />;
+    // Le client et ses articles passent avant les boutons, à chaque étape : on l'appelle, on prépare son colis, on le relance.
+    return (
       <div className="space-y-5">
         <CallSheet order={order} />
         <StepActions order={order} onSent={onSent} />
       </div>
-    ) : (
-      <StepActions order={order} onSent={onSent} />
     );
   }
 

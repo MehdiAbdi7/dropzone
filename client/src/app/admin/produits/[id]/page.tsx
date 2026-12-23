@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
+import { EyeIcon, PackageIcon, PlusIcon } from "@/components/ui/icons";
 import { useAdminProductQuery } from "@/features/admin/api/productsApi";
 import ImageManager from "@/features/admin/products/ImageManager";
 import { useAnnounceBackStep } from "@/features/admin/BackStepContext";
 import { productTrail } from "@/features/admin/products/productTrail";
 import ProductForm from "@/features/admin/products/ProductForm";
 import VariantQuickEdit from "@/features/admin/products/VariantQuickEdit";
+import { HeadButton, PageActions } from "@/features/admin/PageSlots";
 import { CanEdit } from "@/features/admin/ReadOnly";
+import Loading from "@/features/admin/ui/Loading";
 import { draftFromProduct } from "@/features/admin/products/productDraft";
 
 export default function EditProductPage() {
@@ -35,49 +38,45 @@ export default function EditProductPage() {
     return <p role="alert">Ce produit est introuvable.</p>;
   }
   if (!product) {
-    return <p className="text-ink-muted">Chargement…</p>;
+    return <Loading />;
   }
 
   return (
-    <div className="max-w-5xl space-y-4 sm:space-y-6">
-      {/* L'en-tête porte aussi la suppression (23/11) : un petit bouton rouge plutôt qu'une grande carte en bas. */}
+    <div className="space-y-4">
+      <PageActions>
+        {product.status === "published" ? <HeadButton icon={EyeIcon} label="Voir sur la boutique" href={`/produits/${product.slug}`} newTab /> : null}
+        {/* Le stock du produit (20/12) : ses variantes, ses quantités, et sa suppression, sur l'onglet Stock. */}
+        <HeadButton icon={PackageIcon} label="Voir le stock" href={`/admin/produits?q=${encodeURIComponent(product.name)}&detail=${product.id}`} />
+      </PageActions>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Le titre seul (20/12, demande de Mehdi) : la photo se change dans la tuile Photos, pas deux fois sur la page. */}
-        <h1 className="min-w-0 text-xl sm:text-3xl">{product.name}</h1>
-        <div className="flex flex-wrap gap-2">
-          {product.status === "published" ? (
-            <Link href={`/produits/${product.slug}`} className="btn btn-secondary btn-small" target="_blank">
-              Voir sur la boutique
-            </Link>
-          ) : null}
-          {/* Le stock du produit (20/12) : ses variantes, ses quantités, et sa suppression, sur l'onglet Stock. */}
-          <Link href={`/admin/produits?q=${encodeURIComponent(product.name)}&detail=${product.id}`} className="btn btn-secondary btn-small">
-            Voir le stock
-          </Link>
-        </div>
+        <h1 className="min-w-0 text-xl sm:text-xl">{product.name}</h1>
+        {/* Un appareil : un neuf ou une occasion de plus. Un accessoire : ses versions s'enregistrent ensemble, dans leur liste. */}
+        <CanEdit>
+          <div className="flex flex-wrap gap-2">
+            {product.category.kind === "accessory" ? (
+              <Link href={`/admin/produits/${product.id}?liste=neuf${asked ? `&retour=${encodeURIComponent(asked)}` : ""}`} className="btn btn-secondary btn-small gap-1.5">
+                <PlusIcon size={16} />
+                Version
+              </Link>
+            ) : (
+              <>
+                <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={() => setAdding("new")}>
+                  <PlusIcon size={16} />
+                  Neuf scellé
+                </button>
+                <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={() => setAdding("refurbished")}>
+                  <PlusIcon size={16} />
+                  Occasion
+                </button>
+              </>
+            )}
+          </div>
+        </CanEdit>
       </div>
-      {/* Un appareil : un neuf ou une occasion de plus. Un accessoire : ses versions s'enregistrent ensemble, dans leur liste. */}
-      <CanEdit>
-        <div className="flex flex-wrap gap-2">
-          {product.category.kind === "accessory" ? (
-            <Link href={`/admin/produits/${product.id}?liste=neuf${asked ? `&retour=${encodeURIComponent(asked)}` : ""}`} className="btn btn-primary btn-small">
-              + Version
-            </Link>
-          ) : (
-            <>
-              <button type="button" className="btn btn-primary btn-small" onClick={() => setAdding("new")}>
-                + Neuf scellé
-              </button>
-              <button type="button" className="btn btn-primary btn-small" onClick={() => setAdding("refurbished")}>
-                + Occasion
-              </button>
-            </>
-          )}
-        </div>
-      </CanEdit>
       {adding ? <VariantQuickEdit productId={product.id} condition={adding} onClose={stopAdding} /> : null}
       {created ? (
-        <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 font-semibold">
+        <p role="status" className="tone-note" data-tone="green">
           Produit créé.{" "}
           {product.deviceModel
             ? "Sa photo se change dans la Vitrine, avec le crayon sur la case du modèle."
@@ -88,7 +87,7 @@ export default function EditProductPage() {
       ) : null}
 
       {savedAt ? (
-        <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 font-semibold">
+        <p role="status" className="tone-note" data-tone="green">
           Modifications enregistrées.
         </p>
       ) : null}

@@ -2,23 +2,21 @@
 
 import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useState } from "react";
-import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useChangeRepairStatusMutation, type RepairDetail } from "@/features/admin/api/repairsApi";
 import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
 import EditDialog from "@/features/admin/products/EditDialog";
+import PaymentChoice from "@/features/admin/ui/PaymentChoice";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import { confirmText, returnProblem } from "./repairsView";
-
-const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
 // « Rendre l'appareil » (étape 3) : le client récupère son appareil et paie ce qu'il doit. L'argent entre dans la
 // caisse du jour au moment du Rendu, avec le moyen choisi ; sous garantie (ou sans frais), il n'y a rien à payer.
 // Une fois rendu, la fiche ne se modifie plus : le dire avant de valider.
 export default function RepairReturnDialog({ open, repair, onClose }: { open: boolean; repair: RepairDetail; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Rendre ${repair.reference}`} size="sm" onClose={onClose} closeLabel="Annuler">
+    <EditDialog open={open} title="Rendre l'appareil" sub={`${repair.deviceName}, ${repair.reference}`} size="sm" onClose={onClose} closeLabel="Annuler">
       <ReturnBody repair={repair} onDone={onClose} />
     </EditDialog>
   );
@@ -45,17 +43,11 @@ function ReturnBody({ repair, onDone }: { repair: RepairDetail; onDone: () => vo
     <div className="space-y-4">
       {due > 0 ? (
         <>
-          <p className="font-display text-3xl font-bold tabular-nums">{formatPrice(due)}</p>
+          <p className="font-display text-xl font-bold tabular-nums">{formatPrice(due)}</p>
           <p className="text-sm text-ink-muted">À encaisser maintenant. L&apos;argent entre dans la caisse du jour : elle doit être ouverte.</p>
           <fieldset>
             <legend className="label">Moyen de paiement</legend>
-            <div className="segmented">
-              {METHODS.map((value) => (
-                <button key={value} type="button" aria-pressed={method === value} onClick={() => setMethod(value)}>
-                  {PAYMENT_METHOD_LABELS[value]}
-                </button>
-              ))}
-            </div>
+            <PaymentChoice value={method} onChange={setMethod} />
           </fieldset>
         </>
       ) : (

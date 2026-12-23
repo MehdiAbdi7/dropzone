@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { ClockIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { useDeletePartMutation, type PartRow } from "@/features/admin/api/partsApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
 import { errorMessage } from "@/lib/errors";
@@ -40,33 +41,37 @@ export default function PartCard({ part, categoryName, line = false, models }: {
       <PartJournalDialog open={open === "journal"} part={part} onClose={close} />
     </>
   );
-  const stock = out ? (
-    <span className="shrink-0 rounded-full bg-red px-2.5 py-0.5 text-xs font-bold text-on-red">Épuisée</span>
-  ) : (
-    <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-bold tabular-nums">{part.stock} en stock</span>
+  const stock = (
+    <span className="tone-pill" data-tone={out ? "red" : "blue"}>
+      {out ? "Épuisée" : `${part.stock} en stock`}
+    </span>
   );
+  // Un seul geste écrit en toutes lettres, celui de tous les jours ; les autres sont des icônes (23/12) : quatre boutons
+  // pleins par ligne cachaient le nom et le prix de la pièce.
   const actions = (
     <>
       {caps.editsPart ? (
-        <button type="button" className="btn btn-primary btn-small" onClick={() => setOpen("arrival")}>
-          + Arrivage
+        <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={() => setOpen("arrival")}>
+          <PlusIcon size={16} />
+          Arrivage
         </button>
       ) : null}
       {caps.editsPart ? (
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen("edit")}>
-          Modifier
+        <button type="button" className="row-icon" aria-label={`Modifier ${part.name}`} title="Modifier" onClick={() => setOpen("edit")}>
+          <PencilIcon size={18} />
         </button>
       ) : null}
       {caps.seesPartJournal ? (
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen("journal")}>
-          Journal
+        <button type="button" className="row-icon" aria-label={`Journal de ${part.name}`} title="Journal des mouvements" onClick={() => setOpen("journal")}>
+          <ClockIcon size={18} />
         </button>
       ) : null}
       {/* Supprimer (15/12) : Gérant et responsable magasin, les mêmes que pour corriger un stock. */}
       {caps.managesStock ? (
         <ConfirmDialog
-          trigger="Supprimer"
-          triggerClassName="btn btn-small border-red text-red hover:bg-red-soft"
+          trigger={<TrashIcon size={18} />}
+          triggerLabel={`Supprimer ${part.name}`}
+          triggerClassName="row-icon row-icon-danger"
           title={`Supprimer « ${part.name} » ?`}
           confirmLabel="Supprimer"
           onConfirm={remove}
@@ -74,32 +79,33 @@ export default function PartCard({ part, categoryName, line = false, models }: {
           La pièce disparaît pour de bon, avec son journal{part.stock > 0 ? ` et ses ${part.stock} en stock` : ""}. Ce clic ne se défait pas.
         </ConfirmDialog>
       ) : null}
-      {problem ? (
-        <p role="alert" className="field-error w-full">
-          {problem}
-        </p>
-      ) : null}
     </>
   );
+  const failure = problem ? (
+    <p role="alert" className="field-error w-full">
+      {problem}
+    </p>
+  ) : null;
 
+  // Téléphone : le nom sur toute la largeur, le prix et le stock dessous, puis les gestes. Dès la tablette, tout sur une ligne.
   if (line) {
     return (
-      <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-        <div className="min-w-0 flex-1 basis-48">
-          <h3 className="font-display text-sm font-bold leading-snug">{part.name}</h3>
-          <p className="text-xs font-semibold">{partFullState(part)}</p>
-          {models ? <p className="truncate text-xs text-ink-muted">{models}</p> : null}
+      <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3.5 py-3 md:grid-cols-[minmax(0,1fr)_7rem_7rem_auto] md:gap-x-4">
+        <div className="col-span-2 min-w-0 md:col-span-1">
+          <h3 className="font-display text-sm leading-snug font-bold">{part.name}</h3>
+          <p className="text-xs text-ink-muted md:truncate">{[partFullState(part), models].filter(Boolean).join(" · ")}</p>
         </div>
-        {stock}
-        <p className="w-24 shrink-0 text-right text-sm tabular-nums">
+        <p className="font-display text-sm font-bold tabular-nums md:order-3 md:text-right">
           {formatPrice(part.salePrice)}
           {caps.seesPartCost ? (
-            <span className="block text-xs text-ink-muted">
+            <span className="block font-sans text-xs font-normal text-ink-muted">
               achat <Cost>{formatPrice(part.purchasePrice)}</Cost>
             </span>
           ) : null}
         </p>
-        <div className="flex flex-wrap gap-1.5">{actions}</div>
+        <div className="md:order-2">{stock}</div>
+        <div className="col-span-2 flex items-center justify-end gap-1 md:order-4 md:col-span-1">{actions}</div>
+        {failure}
         {dialogs}
       </li>
     );
@@ -109,7 +115,7 @@ export default function PartCard({ part, categoryName, line = false, models }: {
     <li className="card flex flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          {categoryName ? <p className="text-xs font-semibold uppercase tracking-wide text-blue-ink">{categoryName}</p> : null}
+          {categoryName ? <p className="text-xs font-semibold text-blue-ink">{categoryName}</p> : null}
           <h2 className="font-display text-base font-bold leading-snug">{part.name}</h2>
           {partState(part) ? <p className="text-xs font-semibold">{partState(part)}</p> : null}
         </div>
@@ -124,7 +130,8 @@ export default function PartCard({ part, categoryName, line = false, models }: {
         ) : null}
         Vente {formatPrice(part.salePrice)}
       </p>
-      <div className="mt-auto flex flex-wrap gap-1.5">{actions}</div>
+      <div className="mt-auto flex items-center justify-end gap-1">{actions}</div>
+      {failure}
       {dialogs}
     </li>
   );

@@ -3,6 +3,11 @@
 import { useState } from "react";
 import { useTradeInsQuery } from "@/features/admin/api/exchangeApi";
 import TradeInCard from "@/features/admin/exchange/TradeInCard";
+import { SearchIcon, SwapIcon } from "@/components/ui/icons";
+import EmptyState from "@/features/admin/ui/EmptyState";
+import Loading from "@/features/admin/ui/Loading";
+import { PageTools } from "@/features/admin/PageSlots";
+import SearchField from "@/features/admin/ui/SearchField";
 import { errorMessage } from "@/lib/errors";
 
 // Les reprises (lot 5, 15/11) : les téléphones que des clients ont rendus en échange. Une reprise entre en
@@ -22,19 +27,13 @@ export default function TradeInsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="tabbed-title text-2xl sm:text-3xl">Reprises</h1>
-        <p className="text-sm text-ink-muted">Les appareils rendus par les clients : hors du site tant que le prix de revente n&apos;est pas fixé.</p>
-      </div>
-
-      <label className="block lg:w-96">
-        <span className="sr-only">Chercher une reprise</span>
-        <input className="input" type="search" autoComplete="off" maxLength={60} placeholder="Modèle, client, téléphone…" value={text} onChange={(event) => setText(event.target.value)} />
-      </label>
+      <PageTools>
+        <SearchField label="Chercher une reprise" placeholder="Modèle, client, téléphone…" value={text} onChange={setText} />
+      </PageTools>
 
       {published ? (
-        <p role="status" className="rounded-md bg-surface-2 p-3 font-semibold">
-          « {published} » est en vente au prix que tu as fixé : tu la retrouves dans Stock et dans la fiche de son modèle.
+        <p role="status" className="tone-note" data-tone="green">
+          « {published} » est en vente. Vous la retrouvez dans Stock et dans la fiche de son modèle.
         </p>
       ) : null}
 
@@ -43,17 +42,19 @@ export default function TradeInsPage() {
           {errorMessage(list.error)}
         </p>
       ) : list.isLoading ? (
-        <p className="text-ink-muted">Chargement…</p>
+        <Loading />
       ) : shown?.length ? (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {shown.map((tradeIn) => (
             <TradeInCard key={tradeIn.id} tradeIn={tradeIn} onPublished={setPublished} />
           ))}
         </ul>
       ) : (
-        <p className="text-ink-muted">
-          {list.data?.length ? "Aucune reprise ne correspond à cette recherche." : "Aucune reprise à mettre en vente."}
-        </p>
+        <EmptyState
+          icon={list.data?.length ? SearchIcon : SwapIcon}
+          title={list.data?.length ? "Aucune reprise trouvée" : "Aucune reprise en attente"}
+          text={list.data?.length ? "Essayez le modèle, le nom ou le téléphone du client." : "Un appareil repris au Comptoir, onglet Échange, attendra ici son prix de revente."}
+        />
       )}
     </div>
   );

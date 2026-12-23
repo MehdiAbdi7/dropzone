@@ -1,7 +1,7 @@
-import { SearchIcon } from "@/components/ui/icons";
 import type { History, HistoryChannelType } from "@/features/admin/api/historyApi";
 import OrdersPagination from "@/features/admin/orders/OrdersPagination";
 import OrdersSortChoice from "@/features/admin/orders/OrdersSortChoice";
+import SearchField from "@/features/admin/ui/SearchField";
 import { formatPrice } from "@/lib/format";
 import { CHANNEL_LABELS, CHANNEL_ORDER } from "./HistoryChannels";
 import HistoryOrders from "./HistoryOrders";
@@ -48,42 +48,26 @@ export default function HistoryOrdersPanel({
 
   return (
     <div className="space-y-3">
-      <div className="card grid gap-3 p-3 md:grid-cols-2 xl:flex xl:items-center">
-        <label className="min-w-0 xl:w-60">
-          <span className="sr-only">Mode de vente</span>
-          <select
-            className="admin-select w-full font-semibold"
-            value={type ?? ALL_CHANNELS}
-            onChange={(event) => onType(event.target.value === ALL_CHANNELS ? undefined : (event.target.value as HistoryChannelType))}
-          >
-            <option value={ALL_CHANNELS}>Toutes les ventes</option>
-            {CHANNEL_ORDER.map((channel) => (
-              <option key={channel} value={channel}>
-                {CHANNEL_LABELS[channel]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="admin-search min-w-0 xl:flex-1">
-          <span className="sr-only">{repairs ? "Chercher une réparation" : "Chercher une vente"}</span>
-          <SearchIcon size={18} />
-          <input
-            className="input"
-            type="search"
-            placeholder={repairs ? "Numéro, téléphone ou nom…" : "Nom ou téléphone du client, numéro…"}
-            value={q}
-            onChange={(event) => onQ(event.target.value)}
-          />
-        </label>
-        {repairs ? null : (
-          <div className="md:col-span-2 xl:col-span-1">
-            <OrdersSortChoice sort={list.sort} onChange={(sort) => onList({ sort })} />
-          </div>
-        )}
+      <div className="tools">
+        <select
+          className="admin-select w-full sm:w-auto"
+          aria-label="Mode de vente"
+          value={type ?? ALL_CHANNELS}
+          onChange={(event) => onType(event.target.value === ALL_CHANNELS ? undefined : (event.target.value as HistoryChannelType))}
+        >
+          <option value={ALL_CHANNELS}>Toutes les ventes</option>
+          {CHANNEL_ORDER.map((channel) => (
+            <option key={channel} value={channel}>
+              {CHANNEL_LABELS[channel]}
+            </option>
+          ))}
+        </select>
+        {repairs ? null : <OrdersSortChoice sort={list.sort} onChange={(sort) => onList({ sort })} />}
+        <SearchField label={repairs ? "Chercher une réparation" : "Chercher une vente"} placeholder="Numéro, téléphone ou nom…" value={q} onChange={onQ} />
       </div>
 
       {!repairs && data.ordersTruncated ? (
-        <p role="status" className="card border-amber p-3 text-sm">
+        <p role="status" className="tone-note" data-tone="amber">
           Seules les 500 commandes les plus récentes sont listées à l&apos;écran. Les chiffres comptent toute la période, et la
           feuille imprimée contient toutes les ventes.
         </p>

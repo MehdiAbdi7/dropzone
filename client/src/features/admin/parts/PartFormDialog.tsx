@@ -20,7 +20,7 @@ const digits = (text: string) => text.replace(/\D/g, "");
 // correction, qui laissent une trace dans le journal.
 export default function PartFormDialog({ open, part, onClose }: { open: boolean; part: PartRow; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Modifier : ${part.name}`} size="sm" onClose={onClose} closeLabel="Annuler">
+    <EditDialog open={open} title="Modifier la pièce" sub={part.name} size="sm" onClose={onClose} closeLabel="Annuler">
       <PartForm part={part} onDone={onClose} />
     </EditDialog>
   );
@@ -110,7 +110,7 @@ export function PartForm({
             </button>
           ))}
         </div>
-        {categories?.length === 0 ? <p className="text-sm text-ink-muted">Aucune catégorie : crée-en une d&apos;abord dans l&apos;onglet « Catégories ».</p> : null}
+        {categories?.length === 0 ? <p className="text-sm text-ink-muted">Aucune catégorie : créez-en une d&apos;abord dans l&apos;onglet « Catégories ».</p> : null}
       </fieldset>
       <label className="block text-sm font-semibold">
         <span className="label">Nom de la pièce</span>
@@ -129,7 +129,7 @@ export function PartForm({
       </div>
       {edited ? (
         <p className="text-sm text-ink-muted">
-          Le prix d&apos;achat est une moyenne recalculée à chaque arrivage : ne le change ici que pour corriger une erreur. Le stock se change par
+          Le prix d&apos;achat est une moyenne recalculée à chaque arrivage : ne le changez ici que pour corriger une erreur. Le stock se change par
           « + Arrivage » ou « Journal ».
         </p>
       ) : (

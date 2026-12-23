@@ -16,6 +16,15 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
   technician: "Technicien",
 };
 
+// Ce que chaque rôle fait, en une phrase (23/12) : le reflet court de la table d'accès (features/admin/access.ts).
+export const ROLE_HINTS: Record<StaffRole, string> = {
+  admin: "Tout le back-office, les prix d'achat et les comptes.",
+  store_manager: "La caisse : vendre, échanger, prendre une réparation, remettre une réservation.",
+  order_manager: "Les commandes du site : appeler, expédier, encaisser.",
+  seller: "Vendre au comptoir et suivre les réparations.",
+  technician: "L'atelier : réparer, et remettre en état les reprises.",
+};
+
 // Les rôles qu'on peut donner à un compte : jamais « admin », il n'y a qu'un Gérant (13/12).
 // `seller` n'est plus proposé (16/12) : quatre comptes, Gérant, Magasin, Commandes, Technicien.
 export const NEW_ROLES = ["store_manager", "order_manager", "technician"] as const;

@@ -34,7 +34,7 @@ export const recoveredTotal = (lines: DismantleLine[]) => lines.reduce((sum, lin
 // Ce qui part vers l'API, ou pourquoi on ne peut pas encore valider.
 export function dismantleBody(lines: DismantleLine[]) {
   const fail = (error: string) => ({ parts: [], error });
-  if (lines.length === 0) return fail("Choisis au moins une pièce récupérée.");
+  if (lines.length === 0) return fail("Choisissez au moins une pièce récupérée.");
   for (const line of lines) {
     const name = line.name.trim();
     if (!name || name.length > 80) return fail("Chaque pièce a un nom, de 80 caractères au maximum.");
@@ -42,7 +42,7 @@ export function dismantleBody(lines: DismantleLine[]) {
     if (price(line.unitCost) === null) return fail(`« ${name} » : le prix d'achat, en dinars.`);
     if (line.health !== "" && Number(line.health) > 100) return fail(`« ${name} » : la santé va de 0 à 100 %.`);
   }
-  if (new Set(lines.map(identity)).size !== lines.length) return fail("La même pièce au même état figure deux fois : change la quantité.");
+  if (new Set(lines.map(identity)).size !== lines.length) return fail("La même pièce au même état figure deux fois : changez la quantité.");
   const parts = lines.map((line) => ({
     name: line.name.trim(),
     categoryId: line.categoryId,

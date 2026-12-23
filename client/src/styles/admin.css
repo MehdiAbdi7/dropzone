@@ -9,37 +9,39 @@
     --admin-shadow: 0 1px 2px rgb(10 11 20 / 0.04), 0 14px 30px -22px rgb(20 55 216 / 0.22);
     --admin-shadow-hover: 0 1px 2px rgb(10 11 20 / 0.05), 0 20px 36px -22px rgb(20 55 216 / 0.38);
     --admin-bar: rgb(255 255 255 / 0.78);
+    /* Le vert de « c'est fini », lisible en petit texte (5,4:1 sur blanc). */
+    --ok: var(--green-deep);
   }
   [data-theme="dark"] .admin-skin {
     --admin-line: rgb(255 255 255 / 0.08);
     --admin-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 18px 36px -26px rgb(0 0 0 / 0.9);
     --admin-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 22px 40px -24px rgb(51 88 255 / 0.55);
     --admin-bar: rgb(14 15 26 / 0.78);
+    --ok: var(--green);
   }
 
-  /* Les cartes : pas de flou, une surface unie, une fine bordure, une ombre douce. */
-  /* Le décor néon du site sur chaque carte (12/12, demande de Mehdi) : traits bleus en haut à gauche, rouges en bas à
-     droite, une lueur et le bord allumé. Peint dans le fond de la carte, et non sur `::after` comme `.neon-deco` : celui-ci
-     demande `isolation`, qui enfermerait sous le bloc suivant les listes déroulantes ouvertes depuis une carte.
-     Plus petit et plus doux que sur le site : un outil de travail.
-     Les traits, sur les grands blocs seulement depuis le 23/12 : sur une ligne, une tuile ou un tableau, ils passaient
-     sur le texte et les prix. La lueur et le bord allumé restent partout. */
+  /* Les cartes (refaites le 23/12) : une surface unie, une fine bordure, une ombre douce. Le décor néon du site (traits bleus
+     en haut à gauche, rouges en bas à droite) n'est que sur les grands blocs, `section` et `form` : sur chaque ligne et
+     chaque tuile, il passait sur le texte et tout se ressemblait. Il est peint dans le fond, et non sur `::after` comme
+     `.neon-deco` : celui-ci demande `isolation`, qui enfermerait sous le bloc suivant les listes ouvertes depuis une carte. */
   .admin-skin .card {
-    --card-lines-left: none;
-    --card-lines-right: none;
     border: 1px solid var(--admin-line);
-    background:
-      var(--card-lines-left) left top / min(32%, 4.5rem) auto no-repeat,
-      var(--card-lines-right) right bottom / min(32%, 4.5rem) auto no-repeat,
-      radial-gradient(10rem 7.5rem at 0 0, rgb(51 88 255 / 0.13), transparent 70%),
-      radial-gradient(10rem 7.5rem at 100% 100%, rgb(255 46 77 / 0.1), transparent 70%),
-      var(--surface);
+    border-radius: 18px;
+    background: var(--surface);
     backdrop-filter: none;
-    box-shadow: var(--admin-shadow), var(--neon-edge);
+    box-shadow: var(--admin-shadow);
   }
   .admin-skin :is(section, form).card {
-    --card-lines-left: var(--neon-lines-left);
-    --card-lines-right: var(--neon-lines-right);
+    background:
+      var(--neon-lines-left) left top / 2.75rem auto no-repeat,
+      var(--neon-lines-right) right bottom / 2.75rem auto no-repeat,
+      radial-gradient(14rem 9rem at 0 0, rgb(51 88 255 / 0.12), transparent 70%),
+      radial-gradient(14rem 9rem at 100% 100%, rgb(255 46 77 / 0.09), transparent 70%),
+      var(--surface);
+  }
+  /* Une carte dont le texte va jusque dans les coins : pas de traits. */
+  .admin-skin section.card.card-quiet {
+    background: var(--surface);
   }
   /* Une carte qui se clique (ligne de commande, tuile) se soulève un peu et prend un bord bleuté. */
   .admin-skin button.card,
@@ -52,7 +54,7 @@
   .admin-skin button.card:not(:disabled):hover,
   .admin-skin a.card:hover {
     border-color: color-mix(in srgb, var(--blue) 45%, var(--admin-line));
-    box-shadow: var(--admin-shadow-hover), var(--neon-edge);
+    box-shadow: var(--admin-shadow-hover);
   }
 
   /* La barre latérale (ordinateur) : le logo en haut, qui est connecté, puis les sections. À la marque comme la barre
@@ -95,53 +97,156 @@
       object-fit: contain;
     }
   }
-  /* Le titre d'un groupe de liens (barre latérale et menu de l'avatar, 02/12), en bleu avec un filet qui s'éteint
-     (03/12) : les groupes se repèrent d'un coup d'œil. */
+  /* Le titre d'un groupe de liens (barre latérale et menu de l'avatar) : bleu, discret, sans capitales (23/12). */
   .admin-nav-title {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.9rem 0.75rem 0.4rem;
+    padding: 0.9rem 0.6rem 0.3rem;
     color: var(--blue-ink);
-    font-size: 11.5px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 0.78rem;
+    font-weight: 700;
   }
-  .admin-nav-title::after {
-    content: "";
-    flex: 1;
-    height: 2px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, var(--blue), transparent);
-    opacity: 0.6;
+
+  /* La signature du back-office (23/12) : un tube de néon allumé dit « c'est ici ». Le même partout : la page en cours dans
+     le menu, une étape des commandes, ce qui attend sur le tableau de bord. `--glow` : sa couleur. Sur fond clair, un tube
+     blanc ne se verrait pas : il prend la couleur, et sa lumière baisse. */
+  .admin-skin {
+    --glow: var(--brand-blue);
+    --tube-core: var(--glow);
+    --tube-shadow: 0 0 10px color-mix(in srgb, var(--glow) 45%, transparent);
   }
+  .neon-tube {
+    --tube-core: var(--glow);
+    --tube-shadow: 0 0 10px color-mix(in srgb, var(--glow) 45%, transparent);
+    border-radius: 99px;
+    background: var(--tube-core);
+    box-shadow: var(--tube-shadow);
+  }
+  [data-theme="dark"] .neon-tube,
+  [data-theme="dark"] .admin-nav-link[aria-current="page"]::before {
+    --tube-core: color-mix(in srgb, var(--glow) 38%, #fff);
+    --tube-shadow: 0 0 4px var(--glow), 0 0 14px 1px var(--glow), 0 0 30px 3px color-mix(in srgb, var(--glow) 55%, transparent);
+  }
+
   .admin-nav-link {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
+    gap: 0.5rem;
+    min-height: 40px;
+    padding: 0.2rem 0.6rem 0.2rem 0.3rem;
     border-radius: 12px;
     color: var(--ink-muted);
-    font-size: 0.925rem;
+    font-size: 0.875rem;
     font-weight: 600;
     white-space: nowrap;
+    transition:
+      background-color 150ms,
+      color 150ms;
+  }
+  .admin-nav-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    color: var(--ink-muted);
     transition:
       background-color 150ms,
       color 150ms,
       box-shadow 150ms;
   }
+  .admin-nav-badge {
+    margin-left: auto;
+  }
   .admin-nav-link:hover {
-    background: var(--surface-2);
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
     color: var(--ink);
   }
-  /* La page affichée : une pastille bleue pleine, avec une lueur douce dessous. */
+  .admin-nav-link:hover .admin-nav-icon {
+    color: var(--ink);
+  }
   .admin-nav-link[aria-current="page"] {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--brand-blue) 26%, transparent), color-mix(in srgb, var(--brand-blue) 4%, transparent) 90%);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .admin-nav-link[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    bottom: 7px;
+    left: -10px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--tube-core);
+    box-shadow: var(--tube-shadow);
+  }
+  .admin-nav-link[aria-current="page"] .admin-nav-icon {
     background: var(--blue);
     color: var(--on-brand);
-    box-shadow: 0 12px 22px -12px var(--blue);
+    box-shadow: 0 6px 18px -6px var(--blue);
+  }
+  /* Le panneau « Plus » du téléphone : les mêmes cases que le menu de l'ordinateur. */
+  .more-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.9rem 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  .more-tile .admin-nav-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    background: var(--blue-soft);
+    color: var(--blue-ink);
+  }
+  .more-tile[aria-current="page"] {
+    border-color: var(--blue);
+  }
+  .more-tile[aria-current="page"] .admin-nav-icon {
+    background: var(--blue);
+    color: var(--on-brand);
+  }
+
+  /* À droite de la barre du haut : les trois boutons du poste dans une capsule, puis la personne et son menu. */
+  .topbar-tools {
+    display: flex;
+    align-items: center;
+  }
+  @media (min-width: 640px) {
+    .topbar-tools {
+      padding-inline: 2px;
+      border: 1px solid var(--admin-line);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+    }
+  }
+  .topbar-person {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 2px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 150ms;
+  }
+  @media (min-width: 1280px) {
+    .topbar-person {
+      padding-right: 0.75rem;
+      border-color: var(--admin-line);
+      background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+    }
+    .topbar-person:hover {
+      background: var(--surface-2);
+    }
   }
 
   /* La barre du haut : translucide, elle laisse deviner la page qui défile dessous. Bord à bord et sans arrondi
@@ -197,7 +302,6 @@
       background: var(--surface);
     }
     .admin-topbar {
-      padding-inline: 44px 48px;
       background: var(--surface);
       backdrop-filter: none;
     }
@@ -243,7 +347,7 @@
     }
   }
 
-  /* L'avatar : les initiales dans un rond teinté du bleu de la marque. */
+  /* L'avatar : un rond teinté du bleu de la marque. */
   .admin-avatar {
     display: inline-grid;
     place-items: center;
@@ -307,12 +411,13 @@
     text-transform: uppercase;
     white-space: nowrap;
   }
-  .admin-table tbody td {
+  .admin-table tbody :is(td, th) {
     padding: 0.9rem 1rem;
+    text-align: left;
     border-bottom: 1px solid var(--admin-line);
     vertical-align: middle;
   }
-  .admin-table tbody tr:last-child td {
+  .admin-table tbody tr:last-child :is(td, th) {
     border-bottom: 0;
   }
   .admin-table tbody tr {
@@ -388,24 +493,15 @@
 /* ---------- Les titres en bleu (03/12, demande de Mehdi : « qu'on se retrouve facilement ») ----------
    Titres de page et de bloc, titres des champs de formulaire, en-têtes des tableaux, et `.admin-title` pour un titre
    qui n'est pas une balise de titre. Écrit hors de `@layer` : il passe devant les classes de couleur posées sur ces
-   titres. Exceptions : le nom d'une série sur son affiche (blanc) et la facture (une feuille de papier, en noir). */
-.admin-skin :is(h1, h2, h3, legend, .label, .admin-title):not(.series-title, .invoice-paper *),
+   titres. Exceptions : le nom d'une série sur son affiche et celui d'un rayon
+   de la boutique (blancs, comme sur le site), et la facture (une feuille de papier, en noir). */
+.admin-skin :is(h1, h2, h3, legend, .label, .admin-title):not(.series-title, .category-card *, .invoice-paper *),
 .admin-skin label:has(.input),
 .admin-skin :is(.admin-table, .table) thead th {
   color: var(--blue-ink);
 }
-/* Sous des sous-onglets, le titre de la page répétait l'onglet allumé : il reste pour les lecteurs d'écran. Un rôle qui
-   n'a qu'un onglet n'a pas la rangée, et garde donc son titre. */
-.admin-skin main > nav ~ * .tabbed-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 /* Le titre de la page porte en plus un court filet au dégradé de la marque. */
-.admin-skin main h1:not(.invoice-paper *)::after {
+.admin-skin main h1:not(.invoice-paper *, .page-head *)::after {
   content: "";
   display: block;
   width: 3rem;
@@ -415,39 +511,429 @@
   background: var(--gradient-brand);
 }
 
-/* ---------- Le comptoir (10/12) : sur ordinateur, la page ne défile pas ----------
-   La hauteur de l'écran est répartie de haut en bas : chaque étage prend la place qui reste (flex + min-height: 0),
-   et ce sont les photos qui rétrécissent. Sur téléphone et tablette, la page défile normalement. Hors de `@layer`,
-   pour passer devant les classes de mise en page. */
-.counter {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-@media (min-width: 64rem) {
-  body:has(.counter) {
-    height: 100dvh;
-    overflow: hidden;
+/* ---------- La refonte du 23/12 : les briques communes ----------
+   Chaque page est faite des mêmes morceaux, toujours à la même place : l'en-tête (`page-head`), les outils (`tools`),
+   les chiffres (`stat-tile`), les listes, et une vraie réponse quand il n'y a rien (`empty-state`). */
+@layer components {
+  /* La couleur d'un sens (features/admin/ui/tone.ts) : `--tone` pour le texte et l'icône, `--tone-soft` pour le fond. */
+  .admin-skin [data-tone="red"] {
+    --tone: var(--red);
+    --tone-soft: var(--red-soft);
   }
-  /* L'enveloppe de la transition de page, entre le body et le back-office. */
-  body:has(.counter) > div,
-  body:has(.counter) .admin-skin {
-    min-height: 0;
-    overflow: hidden;
+  .admin-skin [data-tone="amber"] {
+    --tone: var(--amber);
+    --tone-soft: var(--amber-soft);
   }
-  .admin-skin:has(.counter) > div {
-    min-height: 0;
+  .admin-skin [data-tone="blue"] {
+    --tone: var(--blue-ink);
+    --tone-soft: var(--blue-soft);
   }
-  .admin-skin main:has(.counter) {
+  .admin-skin [data-tone="green"] {
+    --tone: var(--ok);
+    --tone-soft: color-mix(in srgb, var(--ok) 13%, transparent);
+  }
+  .admin-skin [data-tone="muted"] {
+    --tone: var(--ink-muted);
+    --tone-soft: var(--surface-2);
+  }
+
+  /* L'icône de la page, dans un carré éclairé comme l'enseigne : bleu à gauche, rouge à droite. */
+  .page-tile {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    border: 1px solid transparent;
+    background:
+      linear-gradient(135deg, color-mix(in srgb, var(--brand-blue) 14%, var(--surface)), var(--surface) 55%, color-mix(in srgb, var(--brand-red) 12%, var(--surface))) padding-box,
+      var(--gradient-brand) border-box;
+    color: var(--blue-ink);
+  }
+
+  /* L'en-tête d'une page. Téléphone et tablette : le titre et les boutons sur une ligne, les onglets dessous. */
+  .page-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title actions" "tabs tabs" "tools tools";
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .page-head-title {
+    grid-area: title;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  /* Sur téléphone, la barre du bas montre déjà l'icône de la page : le titre garde sa place, sur deux lignes s'il est long. */
+  .page-head-title h1,
+  .page-head-title p:first-child {
+    text-wrap: balance;
+  }
+  @media (max-width: 639px) {
+    .page-head-title > .page-tile {
+      display: none;
+    }
+  }
+  .page-head-tabs {
+    grid-area: tabs;
+    min-width: 0;
+  }
+  .page-head-tools {
+    grid-area: tools;
+    min-width: 0;
+  }
+  .page-head-tabs:empty,
+  .page-head-tools:empty {
+    display: none;
+  }
+  .page-head-actions {
+    grid-area: actions;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  .head-btn {
+    padding-inline: 0.8rem;
+    white-space: nowrap;
+  }
+  @media (min-width: 640px) {
+    .head-btn {
+      padding-inline: 1rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    /* Le titre est dans la barre du haut : ici il ne reste qu'aux lecteurs d'écran, et la rangée disparaît quand la page
+       n'a ni onglet ni bouton. */
+    .page-head {
+      grid-template-areas: "tabs actions" "tools tools";
+      margin-bottom: 1.25rem;
+    }
+    .page-head-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .page-head:has(> .page-head-tabs:empty):has(> .page-head-actions:empty):has(> .page-head-tools:empty) {
+      margin-bottom: 0;
+    }
+  }
+  /* Assez de place : onglets, recherche et boutons sur une seule rangée. */
+  @media (min-width: 1280px) {
+    .page-head {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "tabs tools actions";
+    }
+    /* Sans bouton à droite, la recherche va jusqu'au bord. */
+    .page-head:has(> .page-head-actions:empty) {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: "tabs tools";
+    }
+    .page-head-actions:empty {
+      display: none;
+    }
+    .page-head-tools > .tools {
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+    }
+  }
+  /* À la souris, un bouton ou un champ n'a pas besoin de la taille d'un doigt (23/12, demande de Mehdi : moins gros). */
+  @media (min-width: 1024px) and (hover: hover) {
+    .admin-skin :is(.btn, .input, .admin-select):not(.btn-small, .ticket-submit) {
+      min-height: 40px;
+      font-size: 0.875rem;
+    }
+  }
+
+  /* Les outils d'une liste : onglets et filtres à gauche, recherche à droite. Une rangée nue, sans carte autour : la liste
+     dessous est ce qu'on vient voir. */
+  .tools {
     display: flex;
     flex-direction: column;
-    min-height: 0;
-    padding-block: 1rem;
+    gap: 0.625rem;
   }
-  .counter {
-    min-height: 0;
+  @media (min-width: 640px) {
+    .tools {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tools > .tools-search {
+      flex: 1 1 14rem;
+      max-width: 24rem;
+      margin-left: auto;
+    }
+  }
+
+  /* Une icône teintée de la couleur de ce qu'elle dit. */
+  .tone-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: var(--tone-soft);
+    color: var(--tone);
+  }
+
+  .stat-tile {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: flex-start;
+    gap: 0.875rem;
+    padding: 1rem;
+    text-align: left;
+  }
+  .stat-value {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: break-word;
+  }
+  @media (min-width: 1280px) {
+    .stat-value {
+      font-size: 1.2rem;
+    }
+  }
+  /* Deux tuiles côte à côte sur un téléphone : l'icône passe au-dessus, le chiffre garde toute la largeur. */
+  @media (max-width: 639px) {
+    .stat-tile {
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0.875rem;
+    }
+    .stat-tile > :last-child {
+      width: 100%;
+    }
+    .stat-tile .tone-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+    }
+    .stat-value {
+      font-size: 1.125rem;
+    }
+  }
+
+  .setting-tile {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 1rem;
+    text-align: left;
+  }
+  .setting-tile:not(:disabled) {
+    cursor: pointer;
+  }
+  .setting-tile:disabled {
+    opacity: 0.55;
+  }
+
+  /* Où en est une commande ou une réparation : le nom de l'étape et son rail. */
+  .step-badge {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+  .step-badge-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--tone);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .step-badge-label::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    background: currentColor;
+    box-shadow: 0 0 0 3px var(--tone-soft);
+  }
+  .step-rail {
+    display: flex;
+    min-width: 6.5rem;
+    gap: 3px;
+  }
+  .step-rail > span {
     flex: 1;
-    gap: 0.5rem;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--line);
+  }
+  .step-rail > [data-state="done"] {
+    background: var(--blue);
+  }
+  .step-rail > [data-state="current"] {
+    background: var(--tone);
+  }
+
+  /* Un mot dans une pastille teintée : une quantité, un état, un rôle. */
+  .tone-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: var(--tone-soft);
+    color: var(--tone);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  /* Un message sur toute la largeur : c'est fait (vert), attention (ambre), ça n'a pas marché (rouge). */
+  .tone-note {
+    padding: 0.75rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+    border-radius: 14px;
+    background: var(--tone-soft);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  /* Le nombre de nouveautés, dans un onglet. */
+  .count-badge {
+    min-width: 1.4rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: var(--red);
+    color: var(--on-red);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Un geste secondaire au bout d'une ligne : une icône seule, 44 px pour le doigt, 38 px à la souris. */
+  .row-icon {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: var(--ink-muted);
+    transition:
+      background-color 150ms,
+      color 150ms;
+  }
+  @media (hover: hover) and (min-width: 1024px) {
+    .row-icon {
+      width: 38px;
+      height: 38px;
+    }
+  }
+  .row-icon:not(:disabled) {
+    cursor: pointer;
+  }
+  .row-icon:not(:disabled):hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .row-icon-danger:not(:disabled):hover {
+    background: var(--red-soft);
+    color: var(--red);
+  }
+  .row-icon:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* Une notification : l'icône et la commande ouvrent la fiche, la coche la marque « Vu ». */
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.75rem 0.5rem 0.75rem 0.875rem;
+    border: 1px solid var(--admin-line);
+    border-radius: 14px;
+    background: var(--surface);
+    transition: border-color 150ms;
+  }
+  .notice:hover {
+    border-color: color-mix(in srgb, var(--blue) 45%, var(--admin-line));
+  }
+  .notice-seen {
+    opacity: 0.6;
+  }
+
+  /* Un tableau dont les lignes ne s'ouvrent pas. */
+  .admin-table-static tbody tr {
+    cursor: default;
+  }
+
+  /* Une liste vide : une icône, ce qui se passe, quoi faire. */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 13rem;
+    padding: 2rem 1.25rem;
+    border: 1px dashed color-mix(in srgb, var(--blue-ink) 28%, var(--line));
+    border-radius: var(--radius-card);
+    text-align: center;
+  }
+  .card > .empty-state {
+    border: 0;
+  }
+  .empty-state-icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 0.4rem;
+    border-radius: 20px;
+    background: var(--blue-soft);
+    color: var(--blue-ink);
+  }
+
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 8rem;
+    color: var(--ink-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .loading-ring {
+    width: 20px;
+    height: 20px;
+    border-radius: 99px;
+    background: conic-gradient(from 90deg, transparent, var(--brand-blue), var(--brand-violet), var(--brand-red));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+    animation: loading-turn 0.9s linear infinite;
+  }
+  @keyframes loading-turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loading-ring {
+      animation-duration: 3s;
+    }
   }
 }
 
@@ -497,13 +983,41 @@
 /* Le texte de la page Statistiques est plus grand (16/12) : on la lit de loin, au comptoir. Hors des couches pour
    passer devant les tailles de Tailwind, y compris celles des morceaux repris de l'Historique. */
 .stats .text-xs {
-  font-size: 0.875rem;
-  line-height: 1.35rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
 }
 .stats .text-sm,
-.stats .segmented button,
 .stats .admin-table,
 .stats .input {
-  font-size: 1rem;
-  line-height: 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.4rem;
+}
+
+/* Une rangée de choix tient sur une ligne (23/12, FitChoices.tsx) : trop large, elle se resserre d'un cran à la fois. Hors des
+   couches : ces tailles passent devant celles du composant. */
+.admin-skin :is(.segmented, .chip-line, .chip-scroll)[data-fit] {
+  gap: 0;
+}
+.admin-skin :is(.chip-line, .chip-scroll)[data-fit] {
+  gap: 0.25rem;
+}
+.admin-skin :is(.segmented, .chip-line, .chip-scroll)[data-fit] > * {
+  gap: 0.25rem;
+  padding-inline: 0.6rem;
+  font-size: min(0.8125rem, 13px);
+}
+.admin-skin :is(.segmented, .chip-line, .chip-scroll)[data-fit="2"] > * {
+  padding-inline: 0.4rem;
+  font-size: 0.75rem;
+}
+.admin-skin :is(.segmented, .chip-line, .chip-scroll)[data-fit="3"] > * {
+  padding-inline: 0.2rem;
+  font-size: 0.6875rem;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 639px) {
+  .admin-skin .segmented[data-fit="1"] > * {
+    padding-inline: 0.35rem;
+    font-size: 0.75rem;
+  }
 }

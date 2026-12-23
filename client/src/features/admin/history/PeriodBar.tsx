@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { friendlyTitle, reachesToday, shiftView, viewRange, type HistoryView, type ViewKind } from "./historyView";
 
 const KIND_TABS: { kind: ViewKind; label: string }[] = [
@@ -28,7 +29,7 @@ export default function PeriodBar({ view, today, onChange }: Props) {
   const day = (value: string) => (value > today ? today : value);
 
   return (
-    <div className="card flex flex-col gap-2 p-2 sm:p-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
       {/* Des boutons à bascule (aria-pressed), pas des onglets : il n'y a pas de panneau par bouton. */}
       <div role="group" aria-label="Durée de la période" className="segmented max-[359px]:[&>button]:px-1">
         {KIND_TABS.map((tab) => (
@@ -54,7 +55,7 @@ export default function PeriodBar({ view, today, onChange }: Props) {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <button type="button" className="btn btn-secondary btn-small h-11 w-11 shrink-0 px-0 text-lg" aria-label="Période précédente" onClick={() => onChange(shiftView(view, -1))}>
-              ←
+              <ArrowLeftIcon size={18} />
             </button>
             {/* Le nom de la période, avec le vrai champ date posé dessus, transparent : sur iPhone, toucher le nom touche
                 le champ, et c'est lui qui ouvre le calendrier (un calendrier caché ouvert par un bouton n'y marche pas).
@@ -83,7 +84,7 @@ export default function PeriodBar({ view, today, onChange }: Props) {
               disabled={atToday}
               onClick={() => onChange(shiftView(view, 1))}
             >
-              →
+              <ArrowRightIcon size={18} />
             </button>
           </div>
           {/* Le retour au présent, seulement quand on n'y est plus : sur sa propre ligne sur téléphone, pour que les flèches

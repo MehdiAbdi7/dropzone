@@ -8,6 +8,7 @@ import ColorTag from "@/features/admin/ColorTag";
 import { useCanEdit } from "@/features/admin/ReadOnly";
 import { formatOptions, formatPrice } from "@/lib/format";
 import { stockGroups } from "./stockGroups";
+import Loading from "@/features/admin/ui/Loading";
 
 // Le détail d'un stock (10/12, demande de Mehdi : voir la quantité de chaque chose), rangé par état puis par couleur
 // (11/12) : une ligne par variante, ruptures comprises (20/12, pour les réapprovisionner). Toucher une ligne ouvre
@@ -27,8 +28,8 @@ export default function StockVariants({
 }) {
   const { data, isError } = useAdminProductQuery(productId);
   const canEdit = useCanEdit();
-  if (isError) return <p role="alert" className="field-error">Le détail ne répond pas, réessaie.</p>;
-  if (!data) return <p className="text-sm text-ink-muted">Chargement…</p>;
+  if (isError) return <p role="alert" className="field-error">Le détail ne répond pas, réessayez.</p>;
+  if (!data) return <Loading />;
   const groups = stockGroups(data.variants, { empty: true });
   const inPlace = data.category.kind !== "accessory";
   // Les ajouts : un neuf ou une occasion pour un appareil ; une version d'accessoire s'ajoute dans sa fiche.
@@ -63,9 +64,9 @@ export default function StockVariants({
       {adds}
       {groups.map((group) => (
         <section key={group.condition} className="space-y-2">
-          <h3 className="flex items-baseline justify-between gap-2 text-xs font-bold tracking-wide text-ink-muted uppercase">
+          <h3 className="flex items-baseline justify-between gap-2 text-base">
             {CONDITION_LABELS[group.condition]}
-            <span className="tabular-nums">{group.total} en stock</span>
+            <span className="font-sans text-sm font-semibold text-ink-muted tabular-nums">{group.total} en stock</span>
           </h3>
           <div className="overflow-hidden rounded-xl border border-line bg-surface">
             {group.colors.map(({ color, lines }) => (
@@ -86,9 +87,9 @@ export default function StockVariants({
                             <span className="block truncate text-sm font-semibold">{formatOptions(options) || "Modèle unique"}</span>
                             {variant.reference ? <span className="block truncate text-xs text-ink-muted">{variant.reference}</span> : null}
                           </span>
-                          <span className="shrink-0 text-right tabular-nums">
-                            <span className="block text-sm font-semibold">{formatPrice(variant.price)}</span>
-                            <span className="block text-xs text-ink-muted">× {variant.stock}</span>
+                          <span className="shrink-0 text-sm font-semibold tabular-nums">{formatPrice(variant.price)}</span>
+                          <span className="tone-pill w-18 shrink-0 justify-center tabular-nums" data-tone={variant.stock > 0 ? "blue" : "red"}>
+                            {variant.stock > 0 ? `× ${variant.stock}` : "Épuisé"}
                           </span>
                           <Chevron />
                         </Row>

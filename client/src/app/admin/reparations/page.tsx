@@ -4,7 +4,7 @@ import { Suspense, useState, useSyncExternalStore } from "react";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import PendingList from "@/features/admin/PendingList";
 import { useRepairCountsQuery, useRepairsQuery } from "@/features/admin/api/repairsApi";
-import { ListIcon, SearchIcon } from "@/components/ui/icons";
+import { ListIcon, PlusIcon } from "@/components/ui/icons";
 import RepairCreateForm from "@/features/admin/repairs/RepairCreateForm";
 import RepairsTodayDialog from "@/features/admin/repairs/RepairsTodayDialog";
 import RepairWindow from "@/features/admin/repairs/RepairWindow";
@@ -12,6 +12,8 @@ import RepairsTable from "@/features/admin/repairs/RepairsTable";
 import RepairsTabs, { type RepairsTab } from "@/features/admin/repairs/RepairsTabs";
 import { parseRepairSearch, repairCapabilities } from "@/features/admin/repairs/repairsView";
 import { useRepairWindow } from "@/features/admin/repairs/useRepairWindow";
+import { HeadButton, PageActions, PageTools } from "@/features/admin/PageSlots";
+import SearchField from "@/features/admin/ui/SearchField";
 import { errorMessage, isNetworkError } from "@/lib/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
@@ -54,22 +56,10 @@ function RepairsList() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <h1 className="tabbed-title mr-auto text-2xl sm:text-3xl">Réparations</h1>
-        <div className="flex items-center gap-2">
-          {followsCash ? (
-            <button type="button" className="btn btn-secondary gap-2" onClick={() => setListOpen(true)}>
-              <ListIcon />
-              Liste des réparations
-            </button>
-          ) : null}
-          {caps.createsRepair ? (
-            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-              Nouvelle réparation
-            </button>
-          ) : null}
-        </div>
-      </div>
+      <PageActions>
+        {followsCash ? <HeadButton icon={ListIcon} label="Rendues aujourd'hui" onClick={() => setListOpen(true)} /> : null}
+        {caps.createsRepair ? <HeadButton primary icon={PlusIcon} label="Nouvelle réparation" short="Nouvelle" onClick={() => setCreating(true)} /> : null}
+      </PageActions>
 
       <PendingList scope="repair" q={text.trim()} />
 
@@ -79,23 +69,10 @@ function RepairsList() {
         </p>
       )}
 
-      {/* Comme la barre des commandes : une carte, les deux onglets à gauche et la recherche à droite. */}
-      <div className="card flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-center">
+      <PageTools>
         <RepairsTabs tab={tab} onChange={setTab} newCount={counts?.new} ongoingCount={counts?.ongoing} />
-        <label className="admin-search w-full sm:ml-auto sm:w-auto sm:min-w-48 sm:max-w-xs sm:flex-1">
-          <span className="sr-only">Chercher une réparation</span>
-          <SearchIcon size={18} />
-          <input
-            className="input"
-            type="search"
-            autoComplete="off"
-            maxLength={60}
-            placeholder="Numéro (061226-01), nom ou téléphone…"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </label>
-      </div>
+        <SearchField label="Chercher une réparation" placeholder="Numéro, nom ou téléphone…" value={text} onChange={setText} />
+      </PageTools>
 
       {isNetworkError(error) ? (
         // Sans réseau et sans copie sur ce téléphone (jamais ouvert en ligne) : on le dit, et on rappelle ce qui reste possible.
@@ -111,7 +88,12 @@ function RepairsList() {
           repairs={data}
           busy={isFetching}
           showMoney={caps.seesClientMoney}
-          empty={search ? "Aucune réparation ne correspond à cette recherche." : tab === "new" ? "Aucun appareil à regarder pour l'instant." : "Aucune réparation en cours."}
+          searching={search !== ""}
+          empty={
+            tab === "new"
+              ? { title: "Rien à diagnostiquer", text: "Un appareil déposé par un client s'affichera ici." }
+              : { title: "Aucune réparation en cours", text: "Un appareil diagnostiqué se suit ici, jusqu'à ce qu'il soit rendu." }
+          }
           onOpen={repairWindow.open}
         />
       )}

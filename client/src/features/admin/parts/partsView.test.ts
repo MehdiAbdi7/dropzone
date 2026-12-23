@@ -43,7 +43,7 @@ describe("categoryNameProblem", () => {
 
 describe("categoryChoiceProblem", () => {
   it("demande de choisir une catégorie avant de créer une pièce", () => {
-    expect(categoryChoiceProblem(null)).toBe("Choisis la catégorie de la pièce.");
+    expect(categoryChoiceProblem(null)).toBe("Choisissez la catégorie de la pièce.");
     expect(categoryChoiceProblem(7)).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { orderProgress, profileChanged } from "./accountView";
 describe("orderProgress", () => {
   it("une livraison : quatre étapes, on en est à la confirmation", () => {
     expect(orderProgress("delivery", "confirmed")).toEqual({
-      steps: ["Reçue", "Confirmée", "Expédiée", "Livrée"],
+      steps: ["À confirmer", "En préparation", "Expédiée", "Livrée"],
       reached: 1,
       tone: "ongoing",
     });

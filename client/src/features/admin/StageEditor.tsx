@@ -199,7 +199,7 @@ export default function StageEditor({
               }}
             />
           ) : (
-            <p className="text-sm text-ink-muted">Touche une photo pour la choisir.</p>
+            <p className="text-sm text-ink-muted">Touchez une photo pour la choisir.</p>
           )}
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
             <button

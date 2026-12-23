@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialStep, orderSteps, stepBadge } from "./orderSteps";
+import { initialStep, orderSteps, stepPosition, orderTone } from "./orderSteps";
 
 const labels = (type: "delivery" | "pickup", status: Parameters<typeof orderSteps>[1]) =>
   orderSteps(type, status).map((step) => `${step.label}:${step.state}`);
@@ -40,7 +40,7 @@ describe("orderSteps", () => {
     expect(steps("reserved", false)).toEqual(["Réservée:current", "Confirmée:upcoming", "Récupérée:upcoming"]);
     expect(steps("reserved", true)).toEqual(["Réservée:done", "Confirmée:current", "Récupérée:upcoming"]);
     expect(steps("picked_up", true)).toEqual(["Réservée:done", "Confirmée:done", "Récupérée:done"]);
-    expect(stepBadge("pickup", "reserved", { unlimited: true, confirmed: true })).toBe("2/3 · Confirmée");
+    expect(stepPosition("pickup", "reserved", { unlimited: true, confirmed: true })).toEqual({ label: "Confirmée", at: 1, total: 3 });
     expect(initialStep(orderSteps("pickup", "reserved", { unlimited: true, confirmed: true }))).toBe(1);
   });
 
@@ -76,20 +76,30 @@ describe("initialStep", () => {
   });
 });
 
-describe("stepBadge", () => {
+describe("stepPosition", () => {
   it("dit où en est la commande : sa position dans le circuit et le nom de l'étape", () => {
-    expect(stepBadge("delivery", "pending")).toBe("1/5 · À confirmer");
-    expect(stepBadge("delivery", "shipped")).toBe("3/5 · Expédiée");
-    expect(stepBadge("delivery", "collected")).toBe("5/5 · Encaissée");
-    expect(stepBadge("pickup", "reserved")).toBe("1/2 · Réservée");
+    expect(stepPosition("delivery", "pending")).toEqual({ label: "À confirmer", at: 0, total: 5 });
+    expect(stepPosition("delivery", "shipped")).toEqual({ label: "Expédiée", at: 2, total: 5 });
+    expect(stepPosition("delivery", "collected")).toEqual({ label: "Encaissée", at: 4, total: 5 });
+    expect(stepPosition("pickup", "reserved")).toEqual({ label: "Réservée", at: 0, total: 2 });
   });
 
   it("une sortie n'a pas de position : seulement son nom", () => {
-    expect(stepBadge("delivery", "returned")).toBe("Retournée");
-    expect(stepBadge("pickup", "expired")).toBe("Expirée");
+    expect(stepPosition("delivery", "returned")).toMatchObject({ label: "Retournée" });
+    expect(stepPosition("pickup", "expired")).toMatchObject({ label: "Expirée" });
   });
 
   it("une vente au magasin n'a pas d'étapes : son état tel quel", () => {
-    expect(stepBadge("in_store", "picked_up")).toBe("Récupérée");
+    expect(stepPosition("in_store", "picked_up")).toMatchObject({ label: "Récupérée" });
+  });
+});
+
+describe("orderTone", () => {
+  it("met en rouge ce que le magasin doit faire, en ambre ce qu'il attend, en vert ce qui est fini", () => {
+    expect(orderTone("pending")).toBe("red");
+    expect(orderTone("delivered")).toBe("amber");
+    expect(orderTone("shipped")).toBe("blue");
+    expect(orderTone("collected")).toBe("green");
+    expect(orderTone("cancelled")).toBe("muted");
   });
 });

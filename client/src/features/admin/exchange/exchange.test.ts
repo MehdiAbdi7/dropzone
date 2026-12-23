@@ -12,6 +12,7 @@ import {
   tradeInsProblem,
   tradeInsTotal,
   type TradeInDraft,
+  withModel,
 } from "./exchange";
 
 // L'échange du comptoir (lot 5) : ce que le client doit payer ou ce que le magasin rend, ce que la
@@ -202,5 +203,21 @@ describe("plusieurs téléphones repris", () => {
       [150_000, "Titane naturel"],
       [60_000, "Titane noir"],
     ]);
+  });
+});
+
+describe("withModel", () => {
+  const tablet = { id: 9, brand: "Apple", name: "iPad Air", colors: ["Bleu"], kind: "tablet" as const };
+
+  it("garde la fiche pour un modèle de la même sorte, et pose la couleur", () => {
+    const next = withModel(draft(), { ...model, kind: "phone" }, "Titane noir");
+    expect(next.variant.options.Couleur).toBe("Titane noir");
+    expect(next.price).toBe("150000");
+  });
+
+  it("repart d'une fiche vierge pour une autre sorte d'appareil", () => {
+    const next = withModel(draft(), tablet, "Bleu");
+    expect(next.kind).toBe("tablet");
+    expect(next.price).toBe("");
   });
 });

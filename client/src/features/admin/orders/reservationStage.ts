@@ -18,8 +18,8 @@ export function unlimitedStage(order: ReservationInfo): UnlimitedStage | null {
 
 const LABELS: Record<UnlimitedStage, string> = {
   call: "À appeler",
-  advance: "Attente de l'avance",
-  confirmed: "Avance reçue",
+  advance: "Avance attendue",
+  confirmed: "Confirmée",
 };
 
 export const unlimitedStageLabel = (stage: UnlimitedStage): string => LABELS[stage];

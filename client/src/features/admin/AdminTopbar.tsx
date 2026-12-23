@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ClipboardCheckIcon, CloseIcon, LogoutIcon, RefreshIcon, SoundIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, CloseIcon, LogoutIcon, RefreshIcon, SettingsIcon, SoundIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
 import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { forgetAccount } from "@/features/auth/accountMemory";
 import { useLogoutMutation } from "@/features/auth/authApi";
 import { forgetOfflineCaches } from "@/lib/offline/serviceWorker";
 import { playTestChime } from "@/lib/orderAlertSound";
-import { useHydrated } from "@/lib/useHydrated";
 import { canAccess, canEdit, homeFor } from "./access";
-import { roleLabel, todayLabel } from "./adminIdentity";
+import { roleLabel } from "./adminIdentity";
 import AdminBackButton from "./AdminBackButton";
+import { usePageHead } from "./AdminPageHead";
 import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
 import NewOrderAlert from "./alerts/NewOrderAlert";
@@ -37,8 +37,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   const [open, setOpen] = useState(false);
   const [soundTest, setSoundTest] = useState<"ok" | "bloqué" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  // La date n'existe qu'une fois la page montée dans le navigateur (le serveur n'a pas la même heure).
-  const today = useHydrated() ? todayLabel(new Date()) : "";
+  const head = usePageHead(firstName);
   const menuSections = MENU_SECTIONS.filter(isVisibleTo(role));
   // La pause des commandes en ligne fait partie des Réglages : au Gérant seul (13/12).
   const canPauseOnlineOrders = canEdit(role, "/admin/reglages");
@@ -69,9 +68,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   }
 
   return (
-    <header data-restart className="admin-topbar neon-deco sticky top-0 z-40 flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
-      {/* Sur ordinateur, la barre latérale porte le logo : ici, un bonjour et la date du jour (la page affiche déjà son
-          propre titre). La date se pose après l'affichage : le serveur et le navigateur n'ont pas la même heure. */}
+    <header data-restart className="admin-topbar neon-deco sticky top-0 z-40 flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:h-[4.25rem] xl:px-7">
+      {/* Sur ordinateur, la barre latérale porte le logo : ici, le titre de la page affichée. */}
       <div className="flex min-w-0 items-center gap-3">
         {/* Le bouton retour (30/11) : sur toutes les pages sauf la première du rôle. */}
         <AdminBackButton />
@@ -79,15 +77,19 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
         <span className="admin-topbar-logo min-w-0 lg:hidden [&_a]:max-w-full [&_a]:shrink [&_img]:max-w-full [&_img]:object-contain [&_img]:object-left">
           <Logo href={homeFor(role)} size="h-8" />
         </span>
-        <div className="hidden min-h-10 min-w-0 lg:block">
-          <p className="truncate font-display text-lg leading-tight font-extrabold tracking-tight">Bonjour {firstName}</p>
-          <p className="truncate text-sm text-ink-muted first-letter:uppercase">{today || " "}</p>
+        {/* Le titre de la page (23/12), en grand : son nom, à quoi elle sert. Le vrai <h1> est en haut de la page
+            (AdminPageHead), gardé pour les lecteurs d'écran : ici, la même chose à l'œil seulement. */}
+        <div className="hidden min-w-0 lg:block" aria-hidden="true">
+          <p className="truncate font-display text-xl leading-none font-extrabold tracking-tight">{head.title}</p>
+          <p className="mt-0.5 truncate text-[0.8rem] leading-snug text-ink-muted first-letter:uppercase">{head.hint || " "}</p>
         </div>
       </div>
       <div className="admin-topbar-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
         {/* Pendant une pause des commandes en ligne, une pastille rouge le rappelle à tout le comptoir. */}
         <OfflineSync />
         {canPauseOnlineOrders ? <OnlineOrdersSwitch variant="bar" /> : null}
+        {/* Les trois boutons du poste, réunis dans une même capsule. */}
+        <div className="topbar-tools">
         {/* L'application installée n'a pas de bouton « actualiser » du navigateur : celui-ci le remplace (15/12, sorti du menu). */}
         <button type="button" className="icon-btn" aria-label="Actualiser la page" title="Actualiser la page" onClick={() => window.location.reload()}>
           <RefreshIcon size={20} />
@@ -95,16 +97,24 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
         {/* Les nouvelles commandes, pour ceux qui les traitent : une cloche et son compteur. */}
         {canEdit(role, "/admin/commandes") ? <NewOrderAlert /> : null}
         <ThemeToggle />
+        </div>
         <div ref={menuRef} className="relative">
           <button
             type="button"
-            className="admin-avatar relative cursor-pointer transition-transform hover:scale-105"
+            className="topbar-person"
             aria-label={`Menu de ${firstName} ${lastName}`.trim()}
             aria-expanded={open}
             aria-haspopup="menu"
             onClick={() => setOpen((value) => !value)}
           >
-            {open ? <CloseIcon size={18} /> : <UserIcon size={20} />}
+            <span className="admin-avatar">{open ? <CloseIcon size={18} /> : <UserIcon size={20} />}</span>
+            <span className="hidden min-w-0 text-left xl:block">
+              <span className="block max-w-36 truncate text-sm leading-tight font-bold">
+                {firstName} {lastName}
+              </span>
+              <span className="block text-xs leading-tight text-ink-muted">{roleLabel(role)}</span>
+            </span>
+            <ChevronDownIcon size={16} className="hidden shrink-0 text-ink-muted xl:block" />
           </button>
           {open ? (
             <div
@@ -157,7 +167,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2"
                 >
-                  <ClipboardCheckIcon size={18} />
+                  <SettingsIcon size={18} />
                   Réglages
                 </Link>
                 </>

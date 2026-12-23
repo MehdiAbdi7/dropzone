@@ -29,7 +29,7 @@ export default function PhoneOrderDone({ order, onNew }: { order: Done; onNew: (
         <OfflineNotice reference={order.reference} />
       ) : (
         <>
-          <p className="font-display text-3xl font-bold tabular-nums">{formatPrice(order.total)}</p>
+          <p className="font-display text-xl font-bold tabular-nums">{formatPrice(order.total)}</p>
           <p className="text-sm text-ink-muted">{isReservation ? "Payé au magasin." : "Payé à la réception."}</p>
         </>
       )}

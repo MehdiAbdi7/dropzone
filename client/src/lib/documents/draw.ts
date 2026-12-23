@@ -58,8 +58,13 @@ function paint(ctx: CanvasRenderingContext2D, blocks: Block[], width: number, dr
     }
     if (block.kind === "barcode") {
       const bars = document.createElement("canvas");
-      JsBarcode(bars, block.text, { format: "CODE128", width: 4, height: 110, margin: 0, displayValue: false });
-      // Réduit s'il dépasse (une longue référence), jamais agrandi : des barres floues se lisent mal.
+      const code = (module: number) =>
+        JsBarcode(bars, block.text, { format: "CODE128", width: module, height: 110, margin: 0, displayValue: false });
+      // Chaque barre fait un nombre ENTIER de points d'imprimante (4 au plus, 2 au moins) : réduite d'un facteur quelconque,
+      // elle sort avec des traits inégaux que la douchette lit mal.
+      code(1);
+      code(Math.max(2, Math.min(4, Math.floor(inner / bars.width))));
+      // Seule une très longue référence ne tient pas : elle est alors réduite.
       const wide = Math.min(bars.width, inner);
       y += 8;
       if (draw) ctx.drawImage(bars, (width - wide) / 2, y, wide, bars.height);

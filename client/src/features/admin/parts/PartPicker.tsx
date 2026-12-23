@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { usePartCategoriesQuery, usePartDevicesQuery, usePartsQuery, type PartRow } from "@/features/admin/api/partsApi";
 import { activeCategoryId, partsOfModel, partState, visibleParts, categoriesOf, deviceOfModel, namedByDevice } from "./partsView";
+import Loading from "@/features/admin/ui/Loading";
+import SearchField from "@/features/admin/ui/SearchField";
 
 // Choisir une pièce du stock : les catégories en pastilles, une recherche dans la catégorie choisie, puis la liste avec
 // le stock. Partagé par les réparations et les reprises : chaque écran dit seulement ce qu'il écrit sous le nom
@@ -74,18 +76,15 @@ export default function PartPicker({
         </div>
       ) : null}
 
-      <label className="block">
-        <span className="sr-only">Chercher une pièce</span>
-        <input className="input" type="search" autoComplete="off" maxLength={60} placeholder="Chercher une pièce…" value={text} onChange={(event) => setText(event.target.value)} />
-      </label>
+      <SearchField label="Chercher une pièce" placeholder="Chercher une pièce…" value={text} onChange={setText} />
 
       {parts && categories ? (
         shown.length ? (
-          <ul className="max-h-60 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-surface">
+          <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-surface">
             {shown.map((part) => (
               <li key={part.id} className="flex items-center justify-between gap-3 px-3 py-2">
                 <div className="min-w-0">
-                  {open === null ? <p className="text-xs font-semibold uppercase tracking-wide text-blue-ink">{categoryName(part.categoryId)}</p> : null}
+                  {open === null ? <p className="text-xs font-semibold text-blue-ink">{categoryName(part.categoryId)}</p> : null}
                   <p className="font-semibold leading-snug">{part.name}</p>
                   {partState(part) ? <p className="text-xs font-semibold">{partState(part)}</p> : null}
                   <p className="text-xs text-ink-muted">{details(part)}</p>
@@ -101,7 +100,7 @@ export default function PartPicker({
           </p>
         )
       ) : (
-        <p className="text-sm text-ink-muted">Chargement…</p>
+        <Loading />
       )}
 
       {footer && active !== null ? footer(active) : null}
@@ -111,33 +110,4 @@ export default function PartPicker({
 
 export function StockText({ stock }: { stock: number }) {
   return stock === 0 ? <span className="font-bold text-red">Épuisée</span> : <>{stock} en stock</>;
-}
-
-// Une quantité réglée au doigt : − et +, sans clavier. `name` : la pièce, pour le lecteur d'écran.
-export function Stepper({
-  name,
-  value,
-  min = 1,
-  max = 100,
-  disabled = false,
-  onChange,
-}: {
-  name: string;
-  value: number;
-  min?: number;
-  max?: number;
-  disabled?: boolean;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <>
-      <button type="button" className="btn btn-secondary btn-small" disabled={disabled || value <= min} aria-label={`Une ${name} de moins`} onClick={() => onChange(value - 1)}>
-        −
-      </button>
-      <span className="min-w-6 text-center font-bold tabular-nums">{value}</span>
-      <button type="button" className="btn btn-secondary btn-small" disabled={disabled || value >= max} aria-label={`Une ${name} de plus`} onClick={() => onChange(value + 1)}>
-        +
-      </button>
-    </>
-  );
 }

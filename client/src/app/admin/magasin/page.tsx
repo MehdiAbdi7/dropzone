@@ -1,17 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
+import { PackageIcon } from "@/components/ui/icons";
 import { useTodaySalesQuery } from "@/features/admin/api/historyApi";
 import { useLazyFindPickupQuery, useValidatePickupMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
 import HistoryOrders from "@/features/admin/history/HistoryOrders";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
+import Loading from "@/features/admin/ui/Loading";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
+import PaymentChoice from "@/features/admin/ui/PaymentChoice";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
-
-const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
 // Le compte Magasin (16/12) : le PC de la caisse ne suit pas les commandes du site, mais il remet une réservation au
 // client qui vient la chercher, et rouvre un ticket d'une vente du jour. Ni total, ni graphique, ni autre date.
@@ -20,15 +20,14 @@ export default function StoreDayPage() {
   const orderWindow = useOrderWindow();
 
   return (
-    <div className="stats min-w-0 max-w-7xl space-y-4">
-      <h1 className="text-2xl sm:text-3xl">Ventes du jour</h1>
+    <div className="stats min-w-0 space-y-4">
       <Pickup onDone={orderWindow.open} />
       {sales.error ? (
         <p role="alert" className="field-error">
-          {errorMessage(sales.error)}
+          {errorMessage(sales.error, "La liste du jour demande du réseau.")}
         </p>
       ) : null}
-      {sales.data ? <HistoryOrders orders={sales.data.orders} onOpen={orderWindow.open} /> : sales.error ? null : <p className="text-ink-muted">Chargement…</p>}
+      {sales.data ? <HistoryOrders orders={sales.data.orders} onOpen={orderWindow.open} /> : sales.error ? null : <Loading />}
       <OrderWindow id={orderWindow.id} onClose={orderWindow.close} details />
     </div>
   );
@@ -65,21 +64,31 @@ function Pickup({ onDone }: { onDone: (id: number) => void }) {
 
   return (
     <section className="card space-y-3 p-4" aria-label="Remettre une réservation">
-      <h2 className="text-lg">Remettre une réservation</h2>
-      <form onSubmit={onSearch} className="flex flex-wrap gap-2">
-        <input
-          className="input min-w-0 flex-1 sm:max-w-xs"
-          inputMode="numeric"
-          autoComplete="off"
-          aria-label="Numéro de la réservation"
-          placeholder="Numéro de la réservation"
-          value={number}
-          onChange={(event) => setNumber(event.target.value)}
-        />
-        <button type="submit" className="btn btn-secondary" disabled={search.isFetching || !number.trim()}>
-          {search.isFetching ? "Recherche…" : "Chercher"}
-        </button>
-      </form>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="tone-icon" data-tone="blue" aria-hidden="true">
+            <PackageIcon size={20} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base">Remettre une réservation</h2>
+            <p className="text-sm text-ink-muted">Le client est là ? Tapez le numéro de sa réservation.</p>
+          </div>
+        </div>
+        <form onSubmit={onSearch} className="flex gap-2 md:w-96">
+          <input
+            className="input min-w-0 flex-1"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label="Numéro de la réservation"
+            placeholder="Numéro"
+            value={number}
+            onChange={(event) => setNumber(event.target.value)}
+          />
+          <button type="submit" className="btn btn-secondary shrink-0" disabled={search.isFetching || !number.trim()}>
+            {search.isFetching ? "Recherche…" : "Chercher"}
+          </button>
+        </form>
+      </div>
       {found ? (
         <div className="space-y-2 border-t border-line pt-3">
           <p className="font-bold break-words">
@@ -93,14 +102,8 @@ function Pickup({ onDone }: { onDone: (id: number) => void }) {
             ))}
           </ul>
           <p className="font-display text-xl font-extrabold tabular-nums">À payer : {formatPrice(found.total - found.paid)}</p>
+          <PaymentChoice value={method} onChange={setMethod} />
           <div className="flex flex-wrap gap-2">
-            <select className="input w-auto" aria-label="Moyen de paiement" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>
-              {METHODS.map((value) => (
-                <option key={value} value={value}>
-                  {PAYMENT_METHOD_LABELS[value]}
-                </option>
-              ))}
-            </select>
             <button type="button" className="btn btn-primary" disabled={payment.isLoading} onClick={() => handOver(found)}>
               {payment.isLoading ? "Enregistrement…" : "Remettre et encaisser"}
             </button>

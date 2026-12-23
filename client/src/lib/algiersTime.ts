@@ -29,6 +29,11 @@ export function algiersDate(now: Date): string {
   return new Date(now.getTime() + ALGIERS_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+// L'heure à Alger d'un instant, de 0 à 23.
+export function algiersHour(now: Date): number {
+  return new Date(now.getTime() + ALGIERS_OFFSET_MS).getUTCHours();
+}
+
 export function addDays(date: string, days: number): string {
   const utc = new Date(`${date}T00:00:00Z`);
   utc.setUTCDate(utc.getUTCDate() + days);

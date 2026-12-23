@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
+import { useId, useState } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useReturnDeliveryMutation } from "@/features/admin/api/ordersApi";
+import EditDialog from "@/features/admin/products/EditDialog";
+import PaymentChoice from "@/features/admin/ui/PaymentChoice";
 import { errorMessage } from "@/lib/errors";
 import type { PaymentMethod } from "@/types/api";
-
-const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
 // Un colis qui revient : le client l'a refusé ou n'a pas répondu à la société de livraison. Le produit
 // revient en stock et se remet en vente tout seul. DropZone paie le retour : le montant dépend de la
@@ -17,61 +17,46 @@ export default function ReturnDelivery({ orderId, number }: { orderId: number; n
   const [fee, setFee] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("ccp");
   const [giveBack, { isLoading, error }] = useReturnDeliveryMutation();
+  // Le bouton est dans le bas de la fenêtre, hors du formulaire : il le retrouve par cet id.
+  const formId = useId();
   const amount = fee.trim() === "" ? Number.NaN : Number(fee);
   const valid = Number.isInteger(amount) && amount >= 0;
 
-  if (!open) {
-    return (
+  return (
+    <>
       <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
         Colis retourné
       </button>
-    );
-  }
-  return (
-    <form
-      className="card w-full space-y-3 border-red p-4"
-      aria-label={`Retour de la commande ${number}`}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (valid) giveBack({ id: orderId, fee: amount, method });
-      }}
-    >
-      <p className="text-sm">
-        Le client a refusé le colis ou n&apos;a pas répondu à la société : le produit revient en stock et se remet en vente. Indiquez
-        ce que <strong>DropZone paie</strong> pour ce retour (0 si rien).
-      </p>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="space-y-1 text-sm font-semibold">
-          <span className="block">Frais de retour (DA)</span>
-          <input
-            className="input"
-            inputMode="numeric"
-            value={fee}
-            onChange={(event) => setFee(event.target.value.replace(/\D/g, ""))}
-          />
-        </label>
-        <label className="space-y-1 text-sm font-semibold">
-          <span className="block">Payés par</span>
-          <select className="input" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>
-            {METHODS.map((value) => (
-              <option key={value} value={value}>
-                {PAYMENT_METHOD_LABELS[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className="btn btn-primary" disabled={isLoading || !valid}>
-          Confirmer le retour
-        </button>
-        <button type="button" className="btn" disabled={isLoading} onClick={() => setOpen(false)}>
-          Annuler
-        </button>
-      </div>
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-    </form>
+      <EditDialog open={open} title="Colis retourné" sub={`Commande ${number}`} size="sm" closeLabel="Annuler" onClose={() => setOpen(false)}>
+        <p className="text-sm text-ink-muted">Le client a refusé le colis ou n&apos;a pas répondu. Le produit revient en stock et se remet en vente.</p>
+        <form
+          id={formId}
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (valid) giveBack({ id: orderId, fee: amount, method });
+          }}
+        >
+          <label className="block text-sm font-semibold">
+            <span className="label">Ce que DropZone paie pour ce retour (DA)</span>
+            <input className="input" inputMode="numeric" placeholder="0 si rien n'est facturé" value={fee} onChange={(event) => setFee(event.target.value.replace(/\D/g, ""))} />
+          </label>
+          <div>
+            <p className="label">Payé par</p>
+            <PaymentChoice label="Payé par" value={method} onChange={setMethod} />
+          </div>
+        </form>
+        {error ? (
+          <p role="alert" className="field-error">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || !valid}>
+            Confirmer le retour
+          </button>
+        </DialogFooter>
+      </EditDialog>
+    </>
   );
 }

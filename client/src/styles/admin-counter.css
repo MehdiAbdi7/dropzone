@@ -1,0 +1,750 @@
+/* Le Comptoir (refait le 23/12) : le bloc qui ouvre le catalogue, et le ticket. */
+
+@layer components {
+  .till {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  /* Le bloc du catalogue, dessiné comme un rayon de la page Boutique : le texte à gauche, l'appareil sur son socle à droite. */
+  .till-catalog {
+    position: relative;
+    display: flex;
+    min-height: 9.5rem;
+    flex-direction: row-reverse;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-block);
+    background:
+      radial-gradient(26rem 18rem at 70% 35%, rgb(51 88 255 / 0.2), transparent 72%),
+      var(--surface);
+    transition: border-color 150ms;
+  }
+  .till-catalog:has(.till-open:hover) {
+    border-color: var(--blue-ink);
+  }
+  .till-art {
+    position: relative;
+    width: 38%;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+  .till-choose {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem 0 1rem 1.1rem;
+  }
+  .till-choose > h2 {
+    font-size: 1.1rem;
+    text-wrap: balance;
+  }
+  /* Le produit choisi se pose sur le socle. */
+  @media (prefers-reduced-motion: no-preference) {
+    .till-art .category-photo {
+      animation: till-land 420ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+    }
+  }
+  @keyframes till-land {
+    from {
+      opacity: 0;
+      transform: translateY(-14%);
+    }
+  }
+  .till-note {
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .till-note[data-active="true"] {
+    color: var(--ok);
+    font-weight: 700;
+  }
+  .till-note[data-failed="true"] {
+    color: var(--red-ink, var(--red));
+  }
+  /* Le bouton s'étire sur tout le bloc : on touche où l'on veut. */
+  .till-open {
+    position: static;
+    margin-top: 0.25rem;
+    padding-inline: 1rem;
+    white-space: nowrap;
+  }
+  .till-open::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  /* Tablette et ordinateur : les deux cases de l'échange restent face à face, la barre dessous. */
+  @media (min-width: 640px) {
+    .till.till-swap {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .till-swap > .swap-bar {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1024px) {
+    .till {
+      min-height: 0;
+      flex: 1;
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    }
+    .till-ticket {
+      min-height: 0;
+    }
+    .till.till-swap {
+      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .phone-tile:not([data-row="true"]) > .phone-tile-art {
+      height: auto;
+      min-height: 7rem;
+      flex: 1;
+    }
+    .till-catalog {
+      flex-direction: column;
+      flex: 1;
+      background:
+        radial-gradient(60% 45% at 50% 38%, rgb(51 88 255 / 0.22), transparent 75%),
+        var(--surface);
+    }
+    .till-art {
+      width: auto;
+      min-height: 0;
+      flex: 1;
+      margin: 2rem 2rem 0;
+    }
+    .till-choose {
+      flex: none;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 1rem 1.5rem 2.25rem;
+      text-align: center;
+    }
+    .till-choose > h2 {
+      font-size: 1.35rem;
+    }
+    .till-open {
+      min-height: 46px;
+      margin-top: 0.5rem;
+      padding-inline: 1.75rem;
+    }
+  }
+
+  /* L'échange : les deux cases face à face, puis la barre de la différence. */
+  .swap-side {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-block);
+    background: var(--surface);
+  }
+  /* Le choix dans le catalogue entoure la case du client d'une enveloppe : la grille doit voir la case elle-même. */
+  .till-swap > div {
+    display: contents;
+  }
+  .swap-head {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .swap-list {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    /* La lumière du socle dépasse de quelques pixels : elle est coupée au lieu de faire une barre horizontale. */
+    overflow: hidden auto;
+  }
+  .swap-search {
+    display: flex;
+    width: min(100%, 26rem);
+    min-height: 46px;
+    align-items: center;
+    gap: 0.6rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink-muted);
+    text-align: left;
+    cursor: text;
+  }
+  .swap-search:hover {
+    border-color: var(--blue-ink);
+  }
+  .swap-bar {
+    display: grid;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-block);
+    background: var(--surface);
+  }
+  .swap-bar-client {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .swap-bar-client > .btn {
+    min-height: 46px;
+    min-width: 0;
+    flex: 1;
+    gap: 0.6rem;
+  }
+  .swap-bar-submit {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    text-align: center;
+  }
+  @media (min-width: 640px) {
+    .swap-bar {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    }
+  }
+
+  /* Un seul appareil : en grand sur son socle. */
+  .phone-tile {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.5rem 0.75rem;
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+    background:
+      radial-gradient(65% 45% at 50% 35%, rgb(51 88 255 / 0.18), transparent 75%),
+      color-mix(in srgb, var(--surface-2) 70%, transparent);
+    text-align: center;
+  }
+  .phone-tile-art {
+    position: relative;
+    width: 100%;
+    height: 11rem;
+    flex-shrink: 0;
+    /* La lumière du socle déborde de son cadre : sans cela elle recouvre le bouton du dessous. */
+    pointer-events: none;
+  }
+  .phone-tile-text {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .phone-tile-name {
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .phone-tile-price {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .phone-tile-text .ticket-edit {
+    justify-content: center;
+  }
+  .phone-tile-text .ticket-note {
+    justify-content: center;
+  }
+  .phone-tile-actions {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  /* Plusieurs appareils : une ligne chacun, avec son petit socle à gauche. */
+  .phone-tile[data-row="true"] {
+    display: grid;
+    flex: none;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-content: start;
+    column-gap: 0.75rem;
+    row-gap: 0.4rem;
+    padding: 0.6rem;
+    border: 1px solid var(--admin-line);
+    background: var(--surface-2);
+    text-align: left;
+  }
+  .phone-tile[data-row="true"] > .phone-tile-art {
+    grid-row: span 2;
+    height: 100%;
+    min-height: 6rem;
+  }
+  .phone-tile[data-row="true"] > .phone-tile-text {
+    align-items: flex-start;
+  }
+  .phone-tile[data-row="true"] .ticket-edit,
+  .phone-tile[data-row="true"] .ticket-note {
+    justify-content: flex-start;
+  }
+  .phone-tile[data-row="true"] > .phone-tile-actions {
+    justify-content: flex-start;
+  }
+
+  /* Le catalogue, dans une fenêtre : le champ, puis le parcours de la boutique. */
+  .picker {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .picker-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--surface);
+  }
+  .picker-bar .admin-search {
+    max-width: none;
+  }
+  .picker-bar .admin-search > input {
+    min-height: 46px;
+    padding-left: 2.75rem;
+    border-color: var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .picker-bar .admin-search > input:focus {
+    border-color: var(--blue-ink);
+    box-shadow: 0 0 0 4px var(--blue-soft);
+  }
+  .picker-bar .admin-search > svg {
+    left: 1rem;
+    color: var(--blue-ink);
+  }
+  .picker-note {
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 0.4rem;
+    padding: 0.2rem 0.75rem;
+    border-radius: 99px;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    line-height: 1.25rem;
+  }
+  /* Ce que la douchette ou le « + » vient de faire : posé sur un fond, pour rester lisible quand la liste défile dessous. */
+  .picker-note[data-active="true"] {
+    background: color-mix(in srgb, var(--ok) 16%, var(--surface));
+    color: var(--ok);
+    font-weight: 700;
+  }
+  .picker-note:empty {
+    display: none;
+  }
+  /* La barre du parcours est posée dans la fenêtre : elle n'a pas à se coller sous l'en-tête du site. */
+  .picker > .journey {
+    position: relative;
+    top: auto;
+    z-index: 2;
+    margin-bottom: 0;
+    padding: 8px 10px;
+    box-shadow: none;
+  }
+  /* La fenêtre garde sa taille d'une étape à l'autre : elle ne saute pas sous la souris ou le doigt. */
+  .window:has(> .window-body > .picker) {
+    height: 46rem;
+  }
+  .picker-models {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(9rem, 23%), 1fr));
+    gap: 0.75rem;
+  }
+  .picker-series {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(9rem, 30%), 1fr));
+    gap: 0.75rem;
+  }
+  /* Autant de cartes que la place le permet : deux sur un téléphone, quatre ou cinq à la caisse. */
+  .variant-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(9rem, 17%), 1fr));
+    gap: 0.75rem;
+  }
+  .variant-grid[aria-busy="true"] {
+    opacity: 0.6;
+  }
+  .variant-card {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--admin-line);
+    border-radius: 18px;
+    background: var(--surface);
+    transition:
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+  .variant-card:hover {
+    border-color: color-mix(in srgb, var(--blue) 55%, var(--admin-line));
+  }
+  .variant-card[data-picked="true"] {
+    border-color: var(--blue);
+    box-shadow:
+      inset 0 0 0 1px var(--blue),
+      0 0 22px -6px var(--blue);
+  }
+  .variant-card[data-disabled="true"] .variant-body {
+    opacity: 0.5;
+  }
+  .variant-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    text-align: left;
+    cursor: pointer;
+  }
+  .variant-photo {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.15;
+    background: radial-gradient(75% 65% at 50% 55%, color-mix(in srgb, var(--blue) 17%, var(--surface-2)), var(--surface-2));
+  }
+  .variant-add {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--blue);
+    color: var(--on-brand);
+    cursor: pointer;
+  }
+  .variant-add:not(:disabled):hover {
+    background: color-mix(in srgb, var(--blue) 85%, #fff);
+  }
+  .variant-add:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .variant-steps {
+    display: flex;
+    min-height: 44px;
+    align-items: stretch;
+    background: var(--blue);
+    color: var(--on-brand);
+  }
+  .variant-steps > button {
+    width: 46px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .variant-steps > button:not(:disabled):hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+  .variant-steps > button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Le ticket : un vrai papier de caisse, avec sa ligne de découpe au-dessus du total. Les deux encoches sont découpées par un
+     masque, une moitié dans chaque partie. */
+  .ticket {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .ticket-body,
+  .ticket-foot {
+    --notch-y: 100%;
+    border: 1px solid var(--admin-line);
+    background: var(--surface);
+    mask:
+      radial-gradient(circle 9px at 0 var(--notch-y), transparent 97%, #000),
+      radial-gradient(circle 9px at 100% var(--notch-y), transparent 97%, #000);
+    mask-composite: intersect;
+  }
+  .ticket-body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.1rem 1rem 1rem;
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+  }
+  .ticket-foot {
+    --notch-y: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    border-top: 0;
+    border-radius: 0 0 20px 20px;
+  }
+  .ticket-foot::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 16px;
+    left: 16px;
+    border-top: 2px dashed var(--line);
+  }
+  /* Un filet d'ombre en haut ou en bas dit qu'il y a encore des articles : deux caches qui défilent avec la liste
+     (`local`) recouvrent l'ombre fixe quand on est au bout. */
+  .ticket-scroll {
+    container: ticket / inline-size;
+    min-height: 0;
+    flex: 1;
+    margin-inline: -0.25rem;
+    padding-inline: 0.25rem;
+    overflow-y: auto;
+    background:
+      linear-gradient(var(--surface) 40%, transparent) top / 100% 36px no-repeat local,
+      linear-gradient(transparent, var(--surface) 60%) bottom / 100% 36px no-repeat local,
+      linear-gradient(color-mix(in srgb, var(--blue) 40%, transparent), transparent) top / 100% 12px no-repeat scroll,
+      linear-gradient(transparent, color-mix(in srgb, var(--blue) 40%, transparent)) bottom / 100% 12px no-repeat scroll;
+  }
+  .ticket-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .ticket-detail {
+    display: block;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  .ticket-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    color: var(--ink-muted);
+    font-size: 0.9rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .ticket-empty > svg {
+    color: var(--blue-ink);
+  }
+  .ticket-line {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-block: 0.75rem;
+  }
+  .ticket-line + .ticket-line {
+    border-top: 1px solid var(--admin-line);
+  }
+  .ticket-main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ticket-photo {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    background: radial-gradient(75% 65% at 50% 55%, color-mix(in srgb, var(--blue) 17%, var(--surface-2)), var(--surface-2));
+  }
+  .ticket-edit {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.35rem;
+  }
+  .ticket-price {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 0.35rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--ink-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: text;
+  }
+  .ticket-price:focus-within {
+    border-color: var(--blue-ink);
+    box-shadow: 0 0 0 3px var(--blue-soft);
+  }
+  .ticket-price > input {
+    width: 6rem;
+    background: none;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+  .ticket-note {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-top: 0.35rem;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+  }
+  .ticket-add {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px dashed color-mix(in srgb, var(--blue-ink) 45%, var(--line));
+    border-radius: 14px;
+    color: var(--blue-ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ticket-add:hover {
+    background: var(--blue-soft);
+  }
+  .ticket-total {
+    display: flex;
+    min-width: 0;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+  }
+  .ticket-total strong {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .ticket-unit {
+    margin-left: 0.3em;
+    color: var(--ink-muted);
+    font-size: 0.6em;
+    letter-spacing: 0;
+  }
+  .ticket-submit {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 14px;
+    font-size: 0.95rem;
+  }
+  /* Assez large : l'article tient sur une seule ligne, son prix et sa quantité à droite. */
+  @container ticket (min-width: 30rem) {
+    .ticket-line > .ticket-edit {
+      width: auto;
+      order: 1;
+      padding-top: 0;
+    }
+    .ticket-line > .row-icon {
+      order: 2;
+    }
+    .ticket-line > .ticket-note {
+      order: 3;
+      justify-content: flex-start;
+      padding-top: 0;
+      padding-left: calc(52px + 0.75rem);
+    }
+  }
+
+  /* Une case à remplir (Step). */
+  .step {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 150ms;
+  }
+  .step:hover {
+    border-color: var(--blue-ink);
+  }
+}
+
+/* Sur ordinateur, la page ne défile pas : la hauteur de l'écran est répartie de haut en bas (flex + min-height: 0), et seul
+   le ticket défile. Hors de `@layer`, pour passer devant les classes de mise en page. */
+.counter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+@media (min-width: 64rem) {
+  body:has(.counter) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  /* L'enveloppe de la transition de page, entre le body et le back-office. */
+  body:has(.counter) > div,
+  body:has(.counter) .admin-skin {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .admin-skin:has(.counter) > div {
+    min-height: 0;
+  }
+  .admin-skin main:has(.counter) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-block: 1rem;
+  }
+  .admin-skin main:has(.counter) > .page-head {
+    flex-shrink: 0;
+    margin-bottom: 0.75rem;
+  }
+  .counter {
+    min-height: 0;
+    flex: 1;
+  }
+}

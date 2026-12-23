@@ -42,9 +42,9 @@ function Body({ canEditCategories, modelId, device }: { canEditCategories: boole
   const [round, setRound] = useState(0);
 
   return (
-    <div className="space-y-5 p-5">
+    <div className="space-y-5">
       {canEditCategories ? (
-        <div role="group" aria-label="Que veux-tu régler ?" className="segmented">
+        <div role="group" aria-label="Que voulez-vous régler ?" className="segmented">
           <button type="button" aria-pressed={tab === "part"} onClick={() => setTab("part")}>
             Nouvelle pièce
           </button>
@@ -57,8 +57,8 @@ function Body({ canEditCategories, modelId, device }: { canEditCategories: boole
       {tab === "part" ? (
         <div className="space-y-4">
           {created ? (
-            <p role="status" className="rounded-lg bg-blue-soft px-3 py-2 text-sm font-semibold text-blue-ink">
-              « {created} » est créée. Tu peux en ajouter une autre.
+            <p role="status" className="tone-note" data-tone="green">
+              « {created} » est créée. Vous pouvez en ajouter une autre.
             </p>
           ) : null}
           <PartForm

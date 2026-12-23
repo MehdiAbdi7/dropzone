@@ -7,6 +7,7 @@ import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { errorMessage } from "@/lib/errors";
 import PartCard from "./PartCard";
 import { brandsOf, byCategory, deviceStep, modelOptions, partsOfModel, partsWithoutModel, type PartDevice } from "./partsView";
+import Loading from "@/features/admin/ui/Loading";
 
 const PAGE = "/admin/pieces";
 const count = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
@@ -34,7 +35,7 @@ export default function DeviceBrowser({
   const orphans = partsWithoutModel(parts, modelOptions(brands).map((option) => option.id));
 
   if (devices.isLoading) {
-    return <p className="text-ink-muted">Chargement…</p>;
+    return <Loading />;
   }
 
   if (params.get("sans")) {
@@ -78,9 +79,9 @@ export default function DeviceBrowser({
           <PartGroups parts={partsOfModel(parts, model.id)} categories={categories} empty="Aucune pièce pour ce modèle." />
         </>
       ) : series ? (
-        <Tiles title="Choisis le modèle" tiles={series.models.map((item) => ({ href: `${seriesHref}&modele=${item.id}`, name: item.name, detail: count(partsOfModel(parts, item.id).length, "pièce") }))} />
+        <Tiles title="Choisissez le modèle" tiles={series.models.map((item) => ({ href: `${seriesHref}&modele=${item.id}`, name: item.name, detail: count(partsOfModel(parts, item.id).length, "pièce") }))} />
       ) : brand ? (
-        <Tiles title="Choisis la série" tiles={brand.series.map((item) => ({ href: `${brandHref}&serie=${item.id}`, name: item.name, detail: count(item.models.length, "modèle") }))} />
+        <Tiles title="Choisissez la série" tiles={brand.series.map((item) => ({ href: `${brandHref}&serie=${item.id}`, name: item.name, detail: count(item.models.length, "modèle") }))} />
       ) : (
         <>
           {[...new Set(brands.map((item) => item.category))].map((category) => (
@@ -106,7 +107,7 @@ export default function DeviceBrowser({
 function Tiles({ title, tiles }: { title: string; tiles: { href: string; name: string; detail: string }[] }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-lg">{title}</h2>
+      <h2 className="text-base">{title}</h2>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {tiles.map((tile) => (
           <li key={tile.href}>
@@ -127,7 +128,7 @@ function PartGroups({ parts, categories, empty }: { parts: PartRow[]; categories
   }
   return byCategory(parts, categories).map((group) => (
     <section key={group.id} className="space-y-2">
-      <h3 className="text-lg">{group.name}</h3>
+      <h3 className="text-base">{group.name}</h3>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {group.parts.map((part) => (
           <PartCard key={part.id} part={part} />

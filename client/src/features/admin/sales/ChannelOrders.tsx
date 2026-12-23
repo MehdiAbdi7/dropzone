@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
-import { StatusBadge } from "@/features/admin/orders/OrdersTable";
+import StatusBadge from "@/features/admin/orders/StatusBadge";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
 import { formatPrice } from "@/lib/format";
 import { matchesText } from "@/lib/offline/catalogKeys";

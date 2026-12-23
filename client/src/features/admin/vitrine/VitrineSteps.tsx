@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ImageIcon } from "@/components/ui/icons";
 import BrandLogo from "@/components/ui/BrandLogo";
 import ProductImage from "@/components/ui/ProductImage";
 import { typeTiles } from "@/features/accessories/filters";
@@ -20,6 +21,8 @@ import {
 } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, useReplaceMainImageMutation, type AdminProductRow } from "@/features/admin/api/productsApi";
 import { useUploadStagePhotoMutation } from "@/features/admin/api/stageApi";
+import EmptyState from "@/features/admin/ui/EmptyState";
+import Loading from "@/features/admin/ui/Loading";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { AddModel } from "@/features/admin/rayons/SeriesEditor";
 import CategoryArt from "@/features/categories/CategoryArt";
@@ -36,7 +39,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "
 
 function Wait({ error, empty }: { error?: unknown; empty?: string }) {
   if (error) return <p className="field-error">{errorMessage(error)}</p>;
-  return <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-ink-muted">{empty ?? "Chargement…"}</p>;
+  return empty ? <EmptyState icon={ImageIcon} title="Rien ici pour l'instant" text={empty} /> : <Loading />;
 }
 
 export function Categories() {
@@ -69,7 +72,7 @@ export function Brands({ categoryId, category }: { categoryId: number; category:
   const { data, error } = useCatalogCategoryQuery(categoryId);
   const [upload, state] = useUploadBrandLogoMutation();
   if (!data) return <Wait error={error} />;
-  if (data.brands.length === 0) return <Wait empty="Aucune marque. Ajoutes-en une avec « + Marque »." />;
+  if (data.brands.length === 0) return <Wait empty="Aucune marque. Ajoutez-en une avec « + Marque »." />;
   return (
     <>
       {state.error ? <p className="field-error">{errorMessage(state.error)}</p> : null}
@@ -93,7 +96,7 @@ export function SeriesList({ category, brandId }: { category: string; brandId: n
   const { data, error } = useCatalogBrandQuery(brandId);
   const [upload, state] = useUploadSeriesCoverMutation();
   if (!data) return <Wait error={error} />;
-  if (data.series.length === 0) return <Wait empty="Aucune série. Ajoutes-en une avec « + Série »." />;
+  if (data.series.length === 0) return <Wait empty="Aucune série. Ajoutez-en une avec « + Série »." />;
   return (
     <>
       {state.error ? <p className="field-error">{errorMessage(state.error)}</p> : null}
@@ -127,7 +130,7 @@ export function Models({ seriesId, here }: { seriesId: number; here: string }) {
     <>
       <AddModel data={data} candidates={data.candidates} onAdd={(modelId) => setModels({ id: seriesId, modelIds: [...data.models.map((model) => model.id), modelId] })} />
       {failure ? <p className="field-error">{errorMessage(failure)}</p> : null}
-      {data.models.length === 0 ? <Wait empty="Aucun modèle dans cette série. Ajoutes-en un avec « + Modèle »." /> : null}
+      {data.models.length === 0 ? <Wait empty="Aucun modèle dans cette série. Ajoutez-en un avec « + Modèle »." /> : null}
       <TileGrid>
         {data.models.map(({ id, name, product }) => (
           <Tile
@@ -158,7 +161,7 @@ export function Products({ products, here }: { products: AdminProductRow[]; here
               key={product.id}
               href={ficheHref(product.id, here)}
               name={product.name}
-              meta={missing.length > 0 ? <span className="text-[#ffb547]">Sans {missing.join(", ")}</span> : undefined}
+              meta={missing.length > 0 ? <span className="text-amber">Sans {missing.join(", ")}</span> : undefined}
               image={<ProductImage src={product.image} alt="" sizes="(min-width: 640px) 240px, 45vw" className="p-1" />}
               edit={<PhotoPencil label={product.name} empty={!product.image} onPick={(file) => replace({ id: product.id, file })} />}
             />
@@ -185,7 +188,7 @@ export function Types({ categoryId, category }: { categoryId: number; category: 
   return (
     <>
       {state.error ? <p className="field-error">{errorMessage(state.error)}</p> : null}
-      {data.brands.length === 0 ? <Wait empty="Aucun type. Ajoutes-en un avec « + Type »." /> : null}
+      {data.brands.length === 0 ? <Wait empty="Aucun type. Ajoutez-en un avec « + Type »." /> : null}
       <TileGrid>
         {data.brands.map((type) => (
           <Tile

@@ -26,3 +26,18 @@ describe("la douchette", () => {
     expect(type([["Shift", "ShiftLeft"], ["A", "KeyA"], ["B", "KeyB"], ["C", "KeyC"], ["D", "KeyD"]])).toEqual(["ABCD"]);
   });
 });
+
+describe("la douchette, selon son réglage", () => {
+  const code: [string, string][] = [["S", "KeyS"], ["K", "KeyK"], ["4", "Digit4"], ["2", "Digit2"]];
+
+  it("accepte aussi « Tab » comme fin de code", () => {
+    let scan = NO_SCAN;
+    let time = 1000;
+    for (const [key, at] of code) scan = scanKey(scan, key, at, (time += 10)).scan;
+    expect(scanKey(scan, "Tab", "Tab", time + 10).codes).toEqual(["SK42"]);
+  });
+
+  it("laisse « Tab » à la page quand rien n'a été scanné", () => {
+    expect(scanKey(NO_SCAN, "Tab", "Tab", 1000).codes).toBeUndefined();
+  });
+});

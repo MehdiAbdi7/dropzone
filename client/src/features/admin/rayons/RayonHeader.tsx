@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import Field from "@/components/ui/Field";
 import { DEVICE_KINDS, KIND_LABELS } from "@/config/catalog";
 import BrandsEditor from "@/features/admin/BrandsEditor";
@@ -152,7 +153,7 @@ export default function RayonHeader({
         </div>
         {aside}
         <CanEdit>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 empty:hidden">
             {add ? (
               <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen("add")}>
                 {add.label}
@@ -197,6 +198,7 @@ export default function RayonHeader({
 }
 
 function NewCategory({ onDone }: { onDone: () => void }) {
+  const formId = useId();
   const [create, state] = useCreateCategoryMutation();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<ProductKind>("accessory");
@@ -212,7 +214,7 @@ function NewCategory({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
+    <form id={formId} onSubmit={onSubmit} className="space-y-3">
       <Field id="category-name" label="Nom">
         <input id="category-name" className="input" value={name} onChange={(event) => setName(event.target.value)} />
       </Field>
@@ -225,15 +227,18 @@ function NewCategory({ onDone }: { onDone: () => void }) {
           ))}
         </select>
       </Field>
-      <button type="submit" className="btn btn-primary btn-small" disabled={state.isLoading || name.trim().length < 2}>
-        Créer
-      </button>
+      <DialogFooter>
+        <button type="submit" form={formId} className="btn btn-primary" disabled={state.isLoading || name.trim().length < 2}>
+          Créer
+        </button>
+      </DialogFooter>
       {state.error ? <p className="field-error">{errorMessage(state.error)}</p> : null}
     </form>
   );
 }
 
 function NewSeries({ brandId, onDone }: { brandId: number; onDone: (id: number) => void }) {
+  const formId = useId();
   const [create, state] = useCreateSeriesMutation();
   const [name, setName] = useState("");
 
@@ -249,13 +254,15 @@ function NewSeries({ brandId, onDone }: { brandId: number; onDone: (id: number) 
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
+    <form id={formId} onSubmit={onSubmit} className="space-y-3">
       <Field id="series-name" label="Nom de la série">
         <input id="series-name" className="input" placeholder="iPhone 19" value={name} onChange={(event) => setName(event.target.value)} />
       </Field>
-      <button type="submit" className="btn btn-primary btn-small" disabled={state.isLoading || !name.trim()}>
-        Créer la série
-      </button>
+      <DialogFooter>
+        <button type="submit" form={formId} className="btn btn-primary" disabled={state.isLoading || !name.trim()}>
+          Créer la série
+        </button>
+      </DialogFooter>
       {state.error ? <p className="field-error">{errorMessage(state.error)}</p> : null}
     </form>
   );

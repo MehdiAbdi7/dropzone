@@ -10,6 +10,7 @@ import {
 } from "@/features/admin/api/partsApi";
 import { errorMessage } from "@/lib/errors";
 import { categoriesOf, categoryNameProblem, type PartCategoryRow, type PartDevice } from "./partsView";
+import Loading from "@/features/admin/ui/Loading";
 
 // Les catégories de pièces (21/11), gérées à la main : on en ajoute, on les renomme, on les supprime. Une catégorie qui
 // contient encore des pièces ne se supprime pas : l'API répond avec ce qu'il faut faire (vider la catégorie d'abord).
@@ -25,7 +26,7 @@ export default function PartCategoriesPanel({ device }: { device: PartDevice }) 
           {errorMessage(error)}
         </p>
       ) : isLoading ? (
-        <p className="text-ink-muted">Chargement…</p>
+        <Loading />
       ) : categories?.length ? (
         <ul className="divide-y divide-line rounded-lg border border-line">
           {categories.map((category) => (

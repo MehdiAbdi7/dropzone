@@ -1,0 +1,475 @@
+/* Toutes les fenêtres du back-office (refaites le 23/12, features/admin/ui/Window.tsx), et la confirmation partagée avec la
+   boutique (components/ui/ConfirmDialog.tsx). Un tube allumé en haut éclaire l'en-tête ; le contenu défile seul, entre le
+   titre et les boutons. */
+@layer components {
+  .window {
+    --glow: var(--blue);
+    width: min(42rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: min(calc(100dvh - 2rem), 56rem);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--glow) 32%, var(--line));
+    border-radius: 24px;
+    background:
+      radial-gradient(28rem 9rem at 50% -3rem, color-mix(in srgb, var(--glow) 26%, transparent), transparent 75%),
+      var(--surface);
+    color: var(--ink);
+    box-shadow:
+      0 40px 90px -30px rgb(0 0 0 / 0.75),
+      0 0 60px -22px var(--glow);
+  }
+  .window[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .window::backdrop {
+    background: rgb(4 6 16 / 0.72);
+  }
+  .window[data-size="xs"] {
+    width: min(27rem, calc(100vw - 2rem));
+  }
+  .window[data-size="sm"] {
+    width: min(33rem, calc(100vw - 2rem));
+  }
+  .window[data-size="lg"] {
+    width: min(62rem, calc(100vw - 2rem));
+  }
+  .window[data-kind="danger"] {
+    --glow: var(--red);
+  }
+  .window-tube {
+    position: absolute;
+    top: 0;
+    right: 22%;
+    left: 22%;
+    height: 3px;
+    border-radius: 0 0 99px 99px;
+  }
+
+  .window-head {
+    flex-shrink: 0;
+    padding: 1.15rem 1.5rem 0.85rem;
+  }
+  .window-title {
+    min-width: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .window-sub {
+    margin-top: 0.2rem;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+  .window-close {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -0.35rem -0.5rem 0 0;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition:
+      color 150ms,
+      border-color 150ms;
+  }
+  .window-close:hover {
+    border-color: var(--blue-ink);
+    color: var(--ink);
+  }
+  .window-body {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0.25rem 1.5rem 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Dans une colonne flexible, un bloc se tasserait au lieu de faire défiler la fenêtre. */
+  .window-body > * {
+    flex-shrink: 0;
+  }
+
+  /* Le bas fixe (DialogFooter) : le bouton principal reste sous le doigt pendant que le reste défile. Vide, il ne prend aucune
+     place. */
+  .dialog-footer {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 0.875rem 1.5rem 1rem;
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface-2) 45%, var(--surface));
+  }
+  .dialog-footer:empty {
+    display: none;
+  }
+  .dialog-footer > .btn {
+    min-height: 44px;
+    padding-inline: 1.25rem;
+    border-radius: 12px;
+  }
+
+  @media (min-width: 640px) {
+    .dialog-footer > .btn-primary {
+      order: 1;
+    }
+    .dialog-footer > .field-error {
+      order: 2;
+    }
+  }
+
+  /* Une confirmation : la question au centre, deux réponses de même largeur. */
+  .window[data-size="xs"] > .window-body {
+    align-items: center;
+    padding: 2rem 1.75rem 1.5rem;
+  }
+  .confirm-icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--glow) 16%, transparent);
+    color: var(--glow);
+    box-shadow: 0 0 30px -6px var(--glow);
+  }
+  .window[data-kind="ok"] .confirm-icon {
+    color: var(--blue-ink);
+  }
+  .confirm-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .confirm-buttons > .btn {
+    padding-inline: 0.75rem;
+  }
+
+  @media (min-width: 640px) {
+    .window::backdrop {
+      backdrop-filter: blur(5px);
+    }
+  }
+  /* Téléphone : une feuille qui monte du bas, sur toute la largeur. */
+  @media (max-width: 639px) {
+    .window,
+    .window[data-size] {
+      width: 100%;
+      max-height: 92dvh;
+      border-width: 1px 0 0;
+      border-radius: 26px 26px 0 0;
+    }
+    .window-head {
+      padding: 1.25rem 1.125rem 0.875rem;
+    }
+    .window-title {
+      font-size: 1.1rem;
+    }
+    .window-close {
+      margin-right: -0.25rem;
+    }
+    .window-body {
+      padding: 0.25rem 1.125rem 1.25rem;
+    }
+    .window-body:last-of-type {
+      padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    }
+    .dialog-footer {
+      padding: 0.875rem 1.125rem calc(0.875rem + env(safe-area-inset-bottom));
+    }
+    .dialog-footer > .btn {
+      flex: 1 1 auto;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .window[open] {
+      animation: window-in 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+    .window[open]::backdrop {
+      animation: window-dim 200ms ease-out;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 639px) {
+    .window[open] {
+      animation: window-up 260ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+  }
+  @keyframes window-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+  }
+  @keyframes window-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes window-dim {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* La frise d'une commande ou d'une réparation (ui/Stepper.tsx) : le chemin fait est allumé, l'étape en cours brille. */
+  .stepper {
+    display: flex;
+    padding-top: 0.5rem;
+  }
+  .stepper > li {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+  /* Le trait qui arrive sur l'étape, depuis la précédente. */
+  .stepper > li + li::before {
+    content: "";
+    position: absolute;
+    top: calc(0.5rem + 14px);
+    right: 50%;
+    width: 100%;
+    height: 4px;
+    background: var(--line);
+  }
+  .stepper > li + li[data-lit="true"]::before {
+    background: var(--blue);
+    box-shadow: 0 0 12px var(--blue);
+  }
+  .stepper-node {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--line);
+    border-radius: 99px;
+    background: var(--surface-2);
+    color: var(--ink-muted);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  /* La cible du doigt déborde de la pastille : 44 px. */
+  .stepper-node::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  .stepper > li[data-state="done"] > .stepper-node {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: var(--on-brand);
+  }
+  .stepper > li:is([data-state="current"], [data-state="exit"]) > .stepper-node {
+    border-color: var(--red);
+    background: var(--red);
+    color: var(--on-red);
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--red) 20%, transparent),
+      0 0 24px var(--red);
+  }
+  .stepper > li[data-state="skipped"] > .stepper-node {
+    border-style: dashed;
+  }
+  .stepper > li[data-state="skipped"] {
+    text-decoration: line-through;
+  }
+  .stepper > li:is([data-state="done"], [data-state="current"], [data-state="exit"]) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .stepper > li > .stepper-node[aria-pressed="true"] {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  /* Le client et ce qu'il achète, côte à côte sur ordinateur. */
+  .window-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+  @media (min-width: 900px) {
+    .window-cols {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: 1.5rem;
+    }
+  }
+  .client-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.125rem;
+    border: 1px solid color-mix(in srgb, var(--blue-ink) 35%, var(--line));
+    border-radius: 18px;
+    background: linear-gradient(160deg, var(--blue-soft), transparent 70%);
+  }
+  .client-name {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+  .client-call {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    border: 1px solid var(--blue-ink);
+    border-radius: 14px;
+    color: var(--blue-ink);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .client-call:hover {
+    background: var(--blue-soft);
+  }
+  .fact-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    font-size: 0.925rem;
+  }
+  .fact-line > svg {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+    color: var(--blue-ink);
+  }
+  .amount-line {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 0.875rem;
+    border-top: 2px dashed var(--line);
+  }
+  .amount-line > strong {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Des informations une par ligne : le nom à gauche, la valeur à droite. */
+  .facts {
+    font-size: 0.925rem;
+  }
+  .facts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .facts > div:last-child {
+    border-bottom: 0;
+  }
+  .facts dt {
+    flex-shrink: 0;
+    max-width: 60%;
+    color: var(--ink-muted);
+  }
+  .facts dd {
+    min-width: 0;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Un volet fermé au départ : ce qui sert rarement ne ralentit pas le reste. */
+  .fold {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .fold > summary {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0 1rem;
+    border-radius: 14px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .fold > summary > svg {
+    color: var(--blue-ink);
+  }
+  .fold > summary > svg:last-child {
+    margin-left: auto;
+    transition: transform 150ms;
+  }
+  .fold[open] > summary > svg:last-child {
+    transform: rotate(180deg);
+  }
+  .fold > .fold-body {
+    padding: 0.25rem 1rem 1rem;
+  }
+
+  /* Une photo de produit sur son fond éclairé, comme au Comptoir. */
+  .stage-photo {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 14px;
+    background: radial-gradient(75% 65% at 50% 55%, color-mix(in srgb, var(--blue) 17%, var(--surface-2)), var(--surface-2));
+  }
+  /* Cinq moyens de paiement sur une ligne, même dans un ticket étroit. */
+  .payment-choice {
+    width: 100%;
+  }
+  .payment-choice > button {
+    min-height: 40px;
+    padding-inline: 0.45rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* Au centre sur ordinateur, en bas sur téléphone. Hors de tout @layer : une fenêtre écrite dans une page reçoit la marge que
+   `space-y-*` donne à chaque bloc, et elle se collait en haut de l'écran. */
+dialog.window {
+  margin: auto;
+}
+@media (max-width: 639px) {
+  dialog.window {
+    margin: auto 0 0;
+  }
+}

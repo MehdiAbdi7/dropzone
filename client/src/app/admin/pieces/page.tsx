@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
-import { SearchIcon } from "@/components/ui/icons";
+import { ListIcon, PhoneIcon, PlusIcon, SearchIcon, WrenchIcon } from "@/components/ui/icons";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { usePartCategoriesQuery, usePartDevicesQuery, usePartsQuery } from "@/features/admin/api/partsApi";
 import DeviceBrowser from "@/features/admin/parts/DeviceBrowser";
@@ -9,6 +9,10 @@ import PartCard from "@/features/admin/parts/PartCard";
 import PartsManagerDialog from "@/features/admin/parts/PartsManagerDialog";
 import { PART_DEVICES, byCategory, categoriesOf, listParts, modelOptions, modelsLine, type PartDevice, type StockFilter } from "@/features/admin/parts/partsView";
 import { repairCapabilities } from "@/features/admin/repairs/repairsView";
+import { HeadButton, PageActions } from "@/features/admin/PageSlots";
+import EmptyState from "@/features/admin/ui/EmptyState";
+import Loading from "@/features/admin/ui/Loading";
+import SearchField from "@/features/admin/ui/SearchField";
 import { errorMessage } from "@/lib/errors";
 
 // Les pièces de l'atelier (18/11, étape 1) : le stock de batteries, d'écrans… qui servira aux réparations.
@@ -49,39 +53,30 @@ export default function PartsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-end gap-3">
-        <h1 className="tabbed-title mr-auto text-2xl sm:text-3xl">Pièces</h1>
-        {caps.createsPart ? (
-          <button type="button" className="btn btn-primary" onClick={() => setManaging({})}>
-            Ajout et personnalisation
-          </button>
-        ) : null}
-      </div>
+      <PageActions>
+        {view === "list" ? (
+          <HeadButton icon={PhoneIcon} label="Chercher par appareil" onClick={() => setView("device")} />
+        ) : (
+          <HeadButton icon={ListIcon} label="Revenir à la liste" onClick={() => setView("list")} />
+        )}
+        {caps.createsPart ? <HeadButton primary icon={PlusIcon} label="Ajouter ou organiser" short="Ajouter" onClick={() => setManaging({})} /> : null}
+      </PageActions>
 
-      <div role="group" aria-label="Type d'appareil" className="segmented">
-        {PART_DEVICES.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            aria-pressed={device === item.value}
-            onClick={() => {
-              setDevice(item.value);
-              setCategoryId(null);
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="card flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div role="group" aria-label="Façon de chercher" className="segmented">
-          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>
-            Liste
-          </button>
-          <button type="button" aria-pressed={view === "device"} onClick={() => setView("device")}>
-            Par appareil
-          </button>
+      <div className="tools">
+        <div role="group" aria-label="Type d'appareil" className="segmented">
+          {PART_DEVICES.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              aria-pressed={device === item.value}
+              onClick={() => {
+                setDevice(item.value);
+                setCategoryId(null);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
         {view === "list" ? (
           <>
@@ -92,19 +87,7 @@ export default function PartsPage() {
                 </button>
               ))}
             </div>
-            <label className="admin-search w-full sm:ml-auto sm:w-auto sm:min-w-48 sm:max-w-xs sm:flex-1">
-              <span className="sr-only">Chercher une pièce</span>
-              <SearchIcon size={18} />
-              <input
-                className="input"
-                type="search"
-                autoComplete="off"
-                maxLength={60}
-                placeholder="Pièce ou appareil…"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-              />
-            </label>
+            <SearchField label="Chercher une pièce" placeholder="Pièce ou appareil…" value={text} onChange={setText} />
           </>
         ) : null}
       </div>
@@ -114,12 +97,19 @@ export default function PartsPage() {
           {errorMessage(error)}
         </p>
       ) : parts.isLoading || categories.isLoading ? (
-        <p className="text-ink-muted">Chargement…</p>
+        <Loading />
       ) : ofDevice.length === 0 ? (
-        <p className="text-ink-muted">
-          Aucune catégorie pour l&apos;instant.{" "}
-          {caps.managesStock ? "Ouvre « Ajout et personnalisation » pour créer la première (Batterie, Afficheur…)." : "Demande à l'administrateur d'en créer."}
-        </p>
+        <EmptyState
+          icon={WrenchIcon}
+          title="Aucune catégorie de pièces"
+          text={caps.managesStock ? "Commencez par en créer une : Batterie, Afficheur…" : "Demandez au gérant d'en créer une : Batterie, Afficheur…"}
+        >
+          {caps.managesStock ? (
+            <button type="button" className="btn btn-primary" onClick={() => setManaging({})}>
+              Créer une catégorie
+            </button>
+          ) : null}
+        </EmptyState>
       ) : view === "device" ? (
         // useSearchParams (l'étape du parcours) exige un Suspense.
         <Suspense>
@@ -144,14 +134,16 @@ export default function PartsPage() {
             ))}
           </div>
           {shown.length === 0 ? (
-            <p className="text-ink-muted">
-              {text.trim() ? "Aucune pièce ne correspond à cette recherche." : stock === "in" ? "Aucune pièce en stock ici." : stock === "out" ? "Aucune pièce épuisée ici." : "Aucune pièce ici."}
-            </p>
+            <EmptyState
+              icon={text.trim() ? SearchIcon : WrenchIcon}
+              title={text.trim() ? "Aucune pièce trouvée" : stock === "in" ? "Aucune pièce en stock" : stock === "out" ? "Aucune pièce épuisée" : "Aucune pièce"}
+              text={text.trim() ? "Essayez le nom de la pièce ou celui de l'appareil, ou regardez dans « Toutes »." : stock === "out" ? "Rien à racheter dans cette catégorie." : "Une pièce ajoutée s'affichera ici."}
+            />
           ) : (
             byCategory(shown, ofDevice).map((group) => (
-              <section key={group.id} className="space-y-1">
+              <section key={group.id} className="space-y-2">
                 {/* Le titre de la catégorie seulement quand plusieurs sont mélangées. */}
-                {categoryId === null ? <h2 className="px-1 text-sm font-bold uppercase tracking-wide text-blue-ink">{group.name}</h2> : null}
+                {categoryId === null ? <h2 className="text-base">{group.name}</h2> : null}
                 <ul className="card divide-y divide-line">
                   {group.parts.map((part) => (
                     <PartCard key={part.id} part={part} line models={modelsLine(part.modelIds, modelLabels)} />

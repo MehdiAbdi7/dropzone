@@ -12,7 +12,8 @@ const CHANNEL_STYLE: Record<OrderType, { label: string; color: string }> = {
   exchange: { label: "Échange", color: "var(--amber)" },
 };
 
-const RADIUS = 46;
+const RADIUS = 50;
+const STROKE = 13;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export default function ChannelsCard({ channels, days, loading }: { channels: OverviewChannel[] | undefined; days: number; loading: boolean }) {
@@ -25,21 +26,20 @@ export default function ChannelsCard({ channels, days, loading }: { channels: Ov
   const shares = percentages(rows.map((row) => row.total));
 
   return (
-    <section aria-labelledby="canaux" className="card flex h-full flex-col gap-4 p-4 sm:p-5">
+    <section aria-labelledby="canaux" className="card card-quiet channels">
       <div>
-        <h2 id="canaux" className="text-lg">
+        <h2 id="canaux" className="text-base">
           Ventes par canal
         </h2>
         <p className="text-sm text-ink-muted">{periodLabel(days)}</p>
       </div>
 
-      {/* 30/11 : plus de `2xl:flex-row` : à 1920 px la carte ne fait qu'un tiers de la page, et l'anneau à côté de la légende ne laissait
-          que « M… », « Li… » pour les noms des canaux. Dès 1280 px, l'anneau est au-dessus, la légende dessous, sur toute la largeur.
-          `my-auto` : si la carte est plus haute que son contenu (sa voisine est plus haute), l'anneau se centre. */}
-      <div className="my-auto flex flex-col items-center gap-5 sm:flex-row sm:items-center xl:flex-col">
-        <div className="relative size-36 shrink-0">
+      {/* L'anneau puis la légende : côte à côte sur tablette et téléphone, l'un sur l'autre dans la colonne étroite de
+          l'ordinateur. */}
+      <div className="channels-body">
+        <div className="channels-ring">
           <svg viewBox="0 0 120 120" role="img" aria-label={`Ventes par canal : ${formatPrice(total)} en tout`} className="size-full -rotate-90">
-            <circle cx={60} cy={60} r={RADIUS} fill="none" stroke="var(--surface-2)" strokeWidth={16} />
+            <circle cx={60} cy={60} r={RADIUS} fill="none" stroke="var(--surface-2)" strokeWidth={STROKE} />
             {segments.map((segment, index) =>
               segment.length > 0 ? (
                 <circle
@@ -49,7 +49,7 @@ export default function ChannelsCard({ channels, days, loading }: { channels: Ov
                   r={RADIUS}
                   fill="none"
                   stroke={CHANNEL_STYLE[rows[index].type].color}
-                  strokeWidth={16}
+                  strokeWidth={STROKE}
                   strokeDasharray={`${Math.max(segment.length - 1.5, 0)} ${CIRCUMFERENCE}`}
                   strokeDashoffset={-segment.offset}
                 />
@@ -57,18 +57,20 @@ export default function ChannelsCard({ channels, days, loading }: { channels: Ov
             )}
           </svg>
           <div className="absolute inset-0 grid place-content-center text-center">
-            <p className="font-display text-xl font-extrabold tabular-nums">{loading ? "…" : shortAmount(total)}</p>
+            <p className="font-display text-lg font-extrabold tabular-nums">{loading ? "…" : shortAmount(total)}</p>
             <p className="text-xs text-ink-muted">{total === 0 && !loading ? "aucune vente" : "DA"}</p>
           </div>
         </div>
 
-        <ul className="w-full min-w-0 space-y-2.5 text-sm">
+        <ul className="channels-legend">
           {rows.map((row, index) => (
-            <li key={row.type} className="flex items-center gap-2.5">
+            <li key={row.type}>
               <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: CHANNEL_STYLE[row.type].color }} />
               <span className="min-w-0 flex-1 truncate font-semibold">{CHANNEL_STYLE[row.type].label}</span>
-              <span className="tabular-nums text-ink-muted">{shares[index]} %</span>
-              <span className="min-w-24 shrink-0 text-right font-bold whitespace-nowrap tabular-nums">{formatPrice(row.total)}</span>
+              <span className="text-right leading-tight">
+                <span className="block font-bold whitespace-nowrap tabular-nums">{formatPrice(row.total)}</span>
+                <span className="block text-xs text-ink-muted tabular-nums">{shares[index]} %</span>
+              </span>
             </li>
           ))}
         </ul>

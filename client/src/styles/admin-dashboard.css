@@ -1,0 +1,306 @@
+/* Le tableau de bord (refait le 23/12). Ordinateur : ce qui attend sur une rangée, puis le chiffre du jour et la roue côte à
+   côte jusqu'en bas de l'écran, sans défiler. Tablette : le chiffre du jour sur toute la largeur, les deux autres
+   dessous. Téléphone : l'un sous l'autre, le chiffre d'abord. */
+@layer components {
+  .dash {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .day-hero,
+  .dash-main {
+    order: -1;
+  }
+  @media (min-width: 640px) {
+    .dash {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .day-hero,
+    .dash-main {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1280px) {
+    .dash {
+      grid-template-columns: minmax(0, 1fr) 18rem;
+      grid-template-rows: auto minmax(0, 1fr);
+      /* L'écran moins la barre du haut (4,25rem), la marge de la feuille (14 px) et l'air autour de la page (2,5rem). */
+      min-height: calc(100dvh - 6.75rem - 14px);
+    }
+    .day-hero,
+    .dash-main {
+      order: 0;
+      grid-column: auto;
+    }
+    .dash > .todo {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .day-hero {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  /* Le chiffre du jour, le bloc qu'on regarde d'abord, a une lumière plus forte derrière lui. */
+  .admin-skin section.card.day-hero {
+    background:
+      var(--neon-lines-left) left top / 2.75rem auto no-repeat,
+      var(--neon-lines-right) right bottom / 2.75rem auto no-repeat,
+      radial-gradient(34rem 20rem at 0 0, rgb(51 88 255 / 0.2), transparent 70%),
+      radial-gradient(28rem 16rem at 100% 100%, rgb(255 46 77 / 0.12), transparent 70%),
+      var(--surface);
+  }
+  .day-figure {
+    margin-block: 0.25rem 0.6rem;
+    font-family: var(--font-display);
+    /* À la largeur du bloc : un chiffre à huit positions tient toujours sur sa ligne. */
+    font-size: clamp(1.6rem, 7cqi, 2rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .day-unit {
+    margin-left: 0.35em;
+    color: var(--ink-muted);
+    font-size: 0.55em;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .day-period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  /* Le lien vers les statistiques : son nom quand il tient à côté des onglets, l'icône seule sinon, rien sur téléphone (la
+     barre du bas y mène). */
+  .day-stats {
+    display: none;
+  }
+  @container (min-width: 28rem) {
+    .day-stats {
+      display: inline-flex;
+    }
+  }
+  @container (max-width: 36rem) {
+    .day-stats {
+      width: 44px;
+      padding: 0;
+    }
+    .day-stats > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  .day-chart {
+    position: relative;
+    min-height: 11rem;
+    flex: 1;
+  }
+  @media (min-width: 640px) {
+    .day-hero {
+      gap: 1.25rem;
+      padding: 1.5rem;
+    }
+    .day-chart {
+      min-height: 15rem;
+    }
+  }
+  @media (min-width: 1280px) {
+    .day-chart {
+      min-height: 11rem;
+    }
+  }
+
+  /* Le tube : la courbe se dessine une fois, puis sa lumière s'allume. */
+  .day-line {
+    stroke: var(--blue);
+  }
+  [data-theme="dark"] .day-line {
+    stroke: color-mix(in srgb, var(--blue) 30%, #fff);
+  }
+  .day-halo {
+    opacity: 0.45;
+  }
+  [data-theme="dark"] .day-halo {
+    opacity: 1;
+  }
+  .day-dot {
+    fill: #fff;
+    stroke: var(--blue);
+    stroke-width: 3;
+    filter: drop-shadow(0 0 6px var(--blue));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .day-line {
+      stroke-dasharray: 1;
+      animation: day-draw 0.9s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+    }
+    .day-halo,
+    .day-area,
+    .day-dot {
+      animation: day-light 0.5s 0.75s ease-out backwards;
+    }
+  }
+  @keyframes day-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes day-light {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* « À faire ». */
+  .todo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .todo-rows {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  /* Ordinateur : cinq cases sur une rangée, sans carte autour. Leur nom suffit, le titre reste aux lecteurs d'écran. */
+  @media (min-width: 1280px) {
+    .admin-skin section.card.todo {
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    /* Une case est étroite : l'icône sans son fond, pour que le nom tienne sur une ligne. */
+    .todo-rows .tone-icon {
+      width: auto;
+      height: auto;
+      background: none;
+    }
+    .todo-rows > li > .todo-row {
+      gap: 0.6rem;
+      min-height: 3.5rem;
+      padding-inline: 0.875rem;
+    }
+    .todo-name {
+      font-size: 0.875rem;
+      white-space: nowrap;
+    }
+    .todo-head {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .todo-rows {
+      flex-direction: row;
+      gap: 0.75rem;
+    }
+    .todo-rows > li {
+      min-width: 0;
+      flex: 1;
+    }
+  }
+  .todo-row {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 3.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid color-mix(in srgb, var(--tone) 26%, var(--admin-line));
+    border-radius: 16px;
+    background: linear-gradient(90deg, var(--tone-soft), transparent 75%), var(--surface);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 150ms;
+  }
+  .todo-row:hover {
+    border-color: var(--tone);
+  }
+  .todo-row[data-tone="muted"] {
+    border-color: var(--admin-line);
+    background: transparent;
+  }
+  .todo-tube {
+    --glow: var(--tone);
+    position: absolute;
+    inset-block: 0.8rem;
+    left: -2px;
+    width: 4px;
+  }
+  .todo-count {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* La roue des ventes par canal. */
+  .channels {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .channels-body {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+  }
+  .channels-ring {
+    position: relative;
+    width: 9.5rem;
+    aspect-ratio: 1;
+    flex-shrink: 0;
+  }
+  .channels-legend {
+    display: flex;
+    min-width: 11rem;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+  }
+  .channels-legend > li {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  @media (min-width: 1280px) {
+    .channels {
+      padding: 1.25rem;
+    }
+    .channels-body {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      justify-content: space-evenly;
+    }
+    .channels-ring {
+      width: min(100%, 11.5rem);
+    }
+    .channels-legend {
+      width: 100%;
+      flex: none;
+    }
+  }
+}

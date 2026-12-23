@@ -13,21 +13,21 @@ export const returnedDevice = (tradeIn: AdminOrder["tradeIns"][number]): Returne
 // et où il en est (en vente ou non).
 export default function OrderTradeIn({ tradeIns }: { tradeIns: AdminOrder["tradeIns"] }) {
   return (
-    <section aria-labelledby="trade-in-title" className="card space-y-3 p-4">
-      <h3 id="trade-in-title" className="text-lg">
+    <section aria-labelledby="trade-in-title" className="space-y-2">
+      <h3 id="trade-in-title" className="text-base">
         {tradeIns.length > 1 ? "Produits repris" : "Produit repris"}
       </h3>
-      <ul className="space-y-3">
+      <ul className="divide-y divide-line text-sm">
         {tradeIns.map((tradeIn) => (
-          <li key={tradeIn.id} className="space-y-1">
+          <li key={tradeIn.id} className="space-y-1 py-2.5 first:pt-0">
             <p className="font-semibold">{tradeInName(returnedDevice(tradeIn))}</p>
             {tradeInState(tradeIn.received).map((text) => (
-              <p key={text} className="text-sm">
+              <p key={text}>
                 {text}
               </p>
             ))}
-            <p className="text-sm font-semibold">Prix donné au client : {formatPrice(tradeIn.price)}</p>
-            <p className="text-sm text-ink-muted">
+            <p className="font-semibold">Prix donné au client : {formatPrice(tradeIn.price)}</p>
+            <p className="text-ink-muted">
               {tradeIn.listedAt ? (
                 "Déjà en vente dans le catalogue."
               ) : (

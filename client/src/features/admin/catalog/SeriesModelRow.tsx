@@ -74,7 +74,7 @@ export default function SeriesModelRow({
                 Modèle {index + 1}
                 {model.releaseYear ? ` · ${model.releaseYear}` : ""}
               </p>
-              <h3 className="truncate text-base font-bold sm:text-lg">
+              <h3 className="truncate text-base font-bold sm:text-base">
                 {/* Le lien étiré : son ::after couvre toute la carte, les éléments `z-10` restent cliquables. */}
                 {ficheHref ? (
                   <Link href={ficheHref} className="after:absolute after:inset-0 after:content-[''] hover:text-blue-ink">
@@ -122,7 +122,7 @@ export default function SeriesModelRow({
               Reflet
             </span>
             {model.colors.length === 0 ? (
-              <span className="text-xs text-ink-muted">Ajoute d&apos;abord les couleurs dans la fiche.</span>
+              <span className="text-xs text-ink-muted">Ajoutez d&apos;abord les couleurs dans la fiche.</span>
             ) : (
               <>
                 {model.colors.map((color) => {
@@ -175,7 +175,7 @@ export default function SeriesModelRow({
         )}
       </div>
 
-      <EditDialog open={settingsOpen} title={`Réglages · ${model.name}`} size="sm" onClose={() => setSettingsOpen(false)}>
+      <EditDialog open={settingsOpen} title="Réglages du modèle" sub={model.name} size="sm" onClose={() => setSettingsOpen(false)}>
         <div className="space-y-5">
           <label className="block text-sm font-semibold">
             <span className="label">Année de sortie</span>

@@ -42,64 +42,71 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
   return (
     <li className="card flex flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
-        <span className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-surface-2">
-          {photo ? <ProductImage offline src={photo} alt="" sizes="80px" /> : <PhoneIcon className="absolute inset-0 m-auto h-10 w-10 text-ink-muted/50" />}
+        <span className="relative size-18 shrink-0 overflow-hidden rounded-xl bg-surface-2">
+          {photo ? <ProductImage offline src={photo} alt="" sizes="72px" /> : <PhoneIcon className="absolute inset-0 m-auto h-9 w-9 text-ink-muted/50" />}
         </span>
         <div className="min-w-0 flex-1 space-y-1">
-          <h2 className="text-lg leading-tight">{name}</h2>
+          <h2 className="text-base leading-tight">{name}</h2>
           <div className="flex flex-wrap items-center gap-1.5">
             <ColorTag color={tradeIn.color} />
             <span className="text-sm text-ink-muted">{formatOptions(kept)}</span>
           </div>
-          {owner ? <p className="font-display font-bold tabular-nums">Repris à {formatPrice(tradeIn.price)}</p> : null}
+          <p className="text-sm">{sheetSummary(tradeIn.sheet) || "Fiche d'état sans détail"}</p>
           {/* Étape 6 : un appareil en panne laissé par un remplacement sous garantie (réparation R-…), repris à 0 DA. */}
           {tradeIn.repairNumber !== null ? (
-            <p className="inline-block rounded-full bg-blue-soft px-2.5 py-0.5 text-xs font-bold">Remplacement sous garantie · {tradeIn.repairReference}</p>
+            <p className="tone-pill" data-tone="blue">
+              Remplacement sous garantie · {tradeIn.repairReference}
+            </p>
           ) : null}
         </div>
       </div>
-      <p className="text-sm">{sheetSummary(tradeIn.sheet) || "Fiche d'état sans détail"}</p>
       {/* Ce que l'appareil a coûté au magasin : la reprise, plus les pièces et la remise en état. Toujours affiché, car sans
           le code le serveur n'envoie pas la remise en état. */}
       {owner ? (
-        <p className="text-sm font-semibold">
-          Coût de l&apos;appareil :{" "}
-          <Cost label="Coût de l'appareil">
-            {formatPrice(tradeIn.price + tradeIn.repairCost)}
-            {tradeIn.repairCost > 0 ? ` (dont pièces et remise en état ${formatPrice(tradeIn.repairCost)})` : ""}
-          </Cost>
-        </p>
+        <dl className="grid grid-cols-2 gap-3 rounded-xl bg-surface-2 px-3.5 py-2.5">
+          <div className="min-w-0">
+            <dt className="text-xs text-ink-muted">Repris à</dt>
+            <dd className="font-display font-bold tabular-nums">{formatPrice(tradeIn.price)}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs text-ink-muted">Coût avec réparation</dt>
+            <dd className="font-display font-bold tabular-nums">
+              <Cost label="Coût de l'appareil">{formatPrice(tradeIn.price + tradeIn.repairCost)}</Cost>
+            </dd>
+          </div>
+        </dl>
       ) : null}
-      <p className="text-sm text-ink-muted">
-        Échange {tradeIn.orderReference} du {dayLabel(tradeIn.businessDate)} · {tradeIn.customerName} · {tradeIn.customerPhone}
+      <p className="text-xs text-ink-muted">
+        {tradeIn.customerName} · <span className="tabular-nums">{tradeIn.customerPhone}</span> · échange {tradeIn.orderReference} du {dayLabel(tradeIn.businessDate)}
       </p>
 
       {!canEdit ? (
-        <p className="border-t border-line pt-3 text-sm font-semibold">En attente de mise en vente.</p>
+        <p className="mt-auto border-t border-line pt-3 text-sm font-semibold">En attente de mise en vente.</p>
       ) : (
-        <div className="mt-auto grid grid-cols-2 gap-2 border-t border-line pt-3">
-          <button type="button" className="btn btn-secondary" onClick={() => setOpen("edit")}>
-            Modifier la fiche
+        <div className="mt-auto flex flex-wrap gap-2 border-t border-line pt-3">
+          {/* Le but de la page en bleu, à droite (en premier et en large sur téléphone) ; la préparation de l'appareil à côté. */}
+          {owner ? (
+            <button type="button" className="btn btn-primary btn-calm btn-small max-sm:min-h-11 max-sm:w-full sm:order-last sm:ml-auto" onClick={() => setOpen("publish")}>
+              Mettre en vente
+            </button>
+          ) : null}
+          <button type="button" className="btn btn-secondary btn-small max-sm:flex-1" onClick={() => setOpen("edit")}>
+            Modifier
           </button>
-          <button type="button" className="btn btn-secondary" onClick={() => setOpen("usePart")}>
-            Utiliser une pièce
+          <button type="button" className="btn btn-secondary btn-small max-sm:flex-1" onClick={() => setOpen("usePart")}>
+            Réparer
           </button>
           {owner ? (
-            <>
-              <button type="button" className="btn btn-secondary" onClick={() => setOpen("dismantle")}>
-                Démonter pour pièces
-              </button>
-              <button type="button" className="btn btn-primary" onClick={() => setOpen("publish")}>
-                Mettre en vente
-              </button>
-            </>
+            <button type="button" className="btn btn-secondary btn-small max-sm:flex-1" onClick={() => setOpen("dismantle")}>
+              Démonter
+            </button>
           ) : null}
           <UsePartDialog open={open === "usePart"} tradeIn={tradeIn} onClose={close} />
           <DismantleDialog open={open === "dismantle"} tradeIn={tradeIn} onClose={close} />
-          <EditDialog open={open === "edit"} title={`Modifier la fiche : ${name}`} onClose={close} closeLabel="Annuler">
+          <EditDialog open={open === "edit"} title="Modifier la fiche" sub={name} onClose={close} closeLabel="Annuler">
             <EditForm tradeIn={tradeIn} onDone={close} />
           </EditDialog>
-          <EditDialog open={open === "publish"} title={`Mettre en vente : ${name}`} size="sm" onClose={close} closeLabel="Annuler">
+          <EditDialog open={open === "publish"} title="Mettre en vente" sub={name} size="sm" onClose={close} closeLabel="Annuler">
             <PublishForm
               tradeIn={tradeIn}
               onDone={() => {

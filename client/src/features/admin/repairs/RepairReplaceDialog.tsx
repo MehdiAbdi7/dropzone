@@ -2,19 +2,17 @@
 
 import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useState, type ReactNode } from "react";
-import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useReplaceRepairMutation, type RepairDetail } from "@/features/admin/api/repairsApi";
 import { differenceText, emptyTradeIn } from "@/features/admin/exchange/exchange";
 import TradeInForm from "@/features/admin/exchange/TradeInForm";
 import EditDialog from "@/features/admin/products/EditDialog";
+import PaymentChoice from "@/features/admin/ui/PaymentChoice";
 import ShopPicker from "@/features/admin/sales/ShopPicker";
 import type { VariantHit } from "@/features/admin/sales/ticket";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import { givenModelMatches, replaceDifference, replaceProblem, buildReplaceBody, type ReplaceOrigin } from "./replaceRules";
-
-const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
 // Un bouton qui ouvre une fenêtre, avec un point rouge tant qu'elle n'est pas remplie (comme la vente au comptoir).
 function WindowButton({ onClick, done, children }: { onClick: () => void; done: boolean; children: ReactNode }) {
@@ -32,7 +30,7 @@ function WindowButton({ onClick, done, children }: { onClick: () => void; done: 
 // client ne paie rien ; autre modèle : on compare avec le prix PAYÉ à l'origine. Une fois fait, rien ne s'annule.
 export default function RepairReplaceDialog({ open, repair, onClose }: { open: boolean; repair: RepairDetail; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Remplacer l'appareil de ${repair.reference}`} size="lg" onClose={onClose} closeLabel="Annuler">
+    <EditDialog open={open} title="Remplacer l'appareil" sub={`${repair.deviceName}, ${repair.reference}`} size="lg" onClose={onClose} closeLabel="Annuler">
       <ReplaceBody repair={repair} onDone={onClose} />
     </EditDialog>
   );
@@ -101,13 +99,7 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
       {difference !== null && difference !== 0 ? (
         <fieldset>
           <legend className="label">Moyen de paiement de la différence</legend>
-          <div className="segmented">
-            {METHODS.map((value) => (
-              <button key={value} type="button" aria-pressed={method === value} onClick={() => setMethod(value)}>
-                {PAYMENT_METHOD_LABELS[value]}
-              </button>
-            ))}
-          </div>
+          <PaymentChoice label="Moyen de paiement de la différence" value={method} onChange={setMethod} />
           <p className="mt-1 text-sm text-ink-muted">L&apos;argent entre dans la caisse du jour : elle doit être ouverte.</p>
         </fieldset>
       ) : null}
@@ -141,7 +133,7 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
         </button>
       </DialogFooter>
 
-      <EditDialog open={openWindow === "given"} title="Appareil donné par le magasin" onClose={() => setOpenWindow(null)}>
+      <EditDialog size="lg" open={openWindow === "given"} title="Appareil donné par le magasin" onClose={() => setOpenWindow(null)}>
         <ShopPicker
           onPick={(hit) => {
             setGiven(hit);

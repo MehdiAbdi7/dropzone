@@ -8,6 +8,7 @@ import { colorRows } from "@/features/admin/catalog/modelCard";
 import { errorMessage } from "@/lib/errors";
 import { usePalette } from "../usePalette";
 import ChoicePicker from "./ChoicePicker";
+import Loading from "@/features/admin/ui/Loading";
 
 // La fenêtre « Couleurs du modèle » de la fiche produit (24/11, demande de Mehdi) : les couleurs du modèle, chacune avec
 // SA photo, et l'ajout ou le retrait d'une couleur. Tout part tout de suite (comme la photo d'une variante) : pas de
@@ -30,7 +31,7 @@ export default function ModelColorsPanel({
   const [update, updateState] = useUpdateModelMutation();
   const palette = usePalette();
 
-  if (isLoading) return <p className="text-ink-muted">Chargement…</p>;
+  if (isLoading) return <Loading />;
   if (error || !data) return <p className="field-error">{error ? errorMessage(error) : "Modèle introuvable"}</p>;
 
   const rows = colorRows(data.colors, palette);

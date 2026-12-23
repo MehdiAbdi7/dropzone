@@ -20,8 +20,8 @@ describe("unlimitedStage", () => {
 describe("unlimitedStageLabel", () => {
   it("dit l'étape en toutes lettres", () => {
     expect(unlimitedStageLabel("call")).toBe("À appeler");
-    expect(unlimitedStageLabel("advance")).toBe("Attente de l'avance");
-    expect(unlimitedStageLabel("confirmed")).toBe("Avance reçue");
+    expect(unlimitedStageLabel("advance")).toBe("Avance attendue");
+    expect(unlimitedStageLabel("confirmed")).toBe("Confirmée");
   });
 });
 

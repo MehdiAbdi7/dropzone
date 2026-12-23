@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import ProductForm from "@/features/admin/products/ProductForm";
+import Loading from "@/features/admin/ui/Loading";
 import { emptyDraft } from "@/features/admin/products/productDraft";
 
 // « Créer la fiche » depuis le Catalogue arrive ici avec le modèle, sa catégorie, sa marque
@@ -23,12 +23,9 @@ function NewProductForm() {
 
 export default function NewProductPage() {
   return (
-    <div className="max-w-5xl space-y-4 sm:space-y-6">
-      <Link href="/admin/produits" className="text-sm text-blue-ink underline">
-        Stock
-      </Link>
-      <h1 className="text-xl sm:text-3xl">Nouveau produit</h1>
-      <Suspense fallback={<p className="text-ink-muted">Chargement…</p>}>
+    <div className="space-y-4">
+      <h1 className="text-xl sm:text-xl">Nouveau produit</h1>
+      <Suspense fallback={<Loading />}>
         <NewProductForm />
       </Suspense>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowRightIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS } from "@/config/catalog";
 import type { AdminOrder } from "@/features/admin/api/ordersApi";
@@ -35,8 +36,8 @@ export function ArticlesCard({ order }: { order: AdminOrder }) {
   return (
     <section className="space-y-2" aria-label="Articles">
       {order.items.map((item) => (
-        <button key={item.id} type="button" onClick={() => setOpenId(item.id)} className="card flex w-full items-center gap-3 p-3 text-left text-sm">
-          <span className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-surface-2">
+        <button key={item.id} type="button" onClick={() => setOpenId(item.id)} className="card flex w-full items-center gap-3.5 p-2.5 pr-4 text-left text-sm">
+          <span className="stage-photo size-20">
             <ProductImage src={item.image ?? null} alt="" sizes="80px" />
           </span>
           <span className="min-w-0 flex-1 space-y-0.5">
@@ -46,15 +47,13 @@ export function ArticlesCard({ order }: { order: AdminOrder }) {
             <span className="block text-ink-muted">
               {summary(item)}
             </span>
-            <span className="flex flex-wrap items-center justify-between gap-x-3">
-              <span className="font-semibold">{priceText(item)}</span>
-              <span className="font-semibold text-blue-ink">Voir la fiche ›</span>
-            </span>
+            <span className="block font-bold">{priceText(item)}</span>
           </span>
+          <ArrowRightIcon size={18} className="shrink-0 text-blue-ink" />
         </button>
       ))}
 
-      <EditDialog open={!!opened} title={opened?.name ?? "Article"} size="sm" closeLabel="Fermer" onClose={() => setOpenId(null)}>
+      <EditDialog open={!!opened} title={opened?.name ?? "Article"} size="sm" onClose={() => setOpenId(null)}>
         {opened ? <ArticleSheet item={opened} /> : null}
       </EditDialog>
     </section>
@@ -72,8 +71,7 @@ function ArticleSheet({ item }: { item: Item }) {
     ["Batterie", item.batteryHealth != null ? `${item.batteryHealth} %` : null],
     ["IMEI / N° de série", item.serialNumber],
     ["Garantie", item.warrantyMonths ? `${item.warrantyMonths} mois` : null],
-    ["Référence magasin", item.reference],
-    ["Code produit", item.reference],
+    ["Référence", item.reference],
     ["Quantité", String(item.quantity)],
   ];
   const reduction = reductionLine(item);
@@ -81,25 +79,24 @@ function ArticleSheet({ item }: { item: Item }) {
   return (
     <>
       {item.image ? (
-        <div className="relative h-52 overflow-hidden rounded-xl bg-surface-2">
+        <div className="stage-photo h-52 w-full">
           <ProductImage src={item.image} alt={item.name} sizes="500px" />
         </div>
       ) : null}
-      <dl className="grid grid-cols-2 gap-2 text-sm">
+      <dl className="facts">
         {facts.map(([label, value]) =>
           value ? (
-            // Le code produit est long : il prend toute la largeur.
-            <div key={label} className={`rounded-xl border border-line bg-surface p-3 ${label === "Code produit" ? "col-span-2" : ""}`}>
-              <dt className="admin-title text-xs font-semibold">{label}</dt>
-              <dd className="mt-0.5 font-semibold break-words">{value}</dd>
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
             </div>
           ) : null,
         )}
       </dl>
-      {item.conditionReport ? <p className="rounded-xl border border-line bg-surface p-3 text-sm">{item.conditionReport}</p> : null}
-      <p className="flex flex-wrap items-baseline justify-between gap-2 px-1">
+      {item.conditionReport ? <p className="text-sm text-ink-muted">{item.conditionReport}</p> : null}
+      <p className="amount-line">
         <span className="text-sm text-ink-muted">{reduction}</span>
-        <span className="font-display text-lg font-bold">{priceText(item)}</span>
+        <strong>{priceText(item)}</strong>
       </p>
     </>
   );

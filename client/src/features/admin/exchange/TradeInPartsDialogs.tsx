@@ -1,29 +1,30 @@
 "use client";
 
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useId, useState, type FormEvent } from "react";
 import { useChoicesQuery } from "@/features/admin/api/choicesApi";
 import { useDismantleTradeInMutation, useUseTradeInPartMutation, type TradeInRow } from "@/features/admin/api/exchangeApi";
 import { usePartCategoriesQuery, type PartRow } from "@/features/admin/api/partsApi";
 import { Cost, CostInput } from "@/features/admin/costs/CostGuard";
-import PartPicker, { Stepper, StockText } from "@/features/admin/parts/PartPicker";
+import { TrashIcon } from "@/components/ui/icons";
+import QuantityStepper from "@/features/cart/QuantityStepper";
+import PartPicker, { StockText } from "@/features/admin/parts/PartPicker";
 import PartStateFields from "@/features/admin/parts/PartStateFields";
 import { isBatteryCategory } from "@/features/admin/parts/partsView";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import { addLine, dismantleBody, guessReplacedPart, recoveredTotal, type DismantleLine } from "./tradeInPartsRules";
 
 const nameOf = (tradeIn: TradeInRow) => `${tradeIn.deviceModel.brand} ${tradeIn.deviceModel.name}`;
-// Le bas d'une fenêtre : le choix fait et son bouton restent visibles pendant qu'on fait défiler.
-const BAR = "sticky bottom-0 -mx-4 -mb-4 space-y-3 border-t border-line bg-surface p-4 sm:-mx-5 sm:-mb-5 sm:px-5";
 
 // « Démonter pour pièces » (14/12) : on tire des pièces de l'appareil, chacune avec son état et le prix d'achat auquel on
 // l'achète d'habitude. Ce que l'appareil a coûté moins ce total est la perte du jour. Sur ordinateur, la liste du stock à
 // gauche et les pièces récupérées à droite.
 export function DismantleDialog({ open, tradeIn, onClose }: { open: boolean; tradeIn: TradeInRow; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Démonter pour pièces : ${nameOf(tradeIn)}`} onClose={onClose} closeLabel="Annuler">
+    <EditDialog open={open} title="Démonter pour pièces" sub={nameOf(tradeIn)} onClose={onClose} closeLabel="Annuler">
       <DismantleForm tradeIn={tradeIn} onDone={onClose} />
     </EditDialog>
   );
@@ -35,6 +36,8 @@ function DismantleForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () =>
   // La clé de chaque ligne : elle ne change pas quand on tape son nom.
   const nextKey = useRef(0);
   const { data: categories } = usePartCategoriesQuery();
+  // Le bouton est dans le bas de la fenêtre, hors du formulaire : il le retrouve par cet id.
+  const formId = useId();
   const [dismantle, { isLoading, error }] = useDismantleTradeInMutation();
   const { parts, error: problem } = dismantleBody(lines);
   const cost = tradeIn.price + (tradeIn.repairCost ?? 0);
@@ -58,8 +61,8 @@ function DismantleForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () =>
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+    <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <PartPicker
           modelId={tradeIn.deviceModel.id}
           details={(part) => (
@@ -116,15 +119,16 @@ function DismantleForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () =>
                     <p className="min-w-0 font-semibold leading-snug">{line.name}</p>
                   )}
                   <div className="flex shrink-0 items-center gap-2">
-                    {/* « − » à 1 retire la ligne. */}
-                    <Stepper
-                      name={line.name || "pièce"}
-                      value={line.quantity}
-                      min={0}
-                      onChange={(quantity) =>
-                        quantity < 1 ? setLines((current) => current.filter((other) => other.key !== line.key)) : change(line.key, { quantity })
-                      }
-                    />
+                    <QuantityStepper label={`Quantité de ${line.name || "la pièce"}`} value={line.quantity} max={100} onChange={(quantity) => change(line.key, { quantity })} />
+                    <button
+                      type="button"
+                      className="row-icon row-icon-danger"
+                      aria-label={`Retirer ${line.name || "la pièce"}`}
+                      title="Retirer"
+                      onClick={() => setLines((current) => current.filter((other) => other.key !== line.key))}
+                    >
+                      <TrashIcon size={17} />
+                    </button>
                   </div>
                 </div>
                 <PartStateFields
@@ -148,41 +152,43 @@ function DismantleForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () =>
           </ul>
         ) : (
           <p className="rounded-lg border border-dashed border-line p-4 text-sm text-ink-muted">
-            Touche « Récupérer » sur chaque pièce tirée de l&apos;appareil. Elle entre au stock, la reprise quitte la liste, et cela ne
+            Touchez « Récupérer » sur chaque pièce tirée de l&apos;appareil. Elle entre au stock, la reprise quitte la liste, et cela ne
             s&apos;annule pas.
           </p>
         )}
       </div>
 
-      <div className={BAR}>
-        <p className="text-sm" aria-live="polite">
-          Coût de l&apos;appareil{" "}
-          <Cost id={costKey} label="Coût de l'appareil">
-            {formatPrice(cost)}
-          </Cost>{" "}
-          · Pièces récupérées{" "}
-          <Cost id={costKey} label="Valeur des pièces">
-            {formatPrice(recoveredTotal(lines))}
-          </Cost>{" "}
-          ·{" "}
-          <span className="font-bold">
-            {loss < 0 ? "Trop " : "Perte "}
-            <Cost id={costKey} label="Perte">
-              {formatPrice(Math.abs(loss))}
-            </Cost>
-          </span>
-        </p>
-        {loss < 0 ? <p className="field-error">Les pièces valent plus que l&apos;appareil : baisse leurs prix d&apos;achat.</p> : null}
-        {problem && lines.length ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-        {error ? (
-          <p role="alert" className="field-error">
-            {errorMessage(error)}
+      <DialogFooter>
+        <div className="w-full space-y-3">
+          <p className="text-sm" aria-live="polite">
+            Coût de l&apos;appareil{" "}
+            <Cost id={costKey} label="Coût de l'appareil">
+              {formatPrice(cost)}
+            </Cost>{" "}
+            · Pièces récupérées{" "}
+            <Cost id={costKey} label="Valeur des pièces">
+              {formatPrice(recoveredTotal(lines))}
+            </Cost>{" "}
+            ·{" "}
+            <span className="font-bold">
+              {loss < 0 ? "Trop " : "Perte "}
+              <Cost id={costKey} label="Perte">
+                {formatPrice(Math.abs(loss))}
+              </Cost>
+            </span>
           </p>
-        ) : null}
-        <button type="submit" className="btn btn-primary w-full" disabled={isLoading || problem !== null || loss < 0}>
+          {loss < 0 ? <p className="field-error">Les pièces valent plus que l&apos;appareil : baissez leurs prix d&apos;achat.</p> : null}
+          {problem && lines.length ? <p className="text-sm text-ink-muted">{problem}</p> : null}
+          {error ? (
+            <p role="alert" className="field-error">
+              {errorMessage(error)}
+            </p>
+          ) : null}
+        </div>
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null || loss < 0}>
           {isLoading ? "Enregistrement…" : "Démonter et compter la perte"}
         </button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
@@ -191,13 +197,14 @@ function DismantleForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () =>
 // l'appareil. On choisit puis on confirme : sur une reprise, une pièce utilisée ne se retire plus.
 export function UsePartDialog({ open, tradeIn, onClose }: { open: boolean; tradeIn: TradeInRow; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Utiliser une pièce : ${nameOf(tradeIn)}`} size="md" onClose={onClose} closeLabel="Annuler">
+    <EditDialog open={open} title="Utiliser une pièce" sub={nameOf(tradeIn)} size="md" onClose={onClose} closeLabel="Annuler">
       <UsePartForm tradeIn={tradeIn} onDone={onClose} />
     </EditDialog>
   );
 }
 
 function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => void }) {
+  const formId = useId();
   const [chosen, setChosen] = useState<PartRow | null>(null);
   const [quantity, setQuantity] = useState(1);
   // La ligne à noter sur la fiche : `undefined`, on propose ; `""`, ne rien noter.
@@ -224,7 +231,7 @@ function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
       <PartPicker
         modelId={tradeIn.deviceModel.id}
         allCategories
@@ -256,45 +263,47 @@ function UsePartForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
         )}
       />
 
-      <div className={BAR}>
-        {chosen ? (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 font-semibold leading-snug">{chosen.name}</p>
-              <div className="flex shrink-0 items-center gap-2">
-                <Stepper name={chosen.name} value={quantity} max={Math.min(chosen.stock, 100)} onChange={setQuantity} />
+      <DialogFooter>
+        <div className="w-full space-y-3">
+          {chosen ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 font-semibold leading-snug">{chosen.name}</p>
+                <div className="flex shrink-0 items-center gap-2">
+                  <QuantityStepper label={`Quantité de ${chosen.name}`} value={quantity} max={Math.min(chosen.stock, 100)} onChange={setQuantity} />
+                </div>
               </div>
-            </div>
-            <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              Sur la fiche, pièce remplacée
-              <select className="input w-auto min-w-48" value={replacedPart} onChange={(event) => setPicked(event.target.value)}>
-                <option value="">Ne rien noter</option>
-                {labels.map((label) => (
-                  <option key={label} value={label}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {owner ? (
-              <p className="text-sm" aria-live="polite">
-                S&apos;ajoute au coût de l&apos;appareil : <Cost label="Prix d'achat de la pièce">{formatPrice(cost)}</Cost>, soit{" "}
-                <Cost label="Coût de l'appareil">{formatPrice(tradeIn.price + tradeIn.repairCost + cost)}</Cost> en tout.
-              </p>
-            ) : null}
-          </>
-        ) : (
-          <p className="text-sm text-ink-muted">Choisis la pièce utilisée.</p>
-        )}
-        {error ? (
-          <p role="alert" className="field-error">
-            {errorMessage(error)}
-          </p>
-        ) : null}
-        <button type="submit" className="btn btn-primary w-full" disabled={isLoading || !chosen}>
+              <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                Sur la fiche, pièce remplacée
+                <select className="input w-auto min-w-48" value={replacedPart} onChange={(event) => setPicked(event.target.value)}>
+                  <option value="">Ne rien noter</option>
+                  {labels.map((label) => (
+                    <option key={label} value={label}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {owner ? (
+                <p className="text-sm" aria-live="polite">
+                  S&apos;ajoute au coût de l&apos;appareil : <Cost label="Prix d'achat de la pièce">{formatPrice(cost)}</Cost>, soit{" "}
+                  <Cost label="Coût de l'appareil">{formatPrice(tradeIn.price + tradeIn.repairCost + cost)}</Cost> en tout.
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-sm text-ink-muted">Choisissez la pièce utilisée.</p>
+          )}
+          {error ? (
+            <p role="alert" className="field-error">
+              {errorMessage(error)}
+            </p>
+          ) : null}
+        </div>
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || !chosen}>
           {isLoading ? "Enregistrement…" : "Utiliser la pièce"}
         </button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

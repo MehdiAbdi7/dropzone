@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Category } from "@/types/api";
 import CategoryArt from "./CategoryArt";
 import { categoryCaption, topBrands } from "./labels";
@@ -16,12 +17,18 @@ import { categoryCaption, topBrands } from "./labels";
 // Un lien ne peut pas en contenir un autre : la carte n'est donc pas un <a>. Le lien du rayon est étiré sur toute la carte
 // (`after:absolute after:inset-0`), et les marques passent au-dessus (`relative z-10`), chacune avec son propre lien.
 // Un rayon sans produit reste visible, grisé, barré et sans lien (règle du parcours).
-export default function CategoryGrid({ categories }: { categories: Category[] }) {
+//
+// Au back-office (23/12), la même mosaïque s'ouvre dans une fenêtre : avec `onPick`, les liens deviennent des boutons, et la page
+// ne change pas. `evenEmpty` : l'appareil d'un client (réparation, reprise) n'a rien à voir avec ce qui est en vente, un rayon
+// vide se choisit aussi, et ni les prix ni les quantités ne s'affichent.
+type Pick = (category: Category, brand?: string) => void;
+
+export default function CategoryGrid({ categories, onPick, evenEmpty = false }: { categories: Category[]; onPick?: Pick; evenEmpty?: boolean }) {
   return (
     <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-4 lg:auto-rows-[clamp(9.5rem,calc((100svh-21rem)/2),15rem)] lg:grid-cols-[1.25fr_1fr_1fr]">
       {categories.map((category, index) => (
         <li key={category.slug} className={`flex ${tileSpan(index)}`}>
-          <CategoryTile category={category} layout={index === 0 ? "large" : index === 1 ? "wide" : "small"} />
+          <CategoryTile category={category} layout={index === 0 ? "large" : index === 1 ? "wide" : "small"} onPick={onPick} evenEmpty={evenEmpty} />
         </li>
       ))}
     </ul>
@@ -51,10 +58,23 @@ function TileName({ name }: { name: string }) {
   );
 }
 
-function CategoryTile({ category, layout }: { category: Category; layout: "large" | "wide" | "small" }) {
+// Un lien sur le site, un bouton dans une fenêtre.
+function Go({ href, onClick, className, children }: { href: string; onClick?: () => void; className: string; children: ReactNode }) {
+  return onClick ? (
+    <button type="button" onClick={onClick} className={`text-left ${className}`}>
+      {children}
+    </button>
+  ) : (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+function CategoryTile({ category, layout, onPick, evenEmpty }: { category: Category; layout: "large" | "wide" | "small"; onPick?: Pick; evenEmpty: boolean }) {
   const large = layout === "large";
-  const empty = category.productCount === 0;
-  const caption = categoryCaption(category);
+  const empty = category.productCount === 0 && !evenEmpty;
+  const caption = evenEmpty ? null : categoryCaption(category);
   const { shown, more } = topBrands(category.brands, 3);
   const href = `/boutique/${category.slug}`;
 
@@ -63,7 +83,7 @@ function CategoryTile({ category, layout }: { category: Category; layout: "large
       className={`category-card neon-deco max-sm:[--art-scale:1] ${large ? "lg:[--art-scale:0.82] lg:[--art-shift:0.1]" : "lg:[--art-scale:1.2]"} group relative flex h-[8.25rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:h-40 lg:h-auto ${large ? "lg:flex-col" : ""} ${
         empty
           ? "opacity-45"
-          : "transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg has-[a:focus-visible]:-translate-y-1 has-[a:focus-visible]:border-blue-ink"
+          : "transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg has-[:focus-visible]:-translate-y-1 has-[:focus-visible]:border-blue-ink"
       }`}
     >
       {/* `--art-scale` règle la taille de la composition. Les appareils avaient été réduits pour laisser dépasser les néons ;
@@ -85,7 +105,7 @@ function CategoryTile({ category, layout }: { category: Category; layout: "large
           {empty ? (
             category.name
           ) : (
-            <Link href={href} className="outline-none after:absolute after:inset-0 after:content-['']">
+            <Go href={href} onClick={onPick && (() => onPick(category))} className="outline-none after:absolute after:inset-0 after:content-['']">
               {/* Sur téléphone, « Ordinateurs portables » passait sur deux lignes et cassait le rythme des bandes (19/12). */}
               {category.kind === "laptop" ? (
                 <>
@@ -99,7 +119,7 @@ function CategoryTile({ category, layout }: { category: Category; layout: "large
               ) : (
                 <TileName name={category.name} />
               )}
-            </Link>
+            </Go>
           )}
         </h2>
         {caption ? (
@@ -113,12 +133,13 @@ function CategoryTile({ category, layout }: { category: Category; layout: "large
           <ul aria-label={`Marques de ${category.name}`} className="mt-1 flex h-6 flex-wrap gap-1.5 overflow-hidden">
             {shown.map((brand) => (
               <li key={brand.slug}>
-                <Link
+                <Go
                   href={`${href}/${brand.slug}`}
+                  onClick={onPick && (() => onPick(category, brand.slug))}
                   className="relative z-10 inline-block rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs font-medium transition-colors hover:border-blue-ink hover:text-blue-ink"
                 >
                   {brand.name}
-                </Link>
+                </Go>
               </li>
             ))}
             {more > 0 ? (

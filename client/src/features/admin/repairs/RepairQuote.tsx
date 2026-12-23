@@ -28,8 +28,8 @@ export default function RepairQuote({ repair }: { repair: RepairDetail }) {
   }
 
   return (
-    <section className="space-y-3 border-t border-line pt-3" aria-label="Prix de la réparation">
-      <h3 className="text-lg">Prix de la réparation</h3>
+    <section className="space-y-3" aria-label="Prix de la réparation">
+      <h3 className="text-base">Prix de la réparation</h3>
       <div className="flex flex-wrap items-end gap-2">
         <LaborInput value={labor} onChange={setLabor} />
         <button type="button" className="btn btn-secondary" disabled={isLoading || !changed || problem !== null} onClick={save}>
@@ -37,10 +37,14 @@ export default function RepairQuote({ repair }: { repair: RepairDetail }) {
         </button>
       </div>
       {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      <p className="text-sm">
-        Pièces {formatPrice(partsTotal)} + main-d&apos;œuvre {repair.laborPrice === null ? <span className="text-ink-muted">à fixer</span> : formatPrice(repair.laborPrice)}
-        {" = "}
-        <span className="font-bold">{formatPrice(repairTotal(repair))}</span>
+      <p className="amount-line">
+        <span>
+          <span className="block font-semibold">Prix pour le client</span>
+          <span className="text-sm text-ink-muted">
+            Pièces {formatPrice(partsTotal)}, main-d&apos;œuvre {repair.laborPrice === null ? "à fixer" : formatPrice(repair.laborPrice)}
+          </span>
+        </span>
+        <strong>{formatPrice(repairTotal(repair))}</strong>
       </p>
       {error ? (
         <p role="alert" className="field-error">

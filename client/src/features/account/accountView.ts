@@ -1,3 +1,4 @@
+import { STATUS_LABELS } from "@/config/catalog";
 import type { OrderStatus, OrderType } from "@/types/api";
 
 // La logique de « Mon compte » (23/11), à part de l'écran pour être testée.
@@ -7,15 +8,15 @@ import type { OrderStatus, OrderType } from "@/types/api";
 export type OrderProgress = { steps: string[]; reached: number; tone: "ongoing" | "done" | "stopped" };
 
 const DELIVERY: { label: string; statuses: OrderStatus[] }[] = [
-  { label: "Reçue", statuses: ["pending"] },
-  { label: "Confirmée", statuses: ["confirmed"] },
-  { label: "Expédiée", statuses: ["shipped"] },
+  { label: STATUS_LABELS.pending, statuses: ["pending"] },
+  { label: STATUS_LABELS.confirmed, statuses: ["confirmed"] },
+  { label: STATUS_LABELS.shipped, statuses: ["shipped"] },
   // « Encaissée » est une étape du magasin (l'argent est arrivé) : pour le client, le colis est livré.
-  { label: "Livrée", statuses: ["delivered", "collected"] },
+  { label: STATUS_LABELS.delivered, statuses: ["delivered", "collected"] },
 ];
 const PICKUP: { label: string; statuses: OrderStatus[] }[] = [
-  { label: "Réservée", statuses: ["reserved"] },
-  { label: "Récupérée", statuses: ["picked_up"] },
+  { label: STATUS_LABELS.reserved, statuses: ["reserved"] },
+  { label: STATUS_LABELS.picked_up, statuses: ["picked_up"] },
 ];
 const STOPPED: OrderStatus[] = ["cancelled", "returned", "expired"];
 

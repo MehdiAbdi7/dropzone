@@ -2,8 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import Field from "@/components/ui/Field";
+import { TrashIcon } from "@/components/ui/icons";
 import { DEVICE_KINDS, KIND_LABELS } from "@/config/catalog";
 import { useCreateModelMutation, useDeleteModelMutation, useModelsQuery, useUpdateModelMutation, type DeviceModel } from "@/features/admin/api/catalogApi";
+import SearchField from "@/features/admin/ui/SearchField";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
 import { CanEdit, OwnerOnly, useCanEdit } from "@/features/admin/ReadOnly";
@@ -68,27 +70,20 @@ export default function ModelsSection() {
   }
 
   return (
-    <section aria-labelledby="models" className="space-y-4">
-      <h2 id="models" className="text-2xl">
-        Modèles d&apos;appareils ({models.length})
-      </h2>
-      <div className="segmented">
-        {DEVICE_KINDS.map((value) => (
-          <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>
-            {KIND_LABELS[value]}
-          </button>
-        ))}
+    <section aria-label="Modèles d'appareils" className="space-y-4">
+      <div className="tools">
+        <div role="group" aria-label="Sorte d'appareil" className="segmented">
+          {DEVICE_KINDS.map((value) => (
+            <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>
+              {KIND_LABELS[value]}
+            </button>
+          ))}
+        </div>
+        <SearchField label="Chercher un modèle" placeholder="Marque ou modèle…" value={search} onChange={setSearch} />
       </div>
-      <label className="block max-w-md">
-        <span className="sr-only">Chercher un modèle</span>
-        <input
-          className="input"
-          type="search"
-          placeholder="Chercher un modèle…"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      </label>
+      <p className="text-sm text-ink-muted">
+        {shown.length} modèle{shown.length > 1 ? "s" : ""}. L&apos;année range la Boutique, du plus récent au plus ancien.
+      </p>
       <ul className="card max-h-96 divide-y divide-line overflow-y-auto">
         {shown.map((model) => (
           <li key={model.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm">
@@ -102,8 +97,8 @@ export default function ModelsSection() {
               </span>
             ) : (
               <OwnerOnly>
-                <button type="button" className="text-xs text-red underline" onClick={() => deleteModel(model.id)}>
-                  Supprimer
+                <button type="button" className="row-icon row-icon-danger" aria-label={`Supprimer ${model.brand} ${model.name}`} title="Supprimer" onClick={() => deleteModel(model.id)}>
+                  <TrashIcon size={18} />
                 </button>
               </OwnerOnly>
             )}

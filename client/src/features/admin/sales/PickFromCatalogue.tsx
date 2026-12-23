@@ -28,7 +28,7 @@ export default function PickFromCatalogue({
           Chercher dans le catalogue
         </button>
       )}
-      <EditDialog open={open} title="Appareil du catalogue" onClose={() => setOpen(false)}>
+      <EditDialog size="lg" open={open} title="Appareil du catalogue" onClose={() => setOpen(false)}>
         <ShopPicker
           {...(kinds ? { colorKinds: kinds } : {})}
           onPickColor={(modelName, color, kind) => {

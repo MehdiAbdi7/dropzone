@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
+import KeptImage from "@/components/ui/KeptImage";
 import { Stand } from "@/components/ui/StandPhoto";
 import { boxStyle } from "@/features/home/DeviceStage";
 import type { Category } from "@/types/api";
@@ -30,6 +31,7 @@ export default function CategoryArt({
   sizes = "(min-width: 1024px) 600px, 90vw",
   stand = true,
   eager = false,
+  offline = false,
 }: {
   category: Pick<Category, "kind" | "photos" | "fallbackImage">;
   className?: string;
@@ -40,7 +42,10 @@ export default function CategoryArt({
   // Photos chargées tout de suite, comme `eager` de ProductImage : dans un carrousel, « à la demande », elles arrivaient une
   // fois la carte à l'écran, et le dessin se redimensionnait sous les yeux du client (22/12).
   eager?: boolean;
+  // Au Comptoir : sans réseau, la copie de la photo gardée sur l'appareil, comme `offline` de ProductImage.
+  offline?: boolean;
 }) {
+  const Photo = offline ? KeptImage : Image;
   const devices = categoryDevices(category);
   const [aspects, setAspects] = useState<Record<string, number>>({});
   const content = contentBounds(devices.map((device) => ({ box: device.box, aspect: aspects[device.src] ?? 1 })));
@@ -65,7 +70,7 @@ export default function CategoryArt({
         ) : null}
         {devices.map((device) => (
           <div key={device.slot} className="absolute aspect-square" style={boxStyle(device.box)}>
-            <Image
+            <Photo
               src={device.src}
               alt=""
               fill

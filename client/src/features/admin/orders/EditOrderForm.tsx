@@ -189,7 +189,7 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
       </form>
       {/* Le même parcours que la vente (04/12) : catégories, marques, séries, modèles. La fenêtre est HORS du
           formulaire : aucun de ses boutons ne peut enregistrer la commande. */}
-      <EditDialog done="Terminé" open={picking} title="Ajouter un article" onClose={() => setPicking(false)}>
+      <EditDialog done="Terminé" size="lg" open={picking} title="Ajouter un article" onClose={() => setPicking(false)}>
         <ShopPicker onPick={addArticle} disabledReferences={takenReferences} addedLabel="Ajouté à la commande" />
       </EditDialog>
     </>

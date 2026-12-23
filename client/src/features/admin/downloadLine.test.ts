@@ -19,7 +19,7 @@ describe("la ligne sous « Télécharger le back-office »", () => {
     expect(line({ state: { ...state, step: "écrans", done: 10, total: 80 } })).toBe("Écrans… 10 sur 80");
   });
   it("incomplet, sans réseau, ou sans service worker", () => {
-    expect(line({ state: { ...DOWNLOAD_IDLE, status: "partial", failed: 2 } })).toBe("Incomplet : 2 éléments manqués. Réessaie avec du réseau.");
+    expect(line({ state: { ...DOWNLOAD_IDLE, status: "partial", failed: 2 } })).toBe("Incomplet : 2 éléments manqués. Réessayez avec du réseau.");
     expect(line({ state: { ...DOWNLOAD_IDLE, status: "unavailable" } })).toBe("Disponible seulement sur la version en ligne du site.");
     expect(line({ online: false })).toBe("Hors ligne. Pas encore téléchargé sur cet appareil.");
   });

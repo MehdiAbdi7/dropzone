@@ -2,6 +2,7 @@
 
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useState } from "react";
+import { ChevronDownIcon, TagIcon } from "@/components/ui/icons";
 import { Cost, useCostReveal } from "@/features/admin/costs/CostGuard";
 import { reductionText } from "@/features/admin/sales/ticket";
 import { formatPrice } from "@/lib/format";
@@ -35,14 +36,18 @@ export default function NegotiatePrices({
   // était vide (rien à envoyer) lui faisait perdre la saisie et cachait l'erreur.
   const [open, setOpen] = useState(false);
   return (
-    <details className="w-full rounded-lg border border-line p-3" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-semibold">Négocier les prix</summary>
-      <div className="mt-3 space-y-3">
+    <details className="fold" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <TagIcon size={18} />
+        Négocier les prix
+        <ChevronDownIcon size={18} />
+      </summary>
+      <div className="fold-body space-y-3">
         {lines.map((item) => {
           const value = item.id in prices ? prices[item.id] : item.unitPrice;
           const reduction = reductionText({ listPrice: item.listPrice ?? item.unitPrice, unitPrice: value });
           return (
-            <div key={item.id} className="grid gap-2 sm:grid-cols-[1fr_11rem] sm:items-end">
+            <div key={item.id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end">
               <p className="font-semibold">
                 {item.quantity} × {item.name}
                 {reduction ? <span className="block text-sm font-normal text-ink-muted">{reduction}</span> : null}

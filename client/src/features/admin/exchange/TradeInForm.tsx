@@ -6,10 +6,10 @@ import Field from "@/components/ui/Field";
 import { OPTION_FIELDS } from "@/config/catalog";
 import { formatPrice } from "@/lib/format";
 import type { ProductKind } from "@/types/api";
-import { useModelsQuery, type DeviceModel } from "@/features/admin/api/catalogApi";
+import { useModelsQuery } from "@/features/admin/api/catalogApi";
 import { useChoicesQuery } from "@/features/admin/api/choicesApi";
 import { CostInput } from "@/features/admin/costs/CostGuard";
-import { ChoosePhone } from "@/features/admin/counter/PhoneTile";
+import ChoosePhone from "@/features/admin/counter/ChoosePhone";
 import EditDialog from "@/features/admin/products/EditDialog";
 import Step from "@/features/admin/Step";
 import ChoicePicker from "@/features/admin/products/ChoicePicker";
@@ -18,7 +18,7 @@ import PickFromCatalogue from "@/features/admin/sales/PickFromCatalogue";
 import { SectionHeading } from "@/features/admin/products/FormParts";
 import { invalidWarranty, missingBox, missingPartOrigins, type VariantDraft } from "@/features/admin/products/productDraft";
 import ChosenDevice from "./ChosenDevice";
-import { emptyTradeIn, tradeInPrice, type TradeInDraft } from "./exchange";
+import { tradeInPrice, withModel, type TradeInDraft } from "./exchange";
 
 // Ce que le client peut rendre : des appareils (pas d'accessoire, pas de montre).
 const KINDS: ProductKind[] = ["phone", "tablet", "laptop"];
@@ -59,16 +59,6 @@ export default function TradeInForm({
   const price = tradeInPrice(draft);
   const { data: models = [] } = useModelsQuery();
 
-  // Un modèle d'une autre sorte repart d'une reprise vierge ; la couleur d'un autre modèle n'a plus de sens.
-  function chooseModel(model: DeviceModel, color: string) {
-    const base = model.kind === kind ? draft : emptyTradeIn(model.kind);
-    onChange({
-      ...base,
-      model: { id: model.id, brand: model.brand, name: model.name, colors: model.colors },
-      variant: { ...base.variant, options: { ...base.variant.options, Couleur: color } },
-    });
-  }
-
   // Les options de la sorte d'appareil (Stockage, RAM, SIM…) : la couleur est demandée avec l'appareil.
   const fields = OPTION_FIELDS[kind].filter((field) => field.group !== "color");
   const multipleOf = (group: string) => choiceData?.lists.find((list) => list.group === group)?.multiple;
@@ -86,7 +76,7 @@ export default function TradeInForm({
           kinds={KINDS}
           onPick={(modelName, color, picked) => {
             const model = models.find((one) => one.kind === picked && one.name === modelName);
-            if (model) chooseModel(model, color);
+            if (model) onChange(withModel(draft, model, color));
           }}
         >
           {(open) =>

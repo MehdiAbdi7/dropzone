@@ -95,7 +95,7 @@ export default function RepairTrackView({
                 <ConfirmDialog
                   trigger={deciding ? "Envoi…" : "J'accepte le devis"}
                   triggerClassName="btn btn-primary"
-                  confirmClassName="btn btn-primary"
+                  positive
                   title="Accepter le devis ?"
                   confirmLabel="Oui, j'accepte"
                   onConfirm={() => onDecide("accept")}

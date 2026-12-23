@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useCatalogSheetQuery, type SheetProduct } from "@/features/admin/api/catalogSheetApi";
 import { useCosts } from "@/features/admin/costs/CostGuard";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { useMeQuery } from "@/features/auth/authApi";
 import { errorMessage } from "@/lib/errors";
@@ -231,11 +232,12 @@ function Form({ products, scope, day, onExcel, onPdf, onPrint, error }: Omit<Pro
       </EditDialog>
 
       {/* Collé en bas : le titre du fichier, ce qu'il contiendra, et les boutons, même quand les listes sont longues. */}
-      <div className="sticky -bottom-4 -mx-4 -mb-4 space-y-2 border-t border-line bg-surface p-4 sm:-bottom-5 sm:-mx-5 sm:-mb-5">
+      <DialogFooter>
+        <div className="mr-auto">
         <p className="font-bold">{exportTitle(lines, day)}</p>
         <p role="status" className="text-sm text-ink-muted">
           {lines.length === 0
-            ? "Rien ne correspond : coche au moins une case dans chaque partie."
+            ? "Rien ne correspond : cochez au moins une case dans chaque partie."
             : `${totals.units} appareil${totals.units > 1 ? "s" : ""} · ${totals.variants} variante${totals.variants > 1 ? "s" : ""} · ${formatPrice(totals.sale)}`}
         </p>
         {error ? (
@@ -243,20 +245,19 @@ function Form({ products, scope, day, onExcel, onPdf, onPrint, error }: Omit<Pro
             {error}
           </p>
         ) : null}
-        <div className={`grid gap-2 ${canExcel ? "grid-cols-3" : "grid-cols-2"}`}>
-          {canExcel ? (
-            <button type="button" className="btn btn-primary px-2" disabled={lines.length === 0} onClick={() => onExcel(input)}>
-              Excel
-            </button>
-          ) : null}
-          <button type="button" className={`btn px-2 ${canExcel ? "btn-secondary" : "btn-primary"}`} disabled={lines.length === 0} onClick={() => onPdf(input)}>
-            PDF
-          </button>
-          <button type="button" className="btn btn-secondary px-2" disabled={lines.length === 0} onClick={() => onPrint(input)}>
-            Imprimer
-          </button>
         </div>
-      </div>
+        <button type="button" className="btn btn-secondary" disabled={lines.length === 0} onClick={() => onPrint(input)}>
+          Imprimer
+        </button>
+        <button type="button" className={`btn ${canExcel ? "btn-secondary" : "btn-primary"}`} disabled={lines.length === 0} onClick={() => onPdf(input)}>
+          PDF
+        </button>
+        {canExcel ? (
+          <button type="button" className="btn btn-primary" disabled={lines.length === 0} onClick={() => onExcel(input)}>
+            Excel
+          </button>
+        ) : null}
+      </DialogFooter>
     </div>
   );
 }

@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { DialogFooter, WithFooter } from "@/components/ui/DialogFooter";
-import { CloseIcon } from "@/components/ui/icons";
+import { useState } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import DocumentsWindow from "@/features/admin/documents/DocumentsWindow";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { CallIcon, EyeIcon, WrenchIcon } from "@/components/ui/icons";
+import { Fact } from "@/features/admin/orders/OrderInfo";
 import {
   useChangeRepairStatusMutation,
   useDeleteRepairMutation,
   useRepairQuery,
   type RepairDetail,
 } from "@/features/admin/api/repairsApi";
-import { isOwnCloseEvent } from "@/features/admin/products/dialogEvents";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatPrice } from "@/lib/format";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
@@ -21,10 +21,8 @@ import RepairReturnDialog from "./RepairReturnDialog";
 import RepairQuote from "./RepairQuote";
 import RepairReceipt from "./RepairReceipt";
 import RepairReplaceDialog from "./RepairReplaceDialog";
-import RepairStepper from "./RepairStepper";
 import OfflineBadge from "@/features/admin/OfflineBadge";
 import { canReplace } from "./replaceRules";
-import { RepairBadge } from "./RepairsTable";
 import {
   REPAIR_STATUS_LABELS,
   actionLabel,
@@ -42,34 +40,18 @@ import {
   type RepairStatus,
   type RepairStep,
 } from "./repairsView";
+import Loading from "@/features/admin/ui/Loading";
+import Stepper from "@/features/admin/ui/Stepper";
+import Window, { WindowBody, WindowHead } from "@/features/admin/ui/Window";
 
-// La fenêtre d'une fiche, ouverte au clic sur une ligne de la liste (ou juste après la création). Au centre sur
-// ordinateur, une feuille qui monte du bas sur téléphone (`.order-window`, la même que les commandes). Comme celle
-// d'une commande (21/11) : elle s'ouvre sur l'étape où en est l'appareil, chaque pastille de la frise se regarde, et
-// les boutons n'existent que sur l'étape en cours. `id` vient de l'adresse (`?reparation=12`) : null = fermée.
+// La fenêtre d'une fiche, ouverte au clic sur une ligne de la liste (ou juste après la création), comme celle d'une commande :
+// elle s'ouvre sur l'étape où en est l'appareil, chaque pastille de la frise se regarde, et les boutons n'existent que sur
+// l'étape en cours. `id` vient de l'adresse (`?reparation=12`) : null = fermée.
 export default function RepairWindow({ id, onClose }: { id: number | null; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const open = id !== null;
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) element.showModal();
-    if (!open && element.open) element.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={dialog}
-      // Une fenêtre ouverte DANS la fiche (Modifier, Supprimer) fait remonter son événement de fermeture : la fiche ne
-      // réagit qu'à la sienne.
-      onClose={(event) => {
-        if (isOwnCloseEvent(event)) onClose();
-      }}
-      aria-label="Fiche de réparation" className="order-window lg:!w-[min(60rem,calc(100vw-2rem))] border border-line bg-surface p-0 text-ink backdrop:bg-black/70">
-      {/* Monté seulement fenêtre ouverte : chaque ouverture repart de la fiche telle qu'elle est. */}
-      <WithFooter>{id !== null ? <Body id={id} onClose={onClose} /> : null}</WithFooter>
-    </dialog>
+    <Window open={id !== null} label="Fiche de réparation" onClose={onClose}>
+      {id !== null ? <Body id={id} onClose={onClose} /> : null}
+    </Window>
   );
 }
 
@@ -80,25 +62,45 @@ function Body({ id, onClose }: { id: number; onClose: () => void }) {
 
   if (isError) {
     return (
-      <div className="space-y-4 p-6">
-        <p role="alert">Cette fiche est introuvable.</p>
-        <button type="button" className="btn btn-secondary" onClick={onClose}>
-          Fermer
-        </button>
-      </div>
+      <>
+        <WindowHead title="Fiche introuvable" onClose={onClose} />
+        <WindowBody>
+          <p role="alert">Elle a peut-être été supprimée, ou l&apos;appareil n&apos;a pas de réseau.</p>
+        </WindowBody>
+      </>
     );
   }
-  if (!repair) return <p className="p-6 text-ink-muted">Chargement…</p>;
+  if (!repair)
+    return (
+      <>
+        <WindowHead title="Réparation" onClose={onClose} />
+        <WindowBody>
+          <Loading />
+        </WindowBody>
+      </>
+    );
   // `key` = l'étape : quand la fiche avance (le bouton vient de servir), la fenêtre se replace sur la nouvelle étape
   // en cours, au lieu de rester sur l'ancienne.
   return <Content key={repair.status} repair={repair} onClose={onClose} />;
 }
 
 const Row = ({ label, value }: { label: string; value: string | null }) => (
-  <div className="grid grid-cols-[9rem_1fr] gap-2 text-sm">
-    <dt className="font-semibold">{label}</dt>
-    <dd className="min-w-0 break-words">{value || <span className="text-ink-muted">Non précisé</span>}</dd>
+  <div>
+    <dt>{label}</dt>
+    <dd>{value || <span className="font-normal text-ink-muted">Non précisé</span>}</dd>
   </div>
+);
+
+// Ce que le technicien a besoin de voir à chaque étape : la panne, et le numéro du client pour l'appeler.
+const RepairSheet = ({ repair }: { repair: RepairDetail }) => (
+  <section className="client-sheet" aria-label="Panne et client">
+    <Fact icon={<WrenchIcon size={18} />}>{repair.issue}</Fact>
+    {repair.deviceState ? <Fact icon={<EyeIcon size={18} />}>{repair.deviceState}</Fact> : null}
+    <a href={`tel:${repair.phone}`} className="client-call">
+      <CallIcon size={20} />
+      {repair.phone}
+    </a>
+  </section>
 );
 
 type View = "steps" | "details";
@@ -112,40 +114,40 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
   const answer = clientDecision(repair.events);
 
   return (
-    <div>
-      <header className="sticky top-0 z-20 flex items-start justify-between gap-3 border-b border-line border-l-4 border-l-blue bg-surface px-5 py-3">
-        <div className="min-w-0 space-y-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-lg font-bold text-blue-ink">
-              {repair.reference}
-              <OfflineBadge syncedAt={repair.offlineSyncedAt} soldAt={repair.createdAt} />
-            </h2>
-            <RepairBadge status={repair.status} underWarranty={repair.underWarranty} />
-          </div>
-          <p className="font-semibold">{repair.deviceName}</p>
-          <p className="text-sm text-ink-muted">
-            {repair.fullName} · {warrantyLabel(repair)}
-          </p>
-          {caps.seesClientMoney && paidText(repair) ? <p className="text-sm font-semibold">{paidText(repair)}</p> : null}
-          {repair.replacementOrderNumber !== null ? (
-            <p className="text-sm font-semibold">Appareil remplacé sous garantie (commande {repair.replacementOrderReference}) : l&apos;appareil en panne est dans les Reprises.</p>
-          ) : null}
-        </div>
-        <button type="button" className="icon-btn shrink-0" onClick={onClose} aria-label="Fermer la fiche">
-          <CloseIcon />
-        </button>
-      </header>
+    <>
+      <WindowHead
+        title={
+          <>
+            {repair.deviceName}
+            <OfflineBadge syncedAt={repair.offlineSyncedAt} soldAt={repair.createdAt} />
+          </>
+        }
+        sub={
+          <>
+            {repair.reference}, {repair.fullName}, {warrantyLabel(repair).toLowerCase()}
+            {caps.seesClientMoney && paidText(repair) ? <span className="block font-semibold text-ink">{paidText(repair)}</span> : null}
+            {repair.replacementOrderNumber !== null ? (
+              <span className="block font-semibold text-ink">
+                Appareil remplacé sous garantie (commande {repair.replacementOrderReference}) : l&apos;appareil en panne est dans les Reprises.
+              </span>
+            ) : null}
+          </>
+        }
+        closeLabel="Fermer la fiche"
+        onClose={onClose}
+      />
 
-      <div className="space-y-4 p-5">
+      <WindowBody>
         {/* La réponse du client à son devis, tant que le magasin n'a pas pris la suite : on le voit en ouvrant la fiche. */}
         {answer ? (
-          <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 text-sm font-semibold">
+          <p role="status" className="tone-note" data-tone={answer.decision === "accept" ? "green" : "red"}>
             {answer.decision === "accept"
               ? `Le client a accepté le devis le ${formatDate(answer.at)} : la réparation peut commencer.`
               : `Le client a refusé le devis le ${formatDate(answer.at)} : l'appareil est à lui rendre sans réparation.`}
           </p>
         ) : null}
-        <RepairStepper
+        <Stepper
+          label="Étapes de la réparation"
           steps={steps}
           selected={view === "steps" ? selected : null}
           onSelect={(index) => {
@@ -169,8 +171,8 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
 
         {view === "steps" && step ? <StepPanel repair={repair} step={step} steps={steps} /> : null}
         {view === "details" ? <Details repair={repair} onDeleted={onClose} /> : null}
-      </div>
-    </div>
+      </WindowBody>
+    </>
   );
 }
 
@@ -215,7 +217,7 @@ function StepActions({ repair }: { repair: RepairDetail }) {
 
   const actions = (
     <>
-      {showPrice && !quoteReady(repair) ? <p className="text-sm text-ink-muted">Ajoute la pièce à changer ou fixe le prix de la réparation, puis propose le devis au client.</p> : null}
+      {showPrice && !quoteReady(repair) ? <p className="text-sm text-ink-muted">Ajoutez la pièce à changer ou fixez le prix de la réparation, puis proposez le devis au client.</p> : null}
       {targets.length > 0 || replaceable ? (
         <DialogFooter>
           {targets.map((status, index) => {
@@ -258,26 +260,20 @@ function StepActions({ repair }: { repair: RepairDetail }) {
   );
 
   return (
-    <div className="space-y-5">
-      {entryFirst ? (
-        // Sur PC, les pièces à gauche, le prix et les boutons à droite : la fiche tient sans défiler.
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-          <RepairParts repair={repair} />
-          <div className="space-y-5 lg:[&>section]:border-t-0 lg:[&>section]:pt-0">
-            {showPrice ? <RepairQuote repair={repair} /> : null}
-            {actions}
-          </div>
-        </div>
-      ) : (
-        <>
+    <>
+      {/* Sur PC, la panne et le prix à gauche, les pièces à droite : la fiche tient sans défiler. */}
+      <div className="window-cols">
+        <div className="space-y-5">
+          <RepairSheet repair={repair} />
+          {showPrice ? <RepairQuote repair={repair} /> : null}
           {actions}
-          <RepairParts repair={repair} />
-        </>
-      )}
+        </div>
+        <RepairParts repair={repair} />
+      </div>
 
       <RepairReturnDialog open={returning} repair={repair} onClose={() => setReturning(false)} />
       <RepairReplaceDialog open={replacing} repair={repair} onClose={() => setReplacing(false)} />
-    </div>
+    </>
   );
 }
 
@@ -291,54 +287,59 @@ function Details({ repair, onDeleted }: { repair: RepairDetail; onDeleted: () =>
   const total = caps.seesClientMoney ? repairTotal(repair) : 0;
 
   return (
-    <div className="space-y-5">
-      <dl className="space-y-1.5 rounded-lg border border-line bg-surface-2 p-3">
-        <Row label="Client" value={repair.fullName} />
-        <Row label="Téléphone" value={repair.phone} />
-        <Row label="Couleur" value={repair.deviceColor} />
-        <Row label="État à l'arrivée" value={repair.deviceState} />
-        <Row label="Panne décrite" value={repair.issue} />
-        <Row label="Accessoires" value={repair.accessories} />
-        {repair.originOrderNumber !== null ? <Row label="Vente d'origine" value={`Commande ${repair.originOrderReference ?? repair.originOrderNumber}`} /> : null}
-        {repair.note ? <Row label="Note du technicien" value={repair.note} /> : null}
-      </dl>
+    <div className="space-y-6">
+      <div className="window-cols">
+        <dl className="facts">
+          <Row label="Client" value={repair.fullName} />
+          <div>
+            <dt>Téléphone</dt>
+            <dd>
+              <a href={`tel:${repair.phone}`} className="-my-3 inline-flex min-h-11 items-center text-blue-ink underline">
+                {repair.phone}
+              </a>
+            </dd>
+          </div>
+          <Row label="Couleur" value={repair.deviceColor} />
+          <Row label="État à l'arrivée" value={repair.deviceState} />
+          <Row label="Panne décrite" value={repair.issue} />
+          <Row label="Accessoires" value={repair.accessories} />
+          {repair.originOrderNumber !== null ? <Row label="Vente d'origine" value={`Commande ${repair.originOrderReference ?? repair.originOrderNumber}`} /> : null}
+          {repair.note ? <Row label="Note du technicien" value={repair.note} /> : null}
+        </dl>
 
-      <RepairParts repair={repair} />
-
-      {caps.seesClientMoney ? (
-        <section className="space-y-1" aria-label="Prix">
-          <h3 className="text-lg">Prix</h3>
-          <p className="text-sm">Main-d&apos;œuvre : {repair.laborPrice === null ? <span className="text-ink-muted">à fixer</span> : formatPrice(repair.laborPrice)}</p>
-          <p className="font-bold">{repair.underWarranty ? "Sous garantie, gratuit" : `Total pour le client : ${formatPrice(total)}`}</p>
-        </section>
-      ) : null}
-
-      <section className="space-y-1" aria-label="Étapes de la fiche">
-        <h3 className="text-lg">Historique</h3>
-        <ul className="space-y-1 text-sm">
-          {repair.events.map((event, index) => (
-            <li key={`${event.status}-${index}`}>
-              <span className="font-semibold">{REPAIR_STATUS_LABELS[event.status]}</span>
-              <span className="text-ink-muted">
-                {" "}
-                · {formatDate(event.createdAt)}
-                {answeredByClient(event) ? " · par le client" : ""}
+        <div className="space-y-6">
+          <RepairParts repair={repair} readOnly />
+          {caps.seesClientMoney ? (
+            <p className="amount-line">
+              <span>
+                <span className="block font-semibold">Prix pour le client</span>
+                <span className="text-sm text-ink-muted">Main-d&apos;œuvre {repair.laborPrice === null ? "à fixer" : formatPrice(repair.laborPrice)}</span>
               </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+              <strong>{repair.underWarranty ? "Gratuit" : formatPrice(total)}</strong>
+            </p>
+          ) : null}
+          <section aria-label="Étapes de la fiche">
+            <h3 className="text-base">Historique</h3>
+            <dl className="facts">
+              {repair.events.map((event, index) => (
+                <div key={`${event.status}-${index}`}>
+                  <dt>
+                    {formatDate(event.createdAt)}
+                    {answeredByClient(event) ? ", par le client" : ""}
+                  </dt>
+                  <dd>{REPAIR_STATUS_LABELS[event.status]}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
+      </div>
 
-      <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-        {repair.status !== "returned" && (caps.editsRepair || role === "technician") ? (
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => setEditing(true)}>
-            Modifier
-          </button>
-        ) : null}
+      <DialogFooter>
         {caps.deletesRepair && repair.replacementOrderNumber === null ? (
           <ConfirmDialog
-            trigger="Supprimer la fiche"
-            triggerClassName="btn btn-danger btn-small"
+            trigger="Supprimer"
+            triggerClassName="btn btn-danger mr-auto"
             title={`Supprimer ${repair.reference} ?`}
             confirmLabel="Supprimer"
             onConfirm={async () => {
@@ -355,12 +356,17 @@ function Details({ repair, onDeleted }: { repair: RepairDetail; onDeleted: () =>
               : "Les pièces déjà sorties du stock y reviennent. Le journal des pièces garde la trace."}
           </ConfirmDialog>
         ) : null}
-      </div>
-      {removing.error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(removing.error)}
-        </p>
-      ) : null}
+        {repair.status !== "returned" && (caps.editsRepair || role === "technician") ? (
+          <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
+            Modifier
+          </button>
+        ) : null}
+        {removing.error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(removing.error)}
+          </p>
+        ) : null}
+      </DialogFooter>
 
       <RepairEditDialog open={editing} noteOnly={!caps.editsRepair} repair={repair} onClose={() => setEditing(false)} />
     </div>

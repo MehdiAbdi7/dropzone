@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { CONDITION_LABELS, DEVICE_KINDS } from "@/config/catalog";
-import CategoryArt from "@/features/categories/CategoryArt";
+import CategoryGrid from "@/features/categories/CategoryGrid";
 import SeriesCard from "@/features/shop/SeriesCard";
 import { formatPrice } from "@/lib/format";
 import type { Category, PosterModel, ProductKind } from "@/types/api";
@@ -16,19 +16,20 @@ import {
   useShopSeriesQuery,
 } from "../api/shopPickerApi";
 import { useSearchVariantsQuery } from "../api/salesApi";
-import { hitsOfModel, pickedMessage, type OnTicket, type VariantHit } from "./ticket";
-import VariantDetailDialog from "./VariantDetailDialog";
-import VariantPicker, { VariantCard } from "./VariantPicker";
+import { useScan } from "../counter/useScan";
+import SearchField from "../ui/SearchField";
+import PickerJourney, { type PickerStep } from "./PickerJourney";
+import { hitsOfModel, pickedMessage, type VariantHit } from "./ticket";
+import VariantPicker, { VariantGrid, type CardActions } from "./VariantPicker";
+import Loading from "@/features/admin/ui/Loading";
 
 type Condition = "new" | "refurbished" | undefined;
 
-// La recherche de produit du comptoir, dans une fenêtre (refonte du 18/11) : le même parcours que le
-// site en ligne (catégories, marques, séries, modèles), puis les variantes en stock du modèle choisi
-// (neuf scellé, affaire, couleurs, stockages) à ajouter au ticket. Un onglet « Rechercher » garde la
-// recherche par mots ou par référence pour le vendeur qui sait ce qu'il veut.
-// `quantities` : ce qui est déjà dans le ticket, par référence (19/11). Chaque carte affiche « ✓ 2 au ticket », un « + »
-// pour ajouter et, avec `onRemove`, un « − » pour retirer un exemplaire : un ajout ne passe plus inaperçu. Le
-// message du haut suit les deux. Sans `quantities` (réparations), la fenêtre garde le message simple.
+// Trouver un produit, dans une fenêtre (Comptoir, modifier une commande, remplacer un appareil) : le parcours de la boutique, avec
+// sa mosaïque de rayons, sa barre d'étapes et ses affiches de séries (23/12, demande de Mehdi). Le champ du haut va plus vite
+// quand on sait ce qu'on cherche : des mots ou une référence montrent les produits en stock ; vide, on revient au parcours.
+// `quantities` : ce qui est déjà dans le ticket, par référence (19/11). La carte s'encadre, un « + » ajoute et, avec
+// `onRemove`, un « − » retire un exemplaire. La ligne sous le champ dit ce qui vient de changer.
 // `onPickColor` (réparations, 23/11) : on ne choisit qu'un modèle et sa couleur, sans stock ni état (neuf, affaire) :
 // l'appareil du client n'a rien à voir avec ce qui est en vente : un modèle épuisé se choisit aussi (11/12). Seuls les appareils sont proposés, sans recherche
 // par mots, et `onPick` n'est pas appelé.
@@ -40,22 +41,24 @@ export default function ShopPicker({
   quantities,
   disabledReferences,
   addedLabel,
-  startOnSearch = false,
-}: {
-  onPick?: (hit: VariantHit) => void;
+  message,
+}: CardActions & {
   onPickColor?: (modelName: string, color: string, kind: ProductKind) => void;
   // En choix de couleur, les sortes d'appareils proposées (une reprise n'a pas de montre).
   colorKinds?: ProductKind[];
-  onRemove?: (hit: VariantHit) => void;
-  quantities?: Record<string, OnTicket>;
-  // Les références qu'on ne peut pas (re)choisir (modifier une commande, 04/12) : leur carte est grisée « déjà ajouté ».
-  disabledReferences?: string[];
   // Le début du message après un ajout, quand ce n'est pas un ticket (« Ajouté à la commande »).
   addedLabel?: string;
-  // Commencer sur « Rechercher », le champ prêt à taper.
-  startOnSearch?: boolean;
+  // Au Comptoir : ce que le dernier scan de la douchette a donné, qui passe devant.
+  message?: string;
 }) {
-  const [tab, setTab] = useState<"browse" | "search">(startOnSearch ? "search" : "browse");
+  const [text, setText] = useState("");
+  // La douchette écrit comme un clavier : si le curseur est dans le champ, le code scanné y reste. On l'efface, l'article
+  // vient d'être ajouté (seulement au Comptoir, qui sait quoi faire d'un scan).
+  useScan(() => {
+    if (message !== undefined) setText("");
+  });
+  // Un seul caractère ne cherche rien de précis (l'API le refuse) : on reste sur le parcours.
+  const words = text.trim().length < 2 ? "" : text.trim();
   const [category, setCategory] = useState<Category | null>(null);
   const [brand, setBrand] = useState<string | null>(null);
   const [series, setSeries] = useState<{ slug: string; name: string } | null>(null);
@@ -66,6 +69,13 @@ export default function ShopPicker({
   // dire que le clic a marché.
   const [added, setAdded] = useState<{ reference: string; name: string } | null>(null);
 
+  // Une étape plus loin (une série, un modèle), la liste change : la fenêtre remonte en haut.
+  const root = useRef<HTMLDivElement>(null);
+  const step = [category?.slug, type?.slug, series?.slug, model?.name].join("/");
+  useEffect(() => {
+    root.current?.closest(".window-body")?.scrollTo(0, 0);
+  }, [step]);
+
   function pick(hit: VariantHit) {
     onPick?.(hit);
     setAdded({ reference: hit.reference, name: `${hit.productName}${hit.condition === "new" ? "" : " (occasion)"}` });
@@ -75,9 +85,13 @@ export default function ShopPicker({
     onRemove?.(hit);
     setAdded({ reference: hit.reference, name: `${hit.productName}${hit.condition === "new" ? "" : " (occasion)"}` });
   }
-  const onRemoveCard = onRemove ? remove : undefined;
-  // Sans `onPick` (consultation), les cartes montrent le prix, le stock et le détail, sans bouton d'ajout.
-  const onPickCard = onPick ? pick : undefined;
+  const actions: CardActions = {
+    // Sans `onPick` (consultation), les cartes montrent le prix, le stock et la fiche, sans bouton d'ajout.
+    onPick: onPick ? pick : undefined,
+    onRemove: onRemove ? remove : undefined,
+    quantities,
+    disabledReferences,
+  };
 
   // Revenir à une étape plus haute efface celles qui la suivent.
   const toCategories = () => {
@@ -94,82 +108,62 @@ export default function ShopPicker({
     setModel(null);
   };
 
-  const crumbs: { label: string; onClick: () => void }[] = [];
-  if (category) crumbs.push({ label: "Catégories", onClick: toCategories });
-  if (category && (series || type)) crumbs.push({ label: category.name, onClick: toCategory });
-  if (series && model) crumbs.push({ label: series.name, onClick: () => setModel(null) });
+  const steps: PickerStep[] = category
+    ? [
+        { label: "Catégorie", ask: "Choisissez la catégorie", value: category.name, onClick: toCategories },
+        ...(DEVICE_KINDS.includes(category.kind)
+          ? [
+              { label: "Marque et série", ask: "Choisissez la marque et la série", value: series?.name ?? null, onClick: toCategory },
+              { label: "Modèle", ask: "Choisissez le modèle", value: model?.name ?? null, onClick: () => setModel(null) },
+              onPickColor
+                ? { label: "Couleur", ask: "Choisissez la couleur", value: null, onClick: () => {} }
+                : { label: "Appareil", ask: "Choisissez l'appareil", value: null, onClick: () => {} },
+            ]
+          : [
+              { label: "Type", ask: "Choisissez le type", value: type?.name ?? null, onClick: toCategory },
+              { label: "Article", ask: "Choisissez l'article", value: null, onClick: () => {} },
+            ]),
+      ]
+    : [];
+
+  const note = message || (added ? (addedLabel ? `${addedLabel} : ${added.name}` : pickedMessage(added.name, added.reference, quantities)) : "");
 
   return (
-    <div className="space-y-4">
+    <div ref={root} className="picker">
       {onPickColor ? null : (
-        // Collée en haut : le message reste visible même quand la liste des appareils défile.
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-surface py-1">
-          <div role="group" aria-label="Façon de chercher" className="segmented w-auto">
-            <Tab selected={tab === "browse"} onClick={() => setTab("browse")}>
-              Parcourir
-            </Tab>
-            <Tab selected={tab === "search"} onClick={() => setTab("search")}>
-              Rechercher
-            </Tab>
-          </div>
-          {added ? (
-            <p role="status" className="ml-auto rounded-full bg-blue-soft px-3 py-1 text-sm font-semibold">
-              {addedLabel ? `${addedLabel} : ${added.name}` : pickedMessage(added.name, added.reference, quantities)}
-            </p>
-          ) : null}
+        <div className="picker-bar">
+          <SearchField label="Chercher un produit" placeholder="Nom, couleur, référence…" value={text} onChange={setText} />
+          <p role="status" className="picker-note" data-active={note !== ""}>
+            {note}
+          </p>
         </div>
       )}
 
-      {tab === "search" ? (
-        <VariantPicker grid focus={startOnSearch} onPick={onPickCard} onRemove={onRemoveCard} quantities={quantities} disabledReferences={disabledReferences} />
+      {words ? (
+        <VariantPicker text={words} {...actions} />
       ) : (
         <>
-          {crumbs.length > 0 ? (
-            <nav aria-label="Où je suis" className="flex flex-wrap items-center gap-1 text-sm">
-              {crumbs.map((crumb) => (
-                <span key={crumb.label} className="flex items-center gap-1">
-                  <button type="button" className="font-semibold text-blue-ink underline-offset-2 hover:underline" onClick={crumb.onClick}>
-                    {crumb.label}
-                  </button>
-                  <span aria-hidden="true" className="text-ink-muted">
-                    ›
-                  </span>
-                </span>
-              ))}
-              <span className="font-semibold">{model?.name ?? series?.name ?? type?.name ?? category?.name}</span>
-            </nav>
-          ) : null}
+          {category ? <PickerJourney steps={steps} /> : null}
 
           {!category ? (
-            <Categories onPick={setCategory} kinds={onPickColor ? colorKinds : null} />
+            <Categories
+              kinds={onPickColor ? colorKinds : null}
+              onPick={(chosen, brandSlug) => {
+                setCategory(chosen);
+                setBrand(brandSlug ?? null);
+              }}
+            />
           ) : !DEVICE_KINDS.includes(category.kind) ? (
             // Les accessoires n'ont pas de séries : on choisit le type (Coques, Chargeurs…), puis le produit.
             type ? (
-              <VariantPicker
-                key={type.slug}
-                grid
-                initialCategory={category.slug}
-                type={type.slug}
-                label={`Chercher dans ${type.name}`}
-                onPick={onPickCard}
-                onRemove={onRemoveCard}
-                quantities={quantities}
-                disabledReferences={disabledReferences}
-              />
+              <VariantPicker key={type.slug} initialCategory={category.slug} type={type.slug} {...actions} />
             ) : (
               <AccessoryTypes category={category} onPick={setType} />
             )
           ) : model && series && onPickColor ? (
             <ModelColors model={model} onPick={(color) => onPickColor(model.name, color, category.kind)} />
           ) : model && series ? (
-            <Variants
-              category={category}
-              model={model}
-              onPick={onPickCard}
-              onRemove={onRemoveCard}
-              quantities={quantities}
-              disabledReferences={disabledReferences}
-            />
+            <Variants category={category} model={model} {...actions} />
           ) : series && brand ? (
             <Models category={category} brand={brand} series={series.slug} onPick={setModel} anyModel={onPickColor !== undefined} />
           ) : (
@@ -189,55 +183,20 @@ export default function ShopPicker({
   );
 }
 
-function Tab({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" aria-pressed={selected} onClick={onClick}>
-      {children}
-    </button>
-  );
-}
-
-// L'étape 1 : les catégories, comme la page /boutique du site.
-function Categories({ onPick, kinds }: { onPick: (category: Category) => void; kinds: ProductKind[] | null }) {
+// L'étape 1 : la mosaïque de la page Boutique. `kinds` : l'appareil d'un client, un rayon vide se choisit aussi.
+function Categories({ onPick, kinds }: { onPick: (category: Category, brand?: string) => void; kinds: ProductKind[] | null }) {
   const { data, isError, isLoading } = useShopCategoriesQuery();
   if (isError) return <p role="alert" className="field-error">Les catégories ne répondent pas, réessayez.</p>;
-  if (isLoading || !data) return <p className="text-ink-muted">Chargement…</p>;
+  if (isLoading || !data) return <Loading />;
   const shown = kinds ? data.filter((category) => kinds.includes(category.kind)) : data;
-  return (
-    <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-      {shown.map((category) => {
-        const empty = !kinds && category.productCount === 0;
-        return (
-          <li key={category.slug} className="flex">
-            <button
-              type="button"
-              disabled={empty}
-              onClick={() => onPick(category)}
-              className="block h-full w-full rounded-[var(--radius-block)] border border-line bg-surface text-center transition-[border-color,transform] enabled:hover:-translate-y-1 enabled:hover:border-blue-ink disabled:opacity-45"
-            >
-              <span className="relative mx-3 mt-3 block aspect-[5/4] overflow-hidden">
-                <CategoryArt
-                  category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
-                  className="absolute inset-0"
-                  sizes="(min-width: 768px) 200px, 45vw"
-                />
-              </span>
-              <span className={`block px-3 pt-1 pb-4 font-display text-sm font-bold sm:text-base ${empty ? "line-through" : ""}`}>
-                {category.name}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
+  return <CategoryGrid categories={shown} onPick={onPick} evenEmpty={kinds !== null} />;
 }
 
 // L'étape 2 des accessoires : les types, comme dans le Catalogue.
 function AccessoryTypes({ category, onPick }: { category: Category; onPick: (type: { slug: string; name: string }) => void }) {
   const { data, isError, isLoading } = useShopAccessoriesQuery(category.slug);
   if (isError) return <p role="alert" className="field-error">Les types ne répondent pas, réessayez.</p>;
-  if (isLoading || !data) return <p className="text-ink-muted">Chargement…</p>;
+  if (isLoading || !data) return <Loading />;
   if (data.types.length === 0) return <p className="card p-4">Aucun accessoire en vente pour le moment.</p>;
   return (
     <ul className="grid gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
@@ -246,7 +205,7 @@ function AccessoryTypes({ category, onPick }: { category: Category; onPick: (typ
           <button
             type="button"
             onClick={() => onPick({ slug: type.slug, name: type.name })}
-            className="card w-full px-2 py-4 text-center font-display text-sm font-bold break-words hyphens-auto hover:border-blue-ink sm:px-4 sm:text-base"
+            className="card w-full px-2 py-4 text-center font-display text-sm font-bold break-words hyphens-auto sm:px-4 sm:text-base"
           >
             {type.name}
           </button>
@@ -271,7 +230,7 @@ function Series({
   const { data: groups, isError, isLoading } = useShopSeriesQuery(category.slug);
   const { data: palette } = useShopColorsQuery();
   if (isError) return <p role="alert" className="field-error">Les séries ne répondent pas, réessayez.</p>;
-  if (isLoading || !groups) return <p className="text-ink-muted">Chargement…</p>;
+  if (isLoading || !groups) return <Loading />;
   if (groups.length === 0) return <p className="card p-4">Aucun appareil de cette catégorie pour le moment.</p>;
   const group = groups.find((one) => one.brand.slug === brand) ?? groups[0];
 
@@ -298,7 +257,7 @@ function Series({
           </li>
         ))}
       </ul>
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+      <ul className="picker-series">
         {group.series.map((one, index) => (
           <li key={one.slug}>
             <SeriesCard
@@ -334,9 +293,9 @@ function Models({
 }) {
   const { data, isError, isLoading } = useShopPosterQuery({ category: category.slug, brand, series });
   if (isError) return <p role="alert" className="field-error">Cette série ne répond pas, réessayez.</p>;
-  if (isLoading || !data) return <p className="text-ink-muted">Chargement…</p>;
+  if (isLoading || !data) return <Loading />;
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+    <ul className="picker-models">
       {data.models.map((model) => {
         const available = anyModel || (model.onSale && !model.soldOut);
         return (
@@ -345,7 +304,7 @@ function Models({
               type="button"
               disabled={!available}
               onClick={() => onPick(model)}
-              className="card flex w-full flex-col gap-2 p-2.5 text-left transition-[border-color] enabled:hover:border-blue-ink disabled:opacity-50"
+              className="variant-card w-full gap-2 p-2.5 text-left enabled:cursor-pointer disabled:opacity-50"
             >
               <span className="relative block aspect-square overflow-hidden rounded-[10px] bg-surface-2">
                 <ProductImage offline src={model.image} alt="" sizes="(min-width: 1280px) 200px, 40vw" />
@@ -390,24 +349,8 @@ function ModelColors({ model, onPick }: { model: PosterModel; onPick: (color: st
 }
 
 // L'étape 4 : les variantes en stock du modèle (neuf scellé, affaires), à ajouter au ticket.
-function Variants({
-  category,
-  model,
-  onPick,
-  onRemove,
-  quantities,
-  disabledReferences = [],
-}: {
-  category: Category;
-  model: PosterModel;
-  onPick?: (hit: VariantHit) => void;
-  onRemove?: (hit: VariantHit) => void;
-  quantities?: Record<string, OnTicket>;
-  disabledReferences?: string[];
-}) {
+function Variants({ category, model, ...actions }: CardActions & { category: Category; model: PosterModel }) {
   const [condition, setCondition] = useState<Condition>(undefined);
-  // L'appareil dont on regarde la fiche (bouton « Détail » des cartes).
-  const [detail, setDetail] = useState<VariantHit | null>(null);
   // On cherche TOUS les états puis on filtre ici : le modèle est reconnu à son nom dans tous les états, sinon un modèle
   // sans occasion (l'iPhone 17) se voyait attribuer celles de son voisin (l'iPhone 17 Pro) (20/12).
   const { data, isError, isFetching } = useSearchVariantsQuery({ q: model.name, category: category.slug, limit: 200 });
@@ -439,22 +382,8 @@ function Variants({
       ) : data && hits.length === 0 && !isFetching ? (
         <p className="card p-4 text-ink-muted">Aucune variante en stock pour ce modèle.</p>
       ) : (
-        <ul className="grid gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4" aria-busy={isFetching}>
-          {hits.map((hit) => (
-            <li key={hit.reference}>
-              <VariantCard
-                hit={hit}
-                disabled={disabledReferences.includes(hit.reference)}
-                onTicket={quantities?.[hit.reference]}
-                onPick={onPick}
-                onRemove={onRemove}
-                onDetail={setDetail}
-              />
-            </li>
-          ))}
-        </ul>
+        <VariantGrid hits={hits} busy={isFetching} {...actions} />
       )}
-      <VariantDetailDialog hit={detail} onClose={() => setDetail(null)} />
     </div>
   );
 }

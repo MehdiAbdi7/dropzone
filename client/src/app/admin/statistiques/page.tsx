@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { flushSync } from "react-dom";
+import { CloseIcon, PrinterIcon } from "@/components/ui/icons";
 import PrintCopy from "@/components/ui/PrintCopy";
 import { useHistoryQuery, type HistoryChannelType } from "@/features/admin/api/historyApi";
 import { useStatisticsQuery } from "@/features/admin/api/statisticsApi";
@@ -17,6 +18,8 @@ import { filterOrders, PROFIT_KEY } from "@/features/admin/history/historyStats"
 import { compareText, historyHref, parseHistoryView, shiftView, viewRange, viewTitle, type HistoryView } from "@/features/admin/history/historyView";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
+import { HeadButton, PageActions, PageTabs } from "@/features/admin/PageSlots";
+import Loading from "@/features/admin/ui/Loading";
 import Summary from "@/features/admin/statistics/Summary";
 import { algiersDate } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
@@ -160,14 +163,20 @@ function Statistics() {
   ];
 
   return (
-    <div className="stats min-w-0 max-w-7xl space-y-4">
-      {/* Sur téléphone, la barre du haut dit déjà « Statistiques » : le titre et sa ligne laissent la place au graphique. */}
-      <div className="sr-only sm:not-sr-only sm:!mb-4 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-        <h1 className="text-2xl sm:text-3xl">Statistiques</h1>
-        <button type="button" className="btn btn-secondary btn-small hidden sm:inline-flex" disabled={!data} onClick={openPrint}>
-          Imprimer
-        </button>
-      </div>
+    <div className="stats min-w-0 space-y-4">
+      <PageTabs>
+        <div role="group" aria-label="Ce qu'on regarde" className="segmented">
+          {details.map((item) => (
+            <button key={item.key} type="button" aria-pressed={detail === item.key} onClick={() => setDetail(item.key)}>
+              {item.label}
+              {item.count !== undefined ? <span className="text-xs tabular-nums opacity-80">{item.count}</span> : null}
+            </button>
+          ))}
+        </div>
+      </PageTabs>
+      <PageActions>
+        <HeadButton icon={PrinterIcon} label="Imprimer" disabled={!data} onClick={openPrint} />
+      </PageActions>
 
       <PeriodBar view={view} today={today} onChange={go} />
 
@@ -175,10 +184,10 @@ function Statistics() {
       {view.type ? (
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-ink-muted">Seulement :</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-blue-soft py-1 pr-1 pl-3 font-bold text-blue-ink">
+          <span className="inline-flex items-center gap-1 rounded-full bg-blue-soft pl-4 font-bold text-blue-ink">
             {CHANNEL_LABELS[view.type]}
-            <button type="button" className="grid h-7 w-7 place-items-center rounded-full hover:bg-surface" aria-label="Retirer ce filtre" onClick={() => go({ type: undefined })}>
-              ✕
+            <button type="button" className="row-icon" aria-label="Retirer ce filtre" title="Retirer ce filtre" onClick={() => go({ type: undefined })}>
+              <CloseIcon size={16} />
             </button>
           </span>
         </p>
@@ -192,20 +201,6 @@ function Statistics() {
 
       {data && listData ? (
         <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4 transition-opacity"} aria-busy={isFetching}>
-          <div className="flex items-center gap-2">
-          <div role="group" aria-label="Ce qu'on regarde" className="segmented min-w-0 flex-1 max-[359px]:[&>button]:px-1 sm:flex-none">
-            {details.map((item) => (
-              <button key={item.key} type="button" aria-pressed={detail === item.key} onClick={() => setDetail(item.key)}>
-                {item.label}
-                {item.count !== undefined ? <span className="text-xs tabular-nums opacity-80">{item.count}</span> : null}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="btn btn-secondary btn-small shrink-0 px-2 sm:hidden" aria-label="Imprimer" onClick={openPrint}>
-            🖨
-          </button>
-          </div>
-
           {detail === "overview" && statistics.currentData ? (
             <Summary
               history={data}
@@ -225,7 +220,7 @@ function Statistics() {
                 {errorMessage(statistics.error)}
               </p>
             ) : (
-              <p className="text-ink-muted">Chargement…</p>
+              <Loading />
             )
           ) : null}
           {detail === "orders" ? (
@@ -242,7 +237,7 @@ function Statistics() {
           ) : null}
         </div>
       ) : (
-        <p className="text-ink-muted">Chargement…</p>
+        <Loading />
       )}
 
       <HistoryPrintDialog

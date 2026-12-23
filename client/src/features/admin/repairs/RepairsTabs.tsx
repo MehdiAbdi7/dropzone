@@ -19,8 +19,7 @@ export default function RepairsTabs({
     <div role="group" aria-label="Réparations à voir" className="segmented">
       <button type="button" aria-pressed={tab === "new"} onClick={() => onChange("new")}>
         Nouvelles
-        <span className="hidden sm:inline">réparations</span>
-        {newCount ? <span className="rounded-full bg-red px-2 py-0.5 text-xs font-bold text-on-red">{newCount}</span> : null}
+        {newCount ? <span className="count-badge">{newCount}</span> : null}
       </button>
       <button type="button" aria-pressed={tab === "ongoing"} onClick={() => onChange("ongoing")}>
         En cours

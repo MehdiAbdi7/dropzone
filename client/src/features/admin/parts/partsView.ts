@@ -100,7 +100,7 @@ export const isBatteryCategory = (name: string | undefined) => (name ?? "").toLo
 
 // Créer une pièce commence par le choix de sa catégorie.
 export function categoryChoiceProblem(categoryId: number | null): string | null {
-  return categoryId === null ? "Choisis la catégorie de la pièce." : null;
+  return categoryId === null ? "Choisissez la catégorie de la pièce." : null;
 }
 
 // La catégorie ouverte sur la page : celle qu'on a choisie si elle existe encore, sinon la première (la catégorie vient
