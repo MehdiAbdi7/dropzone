@@ -50,6 +50,7 @@ export default function OfferedSlots({
           <PhoneTile
             label="Produit proposé"
             image={null}
+            empty="scan"
             actions={
               <>
                 {/* L'allure d'un champ, mais un bouton : un vrai champ prendrait les frappes de la douchette. */}
