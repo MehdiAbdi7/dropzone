@@ -1,0 +1,42 @@
+/* Le curseur de la boutique (23/12, demande de Mehdi) : une flèche effilée, et une main taillée dans le même style sur ce qui se
+   clique. L'intérieur est uni, blanc en sombre et noir en clair ; le bord est du bleu vif de la marque dans
+   les deux thèmes, pour rester visible sur l'en-tête, noir même en clair.
+   `#click-wave` n'existe que dans la boutique et le compte : le back-office garde le curseur du système. */
+body:has(#click-wave) {
+  --arrow: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M3 3L21.5 16.700L12.1 17.900L6.4 25.700Z' fill='%2312141f' stroke='%233358ff' stroke-width='1.8' stroke-linejoin='round'/></svg>");
+  --hand: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 32 32'><path d='M9.7 4.2L12 1.8L14.3 4.2V11.8L22 14L23.6 16.4L21.4 25L19.6 27H13.4L5 17.6L6.4 15.4L9.7 17.2Z' fill='%2312141f' stroke='%233358ff' stroke-width='2' stroke-linejoin='round'/></svg>");
+}
+[data-theme="dark"] body:has(#click-wave) {
+  --arrow: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M3 3L21.5 16.700L12.1 17.900L6.4 25.700Z' fill='white' stroke='%233358ff' stroke-width='1.8' stroke-linejoin='round'/></svg>");
+  --hand: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 32 32'><path d='M9.7 4.2L12 1.8L14.3 4.2V11.8L22 14L23.6 16.4L21.4 25L19.6 27H13.4L5 17.6L6.4 15.4L9.7 17.2Z' fill='white' stroke='%233358ff' stroke-width='2' stroke-linejoin='round'/></svg>");
+}
+
+/* Les deux chiffres : le point qui clique, le bout de la flèche ou du doigt. Le dernier mot : le curseur ordinaire, si le dessin
+   ne s'affiche pas. Les champs de texte gardent leur trait. */
+body:has(#click-wave) {
+  cursor:
+    var(--arrow) 3 3,
+    auto;
+}
+/* Hors des couches (`@layer`), pour passer devant les `cursor: pointer` des composants. Même liste que base.css, plus les liens ;
+   la photo à agrandir garde sa loupe, et le fond d'une fenêtre la flèche. */
+body:has(#click-wave)
+  :is(
+    a[href],
+    .btn:not(:disabled),
+    button:not(:disabled, .viewer-zoom, .picker-backdrop),
+    select:not(:disabled),
+    summary,
+    label[for],
+    label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled)),
+    input:is([type="checkbox"], [type="radio"], [type="file"], [type="date"], [type="time"], [type="color"]):not(:disabled),
+    [role="button"],
+    [role="tab"]:not(:disabled)
+  ) {
+  cursor:
+    var(--hand) 11 2,
+    pointer;
+}
+body:has(#click-wave) .picker-backdrop {
+  cursor: inherit;
+}

@@ -1,0 +1,28 @@
+/* La petite vague au clic (ClickWave) : elle s'ouvre depuis le point touché et se calme. Seules la taille et l'opacité changent,
+   la carte graphique s'en charge. */
+@layer components {
+  .click-wave {
+    position: fixed;
+    z-index: 9000;
+    width: 120px;
+    height: 120px;
+    margin: -60px 0 0 -60px;
+    border-radius: 50%;
+    pointer-events: none;
+    /* Déforme vraiment la page dessous, là où le navigateur sait le faire (Chrome, Edge). Ailleurs, il reste le reflet. */
+    backdrop-filter: url("#click-wave");
+    animation: click-wave 0.7s cubic-bezier(0.2, 0.6, 0.35, 1) forwards;
+  }
+  @keyframes click-wave {
+    from {
+      transform: scale(0.15);
+    }
+    40% {
+      opacity: 1;
+    }
+    to {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+}

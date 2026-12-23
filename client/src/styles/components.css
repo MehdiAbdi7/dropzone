@@ -987,6 +987,7 @@
   }
   @media (min-width: 640px) {
     .filter-capsule {
+      max-width: 100%;
       flex-wrap: nowrap;
     }
   }
@@ -996,8 +997,9 @@
     flex: 1 1 0;
   }
   @media (min-width: 640px) {
+    /* À sa taille, mais il se resserre s'il manque de place : la capsule dépassait de l'écran vers 640 px (23/12). */
     .filter-picker {
-      flex: none;
+      flex: 0 1 auto;
     }
   }
   .filter-trigger {
@@ -1376,6 +1378,19 @@
     border-radius: 12px;
     color: var(--ink-muted);
     text-align: start;
+  }
+  /* L'étape ne sort jamais de sa place : sa flèche passait sur le trait suivant (iPad Pro debout, 23/12). */
+  button.journey-step {
+    max-width: 100%;
+  }
+  @media (min-width: 1024px) and (max-width: 1179px) {
+    .journey-step {
+      gap: 5px;
+      padding-inline: 4px;
+    }
+    .journey-k {
+      letter-spacing: 0;
+    }
   }
   button.journey-step:hover,
   button.journey-step[aria-expanded="true"] {

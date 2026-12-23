@@ -75,6 +75,22 @@ export function offerVariants(product: ProductDetail, colorName: string, conditi
   return ofColor(product.variants, colorName).filter((variant) => variant.condition === condition && variant.stock > 0);
 }
 
+// L'essentiel des appareils d'une couleur, en une ligne. L'état et la batterie ne valent que pour un appareil précis : avec
+// plusieurs, on ne les écrit pas. Une valeur absente ne s'invente pas.
+export function unitSummary(units: Variant[]): string {
+  const only = units.length === 1 ? units[0] : null;
+  const storages = [...new Set(units.flatMap((unit) => unit.options.Stockage ?? []))];
+  const warranties = [...new Set(units.map((unit) => unit.warrantyMonths))];
+  const stock = units.reduce((sum, unit) => sum + unit.stock, 0);
+  const parts: string[] = [];
+  if (storages.length > 0) parts.push(storages.join(" ou "));
+  if (typeof only?.grade === "number") parts.push(`État\u00a0${only.grade}/10`);
+  if (typeof only?.batteryHealth === "number") parts.push(`Batterie\u00a0${only.batteryHealth}\u00a0%`);
+  if (warranties.length === 1 && warranties[0]) parts.push(`Garantie\u00a0${warranties[0]}\u00a0mois`);
+  if (stock > 1) parts.push(`${stock} en stock`);
+  return parts.join(" · ");
+}
+
 // Les paramètres de l'adresse que lit la visionneuse : `couleur` (la couleur montrée ; `apercu` dans les anciens liens) et `etat`
 // (neuf ou occasion).
 export type ViewerParams = {

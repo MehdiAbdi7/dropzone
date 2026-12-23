@@ -326,11 +326,11 @@ export default function ColorViewer({
             />
           ) : (
             <SoldOutColor
-              slug={product.slug}
+              product={product}
               color={color}
               condition={condition}
               others={others.map((other) => ({ color: colors[other.index], index: other.index }))}
-              photoOf={photoOf}
+              photoOf={(one) => photoOf(colors.indexOf(one))}
               outOfBudget={outOfBudget}
               onPick={(target) => {
                 pick(target);

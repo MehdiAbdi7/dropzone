@@ -2,6 +2,7 @@ import BottomNav from "@/components/layout/BottomNav";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
 import PageRestart from "@/components/layout/PageRestart";
+import ClickWave from "@/components/ui/ClickWave";
 import { Suspense } from "react";
 import CartBar from "@/features/cart/CartBar";
 import ShopMemoryTracker from "@/features/shop/ShopMemoryTracker";
@@ -25,6 +26,7 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
       <Footer />
       <CartBar />
       <BottomNav />
+      <ClickWave />
     </>
   );
 }

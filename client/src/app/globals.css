@@ -12,6 +12,8 @@
    - utilities.css      les utilitaires de la marque (dégradé du logo, socle néon, liseré)
    - hero-intro.css     l'ouverture du hero : néons qui s'allument, appareils qui tombent sur le socle
    - splash.css         l'animation d'ouverture : logo, barre et néons
+   - click-wave.css     la petite vague à l'endroit du clic
+   - cursors.css        le curseur de la boutique, un dessin par thème
    - auth.css           la carte de connexion qui se retourne
    - print.css          l'impression de la facture et du bon de commande (copie `.print-only` du document)
 
@@ -38,5 +40,7 @@
 @import "../styles/hero-intro.css";
 @import "../styles/carousel.css";
 @import "../styles/splash.css";
+@import "../styles/click-wave.css";
+@import "../styles/cursors.css";
 @import "../styles/auth.css";
 @import "../styles/print.css";

@@ -6,6 +6,7 @@ import {
   offerVariants,
   requestedVariant,
   startIndex,
+  unitSummary,
   viewerColors,
   viewerSearch,
   withVariant,
@@ -207,5 +208,24 @@ describe("withVariant", () => {
     expect(viewerSearch(withVariant("couleur=Noir&etat=occasion", "IPH-OCC-2"), "Noir", "refurbished")).toBe(
       "etat=occasion&couleur=Noir",
     );
+  });
+});
+
+describe("unitSummary", () => {
+  const unit = (over: Partial<Variant>) => ({ ...variant("refurbished", "Minuit", 1, 85000), ...over }) as Variant;
+
+  it("un seul appareil : son stockage, son état, sa batterie et sa garantie", () => {
+    expect(unitSummary([unit({ options: { Stockage: "128 Go" }, grade: 9, batteryHealth: 88, warrantyMonths: 3 })])).toBe(
+      "128 Go · État\u00a09/10 · Batterie\u00a088\u00a0% · Garantie\u00a03\u00a0mois",
+    );
+  });
+
+  it("plusieurs appareils : pas d'état ni de batterie, mais leur nombre", () => {
+    const units = [unit({ options: { Stockage: "128 Go" }, grade: 9, warrantyMonths: 3 }), unit({ options: { Stockage: "256 Go" }, grade: 7, warrantyMonths: 6 })];
+    expect(unitSummary(units)).toBe("128 Go ou 256 Go · 2 en stock");
+  });
+
+  it("n'invente rien quand une valeur manque", () => {
+    expect(unitSummary([unit({ options: {}, grade: null, batteryHealth: null, warrantyMonths: null })])).toBe("");
   });
 });

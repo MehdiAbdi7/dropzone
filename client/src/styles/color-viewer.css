@@ -119,7 +119,8 @@
   .viewer-frame {
     position: relative;
     height: var(--viewer-photo-h);
-    overflow: hidden;
+    /* Pas d'`overflow: hidden` (23/12, remarque de Mehdi) : les traits de néon et leur halo sont plus larges que le cadre, leurs
+       pointes étaient coupées net. */
     touch-action: pan-y pinch-zoom;
     user-select: none;
     cursor: grab;
@@ -226,7 +227,8 @@
      flèches, collées aux bords du cadre, restent près de lui au lieu de partir aux extrémités de la colonne. */
   @media (min-width: 768px) {
     .viewer-frame {
-      width: min(100%, calc(var(--viewer-photo-h) * 1.1));
+      /* 88 % : la marge où finissent les néons, sans toucher le bord du bloc. */
+      width: min(88%, calc(var(--viewer-photo-h) * 1.1));
       margin-inline: auto;
     }
   }
@@ -335,45 +337,83 @@
     outline-offset: 3px;
   }
 
-  /* Couleur épuisée : une fiche à la place des offres, avec les couleurs en stock. */
+  /* Couleur épuisée : une fiche en texte, avec ce qui est en stock en lignes. */
   .viewer-none {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
     gap: 20px;
     padding: 20px 16px;
-    text-align: center;
+  }
+  .viewer-none-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
   }
   /* La photo qui revient à l'écran s'arrête sous la barre du haut et celle des étapes. */
   .viewer-layer {
     scroll-margin-top: 12.5rem;
   }
-  .viewer-none-card {
+  .viewer-none-row {
     display: flex;
     width: 100%;
-    flex-direction: column;
+    min-height: 3.5rem;
     align-items: center;
-    gap: 4px;
-    padding: 12px 8px;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: var(--surface-2);
-    cursor: pointer;
-    transition:
-      transform 0.15s,
-      border-color 0.15s,
-      box-shadow 0.15s;
+    gap: 14px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    transition: background-color 0.15s;
   }
-  .viewer-none-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--blue);
-    box-shadow: 0 8px 24px rgb(51 88 255 / 0.25);
+  /* Deux lignes côte à côte : la même hauteur, donc le même filet dessous. */
+  li > .viewer-none-row {
+    height: 100%;
+  }
+  .viewer-none-row:hover {
+    background: color-mix(in srgb, var(--blue) 10%, transparent);
   }
   /* Ordinateur : la hauteur de la fiche d'un appareil, pour que la photo et les ronds ne bougent pas d'une couleur à l'autre. */
   @media (min-width: 1024px) {
     .viewer-none {
       min-height: max(15rem, calc(100svh - 21rem));
+      /* Les marges se resserrent sur une fenêtre basse, pour que tout tienne. */
+      gap: clamp(12px, calc((100svh - 40rem) / 8), 20px);
+      padding: clamp(18px, calc((100svh - 34rem) / 8), 28px) 32px;
+    }
+    /* Beaucoup de couleurs en stock (23/12, demande de Mehdi) : le bloc reste entier à l'arrivée, son contenu défile dedans. Une
+       seule rangée ne défile jamais : une barre pour quelques pixels ne sert à rien. */
+    .viewer-none[data-long] {
+      height: max(15rem, calc(100svh - 21rem));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    /* La fiche technique sur deux colonnes ; ses lignes s'aèrent quand la fenêtre est haute. */
+    .viewer-none .spec-group {
+      grid-column: 1 / -1;
+    }
+    .viewer-none .spec-group-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 32px;
+    }
+    .viewer-none .spec-cell {
+      align-items: center;
+      padding-block: clamp(2px, calc((100svh - 44rem) / 14), 16px);
+    }
+    /* Longue liste : la place va aux couleurs en stock. */
+    .viewer-none[data-long] .spec-cell {
+      padding-block: 3px;
+    }
+    /* Les coins de la marque sur les deux blocs (23/12, demande de Mehdi) : l'exception à « pas de décor dans un décor ». Plus
+       petits que ceux du grand cadre, et peints dans le fond : sur `::after`, ils défileraient avec les lignes de la fiche. */
+    .viewer .viewer-cols :is(.viewer-left, article.card, .viewer-none) {
+      background-image: var(--neon-lines-left), var(--neon-lines-right);
+      background-position:
+        left top,
+        right bottom;
+      background-size: 5rem auto;
+      background-repeat: no-repeat;
     }
   }
   /* La disponibilité (14/12, demande de Mehdi : plus lisible) : vert avec un point qui pulse, rouge avec une croix. La
@@ -503,7 +543,8 @@
       margin-bottom: -0.5rem;
       padding: 0.5rem 0.5rem 0.75rem;
       border-top: 1px solid var(--color-line);
-      background: var(--color-surface);
+      /* Il recouvre le coin rouge de la fiche : il le redessine au même endroit, décalé de l'écart entre leurs bords. */
+      background: var(--neon-lines-right) right -0.5rem bottom -0.25rem / 5rem auto no-repeat var(--color-surface);
     }
     .viewer-offers .buy-dock .btn-primary {
       display: flex;
@@ -858,5 +899,78 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
+  }
+}
+
+/* Grande tablette tenue debout (23/12, iPad Pro, remarque de Mehdi) : assez large pour la version ordinateur, mais bien plus haute
+   que large. Côte à côte, les blocs laissaient la moitié de l'écran vide : ils s'empilent, et la photo prend la place libre. */
+@media (min-width: 1024px) and (orientation: portrait) {
+  .viewer.viewer {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    /* Un minimum : la photo grandit s'il reste de la place. */
+    --viewer-photo-h: 21rem;
+  }
+  .viewer.viewer .viewer-cols.viewer-cols {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+  }
+  .viewer.viewer .viewer-left,
+  .viewer.viewer .viewer-photo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .viewer.viewer .viewer-frame {
+    flex: 1 1 var(--viewer-photo-h);
+    width: 100%;
+    height: auto;
+  }
+  /* La fiche est entière : rien ne défile dedans, et la barre d'achat reste à sa place. */
+  .viewer.viewer .viewer-cols .viewer-offers :is(article.card, .viewer-none) {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  .viewer.viewer .buy-dock {
+    position: static;
+  }
+}
+/* La même tablette couchée : le cadre s'arrête sous ses blocs au lieu de s'étirer jusqu'en bas de l'écran. */
+@media (min-width: 1024px) and (min-height: 900px) and (orientation: landscape) and (hover: none) {
+  .viewer.viewer:has(.viewer-offers) {
+    min-height: 0;
+  }
+}
+/* Ordinateur : la fiche a la hauteur du bloc photo, même quand elle a peu de lignes ; la barre d'achat reste en bas. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .viewer-info {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  .viewer-info > .viewer-offers {
+    flex: 1;
+  }
+  .viewer-units {
+    display: flex;
+    flex-direction: column;
+  }
+  .viewer-units > article.card {
+    flex: 1 1 auto;
+  }
+  .viewer-offers .buy-dock {
+    margin-top: auto;
+  }
+}
+/* Téléphone et tablette, une seule couleur : pas de ronds sous la photo, donc l'air avant la fiche vient d'ici. */
+@media (max-width: 1023px) {
+  .viewer-left:not(:has(.viewer-dots)) {
+    margin-bottom: 20px;
   }
 }

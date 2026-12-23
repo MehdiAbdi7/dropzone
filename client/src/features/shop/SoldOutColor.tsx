@@ -2,16 +2,41 @@ import Image from "next/image";
 import Link from "next/link";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { formatPrice } from "@/lib/format";
-import type { ViewerColor, ViewerStock } from "./colorViewerRules";
+import type { ProductDetail } from "@/types/api";
+import { offerVariants, unitSummary, type ViewerColor, type ViewerStock } from "./colorViewerRules";
 import { colorHref } from "./colors";
 import type { JourneyCondition } from "./journey";
+import SpecList from "./SpecList";
+import { modelSpecs } from "./specRows";
+import { conditionHref } from "./variantViewerRules";
 
-const priceText = (stock: ViewerStock) => (stock.count > 1 ? `dès ${formatPrice(stock.from)}` : formatPrice(stock.from));
+// Une ligne de ce qui est en stock : la photo en miniature, le nom, l'essentiel des appareils, le prix.
+function OfferLine({ photo, name, summary, stock }: { photo: string; name: string; summary: string; stock: ViewerStock }) {
+  return (
+    <>
+      <Image src={photo} alt="" width={48} height={48} unoptimized draggable={false} className="size-12 shrink-0 object-contain" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2 text-[0.9375rem] font-bold">
+          {name}
+          <span className="shrink-0 font-display">
+            {stock.count > 1 ? <span className="text-xs font-semibold text-ink-muted">dès </span> : null}
+            {formatPrice(stock.from)}
+          </span>
+        </span>
+        <span className="block text-xs text-ink-muted">{summary}</span>
+      </span>
+      <span aria-hidden="true" className="text-blue-ink">
+        →
+      </span>
+    </>
+  );
+}
 
-// Ce que montre la visionneuse à côté d'une couleur épuisée (23/12, demande de Mehdi) : à la place d'un cul-de-sac, les couleurs
-// en stock en cartes (photo, nom, prix) sur lesquelles on clique, et la même couleur dans l'autre état si elle existe.
+// La fiche d'une couleur épuisée (23/12, demande de Mehdi) : la même que celle d'un appareil en stock, en texte. Les autres
+// couleurs n'ont qu'une miniature : en grand, elles voleraient la vedette à celle que le client regarde. Dessous, ce qu'il peut acheter : d'abord cette
+// couleur dans l'autre état, puis les autres couleurs dans le même.
 export default function SoldOutColor({
-  slug,
+  product,
   color,
   condition,
   others,
@@ -19,55 +44,65 @@ export default function SoldOutColor({
   outOfBudget,
   onPick,
 }: {
-  slug: string;
+  product: ProductDetail;
   color: ViewerColor;
   condition: JourneyCondition;
   others: { color: ViewerColor; index: number }[];
-  photoOf: (index: number) => string;
+  photoOf: (color: ViewerColor) => string;
   outOfBudget: (name: string) => boolean;
   onPick: (index: number) => void;
 }) {
   const otherState: JourneyCondition = condition === "new" ? "refurbished" : "new";
   const elsewhere = color[otherState];
+  const summary = (name: string, state: JourneyCondition) => unitSummary(offerVariants(product, name, state));
+  const inOtherState = product.variants.some((variant) => variant.condition === otherState && variant.stock > 0);
+  // Plus d'une rangée de lignes (elles vont par deux) : le bloc peut défiler, voir color-viewer.css.
+  const long = others.length > 2 || (elsewhere !== null && others.length > 0);
+
   return (
     <div className="viewer-offers">
-      <div className="viewer-none card neon-deco">
-        <div className="flex flex-col items-center gap-2.5">
-          <p className="font-display text-2xl font-bold lg:text-3xl">{color.name}</p>
+      <div className="viewer-none card neon-deco" data-long={long ? "" : undefined}>
+        <div className="viewer-none-head">
+          <p className="font-display text-2xl font-bold">{color.name}</p>
           <span className="viewer-badge">Pas disponible pour le moment</span>
         </div>
 
-        {others.length > 0 ? (
-          <div className="flex w-full flex-col gap-3">
-            <p className="spec-group-title !mb-0 !border-0 !pb-0">En stock en {CONDITION_LABELS[condition].toLowerCase()}</p>
-            <ul className="flex flex-wrap justify-center gap-3">
-              {others.map(({ color: other, index }) => {
-                const stock = other[condition];
-                return (
-                  <li key={other.name} className="flex min-w-30 max-w-52 flex-1">
-                    <button
-                      type="button"
-                      className={`viewer-none-card ${outOfBudget(other.name) ? "out-of-budget" : ""}`}
-                      onClick={() => onPick(index)}
-                    >
-                      <span className="relative block h-24 w-full lg:h-[clamp(6rem,calc(100svh-41rem),9rem)]">
-                        <Image src={photoOf(index)} alt="" fill unoptimized draggable={false} sizes="200px" className="object-contain" />
-                      </span>
-                      <span className="mt-auto text-sm font-semibold">{other.name}</span>
-                      {stock ? <span className="font-display font-bold text-blue-ink">{priceText(stock)}</span> : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : null}
+        <SpecList compact rows={modelSpecs(product, condition === "new")} />
 
-        {elsewhere ? (
-          <Link href={colorHref(slug, color.name, otherState === "new" ? "neuf" : "occasion")} className="btn btn-outline">
-            {color.name} en {CONDITION_LABELS[otherState].toLowerCase()} · {priceText(elsewhere)} →
-          </Link>
-        ) : null}
+        <div className="mt-auto grid gap-4">
+          {elsewhere ? (
+            <section>
+              <h4 className="spec-group-title">Cette couleur en {CONDITION_LABELS[otherState].toLowerCase()}</h4>
+              <Link href={colorHref(product.slug, color.name, otherState === "new" ? "neuf" : "occasion")} className="viewer-none-row">
+                <OfferLine photo={photoOf(color)} name={color.name} summary={summary(color.name, otherState)} stock={elsewhere} />
+              </Link>
+            </section>
+          ) : null}
+
+          {others.length > 0 ? (
+            <section>
+              <h4 className="spec-group-title">En stock en {CONDITION_LABELS[condition].toLowerCase()}</h4>
+              <ul className={others.length > 1 ? "grid gap-x-8 md:grid-cols-2" : undefined}>
+                {others.map(({ color: other, index }) => {
+                  const stock = other[condition];
+                  return stock ? (
+                    <li key={other.name}>
+                      <button type="button" className={`viewer-none-row ${outOfBudget(other.name) ? "out-of-budget" : ""}`} onClick={() => onPick(index)}>
+                        <OfferLine photo={photoOf(other)} name={other.name} summary={summary(other.name, condition)} stock={stock} />
+                      </button>
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+            </section>
+          ) : null}
+
+          {!elsewhere && others.length === 0 ? (
+            <Link href={inOtherState ? conditionHref(product, otherState) : "/boutique"} className="btn btn-outline">
+              {inOtherState ? `Voir ce modèle en ${CONDITION_LABELS[otherState].toLowerCase()}` : "Voir les autres modèles"}
+            </Link>
+          ) : null}
+        </div>
       </div>
     </div>
   );
