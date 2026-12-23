@@ -1,12 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
@@ -37,18 +32,7 @@ export type AffairSlideData = {
   count: number;
 };
 
-// Le défilement automatique : une occasion toutes les 12 secondes. Il s'arrête dès qu'on survole ou touche le carrousel, ou qu'une
-// flèche a le clavier, et il n'existe pas du tout si la personne a demandé moins d'animations.
-const AUTOPLAY_MS = 12000;
-
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-const readReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
+// Pas de défilement automatique (23/12, demande de Mehdi) : on change d'occasion avec les flèches, les points ou le doigt.
 export default function AffairCarousel({
   slides,
   palette,
@@ -57,25 +41,7 @@ export default function AffairCarousel({
   palette: Palette;
 }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  // « Moins d'animations » : lu dans le navigateur avec useSyncExternalStore (un abonnement à une source qui change hors de React).
-  // Côté serveur, la valeur est « oui » : pas de défilement automatique tant que la page n'est pas affichée.
-  const reduceMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    readReducedMotion,
-    () => true,
-  );
   const total = slides.length;
-
-  // Le minuteur repart à zéro à chaque changement de diapositive (même par un clic) : on ne saute jamais une occasion qu'on vient d'ouvrir.
-  useEffect(() => {
-    if (paused || reduceMotion || total < 2) return;
-    const timer = window.setTimeout(
-      () => setIndex((current) => (current + 1) % total),
-      AUTOPLAY_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [index, paused, reduceMotion, total]);
 
   const go = (step: number) =>
     setIndex((current) => (current + step + total) % total);
@@ -97,17 +63,13 @@ export default function AffairCarousel({
       aria-roledescription="carrousel"
       aria-label="Occasions en stock"
       className="space-y-4"
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
     >
       {/* `key` : changer de diapositive recrée le bloc, donc l'animation d'entrée repart. */}
       <div
         key={slide.key}
         className="affair-slide [touch-action:pan-y_pinch-zoom]"
         onPointerDown={startSwipe}
-        aria-live={paused ? "polite" : "off"}
+        aria-live="polite"
       >
         {/* Téléphone et tablette : une carte compacte, l'essentiel seulement (la fiche complète est un clic plus loin). */}
         <div className="lg:hidden">
@@ -327,7 +289,7 @@ function FactMark({ tone }: { tone: SlideFact["tone"] }): ReactNode {
   ) : (
     <span
       aria-hidden="true"
-      className={`inline-block size-3 shrink-0 rounded-full ${tone === "defect" ? "bg-amber" : "bg-red"}`}
+      className={`inline-block size-3 shrink-0 rounded-full ${tone === "defect" ? "bg-gold" : "bg-red"}`}
     />
   );
 }

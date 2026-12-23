@@ -85,7 +85,7 @@ export const FAMILIES = [
   {
     title: "Défauts visibles",
     icon: <EyeIcon />,
-    tone: "bg-amber-soft text-amber",
+    tone: "bg-amber-soft text-gold",
     text: "Une rayure, un cache arrière fissuré : rien qui gêne l'usage.",
   },
 ];
