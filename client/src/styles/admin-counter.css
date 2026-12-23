@@ -65,6 +65,9 @@
     color: var(--ok);
     font-weight: 700;
   }
+  .till-note[data-failed="true"] {
+    color: var(--red-ink, var(--red));
+  }
   /* Le bouton s'étire sur tout le bloc : on touche où l'on veut. */
   .till-open {
     position: static;

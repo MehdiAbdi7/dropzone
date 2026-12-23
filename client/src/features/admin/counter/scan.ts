@@ -1,5 +1,5 @@
-// La douchette (11/12) : elle se comporte comme un clavier qui tape le code très vite puis « Entrée ». On reconnaît un scan
-// à cette vitesse, sans demander au vendeur de cliquer dans un champ.
+// La douchette (11/12) : elle se comporte comme un clavier qui tape le code très vite puis « Entrée » (ou « Tab », selon
+// son réglage). On reconnaît un scan à cette vitesse, sans demander au vendeur de cliquer dans un champ.
 const MAX_GAP_MS = 50;
 const MIN_LENGTH = 4;
 
@@ -17,7 +17,7 @@ function usKey(code: string): string {
 // l'ordinateur a écrit (douchette réglée comme lui), la seconde ce que donne un réglage américain.
 export function scanKey(scan: Scan, key: string, code: string, time: number): { scan: Scan; codes?: string[] } {
   const fast = time - scan.last <= MAX_GAP_MS;
-  if (key === "Enter") {
+  if (key === "Enter" || key === "Tab") {
     if (!fast || scan.physical.length < MIN_LENGTH) return { scan: NO_SCAN };
     return { scan: NO_SCAN, codes: [...new Set([scan.typed, scan.physical])] };
   }

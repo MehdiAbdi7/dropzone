@@ -16,12 +16,14 @@ import CatalogueDialog from "./CatalogueDialog";
 export default function CatalogueBlock({
   shown,
   message = "",
+  failed = false,
   ...actions
 }: CardActions & {
   // Le dernier produit ajouté au ticket ; sans lui, l'appareil du premier rayon.
   shown?: TicketLine;
   // Ce que le dernier scan de la douchette a donné.
   message?: string;
+  failed?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // Lues dès la page : la fenêtre s'ouvre déjà remplie.
@@ -40,7 +42,7 @@ export default function CatalogueBlock({
         </span>
         <div className="till-choose">
           <h2>{shown ? shown.name : "Choisir un produit"}</h2>
-          <p role="status" className="till-note" data-active={message !== ""}>
+          <p role="status" className="till-note" data-active={message !== ""} data-failed={failed}>
             {message || (shown ? formatOptions(shown.options) : "Ou scannez une étiquette, l'article s'ajoute tout seul.")}
           </p>
           <button type="button" className="btn btn-primary till-open" onClick={() => setOpen(true)}>

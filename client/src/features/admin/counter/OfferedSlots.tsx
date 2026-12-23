@@ -16,6 +16,7 @@ export default function OfferedSlots({
   lines,
   ticket,
   message,
+  failed,
   onDetail,
   ...actions
 }: CardActions & {
@@ -23,6 +24,7 @@ export default function OfferedSlots({
   ticket: Ticket;
   // Ce que le dernier scan de la douchette a donné.
   message: string;
+  failed: boolean;
   onDetail: (hit: VariantHit) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -40,7 +42,7 @@ export default function OfferedSlots({
           </button>
         ) : null}
       </div>
-      <p role="status" className={message ? "till-note" : "sr-only"} data-active={message !== ""}>
+      <p role="status" className={message ? "till-note" : "sr-only"} data-active={message !== ""} data-failed={failed}>
         {message}
       </p>
       <div className="swap-list">

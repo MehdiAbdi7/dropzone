@@ -7,9 +7,9 @@ import { useCosts } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import PhoneOrderForm from "@/features/admin/sales/PhoneOrderForm";
 import {
-  addedMessage,
   addToTicket,
   belowPurchasePrice,
+  pickedMessage,
   reductionText,
   removeFromTicket,
   ticketQuantities,
@@ -45,7 +45,9 @@ export default function ModePanel({
   const [open, setOpen] = useState<TicketWindow | null>(null);
   const close = () => setOpen(null);
   const [detail, setDetail] = useState<VariantHit | null>(null);
-  const [scanned, setScanned] = useState("");
+  // Ce que le dernier scan a donné : un article ajouté (son message suit le ticket, même après deux scans de suite), ou un
+  // problème, en rouge.
+  const [scan, setScan] = useState<{ reference: string; name: string } | { problem: string } | { waiting: true } | null>(null);
   const { lines } = ticket;
   // Le dernier produit ajouté : c'est lui qu'on voit sur le socle. Retiré du ticket, ou page rouverte : la dernière ligne.
   const [last, setLast] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export default function ModePanel({
 
   const setLines = (change: (lines: TicketLine[]) => TicketLine[]) => setState((current) => ({ ...current, lines: change(current.lines) }));
   function pick(hit: VariantHit) {
-    setScanned("");
+    setScan(null);
     setLast(hit.reference);
     setLines((current) => addToTicket(current, hit));
   }
@@ -62,18 +64,37 @@ export default function ModePanel({
   // le code lu, sans rien ouvrir.
   const [searchByCode] = useLazySearchVariantsQuery();
   useScan(async (codes) => {
-    setScanned("Recherche de l'article…");
+    setScan({ waiting: true });
+    let unreachable = false;
     for (const code of codes) {
-      const found = await searchByCode({ q: code, limit: 5 }, true).unwrap().catch(() => null);
+      const found = await searchByCode({ q: code, limit: 5 }, true)
+        .unwrap()
+        .catch((error) => {
+          console.warn("[douchette] recherche impossible :", error);
+          unreachable = true;
+          return null;
+        });
       const wanted = code.toUpperCase();
       const hit = found?.hits.find((item) => [item.reference, item.serialNumber].some((own) => own?.toUpperCase() === wanted));
       if (!hit) continue;
       pick(hit);
-      setScanned(addedMessage(hit.productName, ticketQuantities(addToTicket(ticket.lines, hit))[hit.reference]));
+      setScan({ reference: hit.reference, name: hit.productName });
       return;
     }
-    setScanned(`Code ${codes[0]} : aucun article en stock avec cette référence ou cet IMEI.`);
+    setScan({
+      problem: unreachable
+        ? `Code ${codes[0]} : la recherche ne répond pas. Vérifiez la connexion, puis scannez à nouveau.`
+        : `Code ${codes[0]} : aucun article en stock avec cette référence ou cet IMEI.`,
+    });
   });
+  const scanned = !scan
+    ? ""
+    : "waiting" in scan
+      ? "Recherche de l'article…"
+      : "problem" in scan
+        ? scan.problem
+        : pickedMessage(scan.name, scan.reference, ticketQuantities(lines));
+  const scanFailed = scan !== null && "problem" in scan;
 
   const below = lines.filter((line) => isVisible(`ticket:${line.key}`) && belowPurchasePrice(line.unitPrice, line.hit.purchasePrice));
   const reductions = lines.flatMap((line) => {
@@ -98,11 +119,11 @@ export default function ModePanel({
     <div className={mode === "exchange" ? "till till-swap" : "till"}>
       {mode === "exchange" ? (
         <>
-          <OfferedSlots lines={lines} ticket={ticket} message={scanned} onDetail={setDetail} {...catalogue} />
+          <OfferedSlots lines={lines} ticket={ticket} message={scanned} failed={scanFailed} onDetail={setDetail} {...catalogue} />
           <TradeInSlots drafts={state.tradeIns} onChange={(tradeIns) => setState((current) => ({ ...current, tradeIns }))} />
         </>
       ) : (
-        <CatalogueBlock shown={shown} message={scanned} {...catalogue} />
+        <CatalogueBlock shown={shown} message={scanned} failed={scanFailed} {...catalogue} />
       )}
       {mode === "exchange" ? (
         <SwapBar state={state} ticket={ticket} alerts={alerts} urgent={urgent} onOpen={setOpen} onSubmit={submit} />
