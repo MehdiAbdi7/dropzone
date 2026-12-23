@@ -166,7 +166,8 @@
     flex: 1;
     flex-direction: column;
     gap: 0.5rem;
-    overflow-y: auto;
+    /* La lumière du socle dépasse de quelques pixels : elle est coupée au lieu de faire une barre horizontale. */
+    overflow: hidden auto;
   }
   .swap-search {
     display: flex;
