@@ -64,9 +64,9 @@ describe("glowColor", () => {
   });
 
   it("donne une lueur neutre sans couleur, ou pour une couleur sans teinte", () => {
-    expect(glowColor(null, palette)).toBe("rgba(155, 77, 255, 0.35)");
+    expect(glowColor(null, palette)).toBe("rgba(51, 88, 255, 0.35)");
     expect(glowColor("Couleur inconnue", palette)).toBe(
-      "rgba(155, 77, 255, 0.35)",
+      "rgba(51, 88, 255, 0.35)",
     );
   });
 });

@@ -10,6 +10,8 @@ import DeviceDiagram from "./DeviceDiagram";
 import { diagramKindOf } from "./diagramShapes";
 import { zonesOf } from "./diagramZones";
 import BudgetNote from "./BudgetNote";
+import BuyAssurances from "./BuyAssurances";
+import ConditionPills from "./ConditionPills";
 import SpecList from "./SpecList";
 import { type SpecRow, chargeCycles, unitRows, withoutRows } from "./specRows";
 import GradeBadge from "./GradeBadge";
@@ -63,9 +65,12 @@ export default function RefurbishedCard({
   const ownRows: [string, ReactNode][] = [...colorRow, ...own];
   const modelRows = withoutRows(specs, own);
 
+  // À côté de la note quand il y en a une : sur une ligne à elles, les pastilles poussaient le prix derrière la barre du bas.
+  const state = action ? null : <ConditionPills variant={variant} />;
+
   return (
     <article
-      className={`card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-5 lg:py-2.5`}
+      className={`card neon-deco flex flex-col gap-4 px-4 py-5 lg:gap-2 lg:px-5 lg:py-2.5`}
     >
       <BudgetNote price={variant.price} />
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
@@ -73,19 +78,22 @@ export default function RefurbishedCard({
           Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}
       {details || typeof variant.grade === "number" ? (
         // La note remonte à côté du schéma seulement quand elle est seule : un texte passerait sous le schéma.
-        <header className={`flex items-start justify-between gap-3 ${details ? "" : "lg:-mb-12"}`}>
-          <div className="min-w-0">
-            {/* Sous lg, la place à gauche de la note restait vide (20/12) : l'état, la couleur et le stockage de cet appareil.
+        <header className={`flex items-start justify-between gap-2 lg:gap-3 ${details ? "" : "lg:-mb-12"}`}>
+          <div className="min-w-0 max-lg:space-y-1.5">
+            {/* Sous lg, la place à gauche de la note restait vide (20/12) : la couleur et le stockage de cet appareil (l'état
+                est déjà en pastille sous le nom du modèle), puis son résumé.
                 Sur ordinateur, le schéma remonte à cet endroit. */}
-            <p className="font-display text-xl font-bold lg:hidden">{CONDITION_LABELS.refurbished}</p>
-            {summary ? <p className="text-sm text-ink-muted lg:hidden">{summary}</p> : null}
+            <p className="font-display font-bold leading-tight lg:hidden">{summary || CONDITION_LABELS.refurbished}</p>
+            {state}
             {details ? <p className="break-words font-semibold max-lg:mt-1">{details}</p> : null}
           </div>
           {typeof variant.grade === "number" ? (
             <GradeBadge grade={variant.grade} />
           ) : null}
         </header>
-      ) : null}
+      ) : (
+        state
+      )}
 
       {variant.limitations.length > 0 ? (
         <div role="note" className="rounded-lg border border-red bg-red-soft p-3 text-sm">
@@ -100,57 +108,65 @@ export default function RefurbishedCard({
         </div>
       ) : null}
 
-      <div
-        className={`grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] ${roomy ? "lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-5" : "lg:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] lg:gap-4"}`}
-      >
-        <DeviceDiagram
-          kind={diagramKind}
-          replaced={zones.replaced}
-          defects={zones.defects}
-          replacedDots={zones.replacedDots}
-          defectDots={zones.defectDots}
-        />
-        <div className="space-y-3 text-sm">
-          {pristine ? (
-            <p className="font-semibold">Aucune pièce changée, aucun défaut.</p>
-          ) : (
-            <ul className="space-y-1.5">
-              {variant.replacedParts.map((part) => {
-                const origin = partOrigin(variant, part);
-                return (
-                  <li key={part} className="flex items-baseline gap-2">
-                    <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-sm border-2 border-blue bg-blue-soft" />
-                    <span>
-                      {part} <span className="text-ink-muted">: pièce changée{origin ? `, ${origin}` : ""}</span>
-                    </span>
+      {/* La barre d'achat ne flotte que dans ce bloc (`.buy-dock`) : elle ne couvre jamais ce qui est au-dessus. */}
+      <div className="flex flex-col gap-4 lg:contents">
+        <div
+          className={`grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] ${roomy ? "lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-5" : "lg:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] lg:gap-4"}`}
+        >
+          <DeviceDiagram
+            kind={diagramKind}
+            replaced={zones.replaced}
+            defects={zones.defects}
+            replacedDots={zones.replacedDots}
+            defectDots={zones.defectDots}
+          />
+          <div className="space-y-3 text-sm">
+            {pristine ? (
+              <p className="font-semibold">Aucune pièce changée, aucun défaut.</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {variant.replacedParts.map((part) => {
+                  const origin = partOrigin(variant, part);
+                  return (
+                    <li key={part} className="flex items-baseline gap-2">
+                      <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-sm border-2 border-blue bg-blue-soft" />
+                      <span>
+                        {part} <span className="text-ink-muted">: pièce changée{origin ? `, ${origin}` : ""}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+                {variant.defects.map((defect) => (
+                  <li key={defect} className="flex items-baseline gap-2">
+                    <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full bg-gold" />
+                    <span>{defect}</span>
                   </li>
-                );
-              })}
-              {variant.defects.map((defect) => (
-                <li key={defect} className="flex items-baseline gap-2">
-                  <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full bg-gold" />
-                  <span>{defect}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {typeof variant.batteryHealth === "number" ? <BatteryGauge value={variant.batteryHealth} /> : null}
+                ))}
+              </ul>
+            )}
+            {typeof variant.batteryHealth === "number" ? <BatteryGauge value={variant.batteryHealth} /> : null}
+          </div>
         </div>
+
+        {ownRows.length + modelRows.length > 0 ? (
+          // Sur téléphone, les caractéristiques passent avant le schéma (23/12, remarque de Mehdi) : juste sous la photo, il
+          // gâchait l'aperçu de l'appareil. L'accueil (`action`) garde le schéma en tête.
+          <section aria-label="Caractéristiques de cet appareil" className={`border-line lg:border-t ${roomy ? "lg:pt-2.5" : "lg:pt-2"} ${action ? "max-lg:border-t max-lg:pt-3" : "max-lg:-order-1"}`}>
+            <h3 className="sr-only">Caractéristiques</h3>
+            <SpecList rows={[...ownRows, ...modelRows]} compact roomy={roomy} />
+          </section>
+        ) : null}
+
+        <GiftList gifts={variant.gifts} />
+        {action ?? (
+          <>
+            <div className="buy-dock">
+              <AddToCartButton variant={variant} />
+            </div>
+            <BuyAssurances warrantyMonths={variant.warrantyMonths} />
+          </>
+        )}
       </div>
-
-      {ownRows.length + modelRows.length > 0 ? (
-        <section aria-label="Caractéristiques de cet appareil" className={`border-t border-line pt-3 ${roomy ? "lg:pt-2.5" : "lg:pt-2"}`}>
-          <h3 className="sr-only">Caractéristiques</h3>
-          <SpecList rows={[...ownRows, ...modelRows]} compact roomy={roomy} />
-        </section>
-      ) : null}
-
-      <GiftList gifts={variant.gifts} />
-      {action ?? (
-        <div className="buy-dock">
-          <AddToCartButton variant={variant} />
-        </div>
-      )}
     </article>
   );
 }

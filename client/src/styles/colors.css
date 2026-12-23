@@ -10,14 +10,14 @@
 [data-theme="light"] {
   --bg: #eceff8;
   --surface: #ffffff;
-  --surface-2: #eceef8;
-  --line: #d5d8ea;
+  --surface-2: #eaeff8;
+  --line: #d0d8ea;
   --ink: #0a0b14; /* 19:1 sur blanc */
-  --ink-muted: #4b5068; /* 7,9:1 sur blanc */
-  --blue: #2b37e0; /* texte blanc à 7,7:1 */
-  --blue-hover: #1f2ac4;
-  --blue-ink: #2b37e0; /* 7,7:1 sur blanc */
-  --violet: #8a2be2;
+  --ink-muted: #4a5268; /* 7,8:1 sur blanc */
+  --blue: #1437d8; /* le bleu du logo ; texte blanc à 8,2:1 */
+  --blue-hover: #0f2cb3;
+  --blue-ink: #1437d8; /* 8,2:1 sur blanc */
+  --teal: #0f9d8a; /* les graphiques seulement */
   --red: #d4143a; /* 5,3:1 sur blanc */
   --red-soft: rgb(212 20 58 / 0.08);
   --on-red: #ffffff; /* blanc sur ce rouge : 5,3:1 */
@@ -28,7 +28,7 @@
   --green: #2fb36a;
   --green-deep: #0f7a3c;
   --yellow: #e6a700;
-  --blue-soft: rgb(43 55 224 / 0.08);
+  --blue-soft: rgb(20 55 216 / 0.08);
   --on-brand: #ffffff;
   --shadow: 0 18px 40px -28px rgb(10 11 20 / 0.35);
   --card-shadow: 0 1px 3px rgb(10 11 20 / 0.06);
@@ -37,9 +37,7 @@
   /* Le voile du fond (base.css). */
   --veil-red: rgb(255 46 77 / 0.03);
   --veil-violet: rgb(150 58 200 / 0.03);
-  --veil-blue: rgb(61 75 255 / 0.05);
-  --glow-blue: transparent;
-  --glow-red: transparent;
+  --veil-blue: rgb(51 88 255 / 0.05);
   --halo-blue: transparent;
   --halo-red: transparent;
   --plinth-top: #ffffff;
@@ -66,12 +64,12 @@
   --panel-3: #ecf1fd;
   --panel-bg: linear-gradient(145deg, var(--panel-1), var(--panel-2) 58%, var(--panel-3));
   --panel-edge: linear-gradient(135deg, color-mix(in srgb, var(--brand-blue) 90%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 90%, transparent) 18%, color-mix(in srgb, var(--brand-violet) 90%, transparent) 40%, color-mix(in srgb, var(--brand-pink) 70%, transparent) 62%, color-mix(in srgb, var(--brand-red) 70%, transparent) 82%, color-mix(in srgb, var(--brand-red) 70%, transparent) 100%);
-  --panel-shadow: 0 22px 48px -22px rgb(43 55 224 / 0.38), 0 2px 8px rgb(10 11 20 / 0.08), inset 0 1px 0 #ffffff;
-  --panel-title: linear-gradient(90deg, #2b37e0, #0a0b14 50%, #d4143a);
+  --panel-shadow: 0 22px 48px -22px rgb(20 55 216 / 0.38), 0 2px 8px rgb(10 11 20 / 0.08), inset 0 1px 0 #ffffff;
+  --panel-title: linear-gradient(90deg, #1437d8, #0a0b14 50%, #d4143a);
   --on-panel: 10 11 20;
   --on-panel-solid: #0a0b14;
   --panel-chip: 255 255 255;
-  --panel-fill: 61 75 255;
+  --panel-fill: 51 88 255;
   --panel-fill-a1: 0.1;
   --panel-fill-a2: 0.03;
   --panel-col-border-a: 0.2;
@@ -88,14 +86,14 @@
 .brand-dark {
   --bg: #000000;
   --surface: #0e0f1a;
-  --surface-2: #171a2c;
-  --line: #2a2e4a;
+  --surface-2: #151b2c;
+  --line: #26304a;
   --ink: #f2f3fa; /* 18,6:1 sur le fond */
-  --ink-muted: #a3a7c2; /* 8,9:1 sur le fond, 7,5:1 sur surface-2 */
-  --blue: #3d4bff; /* fond des boutons : texte blanc à 5,8:1 */
-  --blue-hover: #5260ff;
-  --blue-ink: #8c95ff; /* liens et texte bleu : 7,9:1 sur le fond */
-  --violet: #a33bf0; /* seulement dans le dégradé */
+  --ink-muted: #a2abc4; /* 8,9:1 sur le fond, 7,5:1 sur surface-2 */
+  --blue: #3358ff; /* le bleu du logo, fond des boutons : texte blanc à 5,3:1 */
+  --blue-hover: #3c62ff;
+  --blue-ink: #5c8aff; /* liens et texte bleu : 6,5:1 sur le fond. Pas plus pâle : il virerait au violet */
+  --teal: #0fa595; /* les graphiques seulement */
   --red: #ff2e4d; /* texte rouge : 5,8:1 sur le fond, 5,2:1 sur surface */
   --red-soft: rgb(255 46 77 / 0.12);
   --on-red: #000000; /* noir sur rouge néon : 5,8:1 (le blanc n'y fait que 3,6:1) */
@@ -105,16 +103,14 @@
   --green: #3ecf7a;
   --green-deep: #17994d;
   --yellow: #ffc83d;
-  --blue-soft: rgb(61 75 255 / 0.16);
+  --blue-soft: rgb(51 88 255 / 0.16);
   --on-brand: #ffffff;
-  --shadow: 0 18px 40px -24px rgb(61 75 255 / 0.55);
+  --shadow: 0 18px 40px -24px rgb(51 88 255 / 0.55);
   --card-shadow: none;
   /* Le voile du fond (base.css). */
   --veil-red: rgb(255 46 77 / 0.07);
   --veil-violet: rgb(150 58 200 / 0.06);
-  --veil-blue: rgb(61 75 255 / 0.11);
-  --glow-blue: transparent;
-  --glow-red: transparent;
+  --veil-blue: rgb(51 88 255 / 0.11);
   --halo-blue: transparent;
   --halo-red: transparent;
   --plinth-top: #1d2142;
@@ -137,7 +133,7 @@
   --panel-3: #0c0b10;
   --panel-bg: linear-gradient(145deg, var(--panel-1), var(--panel-2) 58%, var(--panel-3));
   --panel-edge: linear-gradient(135deg, color-mix(in srgb, var(--brand-blue) 75%, transparent) 0%, color-mix(in srgb, var(--brand-blue) 75%, transparent) 18%, color-mix(in srgb, var(--brand-violet) 75%, transparent) 40%, color-mix(in srgb, var(--brand-pink) 55%, transparent) 62%, color-mix(in srgb, var(--brand-red) 55%, transparent) 82%, color-mix(in srgb, var(--brand-red) 55%, transparent) 100%);
-  --panel-shadow: 0 24px 64px -42px rgb(61 75 255 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --panel-shadow: 0 24px 64px -42px rgb(51 88 255 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
   --panel-title: linear-gradient(90deg, #cfe3ee 0%, #ffffff 50%, #f0a3b3 100%);
   --on-panel: 255 255 255;
   --on-panel-solid: #ffffff;

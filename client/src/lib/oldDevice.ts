@@ -28,7 +28,7 @@ main { max-width: 420px; margin: 0 auto; }
 img { width: 220px; max-width: 100%; }
 h1 { font-size: 23px; line-height: 1.3; margin: 28px 0 12px; }
 p { color: #b9bdd0; margin: 0 0 24px; }
-.button { display: block; margin: 0 0 12px; padding: 14px; border: 1px solid #2f45d8; border-radius: 14px; color: #fff; font-size: 20px; font-weight: bold; text-decoration: none; }
+.button { display: block; margin: 0 0 12px; padding: 14px; border: 1px solid #1437d8; border-radius: 14px; color: #fff; font-size: 20px; font-weight: bold; text-decoration: none; }
 small { display: block; color: #b9bdd0; font-size: 14px; font-weight: normal; }
 .instagram { color: #8ea2ff; }
 </style>

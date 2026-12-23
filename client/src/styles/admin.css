@@ -5,15 +5,15 @@
 
 @layer components {
   .admin-skin {
-    --admin-line: #e3e6f4;
-    --admin-shadow: 0 1px 2px rgb(10 11 20 / 0.04), 0 14px 30px -22px rgb(43 55 224 / 0.22);
-    --admin-shadow-hover: 0 1px 2px rgb(10 11 20 / 0.05), 0 20px 36px -22px rgb(43 55 224 / 0.38);
+    --admin-line: #dfe6f4;
+    --admin-shadow: 0 1px 2px rgb(10 11 20 / 0.04), 0 14px 30px -22px rgb(20 55 216 / 0.22);
+    --admin-shadow-hover: 0 1px 2px rgb(10 11 20 / 0.05), 0 20px 36px -22px rgb(20 55 216 / 0.38);
     --admin-bar: rgb(255 255 255 / 0.78);
   }
   [data-theme="dark"] .admin-skin {
     --admin-line: rgb(255 255 255 / 0.08);
     --admin-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 18px 36px -26px rgb(0 0 0 / 0.9);
-    --admin-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 22px 40px -24px rgb(61 75 255 / 0.55);
+    --admin-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 22px 40px -24px rgb(51 88 255 / 0.55);
     --admin-bar: rgb(14 15 26 / 0.78);
   }
 
@@ -27,7 +27,7 @@
     background:
       var(--neon-lines-left) left top / min(32%, 4.5rem) auto no-repeat,
       var(--neon-lines-right) right bottom / min(32%, 4.5rem) auto no-repeat,
-      radial-gradient(10rem 7.5rem at 0 0, rgb(61 75 255 / 0.13), transparent 70%),
+      radial-gradient(10rem 7.5rem at 0 0, rgb(51 88 255 / 0.13), transparent 70%),
       radial-gradient(10rem 7.5rem at 100% 100%, rgb(255 46 77 / 0.1), transparent 70%),
       var(--surface);
     backdrop-filter: none;
@@ -202,11 +202,14 @@
          d'un cadre uni. */
       background:
         var(--neon-lines-left) left top / min(65%, 11.25rem) auto no-repeat,
-        radial-gradient(12.5rem 9.5rem at 0 0, rgb(61 75 255 / 0.2), transparent 70%);
+        radial-gradient(12.5rem 9.5rem at 0 0, rgb(51 88 255 / 0.2), transparent 70%);
       box-shadow: none;
     }
     .admin-sheet {
       position: relative;
+      /* Le même voile que la boutique (23/12, demande de Mehdi). Repeint ici car le cadre uni cache celui de <body> ; sur
+         téléphone et tablette, c'est celui de <body> qui se voit. */
+      background: var(--veil), var(--bg);
       min-height: 0;
       /* Collée en haut à gauche (demande de Mehdi) : son coin arrondi fait la jonction entre la barre du haut et la barre
          latérale, le cadre tourne autour sans couture. De l'air à droite et en bas ; celui du contenu vient du `p-8`. */
@@ -433,17 +436,17 @@
    daltoniens (clair sur blanc, sombre sur la surface). */
 @layer components {
   .stats {
-    --chart-1: #2b37e0;
+    --chart-1: #1437d8;
     --chart-2: #c27c00;
     --chart-3: #0f9d8a;
-    --chart-4: #8a2be2;
+    --chart-4: #0e7fb8;
     --chart-5: #d4143a;
   }
   [data-theme="dark"] .stats {
-    --chart-1: #4d5aff;
+    --chart-1: #4a70ff;
     --chart-2: #c98500;
     --chart-3: #0fa595;
-    --chart-4: #a855f7;
+    --chart-4: #2aa3dc;
     --chart-5: #e8425f;
   }
   .stats-bar {

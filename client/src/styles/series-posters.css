@@ -103,7 +103,7 @@
     cursor: pointer;
   }
   a.poster-column:focus-visible {
-    outline: 2px solid #3d4bff;
+    outline: 2px solid #3358ff;
     outline-offset: 2px;
   }
   .poster-column[data-available="true"] {
@@ -195,7 +195,7 @@
     border-color: var(--on-panel-solid);
   }
   a.poster-swatch-link:focus-visible {
-    outline: 2px solid #3d4bff;
+    outline: 2px solid #3358ff;
     outline-offset: 1px;
   }
   .poster-swatch-link[data-static] {
@@ -222,7 +222,7 @@
   /* Le lien étiré couvre toute la colonne : son contour est celui de la colonne (sans `:has()`, que les
      navigateurs un peu anciens ignorent, en perdant alors le contour du focus). */
   .poster-link:focus-visible {
-    outline: 2px solid #3d4bff;
+    outline: 2px solid #3358ff;
     outline-offset: 2px;
   }
 
@@ -392,7 +392,7 @@
     transform: translateY(-50%) scale(0.92);
   }
   .poster-hint:focus-visible {
-    outline: 2px solid #3d4bff;
+    outline: 2px solid #3358ff;
     outline-offset: 2px;
   }
   .poster-hint-left {

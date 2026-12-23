@@ -59,13 +59,11 @@
      (`btn-calm` : plusieurs éclats côte à côte, plus rien ne ressortait). Dans cette couche, `sticky` ou `fixed` posés par une classe
      Tailwind gardent le dessus sur `position: relative`. */
   @media (prefers-reduced-motion: no-preference) {
-    .btn-primary:not(:disabled),
-    .viewer-cta:not(:disabled) {
+    .btn-primary:not(:disabled) {
       position: relative;
       overflow: hidden;
     }
-    .btn-primary:not(:disabled):not(.btn-calm)::after,
-    .viewer-cta:not(:disabled)::after {
+    .btn-primary:not(:disabled):not(.btn-calm)::after {
       content: "";
       position: absolute;
       inset: 0 auto 0 0;
@@ -271,7 +269,7 @@
   /* Le pied de page (la carte du téléphone) : les bords plus doux que ceux de l'en-tête (23/12, demande de Mehdi). */
   footer .card-edge {
     --edge: 38%;
-    --neon-edge: inset 10px 0 18px -16px rgb(61 75 255 / 0.45), inset -10px 0 18px -16px rgb(255 46 77 / 0.45);
+    --neon-edge: inset 10px 0 18px -16px rgb(51 88 255 / 0.45), inset -10px 0 18px -16px rgb(255 46 77 / 0.45);
   }
   @media (hover: none) {
     .card {
@@ -752,8 +750,9 @@
   }
 
   /* Le bouton d'achat d'une fiche, sur téléphone et tablette (02/12) : il était à plus d'un écran de défilement. Il reste
-     collé juste au-dessus de la barre du bas (68 px, plus le disque qui dépasse) tant que la fiche est à l'écran, puis
-     reprend sa place en bas de la carte. `sticky` : la carte doit être une colonne flex, et aucun parent ne doit être en
+     collé juste au-dessus de la barre du bas (68 px, plus le disque qui dépasse) tant que les caractéristiques sont à
+     l'écran, puis reprend sa place en bas de la carte. Il s'arrête à elles (23/12) : plus haut, il couvrait le schéma et
+     l'état de l'appareil. `sticky` : son bloc doit être une colonne flex, et aucun parent ne doit être en
      `overflow: hidden` (la visionneuse est en `clip`). */
   @media (max-width: 1023px) {
     .buy-dock {
@@ -814,9 +813,9 @@
      bloc suivant. */
   /* Les traits du décor, partagés par `.neon-deco` (site) et les cartes du back-office (admin.css, 12/12). */
   :root {
-    --neon-lines-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='f' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='138'%3E%3Cstop offset='.2' stop-color='%233d4bff'/%3E%3Cstop offset='1' stop-color='%233d4bff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='200' height='200'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cfilter id='h' filterUnits='userSpaceOnUse' x='-30' y='-30' width='220' height='220'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='none' stroke='url%28%23f%29' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url%28%23h%29' stroke-width='11' opacity='.6'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg filter='url%28%23g%29' stroke-width='4' opacity='.7'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg stroke-width='1.8'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    --neon-lines-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='f' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='138'%3E%3Cstop offset='.2' stop-color='%233358ff'/%3E%3Cstop offset='1' stop-color='%233358ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='200' height='200'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cfilter id='h' filterUnits='userSpaceOnUse' x='-30' y='-30' width='220' height='220'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='none' stroke='url%28%23f%29' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url%28%23h%29' stroke-width='11' opacity='.6'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg filter='url%28%23g%29' stroke-width='4' opacity='.7'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg stroke-width='1.8'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
     --neon-lines-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='f' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='138'%3E%3Cstop offset='.2' stop-color='%23ff2e4d'/%3E%3Cstop offset='1' stop-color='%23ff2e4d' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='200' height='200'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cfilter id='h' filterUnits='userSpaceOnUse' x='-30' y='-30' width='220' height='220'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3C/defs%3E%3Cg transform='rotate%28180 80 80%29' fill='none' stroke='url%28%23f%29' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url%28%23h%29' stroke-width='11' opacity='.6'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg filter='url%28%23g%29' stroke-width='4' opacity='.7'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3Cg stroke-width='1.8'%3E%3Cpath d='M-4 38 38 -4'/%3E%3Cpath d='M-4 74 30 40V16L52 -6'/%3E%3Cpath d='M-4 108 52 52h44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-    --neon-edge: inset 10px 0 18px -16px #3d4bff, inset -10px 0 18px -16px #ff2e4d;
+    --neon-edge: inset 10px 0 18px -16px #3358ff, inset -10px 0 18px -16px #ff2e4d;
   }
   .neon-deco {
     position: relative;
@@ -1073,7 +1072,6 @@
   /* Tout ce qui parle du budget est vert (18/12, demande de Mehdi) : les mentions « hors budget », la note en tête de
      fiche, et la fenêtre où l'on règle le budget (fourchette cochée, champ en saisie, titre). */
   .budget-text,
-  .viewer-hint.budget-text,
   .budget-dialog h2 {
     color: color-mix(in srgb, #4f9274 70%, var(--ink));
   }
@@ -1650,7 +1648,7 @@
 [data-scroll-x] {
   padding-bottom: 5px;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='2' fill='%234f5bea' fill-opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='2' fill='%233358ff' fill-opacity='.6'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='2' fill='%237c84a8' fill-opacity='.22'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-size:

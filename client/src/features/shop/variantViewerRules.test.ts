@@ -1,7 +1,7 @@
 import { formatPrice } from "@/lib/format";
 import { describe, expect, it } from "vitest";
 import type { ProductDetail, Variant } from "@/types/api";
-import { deckOf, hasViewer, mainPhoto, startDeck, unitLine, usesVariantViewer, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
+import { deckLine, deckOf, hasViewer, mainPhoto, startDeck, unitLine, usesVariantViewer, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
 const variant = (reference: string, over: Partial<Variant> = {}): Variant =>
   ({ reference, options: {}, price: 100, stock: 1, condition: "refurbished", ...over }) as Variant;
@@ -89,6 +89,26 @@ describe("variantSearch", () => {
 
   it("sans variante, ne garde que l'état", () => {
     expect(variantSearch("variante=x", "new", null)).toBe("etat=neuf");
+  });
+});
+
+describe("deckLine", () => {
+  const base = { Couleur: "Gris", RAM: "16 Go", Stockage: "512 Go", Processeur: "Core i5" };
+  const a = variant("a", { price: 139000, options: { ...base, "Carte graphique": "UHD" } });
+  const b = variant("b", { price: 149000, batteryHealth: 86, options: { ...base, "Carte graphique": "RTX 3050" } });
+
+  it("garde la RAM, le stockage et ce qui change d'une variante à l'autre", () => {
+    const line = deckLine(b, [a, b], "laptop");
+    expect(line).toContain("RAM 16 Go");
+    expect(line).toContain("512 Go");
+    expect(line).toContain("RTX 3050");
+    expect(line).not.toContain("Core i5");
+    expect(line).not.toContain("Gris");
+    expect(line.endsWith(`Batterie 86 % · ${formatPrice(149000)}`)).toBe(true);
+  });
+
+  it("mêmes options partout : la RAM, le stockage et le prix", () => {
+    expect(deckLine(a, [a], "laptop").split(" · ")).toHaveLength(3);
   });
 });
 

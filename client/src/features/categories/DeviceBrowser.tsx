@@ -185,7 +185,6 @@ export default function DeviceBrowser({
           label="Séries"
           series={series.map((one) => ({
             ...one,
-            count: `${one.models.length} modèle${one.models.length > 1 ? "s" : ""}`,
             chips: one.models,
             cover: (sizes, priority) => <SeriesCover series={one} palette={palette} sizes={sizes} priority={priority} />,
             hasCover: Boolean(one.coverUrl),

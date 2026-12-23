@@ -19,7 +19,7 @@ import VariantMediaStrip, { MediaLightbox, ZoomButton } from "./VariantMediaStri
 import ViewerHeader from "./ViewerHeader";
 import VariantSwitcher from "./VariantSwitcher";
 import { galleryOf, shownMedia } from "./variantMediaRules";
-import { deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
+import { deckLine, deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
 // La page d'un PC ou d'une tablette (05/12, demande de Mehdi) : la visionneuse de la boutique, mais on glisse entre les
 // VARIANTES en stock et non entre les couleurs. La grande photo est celle du produit ; dessous, les photos et la story de la
@@ -107,13 +107,13 @@ export default function VariantExplorer({ product, palette, params }: { product:
               ) : null}
             </div>
 
-            {/* Juste sous la photo : la configuration sur une ligne, puis les photos et la story de CETTE variante. */}
+            {/* Juste sous la photo : la configuration sur une ligne (avec plusieurs variantes, VariantSwitcher la donne), puis les photos et la story de CETTE variante. */}
             {current ? (
               <div className="viewer-unit">
                 <p className="viewer-name sr-only" aria-live="polite">
                   {title}
                 </p>
-                <p className="viewer-text">{variantLine(current, product.category.kind)}</p>
+                {deck.length === 1 ? <p className="viewer-text">{variantLine(current, product.category.kind)}</p> : null}
                 {condition === "new" ? <p className="viewer-text">{current.stock} en stock</p> : null}
               </div>
             ) : (
@@ -122,12 +122,12 @@ export default function VariantExplorer({ product, palette, params }: { product:
               </div>
             )}
 
-            <VariantMediaStrip media={media} label={mediaLabel} placeholder onOpen={() => setZoom(main ? 1 : 0)} />
+            <VariantMediaStrip media={media} label={mediaLabel} onOpen={() => setZoom(main ? 1 : 0)} />
             {zoom !== null ? <MediaLightbox media={gallery} start={zoom} label={mediaLabel} onClose={() => setZoom(null)} /> : null}
           </div>
 
           <div className="viewer-info">
-            {current ? <VariantSwitcher name="Variante" index={view.index} count={deck.length} onStep={go} /> : null}
+            {current ? <VariantSwitcher name="Variante" index={view.index} count={deck.length} detail={deckLine(current, deck, product.category.kind)} onStep={go} /> : null}
             {current ? (
               // `key` : changer de variante repart d'une fiche neuve (quantité, défilement).
               <div key={current.reference} className="viewer-offers">
@@ -141,7 +141,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
           </div>
         </div>
       </section>
-      <ProductFacts product={product} withFixedOptions={condition === "new"} withSpecs={current === undefined} />
+      <ProductFacts product={product} condition={condition} withFixedOptions={condition === "new"} withSpecs={current === undefined} />
     </>
   );
 }

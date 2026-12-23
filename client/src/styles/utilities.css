@@ -52,19 +52,6 @@
     display: none;
   }
 
-  /* Le fond du back-office (18/11) : les mêmes halos bleu et rouge que le hero de la boutique, aux
-     quatre coins (bleu à droite en haut, rouge à gauche, et l'inverse en bas), fixes pendant le
-     défilement pour que le décor ne s'étire pas sur une longue page. */
-  .admin-glow {
-    background:
-      radial-gradient(50% 45% at 100% 0%, var(--glow-blue), transparent 70%),
-      radial-gradient(40% 40% at 0% 0%, var(--glow-red), transparent 70%),
-      radial-gradient(50% 45% at 90% 100%, var(--glow-red), transparent 75%),
-      radial-gradient(50% 45% at 8% 100%, var(--glow-blue), transparent 75%),
-      var(--bg);
-    background-attachment: fixed;
-  }
-
   /* La silhouette d'une page en préparation (PageSkeleton) : des blocs qui respirent. Seule l'opacité est animée, le
      navigateur le fait sans recalculer la page. */
   .skeleton-block {
@@ -207,7 +194,7 @@
     background:
       radial-gradient(
         ellipse 42% 45% at 50% 40%,
-        rgb(105 119 255 / 0.3),
+        rgb(92 138 255 / 0.3),
         transparent 76%
       ),
       radial-gradient(

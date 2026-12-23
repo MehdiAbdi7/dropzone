@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatPrice } from "@/lib/format";
 import type { ProductDetail, Variant } from "@/types/api";
 import {
   alternatives,
-  availabilityLines,
-  firstIndex,
   isAvailable,
   offerVariants,
   requestedVariant,
-  startView,
+  startIndex,
   viewerColors,
   viewerSearch,
   withVariant,
@@ -74,70 +71,28 @@ describe("isAvailable", () => {
   });
 });
 
-describe("availabilityLines", () => {
-  it("avec un état : une ligne, son texte et son lien vers la fiche de la couleur", () => {
-    expect(availabilityLines("p30", aurora, "refurbished")).toEqual([
-      {
-        condition: "refurbished",
-        label: "Occasion",
-        available: true,
-        text: `À ${formatPrice(32000)}`,
-        href: "/produits/p30/couleurs?etat=occasion&couleur=Aurora",
-      },
-    ]);
+describe("startIndex", () => {
+  it("prend la couleur de l'adresse, même épuisée", () => {
+    expect(startIndex(colors, "refurbished", { couleur: "Black" })).toBe(2);
+    expect(startIndex(colors, "refurbished", { couleur: ["Black", "Aurora"] })).toBe(2);
   });
 
-  it("sans état : deux lignes, Neuf avant Occasion, sans lien pour un état indisponible", () => {
-    const lines = availabilityLines("p30", aurora, null);
-    expect(lines.map((line) => [line.condition, line.label, line.available])).toEqual([
-      ["new", "Neuf scellé", false],
-      ["refurbished", "Occasion", true],
-    ]);
-    expect(lines[0].text).toBe("Pas disponible pour le moment");
-    expect(lines[0].href).toBeNull();
-    expect(lines[1].href).toBe("/produits/p30/couleurs?etat=occasion&couleur=Aurora");
+  it("lit encore les anciens liens `apercu`, après `couleur`", () => {
+    expect(startIndex(colors, "refurbished", { preview: "Black" })).toBe(2);
+    expect(startIndex(colors, "refurbished", { couleur: "Aurora", preview: "Black" })).toBe(0);
   });
 
-  it("un neuf disponible compte les exemplaires en stock", () => {
-    const fresh = viewerColors({ ...product, variants: [variant("new", "Aurora", 3, 55000)] } as unknown as ProductDetail)[0];
-    const [line] = availabilityLines("p30", fresh, "new");
-    expect(line.text).toBe(`À ${formatPrice(55000)}`);
-    expect(line.href).toBe("/produits/p30/couleurs?etat=neuf&couleur=Aurora");
-  });
-
-  it("met « appareils » au pluriel pour plusieurs occasions", () => {
-    const used = viewerColors({
-      ...product,
-      variants: [variant("refurbished", "Aurora", 1, 32000), variant("refurbished", "Aurora", 1, 35000)],
-    } as unknown as ProductDetail)[0];
-    expect(availabilityLines("p30", used, "refurbished")[0].text).toBe(`2 variantes · dès ${formatPrice(32000)}`);
-  });
-});
-
-describe("firstIndex", () => {
-  it("prend la couleur demandée dans l'adresse", () => {
-    expect(firstIndex(colors, "refurbished", "Black")).toBe(2);
-  });
-
-  it("sinon la première couleur disponible dans l'état", () => {
-    expect(firstIndex(colors, "refurbished", "Inconnue")).toBe(0);
-    expect(firstIndex(colors, "refurbished", undefined)).toBe(0);
-  });
-
-  it("choisit la première disponible quand la première couleur ne l'est pas", () => {
+  it("sans couleur, ou couleur inconnue : la première disponible dans l'état", () => {
     const list = viewerColors({
       ...product,
       variants: [variant("refurbished", "Black", 1, 30000)],
     } as unknown as ProductDetail);
-    expect(firstIndex(list, "refurbished", undefined)).toBe(2);
+    expect(startIndex(list, "refurbished", {})).toBe(2);
+    expect(startIndex(list, "refurbished", { couleur: "Inconnue" })).toBe(2);
   });
 
   it("revient à 0 quand aucune couleur n'est disponible", () => {
-    expect(firstIndex(colors, "new", undefined)).toBe(0);
-  });
-
-  it("prend la première valeur quand l'adresse en donne plusieurs", () => {
-    expect(firstIndex(colors, null, ["Black", "Aurora"])).toBe(2);
+    expect(startIndex(colors, "new", {})).toBe(0);
   });
 });
 
@@ -188,44 +143,19 @@ describe("offerVariants", () => {
   });
 });
 
-describe("startView", () => {
-  it("état connu et couleur de l'adresse en stock : ouvre ses offres", () => {
-    expect(startView(shop, shopColors, "new", { couleur: "Noir" })).toEqual({ index: 0, offers: "new" });
-  });
-
-  it("couleur de l'adresse sans stock dans l'état : mode couleurs, sur la couleur de l'aperçu", () => {
-    expect(startView(shop, shopColors, "new", { couleur: "Argent", preview: "Argent" })).toEqual({ index: 1, offers: null });
-  });
-
-  it("couleur inconnue : mode couleurs, sur la première couleur disponible", () => {
-    expect(startView(shop, shopColors, "new", { couleur: "Inconnue" })).toEqual({ index: 0, offers: null });
-  });
-
-  it("couleur donnée deux fois : prend la première", () => {
-    expect(startView(shop, shopColors, "new", { couleur: ["Noir", "x"] })).toEqual({ index: 0, offers: "new" });
-  });
-});
-
 describe("viewerSearch", () => {
-  it("mode offres : `couleur` et `etat`, sans `apercu`", () => {
-    expect(viewerSearch("apercu=Noir", "Noir", true, "new")).toBe("etat=neuf&couleur=Noir");
-  });
-
-  it("retour au mode couleurs : `apercu` remplace `couleur`, l'état reste", () => {
-    expect(viewerSearch("couleur=Noir&etat=neuf", "Noir", false, "new")).toBe("etat=neuf&apercu=Noir");
-  });
-
-  it("l'état choisi s'écrit dans `etat`", () => {
-    expect(viewerSearch("apercu=Argent", "Argent", false, "refurbished")).toBe("etat=occasion&apercu=Argent");
+  it("écrit l'état et la couleur ; `couleur` remplace l'ancien `apercu`", () => {
+    expect(viewerSearch("apercu=Noir", "Noir", "new")).toBe("etat=neuf&couleur=Noir");
+    expect(viewerSearch("couleur=Noir&etat=neuf", "Argent", "refurbished")).toBe("etat=occasion&couleur=Argent");
   });
 
   it("garde les autres paramètres et encode le nom de la couleur", () => {
-    expect(viewerSearch("utm=1&apercu=Noir", "Noir", true, "new")).toBe("utm=1&etat=neuf&couleur=Noir");
-    expect(viewerSearch("", "Bleu ciel", true, "new")).toBe("etat=neuf&couleur=Bleu+ciel");
+    expect(viewerSearch("utm=1&apercu=Noir", "Noir", "new")).toBe("utm=1&etat=neuf&couleur=Noir");
+    expect(viewerSearch("", "Bleu ciel", "new")).toBe("etat=neuf&couleur=Bleu+ciel");
   });
 
   it("enlève `variante` : une fois la visionneuse déplacée, le lien de la story ne doit plus viser cette variante", () => {
-    expect(viewerSearch("couleur=Noir&etat=neuf&variante=new-Noir-345000", "Noir", false, "new")).toBe("etat=neuf&apercu=Noir");
+    expect(viewerSearch("couleur=Noir&etat=neuf&variante=new-Noir-345000", "Noir", "new")).toBe("etat=neuf&couleur=Noir");
   });
 });
 
@@ -253,7 +183,7 @@ describe("requestedVariant", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir", variante: "refurbished-Argent-250000" })).toBeNull();
   });
 
-  it("sans `variante`, ou sans offres ouvertes par l'adresse : null", () => {
+  it("sans `variante` : null", () => {
     expect(requestedVariant(shop, shopColors, "new", { couleur: "Noir" })).toBeNull();
   });
 
@@ -274,8 +204,8 @@ describe("withVariant", () => {
   });
 
   it("disparait dès que la visionneuse bouge (viewerSearch retire la variante)", () => {
-    expect(viewerSearch(withVariant("couleur=Noir&etat=occasion", "IPH-OCC-2"), "Noir", false, "refurbished")).toBe(
-      "etat=occasion&apercu=Noir",
+    expect(viewerSearch(withVariant("couleur=Noir&etat=occasion", "IPH-OCC-2"), "Noir", "refurbished")).toBe(
+      "etat=occasion&couleur=Noir",
     );
   });
 });

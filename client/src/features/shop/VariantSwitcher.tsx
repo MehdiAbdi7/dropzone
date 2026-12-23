@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 // Passer d'un appareil à l'autre (06/12, « au bon endroit » : au-dessus de la fiche qu'il change) : des flèches de part et
 // d'autre de « Variante 2 sur 3 », dans un cadre à décor comme les autres cartes. PC et tablettes, et depuis le 10/12 les
 // occasions des smartphones, qui avaient une liste déroulante.
@@ -31,7 +33,17 @@ export default function VariantSwitcher({
         ›
       </button>
       {/* Sur sa propre rangée, toute la largeur du cadre : entre les flèches, elle ne tenait pas sur téléphone. */}
-      {detail ? <small>{detail}</small> : null}
+      {detail ? (
+        <small>
+          {/* Une information ne se coupe jamais en deux (« 139 000 / DA ») : la ligne ne passe qu'entre deux. */}
+          {detail.split(" · ").map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 ? " · " : null}
+              <b>{part}</b>
+            </Fragment>
+          ))}
+        </small>
+      ) : null}
     </div>
   );
 }

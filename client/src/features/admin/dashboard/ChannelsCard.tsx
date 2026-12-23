@@ -8,7 +8,7 @@ import { donutSegments, percentages, periodLabel, shortAmount } from "./chartMat
 const CHANNEL_STYLE: Record<OrderType, { label: string; color: string }> = {
   in_store: { label: "Magasin", color: "var(--blue)" },
   delivery: { label: "Livraison", color: "var(--red)" },
-  pickup: { label: "Réservation", color: "var(--violet)" },
+  pickup: { label: "Réservation", color: "var(--teal)" },
   exchange: { label: "Échange", color: "var(--amber)" },
 };
 

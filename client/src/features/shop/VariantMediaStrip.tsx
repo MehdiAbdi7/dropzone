@@ -13,25 +13,13 @@ import { type GalleryItem, isInstagramLink, loupePlace, mediaSummary } from "./v
 // téléphone, à revoir, et d'autres photos du même exemplaire). Depuis le 05/12 (« les blocs sont trop grands ») : deux
 // pastilles basses au lieu d'une rangée de tuiles. La première montre des aperçus superposés et ouvre les photos en grand.
 // La vidéo est la story Instagram (27/11 : le lecteur d'Instagram ne lit pas la vidéo dans la page sur téléphone) : sa
-// pastille est un lien qui l'ouvre dans un nouvel onglet. Sans médias, rien n'est rendu.
+// pastille est un lien qui l'ouvre dans un nouvel onglet. Sans médias, rien n'est rendu
+// (23/12 : plus de cases vides « s'afficheront ici », presque aucune occasion n'a encore ses photos).
 const PREVIEWS = 3;
 
 // La fenêtre en grand est ouverte par la page (`onOpen`) : la grande photo et la pastille ouvrent la même (18/12).
-export default function VariantMediaStrip({ media, label, placeholder, onOpen }: { media: VariantMedia[]; label: string; placeholder: boolean; onOpen: () => void }) {
-  if (media.length === 0) {
-    // Page finale d'un appareil sans média (06/12) : trois cases photo et une case story, vides, montrent que d'autres
-    // photos et la story peuvent venir s'y mettre. Avant (choix des couleurs) : rien. Décoratif : rien à lire pour un
-    // lecteur d'écran.
-    return placeholder ? (
-      <div className="viewer-media-empty neon-deco" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span data-story="" />
-        <p>Les photos et la story de cet appareil s&apos;afficheront ici</p>
-      </div>
-    ) : null;
-  }
+export default function VariantMediaStrip({ media, label, onOpen }: { media: VariantMedia[]; label: string; onOpen: () => void }) {
+  if (media.length === 0) return null;
   // Ce qui s'ouvre dans la fenêtre : tout sauf la story (un lien).
   const viewable = media.filter((item) => !isInstagramLink(item.url));
   const stories = media.filter((item) => isInstagramLink(item.url));

@@ -45,7 +45,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <BackStepProvider>
       <ScrollHints />
       {/* `admin-skin` (styles/admin.css) : l'habillage du back-office, sans toucher à celui de la boutique. */}
-      {/* min-h-svh : sur une page courte, le fond (admin-glow) et la barre latérale vont jusqu'en bas de l'écran, pas seulement
+      {/* min-h-svh : sur une page courte, le fond et la barre latérale vont jusqu'en bas de l'écran, pas seulement
           jusqu'à la fin du contenu (sinon un espace noir reste en bas). */}
       <div className="admin-skin flex min-h-svh flex-1 flex-col lg:flex-row">
         {/* Sur ordinateur, la barre latérale (logo, sections permises au rôle, qui est connecté) reste en place
@@ -57,7 +57,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           {/* pb-28 sous lg : la barre du bas ne cache pas la fin de la page. */}
           {/* La feuille (styles/admin.css) : sur ordinateur, le cadre reste fixe et seule la page défile dedans. */}
           <div className="admin-sheet flex min-w-0 flex-1 flex-col">
-          <main id="contenu" className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 admin-glow">
+          <main id="contenu" className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
             {/* useSearchParams exige un Suspense : les onglets se lisent côté navigateur. */}
             <Suspense>
               <AdminSubNav />

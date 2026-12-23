@@ -90,7 +90,7 @@ function Strokes({
 // blanc comme un tube à pleine puissance. Posée sur les traits, elle n'apparaît qu'au moment où ils s'allument : le CSS
 // n'anime que l'opacité de ce calque (hero-intro.css), le flou est dessiné une seule fois. Même dessin dans public/neon-card.svg.
 const LIGHTS = [
-  { side: "left", paths: LEFT_PATHS, color: "#3d4bff", core: "#c3c8ff" },
+  { side: "left", paths: LEFT_PATHS, color: "#3358ff", core: "#c3d2ff" },
   { side: "right", paths: RIGHT_PATHS, color: "#ff2e4d", core: "#ffc2ca" },
 ];
 
@@ -136,7 +136,7 @@ export default function NeonLines({ id, halo = false }: { id: string; halo?: boo
         aria-hidden="true"
       >
         <Glow id={glow} halo={halo} />
-        <Strokes paths={LEFT_PATHS} color="#3d4bff" opacity={0.85} glow={glow} />
+        <Strokes paths={LEFT_PATHS} color="#3358ff" opacity={0.85} glow={glow} />
         <Strokes paths={RIGHT_PATHS} color="#ff2e4d" opacity={0.75} glow={glow} />
       </svg>
       {halo ? <NeonLight id={id} /> : null}
@@ -190,12 +190,12 @@ export function NeonSides({
           {...STROKE}
         >
           <Glow id={glow} />
-          <Strokes paths={LEFT_PATHS} color="#3d4bff" opacity={0.85} glow={glow} />
+          <Strokes paths={LEFT_PATHS} color="#3358ff" opacity={0.85} glow={glow} />
           {extendMobile ? (
             <g className="sm:hidden">
               <Strokes
                 paths={MOBILE_LOWER_LEFT_PATHS}
-                color="#3d4bff"
+                color="#3358ff"
                 opacity={0.85}
                 glow={glow}
               />
