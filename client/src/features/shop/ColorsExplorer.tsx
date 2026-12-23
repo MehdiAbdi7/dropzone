@@ -9,9 +9,8 @@ import { ProductJourney } from "./ProductJourney";
 import type { ViewerParams } from "./colorViewerRules";
 import { startDeck } from "./variantViewerRules";
 
-// La visionneuse de couleurs et la description du produit, liées par un seul fait : quand la couleur est en stock, la carte de
-// l'appareil montre déjà toutes les caractéristiques (05/12), donc le tableau de la page disparaît. Couleur épuisée : il est sous
-// la visionneuse.
+// La visionneuse de couleurs et la description du produit. Pas de tableau des caractéristiques sous la visionneuse : la fiche les
+// montre déjà, que la couleur soit en stock (05/12) ou épuisée (23/12).
 export default function ColorsExplorer({ product, palette, params }: { product: ProductDetail; palette: Palette; params: ViewerParams }) {
   const [chosenColor, setChosenColor] = useState<string | null>(null);
   // Neuf ou Occasion est choisi avant cette page (18/12) : l'état est celui de l'adresse, il ne change plus ici.
@@ -27,7 +26,7 @@ export default function ColorsExplorer({ product, palette, params }: { product: 
         condition={condition}
         onColorChange={setChosenColor}
       />
-      <ProductFacts product={product} condition={condition} withSpecs={chosenColor === null} />
+      <ProductFacts product={product} condition={condition} withSpecs={false} />
     </>
   );
 }

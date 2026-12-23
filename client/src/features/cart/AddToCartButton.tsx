@@ -72,9 +72,11 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
         </div>
       ) : null}
       <div className="flex flex-col items-center gap-2">
-      <div className="flex w-full items-center justify-center gap-3 max-[19rem]:flex-wrap">
+      {/* Les deux boutons remplissent la barre à toutes les tailles (23/12, remarque de Mehdi : sur tablette, ils flottaient au milieu) :
+          trois cinquièmes pour « Commander », deux pour le panier. Un plafond sur ordinateur, pour ne pas s'étirer sans fin. */}
+      <div className="flex w-full items-center justify-center gap-3 max-[19rem]:flex-wrap lg:landscape:max-w-[34rem]">
         {/* « Commander » est l'action principale (21/12) : grand, avec le prix. « Ajouter au panier » est bleu aussi mais plus petit. */}
-        <button type="button" className="btn btn-primary min-h-12 flex-[2] gap-3 rounded-xl px-3 whitespace-nowrap max-sm:py-0 sm:min-h-11 sm:w-auto sm:flex-none sm:px-10" onClick={orderNow}>
+        <button type="button" className="btn btn-primary min-h-12 flex-[2] gap-3 rounded-xl px-3 whitespace-nowrap max-sm:py-0 sm:flex-[3] lg:min-h-11" onClick={orderNow}>
           {/* Sur téléphone, le prix sous « Commander » (22/12) : c'est le seul endroit où il reste visible, et sur une ligne un
               gros prix ne tiendrait pas à côté du panier. */}
           <span className="max-sm:flex max-sm:flex-col max-sm:items-center max-sm:leading-tight">
@@ -87,7 +89,7 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
         <button
           ref={button}
           type="button"
-          className={`btn min-h-12 w-auto rounded-xl whitespace-nowrap sm:min-h-11 sm:px-4 sm:text-sm ${justAdded ? "btn-added" : "btn-primary"} ${justAdded || limit === 0 ? "min-w-0 flex-1 px-3 sm:flex-none" : "shrink-0 px-5"}`}
+          className={`btn min-h-12 w-auto rounded-xl whitespace-nowrap sm:flex-[2] sm:px-3 lg:min-h-11 sm:text-sm ${justAdded ? "btn-added" : "btn-primary"} ${justAdded || limit === 0 ? "min-w-0 flex-1 px-3" : "shrink-0 px-5"}`}
           disabled={limit === 0}
           aria-label={justAdded || limit === 0 ? undefined : "Ajouter au panier"}
           onClick={() => {

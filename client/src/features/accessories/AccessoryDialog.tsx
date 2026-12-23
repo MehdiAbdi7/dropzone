@@ -104,10 +104,10 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
   const query = new URLSearchParams(chosen).toString();
 
   return (
-    <div className="grid sm:grid-cols-[280px_1fr]">
+    <div className="grid md:grid-cols-[280px_1fr]">
       {/* La photo encadrée, comme sur les cartes. Une hauteur fixe, centrée (19/12) : étiré sur toute la fenêtre, le cadre
           laissait l'appareil tout en bas sous un grand vide. */}
-      <div className="relative m-3 mb-0 h-40 overflow-hidden rounded-2xl border border-line bg-surface-2/60 sm:mb-3 sm:h-80 sm:self-center">
+      <div className="relative m-3 mb-0 h-40 overflow-hidden rounded-2xl border border-line bg-surface-2/60 md:mb-3 md:h-80 md:self-center">
         <StandPhoto src={product.images[0]?.url ?? null} alt="" sizes="280px" />
       </div>
       <div className="space-y-4 p-5 sm:p-6">
