@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
-import { averageBasket, evolution, filterOrders, pageOf } from "./historyStats";
+import { averageBasket, evolution, filterOrders, pageOf, unfinishedSales } from "./historyStats";
 
 // Les calculs de l'Historique « version patron » (06/12), sans écran.
 
@@ -48,7 +48,7 @@ const order = (id: number, status: HistoryOrder["status"], methods: HistoryOrder
   total: 100,
   paid: 100,
   cashedOn: [],
-  saleDate: null,
+  saleDate: "2026-12-05",
   profit: null,
   discount: 0,
   methods,
@@ -57,15 +57,25 @@ const order = (id: number, status: HistoryOrder["status"], methods: HistoryOrder
 describe("filterOrders", () => {
   // Le serveur envoie les plus récentes d'abord.
   const orders = [order(3, "picked_up", ["cash"]), order(2, "cancelled", []), order(1, "collected", ["ccp", "cash"])];
+  const period = (list: HistoryOrder[]) => ({ orders: list, from: "2026-12-01", to: "2026-12-31" });
   const ids = (list: HistoryOrder[]) => list.map((item) => item.id);
 
   it("ne garde que les ventes terminées, les plus récentes d'abord", () => {
-    expect(ids(filterOrders([...orders, order(4, "reserved", ["baridimob"])], { sort: "newest" }))).toEqual([3, 1]);
+    expect(ids(filterOrders(period([...orders, order(4, "reserved", ["baridimob"])]), { sort: "newest" }))).toEqual([3, 1]);
   });
 
   it("met les plus anciennes d'abord sur demande, sans toucher à la liste reçue", () => {
-    expect(ids(filterOrders(orders, { sort: "oldest" }))).toEqual([1, 3]);
+    expect(ids(filterOrders(period(orders), { sort: "oldest" }))).toEqual([1, 3]);
     expect(ids(orders)).toEqual([3, 2, 1]);
+  });
+
+  it("suit la date du paiement, comme le bilan : une commande payée le mois d'après n'y est pas", () => {
+    const later = { ...order(5, "collected", ["cash"]), saleDate: "2027-01-02" };
+    expect(ids(filterOrders(period([later, ...orders]), { sort: "newest" }))).toEqual([3, 1]);
+  });
+
+  it("met à part ce que le bilan compte sans que la vente soit terminée", () => {
+    expect(ids(unfinishedSales(period([order(4, "reserved", ["baridimob"]), { ...order(6, "pending", []), saleDate: null }, orders[0]])))).toEqual([4]);
   });
 });
 

@@ -86,7 +86,7 @@ function FamilyField({
       <button type="button" className="btn btn-secondary btn-small" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {values.length > 0 ? `Modifier (${values.length})` : "Choisir ou ajouter"}
       </button>
-      <EditDialog open={open} title={label} size="md" onClose={() => setOpen(false)}>
+      <EditDialog done="Terminé" open={open} title={label} size="md" onClose={() => setOpen(false)}>
         {/* Une hauteur réservée (15/12) : sans elle, la fenêtre grandissait à l'ouverture de la liste et remontait sous le
             doigt, qui choisissait alors une valeur sans le vouloir. */}
         <div className="min-h-[28rem] space-y-4">

@@ -352,7 +352,7 @@ function Products() {
           ) : null}
       </div>
 
-      <EditDialog open={choosing} title="Choisir un rayon" size="md" closeLabel="Voir les produits" onClose={() => setChoosing(false)}>
+      <EditDialog open={choosing} title="Choisir un rayon" size="md" done="Voir les produits" onClose={() => setChoosing(false)}>
         <RayonNav selection={selection} onSelect={select} />
         <div className="flex flex-wrap gap-2 border-t border-line pt-3">
         <Link href="/admin/catalogue/modeles" className="btn btn-secondary">
@@ -360,7 +360,7 @@ function Products() {
         </Link>
         </div>
       </EditDialog>
-      <EditDialog open={detail !== undefined} title={detail?.name ?? "Stock"} size="md" closeLabel="Fermer" closeIcon onClose={() => setOpened(null)}>
+      <EditDialog open={detail !== undefined} title={detail?.name ?? "Stock"} size="md" onClose={() => setOpened(null)}>
         {detail ? (
           <>
             <StockVariants

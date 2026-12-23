@@ -157,7 +157,7 @@ export default function AccessorySheet({
         />
       </SheetList>
 
-      <EditDialog open={section === "choices"} size="md" title="Ce qui distingue les versions" onClose={() => setSection(null)}>
+      <EditDialog done="Terminé" open={section === "choices"} size="md" title="Ce qui distingue les versions" onClose={() => setSection(null)}>
         {isNew ? (
           <label className="block">
             <span className="label">Modèle de formulaire</span>
@@ -206,7 +206,7 @@ export default function AccessorySheet({
         ) : null}
       </EditDialog>
 
-      <EditDialog
+      <EditDialog done="Terminé"
         open={openAxis !== null}
         size="md"
         title={openAxis ?? "Choix"}
@@ -239,7 +239,7 @@ export default function AccessorySheet({
         ) : null}
       </EditDialog>
 
-      <EditDialog open={section === "prices"} size="md" title="Prix et stock" onClose={closePrices}>
+      <EditDialog done="Terminé" open={section === "prices"} size="md" title="Prix et stock" onClose={closePrices}>
         {canEdit && draft.variants.length > 1 ? (
           <BulkFields id="all" title="Pour toutes les versions" variants={draft.variants} bulk={bulk} onBulk={setBulk} onChange={setVariants} />
         ) : null}
@@ -264,7 +264,7 @@ export default function AccessorySheet({
         )}
       </EditDialog>
 
-      <EditDialog open={Boolean(group)} size="md" title={group?.value ?? "Versions"} onClose={closeGroup}>
+      <EditDialog done="Terminé" open={Boolean(group)} size="md" title={group?.value ?? "Versions"} onClose={closeGroup}>
         {group ? (
           <>
             {canEdit && group.variants.length > 1 ? (
@@ -282,7 +282,7 @@ export default function AccessorySheet({
         ) : null}
       </EditDialog>
 
-      <EditDialog open={section === "more"} size="md" title="Plus" locked={!canEdit} onClose={() => setSection(null)}>
+      <EditDialog done="Terminé" open={section === "more"} size="md" title="Plus" locked={!canEdit} onClose={() => setSection(null)}>
         <div className="flex flex-wrap items-end gap-2">
           <label className="block">
             <span className="label">Garantie pour toutes (mois)</span>

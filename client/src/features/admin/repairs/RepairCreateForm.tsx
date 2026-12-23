@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
+import { useState, useId, type FormEvent } from "react";
 import { useCreateRepairMutation, useWarrantySearchQuery, type WarrantyHit } from "@/features/admin/api/repairsApi";
 import EditDialog from "@/features/admin/products/EditDialog";
 import OfflineNotice from "@/features/admin/OfflineNotice";
@@ -33,6 +34,7 @@ const EMPTY_DRAFT: Draft = { device: EMPTY_DEVICE, client: { fullName: "", phone
 
 // La saisie est gardée (10/12) : fermer la fenêtre ou quitter la page ne la perd pas. Elle s'efface à la création.
 function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; onClose: () => void }) {
+  const formId = useId();
   // Le numéro d'une fiche gardée sur le téléphone faute de réseau (09/12) : elle n'a pas encore de fiche à ouvrir.
   const [savedOffline, setSavedOffline] = useState<string | null>(null);
   const [window, setWindow] = useState<"device" | "client" | "warranty" | "price" | null>(null);
@@ -88,7 +90,7 @@ function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; o
   const clientDone = clientReady(client);
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
       <div className="grid gap-2 sm:grid-cols-2">
         <Step label="Appareil et panne" done={deviceDone} onClick={() => setWindow("device")}>
           {device.deviceName ? `${device.deviceName}${device.issue ? ` · ${device.issue}` : ""}` : "Modèle et panne décrite"}
@@ -96,45 +98,45 @@ function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; o
         <Step label="Client" done={clientDone} onClick={() => setWindow("client")}>
           {client.fullName || client.phone ? [client.fullName, client.phone].filter(Boolean).join(" · ") : "Nom et téléphone du client"}
         </Step>
-        <Step label="Garantie" done={origin !== null} onClick={() => setWindow("warranty")}>
+        <Step label="Garantie" done={origin !== null} optional onClick={() => setWindow("warranty")}>
           {origin
             ? `${origin.name} · ${forceOut ? "Hors garantie (forcée)" : warrantyLabel({ underWarranty: origin.underWarranty, warrantyEndsAt: origin.warrantyEndsAt, warrantyForcedOff: false })}`
             : "Hors garantie"}
         </Step>
         {setsPrice ? (
-          <Step label="Prix" done={laborPrice !== null} onClick={() => setWindow("price")}>
+          <Step label="Prix" done={laborPrice !== null} optional onClick={() => setWindow("price")}>
             {laborPrice === null ? "À fixer plus tard" : formatPrice(laborPrice)}
           </Step>
         ) : null}
       </div>
 
-      {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || problem !== null}>
-          {isLoading ? "Création…" : "Créer la fiche"}
-        </button>
+      <DialogFooter>
+        {problem ? <p className="w-full text-sm text-ink-muted">{problem}</p> : null}
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
         {draft === EMPTY_DRAFT ? null : (
-          <button type="button" className="btn btn-secondary w-full sm:w-auto" onClick={() => setDraft(EMPTY_DRAFT)}>
+          <button type="button" className="btn btn-secondary" onClick={() => setDraft(EMPTY_DRAFT)}>
             Tout effacer
           </button>
         )}
-      </div>
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
+          {isLoading ? "Création…" : "Créer la fiche"}
+        </button>
+      </DialogFooter>
 
-      <EditDialog open={window === "device"} title="Appareil" size="sm" onClose={close}>
+      <EditDialog done="Terminé" open={window === "device"} title="Appareil" size="sm" onClose={close}>
         <div className="space-y-4">
           {setsPrice ? <PickFromCatalogue onPick={(deviceName, deviceColor) => patch({ device: { ...device, deviceName, deviceColor } })} /> : null}
           <DeviceInputs value={device} onChange={(next) => patch({ device: next })} />
         </div>
       </EditDialog>
-      <EditDialog open={window === "client"} title="Formulaire client" size="sm" onClose={close}>
+      <EditDialog done="Terminé" open={window === "client"} title="Formulaire client" size="sm" onClose={close}>
         <ClientInputs value={client} onChange={(next) => patch({ client: next })} />
       </EditDialog>
-      <EditDialog open={window === "warranty"} title="Garantie" size="sm" onClose={close}>
+      <EditDialog done="Terminé" open={window === "warranty"} title="Garantie" size="sm" onClose={close}>
         <WarrantyWindow
           defaultPhone={client.phone}
           origin={origin}
@@ -144,7 +146,7 @@ function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; o
           onForceOut={(value) => patch({ forceOut: value })}
         />
       </EditDialog>
-      <EditDialog open={window === "price"} title="Prix" size="sm" onClose={close}>
+      <EditDialog done="Terminé" open={window === "price"} title="Prix" size="sm" onClose={close}>
         <div className="space-y-3">
           <LaborInput value={labor} onChange={(next) => patch({ labor: next })} />
           <p className="text-sm text-ink-muted">

@@ -273,6 +273,8 @@ export async function getHistory(query: HistoryQuery) {
       fullName: order.fullName,
       phone: order.phone,
       total: order.total,
+      // Les frais de livraison (23/12), compris dans `total` mais pas dans le chiffre d'affaires : la feuille les écrit à part.
+      shippingFee: order.shippingFee,
       paid: own.reduce((sum, movement) => sum + movement.amount, 0),
       // Les moyens de paiement utilisés (06/12), une fois chacun : « Espèces + BaridiMob » pour un paiement en deux fois.
       methods: [...new Set(own.map((movement) => movement.method))],
@@ -364,8 +366,9 @@ export async function getHistory(query: HistoryQuery) {
     days,
     orders,
     ordersTruncated,
-    // Les réparations rendues de la période, seulement sous l'onglet « Réparations » (filtrées par `q`).
-    repairs: query.type === "repair" ? repairRows.filter((repair) => matchesRepair(repair, query.q)) : [],
+    // Les réparations rendues de la période (filtrées par `q`), sous leur onglet et sous le Total (23/12) : leur argent est
+    // compté dans les deux.
+    repairs: inTab("repair") ? repairRows.filter((repair) => matchesRepair(repair, query.q)) : [],
     changes,
   };
 }

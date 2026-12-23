@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useValidatePickupMutation } from "@/features/admin/api/ordersApi";
 import { errorMessage } from "@/lib/errors";
@@ -43,7 +44,8 @@ export default function ValidatePickup({
         <p className="text-sm text-ink-muted">Avance déjà reçue : {formatPrice(alreadyPaid)}. Le client paie seulement le reste.</p>
       ) : null}
       <NegotiatePrices items={items} prices={prices} onPrice={onPrice} shippingFee={shippingFee} />
-      <div className="flex flex-wrap items-end gap-3">
+      {/* Le moyen et le bouton restent au bas de la fenêtre : plus besoin de défiler pour encaisser. */}
+      <DialogFooter>
         <label className="space-y-1 text-sm font-semibold">
           <span className="block">Moyen de paiement</span>
           <select className="input" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>
@@ -62,18 +64,18 @@ export default function ValidatePickup({
         >
           Payer · {alreadyPaid > 0 ? "reste " : ""}{Number.isNaN(negotiation.total) ? "—" : formatPrice(negotiation.total - alreadyPaid)}
         </button>
-      </div>
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-          {errorMessage(error).includes("journée de caisse") ? (
-            <>
-              {" "}
-              <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
-            </>
-          ) : null}
-        </p>
-      ) : null}
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+            {errorMessage(error).includes("journée de caisse") ? (
+              <>
+                {" "}
+                <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+      </DialogFooter>
     </div>
   );
 }

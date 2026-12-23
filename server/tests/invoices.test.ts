@@ -111,10 +111,18 @@ describe("POST /admin/orders/:id/invoice", () => {
     });
     expect(invoice.lines).toHaveLength(1);
     // Le prix catalogue, le prix accordé et la réduction : visibles sur la facture.
-    expect(invoice.lines[0]).toMatchObject({ name: "iPhone 15 Pro Max", quantity: 1, listPrice: 245_000, unitPrice: 240_000, lineTotal: 240_000, isGift: false });
+    expect(invoice.lines[0]).toMatchObject({ reference: "IP-NEW-256", serialNumber: null, name: "iPhone 15 Pro Max", quantity: 1, listPrice: 245_000, unitPrice: 240_000, lineTotal: 240_000, isGift: false });
     expect(invoice.discount).toBe(5_000);
     // Jamais le prix d'achat ni le bénéfice : une facture se donne au client.
     expect(JSON.stringify(invoice)).not.toMatch(/unitCost|purchasePrice|profit/);
+  });
+
+  it("écrit l'IMEI de l'appareil quand sa fiche le connaît", async () => {
+    const { agent } = await counter();
+    await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { serialNumber: "356938035643809" } });
+    const created = await agent.post("/admin/sales").send(sale()).expect(201);
+    const invoice = (await invoiceOf(agent, created.body.data.id)).body.data;
+    expect(invoice.lines[0]).toMatchObject({ reference: "IP-NEW-256", serialNumber: "356938035643809" });
   });
 
   it("garde son numéro aux ouvertures suivantes, la commande suivante prend le suivant", async () => {

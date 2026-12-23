@@ -52,8 +52,13 @@ export default function LoginForm({ onSwitch }: { onSwitch: () => void }) {
   if (challenge) return <AdminCodeForm challenge={challenge} onBack={() => setChallenge(null)} />;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco space-y-4 p-6">
-      <h1 className="text-center text-2xl">Connexion</h1>
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      // Téléphone à l'horizontale : les deux champs côte à côte et les deux liens sur une ligne, la carte tient dans l'écran.
+      className="card neon-deco space-y-3 p-5 sm:space-y-4 sm:p-6 max-lg:landscape:grid max-lg:landscape:grid-cols-2 max-lg:landscape:gap-x-3 max-lg:landscape:gap-y-2 max-lg:landscape:space-y-0 max-lg:landscape:p-3"
+    >
+      <h1 className="text-center text-2xl max-lg:landscape:col-span-2 max-lg:landscape:text-lg">Connexion</h1>
       {/* `login-` : l'inscription, au dos de la carte, a déjà les ids « email » et « password ». */}
       <Field id="login-email" label="Email" error={errors.email?.message}>
         <input id="login-email" {...register("email")} className="input" type="email" autoComplete="email" aria-invalid={!!errors.email} />
@@ -61,21 +66,22 @@ export default function LoginForm({ onSwitch }: { onSwitch: () => void }) {
       <Field id="login-password" label="Mot de passe" error={errors.password?.message}>
         <PasswordInput id="login-password" {...register("password")} autoComplete={staffEmail ? "new-password" : "current-password"} aria-invalid={!!errors.password} />
       </Field>
-      <p className="-mt-2 text-right text-sm">
+      <p className="-mt-2 text-right text-sm max-lg:landscape:order-2 max-lg:landscape:mt-0">
         <Link href="/mot-de-passe-oublie" className="text-blue-ink underline">
           Mot de passe oublié ?
         </Link>
       </p>
       {error ? (
-        <p role="alert" className="field-error">
+        <p role="alert" className="field-error max-lg:landscape:col-span-2">
           {errorMessage(error)}
         </p>
       ) : null}
-      <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
+      <button type="submit" className="btn btn-primary w-full max-lg:landscape:col-span-2" disabled={isLoading}>
         {isLoading ? "Connexion…" : "Se connecter"}
       </button>
-      <p className="text-sm text-ink-muted">
-        Pas encore de compte ?{" "}
+      <p className="text-sm text-ink-muted max-lg:landscape:order-1">
+        {/* Retiré à l'horizontale : les deux liens doivent tenir sur une ligne. */}
+        <span className="max-lg:landscape:hidden">Pas encore de compte ? </span>
         <Link href="/inscription" scroll={false} onNavigate={onSwitch} className="text-blue-ink underline">
           Créer un compte
         </Link>

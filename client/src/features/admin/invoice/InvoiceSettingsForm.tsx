@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
+import { useState, useId, type FormEvent } from "react";
 import { useInvoiceSettingsQuery, useSaveInvoiceSettingsMutation, type InvoiceSettings } from "@/features/admin/api/invoiceApi";
 import { errorMessage } from "@/lib/errors";
 
@@ -40,15 +41,15 @@ function InvoiceSettingsForm({ initial }: { initial: InvoiceSettings }) {
     if (!vatInvalid && values.shopName.trim()) save(values);
   }
 
+  const formId = useId();
+
   return (
-    <form onSubmit={submit} className="card space-y-5 p-5" aria-label="Réglages de la facture">
-      <div>
-        <h2 className="text-lg">Facture</h2>
-        <p className="text-sm text-ink-muted">
-          Ce qui s&apos;imprime en tête et en bas de chaque facture. Un champ vide n&apos;apparaît pas. À faire vérifier par le
-          comptable avant l&apos;usage réel.
-        </p>
-      </div>
+    <form id={formId} onSubmit={submit} className="space-y-5" aria-label="Réglages de la facture">
+      {/* La fenêtre s'appelle déjà « Facture ». */}
+      <p className="text-sm text-ink-muted">
+        Ce qui s&apos;imprime en tête et en bas de chaque facture. Un champ vide n&apos;apparaît pas. À faire vérifier par le
+        comptable avant l&apos;usage réel.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {TEXT_FIELDS.map((field) => (
           <label key={field.key} className="block space-y-1 text-sm font-semibold">
@@ -90,24 +91,26 @@ function InvoiceSettingsForm({ initial }: { initial: InvoiceSettings }) {
         />
         <span className="font-normal text-ink-muted">La TVA s&apos;ajoute facture par facture, avec la case en haut de la facture.</span>
       </label>
-      {vatInvalid ? (
-        <p role="alert" className="field-error">
-          Un taux entier, de 0 à 100.
-        </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      {isSuccess ? (
-        <p role="status" className="text-sm font-semibold">
-          Réglages de la facture enregistrés.
-        </p>
-      ) : null}
-      <button type="submit" className="btn btn-primary" disabled={isLoading || vatInvalid || !values.shopName.trim()}>
-        Enregistrer
-      </button>
+      <DialogFooter>
+        {vatInvalid ? (
+          <p role="alert" className="field-error w-full">
+            Un taux entier, de 0 à 100.
+          </p>
+        ) : null}
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        {isSuccess ? (
+          <p role="status" className="w-full text-sm font-semibold">
+            Réglages de la facture enregistrés.
+          </p>
+        ) : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || vatInvalid || !values.shopName.trim()}>
+          Enregistrer
+        </button>
+      </DialogFooter>
     </form>
   );
 }

@@ -226,9 +226,11 @@ const ordersApi = api.injectEndpoints({
       query: ({ id, reason }) => ({ url: `/admin/orders/${id}/receipt/refuse`, method: "POST", body: { reason } }),
       invalidatesTags: (_result, _error, { id }) => ["Orders", { type: "Orders", id }],
     }),
-    receiveAdvance: build.mutation<unknown, { id: number; method: "baridimob" | "ccp" }>({
-      query: ({ id, method }) => ({ url: `/admin/orders/${id}/advance-received`, method: "POST", body: { method } }),
-      invalidatesTags: (_result, _error, { id }) => ["Orders", { type: "Orders", id }, "Stats", "Cash", "History"],
+    // Pas de moyen de paiement à choisir : le RIP BaridiMob et le CCP sont le même compte (23/12), et l'API note
+    // « BaridiMob » quand on n'en donne pas.
+    receiveAdvance: build.mutation<unknown, number>({
+      query: (id) => ({ url: `/admin/orders/${id}/advance-received`, method: "POST", body: {} }),
+      invalidatesTags: (_result, _error, id) => ["Orders", { type: "Orders", id }, "Stats", "Cash", "History"],
     }),
     // L'avance d'une commande, changée tant qu'elle n'est pas reçue (20/12).
     setAdvance: build.mutation<unknown, { id: number; amount: number }>({

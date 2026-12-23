@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatPrice } from "@/lib/format";
 import type { Invoice } from "@/features/admin/api/invoiceApi";
-import { applyVat, customerAddress, exchangeText, invoiceDate, invoiceTypeLabel, legalLines, paymentText } from "./invoiceView";
+import { applyVat, customerAddress, exchangeText, invoiceDate, invoiceTypeLabel, legalLines, lineCodes, paymentText } from "./invoiceView";
 
 // Ce que la facture écrit (lot 6) : les phrases qui dépendent du type de commande et des champs remplis.
 const shop = { name: "DropZone", legalForm: "", address: "", phones: "", email: "", instagram: "", registerNumber: "", nif: "", nis: "", taxArticle: "", rib: "" };
@@ -69,5 +69,13 @@ describe("applyVat", () => {
 
   it("sans la TVA, rien ne change et le total reste le hors taxe", () => {
     expect(applyVat(invoice, false)).toMatchObject({ total: 42_000, totalInWords: "hors taxe", difference: -1_000, vat: null });
+  });
+});
+
+describe("lineCodes", () => {
+  it("écrit la référence, et le numéro de série quand il est connu", () => {
+    expect(lineCodes({ reference: "SMART0893", serialNumber: "356938035643809" })).toBe("Réf. SMART0893 · N° de série / IMEI : 356938035643809");
+    expect(lineCodes({ reference: "SMART0893", serialNumber: null })).toBe("Réf. SMART0893");
+    expect(lineCodes({})).toBe("");
   });
 });

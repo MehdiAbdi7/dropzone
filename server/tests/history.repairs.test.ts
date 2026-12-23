@@ -84,10 +84,10 @@ describe("l'onglet Réparations (type=repair)", () => {
     expect(byId.get(free.id)).toMatchObject({ paidAmount: 0, partsCost: 7_000, profit: -7_000, payMethod: null, underWarranty: true });
   });
 
-  it("hors de cet onglet, la liste des réparations est vide", async () => {
+  it("le Total les donne aussi (leur argent y est compté), les autres onglets non", async () => {
     const agent = await adminAgent();
     await twoReturned(agent);
-    expect((await history(agent)).repairs).toEqual([]);
+    expect((await history(agent)).repairs).toHaveLength(2);
     expect((await history(agent, { type: "in_store" })).repairs).toEqual([]);
   });
 

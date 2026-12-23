@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
+import { useState, useId, type FormEvent } from "react";
 import Field from "@/components/ui/Field";
 import PasswordInput from "@/components/ui/PasswordInput";
 import EditDialog from "@/features/admin/products/EditDialog";
@@ -69,6 +70,7 @@ function AccountButtons({ me }: { me: User }) {
 const isPhone = (value: string) => /^0[2-7]\d{8}$/.test(value.replace(/[\s.-]/g, ""));
 
 function ProfileForm({ me }: { me: User }) {
+  const formId = useId();
   // Un seul champ pour le nom (11/12) : prénom et nom d'avant y sont réunis, et se rangent dans `firstName`.
   const [values, setValues] = useState({ name: `${me.firstName} ${me.lastName}`.trim(), phone: me.phone });
   const [save, { isLoading, error, isSuccess }] = useUpdateMeMutation();
@@ -82,8 +84,7 @@ function ProfileForm({ me }: { me: User }) {
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-4 p-5" aria-label="Mes informations">
-      <h2 className="text-lg">Mes informations</h2>
+    <form id={formId} onSubmit={submit} className="space-y-4" aria-label="Mes informations">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="account-name" label="Nom (facultatif)">
           <input id="account-name" className="input" autoComplete="name" maxLength={80} value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} />
@@ -92,17 +93,20 @@ function ProfileForm({ me }: { me: User }) {
           <input id="account-phone" className="input" inputMode="tel" autoComplete="tel" value={values.phone} onChange={(event) => setValues({ ...values, phone: event.target.value })} />
         </Field>
       </div>
-      {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      {error ? <p role="alert" className="field-error">{errorMessage(error)}</p> : null}
-      {isSuccess ? <p role="status" className="text-sm font-semibold">Informations enregistrées.</p> : null}
-      <button type="submit" className="btn btn-primary" disabled={isLoading || problem !== null}>
-        Enregistrer
-      </button>
+      <DialogFooter>
+        {problem ? <p className="w-full text-sm text-ink-muted">{problem}</p> : null}
+        {error ? <p role="alert" className="field-error w-full">{errorMessage(error)}</p> : null}
+        {isSuccess ? <p role="status" className="w-full text-sm font-semibold">Informations enregistrées.</p> : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
+          Enregistrer
+        </button>
+      </DialogFooter>
     </form>
   );
 }
 
 function EmailForm({ me }: { me: User }) {
+  const formId = useId();
   const [email, setEmail] = useState("");
   const [current, setCurrent] = useState("");
   const [change, { isLoading, error, isSuccess }] = useChangeEmailMutation();
@@ -121,13 +125,10 @@ function EmailForm({ me }: { me: User }) {
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-4 p-5" aria-label="Email de connexion">
-      <div>
-        <h2 className="text-lg">Email de connexion</h2>
-        <p className="text-sm text-ink-muted">
-          Actuellement : <strong>{me.email}</strong>. Vous vous connecterez avec le nouvel email.
-        </p>
-      </div>
+    <form id={formId} onSubmit={submit} className="space-y-4" aria-label="Email de connexion">
+      <p className="text-sm text-ink-muted">
+        Actuellement : <strong>{me.email}</strong>. Vous vous connecterez avec le nouvel email.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="account-email" label="Nouvel email">
           <input id="account-email" className="input" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -136,17 +137,20 @@ function EmailForm({ me }: { me: User }) {
           <PasswordInput id="account-email-password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
         </Field>
       </div>
-      {problem && (email !== "" || current !== "") ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      {error ? <p role="alert" className="field-error">{errorMessage(error)}</p> : null}
-      {isSuccess ? <p role="status" className="text-sm font-semibold">Email changé. Connectez-vous avec le nouvel email la prochaine fois.</p> : null}
-      <button type="submit" className="btn btn-primary" disabled={isLoading || problem !== null}>
-        Changer l&apos;email
-      </button>
+      <DialogFooter>
+        {problem && (email !== "" || current !== "") ? <p className="w-full text-sm text-ink-muted">{problem}</p> : null}
+        {error ? <p role="alert" className="field-error w-full">{errorMessage(error)}</p> : null}
+        {isSuccess ? <p role="status" className="w-full text-sm font-semibold">Email changé. Connectez-vous avec le nouvel email la prochaine fois.</p> : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
+          Changer l&apos;email
+        </button>
+      </DialogFooter>
     </form>
   );
 }
 
 function PasswordForm() {
+  const formId = useId();
   const [values, setValues] = useState({ current: "", next: "", confirm: "" });
   const [change, { isLoading, error, isSuccess }] = useChangePasswordMutation();
   const problem = passwordProblem(values);
@@ -164,11 +168,8 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-4 p-5" aria-label="Mot de passe">
-      <div>
-        <h2 className="text-lg">Mot de passe</h2>
-        <p className="text-sm text-ink-muted">8 caractères au minimum. Les autres appareils déjà connectés le restent jusqu&apos;à l&apos;expiration de leur session.</p>
-      </div>
+    <form id={formId} onSubmit={submit} className="space-y-4" aria-label="Mot de passe">
+      <p className="text-sm text-ink-muted">8 caractères au minimum. Les autres appareils déjà connectés le restent jusqu&apos;à l&apos;expiration de leur session.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="account-current" label="Mot de passe actuel">
           <PasswordInput id="account-current" autoComplete="current-password" value={values.current} onChange={(event) => setValues({ ...values, current: event.target.value })} />
@@ -181,12 +182,14 @@ function PasswordForm() {
           <PasswordInput id="account-confirm" autoComplete="new-password" value={values.confirm} onChange={(event) => setValues({ ...values, confirm: event.target.value })} />
         </Field>
       </div>
-      {problem && touched ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      {error ? <p role="alert" className="field-error">{errorMessage(error)}</p> : null}
-      {isSuccess ? <p role="status" className="text-sm font-semibold">Mot de passe changé.</p> : null}
-      <button type="submit" className="btn btn-primary" disabled={isLoading || problem !== null}>
-        Changer le mot de passe
-      </button>
+      <DialogFooter>
+        {problem && touched ? <p className="w-full text-sm text-ink-muted">{problem}</p> : null}
+        {error ? <p role="alert" className="field-error w-full">{errorMessage(error)}</p> : null}
+        {isSuccess ? <p role="status" className="w-full text-sm font-semibold">Mot de passe changé.</p> : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
+          Changer le mot de passe
+        </button>
+      </DialogFooter>
     </form>
   );
 }

@@ -58,7 +58,7 @@ export function Categories() {
           />
         ))}
       </TileGrid>
-      <EditDialog open={Boolean(opened)} title={opened?.name ?? ""} closeIcon onClose={() => setOpenId(null)}>
+      <EditDialog open={Boolean(opened)} title={opened?.name ?? ""} onClose={() => setOpenId(null)}>
         {opened ? <CategoryEditor category={opened} /> : null}
       </EditDialog>
     </>

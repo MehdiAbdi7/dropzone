@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
+import { useState, useId, type FormEvent } from "react";
 import { useUpdateRepairMutation, type RepairDetail, type RepairPatchBody } from "@/features/admin/api/repairsApi";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
@@ -68,8 +69,10 @@ function EditBody({ repair, noteOnly, onDone }: { repair: RepairDetail; noteOnly
     }
   }
 
+  const formId = useId();
+
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
       {noteOnly ? null : (
         <>
           <ClientInputs value={client} onChange={setClient} />
@@ -82,15 +85,17 @@ function EditBody({ repair, noteOnly, onDone }: { repair: RepairDetail; noteOnly
         <span className="label">Note du technicien (jamais montrée au client)</span>
         <textarea className="input min-h-20" maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
       </label>
-      {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || problem !== null}>
-        {isLoading ? "Enregistrement…" : "Enregistrer"}
-      </button>
+      <DialogFooter>
+        {problem ? <p className="w-full text-sm text-ink-muted">{problem}</p> : null}
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
+          {isLoading ? "Enregistrement…" : "Enregistrer"}
+        </button>
+      </DialogFooter>
     </form>
   );
 }

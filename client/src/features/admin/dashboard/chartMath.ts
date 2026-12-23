@@ -1,5 +1,3 @@
-import { addDays } from "@/lib/algiersTime";
-
 // Les calculs des graphiques du tableau de bord (20/11), sans écran : l'échelle, les repères, l'anneau et les
 // libellés. Les graphiques sont dessinés à la main en SVG (pas de bibliothèque) : ce fichier est tout ce qu'il faut
 // comprendre pour les lire.
@@ -89,10 +87,3 @@ export function shortDayLabel(date: string): string {
   return new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 }
 
-// « Aujourd'hui », « Hier », sinon « 10/11 ».
-export function relativeDayLabel(date: string, today: string): string {
-  if (date === today) return "Aujourd'hui";
-  if (addDays(date, 1) === today) return "Hier";
-  const [, month, day] = date.split("-");
-  return `${day}/${month}`;
-}

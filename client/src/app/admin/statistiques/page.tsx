@@ -117,7 +117,7 @@ function Statistics() {
       versus: versusText(previousView),
       tab: view.type,
       // La liste complète, avec les mêmes filtres que l'écran.
-      orders: sections.includes("orders") && full.currentData ? filterOrders(full.currentData.orders, list) : [],
+      orders: sections.includes("orders") && full.currentData ? filterOrders(full.currentData, list) : [],
       showProfit: isVisible(PROFIT_KEY),
     });
   }
@@ -156,13 +156,13 @@ function Statistics() {
 
   const details: { key: Detail; label: string; count?: number }[] = [
     { key: "overview", label: "Résumé" },
-    { key: "orders", label: repairTab ? "Réparations" : "Toutes les ventes", count: listData ? (repairTab ? listData.repairs.length : filterOrders(listData.orders, list).length) : undefined },
+    { key: "orders", label: repairTab ? "Réparations" : "Toutes les ventes", count: listData ? (repairTab ? listData.repairs.length : filterOrders(listData, list).length) : undefined },
   ];
 
   return (
     <div className="stats min-w-0 max-w-7xl space-y-4">
       {/* Sur téléphone, la barre du haut dit déjà « Statistiques » : le titre et sa ligne laissent la place au graphique. */}
-      <div className="sr-only sm:not-sr-only sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+      <div className="sr-only sm:not-sr-only sm:!mb-4 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <h1 className="text-2xl sm:text-3xl">Statistiques</h1>
         <button type="button" className="btn btn-secondary btn-small hidden sm:inline-flex" disabled={!data} onClick={openPrint}>
           Imprimer

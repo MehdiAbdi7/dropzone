@@ -215,19 +215,19 @@ export default function TradeInForm({
             Boîte, batterie, défauts, pièces
           </Step>
         </div>
-        <EditDialog open={opened === "device"} title="Son appareil" size="md" onClose={close}>
+        <EditDialog done="Terminé" open={opened === "device"} title="Son appareil" size="md" onClose={close}>
           <div className="space-y-4">{deviceFields}</div>
         </EditDialog>
-        <EditDialog open={opened === "options"} title="Options" onClose={close}>
+        <EditDialog done="Terminé" open={opened === "options"} title="Options" onClose={close}>
           {optionFields}
         </EditDialog>
-        <EditDialog open={opened === "price"} title="Prix et garantie" size="md" onClose={close}>
+        <EditDialog done="Terminé" open={opened === "price"} title="Prix et garantie" size="md" onClose={close}>
           <div className="divide-y divide-line">
             {priceSection}
             {warrantySection}
           </div>
         </EditDialog>
-        <EditDialog open={opened === "condition"} title="État" onClose={close}>
+        <EditDialog done="Terminé" open={opened === "condition"} title="État" onClose={close}>
           {/* La fiche d'état est longue : sur grand écran, ses blocs se mettent sur deux colonnes. */}
           <div className="lg:[&>section]:grid lg:[&>section]:grid-cols-2 lg:[&>section]:items-start lg:[&>section]:gap-4 lg:[&>section]:space-y-0 lg:[&>section]:!py-3 lg:[&>section>*:first-child]:col-span-2">
             {conditionSection}

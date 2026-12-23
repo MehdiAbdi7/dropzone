@@ -8,7 +8,6 @@ import {
   metricValue,
   niceMax,
   percentages,
-  relativeDayLabel,
   shortAmount,
   shortDayLabel,
   totalOf,
@@ -96,13 +95,6 @@ describe("labels des jours", () => {
   it("jour de la semaine abrégé et numéro, en français", () => {
     expect(shortDayLabel("2026-11-20")).toBe("ven. 20");
     expect(shortDayLabel("2026-11-16")).toBe("lun. 16");
-  });
-
-  it("aujourd'hui et hier, sinon la date courte", () => {
-    expect(relativeDayLabel("2026-11-20", "2026-11-20")).toBe("Aujourd'hui");
-    expect(relativeDayLabel("2026-11-19", "2026-11-20")).toBe("Hier");
-    expect(relativeDayLabel("2026-11-10", "2026-11-20")).toBe("10/11");
-    expect(relativeDayLabel("2026-11-30", "2026-12-01")).toBe("Hier");
   });
 });
 

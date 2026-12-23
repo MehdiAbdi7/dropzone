@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useState, type ReactNode } from "react";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useReplaceRepairMutation, type RepairDetail } from "@/features/admin/api/repairsApi";
@@ -128,15 +129,17 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
       <p className="text-sm text-ink-muted">
         Une fois validé, la fiche est rendue et le remplacement ne s&apos;annule pas. L&apos;appareil en panne entre dans les Reprises à 0 DA.
       </p>
-      {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || problem !== null} onClick={submit}>
-        {isLoading ? "Enregistrement…" : "Remplacer l'appareil"}
-      </button>
+      <DialogFooter>
+        {problem ? <p className="w-full text-sm text-ink-muted">{problem}</p> : null}
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        <button type="button" className="btn btn-primary" disabled={isLoading || problem !== null} onClick={submit}>
+          {isLoading ? "Enregistrement…" : "Remplacer l'appareil"}
+        </button>
+      </DialogFooter>
 
       <EditDialog open={openWindow === "given"} title="Appareil donné par le magasin" onClose={() => setOpenWindow(null)}>
         <ShopPicker
@@ -147,7 +150,7 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
           }}
         />
       </EditDialog>
-      <EditDialog open={openWindow === "broken"} title="Appareil en panne laissé au magasin" onClose={() => setOpenWindow(null)}>
+      <EditDialog done="Terminé" open={openWindow === "broken"} title="Appareil en panne laissé au magasin" onClose={() => setOpenWindow(null)}>
         <TradeInForm draft={tradeIn} onChange={setTradeIn} noPrice />
       </EditDialog>
     </div>

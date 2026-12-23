@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { WithFooter } from "@/components/ui/DialogFooter";
 import { CloseIcon } from "@/components/ui/icons";
 import { ORDER_TYPE_LABELS, STATUS_LABELS } from "@/config/catalog";
 import { useAdminOrderQuery, type AdminOrder } from "@/features/admin/api/ordersApi";
 import { acknowledge } from "@/features/admin/alerts/acknowledged";
 import { invoiceAvailable } from "@/features/admin/invoice/invoiceRules";
+import { documentsFor } from "@/lib/documents/documents";
+import DocumentsWindow from "@/features/admin/documents/DocumentsWindow";
 import { isOwnCloseEvent } from "@/features/admin/products/dialogEvents";
 import { formatDate } from "@/lib/format";
 import EditOrderForm from "./EditOrderForm";
@@ -18,6 +21,8 @@ import ReceiptViewer from "./ReceiptViewer";
 import StepActions from "./StepActions";
 import { takenByLabel } from "./orderLabels";
 import { initialStep, orderSteps, type OrderStep } from "./orderSteps";
+import type { SentNotice } from "./reservationStage";
+import { useSentNotice } from "./useSentNotice";
 import { returnedDevice } from "./OrderTradeIn";
 import { canAccess, canEdit } from "@/features/admin/access";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
@@ -31,6 +36,12 @@ import OfflineBadge from "@/features/admin/OfflineBadge";
 export default function OrderWindow({ id, onClose, details = false }: { id: number | null; onClose: () => void; details?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const open = id !== null;
+  // Un geste qui ne change pas l'étape ne se voit pas dans la fenêtre : elle se ferme et le message reste sur la page.
+  const notice = useSentNotice();
+  function finish(sent: SentNotice) {
+    notice.show(sent);
+    onClose();
+  }
 
   useEffect(() => {
     const element = dialog.current;
@@ -40,22 +51,25 @@ export default function OrderWindow({ id, onClose, details = false }: { id: numb
   }, [open]);
 
   return (
-    <dialog
-      ref={dialog}
-      // Seulement sa propre fermeture : celle d'une fenêtre ouverte dedans (la fiche d'un article) remonte jusqu'ici.
-      onClose={(event) => {
-        if (isOwnCloseEvent(event)) onClose();
-      }}
-      aria-label="Commande"
-      className="order-window border border-line bg-surface p-0 text-ink backdrop:bg-black/70"
-    >
-      {/* Le contenu n'est monté que fenêtre ouverte : chaque ouverture repart de la commande telle qu'elle est. */}
-      {id !== null ? <OrderWindowBody id={id} onClose={onClose} details={details} /> : null}
-    </dialog>
+    <>
+      <dialog
+        ref={dialog}
+        // Seulement sa propre fermeture : celle d'une fenêtre ouverte dedans (la fiche d'un article) remonte jusqu'ici.
+        onClose={(event) => {
+          if (isOwnCloseEvent(event)) onClose();
+        }}
+        aria-label="Commande"
+        className="order-window border border-line bg-surface p-0 text-ink backdrop:bg-black/70"
+      >
+        {/* Le contenu n'est monté que fenêtre ouverte : chaque ouverture repart de la commande telle qu'elle est. */}
+        <WithFooter>{id !== null ? <OrderWindowBody id={id} onClose={onClose} onSent={finish} details={details} /> : null}</WithFooter>
+      </dialog>
+      {notice.element}
+    </>
   );
 }
 
-function OrderWindowBody({ id, onClose, details }: { id: number; onClose: () => void; details: boolean }) {
+function OrderWindowBody({ id, onClose, onSent, details }: { id: number; onClose: () => void; onSent: (notice: SentNotice) => void; details: boolean }) {
   const { data: order, isError } = useAdminOrderQuery(id);
 
   if (isError) {
@@ -73,13 +87,13 @@ function OrderWindowBody({ id, onClose, details }: { id: number; onClose: () => 
   // `key` = l'état : quand la commande change d'étape (le bouton vient de servir), la fenêtre se
   // replace sur la nouvelle étape en cours, au lieu de rester sur l'ancienne.
   // L'avance reçue ne change pas l'état de l'API (encore « réservée ») mais fait passer à l'étape « Confirmée ».
-  return <OrderContent key={`${order.status}-${order.advancePaidAt ? "confirmee" : ""}`} order={order} onClose={onClose} details={details} />;
+  return <OrderContent onSent={onSent} key={`${order.status}-${order.advancePaidAt ? "confirmee" : ""}`} order={order} onClose={onClose} details={details} />;
 }
 
 type View = "steps" | "details" | "edit";
 
 // `details` : une vente relue depuis les Statistiques s'ouvre sur son détail, pas sur ses étapes (16/12).
-function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose: () => void; details: boolean }) {
+function OrderContent({ order, onClose, onSent, details }: { order: AdminOrder; onClose: () => void; onSent: (notice: SentNotice) => void; details: boolean }) {
   const role = useAdminRole();
   // Qui ne traite pas les commandes ne reçoit que les factures du comptoir (le serveur le vérifie).
   // Le Magasin remet aussi les réservations : leur facture est à lui (16/12).
@@ -97,6 +111,13 @@ function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose:
   }, [id, status]);
 
   const step = steps[selected];
+
+  const canManage = canEdit(role, "/admin/commandes");
+  const paper = { ...order, tradeIns: order.tradeIns.map(returnedDevice), method: order.payments?.at(-1)?.method ?? null, advance: order.advancePaidAt ? (order.advanceAmount ?? undefined) : undefined };
+  const invoice = seesInvoice && invoiceAvailable(order);
+  // Les photos pour le client se prennent tant que la commande attend : le bouton le dit.
+  const photos = canManage && (order.status === "pending" || (order.type === "pickup" && order.status === "reserved" && !order.advancePaidAt));
+  const hasPapers = photos || invoice || documentsFor(paper).length > 0;
 
   return (
     <div>
@@ -117,28 +138,19 @@ function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose:
       </header>
 
       <div className="space-y-5 p-5">
-        {/* Les photos de l'appareil sont réservées à qui traite les commandes (le serveur le vérifie). Le reçu du client,
-            lui, est dans le bloc de la réservation (étape « Réservée »), pas ici (20/12). */}
-        {canEdit(role, "/admin/commandes") ? <OrderPhotos order={order} /> : null}
-        {/* La facture (lot 6) : livraison à partir de « En préparation », retrait une fois récupéré, vente et
-            échange tout de suite. Préremplie avec toutes les infos de la commande. */}
-        <PaperButtons paper={{ ...order, tradeIns: order.tradeIns.map(returnedDevice), method: order.payments?.at(-1)?.method ?? null, advance: order.advancePaidAt ? (order.advanceAmount ?? undefined) : undefined }} />
-        {seesInvoice && invoiceAvailable(order) ? (
-          <Link href={`/admin/facture/${order.id}`} target="_blank" className="btn btn-secondary btn-small">
-            Facture A4
-          </Link>
-        ) : null}
         {steps.length > 0 ? (
-          <>
-            <OrderStepper
-              steps={steps}
-              selected={view === "steps" ? selected : null}
-              onSelect={(index) => {
-                setSelected(index);
-                setView("steps");
-              }}
-            />
-            <div role="group" aria-label="Vue de la commande" className="segmented">
+          <OrderStepper
+            steps={steps}
+            selected={view === "steps" ? selected : null}
+            onSelect={(index) => {
+              setSelected(index);
+              setView("steps");
+            }}
+          />
+        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {steps.length > 0 ? (
+            <div role="group" aria-label="Vue de la commande" className="segmented w-auto [&>button]:px-4">
               <button type="button" aria-pressed={view === "steps"} onClick={() => setView("steps")}>
                 Étape
               </button>
@@ -146,10 +158,25 @@ function OrderContent({ order, onClose, details }: { order: AdminOrder; onClose:
                 Détails
               </button>
             </div>
-          </>
-        ) : null}
+          ) : null}
+          {hasPapers ? (
+            <DocumentsWindow label={photos ? "Photos et documents" : "Documents"}>
+              {/* Les photos de l'appareil sont réservées à qui traite les commandes (le serveur le vérifie). Le reçu du
+                  client, lui, est dans le bloc de la réservation (étape « Réservée »), pas ici (20/12). */}
+              {canManage ? <OrderPhotos order={order} /> : null}
+              <PaperButtons paper={paper} />
+              {/* La facture (lot 6) : livraison à partir de « En préparation », retrait une fois récupéré, vente et
+                  échange tout de suite. Préremplie avec toutes les infos de la commande. */}
+              {invoice ? (
+                <Link href={`/admin/facture/${order.id}`} target="_blank" className="btn btn-secondary btn-small">
+                  Facture A4
+                </Link>
+              ) : null}
+            </DocumentsWindow>
+          ) : null}
+        </div>
 
-        {view === "steps" && step ? <StepPanel order={order} step={step} steps={steps} /> : null}
+        {view === "steps" && step ? <StepPanel order={order} step={step} steps={steps} onSent={onSent} /> : null}
         {view === "details" ? <OrderDetails order={order} onEdit={() => setView("edit")} onDeleted={onClose} /> : null}
         {view === "edit" ? (
           <div className="space-y-4">
@@ -176,7 +203,7 @@ const FINISHED_TEXT: Partial<Record<AdminOrder["status"], string>> = {
   picked_up: "Le client est venu : le paiement est entré dans la caisse du jour.",
 };
 
-function StepPanel({ order, step, steps }: { order: AdminOrder; step: OrderStep; steps: OrderStep[] }) {
+function StepPanel({ order, step, steps, onSent }: { order: AdminOrder; step: OrderStep; steps: OrderStep[]; onSent: (notice: SentNotice) => void }) {
   const canAct = canEdit(useAdminRole(), "/admin/commandes");
   if (step.state === "current") {
     // En consultation : la fiche du client quand il y en a une, jamais les boutons.
@@ -188,10 +215,10 @@ function StepPanel({ order, step, steps }: { order: AdminOrder; step: OrderStep;
     return order.status === "pending" || order.status === "reserved" ? (
       <div className="space-y-5">
         <CallSheet order={order} />
-        <StepActions order={order} />
+        <StepActions order={order} onSent={onSent} />
       </div>
     ) : (
-      <StepActions order={order} />
+      <StepActions order={order} onSent={onSent} />
     );
   }
 

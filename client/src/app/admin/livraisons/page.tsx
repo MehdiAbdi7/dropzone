@@ -54,15 +54,15 @@ function Deliveries() {
 
   return (
     <div className="max-w-6xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl">Livraisons</h1>
-        {/* L'argent arrivé jour par jour est derrière un bouton (refonte du 18/11). */}
-        {data && data.collectedByDay.length > 0 ? (
+      <h1 className="tabbed-title text-2xl sm:text-3xl">Livraisons</h1>
+      {/* L'argent arrivé jour par jour est derrière un bouton (refonte du 18/11). */}
+      {data && data.collectedByDay.length > 0 ? (
+        <div className="flex justify-end">
           <button type="button" className="btn btn-secondary btn-small" onClick={() => setDaysOpen(true)}>
             Argent arrivé, jour par jour
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <PendingList scope="delivery" />
 

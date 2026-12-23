@@ -133,6 +133,43 @@ describe("historySheet", () => {
   });
 });
 
+describe("la liste imprimée et le bilan", () => {
+  const repair = { id: 1, reference: "R-051226-01", returnedOn: "2026-12-05", deviceName: "iPhone 12", paidAmount: 8_000, profit: 4_500 } as History["repairs"][number];
+
+  it("sépare la livraison : la colonne « Articles » est celle du chiffre d'affaires", () => {
+    const table = historySheet(input({ orders: [order({ type: "delivery", total: 100_600, shippingFee: 600 })] })).blocks[1].tables[0];
+    expect(table.head.slice(5, 8)).toEqual(["Articles", "Livraison", "Total"]);
+    expect(table.foot!.slice(5, 8)).toEqual([formatPrice(100_000), formatPrice(600), formatPrice(100_600)]);
+    expect(table.numeric).toEqual([5, 6, 7, 8, 9]);
+  });
+
+  it("sans livraison payante : une seule colonne de total, et aucune note", () => {
+    const block = historySheet(input()).blocks[1];
+    expect(block.tables[0].head).not.toContain("Livraison");
+    expect(block.notes).toEqual([]);
+  });
+
+  it("dit combien de ventes pas terminées le bilan compte en plus", () => {
+    const reserved = order({ id: 2, status: "reserved", total: 50_000 });
+    const [note] = historySheet(input({ data: { ...data, orders: [order(), reserved] } })).blocks[1].notes;
+    expect(note).toContain(`1 vente(s) pas terminée(s) (avance payée, colis retourné) pour ${formatPrice(50_000)}`);
+  });
+
+  it("sous le Total, les réparations suivent les ventes ; sous un canal, non", () => {
+    const withRepair = { ...data, repairs: [repair] };
+    const total = historySheet(input({ data: withRepair })).blocks;
+    expect(total.map((block) => block.title)).toEqual(["Bilan", "Ventes (1)", "Réparations rendues (1)"]);
+    expect(total[2].tables[0].foot).toEqual(["Total", "", "", formatPrice(8_000), formatPrice(4_500)]);
+    expect(historySheet(input({ data: withRepair, tab: "in_store" })).blocks).toHaveLength(2);
+  });
+
+  it("écrit la référence et l'IMEI sous l'article", () => {
+    const [product] = order().products;
+    const text = productsText(order({ products: [{ ...product, condition: "refurbished", reference: "SMART0893", serialNumber: "356938035643809" }] }));
+    expect(text).toBe("iPhone 15, 128 Go, Noir, Occasion ×1\nRéf. SMART0893 · IMEI 356938035643809");
+  });
+});
+
 describe("pdfFileName", () => {
   it("sans accents ni espaces", () => {
     expect(pdfFileName(["Décembre 2026", "Réservations"])).toBe("historique-decembre-2026-reservations.pdf");
@@ -154,5 +191,11 @@ describe("un échange sur la feuille", () => {
   it("dit ce qui a été vendu, puis l'appareil repris et le prix donné au client", () => {
     const text = productsText(order({ type: "exchange", tradeIns: [{ modelName: "Apple iPhone 12", price: 40_000, received: { color: "Noir", options: { Stockage: "64 Go" }, grade: 8 } }] }));
     expect(text).toBe(`iPhone 15, 128 Go, Noir ×1\nRepris : Apple iPhone 12 · 64 Go, Noir (8/10) : ${formatPrice(40_000)}`);
+  });
+
+  it("dit si chaque article est neuf scellé ou d'occasion", () => {
+    const [product] = order().products;
+    const text = productsText(order({ products: [{ ...product, condition: "new" }, { ...product, condition: "refurbished", gift: true }] }));
+    expect(text).toBe("iPhone 15, 128 Go, Noir, Neuf scellé ×1\niPhone 15, 128 Go, Noir, Occasion ×1 (offert)");
   });
 });

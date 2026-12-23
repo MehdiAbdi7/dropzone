@@ -40,6 +40,7 @@ export default function ShopPicker({
   quantities,
   disabledReferences,
   addedLabel,
+  startOnSearch = false,
 }: {
   onPick?: (hit: VariantHit) => void;
   onPickColor?: (modelName: string, color: string, kind: ProductKind) => void;
@@ -51,8 +52,10 @@ export default function ShopPicker({
   disabledReferences?: string[];
   // Le début du message après un ajout, quand ce n'est pas un ticket (« Ajouté à la commande »).
   addedLabel?: string;
+  // Commencer sur « Rechercher », le champ prêt à taper.
+  startOnSearch?: boolean;
 }) {
-  const [tab, setTab] = useState<"browse" | "search">("browse");
+  const [tab, setTab] = useState<"browse" | "search">(startOnSearch ? "search" : "browse");
   const [category, setCategory] = useState<Category | null>(null);
   const [brand, setBrand] = useState<string | null>(null);
   const [series, setSeries] = useState<{ slug: string; name: string } | null>(null);
@@ -101,7 +104,7 @@ export default function ShopPicker({
       {onPickColor ? null : (
         // Collée en haut : le message reste visible même quand la liste des appareils défile.
         <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-surface py-1">
-          <div role="group" aria-label="Façon de chercher" className="flex gap-2">
+          <div role="group" aria-label="Façon de chercher" className="segmented w-auto">
             <Tab selected={tab === "browse"} onClick={() => setTab("browse")}>
               Parcourir
             </Tab>
@@ -118,7 +121,7 @@ export default function ShopPicker({
       )}
 
       {tab === "search" ? (
-        <VariantPicker grid onPick={onPickCard} onRemove={onRemoveCard} quantities={quantities} disabledReferences={disabledReferences} />
+        <VariantPicker grid focus={startOnSearch} onPick={onPickCard} onRemove={onRemoveCard} quantities={quantities} disabledReferences={disabledReferences} />
       ) : (
         <>
           {crumbs.length > 0 ? (

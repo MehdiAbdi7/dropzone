@@ -57,13 +57,14 @@ export default function RegisterForm({ onSwitch }: { onSwitch: () => void }) {
   ] as const;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco space-y-4 p-6">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco space-y-2 p-4 sm:space-y-3 sm:p-6">
       <div className="space-y-1 text-center">
         <h1 className="text-2xl">Créer un compte</h1>
-        <p className="text-sm text-ink-muted">Vos commandes rangées au même endroit. Un code envoyé par email confirme votre adresse.</p>
+        {/* Retiré sur téléphone : la carte doit tenir dans l'écran, et l'écran du code explique la suite. */}
+        <p className="text-sm text-ink-muted max-sm:hidden">Vos commandes rangées au même endroit. Un code envoyé par email confirme votre adresse.</p>
       </div>
       {/* Prénom et nom côte à côte : la carte, haute, tient dans l'écran d'un ordinateur. */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-4 sm:gap-y-3">
         {fields.map((field) => {
           const message = errors[field.name]?.message ?? serverErrors[field.name]?.[0];
           return (

@@ -69,8 +69,11 @@ export default function ModePanel({
   const { lines } = ticket;
   const exchange = mode === "exchange";
 
-  const choose = (key: string | null) => {
+  // Ouvert depuis le champ « Scanner ou chercher », le choix commence sur la recherche.
+  const [searching, setSearching] = useState(false);
+  const choose = (key: string | null, search = false) => {
     setReplacing(key);
+    setSearching(search);
     setOpen("picker");
   };
   const setLines = (change: (lines: TicketLine[]) => TicketLine[]) => setState((current) => ({ ...current, lines: change(current.lines) }));
@@ -159,7 +162,7 @@ export default function ModePanel({
             </div>
           ) : null}
           {lines.length === 0 ? (
-            <ChoosePhone onClick={() => choose(null)} />
+            <ChoosePhone onClick={() => choose(null)} onSearch={() => choose(null, true)} />
           ) : (
             <>
               <div className={tileGrid(lines.length)}>
@@ -303,7 +306,7 @@ export default function ModePanel({
       </div>
 
       {/* Le parcours de la boutique, gardé tel quel. */}
-      <EditDialog
+      <EditDialog done="Terminé"
         open={open === "picker"}
         title={exchange ? "Produit proposé par le magasin" : "Choisir un produit"}
         onClose={() => {
@@ -311,11 +314,11 @@ export default function ModePanel({
           close();
         }}
       >
-        <ShopPicker onPick={pick} onRemove={(hit) => setLines((current) => removeFromTicket(current, hit.reference))} quantities={ticketQuantities(lines)} />
+        <ShopPicker startOnSearch={searching} onPick={pick} onRemove={(hit) => setLines((current) => removeFromTicket(current, hit.reference))} quantities={ticketQuantities(lines)} />
       </EditDialog>
       <VariantDetailDialog hit={detail} onClose={() => setDetail(null)} />
 
-      <EditDialog open={open === "client"} title={mode === "sale" || exchange ? "Client et paiement" : "Client"} size="sm" onClose={close}>
+      <EditDialog done="Terminé" open={open === "client"} title={mode === "sale" || exchange ? "Client et paiement" : "Client"} size="sm" onClose={close}>
         <div className="grid gap-3 sm:grid-cols-2">
           <NameFields value={state.form.fullName} onChange={(fullName) => setState((current) => ({ ...current, form: { ...current.form, fullName } }))} />
           <label className="block text-sm font-semibold">
@@ -353,7 +356,7 @@ export default function ModePanel({
       </EditDialog>
 
       {mode === "delivery" || mode === "pickup" ? (
-        <EditDialog open={open === "phone"} title={mode === "delivery" ? "Adresse de livraison" : "Jour et avance"} size="sm" onClose={close}>
+        <EditDialog done="Terminé" open={open === "phone"} title={mode === "delivery" ? "Adresse de livraison" : "Jour et avance"} size="sm" onClose={close}>
           <PhoneOrderForm
             draft={state.phone}
             estimatedFee={ticket.estimatedFee}
@@ -368,7 +371,7 @@ export default function ModePanel({
           baisse aussi.
         </p>
       </EditDialog>
-      <EditDialog open={open === "limitations"} title="Limitations des reconditionnés" size="sm" onClose={close}>
+      <EditDialog done="Terminé" open={open === "limitations"} title="Limitations des reconditionnés" size="sm" onClose={close}>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {ticket.limitations.map((item) => (
             <li key={item.reference}>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
+import { useState, useId, type FormEvent } from "react";
 import NameFields from "@/components/ui/NameFields";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useEditOrderMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
@@ -61,10 +62,12 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
     }
   }
 
+  const formId = useId();
   return (
     <>
       {/* Entrée dans un champ ne doit pas enregistrer : une touche de trop modifierait la commande. */}
       <form
+        id={formId}
         onSubmit={submit}
         onKeyDown={(event) => {
           if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
@@ -162,32 +165,31 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
           <p className="text-ink-muted">Le stock suit. Une trace de la modification est gardée.</p>
         </div>
 
-        {problem ? (
-          <p role="alert" className="field-error">
-            {problem}
-          </p>
-        ) : null}
-        {error ? (
-          <p role="alert" className="field-error">
-            {errorMessage(error)}
-            {errorMessage(error).includes("journée de caisse") ? (
-              <>
-                {" "}
-                <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
-              </>
-            ) : null}
-          </p>
-        ) : null}
-
-        <div className="flex justify-end">
-          <button type="submit" className="btn btn-primary" disabled={isLoading || problem !== null}>
+        <DialogFooter>
+          {problem ? (
+            <p role="alert" className="field-error w-full">
+              {problem}
+            </p>
+          ) : null}
+          {error ? (
+            <p role="alert" className="field-error w-full">
+              {errorMessage(error)}
+              {errorMessage(error).includes("journée de caisse") ? (
+                <>
+                  {" "}
+                  <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
             Enregistrer la modification
           </button>
-        </div>
+        </DialogFooter>
       </form>
       {/* Le même parcours que la vente (04/12) : catégories, marques, séries, modèles. La fenêtre est HORS du
           formulaire : aucun de ses boutons ne peut enregistrer la commande. */}
-      <EditDialog open={picking} title="Ajouter un article" onClose={() => setPicking(false)}>
+      <EditDialog done="Terminé" open={picking} title="Ajouter un article" onClose={() => setPicking(false)}>
         <ShopPicker onPick={addArticle} disabledReferences={takenReferences} addedLabel="Ajouté à la commande" />
       </EditDialog>
     </>
