@@ -20,10 +20,8 @@ export async function generateMetadata({ params }: PageProps<"/produits/[slug]/c
   return { title: `${product.name}, ${usesVariantViewer(product.category.kind) ? "neuf et occasion" : "toutes les couleurs"}` };
 }
 
-// La visionneuse d'un appareil. Un PC ou une tablette (05/12) : on y parcourt ses variantes. Un autre appareil à couleurs (29/11, demande de Mehdi : l'étape Neuf / Occasion est fusionnée ici). La visionneuse
-// montre toutes les couleurs avec, en haut, un choix rapide Neuf scellé / Occasion : au clic, la disponibilité de chaque
-// couleur suit l'état choisi. On y arrive de la page du modèle et des pastilles de couleur de l'affiche de la série
-// (`?apercu=` : la couleur à montrer ; `?etat=` : l'état ; `?couleur=` : les offres de cette couleur). Un accessoire, ou
+// La visionneuse d'un appareil, dans l'état choisi avant (`?etat=`). Un PC ou une tablette (05/12) : on y parcourt ses variantes. Un
+// autre appareil : ses couleurs et les offres de chacune (`?couleur=` : celle à montrer, sinon la première en stock). Un accessoire, ou
 // un modèle sans couleurs, n'a pas cette page : retour à la page du produit (qui garde le choix Neuf / Occasion).
 export default async function ColorsPage({ params }: PageProps<"/produits/[slug]/couleurs">) {
   const { slug } = await params;

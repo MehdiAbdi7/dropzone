@@ -68,8 +68,22 @@ export function variantLine(variant: Variant, kind: ProductKind): string {
 
 // Sous « Occasion 1 sur 2 » (14/12) : ce qui change d'un appareil à l'autre, sur une ligne, visible sans descendre.
 export function unitLine(variant: Variant): string {
+  return withState([variant.options.Stockage], variant);
+}
+
+// La même ligne pour un PC ou une tablette (23/12, demande de Mehdi) : la RAM et le stockage toujours, le reste (processeur, carte
+// graphique, couleur…) seulement quand une autre variante du choix en a un différent.
+export function deckLine(variant: Variant, deck: Variant[], kind: ProductKind): string {
+  const kept = orderedEntries(variant.options, OPTION_ORDER_BY_KIND[kind]).filter(
+    ([label]) => label === "RAM" || label === "Stockage" || deck.some((other) => other.options[label] !== variant.options[label]),
+  );
+  return withState(kept.map(([label, value]) => (label === "RAM" ? `RAM ${value}` : value)), variant);
+}
+
+// Les options, puis la note, la batterie et le prix. Une valeur absente n'est pas écrite.
+function withState(options: (string | undefined)[], variant: Variant): string {
   return [
-    variant.options.Stockage,
+    ...options,
     typeof variant.grade === "number" ? `${variant.grade}/10` : null,
     typeof variant.batteryHealth === "number" ? `Batterie ${variant.batteryHealth} %` : null,
     formatPrice(variant.price),

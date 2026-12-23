@@ -23,7 +23,7 @@ export type ExcelInput = StockInput;
 
 const BAND = "#DCE3FF";
 const HEAD = "#1F2A44";
-const SECTION = "#2B37E0";
+const SECTION = "#1437D8";
 const text = (value: string, style: Style = {}): ExcelCell => ({ value, type: String, alignVertical: "top", wrap: true, ...style });
 // Une ligne d'une seule cellule étalée sur toute la largeur (le titre, les choix faits, la bande d'une partie).
 const wide = (cell: ExcelCell, width: number): ExcelCell[] => [cell && { ...cell, columnSpan: width }, ...Array<ExcelCell>(width - 1).fill(null)];

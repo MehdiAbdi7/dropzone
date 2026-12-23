@@ -1,11 +1,9 @@
 // La visionneuse de couleurs (25/11), sans React : toutes les couleurs d'un modèle avec leur stock dans
-// chaque état, le texte de disponibilité et la couleur à afficher. Le composant (ColorViewer) ne fait
+// chaque état, et la couleur à afficher. Le composant (ColorViewer) ne fait
 // que les montrer. Une couleur indisponible n'est pas retirée : la visionneuse est une référence, on
 // doit pouvoir voir le modèle dans toutes ses couleurs, achetables ou non.
-import { CONDITION_LABELS } from "@/config/catalog";
-import { formatPrice } from "@/lib/format";
 import type { ProductDetail, Variant } from "@/types/api";
-import { colorHref, ofColor } from "./colors";
+import { ofColor } from "./colors";
 import type { JourneyCondition } from "./journey";
 
 // Ce qui est en stock dans un état : le nombre d'appareils (une occasion est une pièce unique), le
@@ -18,8 +16,6 @@ export type ViewerColor = {
   new: ViewerStock | null;
   refurbished: ViewerStock | null;
 };
-
-const CONDITIONS: JourneyCondition[] = ["new", "refurbished"];
 
 // Une entrée par couleur du modèle, dans l'ordre. Une variante en rupture ne compte pas.
 export function viewerColors(product: ProductDetail): ViewerColor[] {
@@ -46,48 +42,15 @@ export function isAvailable(color: ViewerColor, condition: JourneyCondition | nu
   return condition ? color[condition] !== null : color.new !== null || color.refurbished !== null;
 }
 
-export type AvailabilityLine = {
-  condition: JourneyCondition;
-  label: string;
-  available: boolean;
-  text: string;
-  // La fiche finale de cette couleur dans cet état ; null quand elle n'est pas disponible.
-  href: string | null;
-};
-
-// Une ligne par état : une seule quand l'état est connu, deux (Neuf puis Occasion) sinon.
-export function availabilityLines(slug: string, color: ViewerColor, condition: JourneyCondition | null): AvailabilityLine[] {
-  return (condition ? [condition] : CONDITIONS).map((one) => {
-    const stock = color[one];
-    if (!stock) {
-      return { condition: one, label: CONDITION_LABELS[one], available: false, text: "Pas disponible pour le moment", href: null };
-    }
-    // Plusieurs variantes : on le dit, et le prix est un prix de départ. Une seule : son prix, directement (18/12).
-    const text = stock.count > 1 ? `${stock.count} variantes · dès ${formatPrice(stock.from)}` : `À ${formatPrice(stock.from)}`;
-    return {
-      condition: one,
-      label: CONDITION_LABELS[one],
-      available: true,
-      text,
-      href: colorHref(slug, color.name, one === "new" ? "neuf" : "occasion"),
-    };
-  });
-}
-
-// La couleur à montrer à l'arrivée : celle de l'adresse (`?apercu=`) si elle existe, sinon la première
-// couleur disponible, sinon la première.
-export function firstIndex(
-  colors: ViewerColor[],
-  condition: JourneyCondition | null,
-  param: string | string[] | undefined,
-): number {
-  const wanted = Array.isArray(param) ? param[0] : param;
+// La couleur montrée à l'arrivée : celle de l'adresse si le modèle l'a (même épuisée : la page le dit et propose les autres),
+// sinon la première disponible, sinon la première. `apercu` est l'ancien nom de `couleur` : ses liens déjà partagés marchent encore.
+export function startIndex(colors: ViewerColor[], condition: JourneyCondition, params: ViewerParams): number {
+  const wanted = first(params.couleur) ?? first(params.preview);
   const asked = colors.findIndex((color) => color.name === wanted);
   if (asked >= 0) {
     return asked;
   }
-  const available = colors.findIndex((color) => isAvailable(color, condition));
-  return available >= 0 ? available : 0;
+  return Math.max(colors.findIndex((color) => isAvailable(color, condition)), 0);
 }
 
 // La couleur suivante ou précédente, en boucle (la dernière revient à la première).
@@ -107,17 +70,13 @@ export function alternatives(
   return colors.flatMap((color, index) => (index !== except && isAvailable(color, condition) ? [{ name: color.name, index }] : []));
 }
 
-// Le mode offres (25/11, demande de Mehdi) : au clic sur « Voir les offres », la partie droite de la
-// visionneuse montre ce que montrait la page suivante, sans changer de page.
-
 // Ce que la visionneuse peut acheter pour cette couleur dans cet état : les variantes en stock.
-// Vide = la couleur n'a rien à montrer dans cet état (le mode offres ne s'ouvre pas).
 export function offerVariants(product: ProductDetail, colorName: string, condition: JourneyCondition): Variant[] {
   return ofColor(product.variants, colorName).filter((variant) => variant.condition === condition && variant.stock > 0);
 }
 
-// Les paramètres de l'adresse que lit la visionneuse : `apercu` (couleur à regarder), `couleur` (offres
-// ouvertes sur cette couleur) et `etat` (neuf ou occasion : le choix rapide du haut de la visionneuse).
+// Les paramètres de l'adresse que lit la visionneuse : `couleur` (la couleur montrée ; `apercu` dans les anciens liens) et `etat`
+// (neuf ou occasion).
 export type ViewerParams = {
   preview?: string | string[];
   couleur?: string | string[];
@@ -128,24 +87,8 @@ export type ViewerParams = {
 
 const first = (param: string | string[] | undefined) => (Array.isArray(param) ? param[0] : param);
 
-// Où la visionneuse démarre : sur les offres d'une couleur si l'adresse le demande et qu'il y a de quoi les
-// montrer (un lien périmé, une couleur vendue entre-temps : retour au mode couleurs, jamais une page vide).
-export function startView(
-  product: ProductDetail,
-  colors: ViewerColor[],
-  condition: JourneyCondition,
-  params: ViewerParams,
-): { index: number; offers: JourneyCondition | null } {
-  const asked = colors.findIndex((color) => color.name === first(params.couleur));
-  if (asked >= 0 && offerVariants(product, colors[asked].name, condition).length > 0) {
-    return { index: asked, offers: condition };
-  }
-  return { index: firstIndex(colors, condition, params.preview), offers: null };
-}
-
-// L'exemplaire visé par l'adresse (26/11, lien d'une story Instagram) : son référence, seulement si l'adresse ouvre bien les
-// offres de sa couleur dans son état (`startView`) et qu'il est en stock. Une référence inconnu, épuisé, en brouillon (l'API
-// ne l'envoie pas) ou d'une autre couleur ou d'un autre état est ignoré : on retombe sur le comportement d'avant.
+// L'exemplaire visé par l'adresse (26/11, lien d'une story Instagram) : sa référence, seulement s'il est en stock dans la couleur
+// et l'état montrés. Une référence inconnue, épuisée, en brouillon (l'API ne l'envoie pas) ou d'une autre couleur est ignorée.
 export function requestedVariant(
   product: ProductDetail,
   colors: ViewerColor[],
@@ -153,25 +96,23 @@ export function requestedVariant(
   params: ViewerParams,
 ): string | null {
   const wanted = first(params.variante);
-  const view = startView(product, colors, condition, params);
-  if (!wanted || !view.offers) {
+  const color = colors[startIndex(colors, condition, params)];
+  if (!wanted || !color) {
     return null;
   }
-  const found = offerVariants(product, colors[view.index].name, view.offers).find((variant) => variant.reference === wanted);
-  return found ? found.reference : null;
+  return offerVariants(product, color.name, condition).find((variant) => variant.reference === wanted)?.reference ?? null;
 }
 
-// La requête de l'adresse (sans `?`) après un changement : l'état choisi (`etat`) et soit les offres ouvertes
-// (`couleur`), soit la couleur regardée (`apercu`). Les autres paramètres sont gardés, sauf `variante` : dès que
-// la visionneuse bouge, le lien ne vise plus l'exemplaire de la story.
-export function viewerSearch(current: string, colorName: string, offers: boolean, condition: JourneyCondition): string {
+// La requête de l'adresse (sans `?`) après un changement : l'état (`etat`) et la couleur montrée (`couleur`). Les autres paramètres
+// sont gardés, sauf `variante` : dès que la visionneuse bouge, le lien ne vise plus l'exemplaire de la story.
+export function viewerSearch(current: string, colorName: string, condition: JourneyCondition): string {
   const query = new URLSearchParams(current);
   query.delete("apercu");
   query.delete("couleur");
   query.delete("etat");
   query.delete("variante");
   query.set("etat", condition === "new" ? "neuf" : "occasion");
-  query.set(offers ? "couleur" : "apercu", colorName);
+  query.set("couleur", colorName);
   return query.toString();
 }
 

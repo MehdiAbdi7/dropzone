@@ -87,7 +87,6 @@ export default function AccessoryBrowser({
               slug: tile.slug,
               name: tile.name,
               soldOut: false,
-              count: articles(tile.count),
               chips: [articles(tile.count)],
               cover: (sizes, priority) => <TypeCover tile={tile} sizes={sizes} priority={priority} />,
               hasCover: Boolean(tile.coverUrl),

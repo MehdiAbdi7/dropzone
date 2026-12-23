@@ -21,11 +21,11 @@ export function posterStatus(model: {
   return model.soldOut ? "Épuisé" : null;
 }
 
-const NEUTRAL_GLOW = "rgba(155, 77, 255, 0.35)";
+const NEUTRAL_GLOW = "rgba(51, 88, 255, 0.35)";
 
 // La lueur derrière la photo d'un modèle : la teinte de sa couleur (palette réglée dans
 // Listes), éclaircie de 25 % vers le blanc (un Burgundy pur se perdrait dans le fond noir).
-// Couleur sans teinte : violet neutre.
+// Couleur sans teinte : le bleu de la marque.
 export function glowColor(colorName: string | null, palette: Palette): string {
   const hex = colorName ? swatchOf(colorName, palette) : null;
   if (!hex) {

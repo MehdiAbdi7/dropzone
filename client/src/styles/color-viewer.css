@@ -29,16 +29,9 @@
     color: var(--ink);
   }
   /* Téléphone pas très haut (moins de 900 px de haut, 02/12, « tout genre de téléphone ») : mode compact. Le mot DropZone,
-     la ligne « Toutes les couleurs » et le « 1 / 4 » (décoratifs : le nom du modèle et les pastilles disent déjà tout) sont
-     cachés, et les écarts resserrés, ce qui gagne environ 100 px. `.viewer .x` : passe devant les règles de base écrites
+     la ligne « Toutes les couleurs » sont cachés (décoratifs), et les écarts resserrés, ce qui gagne environ 100 px. `.viewer .x` : passe devant les règles de base écrites
      plus bas. */
   @media (max-width: 767px) and (max-height: 899px) {
-    .viewer-count {
-      display: none;
-    }
-    .viewer .viewer-avail {
-      padding-top: 6px;
-    }
     .viewer .viewer-dots {
       margin-bottom: 8px;
     }
@@ -133,7 +126,7 @@
     border-radius: 14px;
   }
   .viewer-frame:focus-visible {
-    outline: 2px solid #3d4bff;
+    outline: 2px solid #3358ff;
     outline-offset: 2px;
   }
   /* Les traits de néon du socle de l'accueil derrière la photo (18/12), à pleine force (19/12 : à 40 %, ils étaient presque
@@ -182,6 +175,24 @@
     opacity: 1;
     transform: none;
   }
+  /* L'eau d'une couleur à l'autre (ColorRipple) : pendant le passage, elle dessine la photo à la place des couches, dont il ne
+     reste que l'ombre posée sur le socle, immobile. `visibility` et non `opacity`, qui a un fondu : la photo clignoterait à la fin. */
+  .viewer-ripple {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .viewer-ripple > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .viewer-frame:has(.viewer-ripple) .viewer-layer {
+    transition: none;
+  }
+  .viewer-frame:has(.viewer-ripple) .viewer-layer img {
+    visibility: hidden;
+  }
   .viewer-layer img {
     /* De l'air sous le téléphone : son ombre et le bas du reflet ne sont plus coupés par le cadre. */
     padding: 12px 0 34px;
@@ -226,11 +237,6 @@
     font-size: 1.2rem;
     font-weight: 800;
   }
-  .viewer-count {
-    margin-bottom: 10px;
-    font-size: 0.75rem;
-    color: rgb(var(--on-panel) / 0.62);
-  }
   @media (min-width: 768px) {
     .viewer-name {
       margin-top: 0;
@@ -249,6 +255,19 @@
     .viewer-dots {
       justify-content: flex-start;
       margin-bottom: 20px;
+    }
+  }
+  /* Offres ouvertes : les ronds sont sous la photo, au milieu. */
+  .viewer .viewer-left .viewer-dots {
+    justify-content: center;
+    margin-block: 12px;
+  }
+  /* Téléphone et tablette : le même air entre le socle et les ronds qu'entre les ronds et la fiche (le socle a déjà une marge
+     sous lui), et des ronds assez écartés pour que leur chiffre ne touche pas le voisin. */
+  @media (max-width: 1023px) {
+    .viewer .viewer-left .viewer-dots {
+      gap: 14px min(4vw, 18px);
+      margin-block: 6px 24px;
     }
   }
   .viewer-dot {
@@ -292,7 +311,7 @@
   }
   .viewer-dot[aria-checked="true"] {
     border-color: var(--on-panel-solid);
-    box-shadow: 0 0 0 3px rgb(61 75 255 / 0.7);
+    box-shadow: 0 0 0 3px rgb(51 88 255 / 0.7);
   }
   /* Indisponible : un peu assombrie, comme la photo, et barrée (14/12). Le trait blanc bordé de noir se voit sur toutes
      les teintes. */
@@ -316,98 +335,46 @@
     outline-offset: 3px;
   }
 
-  /* La disponibilité : une information, jamais un blocage. */
-  .viewer-avail {
+  /* Couleur épuisée : une fiche à la place des offres, avec les couleurs en stock. */
+  .viewer-none {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid rgb(var(--on-panel) / 0.14);
+    justify-content: center;
+    gap: 20px;
+    padding: 20px 16px;
+    text-align: center;
   }
-  @media (min-width: 1024px) {
-    .viewer-avail {
-      align-items: flex-start;
-      gap: 12px;
-      padding-top: 18px;
-    }
+  /* La photo qui revient à l'écran s'arrête sous la barre du haut et celle des étapes. */
+  .viewer-layer {
+    scroll-margin-top: 12.5rem;
   }
-  /* La description du produit dans la colonne de droite : cachée sur téléphone (elle est sous le conteneur). */
-  .viewer-desc {
-    display: none;
-  }
-  @media (min-width: 768px) {
-    .viewer-desc {
-      display: block;
-      max-width: 42ch;
-      margin-top: 22px;
-      font-size: 0.9375rem;
-      line-height: 1.55;
-      color: rgb(var(--on-panel) / 0.7);
-    }
-  }
-  /* Les assurances d'achat sous la description (ordinateur seulement, 02/12) : deux mentions côte à côte, séparées de
-     la description par un filet, avec une coche. Cachées sur téléphone (la fiche y est déjà longue) et sur une fenêtre de moins de 820 px de haut (la place manque : la visionneuse sortirait de l'écran). */
-  .viewer-assure {
-    display: none;
-  }
-  @media (min-width: 1024px) and (min-height: 820px) {
-    .viewer-assure {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px 28px;
-      max-width: 34rem;
-      margin: 22px auto 0;
-      padding-top: 18px;
-      border-top: 1px solid rgb(var(--on-panel) / 0.12);
-      font-size: 0.875rem;
-      color: rgb(var(--on-panel) / 0.8);
-    }
-    .viewer-assure li::before {
-      content: "✓";
-      margin-right: 8px;
-      font-weight: 700;
-      color: var(--blue);
-    }
-  }
-  /* Ordinateur (02/12, capture de Mehdi : le texte de la description était coupé, par la fenêtre puis par un « … ») : la
-     description n'est jamais coupée. Elle prend toute la largeur de la colonne (moins de lignes), et sur une fenêtre de
-     moins de 820 px de haut on cache ce qui est décoratif au-dessus (le mot DropZone, « Toutes les couleurs » et le « 1 / 4 » :
-     le nom du modèle et les pastilles disent déjà tout), ce qui gagne environ 80 px pour que tout tienne dans la fenêtre. */
-  @media (min-width: 1024px) {
-    .viewer-desc {
-      max-width: none;
-    }
-  }
-  @media (min-width: 1024px) and (max-height: 819px) {
-    .viewer-count {
-      display: none;
-    }
-  }
-  .viewer-lines {
-    display: grid;
+  .viewer-none-card {
+    display: flex;
     width: 100%;
-    gap: 12px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .viewer-line {
-    display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    padding: 12px 8px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface-2);
+    cursor: pointer;
+    transition:
+      transform 0.15s,
+      border-color 0.15s,
+      box-shadow 0.15s;
   }
+  .viewer-none-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--blue);
+    box-shadow: 0 8px 24px rgb(51 88 255 / 0.25);
+  }
+  /* Ordinateur : la hauteur de la fiche d'un appareil, pour que la photo et les ronds ne bougent pas d'une couleur à l'autre. */
   @media (min-width: 1024px) {
-    .viewer-line {
-      align-items: flex-start;
+    .viewer-none {
+      min-height: max(15rem, calc(100svh - 21rem));
     }
-  }
-  .viewer-line-label {
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: rgb(var(--on-panel) / 0.62);
   }
   /* La disponibilité (14/12, demande de Mehdi : plus lisible) : vert avec un point qui pulse, rouge avec une croix. La
      couleur est mêlée à celle du texte, pour rester lisible en thème clair comme sombre. */
@@ -460,19 +427,7 @@
     font-size: 0.875rem;
     color: rgb(var(--on-panel) / 0.85);
   }
-  .viewer-hint {
-    font-size: 0.8rem;
-    color: rgb(var(--on-panel) / 0.7);
-  }
-  .viewer-hint button {
-    border: 0;
-    background: none;
-    padding: 0 2px;
-    color: var(--blue-ink);
-    font-weight: 700;
-    cursor: pointer;
-  }
-  /* Mode offres (25/11) : « Changer de couleur » au-dessus du choix d'achat, qui apparaît en fondu. */
+  /* Mode offres (25/11) : le choix d'achat apparaît en fondu. */
   .viewer-offers {
     display: grid;
     gap: 14px;
@@ -486,7 +441,7 @@
     }
   }
   /* Ordinateur (30/11, remarque de Mehdi : la carte de droite sortait de l'écran, même en plein écran) : la carte ne dépasse
-     jamais la hauteur de l'écran, moins la barre du haut (5rem), « Changer de couleur » (44 px + 14 px d'écart) et un peu d'air.
+     jamais la hauteur de l'écran, moins la barre du haut (5rem) et un peu d'air.
      Si ses lignes sont plus nombreuses, elles défilent DANS la carte (la barre de défilement est fine). 1024 px : comme la grille
      des colonnes ci-dessus. Pas sur téléphone : là, la carte s'allonge dans la page (pas d'unité de hauteur d'écran sur mobile). */
   @media (min-width: 1024px) {
@@ -532,11 +487,8 @@
     .viewer:has(.viewer-offers) .viewer-offers {
       gap: 6px;
     }
-    .viewer-offers .viewer-back {
-      min-height: 32px;
-    }
     .viewer-offers article.card {
-      max-height: max(15rem, calc(100svh - 23.5rem));
+      max-height: max(15rem, calc(100svh - 23.5rem - var(--units-bar, 0rem)));
       overflow-y: auto;
       overscroll-behavior: contain;
     }
@@ -558,12 +510,6 @@
       width: 100%;
     }
   }
-  /* Une story ou des photos sous le téléphone : la photo leur laisse la place, le conteneur reste dans l'écran (18/12). */
-  @media (min-width: 1280px) {
-    .viewer:has(.viewer-media):not(:has(.viewer-offers)) .viewer-cols:not([data-variants]) {
-      --viewer-photo-h: clamp(16rem, calc(100svh - 29rem), 36rem);
-    }
-  }
   /* Ordinateur à fenêtre basse (05/12, « sur tout type d'écran ») : le titre, le choix Neuf / Occasion et leurs marges se
      resserrent, et la carte gagne la place rendue. */
   @media (min-width: 1024px) and (max-height: 819px) {
@@ -577,7 +523,7 @@
       font-size: 2.1rem;
     }
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
-      max-height: max(15rem, calc(100svh - 20rem));
+      max-height: max(15rem, calc(100svh - 20rem - var(--units-bar, 0rem)));
     }
     /* PC et tablettes (19/12) : le nom garde sa place, l'état dessous. Ce sont les deux blocs (photo et fiche) qui
        rapetissent ensemble, avec `zoom`, au lieu d'écraser le titre ou de faire défiler la fiche. */
@@ -605,51 +551,13 @@
       zoom: 0.72;
     }
   }
-  /* Écran large (18/12, « ça dépasse ») : « Changer de couleur » passe en haut à droite du conteneur, à la hauteur du nom du modèle,
-     au lieu de prendre une ligne au-dessus de la fiche ; la fiche gagne ces 46 px et tout tient dans l'écran. */
+  /* Écran large (18/12, « ça dépasse ») : la fiche a toute la hauteur de sa colonne (23/12 : plus de lien « Changer de couleur »
+     au-dessus d'elle), et tout tient dans l'écran. */
   @media (min-width: 1280px) {
-    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) .viewer-offers .viewer-back {
-      position: absolute;
-      top: 30px;
-      right: 32px;
-      z-index: 2;
-    }
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
-      max-height: max(15rem, calc(100svh - 21rem));
+      max-height: max(15rem, calc(100svh - 21rem - var(--units-bar, 0rem)));
     }
   }
-  .viewer-back {
-    justify-self: start;
-    min-height: 44px;
-    border: 0;
-    background: none;
-    padding: 0;
-    color: var(--blue-ink);
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .viewer-back:hover {
-    color: var(--on-panel-solid);
-  }
-  .viewer-cta {
-    display: inline-flex;
-    border: 0;
-    cursor: pointer;
-    min-height: 44px;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 0 20px;
-    border-radius: 14px;
-    background: #3d4bff;
-    color: #fff;
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-  .viewer-cta:hover {
-    filter: brightness(1.1);
-  }
-
   @supports not (height: 1svh) {
     .viewer {
       --viewer-photo-h: 13rem;
@@ -692,9 +600,8 @@
     .viewer-cols[data-variants] .viewer-switcher {
       order: -1;
     }
-    /* De l'air entre les photos (ou leurs cases vides) et la fiche qui suit (06/12, « trop collés »). */
-    .viewer-cols[data-variants] .viewer-media,
-    .viewer-cols[data-variants] .viewer-media-empty {
+    /* De l'air entre les photos et la fiche qui suit (06/12, « trop collés »). */
+    .viewer-cols .viewer-media {
       margin-bottom: 20px;
     }
   }
@@ -712,18 +619,15 @@
     .viewer-cols:not([data-variants]) .viewer-switcher {
       order: -1;
     }
-    .viewer-cols:not([data-variants]):has(.viewer-switcher) .viewer-back {
-      margin: 8px 0;
-    }
   }
   .viewer-photo {
     position: relative;
   }
-  /* La couleur, en pastille posée à côté du PC. */
+  /* La couleur, en pastille posée à côté du PC. À gauche : la loupe est à droite, à une hauteur qui dépend de la photo. */
   .viewer-photo-color {
     position: absolute;
     top: 8px;
-    right: 8px;
+    left: 8px;
     z-index: 2;
     padding: 4px 10px;
     border: 1px solid var(--line);
@@ -815,6 +719,34 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: rgb(var(--on-panel) / 0.85);
+    text-wrap: balance;
+  }
+  .viewer-switcher small b {
+    font-weight: inherit;
+    white-space: nowrap;
+  }
+  /* Sur ordinateur (23/12) : la barre tient sur une ligne. Smartphones, plusieurs occasions de la même couleur : la fiche lui rend
+     sa hauteur (54 px de barre + 16 px d'écart) pour que tout reste dans l'écran à l'arrivée. */
+  @media (min-width: 1024px) {
+    .viewer-units:has(.viewer-switcher) {
+      --units-bar: 4.375rem;
+    }
+    .viewer-switcher:has(small) {
+      flex-wrap: nowrap;
+      gap: 14px;
+    }
+    .viewer-switcher:has(small) span {
+      flex: none;
+      margin-left: auto;
+    }
+    .viewer-switcher small {
+      width: auto;
+      margin-right: auto;
+      font-size: 0.8125rem;
+    }
+    .viewer-switcher button:last-of-type {
+      order: 1;
+    }
   }
   @keyframes viewer-switcher-pop {
     from {
@@ -832,6 +764,10 @@
   @media (max-width: 767px) {
     .viewer:has(.viewer-cols[data-variants]) {
       --viewer-photo-h: 16rem;
+    }
+    /* Une occasion a ses pastilles d'état en plus : la photo rend cette hauteur, pour que le prix reste à l'écran à l'arrivée. */
+    .viewer:has(.viewer-cols[data-variants] .condition-pills) {
+      --viewer-photo-h: 14rem;
     }
   }
   /* Ordinateur : la photo est le sujet (05/12, capture de Mehdi : le PC était minuscule). Elle prend toute la largeur de sa
@@ -881,17 +817,6 @@
     }
     .viewer-cols[data-variants] .viewer-unit {
       margin-bottom: 0;
-    }
-    .viewer-cols[data-variants] .viewer-media-empty {
-      margin-block: 4px;
-      padding-block: 8px;
-    }
-    .viewer-cols[data-variants] .viewer-media-empty span {
-      width: 44px;
-      height: 44px;
-    }
-    .viewer-cols[data-variants] .viewer-media-empty p {
-      display: none;
     }
   }
   /* Fenêtre basse : un peu moins d'air entre le nom, le choix et le contenu, pour que le bloc reste entier. */

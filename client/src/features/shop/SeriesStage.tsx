@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { PhoneIcon } from "@/components/ui/icons";
 import { seriesLayout } from "./seriesLayout";
-import SeriesTear from "./SeriesTear";
+import { sharpestCover } from "./ripple";
+import SeriesRipple from "./SeriesRipple";
+import { phoneChips } from "./stageChips";
 
 // Au-delà, les pastilles sont comptées (« + 6 ») : un ThinkPad a 18 modèles.
 const SHOWN_CHIPS = 5;
@@ -16,10 +18,8 @@ export type StageItem = {
   slug: string;
   name: string;
   soldOut: boolean;
-  // « 3 modèles », sur téléphone : l'affiche y est trop petite pour les pastilles.
-  count: string;
   chips: string[];
-  // L'image, qui remplit son parent. `hasCover` : une vraie affiche, une seule image que l'on peut déchirer.
+  // L'image, qui remplit son parent. `hasCover` : une vraie affiche, une seule image que l'eau peut déformer.
   cover: (sizes: string, priority?: boolean) => ReactNode;
   hasCover: boolean;
 };
@@ -27,12 +27,12 @@ export type StageItem = {
 // Le bas de la grande affiche : le nom, les pastilles et le bouton.
 function Caption({ item }: { item: StageItem }) {
   const extra = item.chips.length - SHOWN_CHIPS;
+  const phone = phoneChips(item.name, item.chips);
   return (
     <div className="stage-caption">
-      <div className="min-w-0 space-y-0.5 md:space-y-2.5">
+      <div className="stage-names min-w-0 flex-1 space-y-1 md:space-y-2.5">
         {/* Les affiches de PC et de tablettes ne portent pas le nom de la série. */}
         <h2 className="truncate text-xl leading-tight font-extrabold md:text-3xl xl:text-4xl">{item.name}</h2>
-        <span className="text-xs font-semibold md:hidden">{item.count}</span>
         <ul className="flex min-w-0 flex-wrap gap-1.5 max-md:hidden">
           {[
             ...item.chips.slice(0, SHOWN_CHIPS),
@@ -46,13 +46,19 @@ function Caption({ item }: { item: StageItem }) {
             </li>
           ))}
         </ul>
+        {/* Sur téléphone : la même chose sur une seule ligne, à la taille qui la fait tenir (stageChips.ts). */}
+        <ul className="stage-chips md:hidden" style={{ "--line": phone.width } as CSSProperties}>
+          {phone.chips.map((chip) => (
+            <li key={chip}>{chip}</li>
+          ))}
+        </ul>
       </div>
       {item.soldOut ? (
         <span className="shrink-0 rounded-full bg-[#d61f45] px-3 py-1 text-xs font-bold md:px-4 md:py-2 md:text-sm">
           Épuisé
         </span>
       ) : (
-        <span className="btn btn-primary btn-calm shrink-0 max-md:min-h-0 max-md:px-3 max-md:py-1.5 max-md:text-xs">
+        <span className="btn btn-primary btn-calm shrink-0 max-md:min-h-0 max-md:px-2 max-md:py-1.5 max-md:text-[0.625rem]">
           Découvrir
         </span>
       )}
@@ -62,7 +68,8 @@ function Caption({ item }: { item: StageItem }) {
 
 // La vitrine des séries (23/12, demande de Mehdi : mieux qu'une grille, et tout à l'écran dès l'arrivée). La grande affiche
 // ouvre la série, et sa couleur éclaire le conteneur ; à côté (ordinateur) ou dessous (téléphone, tablette), toutes les
-// séries en mini-affiches : toucher l'une d'elles déchire la grande et la révèle derrière. Les tailles sont dans
+// séries en mini-affiches : toucher l'une d'elles change la grande en elle, comme dans l'eau ; toucher celle déjà en grand
+// ouvre la série, comme « Découvrir ». Les tailles sont dans
 // series-stage.css. Donner une `key` par marque, pour repartir de la première.
 export default function SeriesStage({ label, series, hrefOf }: { label: string; series: StageItem[]; hrefOf: (slug: string) => string }) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -70,8 +77,11 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
   const [seen, setSeen] = useState<string[]>([]);
   // La série d'avant : sa lumière s'éteint pendant que la nouvelle s'allume.
   const [previous, setPrevious] = useState<string | null>(null);
-  // L'affiche en train d'être déchirée ; `null` : aucune.
-  const [torn, setTorn] = useState<{ image: HTMLImageElement; id: number } | null>(null);
+  // L'affiche en train de se changer en la nouvelle ; `null` : aucune.
+  const [leaving, setLeaving] = useState<{ image: HTMLImageElement; id: number } | null>(null);
+
+  // Le lien de la grande affiche (absent si elle est épuisée).
+  const bigLink = useRef<HTMLAnchorElement>(null);
 
   // Un filtre peut retirer la série choisie : retour à la première encore en vente.
   const active =
@@ -94,14 +104,19 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
   const isLoaded = (slug: string, index: number) =>
     Math.abs(index - at) <= 2 || seen.includes(slug);
 
-  // Au passage de la souris, la grande image se charge : elle est prête, derrière, quand l'affiche se déchire.
+  // Au passage de la souris, la grande image se charge : elle est prête quand l'onde part.
   function preload(slug: string) {
     if (!seen.includes(slug)) setSeen([...seen, slug]);
   }
 
-  // Animations réduites : simple fondu, sans déchirure.
+  // Animations réduites : simple fondu, sans onde.
   function show(one: StageItem, thumb: HTMLElement) {
-    if (!active || one === active) return;
+    if (!active) return;
+    // Déjà en grand : on clique le vrai lien, pour garder la transition de page (ShopPageTransition n'écoute que les liens).
+    if (one === active) {
+      bigLink.current?.click();
+      return;
+    }
     setPicked(one.slug);
     setPrevious(active.slug);
     setSeen((before) => [...new Set([...before, active.slug, one.slug])]);
@@ -109,9 +124,8 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
     const screen = thumb.closest(".series-stage")?.querySelector(".stage-screen");
     // Sur un petit écran déjà défilé, la grande affiche peut être cachée sous les filtres : elle revient.
     screen?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
-    // L'affiche à déchirer : la plus nette des images déjà chargées de la scène (la grande est écrite après la petite).
-    const image = [...(screen?.querySelectorAll<HTMLImageElement>(".stage-cover[data-on] img") ?? [])].filter((img) => img.complete && img.naturalWidth > 0).at(-1);
-    setTorn(calm || !image || !active.hasCover ? null : { image, id: (torn?.id ?? 0) + 1 });
+    const image = sharpestCover(screen);
+    setLeaving(calm || !image || !active.hasCover ? null : { image, id: (leaving?.id ?? 0) + 1 });
   }
 
   const scene = (
@@ -130,8 +144,8 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
         ) : null,
       )}
       <Caption item={active} />
-      {/* Une nouvelle `key` relance la déchirure à chaque clic. */}
-      {torn ? <SeriesTear key={torn.id} image={torn.image} onDone={() => setTorn(null)} /> : null}
+      {/* Une nouvelle `key` relance l'onde à chaque clic. */}
+      {leaving ? <SeriesRipple key={leaving.id} image={leaving.image} morph={active.hasCover} onDone={() => setLeaving(null)} /> : null}
     </>
   );
 
@@ -162,6 +176,7 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
           <div className="stage-screen">{scene}</div>
         ) : (
           <Link
+            ref={bigLink}
             href={hrefOf(active.slug)}
             aria-label={`Découvrir : ${active.name}`}
             className="stage-screen"
@@ -180,6 +195,7 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
                   data-on={one === active || undefined}
                   data-sold-out={one.soldOut || undefined}
                   aria-pressed={one === active}
+                  aria-label={one === active && !one.soldOut ? `Découvrir : ${one.name}` : undefined}
                   onPointerEnter={() => preload(one.slug)}
                   onClick={(event) => show(one, event.currentTarget)}
                 >

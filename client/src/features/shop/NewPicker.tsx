@@ -66,8 +66,10 @@ export default function NewPicker({
   // Deux neufs identiques mais d'origines différentes : l'origine se choisit, en dernier.
   const pickable = withOriginOption(variants);
   const fixed = fixedOptions(modelVariants ?? variants);
+  // Dans la visionneuse, le stockage est toujours montré, même quand il n'y en a qu'un (23/12, demande de Mehdi) : avec le nombre
+  // en stock, il garde la même place sur toutes les fiches.
   const keys = [
-    ...optionKeys(variants, kind, colorChosen ? "Couleur" : undefined).filter((key) => !(key in fixed)),
+    ...optionKeys(variants, kind, colorChosen ? "Couleur" : undefined).filter((key) => !(key in fixed) || (colorChosen && key === "Stockage")),
     ...(pickable === variants ? [] : [ORIGIN_KEY]),
   ];
   // Les options de la variante visée (même rang dans `pickable` et dans `variants`), l'origine comprise.
@@ -152,7 +154,7 @@ export default function NewPicker({
       {colorChosen ? null : options}
 
       {/* La fiche du neuf choisi : la même structure que celle d'une occasion (NewCard). */}
-      {current ? <NewCard variant={current} palette={palette} specs={specs} budgeted={device} options={colorChosen ? options : undefined} /> : null}
+      {current ? <NewCard variant={current} palette={palette} specs={specs} budgeted={device} options={colorChosen && options.length > 0 ? options : undefined} /> : null}
     </div>
   );
 }

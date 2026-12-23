@@ -10,10 +10,9 @@ import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import {
   alternatives,
-  availabilityLines,
   isAvailable,
   requestedVariant,
-  startView,
+  startIndex,
   type ViewerParams,
   viewerColors,
   viewerSearch,
@@ -25,9 +24,10 @@ import type { JourneyCondition } from "./journey";
 import { colorVariants } from "./variantChoice";
 import { galleryOf, shownMedia } from "./variantMediaRules";
 import VariantMediaStrip, { MediaLightbox, ZoomButton } from "./VariantMediaStrip";
-import { BudgetControl } from "./BudgetNote";
-import { inBudget, priceOutOfBudget } from "./budget";
+import { priceOutOfBudget } from "./budget";
 import { useBudget } from "./useBudget";
+import ColorRipple from "./ColorRipple";
+import SoldOutColor from "./SoldOutColor";
 import ViewerOffers from "./ViewerOffers";
 
 // La visionneuse de couleurs (25/11, demande de Mehdi) : l'étape Couleur n'est pas qu'une étape d'achat,
@@ -37,8 +37,8 @@ import ViewerOffers from "./ViewerOffers";
 // Neuf scellé ou Occasion se choisit avant cette page (18/12, demande de Mehdi) : les couleurs assombries et la
 // disponibilité suivent l'état de l'adresse.
 // La logique (couleurs, texte, indices) est dans colorViewerRules.ts ; ici, le geste et le fondu.
-// Deux modes à droite du téléphone (25/11, demande de Mehdi) : « couleurs » (nom, pastilles, disponibilité) et
-// « offres » (le choix d'achat de la couleur, voir ViewerOffers). Le téléphone ne bouge pas de l'un à l'autre.
+// Une seule étape (23/12, demande de Mehdi) : les ronds de couleur sont sous la photo, et à côté on a directement les offres de
+// la couleur (ViewerOffers), ou « pas disponible » et les couleurs en stock. Avant, il fallait choisir la couleur, puis ouvrir ses offres.
 
 // `index` : la couleur que porte la couche, pour assombrir la photo selon l'état choisi (qui change sans refaire le fondu).
 type Layer = { src: string; alt: string; index: number };
@@ -48,16 +48,15 @@ export default function ColorViewer({
   palette,
   params,
   condition,
-  onOffersChange,
+  onColorChange,
 }: {
   product: ProductDetail;
   palette: Palette;
   params: ViewerParams;
   // Neuf scellé ou Occasion, choisi avant cette page (18/12) : il ne change plus ici.
   condition: JourneyCondition;
-  // Prévenu quand les offres s'ouvrent ou se ferment (et au départ) : la page cache alors son tableau de caractéristiques, déjà
-  // fondu dans la carte de l'appareil (ColorsExplorer).
-  onOffersChange?: (offers: JourneyCondition | null, color: string | null) => void;
+  // Prévenu de la couleur montrée (null : elle n'est pas en stock), au départ puis à chaque changement.
+  onColorChange?: (color: string | null) => void;
 }) {
   const colors = useMemo(() => viewerColors(product), [product]);
   const budget = useBudget();
@@ -76,22 +75,20 @@ export default function ColorViewer({
     return Boolean(one?.photoUrl) && !isAvailable(one, condition);
   };
 
-  // Où l'on démarre : une couleur à regarder, ou les offres d'une couleur si l'adresse le demande.
-  const [start] = useState(() => startView(product, colors, condition, params));
-  const [index, setIndex] = useState(start.index);
-  // L'état dont on voit les offres ; null = le mode couleurs.
-  const [offers, setOffers] = useState<JourneyCondition | null>(start.offers);
+  const [start] = useState(() => startIndex(colors, condition, params));
+  const [index, setIndex] = useState(start);
+  // En stock : ses offres sont à côté de la photo. Ce n'est pas un état à part : il se déduit de la couleur montrée.
+  const available = colors.length > 0 && isAvailable(colors[index], condition);
   useEffect(() => {
-    onOffersChange?.(offers, offers === null ? null : (colors[index]?.name ?? null));
+    onColorChange?.(available ? colors[index].name : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offers, index]);
+  }, [index, available]);
   // La variante dont les photos et la vidéo sont montrées sous le téléphone (26/11) : celle choisie dans les offres, ou
-  // celle d'un lien de story (`?variante=`). Aucune au mode couleurs : les médias suivent la variante, jamais la couleur.
+  // celle d'un lien de story (`?variante=`). Aucune pour une couleur épuisée : les médias suivent la variante, jamais la couleur.
   const [shownReference, setShownReference] = useState<string | null>(() => requestedVariant(product, colors, condition, params));
-  // La variante choisie dans la liste de l'écran de la couleur (null : la première). Un choix d'une autre couleur est ignoré.
   const [direction, setDirection] = useState<1 | -1>(1);
   // Deux couches pour le fondu : la nouvelle photo se charge dans la couche cachée, puis passe devant.
-  const [layers, setLayers] = useState<[Layer, Layer]>(() => [layerOf(start.index), layerOf(0)]);
+  const [layers, setLayers] = useState<[Layer, Layer]>(() => [layerOf(start), layerOf(0)]);
   const [front, setFront] = useState<0 | 1>(0);
   const [waiting, setWaiting] = useState<0 | 1 | null>(null);
   const frontRef = useRef<0 | 1>(0);
@@ -106,17 +103,40 @@ export default function ColorViewer({
   const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Précharger toutes les photos : le premier fondu ne doit pas attendre une image.
+  // L'eau d'une couleur à l'autre (ColorRipple) ; null : rien en cours.
+  const [ripple, setRipple] = useState<{ id: number; before: HTMLImageElement; after: HTMLImageElement; from: number } | null>(null);
+  // Les photos préchargées, et celle qui est devant : l'eau part de l'une vers l'autre.
+  const photos = useRef(new Map<string, HTMLImageElement>());
+  const shown = useRef<Layer>(layers[0]);
+
+  // Précharger toutes les photos : le premier passage ne doit pas attendre une image. `crossOrigin` : sans lui, le navigateur
+  // interdit à l'eau de lire une photo qui vient de Cloudinary.
   useEffect(() => {
     colors.forEach((_, i) => {
       const image = new window.Image();
+      image.crossOrigin = "anonymous";
       image.src = photoOf(i);
+      photos.current.set(photoOf(i), image);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colors]);
 
-  // La photo demandée passe devant, l'ancienne s'efface.
-  function flip(layer: 0 | 1) {
+  // De quoi jouer l'eau, ou null (le fondu suffit) : une photo pas encore préchargée, ou des animations réduites.
+  function water(old: Layer, next: Layer) {
+    const before = photos.current.get(old.src);
+    const after = photos.current.get(next.src);
+    if (!before?.naturalWidth || !after?.naturalWidth || old.src === next.src || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+    // L'onde part du bas, du côté du rond choisi.
+    const frame = layerRefs.current[0]?.parentElement?.getBoundingClientRect();
+    const dot = dotRefs.current[next.index]?.getBoundingClientRect();
+    const from = frame && dot ? (dot.left + dot.width / 2 - frame.left) / frame.width - 0.5 : 0;
+    return { id: change.current, before, after, from: Math.max(-0.5, Math.min(0.5, from)) };
+  }
+
+  // La photo demandée passe devant, l'ancienne s'efface (sous l'eau, qui la remplace le temps du passage).
+  function flip(layer: 0 | 1, incoming: Layer) {
+    setRipple(water(shown.current, incoming));
+    shown.current = incoming;
     // Lire la géométrie de la couche force le navigateur à calculer son style de départ (`data-wait`, le
     // décalage du côté du geste) avant qu'elle ne passe devant : sans cela, en production, une photo déjà
     // en cache pouvait partir de la position de sortie et arriver du mauvais côté.
@@ -141,47 +161,26 @@ export default function ColorViewer({
     pending.current = alreadyThere ? null : { layer, src: new URL(incoming.src, window.location.href).href };
     setDirection(dir);
     setIndex(target);
+    // Les offres de la nouvelle couleur diront laquelle de ses variantes est montrée (`onShow`).
+    setShownReference(null);
     setWaiting(layer);
     setLayers((prev) => (layer === 0 ? [incoming, prev[1]] : [prev[0], incoming]));
     if (alreadyThere) {
       window.setTimeout(() => {
-        if (change.current === mine) flip(layer);
+        if (change.current === mine) flip(layer, incoming);
       }, 40);
     }
     // La couleur affichée est dans l'adresse (lien à partager, « précédent »), sans empiler d'historique.
-    writeAddress(colors[target].name, false);
+    writeAddress(colors[target].name);
   }
 
-  // L'adresse suit l'affichage (état, couleur regardée, ou offres ouvertes), sans empiler d'historique.
-  function writeAddress(name: string, offersOpen: boolean) {
+  // L'adresse suit l'affichage, sans empiler d'historique : l'état, la couleur, et la variante choisie (Occasion 2…). Copier le
+  // lien ramène sur ce même appareil.
+  function writeAddress(name: string, reference?: string) {
     const url = new URL(window.location.href);
-    url.search = viewerSearch(url.search.slice(1), name, offersOpen, condition);
+    const search = viewerSearch(url.search.slice(1), name, condition);
+    url.search = reference ? withVariant(search, reference) : search;
     window.history.replaceState(null, "", url);
-  }
-
-  // La variante choisie (Occasion 2…) est dans l'adresse : copier le lien ramène sur ce même appareil.
-  function writeVariant(reference: string) {
-    const url = new URL(window.location.href);
-    url.search = withVariant(url.search.slice(1), reference);
-    window.history.replaceState(null, "", url);
-  }
-
-  function openOffers(one: JourneyCondition) {
-    // Les offres s'ouvrent sur la variante la moins chère de cet état : le choix entre les variantes (Occasion 1, 2…) se fait
-    // dans les offres, une fois la couleur choisie (29/11, remarque de Mehdi), plus sur l'écran des couleurs.
-    const list = colorVariants(product, colors[index].name, one);
-    const first = list.find((variant) => budget && inBudget(variant.price, budget)) ?? list[0];
-    setShownReference(first ? first.reference : null);
-    setOffers(one);
-    writeAddress(colors[index].name, true);
-  }
-
-  // Retour aux couleurs : le focus va sur la pastille de la couleur, le bouton qu'on vient de cliquer disparaît.
-  function closeOffers() {
-    setShownReference(null);
-    setOffers(null);
-    writeAddress(colors[index].name, false);
-    window.setTimeout(() => dotRefs.current[index]?.focus(), 0);
   }
 
   function pick(target: number) {
@@ -194,7 +193,7 @@ export default function ColorViewer({
   function loaded(layer: 0 | 1, element: HTMLImageElement) {
     const wanted = pending.current;
     if (wanted && wanted.layer === layer && element.src === wanted.src) {
-      flip(layer);
+      flip(layer, layers[layer]);
     }
   }
 
@@ -212,14 +211,10 @@ export default function ColorViewer({
 
   const color = colors[index];
   const swatch = (name: string) => swatchOf(name, palette) ?? "#888888";
-  const lines = availabilityLines(product.slug, color, condition);
   const others = alternatives(colors, condition, index);
-  const unavailable = !isAvailable(color, condition);
   // Une couleur dont aucun appareil en stock ne rentre dans le budget est grisée, pas cachée.
   const outOfBudget = (name: string) => priceOutOfBudget(colorVariants(product, name, condition).filter((variant) => variant.stock > 0).map((variant) => variant.price), budget);
-  // Les photos et la story sous le téléphone sont celles d'UN appareil : elles n'apparaissent que dans les offres, pour la
-  // variante choisie (`shownReference`, null sur l'écran des couleurs). Avant le 18/12, l'écran des couleurs montrait celles
-  // de la moins chère : avec plusieurs occasions d'une même couleur, on voyait les photos d'un appareil pas encore choisi.
+  // Les photos et la story sous le téléphone sont celles d'UN appareil : la variante choisie (`shownReference`).
   const main = color.photoUrl ? stagePhoto(color.photoUrl) : null;
   const media = shownMedia(product.variants, shownReference);
   const mediaLabel = `${product.name}, ${color.name}`;
@@ -270,120 +265,81 @@ export default function ColorViewer({
                 />
               </div>
             ))}
+            {ripple ? <ColorRipple key={ripple.id} before={ripple.before} after={ripple.after} from={ripple.from} onDone={() => setRipple(null)} /> : null}
             {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
           </div>
 
-          {/* Sous le téléphone : les photos et la story de la variante. Les cases vides (« à venir ») seulement dans les offres. */}
-          <VariantMediaStrip media={media} label={mediaLabel} placeholder={offers !== null} onOpen={() => setZoom(main ? 1 : 0)} />
+          {/* Les couleurs, toujours sous la photo. Une seule couleur : rien à choisir. */}
+          {colors.length > 1 ? (
+            <div className="viewer-dots" role="radiogroup" aria-label="Couleur" onKeyDown={onDotsKey}>
+              {colors.map((one, i) => {
+                const off = !isAvailable(one, condition);
+                // Le nombre de variantes de cette couleur, sur le rond, façon notification (18/12).
+                const variants = one[condition]?.count ?? 0;
+                return (
+                  <button
+                    key={one.name}
+                    ref={(element) => {
+                      dotRefs.current[i] = element;
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={i === index}
+                    aria-label={`${one.name}${off ? ", indisponible" : ""}${variants ? `, ${variants} variante${variants > 1 ? "s" : ""}` : ""}`}
+                    title={one.name}
+                    tabIndex={i === index ? 0 : -1}
+                    data-dim={off ? "" : undefined}
+                    className={`viewer-dot ${outOfBudget(one.name) ? "out-of-budget" : ""}`}
+                    style={{ backgroundColor: swatch(one.name) }}
+                    onClick={() => pick(i)}
+                  >
+                    {variants > 0 ? (
+                      <span className="viewer-dot-count" aria-hidden="true">
+                        {variants}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {/* Sous le téléphone : les photos et la story de la variante. */}
+          <VariantMediaStrip media={media} label={mediaLabel} onOpen={() => setZoom(main ? 1 : 0)} />
           {zoom !== null ? <MediaLightbox media={galleryOf(main, media)} start={zoom} label={mediaLabel} onClose={() => setZoom(null)} /> : null}
         </div>
 
         <div className="viewer-info">
-          {offers ? (
-            // `key` : changer de couleur ou d'état repart d'un choix neuf (stockage, tri).
+          {available ? (
+            // `key` : changer de couleur repart d'un choix neuf (stockage, tri).
             <ViewerOffers
-              key={`${color.name}-${offers}`}
+              key={color.name}
               product={product}
               colorName={color.name}
-              condition={offers}
+              condition={condition}
               palette={palette}
               shownReference={shownReference}
               onShow={(variant) => {
                 setShownReference(variant.reference);
-                writeVariant(variant.reference);
+                writeAddress(color.name, variant.reference);
               }}
-              onBack={closeOffers}
             />
           ) : (
-            <>
-              <p className="viewer-name" aria-live="polite">
-                {color.name}
-              </p>
-              <p className="viewer-count">
-                {index + 1} / {colors.length}
-              </p>
-              <div className="viewer-dots" role="radiogroup" aria-label="Couleur" onKeyDown={onDotsKey}>
-                {colors.map((one, i) => {
-                  const off = !isAvailable(one, condition);
-                  // Le nombre de variantes de cette couleur, sur le rond, façon notification (18/12).
-                  const variants = one[condition]?.count ?? 0;
-                  return (
-                    <button
-                      key={one.name}
-                      ref={(element) => {
-                        dotRefs.current[i] = element;
-                      }}
-                      type="button"
-                      role="radio"
-                      aria-checked={i === index}
-                      aria-label={`${one.name}${off ? ", indisponible" : ""}${variants ? `, ${variants} variante${variants > 1 ? "s" : ""}` : ""}`}
-                      title={one.name}
-                      tabIndex={i === index ? 0 : -1}
-                      data-dim={off ? "" : undefined}
-                      className={`viewer-dot ${outOfBudget(one.name) ? "out-of-budget" : ""}`}
-                      style={{ backgroundColor: swatch(one.name) }}
-                      onClick={() => pick(i)}
-                    >
-                      {variants > 0 ? (
-                        <span className="viewer-dot-count" aria-hidden="true">
-                          {variants}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="viewer-avail">
-                {lines[0].available ? (
-                  <>
-                    <span className="viewer-badge" data-ok="">
-                      Disponible en {lines[0].label.toLowerCase()}
-                    </span>
-                    <p className="viewer-text">{lines[0].text}</p>
-                    {outOfBudget(color.name) ? (
-                      <div className="viewer-hint budget-text">
-                        Hors de votre budget. <BudgetControl variant="link" />
-                      </div>
-                    ) : null}
-                    <button type="button" className="viewer-cta" onClick={() => openOffers(lines[0].condition)}>
-                      Voir les offres en {color.name} →
-                    </button>
-                  </>
-                ) : (
-                  <span className="viewer-badge">Pas disponible pour le moment</span>
-                )}
-                {unavailable && others.length > 0 ? (
-                  <p className="viewer-hint">
-                    Disponibles en {lines[0].label.toLowerCase()} :{" "}
-                    {others.map((other, i) => (
-                      <span key={other.name}>
-                        {i > 0 ? " · " : ""}
-                        {/* Ce bouton disparaît dès qu'on choisit : le focus va sur la pastille de la couleur choisie. */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            pick(other.index);
-                            dotRefs.current[other.index]?.focus();
-                          }}
-                        >
-                          {other.name}
-                        </button>
-                      </span>
-                    ))}
-                  </p>
-                ) : null}
-              </div>
-              {/* Ordinateur seulement : remplit la colonne de droite. Sur téléphone, la même phrase est sous le conteneur (ProductFacts). */}
-              <p className="viewer-desc">{product.description}</p>
-              {/* Ordinateur seulement (02/12, remarque de Mehdi : la dernière étape paraissait vide, sans répéter ce que la
-                  page dit déjà) : deux assurances d'achat qui ne figurent nulle part ailleurs sur cette page (les
-                  caractéristiques, elles, sont dans le tableau dessous ou dans la carte). */}
-              <ul className="viewer-assure">
-                <li>Livraison partout en Algérie</li>
-                <li>Paiement à la livraison</li>
-              </ul>
-            </>
+            <SoldOutColor
+              slug={product.slug}
+              color={color}
+              condition={condition}
+              others={others.map((other) => ({ color: colors[other.index], index: other.index }))}
+              photoOf={photoOf}
+              outOfBudget={outOfBudget}
+              onPick={(target) => {
+                pick(target);
+                // La carte cliquée disparaît : le focus va sur le rond de la couleur choisie, et la photo revient à l'écran
+                // (sur téléphone, les dernières cartes sont bien plus bas).
+                dotRefs.current[target]?.focus({ preventScroll: true });
+                layerRefs.current[0]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+              }}
+            />
           )}
         </div>
       </div>
