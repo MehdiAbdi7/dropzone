@@ -21,8 +21,9 @@
   --red: #d4143a; /* 5,3:1 sur blanc */
   --red-soft: rgb(212 20 58 / 0.08);
   --on-red: #ffffff; /* blanc sur ce rouge : 5,3:1 */
-  --amber: #8a5200; /* 6,4:1 sur blanc */
-  --amber-soft: rgb(138 82 0 / 0.08);
+  --gold: #dc9d00; /* le doré des défauts (23/12, demande de Mehdi : le marron était trop foncé) : points et icônes, pas du texte */
+  --amber: #8f6a00; /* le même doré assez foncé pour du texte : 5:1 sur blanc */
+  --amber-soft: rgb(220 157 0 / 0.14);
   /* La jauge de la batterie (30/11) : vert de 80 à 89 %, vert foncé de 90 à 100 %, jaune sous 80 %. Des remplissages, pas du texte. */
   --green: #2fb36a;
   --green-deep: #0f7a3c;
@@ -98,6 +99,7 @@
   --red: #ff2e4d; /* texte rouge : 5,8:1 sur le fond, 5,2:1 sur surface */
   --red-soft: rgb(255 46 77 / 0.12);
   --on-red: #000000; /* noir sur rouge néon : 5,8:1 (le blanc n'y fait que 3,6:1) */
+  --gold: #ffb547;
   --amber: #ffb547; /* défauts visibles : 11:1 sur le fond */
   --amber-soft: rgb(255 181 71 / 0.1);
   --green: #3ecf7a;

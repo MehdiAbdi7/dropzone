@@ -103,14 +103,14 @@ export default function DeviceDiagram({
       {defects.map((zone) => {
         const dot = dotOf(zone);
         return dot ? (
-          <circle key={zone} cx={dot[0]} cy={dot[1]} r={6} fill="var(--amber)" stroke="var(--surface)" strokeWidth={2} />
+          <circle key={zone} cx={dot[0]} cy={dot[1]} r={6} fill="var(--gold)" stroke="var(--surface)" strokeWidth={2} />
         ) : null;
       })}
       {replacedDots.map((dot) => (
         <circle key={`part-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={6} fill="var(--blue)" stroke="var(--surface)" strokeWidth={2} />
       ))}
       {defectDots.map((dot) => (
-        <circle key={`defect-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={6} fill="var(--amber)" stroke="var(--surface)" strokeWidth={2} />
+        <circle key={`defect-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={6} fill="var(--gold)" stroke="var(--surface)" strokeWidth={2} />
       ))}
       {activeDot ? (
         <circle cx={activeDot.x} cy={activeDot.y} r={10} fill="none" stroke="var(--ink)" strokeWidth={2} strokeDasharray="3 2" />

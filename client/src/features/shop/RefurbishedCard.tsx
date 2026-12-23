@@ -128,7 +128,7 @@ export default function RefurbishedCard({
               })}
               {variant.defects.map((defect) => (
                 <li key={defect} className="flex items-baseline gap-2">
-                  <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full bg-amber" />
+                  <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full bg-gold" />
                   <span>{defect}</span>
                 </li>
               ))}
