@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
+import { useId, useState, type FormEvent } from "react";
 import {
   useReservationSettingsQuery,
   useSaveReservationSettingsMutation,
@@ -76,12 +77,7 @@ export default function SettingsPage() {
       {/* Monté une fois les horaires lus : il part des valeurs enregistrées, puis garde les
           siennes (après un enregistrement, ce sont les mêmes que celles de l'API). */}
       <EditDialog open={open === "hours"} title="Horaires du magasin" size="sm" onClose={close}>
-        {data ? (
-          <div className="space-y-4">
-            <DayHoursForm usual={data} />
-            <HoursForm initial={data} />
-          </div>
-        ) : null}
+        {data ? <HoursSettings hours={data} /> : null}
       </EditDialog>
       {isAdmin ? (
         <EditDialog open={open === "reservation"} title="Réservation au magasin" size="sm" onClose={close}>
@@ -97,6 +93,25 @@ export default function SettingsPage() {
       <EditDialog open={open === "invoice"} title="Facture" onClose={close}>
         <InvoiceSettingsSection />
       </EditDialog>
+    </div>
+  );
+}
+
+// Deux réglages dans la même fenêtre : la semaine habituelle, ou un jour qui ne la suit pas. Un à la fois, pour qu'un
+// seul bouton d'enregistrement soit à l'écran.
+function HoursSettings({ hours }: { hours: StoreHours }) {
+  const [tab, setTab] = useState<"week" | "day">("week");
+  return (
+    <div className="space-y-4">
+      <div role="group" aria-label="Horaires à régler" className="segmented">
+        <button type="button" aria-pressed={tab === "week"} onClick={() => setTab("week")}>
+          La semaine
+        </button>
+        <button type="button" aria-pressed={tab === "day"} onClick={() => setTab("day")}>
+          Un jour précis
+        </button>
+      </div>
+      {tab === "week" ? <HoursForm initial={hours} /> : <DayHoursForm usual={hours} />}
     </div>
   );
 }
@@ -128,15 +143,13 @@ function DayHoursForm({ usual }: { usual: StoreHours }) {
     save({ date, openingTime, closingTime });
   };
   const failure = error ?? removal.error;
+  const formId = useId();
 
   return (
-    <form onSubmit={submit} className="card space-y-4 p-5">
-      <div>
-        <h2 className="text-lg">Horaires d&apos;un jour précis</h2>
-        <p className="text-sm text-ink-muted">
-          Pour aujourd&apos;hui ou un autre jour. Les créneaux de réservation et la fermeture de la caisse les suivent.
-        </p>
-      </div>
+    <form id={formId} onSubmit={submit} className="space-y-4" aria-label="Horaires d'un jour précis">
+      <p className="text-sm text-ink-muted">
+        Pour aujourd&apos;hui ou un autre jour. Les créneaux de réservation et la fermeture de la caisse les suivent.
+      </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="space-y-1 text-sm font-semibold">
           <span className="block">Jour</span>
@@ -154,19 +167,21 @@ function DayHoursForm({ usual }: { usual: StoreHours }) {
           </label>
         ))}
       </div>
-      {failure ? (
-        <p role="alert" className="field-error">
-          {errorMessage(failure)}
-        </p>
-      ) : null}
-      {isSuccess ? (
-        <p role="status" className="text-sm font-semibold">
-          Horaires du jour enregistrés.
-        </p>
-      ) : null}
-      <button type="submit" className="btn btn-primary" disabled={isLoading || !date}>
-        Enregistrer ce jour
-      </button>
+      <DialogFooter>
+        {failure ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(failure)}
+          </p>
+        ) : null}
+        {isSuccess ? (
+          <p role="status" className="w-full text-sm font-semibold">
+            Horaires du jour enregistrés.
+          </p>
+        ) : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || !date}>
+          Enregistrer ce jour
+        </button>
+      </DialogFooter>
       {usual.days?.length ? (
         <ul className="divide-y divide-line text-sm">
           {usual.days.map((day) => (
@@ -207,19 +222,18 @@ function HoursForm({ initial }: { initial: StoreHours }) {
     });
   };
 
+  const formId = useId();
+
   return (
-    <form onSubmit={submit} className="card space-y-5 p-5">
-      <div>
-        <h2 className="text-lg">Horaires de la semaine</h2>
-        <p className="text-sm text-ink-muted">
-          Chaque jour a ses heures. Décochez un jour fermé. Les clients réservent un créneau toutes les 30 minutes, à partir de
-          l&apos;ouverture.
-        </p>
-      </div>
+    <form id={formId} onSubmit={submit} className="space-y-3" aria-label="Horaires de la semaine">
+      <p className="text-sm text-ink-muted">
+        Chaque jour a ses heures. Décochez un jour fermé. Les clients réservent un créneau toutes les 30 minutes, à partir de
+        l&apos;ouverture.
+      </p>
       <ul className="divide-y divide-line">
         {rows.map((row) => (
           <li key={row.day} className="flex flex-wrap items-center gap-2 py-2">
-            <label className="flex w-28 items-center gap-2 text-sm font-semibold">
+            <label className="flex w-24 items-center gap-2 text-sm font-semibold">
               <input type="checkbox" className="size-5 accent-[var(--blue)]" checked={row.open} onChange={(event) => set(row.day, { open: event.target.checked })} />
               {row.label}
             </label>
@@ -228,7 +242,7 @@ function HoursForm({ initial }: { initial: StoreHours }) {
                 <input
                   key={field}
                   type="time"
-                  className="input w-auto flex-1"
+                  className="input min-w-0 flex-1 !px-2"
                   required
                   aria-label={`${field === "openingTime" ? "Ouverture" : "Fermeture"} le ${row.label.toLowerCase()}`}
                   value={row[field]}
@@ -241,19 +255,21 @@ function HoursForm({ initial }: { initial: StoreHours }) {
           </li>
         ))}
       </ul>
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      {isSuccess ? (
-        <p role="status" className="text-sm font-semibold">
-          Horaires enregistrés.
-        </p>
-      ) : null}
-      <button type="submit" className="btn btn-primary" disabled={isLoading}>
-        Enregistrer
-      </button>
+      <DialogFooter>
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        {isSuccess ? (
+          <p role="status" className="w-full text-sm font-semibold">
+            Horaires enregistrés.
+          </p>
+        ) : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading}>
+          Enregistrer la semaine
+        </button>
+      </DialogFooter>
     </form>
   );
 }
@@ -279,8 +295,10 @@ function ReservationForm({ initial, onDone }: { initial: ReservationSettings; on
     }
   }
 
+  const formId = useId();
+
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
       <p className="text-sm text-ink-muted">
         Toute réservation au magasin demande cette avance. Après votre appel, le client la verse par BaridiMob ou par CCP et envoie
         son reçu depuis le suivi. L&apos;avance est déduite du prix à son passage.
@@ -300,14 +318,16 @@ function ReservationForm({ initial, onDone }: { initial: ReservationSettings; on
       <p className="text-sm font-semibold" aria-live="polite">
         {active ? "La réservation est proposée aux clients." : "La réservation n'est pas proposée : il faut une avance et au moins un numéro."}
       </p>
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      <button type="submit" className="btn btn-primary" disabled={isLoading}>
-        Enregistrer
-      </button>
+      <DialogFooter>
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading}>
+          Enregistrer
+        </button>
+      </DialogFooter>
     </form>
   );
 }

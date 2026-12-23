@@ -6,7 +6,7 @@ export const metadata = { title: "Listes" };
 export default function ListsPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl">Listes</h1>
+      <h1 className="tabbed-title text-3xl">Listes</h1>
       <ChoicesSection />
     </div>
   );

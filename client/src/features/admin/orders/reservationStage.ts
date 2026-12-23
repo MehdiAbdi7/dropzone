@@ -24,6 +24,16 @@ const LABELS: Record<UnlimitedStage, string> = {
 
 export const unlimitedStageLabel = (stage: UnlimitedStage): string => LABELS[stage];
 
+export type SentNotice = { title: string; text: string };
+
+// Ce qui est annoncé après « Envoyer les numéros ». Sans réseau, le geste est gardé sur l'appareil : le client ne
+// voit encore rien, et le message ne doit pas dire le contraire.
+export function numbersSentNotice(name: string, offline: boolean): SentNotice {
+  return offline
+    ? { title: "Envoi en attente du réseau", text: `${name} ne voit pas encore les numéros : ils partiront quand cet appareil aura du réseau.` }
+    : { title: "Numéros envoyés", text: `${name} les voit dans le suivi de sa commande. Il a 1 jour pour envoyer son reçu.` };
+}
+
 // Dans la liste des réservations : « nouvelle » ou « en cours ». Une réservation de deux jours passe en cours quand
 // elle est vue (le « Vu » de l'alerte) ; une illimitée quand son avance est reçue.
 // Ce qui attend une action du magasin : c'est ce que compte la pastille et ce qui fait sonner. Une réservation

@@ -1,7 +1,7 @@
 "use client";
 
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
 import ProductImage from "@/components/ui/ProductImage";
 import { useCategoriesQuery } from "@/features/admin/api/catalogApi";
@@ -37,6 +37,7 @@ export default function VariantPicker({
   type,
   quantities,
   onRemove,
+  focus = false,
 }: {
   // Absent en consultation (04/12) : on cherche et on lit, sans rien ajouter.
   onPick?: (hit: VariantHit) => void;
@@ -53,8 +54,17 @@ export default function VariantPicker({
   // Les références qu'on ne peut pas (re)choisir ici : leur bouton est grisé avec la raison.
   disabledReferences?: string[];
   label?: string;
+  // Le curseur dans le champ dès l'ouverture.
+  focus?: boolean;
 }) {
   const [text, setText] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  // Après un instant : la fenêtre s'ouvre juste après le montage et mettrait le curseur sur sa croix.
+  useEffect(() => {
+    if (!focus) return;
+    const timer = setTimeout(() => field.current?.focus());
+    return () => clearTimeout(timer);
+  }, [focus]);
   const [category, setCategory] = useState<string | undefined>(initialCategory);
   const [condition, setCondition] = useState<ConditionFilter>(undefined);
   const [limit, setLimit] = useState(PAGE);
@@ -81,6 +91,7 @@ export default function VariantPicker({
       <label className="block">
         <span className="label">{label}</span>
         <input
+          ref={field}
           className="input"
           type="search"
           autoComplete="off"
@@ -102,7 +113,7 @@ export default function VariantPicker({
       {/* Dans un type d'accessoires, la catégorie et l'état sont déjà connus. */}
       {type ? null : (
         <div className="space-y-2">
-          <div role="group" aria-label="Catégorie" className="chip-scroll">
+          <div role="group" aria-label="Catégorie" className="segmented">
             <Chip selected={category === undefined} onClick={() => pickCategory(undefined)}>
               Tout
             </Chip>
@@ -112,7 +123,7 @@ export default function VariantPicker({
               </Chip>
             ))}
           </div>
-          <div role="group" aria-label="État" className="chip-scroll">
+          <div role="group" aria-label="État" className="segmented">
             {CONDITION_FILTERS.map((item) => (
               <Chip key={item.label} selected={condition === item.value} onClick={() => pickCondition(item.value)}>
                 {item.label}
@@ -140,7 +151,7 @@ export default function VariantPicker({
         <ul
           className={
             grid
-              ? "mt-2 grid max-h-[calc(100dvh-22rem)] min-h-64 gap-3 overflow-y-auto pr-1 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+              ? "mt-2 grid max-h-[calc(100dvh-32rem)] min-h-64 gap-3 overflow-y-auto pr-1 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
               : "mt-2 max-h-[60vh] space-y-2 overflow-y-auto pr-1"
           }
         >
@@ -203,12 +214,7 @@ export default function VariantPicker({
 
 function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      className={`btn ${selected ? "btn-primary" : ""} px-3 py-1 text-sm`}
-      onClick={onClick}
-    >
+    <button type="button" aria-pressed={selected} onClick={onClick}>
       {children}
     </button>
   );

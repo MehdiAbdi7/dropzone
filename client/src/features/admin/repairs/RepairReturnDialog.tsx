@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useState } from "react";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useChangeRepairStatusMutation, type RepairDetail } from "@/features/admin/api/repairsApi";
@@ -61,21 +62,23 @@ function ReturnBody({ repair, onDone }: { repair: RepairDetail; onDone: () => vo
         <p className="font-semibold">{repair.underWarranty ? "Sous garantie : rien à payer." : "Rien à payer."}</p>
       )}
       <p className="text-sm text-ink-muted">{confirmText("returned", [])}</p>
-      {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-          {errorMessage(error).includes("journée de caisse") ? (
-            <>
-              {" : "}
-              <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-      <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || problem !== null} onClick={submit}>
-        {isLoading ? "Enregistrement…" : "Rendre l'appareil"}
-      </button>
+      <DialogFooter>
+        {problem ? <p className="w-full text-sm text-ink-muted">{problem}</p> : null}
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+            {errorMessage(error).includes("journée de caisse") ? (
+              <>
+                {" : "}
+                <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+        <button type="button" className="btn btn-primary" disabled={isLoading || problem !== null} onClick={submit}>
+          {isLoading ? "Enregistrement…" : "Rendre l'appareil"}
+        </button>
+      </DialogFooter>
     </div>
   );
 }

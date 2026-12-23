@@ -23,7 +23,7 @@ export default function TradeInsPage() {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl">Reprises</h1>
+        <h1 className="tabbed-title text-2xl sm:text-3xl">Reprises</h1>
         <p className="text-sm text-ink-muted">Les appareils rendus par les clients : hors du site tant que le prix de revente n&apos;est pas fixé.</p>
       </div>
 

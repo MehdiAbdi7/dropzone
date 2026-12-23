@@ -49,8 +49,8 @@ export default function PartsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl">Pièces</h1>
+      <div className="flex flex-wrap items-start justify-end gap-3">
+        <h1 className="tabbed-title mr-auto text-2xl sm:text-3xl">Pièces</h1>
         {caps.createsPart ? (
           <button type="button" className="btn btn-primary" onClick={() => setManaging({})}>
             Ajout et personnalisation

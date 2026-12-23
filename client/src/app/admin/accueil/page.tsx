@@ -37,7 +37,7 @@ export default function PersonalizationPage() {
   return (
     <div className="max-w-6xl space-y-12">
       <div className="space-y-1">
-        <h1 className="text-3xl">Personnalisation</h1>
+        <h1 className="tabbed-title text-3xl">Personnalisation</h1>
         <p className="text-ink-muted">
           Les photos de l&apos;accueil. Celles de la Boutique se changent dans « Produits et stock », onglet Vitrine.
         </p>

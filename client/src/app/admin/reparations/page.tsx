@@ -54,8 +54,8 @@ function RepairsList() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl">Réparations</h1>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <h1 className="tabbed-title mr-auto text-2xl sm:text-3xl">Réparations</h1>
         <div className="flex items-center gap-2">
           {followsCash ? (
             <button type="button" className="btn btn-secondary gap-2" onClick={() => setListOpen(true)}>

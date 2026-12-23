@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useChangeStatusMutation, useReceiveAdvanceMutation, useSetAdvanceMutation, useShareBaridiNumberMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
 import CollectDelivery from "@/features/admin/deliveries/CollectDelivery";
 import ReturnDelivery from "@/features/admin/deliveries/ReturnDelivery";
@@ -11,7 +12,7 @@ import NegotiatePrices from "./NegotiatePrices";
 import ReceiptViewer from "./ReceiptViewer";
 import ValidatePickup from "./ValidatePickup";
 import { negotiationState } from "./negotiation";
-import { unlimitedStage, unlimitedStageLabel } from "./reservationStage";
+import { numbersSentNotice, unlimitedStage, unlimitedStageLabel, type SentNotice } from "./reservationStage";
 
 // Ce que le bouton d'une étape fait passer à l'état suivant. Les boutons ne proposent que les
 // transitions autorisées, renvoyées par l'API (`allowedTransitions`).
@@ -24,7 +25,7 @@ const FORWARD_LABELS = {
 // Les actions de l'étape où en est la commande, et seulement elles : chaque étape porte ses boutons.
 // « Encaissée », « Récupérée » et « Retournée » ont leur propre bloc : l'une écrit l'argent (moyen de
 // paiement), l'autre remet le stock et demande confirmation.
-export default function StepActions({ order }: { order: AdminOrder }) {
+export default function StepActions({ order, onSent }: { order: AdminOrder; onSent: (notice: SentNotice) => void }) {
   const [changeStatus, { isLoading, error }] = useChangeStatusMutation();
   // Les prix négociés, saisis par ligne : envoyés avec « Confirmer » ou « Valider la réservation ».
   const [prices, setPrices] = useState<Record<number, number>>({});
@@ -44,7 +45,7 @@ export default function StepActions({ order }: { order: AdminOrder }) {
     <div className="space-y-4">
       {order.status === "delivered" ? <CollectDelivery orderId={order.id} total={order.total} /> : null}
 
-      {pickup && order.status === "reserved" && order.reservationMode === "unlimited" ? <AdvanceActions order={order} /> : null}
+      {pickup && order.status === "reserved" && order.reservationMode === "unlimited" ? <AdvanceActions order={order} onSent={onSent} /> : null}
 
       {/* Un retrait avec avance ne se paie qu'une fois confirmé (avance reçue) : plus de « Récupérée » en sautant l'étape (20/12). */}
       {pickup && order.status === "reserved" && (order.reservationMode !== "unlimited" || order.advancePaidAt) ? (
@@ -65,7 +66,7 @@ export default function StepActions({ order }: { order: AdminOrder }) {
           {canNegotiate && forward.includes("confirmed") ? (
             <NegotiatePrices items={order.items} prices={prices} onPrice={setPrice} shippingFee={order.shippingFee} />
           ) : null}
-          <div className="flex flex-wrap gap-3">
+          <DialogFooter>
             {forward.map((status) => (
               <button
                 key={status}
@@ -77,7 +78,12 @@ export default function StepActions({ order }: { order: AdminOrder }) {
                 {FORWARD_LABELS[status]}
               </button>
             ))}
-          </div>
+            {error ? (
+              <p role="alert" className="field-error w-full">
+                {errorMessage(error)}
+              </p>
+            ) : null}
+          </DialogFooter>
         </div>
       ) : null}
 
@@ -97,7 +103,8 @@ export default function StepActions({ order }: { order: AdminOrder }) {
         </div>
       ) : null}
 
-      {error ? (
+      {/* L'erreur d'une annulation ; celle d'un passage d'étape est sous son bouton, dans le bas de la fenêtre. */}
+      {error && forward.length === 0 ? (
         <p role="alert" className="field-error">
           {errorMessage(error)}
         </p>
@@ -109,15 +116,24 @@ export default function StepActions({ order }: { order: AdminOrder }) {
 // La réservation avec avance, côté magasin. 1) On appelle le client ; « Envoyer les numéros » rend BaridiMob et CCP
 // visibles dans son suivi. 2) Il verse l'avance et envoie son reçu ; après vérification, « Confirmer la réservation »
 // écrit l'avance dans l'argent du jour. 3) Au retrait, on n'encaisse que le reste.
-function AdvanceActions({ order }: { order: AdminOrder }) {
+function AdvanceActions({ order, onSent }: { order: AdminOrder; onSent: (notice: SentNotice) => void }) {
   const [share, shareState] = useShareBaridiNumberMutation();
   const [receive, receiveState] = useReceiveAdvanceMutation();
   const stage = unlimitedStage(order) ?? "call";
-  const [method, setMethod] = useState<"baridimob" | "ccp">("baridimob");
   const [change, changeState] = useSetAdvanceMutation();
   const [amount, setAmount] = useState(String(order.advanceAmount ?? ""));
-  const error = shareState.error ?? receiveState.error ?? changeState.error;
+  const error = receiveState.error ?? changeState.error;
   const advance = formatPrice(order.advanceAmount ?? 0);
+
+  // La frise ne bouge pas (la commande reste « Réservée ») : la fenêtre se ferme et le dit sur la page.
+  async function sendNumbers() {
+    try {
+      const body = (await share(order.id).unwrap()) as { data?: { offline?: boolean } } | undefined;
+      onSent(numbersSentNotice(order.fullName, body?.data?.offline === true));
+    } catch {
+      // L'erreur est affichée sous le bouton.
+    }
+  }
 
   return (
     <section aria-label="Avance de la réservation" className="space-y-3 rounded-lg border border-line bg-surface-2 p-4">
@@ -148,24 +164,23 @@ function AdvanceActions({ order }: { order: AdminOrder }) {
           <p className="text-sm text-ink-muted">
             Appelez le client et dites-lui d&apos;ouvrir le suivi de sa commande, puis envoyez-lui les numéros BaridiMob et CCP. Il aura alors 1 jour pour envoyer son reçu, sinon l&apos;appareil revient en vente.
           </p>
-          <button type="button" className="btn btn-primary" disabled={shareState.isLoading} onClick={() => share(order.id)}>
-            Envoyer les numéros
-          </button>
+          <DialogFooter>
+            <button type="button" className="btn btn-primary" disabled={shareState.isLoading} onClick={sendNumbers}>
+              {shareState.isLoading ? "Envoi…" : "Envoyer les numéros"}
+            </button>
+            {shareState.error ? (
+              <p role="alert" className="field-error w-full">
+                {errorMessage(shareState.error)}
+              </p>
+            ) : null}
+          </DialogFooter>
         </>
       ) : null}
       {stage === "advance" ? (
         <>
           <p className="text-sm text-ink-muted">
-            Numéros envoyés au client. Quand le versement de {advance} est arrivé, choisissez par où il est venu puis validez : il
-            entre dans l&apos;argent du jour.
+            Numéros envoyés au client. Quand le versement de {advance} est arrivé, validez : il entre dans l&apos;argent du jour.
           </p>
-          <div role="group" aria-label="Versement reçu par" className="segmented">
-            {(["baridimob", "ccp"] as const).map((value) => (
-              <button key={value} type="button" aria-pressed={method === value} onClick={() => setMethod(value)}>
-                {value === "ccp" ? "CCP" : "BaridiMob"}
-              </button>
-            ))}
-          </div>
           <p className="text-sm font-semibold">
             {!order.receipt
               ? "Le client n'a pas encore envoyé de reçu."
@@ -173,15 +188,19 @@ function AdvanceActions({ order }: { order: AdminOrder }) {
                 ? "Reçu refusé, en attente d'un autre."
                 : "Le client a envoyé son reçu : comparez-le avec « Voir le reçu » avant de confirmer."}
           </p>
-          <ConfirmDialog
-            trigger="Confirmer la réservation"
-            title={`Confirmer la réservation ${order.reference} ?`}
-            confirmLabel="Oui, l'avance est reçue"
-            onConfirm={() => receive({ id: order.id, method })}
-          >
-            {advance} sont écrits dans l&apos;argent d&apos;aujourd&apos;hui ({method === "ccp" ? "CCP" : "BaridiMob"}), la réservation est validée
-            et les photos envoyées au client sont effacées. Ce clic ne se défait pas.
-          </ConfirmDialog>
+          <DialogFooter>
+            <ConfirmDialog
+              trigger="Confirmer la réservation"
+              triggerClassName="btn btn-primary"
+              confirmClassName="btn btn-primary"
+              title={`Confirmer la réservation ${order.reference} ?`}
+              confirmLabel="Oui, l'avance est reçue"
+              onConfirm={() => receive(order.id)}
+            >
+              {advance} sont écrits dans l&apos;argent d&apos;aujourd&apos;hui, la réservation est validée et les photos envoyées au client sont
+              effacées. Ce clic ne se défait pas.
+            </ConfirmDialog>
+          </DialogFooter>
         </>
       ) : null}
       {stage === "confirmed" ? (

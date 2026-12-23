@@ -1,21 +1,23 @@
 "use client";
 
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { WithFooter } from "@/components/ui/DialogFooter";
+import { CloseIcon } from "@/components/ui/icons";
 import { isOwnCloseEvent } from "./dialogEvents";
 
 // Une fenêtre au centre de l'écran pour modifier une partie de la fiche produit.
 // L'élément natif <dialog> (showModal) gère le fond, le focus et la touche Échap.
-// Les champs restent dans le <form> de la page : « Terminé » ferme seulement la fenêtre,
-// l'enregistrement se fait toujours avec le bouton du bas de la page.
+// La même règle partout : la croix ferme, en haut ; le bouton bleu fait l'action, en bas. Les champs restent dans le
+// <form> de la page : le bouton `done` ferme seulement la fenêtre, l'enregistrement a son propre bouton.
 export default function EditDialog({
   open,
   title,
   onClose,
   toolbar,
-  closeLabel = "Terminé",
+  closeLabel = "Fermer",
+  done,
   size = "lg",
   locked = false,
-  closeIcon = false,
   children,
 }: {
   open: boolean;
@@ -23,16 +25,16 @@ export default function EditDialog({
   onClose: () => void;
   // Une zone collée sous le titre, qui ne défile pas avec la liste (recherche, ajout).
   toolbar?: ReactNode;
-  // « Annuler » quand la fenêtre a son propre bouton d'envoi (ajout d'un exemplaire).
+  // Le nom lu de la croix : « Annuler » quand fermer abandonne la saisie.
   closeLabel?: string;
+  // Le libellé du bouton bleu du bas (« Terminé ») : seulement quand la fenêtre remplit une saisie gardée par la page.
+  done?: string;
   // « sm » : un petit formulaire (client) ; « md » : un peu plus large (limitations, pièces et défauts de la fiche d'état,
   // 01/12) ; « lg » : une liste ou une fiche large (recherche, reprise).
   size?: "sm" | "md" | "lg";
   // En consultation (04/12) : la fenêtre s'ouvre pour regarder, ses champs et ses boutons sont neutralisés d'un coup.
-  // « Terminé » reste actif.
+  // La croix et le bouton du bas restent actifs.
   locked?: boolean;
-  // Une croix discrète au lieu du bouton bleu (20/12) : quand la fenêtre a déjà ses boutons en bas, ou ne fait que montrer.
-  closeIcon?: boolean;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -65,36 +67,33 @@ export default function EditDialog({
       <div className="sticky top-0 z-10 border-b border-line border-l-4 border-l-blue bg-surface">
         <div className="flex items-center justify-between gap-3 px-5 py-3">
           <h2 className="min-w-0 truncate text-lg">{title}</h2>
-          {closeIcon ? (
-            <button
-              type="button"
-              className="-mr-2 grid size-9 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
-              aria-label={closeLabel}
-              title={closeLabel}
-              onClick={onClose}
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M6 6l12 12M18 6 6 18" />
-              </svg>
-            </button>
-          ) : (
-            <button type="button" className="btn btn-primary btn-small" onClick={onClose}>
-              {closeLabel}
-            </button>
-          )}
+          <button type="button" className="icon-btn -mr-2 shrink-0" aria-label={closeLabel} title={closeLabel} onClick={onClose}>
+            <CloseIcon />
+          </button>
         </div>
         {open && toolbar ? <div className="space-y-2 px-5 pb-3">{toolbar}</div> : null}
       </div>
-      {/* Le contenu n'est monté que fenêtre ouverte : la page reste légère. */}
-      <div className="space-y-4 bg-surface-2/40 p-4 sm:p-5">
-        {!open ? null : locked ? (
-          <fieldset disabled className="min-w-0 space-y-4">
-            {children}
-          </fieldset>
-        ) : (
-          children
-        )}
-      </div>
+      <WithFooter
+        inline={locked}
+        end={
+          open && done ? (
+            <button type="button" className="btn btn-primary" onClick={onClose}>
+              {done}
+            </button>
+          ) : null
+        }
+      >
+        {/* Le contenu n'est monté que fenêtre ouverte : la page reste légère. */}
+        <div className="space-y-4 bg-surface-2/40 p-4 sm:p-5">
+          {!open ? null : locked ? (
+            <fieldset disabled className="min-w-0 space-y-4">
+              {children}
+            </fieldset>
+          ) : (
+            children
+          )}
+        </div>
+      </WithFooter>
     </dialog>
   );
 }

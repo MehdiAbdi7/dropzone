@@ -21,17 +21,25 @@
   /* Le décor néon du site sur chaque carte (12/12, demande de Mehdi) : traits bleus en haut à gauche, rouges en bas à
      droite, une lueur et le bord allumé. Peint dans le fond de la carte, et non sur `::after` comme `.neon-deco` : celui-ci
      demande `isolation`, qui enfermerait sous le bloc suivant les listes déroulantes ouvertes depuis une carte.
-     Plus petit et plus doux que sur le site : un outil de travail. */
+     Plus petit et plus doux que sur le site : un outil de travail.
+     Les traits, sur les grands blocs seulement depuis le 23/12 : sur une ligne, une tuile ou un tableau, ils passaient
+     sur le texte et les prix. La lueur et le bord allumé restent partout. */
   .admin-skin .card {
+    --card-lines-left: none;
+    --card-lines-right: none;
     border: 1px solid var(--admin-line);
     background:
-      var(--neon-lines-left) left top / min(32%, 4.5rem) auto no-repeat,
-      var(--neon-lines-right) right bottom / min(32%, 4.5rem) auto no-repeat,
+      var(--card-lines-left) left top / min(32%, 4.5rem) auto no-repeat,
+      var(--card-lines-right) right bottom / min(32%, 4.5rem) auto no-repeat,
       radial-gradient(10rem 7.5rem at 0 0, rgb(51 88 255 / 0.13), transparent 70%),
       radial-gradient(10rem 7.5rem at 100% 100%, rgb(255 46 77 / 0.1), transparent 70%),
       var(--surface);
     backdrop-filter: none;
     box-shadow: var(--admin-shadow), var(--neon-edge);
+  }
+  .admin-skin :is(section, form).card {
+    --card-lines-left: var(--neon-lines-left);
+    --card-lines-right: var(--neon-lines-right);
   }
   /* Une carte qui se clique (ligne de commande, tuile) se soulève un peu et prend un bord bleuté. */
   .admin-skin button.card,
@@ -286,7 +294,8 @@
     border-spacing: 0;
     font-size: 0.9rem;
   }
-  .admin-table thead th {
+  /* Un seul en-tête pour tous les tableaux du back-office (23/12) : il y en avait trois styles. */
+  :is(.admin-table, .admin-skin .table) thead th {
     padding: 0.8rem 1rem;
     border-bottom: 1px solid var(--admin-line);
     background: color-mix(in srgb, var(--surface-2) 65%, transparent);
@@ -382,8 +391,18 @@
    titres. Exceptions : le nom d'une série sur son affiche (blanc) et la facture (une feuille de papier, en noir). */
 .admin-skin :is(h1, h2, h3, legend, .label, .admin-title):not(.series-title, .invoice-paper *),
 .admin-skin label:has(.input),
-.admin-skin .admin-table thead th {
+.admin-skin :is(.admin-table, .table) thead th {
   color: var(--blue-ink);
+}
+/* Sous des sous-onglets, le titre de la page répétait l'onglet allumé : il reste pour les lecteurs d'écran. Un rôle qui
+   n'a qu'un onglet n'a pas la rangée, et garde donc son titre. */
+.admin-skin main > nav ~ * .tabbed-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 /* Le titre de la page porte en plus un court filet au dégradé de la marque. */
 .admin-skin main h1:not(.invoice-paper *)::after {

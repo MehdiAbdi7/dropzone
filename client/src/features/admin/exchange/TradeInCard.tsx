@@ -1,7 +1,8 @@
 "use client";
 
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
-import { useState, type FormEvent } from "react";
+import { useState, useId, type FormEvent } from "react";
 import { usePublishTradeInMutation, useUpdateTradeInMutation, type TradeInRow } from "@/features/admin/api/exchangeApi";
 import ProductImage from "@/components/ui/ProductImage";
 import { PhoneIcon } from "@/components/ui/icons";
@@ -131,18 +132,22 @@ function EditForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => void
     }
   }
 
+  const formId = useId();
+
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
       <TradeInForm draft={draft} onChange={setDraft} editing />
-      {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || problem !== null}>
-        {isLoading ? "Enregistrement…" : "Enregistrer la fiche"}
-      </button>
+      <DialogFooter>
+        {problem ? <p className="w-full text-sm text-ink-muted">{problem}</p> : null}
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
+          {isLoading ? "Enregistrement…" : "Enregistrer la fiche"}
+        </button>
+      </DialogFooter>
     </form>
   );
 }
@@ -166,8 +171,10 @@ function PublishForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
     }
   }
 
+  const formId = useId();
+
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form id={formId} onSubmit={submit} className="space-y-4">
       <p className="text-sm text-ink-muted">
         Prix d&apos;achat de l&apos;occasion :{" "}
         <Cost>
@@ -191,14 +198,16 @@ function PublishForm({ tradeIn, onDone }: { tradeIn: TradeInRow; onDone: () => v
           <Cost label="Marge">{margin}</Cost>
         </p>
       ) : null}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      <button type="submit" className="btn btn-primary" disabled={isLoading || problem !== null}>
-        {isLoading ? "Mise en vente…" : "Mettre en vente"}
-      </button>
+      <DialogFooter>
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
+          {isLoading ? "Mise en vente…" : "Mettre en vente"}
+        </button>
+      </DialogFooter>
     </form>
   );
 }

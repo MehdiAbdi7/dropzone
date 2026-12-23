@@ -216,7 +216,7 @@ function Form({ products, scope, day, onExcel, onPdf, onPrint, error }: Omit<Pro
         ))}
       </ul>
 
-      <EditDialog open={Boolean(opened)} title={opened?.title ?? ""} size="sm" closeLabel="Terminé" onClose={() => setOpenId(null)}>
+      <EditDialog open={Boolean(opened)} title={opened?.title ?? ""} size="sm" done="Terminé" onClose={() => setOpenId(null)}>
         {opened?.onAll && opened.onNone ? (
           <div className="flex gap-2">
             <button type="button" className="btn btn-secondary btn-small" onClick={opened.onAll}>

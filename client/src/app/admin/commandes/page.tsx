@@ -63,7 +63,7 @@ function OrdersList() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl sm:text-3xl">Réservations au magasin</h1>
+      <h1 className="tabbed-title text-2xl sm:text-3xl">Réservations au magasin</h1>
       <PendingList scope="pickup" />
       <OrdersToolbar
         tab={tab}

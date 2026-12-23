@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import StandPhoto from "@/components/ui/StandPhoto";
-import { GridIcon, PhoneIcon } from "@/components/ui/icons";
+import { GridIcon, PhoneIcon, SearchIcon } from "@/components/ui/icons";
 
 // Le même cadre des deux côtés (10/12, demande de Mehdi) : l'appareil donné et chaque appareil repris ont la même
 // photo, les mêmes marges et la même disposition (image, nom, prix, boutons). La photo est posée sur le socle des
@@ -75,8 +75,9 @@ export function TileButton({
   );
 }
 
-export const Dot = ({ done }: { done: boolean }) => (
-  <span aria-hidden="true" className={`inline-block size-2.5 shrink-0 rounded-full ${done ? "bg-emerald-500" : "bg-red"}`} />
+// Vert : rempli. Rouge : reste à faire. Gris : facultatif, rien n'attend.
+export const Dot = ({ done, optional = false }: { done: boolean; optional?: boolean }) => (
+  <span aria-hidden="true" className={`inline-block size-2.5 shrink-0 rounded-full ${done ? "bg-emerald-500" : optional ? "bg-ink-muted/40" : "bg-red"}`} />
 );
 
 // La grille des cases : une grande, puis des carrés qui se partagent la place. Sur téléphone, deux par rang.
@@ -84,8 +85,34 @@ const THREE = "grid-cols-2 lg:grid-cols-3";
 const COLUMNS = ["grid-cols-1", "grid-cols-1", "grid-cols-2", THREE, "grid-cols-2"];
 export const tileGrid = (count: number) => `grid min-h-0 flex-1 auto-rows-fr gap-2 ${COLUMNS[count] ?? THREE}`;
 
-// La case vide : toute la case se touche, avec un vrai bouton au milieu.
-export function ChoosePhone({ onClick, label = "Choisir un produit", className = "" }: { onClick: () => void; label?: string; className?: string }) {
+// La case vide : toute la case se touche, avec un vrai bouton au milieu. Au Comptoir, `onSearch` ajoute le champ
+// « Scanner ou chercher » : rien ne disait que la douchette marche déjà.
+export function ChoosePhone({
+  onClick,
+  onSearch,
+  label = "Choisir un produit",
+  className = "",
+}: {
+  onClick: () => void;
+  onSearch?: () => void;
+  label?: string;
+  className?: string;
+}) {
+  if (onSearch) {
+    return (
+      <div className={`flex min-h-52 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-line bg-surface-2 p-4 text-center lg:min-h-0 lg:flex-1 ${className}`}>
+        {/* L'allure d'un champ, mais un bouton : un vrai champ prendrait les frappes de la douchette. */}
+        <button type="button" className="input flex max-w-sm cursor-text items-center gap-2 text-left text-ink-muted" onClick={onSearch}>
+          <SearchIcon className="size-5 shrink-0" />
+          Scanner ou chercher un article
+        </button>
+        <p className="text-sm text-ink-muted">La douchette ajoute l&apos;article toute seule.</p>
+        <button type="button" className="btn btn-primary" onClick={onClick}>
+          {label}
+        </button>
+      </div>
+    );
+  }
   return (
     <button
       type="button"

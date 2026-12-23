@@ -60,7 +60,8 @@ export default function ActivityChart({
   const locked = metric === "profit" && !isVisible(PROFIT_KEY);
   const [wrapRef, width] = useElementWidth<HTMLDivElement>(640);
   const compact = width < COMPACT_BELOW;
-  const height = compact ? 220 : 260;
+  // Bas : sur téléphone, les chiffres du jour et le graphique tiennent sur le même écran.
+  const height = compact ? 170 : 220;
   const plotWidth = Math.max(width - MARGIN.left - MARGIN.right, 120);
   const plotHeight = height - MARGIN.top - MARGIN.bottom;
 

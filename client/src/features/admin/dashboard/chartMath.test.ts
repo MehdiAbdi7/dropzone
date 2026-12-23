@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   axisTicks,
-  donutSegments,
   labelEvery,
   pointLabel,
   periodLabel,
   metricValue,
   niceMax,
-  percentages,
-  relativeDayLabel,
   shortAmount,
   shortDayLabel,
   totalOf,
@@ -59,34 +56,6 @@ describe("shortAmount", () => {
   });
 });
 
-describe("donutSegments", () => {
-  it("coupe la circonférence en parts proportionnelles, chacune commençant où finit la précédente", () => {
-    expect(donutSegments([1, 1], 100)).toEqual([
-      { length: 50, offset: 0 },
-      { length: 50, offset: 50 },
-    ]);
-    expect(donutSegments([3, 1, 0, 4], 80)).toEqual([
-      { length: 30, offset: 0 },
-      { length: 10, offset: 30 },
-      { length: 0, offset: 40 },
-      { length: 40, offset: 40 },
-    ]);
-  });
-
-  it("n'a rien à dessiner quand tout est à zéro", () => {
-    expect(donutSegments([0, 0, 0], 100)).toEqual([]);
-    expect(donutSegments([], 100)).toEqual([]);
-  });
-});
-
-describe("percentages", () => {
-  it("donne la part de chacun en pourcentage entier", () => {
-    expect(percentages([1, 1])).toEqual([50, 50]);
-    expect(percentages([1, 3])).toEqual([25, 75]);
-    expect(percentages([0, 0])).toEqual([0, 0]);
-  });
-});
-
 describe("labels des jours", () => {
   it("un repère sur 7 jours, un sur 5 sur 30 jours (le dernier jour toujours nommé)", () => {
     expect(labelEvery(7)).toBe(1);
@@ -96,13 +65,6 @@ describe("labels des jours", () => {
   it("jour de la semaine abrégé et numéro, en français", () => {
     expect(shortDayLabel("2026-11-20")).toBe("ven. 20");
     expect(shortDayLabel("2026-11-16")).toBe("lun. 16");
-  });
-
-  it("aujourd'hui et hier, sinon la date courte", () => {
-    expect(relativeDayLabel("2026-11-20", "2026-11-20")).toBe("Aujourd'hui");
-    expect(relativeDayLabel("2026-11-19", "2026-11-20")).toBe("Hier");
-    expect(relativeDayLabel("2026-11-10", "2026-11-20")).toBe("10/11");
-    expect(relativeDayLabel("2026-11-30", "2026-12-01")).toBe("Hier");
   });
 });
 

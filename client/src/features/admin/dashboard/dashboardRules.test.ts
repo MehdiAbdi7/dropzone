@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { repairsWithStatus, todaysPickups } from "./dashboardRules";
+import { repairsWithStatus, todaysPickups, versusYesterday } from "./dashboardRules";
 
 describe("todaysPickups", () => {
   it("garde les réservations du jour, de la plus tôt à la plus tard", () => {
@@ -24,5 +24,15 @@ describe("repairsWithStatus", () => {
       { id: 2, status: "quote" as const },
     ];
     expect(repairsWithStatus(repairs, "quote")).toEqual([{ id: 2, status: "quote" }]);
+  });
+});
+
+describe("versusYesterday", () => {
+  const colis = (value: number) => `${value} colis`;
+
+  it("dit l'écart avec la veille, dans un sens ou dans l'autre", () => {
+    expect(versusYesterday(12, 10, colis)).toEqual({ text: "2 colis de plus qu'hier", trend: 1 });
+    expect(versusYesterday(3, 10, colis)).toEqual({ text: "7 colis de moins qu'hier", trend: -1 });
+    expect(versusYesterday(5, 5, colis)).toEqual({ text: "comme hier", trend: 0 });
   });
 });

@@ -312,7 +312,7 @@ export default function ProductForm({
   }
 
   // Le pied de chaque fenêtre en modification : ce qui bloque, l'erreur de l'API, Annuler et Enregistrer.
-  // Une fenêtre qui a son pied « Annuler / Enregistrer » ferme d'une croix en haut, sans deuxième « Annuler » (20/12).
+  // Avec ce pied, la croix veut dire « Annuler ». Sans lui, la fenêtre a le bouton « Terminé » commun (EditDialog).
   const hasFooter = isEdit && !accessory && canEdit;
   const footer = (extra?: ReactNode) =>
     isEdit && !accessory ? (
@@ -546,7 +546,7 @@ export default function ProductForm({
         </>
       )}
 
-      <EditDialog
+      <EditDialog done="Terminé"
         open={!accessory && listOpen === "new"}
         title="Neuf scellé"
         onClose={() => setListOpen(null)}
@@ -566,7 +566,7 @@ export default function ProductForm({
         />
       </EditDialog>
 
-      <EditDialog
+      <EditDialog done="Terminé"
         open={listOpen === "used"}
         title="Occasion"
         onClose={() => setListOpen(null)}
@@ -586,11 +586,11 @@ export default function ProductForm({
         />
       </EditDialog>
 
-      <EditDialog open={open === "photos"} title="Photos" locked={!canEdit} onClose={() => setOpen(null)}>
+      <EditDialog done="Terminé" open={open === "photos"} title="Photos" locked={!canEdit} onClose={() => setOpen(null)}>
         {photos ? photos.panel : coverField}
       </EditDialog>
 
-      <EditDialog open={listOpen === "colors"} title="Couleurs et photos" locked={!canEdit} onClose={() => setListOpen(null)}>
+      <EditDialog done="Terminé" open={listOpen === "colors"} title="Couleurs et photos" locked={!canEdit} onClose={() => setListOpen(null)}>
         {colorModelId ? <ModelColorsPanel modelId={colorModelId} onAddVariant={part === "vitrine" ? undefined : (color, condition) => addVariant(condition, color)} /> : null}
       </EditDialog>
 
@@ -599,8 +599,8 @@ export default function ProductForm({
         locked={!canEdit}
         title={isEdit ? "Changer la catégorie ou le modèle" : "Catégorie et modèle"}
         onClose={closeWindow}
-        closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}
-        closeIcon={hasFooter}
+        closeLabel={hasFooter ? "Annuler" : "Fermer"}
+        done={hasFooter ? undefined : "Terminé"}
       >
         {isEdit ? (
           <p role="note" className="rounded-lg border border-line bg-amber-soft p-3 text-sm text-ink">
@@ -622,12 +622,12 @@ export default function ProductForm({
         {footer()}
       </EditDialog>
 
-      <EditDialog open={open === "info"} locked={!canEdit} title="Nom et description" onClose={closeWindow} closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"} closeIcon={hasFooter}>
+      <EditDialog open={open === "info"} locked={!canEdit} title="Nom et description" onClose={closeWindow} closeLabel={hasFooter ? "Annuler" : "Fermer"} done={hasFooter ? undefined : "Terminé"}>
         <InfoFields draft={draft} set={set} />
         {footer()}
       </EditDialog>
 
-      <EditDialog open={open === "specs"} locked={!canEdit} title="Caractéristiques du modèle" onClose={closeWindow} closeLabel={isEdit ? "Annuler" : "Terminé"} closeIcon={hasFooter}>
+      <EditDialog open={open === "specs"} locked={!canEdit} title="Caractéristiques du modèle" onClose={closeWindow} closeLabel={hasFooter ? "Annuler" : "Fermer"} done={hasFooter ? undefined : "Terminé"}>
         <SpecsFields draft={draft} set={set} />
         {footer()}
       </EditDialog>
@@ -642,8 +642,8 @@ export default function ProductForm({
             : "Variante"
         }
         onClose={closeWindow}
-        closeLabel={isEdit && !accessory ? "Annuler" : "Terminé"}
-        closeIcon={hasFooter}
+        closeLabel={hasFooter ? "Annuler" : "Fermer"}
+        done={hasFooter ? undefined : "Terminé"}
       >
         {editedVariant && kind ? (
           <VariantEditor

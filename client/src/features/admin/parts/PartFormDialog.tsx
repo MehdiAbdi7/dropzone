@@ -1,6 +1,7 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useId, type FormEvent } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useCreatePartMutation, usePartCategoriesQuery, useUpdatePartMutation, type PartRow } from "@/features/admin/api/partsApi";
 import { CostInput } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
@@ -96,8 +97,10 @@ export function PartForm({
     }
   }
 
+  const formId = useId();
+
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
       <fieldset className="space-y-2">
         <legend className="label">Catégorie</legend>
         <div className="chip-scroll">
@@ -136,20 +139,22 @@ export function PartForm({
         </label>
       )}
       <ModelPicker device={type} value={modelIds} onChange={(next) => patchFields({ modelIds: next })} />
-      {problem ? <p className="text-sm text-ink-muted">{problem}</p> : null}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || problem !== null}>
-        {isLoading ? "Enregistrement…" : edited ? "Enregistrer" : "Créer la pièce"}
-      </button>
-      {key && (name || purchase || sale) ? (
-        <button type="button" className="btn btn-secondary w-full sm:ml-3 sm:w-auto" onClick={() => discardDraft(key)}>
-          Tout effacer
+      <DialogFooter>
+        {problem ? <p className="w-full text-sm text-ink-muted">{problem}</p> : null}
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        {key && (name || purchase || sale) ? (
+          <button type="button" className="btn btn-secondary" onClick={() => discardDraft(key)}>
+            Tout effacer
+          </button>
+        ) : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
+          {isLoading ? "Enregistrement…" : edited ? "Enregistrer" : "Créer la pièce"}
         </button>
-      ) : null}
+      </DialogFooter>
     </form>
   );
 }

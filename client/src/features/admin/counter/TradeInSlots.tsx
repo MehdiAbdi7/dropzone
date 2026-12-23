@@ -58,7 +58,7 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
         </div>
       )}
 
-      <EditDialog
+      <EditDialog done="Terminé"
         open={open?.kind === "sheet" && shown !== undefined}
         title={several && open ? `Fiche de reprise · produit ${open.index + 1}` : "Fiche de reprise"}
         onClose={() => setOpen(null)}

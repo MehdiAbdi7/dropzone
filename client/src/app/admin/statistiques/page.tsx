@@ -162,7 +162,7 @@ function Statistics() {
   return (
     <div className="stats min-w-0 max-w-7xl space-y-4">
       {/* Sur téléphone, la barre du haut dit déjà « Statistiques » : le titre et sa ligne laissent la place au graphique. */}
-      <div className="sr-only sm:not-sr-only sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+      <div className="sr-only sm:not-sr-only sm:!mb-4 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <h1 className="text-2xl sm:text-3xl">Statistiques</h1>
         <button type="button" className="btn btn-secondary btn-small hidden sm:inline-flex" disabled={!data} onClick={openPrint}>
           Imprimer

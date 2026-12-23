@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DialogFooter, WithFooter } from "@/components/ui/DialogFooter";
 import { CloseIcon } from "@/components/ui/icons";
+import DocumentsWindow from "@/features/admin/documents/DocumentsWindow";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import {
   useChangeRepairStatusMutation,
@@ -66,7 +68,7 @@ export default function RepairWindow({ id, onClose }: { id: number | null; onClo
       }}
       aria-label="Fiche de réparation" className="order-window lg:!w-[min(60rem,calc(100vw-2rem))] border border-line bg-surface p-0 text-ink backdrop:bg-black/70">
       {/* Monté seulement fenêtre ouverte : chaque ouverture repart de la fiche telle qu'elle est. */}
-      {id !== null ? <Body id={id} onClose={onClose} /> : null}
+      <WithFooter>{id !== null ? <Body id={id} onClose={onClose} /> : null}</WithFooter>
     </dialog>
   );
 }
@@ -135,8 +137,6 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
       </header>
 
       <div className="space-y-4 p-5">
-        {/* Ce qui s'imprime est en haut de la fenêtre, comme sur une commande (15/12). */}
-        <RepairReceipt repair={repair} />
         {/* La réponse du client à son devis, tant que le magasin n'a pas pris la suite : on le voit en ouvrant la fiche. */}
         {answer ? (
           <p role="status" className="rounded-lg border border-blue-ink bg-blue-soft p-3 text-sm font-semibold">
@@ -153,13 +153,18 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
             setView("steps");
           }}
         />
-        <div role="group" aria-label="Vue de la fiche" className="segmented">
-          <button type="button" aria-pressed={view === "steps"} onClick={() => setView("steps")}>
-            Étape
-          </button>
-          <button type="button" aria-pressed={view === "details"} onClick={() => setView("details")}>
-            Détails
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Vue de la fiche" className="segmented w-auto [&>button]:px-4">
+            <button type="button" aria-pressed={view === "steps"} onClick={() => setView("steps")}>
+              Étape
+            </button>
+            <button type="button" aria-pressed={view === "details"} onClick={() => setView("details")}>
+              Détails
+            </button>
+          </div>
+          <DocumentsWindow>
+            <RepairReceipt repair={repair} />
+          </DocumentsWindow>
         </div>
 
         {view === "steps" && step ? <StepPanel repair={repair} step={step} steps={steps} /> : null}
@@ -212,42 +217,40 @@ function StepActions({ repair }: { repair: RepairDetail }) {
     <>
       {showPrice && !quoteReady(repair) ? <p className="text-sm text-ink-muted">Ajoute la pièce à changer ou fixe le prix de la réparation, puis propose le devis au client.</p> : null}
       {targets.length > 0 || replaceable ? (
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-2">
-            {targets.map((status, index) => {
-              const label = actionLabel(repair.status, status, repair.underWarranty);
-              const className = `btn ${index === 0 ? "btn-primary" : "btn-secondary"}`;
-              // « Rendre l'appareil » a sa propre fenêtre (le paiement) ; « Devis refusé » une confirmation d'abord.
-              if (status === "returned") {
-                return (
-                  <button key={status} type="button" className={className} onClick={() => setReturning(true)}>
-                    {label}
-                  </button>
-                );
-              }
-              const warning = confirmText(status, repair.parts);
-              return warning ? (
-                <ConfirmDialog key={status} trigger={label} triggerClassName={className} title={`${label} ?`} confirmLabel={label} onConfirm={() => change({ id: repair.id, status })}>
-                  {warning}
-                </ConfirmDialog>
-              ) : (
-                <button key={status} type="button" className={className} disabled={changing.isLoading || waitsForQuote(status)} onClick={() => change({ id: repair.id, status })}>
+        <DialogFooter>
+          {targets.map((status, index) => {
+            const label = actionLabel(repair.status, status, repair.underWarranty);
+            const className = `btn ${index === 0 ? "btn-primary" : "btn-secondary"}`;
+            // « Rendre l'appareil » a sa propre fenêtre (le paiement) ; « Devis refusé » une confirmation d'abord.
+            if (status === "returned") {
+              return (
+                <button key={status} type="button" className={className} onClick={() => setReturning(true)}>
                   {label}
                 </button>
               );
-            })}
-            {replaceable ? (
-              <button type="button" className="btn btn-secondary" onClick={() => setReplacing(true)}>
-                Remplacer l&apos;appareil
+            }
+            const warning = confirmText(status, repair.parts);
+            return warning ? (
+              <ConfirmDialog key={status} trigger={label} triggerClassName={className} title={`${label} ?`} confirmLabel={label} onConfirm={() => change({ id: repair.id, status })}>
+                {warning}
+              </ConfirmDialog>
+            ) : (
+              <button key={status} type="button" className={className} disabled={changing.isLoading || waitsForQuote(status)} onClick={() => change({ id: repair.id, status })}>
+                {label}
               </button>
-            ) : null}
-          </div>
+            );
+          })}
+          {replaceable ? (
+            <button type="button" className="btn btn-secondary" onClick={() => setReplacing(true)}>
+              Remplacer l&apos;appareil
+            </button>
+          ) : null}
           {changing.error ? (
-            <p role="alert" className="field-error">
+            <p role="alert" className="field-error w-full">
               {errorMessage(changing.error)}
             </p>
           ) : null}
-        </div>
+        </DialogFooter>
       ) : (
         <p className="text-ink-muted">{REPAIR_STATUS_LABELS[repair.status]} : rien à faire ici pour votre rôle.</p>
       )}
