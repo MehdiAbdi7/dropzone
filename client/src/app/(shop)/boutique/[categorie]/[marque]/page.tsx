@@ -60,7 +60,7 @@ export default async function ShopBrandPage({
   // s'épuise) ouvre la première marque de la catégorie, plutôt qu'une page introuvable.
   if (DEVICE_KINDS.includes(category.kind)) {
     return (
-      <ShopBackdrop contentMax={1200}>
+      <ShopBackdrop contentMax={1200} fill>
         <DevicePage category={category} />
       </ShopBackdrop>
     );

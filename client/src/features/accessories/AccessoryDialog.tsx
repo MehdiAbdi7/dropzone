@@ -120,7 +120,7 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
           <h2 id="accessory-dialog-title" className="text-xl leading-tight sm:text-2xl">
             {product.name}
           </h2>
-          <span className="rule-gradient block w-12 -scale-x-100" aria-hidden="true" />
+          <span className="rule-gradient block w-12" aria-hidden="true" />
           <p className="text-sm text-ink-muted">{product.description}</p>
         </div>
 

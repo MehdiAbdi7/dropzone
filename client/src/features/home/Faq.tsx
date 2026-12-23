@@ -41,7 +41,7 @@ export default function Faq() {
       <div className="flex items-center justify-center gap-3 sm:gap-4">
         <span className="rule-gradient w-4 shrink-0 sm:w-16" aria-hidden="true" />
         <RisingTitle id="faq-title" className="text-center text-2xl sm:text-3xl" title="Questions fréquentes" />
-        <span className="rule-gradient w-4 shrink-0 -scale-x-100 sm:w-16" aria-hidden="true" />
+        <span className="rule-gradient w-4 shrink-0 sm:w-16" aria-hidden="true" />
       </div>
       <div className="mx-auto max-w-3xl space-y-3">
         {QUESTIONS.map(({ question, answer }) => (

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CloseIcon, SearchIcon } from "@/components/ui/icons";
+import ChoiceHelp, { type ShelfArt } from "@/features/shop/ChoiceHelp";
 import { CAPSULE_WRAP } from "@/features/shop/capsule";
 import { accessoryMakerOptions, accessoryTypeOptions } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
@@ -18,7 +19,16 @@ import TypeTile from "./TypeTile";
 // Les filtres sont dans l'adresse (`?type=coques&marque=samsung`) : un lien copié rouvre le même
 // filtre. Un clic change l'adresse par `history.pushState`, sans recharger ; les paramètres reçus
 // (AccessoryFromAddress) suivent, donc le bouton « précédent » ramène au filtre d'avant.
-export default function AccessoryBrowser({ catalog, search }: { catalog: AccessoryCatalog; search: Parameters<typeof readFilters>[0] }) {
+export default function AccessoryBrowser({
+  catalog,
+  shelf,
+  search,
+}: {
+  catalog: AccessoryCatalog;
+  // Le rayon, pour le bloc d'aide sous la liste.
+  shelf: ShelfArt;
+  search: Parameters<typeof readFilters>[0];
+}) {
   const filters = readFilters(search, catalog);
   const [open, setOpen] = useState<string | null>(null);
   const makerOptions = accessoryMakerOptions(catalog, filters.type);
@@ -57,8 +67,8 @@ export default function AccessoryBrowser({ catalog, search }: { catalog: Accesso
 
   return (
     // `accessories-light` : sur téléphone, moins d'effets à dessiner (19/12, coupures au défilement rapide), voir utilities.css.
-    <div className="accessories-light relative">
-      <div className="container-page space-y-5 py-4">
+    <div className="accessories-light relative lg:flex lg:flex-1 lg:flex-col">
+      <div className="container-page space-y-5 py-4 lg:flex lg:flex-1 lg:flex-col">
         <JourneyBar
           steps={steps}
           current={choosing ? "type" : "article"}
@@ -119,7 +129,7 @@ export default function AccessoryBrowser({ catalog, search }: { catalog: Accesso
         </div>
 
         {choosing ? (
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {tiles.map((tile) => (
               <li key={tile.slug}>
                 <TypeTile tile={tile} href={filtersHref(catalog.category.slug, { type: tile.slug, maker: null })} />
@@ -142,7 +152,7 @@ export default function AccessoryBrowser({ catalog, search }: { catalog: Accesso
                     <h2 id={`type-${type.slug}`} className="text-xl">
                       {type.name}
                     </h2>
-                    <span className="rule-gradient w-10 -scale-x-100" aria-hidden="true" />
+                    <span className="rule-gradient w-10" aria-hidden="true" />
                   </div>
                   {list.length === 0 ? (
                     <p className="text-ink-muted">Rien dans cette marque.</p>
@@ -161,6 +171,7 @@ export default function AccessoryBrowser({ catalog, search }: { catalog: Accesso
           </>
         )}
 
+        <ChoiceHelp category={shelf} />
         <AccessoryDialog slug={open} onClose={() => setOpen(null)} />
       </div>
     </div>

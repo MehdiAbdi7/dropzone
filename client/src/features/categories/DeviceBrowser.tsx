@@ -12,13 +12,13 @@ import { OTHERS } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
 import ModelCard from "@/features/shop/ModelCard";
 import { CategoryJourney } from "@/features/shop/ProductJourney";
-import SeriesCard from "@/features/shop/SeriesCard";
+import ChoiceHelp, { helpFor } from "@/features/shop/ChoiceHelp";
+import SeriesStage from "@/features/shop/SeriesStage";
 import { setBudget, useBudget } from "@/features/shop/useBudget";
 import { formatPrice } from "@/lib/format";
 import type { BrandSeries, Category, ProductCard } from "@/types/api";
 import { brandAfter, brandChoices, usageChoices } from "@/features/shop/shopFilters";
 import { filterByUsage, hasUsages, usageLabel } from "@/features/shop/usage";
-import ShopSearch from "./ShopSearch";
 import { brandSlugFromPath, pickBrand, tabTitle } from "./tiles";
 
 // Hors du composant : le titre de l'onglet est un effet sur le document, pas un état de React.
@@ -63,6 +63,7 @@ export default function DeviceBrowser({
   const byUsage = category.kind === "laptop" && hasUsages(groups);
   const search = budgetSearch(usage ? `usage=${usage}` : "", budget);
   const query = search ? `?${search}` : "";
+  const seriesHref = (slug: string) => `/boutique/${category.slug}/${group?.brand.slug}/${slug}${query}`;
   const current = showOthers ? OTHERS : group?.brand.slug;
   const currentName = showOthers ? "Autres" : group?.brand.name;
 
@@ -131,19 +132,17 @@ export default function DeviceBrowser({
   }, [currentName, category.name]);
 
   return (
-    <div className="container-page space-y-5 py-4">
+    <div className="container-page space-y-5 py-4 lg:flex lg:flex-1 lg:flex-col">
       <CategoryJourney category={category} brand={chosenBrand} />
-      <header className="space-y-1 text-center">
+      <header className="series-head space-y-1 text-center">
         <PageTitle title={category.name} />
-        <RisingSubtitle className="text-ink-muted" text={`${chosenBrand ? "Choisissez votre série" : "Choisissez la marque puis la série"}, de la plus récente à la plus ancienne.`} />
+        <RisingSubtitle className="text-ink-muted" text={`${chosenBrand ? "Choisissez votre série" : "Choisissez la marque puis la série"}.`} />
       </header>
 
-      {/* La capsule (25/11, demande de Mehdi) : la recherche et la liste des marques, collées sous
-          l'en-tête au défilement. Même capsule que la page Accessoires. Remplace les puces de
-          marques, qui disparaissaient sous l'en-tête et qu'on ne devinait pas à faire défiler. */}
+      {/* La capsule (25/11, demande de Mehdi) : la marque, le budget et l'usage, collés sous l'en-tête au défilement. Pas de
+          recherche ici (23/12) : toutes les séries sont à l'écran, et la loupe du menu cherche un modèle précis. */}
       <div className={CAPSULE_WRAP}>
-        <div className="filter-capsule">
-          <ShopSearch category={category.slug} className="min-w-0 flex-1 max-sm:basis-full" />
+        <div className="filter-capsule sm:mx-auto sm:w-fit">
           {/* Pas de bouton pour une catégorie sans aucune marque : il ouvrirait une liste vide. */}
           {brandOptions.length > 0 ? (
             <FilterPicker label="Marque" emptyText="Marque" options={brandOptions} value={current ?? null} onChange={select} />
@@ -178,20 +177,7 @@ export default function DeviceBrowser({
           ))}
         </ul>
       ) : group && series.length > 0 ? (
-        // Deux affiches par ligne sur téléphone, trois sur grand écran.
-        <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-          {series.map((one, index) => (
-            <li key={one.slug}>
-              <SeriesCard
-                series={one}
-                href={`/boutique/${category.slug}/${group.brand.slug}/${one.slug}${query}`}
-                palette={palette}
-                priority={index === 0}
-                split
-              />
-            </li>
-          ))}
-        </ul>
+        <SeriesStage key={group.brand.slug} series={series} hrefOf={seriesHref} palette={palette} phone={helpFor(category.kind).phone} />
       ) : (
         <div className="card space-y-3 p-6">
           <p>
@@ -213,6 +199,7 @@ export default function DeviceBrowser({
           ) : null}
         </div>
       )}
+      <ChoiceHelp category={category} />
     </div>
   );
 }

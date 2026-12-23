@@ -18,17 +18,17 @@
   }
 
   /* Les cartes : pas de flou, une surface unie, une fine bordure, une ombre douce. */
-  /* Le décor néon du site sur chaque carte (12/12, demande de Mehdi) : traits rouges en haut à gauche, bleus en bas à
+  /* Le décor néon du site sur chaque carte (12/12, demande de Mehdi) : traits bleus en haut à gauche, rouges en bas à
      droite, une lueur et le bord allumé. Peint dans le fond de la carte, et non sur `::after` comme `.neon-deco` : celui-ci
      demande `isolation`, qui enfermerait sous le bloc suivant les listes déroulantes ouvertes depuis une carte.
      Plus petit et plus doux que sur le site : un outil de travail. */
   .admin-skin .card {
     border: 1px solid var(--admin-line);
     background:
-      var(--neon-lines-red) left top / min(32%, 4.5rem) auto no-repeat,
-      var(--neon-lines-blue) right bottom / min(32%, 4.5rem) auto no-repeat,
-      radial-gradient(10rem 7.5rem at 0 0, rgb(255 46 77 / 0.1), transparent 70%),
-      radial-gradient(10rem 7.5rem at 100% 100%, rgb(61 75 255 / 0.13), transparent 70%),
+      var(--neon-lines-left) left top / min(32%, 4.5rem) auto no-repeat,
+      var(--neon-lines-right) right bottom / min(32%, 4.5rem) auto no-repeat,
+      radial-gradient(10rem 7.5rem at 0 0, rgb(61 75 255 / 0.13), transparent 70%),
+      radial-gradient(10rem 7.5rem at 100% 100%, rgb(255 46 77 / 0.1), transparent 70%),
       var(--surface);
     backdrop-filter: none;
     box-shadow: var(--admin-shadow), var(--neon-edge);
@@ -197,12 +197,12 @@
       display: none;
     }
     .admin-sidebar.neon-deco::after {
-      /* Seuls les traits rouges du haut, derrière le logo (remarque de Mehdi, 12/12) : les traits bleus du bas venaient
+      /* Seuls les traits bleus du haut, derrière le logo (remarque de Mehdi, 12/12) : les traits rouges du bas venaient
          buter contre le coin arrondi de la feuille, coupés net ou glissés dessous, jamais propres. Le coin est entouré
          d'un cadre uni. */
       background:
-        var(--neon-lines-red) left top / min(65%, 11.25rem) auto no-repeat,
-        radial-gradient(12.5rem 9.5rem at 0 0, rgb(255 46 77 / 0.17), transparent 70%);
+        var(--neon-lines-left) left top / min(65%, 11.25rem) auto no-repeat,
+        radial-gradient(12.5rem 9.5rem at 0 0, rgb(61 75 255 / 0.2), transparent 70%);
       box-shadow: none;
     }
     .admin-sheet {

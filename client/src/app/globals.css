@@ -7,6 +7,7 @@
    - base.css           la base (body, titres, focus, mouvements réduits)
    - components.css     les composants réutilisés partout (boutons, champs, puces, badges)
    - series-posters.css les affiches des séries et des modèles de la Boutique
+   - series-stage.css   la vitrine des séries sur ordinateur (scène, liste, lumière de la page)
    - spinner.css        la roue de chargement
    - utilities.css      les utilitaires de la marque (dégradé du logo, socle néon, liseré)
    - hero-intro.css     l'ouverture du hero : néons qui s'allument, appareils qui tombent sur le socle
@@ -28,6 +29,7 @@
 @import "../styles/components.css";
 @import "../styles/admin.css";
 @import "../styles/series-posters.css";
+@import "../styles/series-stage.css";
 @import "../styles/color-viewer.css";
 @import "../styles/variant-media.css";
 @import "../styles/spinner.css";
