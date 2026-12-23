@@ -90,8 +90,8 @@ function Strokes({
 // blanc comme un tube à pleine puissance. Posée sur les traits, elle n'apparaît qu'au moment où ils s'allument : le CSS
 // n'anime que l'opacité de ce calque (hero-intro.css), le flou est dessiné une seule fois. Même dessin dans public/neon-card.svg.
 const LIGHTS = [
-  { paths: LEFT_PATHS, color: "#3d4bff", core: "#c3c8ff" },
-  { paths: RIGHT_PATHS, color: "#ff2e4d", core: "#ffc2ca" },
+  { side: "left", paths: LEFT_PATHS, color: "#3d4bff", core: "#c3c8ff" },
+  { side: "right", paths: RIGHT_PATHS, color: "#ff2e4d", core: "#ffc2ca" },
 ];
 
 function NeonLight({ id }: { id: string }) {
@@ -114,10 +114,10 @@ function NeonLight({ id }: { id: string }) {
           </feMerge>
         </filter>
       </defs>
-      {LIGHTS.map(({ paths, color, core }) => (
+      {LIGHTS.map(({ side, paths, color, core }) => (
         <g key={color}>
-          <path d={paths.join("")} stroke={color} strokeWidth={11} filter={`url(#${filter})`} />
-          <path d={paths.join("")} stroke={core} strokeWidth={2.5} />
+          <path d={paths.join("")} className="neon-halo" stroke={color} strokeWidth={11} filter={`url(#${filter})`} />
+          <path d={paths.join("")} className="neon-core" data-side={side} stroke={core} strokeWidth={2.5} />
         </g>
       ))}
     </svg>

@@ -28,11 +28,11 @@ export default function ChoiceHelp({ category }: { category: ShelfArt }) {
   return (
     <section aria-labelledby="choice-help" className="mt-6 mb-10 grid gap-6 max-lg:text-center lg:mt-12 lg:max-h-[34rem] lg:min-h-[23rem] lg:flex-1 lg:grid-cols-2 lg:items-center lg:gap-12">
       {/* Le cadre 5/4 du hero : les néons entourent le socle aux mêmes proportions, à toutes les hauteurs. */}
-      <div aria-hidden="true" className="relative h-60 [container-type:size] md:h-80 lg:h-full">
+      <div aria-hidden="true" className="relative h-[min(17.5rem,76vw)] [container-type:size] md:h-96 lg:h-full">
         <div className="absolute inset-0 grid place-items-center">
-          <div className="stage stage-quiet w-[min(80cqw,120cqh)]">
+          <div className="stage stage-quiet w-[min(94cqw,120cqh)] lg:w-[min(80cqw,120cqh)]">
             <NeonLines id="aide" halo />
-            <CategoryArt category={category} fill={0.82} sizes="420px" />
+            <CategoryArt category={category} fill={0.82} sizes="460px" />
           </div>
         </div>
       </div>

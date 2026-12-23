@@ -124,6 +124,30 @@
     }
   }
 
+  /* Thème clair (23/12, remarque de Mehdi : « les néons ont l'air flous ») : le cœur presque blanc des traits disparaissait sur
+     le fond clair, il ne restait que leur halo. Il devient bleu et rouge profonds, et le halo est allégé : le trait
+     redevient net. Une image SVG ne connaît pas le thème de la page, d'où les fichiers `-light`. */
+  html[data-theme="light"] {
+    .neon-halo {
+      opacity: 0.45;
+    }
+    .neon-core {
+      stroke: #1c28d9;
+    }
+    .neon-core[data-side="right"] {
+      stroke: #e00f30;
+    }
+    .card-neon {
+      background-image: url("/neon-card-light.svg");
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .neon-deco:not(.poster-column-linked, .admin-skin, .admin-skin *) {
+        --neon-lines-left: url("/neon-corner-left-light.svg");
+        --neon-lines-right: url("/neon-corner-right-light.svg");
+      }
+    }
+  }
+
   /* Le bouton monte avec les derniers mots du titre (sept mots, le dernier part à 0,64 s). `both` : caché
      pendant le délai, puis reste à sa place. `--reveal-order` (0 par défaut) décale un bloc du précédent. */
   .hero-reveal {

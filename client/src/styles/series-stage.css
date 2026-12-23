@@ -43,14 +43,14 @@
   /* Téléphone et tablette : à l'arrivée, le conteneur descend jusqu'à la barre du bas et le pied de page ne se voit pas
      (23/12, demande de Mehdi). S'il reste de la place, les lignes de mini-affiches grandissent ; s'il en manque, on défile.
      `--view-h` : la fenêtre mesurée à l'ouverture (ScreenFitScript), qui ne bouge pas quand les barres du navigateur se
-     replient. La marge du bas est la place de la barre de navigation. */
+     replient. */
   @media (max-width: 63.99rem) {
     .series-view:has(> .series-stage) {
       display: flex;
       flex-direction: column;
-      /* Moins l'en-tête et la marge du haut de la page (1rem). */
-      min-height: calc(var(--view-h, 664) * 1px - var(--spacing-header) - 1rem);
-      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+      /* Moins l'en-tête, la marge du haut de la page (1rem) et la barre du bas (5.5rem). Retirée de la hauteur et non mise en
+         marge : plus haut que l'écran, le conteneur n'a pas de vide sous lui. */
+      min-height: calc(var(--view-h, 664) * 1px - var(--spacing-header) - 6.5rem - env(safe-area-inset-bottom));
     }
     .series-stage {
       display: grid;
