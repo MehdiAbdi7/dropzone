@@ -67,6 +67,7 @@ export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraf
                 <PhoneTile
                   label="Produit repris"
                   image={null}
+                  empty="device"
                   actions={
                     <button type="button" className="btn btn-primary" onClick={() => choose(0)}>
                       Choisir le produit repris

@@ -9,17 +9,18 @@ import type { TicketLine } from "@/features/admin/sales/ticket";
 import type { CardActions } from "@/features/admin/sales/VariantPicker";
 import { formatOptions } from "@/lib/format";
 import CatalogueDialog from "./CatalogueDialog";
+import ScanArt from "./ScanArt";
 
 // Choisir un produit au Comptoir (23/12, demande de Mehdi) : un seul bloc, dont le bouton ouvre dans une fenêtre le parcours de
 // la boutique. Aucun produit n'est étalé sur la page : elle reste au ticket. Tout le bloc se touche, et le produit choisi se
-// pose sur le socle.
+// pose sur un socle.
 export default function CatalogueBlock({
   shown,
   message = "",
   failed = false,
   ...actions
 }: CardActions & {
-  // Le dernier produit ajouté au ticket ; sans lui, l'appareil du premier rayon.
+  // Le dernier produit ajouté au ticket ; sans lui, le viseur.
   shown?: TicketLine;
   // Ce que le dernier scan de la douchette a donné.
   message?: string;
@@ -27,18 +28,17 @@ export default function CatalogueBlock({
 }) {
   const [open, setOpen] = useState(false);
   // Lues dès la page : la fenêtre s'ouvre déjà remplie.
-  const { data: categories } = useShopCategoriesQuery();
-  const cover = categories?.find((category) => category.productCount > 0);
+  useShopCategoriesQuery();
   const photo = shown?.hit.image;
-  // Le socle des rayons, avec une seule photo dessus : il ne bouge pas, seul l'appareil change.
-  const art = photo ? { kind: "phone" as const, photos: [], fallbackImage: stagePhoto(photo) } : cover;
+  // Le socle des rayons, avec le produit choisi posé dessus. Sans photo, le dessin d'un téléphone le remplace.
+  const art = shown ? { kind: "phone" as const, photos: [], fallbackImage: photo ? stagePhoto(photo) : null } : null;
 
   return (
     <>
       <section aria-label="Catalogue" className="till-catalog neon-deco">
         <span className="till-art">
           {/* `key` : un autre produit rejoue l'arrivée sur le socle. */}
-          {art ? <CategoryArt key={photo ? shown?.reference : "cover"} category={art} fill={0.92} sizes="(min-width: 1024px) 480px, 45vw" eager offline /> : null}
+          {art ? <CategoryArt key={shown?.reference} category={art} fill={0.92} sizes="(min-width: 1024px) 480px, 45vw" eager offline /> : <ScanArt />}
         </span>
         <div className="till-choose">
           <h2>{shown ? shown.name : "Choisir un produit"}</h2>

@@ -55,6 +55,54 @@
       transform: translateY(-14%);
     }
   }
+  /* Le viseur, tant que rien n'est choisi : il prend la place qu'on lui laisse, sans la dépasser. */
+  .scan-art {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(92%, 22rem);
+    max-height: 90%;
+    translate: -50% -50%;
+    overflow: visible;
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--brand-blue) 35%, transparent));
+  }
+  .scan-art-shape {
+    fill: var(--ink);
+    opacity: 0.28;
+  }
+  .scan-art-line {
+    stroke: var(--ink);
+    opacity: 0.32;
+  }
+  /* La flèche se pose deux fois vers le téléphone, comme le trait de lecture passe deux fois. */
+  @media (prefers-reduced-motion: no-preference) {
+    .scan-art-arrow {
+      animation: scan-give 0.8s ease-in-out 2;
+    }
+  }
+  @keyframes scan-give {
+    50% {
+      transform: translate(8px, 6px);
+    }
+  }
+  /* Le trait passe deux fois à l'arrivée, puis reste : aucune animation sans fin. */
+  @media (prefers-reduced-motion: no-preference) {
+    .scan-art-beam {
+      animation: scan-beam 1.6s ease-in-out 2;
+    }
+  }
+  @keyframes scan-beam {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    30% {
+      transform: translateY(-34px);
+    }
+    70% {
+      transform: translateY(34px);
+    }
+  }
   .till-note {
     color: var(--ink-muted);
     font-size: 0.85rem;

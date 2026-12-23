@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import StandPhoto from "@/components/ui/StandPhoto";
+import ScanArt from "./ScanArt";
 
-// Un appareil d'un échange, le même cadre des deux côtés : sa photo sur le socle, son nom, son prix, ses boutons.
+// Un appareil d'un échange, le même cadre des deux côtés : sa photo sur un socle, son nom, son prix, ses boutons.
 // `row` : à partir de deux appareils d'un côté, chacun devient une ligne, pour que cinq tiennent sans se serrer.
 export default function PhoneTile({
   label,
   image,
+  empty,
   name,
   subtitle,
   row = false,
@@ -14,6 +16,8 @@ export default function PhoneTile({
 }: {
   label: string;
   image: string | null;
+  // Rien de choisi : le viseur, sans socle.
+  empty?: "scan" | "device";
   // Absent d'une case vide : ses boutons disent quoi faire.
   name?: string;
   subtitle?: ReactNode;
@@ -25,8 +29,12 @@ export default function PhoneTile({
   return (
     <article aria-label={label} className="phone-tile" data-row={row}>
       <div className="phone-tile-art">
-        {/* Rien de choisi : le dessin d'un téléphone attend sur le socle. */}
-        <StandPhoto offline src={image ?? "/products/phone.svg"} alt="" sizes={row ? "96px" : "(min-width: 1024px) 24vw, 80vw"} />
+        {empty ? (
+          <ScanArt kind={empty} />
+        ) : (
+          // Choisi mais sans photo : le dessin d'un téléphone tient sa place sur le socle.
+          <StandPhoto offline src={image ?? "/products/phone.svg"} alt="" sizes={row ? "96px" : "(min-width: 1024px) 24vw, 80vw"} />
+        )}
       </div>
       {name ? (
         <div className="phone-tile-text">
