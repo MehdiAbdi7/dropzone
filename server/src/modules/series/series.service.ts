@@ -2,6 +2,7 @@ import { prisma } from "../../config/db.js";
 import type { Condition, Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { SELLABLE, lowestInStock } from "../products/product.service.js";
+import { sortSeries } from "./seriesOrder.js";
 
 type VariantLite = { condition: Condition; price: number; stock: number; options: Prisma.JsonValue };
 type Color = { name: string; inStock: boolean };
@@ -71,20 +72,6 @@ export function posterSpecs(specs: Record<string, string>, count = 4, kind?: str
     .filter(([key]) => kind !== "laptop" || !LAPTOP_VARIANT_SPECS.includes(key))
     .sort(([a], [b]) => rank(a) - rank(b))
     .slice(0, count);
-}
-
-// L'ordre des séries d'une marque : la plus récente d'abord. On compare l'année la plus
-// haute de leurs modèles, puis la plus basse : l'iPhone 16e (2025) ne fait pas passer la
-// série 16 (2024 et 2025) devant la 17 (2025 seulement). Puis le nom.
-export function compareSeries(
-  a: { name: string; years: (number | null)[] },
-  b: { name: string; years: (number | null)[] },
-): number {
-  const known = (years: (number | null)[]) => years.filter((year): year is number => year !== null);
-  const [yearsA, yearsB] = [known(a.years), known(b.years)];
-  const newest = (years: number[]) => (years.length ? Math.max(...years) : -Infinity);
-  const oldest = (years: number[]) => (years.length ? Math.min(...years) : -Infinity);
-  return newest(yearsB) - newest(yearsA) || oldest(yearsB) - oldest(yearsA) || a.name.localeCompare(b.name, "fr");
 }
 
 // Ce qu'il faut lire d'une série : ses modèles dans l'ordre de l'affiche, et pour chacun
@@ -214,9 +201,7 @@ export async function listSeries(category: string, brand: string) {
       },
     ];
   });
-  return series
-    .sort((a, b) => compareSeries({ name: a.summary.name, years: a.years }, { name: b.summary.name, years: b.years }))
-    .map(({ summary }) => summary);
+  return sortSeries(series, ({ summary, years }) => ({ name: summary.name, years })).map(({ summary }) => summary);
 }
 
 // Les séries de toutes les marques d'une catégorie (12/11) : la Boutique change de marque sur

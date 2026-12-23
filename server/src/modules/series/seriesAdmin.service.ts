@@ -3,7 +3,8 @@ import { prisma } from "../../config/db.js";
 import type { Condition } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { requireSlug } from "../../utils/slugify.js";
-import { colorsOf, compareSeries, resolvePosterColor } from "./series.service.js";
+import { colorsOf, resolvePosterColor } from "./series.service.js";
+import { sortSeries } from "./seriesOrder.js";
 
 // ---------- Les compteurs du Catalogue ----------
 // Le back-office compte tous les produits, brouillons compris : le gérant gère aussi ce
@@ -129,27 +130,25 @@ export async function catalogBrand(id: number) {
     select: { id: true, deviceModel: { select: { id: true, name: true } } },
   });
 
-  const series = brand.series
-    .map(({ models, ...one }) => {
-      const products = models.flatMap((model) => model.products);
-      const first = models.find((model) => model.products.length > 0);
-      const firstProduct = first?.products[0];
-      return {
-        years: models.map((model) => model.releaseYear),
-        tile: {
-          ...one,
-          modelCount: models.length,
-          // Pour ranger un modèle de plus : la liste complète, dans l'ordre de l'affiche.
-          modelIds: models.map((model) => model.id),
-          ...stockOf(products.flatMap((product) => product.variants)),
-          fallbackImage: products.find((product) => product.images[0])?.images[0]?.url ?? null,
-          // La lueur de l'affiche de secours : celle du premier modèle (ses couleurs officielles).
-          fallbackColor: first && firstProduct ? resolvePosterColor(first.posterColor, first.colors) : null,
-        },
-      };
-    })
-    .sort((a, b) => compareSeries({ name: a.tile.name, years: a.years }, { name: b.tile.name, years: b.years }))
-    .map(({ tile }) => tile);
+  const tiles = brand.series.map(({ models, ...one }) => {
+    const products = models.flatMap((model) => model.products);
+    const first = models.find((model) => model.products.length > 0);
+    const firstProduct = first?.products[0];
+    return {
+      years: models.map((model) => model.releaseYear),
+      tile: {
+        ...one,
+        modelCount: models.length,
+        // Pour ranger un modèle de plus : la liste complète, dans l'ordre de l'affiche.
+        modelIds: models.map((model) => model.id),
+        ...stockOf(products.flatMap((product) => product.variants)),
+        fallbackImage: products.find((product) => product.images[0])?.images[0]?.url ?? null,
+        // La lueur de l'affiche de secours : celle du premier modèle (ses couleurs officielles).
+        fallbackColor: first && firstProduct ? resolvePosterColor(first.posterColor, first.colors) : null,
+      },
+    };
+  });
+  const series = sortSeries(tiles, ({ tile, years }) => ({ name: tile.name, years })).map(({ tile }) => tile);
 
   return {
     brand: { id: brand.id, name: brand.name, slug: brand.slug, category: brand.category },
