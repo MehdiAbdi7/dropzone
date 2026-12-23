@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import EditDialog from "@/features/admin/products/EditDialog";
 
 // Les parties à cocher : l'Historique et les Dépenses (06/12) ont chacune les leurs, la fenêtre est la même.
@@ -78,14 +79,14 @@ export default function HistoryPrintDialog<K extends string>({
             Préparation de la feuille…
           </p>
         ) : null}
-        <div className="grid gap-2 sm:grid-cols-2">
-          <button type="button" className="btn btn-primary" disabled={busy || sections.length === 0} onClick={() => onDownload(sections)}>
-            Télécharger en PDF
-          </button>
+        <DialogFooter>
           <button type="button" className="btn btn-secondary" disabled={busy || sections.length === 0} onClick={() => onPrint(sections)}>
             Imprimer
           </button>
-        </div>
+          <button type="button" className="btn btn-primary" disabled={busy || sections.length === 0} onClick={() => onDownload(sections)}>
+            Télécharger en PDF
+          </button>
+        </DialogFooter>
       </div>
     </EditDialog>
   );

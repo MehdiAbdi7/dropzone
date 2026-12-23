@@ -12,7 +12,7 @@ export function CategoryEditor({ category }: { category: Category }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">
-        Jusqu&apos;à {MAX_PHOTOS} photos sans fond (PNG ou WebP transparent), que tu poses sur le socle : glisse-les, tire le
+        Jusqu&apos;à {MAX_PHOTOS} photos sans fond (PNG ou WebP transparent), que vous posez sur le socle : glissez-les, tirez le
         rond bleu du coin pour changer leur taille.
       </p>
       {category.featured ? (

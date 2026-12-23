@@ -191,7 +191,7 @@ export default function VariantMediaPanel({ variant, productId }: { variant: Var
         </div>
         <p className="text-xs text-ink-muted">
           Dans Instagram, ouvre la story, touche l&apos;icône d&apos;envoi puis « Copier le lien », et colle-le ici. Sur le site, la tuile « Story »
-          à côté des photos ouvre cette story sur Instagram. Une story disparaît après 24 h : remets-en une et remplace le lien.
+          à côté des photos ouvre cette story sur Instagram. Une story disparaît après 24 h : remettez-en une et remplacez le lien.
         </p>
         {state.reason ? <p className="text-xs text-ink-muted">{state.reason}</p> : null}
       </div>

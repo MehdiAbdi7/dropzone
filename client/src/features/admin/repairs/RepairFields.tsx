@@ -58,7 +58,7 @@ export function LaborInput({ value, onChange }: { value: string; onChange: (text
   return (
     <label className="block text-sm font-semibold">
       <span className="label">Main-d&apos;œuvre (DA)</span>
-      <input className="input w-48" inputMode="numeric" value={value} placeholder="À fixer plus tard" onChange={(event) => onChange(digitsOnly(event.target.value))} />
+      <input className="input w-36" inputMode="numeric" value={value} placeholder="À fixer plus tard" onChange={(event) => onChange(digitsOnly(event.target.value))} />
     </label>
   );
 }

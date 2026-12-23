@@ -1,96 +1,132 @@
 "use client";
 
 import { useState } from "react";
-import ProductImage from "@/components/ui/ProductImage";
-import { CloseIcon, DocumentIcon, EyeIcon } from "@/components/ui/icons";
-import { emptyTradeIn, MAX_TRADE_INS, tradeInPrice, tradeInProblem, type TradeInDraft } from "@/features/admin/exchange/exchange";
+import { PlusIcon } from "@/components/ui/icons";
+import { useModelsQuery } from "@/features/admin/api/catalogApi";
+import { emptyTradeIn, MAX_TRADE_INS, tradeInPrice, tradeInProblem, withModel, type TradeInDraft } from "@/features/admin/exchange/exchange";
 import TradeInForm from "@/features/admin/exchange/TradeInForm";
 import { useColorPhoto } from "@/features/admin/exchange/useColorPhoto";
 import EditDialog from "@/features/admin/products/EditDialog";
+import PickFromCatalogue from "@/features/admin/sales/PickFromCatalogue";
+import Dot from "@/features/admin/ui/Dot";
 import { formatPrice } from "@/lib/format";
-import PhoneTile, { ChoosePhone, TileButton, tileGrid } from "./PhoneTile";
+import type { ProductKind } from "@/types/api";
+import PhoneTile from "./PhoneTile";
 import { tradeInRows } from "./tradeInRows";
+
+// Ce que le client peut rendre : des appareils (pas d'accessoire, pas de montre).
+const KINDS: ProductKind[] = ["phone", "tablet", "laptop"];
 
 const nameOf = (draft: TradeInDraft) => (draft.model ? `${draft.model.brand} ${draft.model.name}` : "Produit à reprendre");
 
 type Window = { index: number; kind: "sheet" | "details" } | null;
 
-// La case de droite d'un échange : un téléphone repris la remplit, plusieurs se la partagent en carrés (5 au plus),
-// chacun avec ses boutons.
+// La colonne « Le client rend » d'un échange : 5 appareils au plus, chacun avec sa fiche de reprise et ses détails. Le bouton
+// ouvre le parcours de la boutique (modèle puis couleur, en stock ou non), puis la fiche à remplir.
 export default function TradeInSlots({ drafts, onChange }: { drafts: TradeInDraft[]; onChange: (drafts: TradeInDraft[]) => void }) {
   const [open, setOpen] = useState<Window>(null);
+  // La place que le prochain choix du catalogue remplit : au bout de la liste, c'est un appareil de plus. Rien n'est ajouté
+  // tant qu'un modèle n'est pas choisi.
+  const [target, setTarget] = useState(0);
+  const { data: models = [] } = useModelsQuery();
   const several = drafts.length > 1;
-  const canAdd = drafts.length < MAX_TRADE_INS;
-  const compact = drafts.length > 1;
-  const shown = open ? drafts[open.index] : undefined;
-  // Rien de repris encore : la même case à bouton central que du côté du magasin.
   const empty = !several && !drafts[0]?.model;
-  const add = () => onChange([...drafts, emptyTradeIn()]);
-  // Un seul téléphone : « Retirer » le vide, il en faut toujours un à reprendre.
-  const remove = (index: number) => onChange(several ? drafts.filter((_, place) => place !== index) : [emptyTradeIn()]);
+  const shown = open ? drafts[open.index] : undefined;
+  const replace = (index: number, next: TradeInDraft) =>
+    onChange(index < drafts.length ? drafts.map((current, place) => (place === index ? next : current)) : [...drafts, next]);
 
   return (
-    <>
-      <div className="flex min-h-9 items-center justify-between gap-2">
-        <h2 className="text-base">Ce que le client rend{several ? ` (${drafts.length})` : ""}</h2>
-        {!canAdd || empty ? null : (
-          <button type="button" className="btn btn-secondary btn-small" onClick={add}>
-            + Produit
-          </button>
-        )}
-      </div>
-      {empty ? (
-        <ChoosePhone label="Choisir le produit repris" onClick={() => setOpen({ index: 0, kind: "sheet" })} />
-      ) : (
-        <div className={tileGrid(drafts.length)}>
-          {drafts.map((draft, index) => (
-            <Tile
-              // La clé est la place : toutes les valeurs viennent de `drafts`, aucune case n'a d'état à elle.
-              key={index}
-              draft={draft}
-              index={index}
-              compact={compact}
-              onSheet={() => setOpen({ index, kind: "sheet" })}
-              onDetails={() => setOpen({ index, kind: "details" })}
-              onRemove={() => remove(index)}
-            />
-          ))}
-        </div>
-      )}
+    <PickFromCatalogue
+      kinds={KINDS}
+      onPick={(modelName, color, kind) => {
+        const model = models.find((one) => one.kind === kind && one.name === modelName);
+        if (!model) return;
+        replace(target, withModel(drafts[target] ?? emptyTradeIn(model.kind), model, color));
+        setOpen({ index: target, kind: "sheet" });
+      }}
+    >
+      {(pick) => {
+        const choose = (index: number) => {
+          setTarget(index);
+          pick();
+        };
+        return (
+          <>
+          <section aria-label="Ce que le client rend" className="swap-side neon-deco">
+            <div className="swap-head">
+              <h2 className="text-base">Ce que le client rend{several ? ` (${drafts.length})` : ""}</h2>
+              {!empty && drafts.length < MAX_TRADE_INS ? (
+                <button type="button" className="btn btn-secondary btn-small" onClick={() => choose(drafts.length)}>
+                  <PlusIcon size={16} />
+                  Appareil
+                </button>
+              ) : null}
+            </div>
+            <div className="swap-list">
+              {empty ? (
+                <PhoneTile
+                  label="Produit repris"
+                  image={null}
+                  actions={
+                    <button type="button" className="btn btn-primary" onClick={() => choose(0)}>
+                      Choisir le produit repris
+                    </button>
+                  }
+                />
+              ) : (
+                drafts.map((draft, index) => (
+                  <Returned
+                    // La clé est la place : toutes les valeurs viennent de `drafts`, aucune case n'a d'état à elle.
+                    key={index}
+                    draft={draft}
+                    index={index}
+                    row={several}
+                    onSheet={() => setOpen({ index, kind: "sheet" })}
+                    onDetails={() => setOpen({ index, kind: "details" })}
+                    // Un seul appareil : « Retirer » le vide, il en faut toujours un à reprendre.
+                    onRemove={() => onChange(several ? drafts.filter((_, place) => place !== index) : [emptyTradeIn()])}
+                  />
+                ))
+              )}
+            </div>
+          </section>
 
-      <EditDialog done="Terminé"
-        open={open?.kind === "sheet" && shown !== undefined}
-        title={several && open ? `Fiche de reprise · produit ${open.index + 1}` : "Fiche de reprise"}
-        onClose={() => setOpen(null)}
-      >
-        {open && shown ? (
-          <TradeInForm
-            tiles
-            draft={shown}
-            onChange={(next) => onChange(drafts.map((current, place) => (place === open.index ? next : current)))}
-            idPrefix={`tradein-${open.index + 1}`}
-          />
-        ) : null}
-      </EditDialog>
-
-      <EditDialog open={open?.kind === "details" && shown !== undefined} title={shown ? nameOf(shown) : "Détails"} size="sm" onClose={() => setOpen(null)}>
-        {shown ? <Details draft={shown} /> : null}
-      </EditDialog>
-    </>
+            <EditDialog
+              done="Terminé"
+              open={open?.kind === "sheet" && shown !== undefined}
+              title={several && open ? `Fiche de reprise, appareil ${open.index + 1}` : "Fiche de reprise"}
+              onClose={() => setOpen(null)}
+            >
+              {open && shown ? (
+                <TradeInForm tiles draft={shown} onChange={(next) => replace(open.index, next)} idPrefix={`tradein-${open.index + 1}`} />
+              ) : null}
+            </EditDialog>
+            <EditDialog
+              open={open?.kind === "details" && shown !== undefined}
+              title={shown ? nameOf(shown) : "Détails"}
+              size="sm"
+              onClose={() => setOpen(null)}
+            >
+              {shown ? <Details draft={shown} /> : null}
+            </EditDialog>
+          </>
+        );
+      }}
+    </PickFromCatalogue>
   );
 }
 
-function Tile({
+function Returned({
   draft,
   index,
-  compact,
+  row,
   onSheet,
   onDetails,
   onRemove,
 }: {
   draft: TradeInDraft;
   index: number;
-  compact: boolean;
+  row: boolean;
   onSheet: () => void;
   onDetails: () => void;
   onRemove: () => void;
@@ -98,44 +134,49 @@ function Tile({
   const photo = useColorPhoto(draft);
   const price = tradeInPrice(draft);
   const state = draft.variant.grade ? `État ${draft.variant.grade}/10` : "";
-  const subtitle = [draft.variant.options.Couleur, draft.variant.options.Stockage, state].filter(Boolean).join(" · ");
+  const done = tradeInProblem(draft) === null;
 
   return (
     <PhoneTile
+      row={row}
       label={`Produit repris ${index + 1}`}
       image={photo}
       name={nameOf(draft)}
-      {...(subtitle ? { subtitle } : {})}
+      subtitle={[draft.variant.options.Couleur, draft.variant.options.Stockage, state].filter(Boolean).join(" · ")}
       actions={
         <>
-          <TileButton label="Fiche de reprise" icon={<DocumentIcon />} compact={compact} status={tradeInProblem(draft) === null} onClick={onSheet} />
-          <TileButton label="Détails" icon={<EyeIcon />} compact={compact} onClick={onDetails} />
-          <TileButton label="Retirer" icon={<CloseIcon />} compact={compact} onClick={onRemove} />
+          <button
+            type="button"
+            className="btn btn-secondary btn-small"
+            aria-label={`Fiche de reprise (${done ? "remplie" : "à remplir"})`}
+            onClick={onSheet}
+          >
+            <Dot done={done} />
+            Fiche
+          </button>
+          <button type="button" className="btn btn-secondary btn-small" onClick={onDetails}>
+            Détails
+          </button>
+          <button type="button" className="btn btn-secondary btn-small" onClick={onRemove}>
+            Retirer
+          </button>
         </>
       }
     >
-      <p className="font-display text-sm font-bold tabular-nums">{Number.isNaN(price) ? "Prix à saisir" : formatPrice(price)}</p>
+      <p className="phone-tile-price">{Number.isNaN(price) ? "Prix à saisir" : formatPrice(price)}</p>
     </PhoneTile>
   );
 }
 
 function Details({ draft }: { draft: TradeInDraft }) {
-  const photo = useColorPhoto(draft);
   return (
-    <div className="space-y-4">
-      {photo ? (
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface-2">
-          <ProductImage offline src={photo} alt="" sizes="(min-width: 640px) 28rem, 90vw" />
+    <dl className="facts">
+      {tradeInRows(draft).map((row) => (
+        <div key={row.label}>
+          <dt>{row.label}</dt>
+          <dd>{row.value}</dd>
         </div>
-      ) : null}
-      <dl className="space-y-2 text-sm">
-        {tradeInRows(draft).map((row) => (
-          <div key={row.label} className="flex justify-between gap-4 border-b border-line pb-2 last:border-0">
-            <dt className="shrink-0 text-ink-muted">{row.label}</dt>
-            <dd className="text-right font-semibold">{row.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+      ))}
+    </dl>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { DialogFooter } from "@/components/ui/DialogFooter";
+import { CalendarIcon, ClockIcon, DocumentIcon, LockIcon, TrashIcon } from "@/components/ui/icons";
 import { useId, useState, type FormEvent } from "react";
 import {
   useReservationSettingsQuery,
@@ -11,15 +12,18 @@ import {
   useSaveDayHoursMutation,
 } from "@/features/admin/api/storeApi";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
+import { useCostPinStatusQuery } from "@/features/admin/costs/costPinApi";
 import CostPinSettings from "@/features/admin/costs/CostPinSettings";
 import EditDialog from "@/features/admin/products/EditDialog";
 import InvoiceSettingsSection from "@/features/admin/invoice/InvoiceSettingsForm";
+import { hoursSummary, reservationActive, reservationSummary } from "@/features/admin/settingsSummary";
+import SettingTile from "@/features/admin/ui/SettingTile";
 import { useStoreHoursQuery } from "@/features/orders/ordersApi";
 import { algiersDate, type StoreHours } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
 
-// Les réglages du magasin (14/11) : pour l'instant, les horaires. Ils décident des créneaux de
-// retrait proposés aux clients (toutes les 30 minutes, de l'ouverture à la fermeture).
+// Les réglages du magasin (14/11) : les horaires (ils décident des créneaux de retrait proposés aux clients, toutes les
+// 30 minutes, de l'ouverture à la fermeture), la réservation, le code des prix d'achat et la facture.
 
 // La semaine du magasin commence le samedi. Les numéros sont ceux de Date.getUTCDay().
 const DAYS: [number, string][] = [
@@ -39,40 +43,48 @@ export default function SettingsPage() {
   // L'avance et les numéros de paiement : l'admin seul (l'API refuse les autres rôles).
   const isAdmin = useAdminRole() === "admin";
   const reservation = useReservationSettingsQuery(undefined, { skip: !isAdmin });
+  const costPin = useCostPinStatusQuery(undefined, { skip: !isAdmin });
   const close = () => setOpen(null);
   return (
-    <div className="max-w-3xl space-y-4">
-      <h1 className="text-2xl sm:text-3xl">Réglages</h1>
-      {isError ? <p role="alert">Les réglages ne répondent pas.</p> : null}
-      {!data && !isError ? <p className="text-ink-muted">Chargement…</p> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <SettingButton
+    <div className="space-y-4">
+      {isError ? (
+        <p role="alert" className="field-error">
+          Les réglages ne répondent pas.
+        </p>
+      ) : null}
+      {/* Chaque tuile dit la valeur actuelle (23/12) : on la lit sans ouvrir la fenêtre. */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <SettingTile
+          icon={ClockIcon}
           title="Horaires du magasin"
-          text="Les heures de chaque jour et les jours fermés : les créneaux de réservation en dépendent."
+          text="Ils décident des créneaux de réservation."
+          value={data ? hoursSummary(data, algiersDate(new Date())) : undefined}
           disabled={!data}
           onClick={() => setOpen("hours")}
         />
         {isAdmin ? (
-          <SettingButton
+          <SettingTile
+            icon={CalendarIcon}
+            tone={reservation.data && !reservationActive(reservation.data) ? "amber" : "blue"}
             title="Réservation au magasin"
-            text="L'avance demandée au client pour réserver, et les numéros BaridiMob et CCP sur lesquels il la verse."
+            text="L'avance demandée au client et les numéros où il la verse."
+            value={reservation.data ? reservationSummary(reservation.data) : undefined}
             disabled={!reservation.data}
             onClick={() => setOpen("reservation")}
           />
         ) : null}
         {/* Le code à 4 chiffres des prix d'achat (27/11) : l'admin seul le règle et le donne à ses employés. */}
         {isAdmin ? (
-          <SettingButton
+          <SettingTile
+            icon={LockIcon}
+            tone={costPin.data?.configured === false ? "amber" : "blue"}
             title="Code des prix d'achat"
-            text="Un code à 4 chiffres : sans lui, les prix d'achat, la marge et le bénéfice restent cachés à l'écran."
+            text="Cache les prix d'achat et le bénéfice à l'écran."
+            value={costPin.data ? (costPin.data.configured ? "Code actif" : "Aucun code, tout est visible") : undefined}
             onClick={() => setOpen("costPin")}
           />
         ) : null}
-        <SettingButton
-          title="Facture"
-          text="Raison sociale, RC, NIF, adresse et garantie imprimés sur la facture."
-          onClick={() => setOpen("invoice")}
-        />
+        <SettingTile icon={DocumentIcon} title="Facture" text="Ce qui s'imprime : raison sociale, RC, NIF, adresse et garantie." onClick={() => setOpen("invoice")} />
       </div>
       {/* Monté une fois les horaires lus : il part des valeurs enregistrées, puis garde les
           siennes (après un enregistrement, ce sont les mêmes que celles de l'API). */}
@@ -86,7 +98,7 @@ export default function SettingsPage() {
       ) : null}
       {isAdmin ? (
         <EditDialog open={open === "costPin"} title="Code des prix d'achat" size="sm" onClose={close}>
-          <CostPinSettings onDone={close} />
+          <CostPinSettings />
         </EditDialog>
       ) : null}
       {/* Ce qui s'imprime sur la facture (lot 6). */}
@@ -113,20 +125,6 @@ function HoursSettings({ hours }: { hours: StoreHours }) {
       </div>
       {tab === "week" ? <HoursForm initial={hours} /> : <DayHoursForm usual={hours} />}
     </div>
-  );
-}
-
-function SettingButton({ title, text, disabled, onClick }: { title: string; text: string; disabled?: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="card space-y-1 p-5 text-left transition-[border-color] enabled:hover:border-blue-ink disabled:opacity-50"
-    >
-      <span className="admin-title block font-display text-lg font-bold">{title}</span>
-      <span className="block text-sm text-ink-muted">{text}</span>
-    </button>
   );
 }
 
@@ -189,8 +187,15 @@ function DayHoursForm({ usual }: { usual: StoreHours }) {
               <span className="tabular-nums">
                 {day.date.split("-").reverse().join("/")} : {day.openingTime.replace(":", "h")} à {day.closingTime.replace(":", "h")}
               </span>
-              <button type="button" className="underline" disabled={removal.isLoading} onClick={() => remove(day.date)}>
-                Retirer
+              <button
+                type="button"
+                className="row-icon row-icon-danger"
+                aria-label={`Retirer les horaires du ${day.date.split("-").reverse().join("/")}`}
+                title="Retirer"
+                disabled={removal.isLoading}
+                onClick={() => remove(day.date)}
+              >
+                <TrashIcon size={18} />
               </button>
             </li>
           ))}
@@ -283,7 +288,7 @@ function ReservationForm({ initial, onDone }: { initial: ReservationSettings; on
   const [ccp, setCcp] = useState(initial.ccpNumber);
   const [save, { isLoading, error }] = useSaveReservationSettingsMutation();
   const amount = advance.trim() === "" ? 0 : Number(advance);
-  const active = amount > 0 && (number.trim() !== "" || ccp.trim() !== "");
+  const active = reservationActive({ advance: amount, baridiNumber: number, ccpNumber: ccp });
 
   async function submit(event: FormEvent) {
     event.preventDefault();

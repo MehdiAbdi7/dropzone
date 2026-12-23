@@ -1,7 +1,6 @@
 import Link from "next/link";
 import BrandLogo from "@/components/ui/BrandLogo";
 import Field from "@/components/ui/Field";
-import { KIND_LABELS } from "@/config/catalog";
 import type { AdminBrand, AdminMaker, DeviceModel } from "@/features/admin/api/catalogApi";
 import type { Category, ProductKind } from "@/types/api";
 import CompatibleModelsPicker from "./CompatibleModelsPicker";
@@ -41,24 +40,23 @@ export function CategoryFields({
     <>
       <fieldset className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
         <legend className="sr-only">Catégorie</legend>
-        <SectionHeading number="01" title="Catégorie" description="Choisis la famille de produits." />
-        <div className="chip-scroll">
+        <SectionHeading number="01" title="Catégorie" description="Choisissez la famille de produits." />
+        <div className="segmented">
           {categories.map((item) => (
             <button
               key={item.id}
               type="button"
-              className="chip"
               aria-pressed={item.id === draft.categoryId}
               onClick={() => onChooseCategory(item.id)}
             >
-              {item.name} <span className="font-normal opacity-75">({KIND_LABELS[item.kind]})</span>
+              {item.name}
             </button>
           ))}
         </div>
       </fieldset>
       {kind && isDevice ? (
         <section className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
-          <SectionHeading number="02" title="Modèle de l'appareil" description="Recherche puis sélectionne le modèle concerné." />
+          <SectionHeading number="02" title="Modèle de l'appareil" description="Cherchez puis choisissez le modèle." />
           <ModelPicker kind={kind} value={draft.deviceModelId} onChange={onChooseModel} />
         </section>
       ) : null}
@@ -185,7 +183,7 @@ export function SpecsFields({ draft, set }: { draft: ProductDraft; set: SetDraft
   return (
     <fieldset className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
       <legend className="sr-only">Caractéristiques du modèle</legend>
-      <SectionHeading number="01" title="Caractéristiques techniques" description="Ajoute une ligne par caractéristique et sa valeur." />
+      <SectionHeading number="01" title="Caractéristiques techniques" description="Ajoutez une ligne par caractéristique et sa valeur." />
       {draft.specs.map((row, index) => (
         <div key={index} className="grid gap-2 rounded-lg border border-line bg-surface-2/50 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
           <input

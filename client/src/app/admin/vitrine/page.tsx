@@ -2,11 +2,16 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { ArrowLeftIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, CheckIcon, SearchIcon } from "@/components/ui/icons";
 import { useCatalogCategoryQuery, useCatalogQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery } from "@/features/admin/api/productsApi";
+import OrdersPagination from "@/features/admin/orders/OrdersPagination";
 import RayonHeader from "@/features/admin/rayons/RayonHeader";
 import { readSelection, type Selection } from "@/features/admin/rayons/selection";
+import EmptyState from "@/features/admin/ui/EmptyState";
+import Loading from "@/features/admin/ui/Loading";
+import { PageTools } from "@/features/admin/PageSlots";
+import SearchField from "@/features/admin/ui/SearchField";
 import { Brands, Categories, Makers, Models, Products, SeriesList, Types } from "@/features/admin/vitrine/VitrineSteps";
 import { vitrineHref } from "@/features/admin/vitrine/vitrineHref";
 
@@ -38,16 +43,17 @@ function Vitrine() {
 
   return (
     <div className="space-y-4">
-      <h1 className="sr-only">Vitrine</h1>
-      <div className="flex gap-2">
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Chercher une fiche</span>
-          <input className="input" type="search" placeholder="Chercher une fiche…" value={q} onChange={(event) => setQ(event.target.value)} />
-        </label>
-        <button type="button" className={`btn shrink-0 ${incomplete ? "btn-primary" : "btn-secondary"}`} aria-pressed={incomplete} onClick={() => setIncomplete(!incomplete)}>
-          À compléter
-        </button>
-      </div>
+      <PageTools>
+        <div role="group" aria-label="Fiches à montrer" className="segmented">
+          <button type="button" aria-pressed={!incomplete} onClick={() => setIncomplete(false)}>
+            Par rayon
+          </button>
+          <button type="button" aria-pressed={incomplete} onClick={() => setIncomplete(true)}>
+            À compléter
+          </button>
+        </div>
+        <SearchField label="Chercher une fiche" placeholder="Nom d'un produit…" value={q} onChange={setQ} />
+      </PageTools>
       {searching ? <Results q={q.trim()} incomplete={incomplete} here={here} /> : <Steps selection={selection} go={go} here={here} />}
     </div>
   );
@@ -94,26 +100,23 @@ function Results({ q, incomplete, here }: { q: string; incomplete: boolean; here
   const [page, setPage] = useState(1);
   const { data, error } = useAdminProductsQuery({ q: q || undefined, showcase: incomplete ? "incomplete" : undefined, sort: "name-asc", page });
   if (error) return <p className="field-error">Impossible de charger les fiches. Vérifiez la connexion puis réessayez.</p>;
-  if (!data) return <p className="text-sm text-ink-muted">Chargement…</p>;
+  if (!data) return <Loading />;
+  if (data.data.length === 0) {
+    return (
+      <EmptyState
+        icon={q ? SearchIcon : CheckIcon}
+        title={q ? "Aucune fiche trouvée" : "Toutes les fiches sont complètes"}
+        text={q ? "Essayez un nom plus court." : "Une fiche sans photo ou sans texte s'affichera ici."}
+      />
+    );
+  }
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-muted">
         {data.pagination.total} fiche{data.pagination.total > 1 ? "s" : ""}
       </p>
       <Products products={data.data} here={here} />
-      {data.pagination.pages > 1 ? (
-        <div className="flex items-center justify-between gap-3">
-          <button type="button" className="btn btn-secondary btn-small" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Précédente
-          </button>
-          <p className="text-sm text-ink-muted">
-            Page {page} sur {data.pagination.pages}
-          </p>
-          <button type="button" className="btn btn-secondary btn-small" disabled={page >= data.pagination.pages} onClick={() => setPage(page + 1)}>
-            Suivante
-          </button>
-        </div>
-      ) : null}
+      <OrdersPagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} />
     </div>
   );
 }

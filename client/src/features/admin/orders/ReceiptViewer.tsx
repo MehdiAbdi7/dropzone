@@ -39,7 +39,8 @@ export default function ReceiptViewer({ order }: { order: AdminOrder }) {
       </button>
       <EditDialog
         open={open}
-        title={`Reçu de la commande ${order.reference}`}
+        title="Reçu du client"
+        sub={`Commande ${order.reference}`}
         size="md"
         closeLabel="Fermer"
         onClose={() => setOpen(false)}

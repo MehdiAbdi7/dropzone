@@ -70,7 +70,7 @@ function Row({ label, choices, onSelect }: { label: string; choices: Choice[]; o
           type="button"
           aria-pressed={choice.active}
           onClick={() => onSelect(choice.pick)}
-          className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors ${choice.active ? "border-blue bg-blue font-bold text-white" : "border-line bg-surface text-ink-muted hover:border-blue-ink hover:text-ink"}`}
+          className={`min-h-9 shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors ${choice.active ? "border-blue bg-blue font-bold text-white" : "border-line bg-surface text-ink-muted hover:border-blue-ink hover:text-ink"}`}
         >
           {choice.label}
         </button>

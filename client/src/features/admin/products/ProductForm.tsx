@@ -411,9 +411,9 @@ export default function ProductForm({
       {variantOnly ? null : !started ? (
         <section className="space-y-4">
           <div>
-            <h2 className="font-display text-base font-bold">Quel produit ajoutes-tu ?</h2>
+            <h2 className="font-display text-base font-bold">Quel produit ajoutez-vous ?</h2>
             <p className="text-sm text-ink-muted">
-              Choisis la catégorie, puis le modèle (ou le type pour un accessoire). Ce choix décide du reste de la fiche : ses
+              Choisissez la catégorie, puis le modèle (ou le type pour un accessoire). Ce choix décide du reste de la fiche : ses
               champs, ses couleurs et ses variantes.
             </p>
           </div>
@@ -561,7 +561,7 @@ export default function ProductForm({
         <VariantGroupPanel
           group={fresh}
           kind="new"
-          empty="Aucun neuf scellé. Ajoute une variante par couleur et stockage."
+          empty="Aucun neuf scellé. Ajoutez une variante par couleur et stockage."
           onEdit={(key) => setOpen(`variant:${key}`)}
         />
       </EditDialog>
@@ -605,7 +605,7 @@ export default function ProductForm({
         {isEdit ? (
           <p role="note" className="rounded-lg border border-line bg-amber-soft p-3 text-sm text-ink">
             Attention : ce produit est peut-être déjà en vente. Les couleurs du modèle et leurs photos ne suivent pas un
-            changement de modèle, et un accessoire ne peut pas être d&apos;occasion. Vérifie les variantes ensuite.
+            changement de modèle, et un accessoire ne peut pas être d&apos;occasion. Vérifiez les variantes ensuite.
           </p>
         ) : null}
         <CategoryFields

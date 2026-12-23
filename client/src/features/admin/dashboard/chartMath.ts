@@ -1,3 +1,5 @@
+import { algiersDate, algiersHour } from "@/lib/algiersTime";
+
 // Les calculs des graphiques du tableau de bord (20/11), sans écran : l'échelle, les repères, l'anneau et les
 // libellés. Les graphiques sont dessinés à la main en SVG (pas de bibliothèque) : ce fichier est tout ce qu'il faut
 // comprendre pour les lire.
@@ -17,6 +19,36 @@ export const METRICS: { key: Metric; label: string; money: boolean }[] = [
 
 export const metricValue = (point: OverviewPoint, metric: Metric): number => point[metric];
 export const totalOf = (series: OverviewPoint[], metric: Metric): number => series.reduce((sum, point) => sum + point[metric], 0);
+
+// Les points déjà vécus (23/12) : « Ce mois » va jusqu'au 31 et « Auj. » jusqu'à minuit. Une barre à zéro demain ne gêne
+// pas, mais une courbe qui plonge à zéro ferait croire que les ventes s'écroulent : elle s'arrête à maintenant.
+export function untilNow(series: OverviewPoint[], now: Date): OverviewPoint[] {
+  const today = algiersDate(now);
+  const hour = algiersHour(now);
+  return series.filter((point) => point.date < today || (point.date === today && (point.hour ?? 0) <= hour));
+}
+
+// La courbe qui passe par tous les points, en douceur. Entre deux points, une courbe de Bézier ; à chaque point, sa pente
+// est la moyenne (harmonique) des pentes voisines, et zéro à un sommet ou à un creux : la courbe ne dépasse donc jamais ses
+// points (elle ne passe pas sous zéro un jour sans vente).
+export function curvePath(points: { x: number; y: number }[]): string {
+  if (points.length === 0) return "";
+  const slopes = points.slice(1).map((point, index) => (point.y - points[index].y) / (point.x - points[index].x));
+  const tangent = (index: number): number => {
+    const before = slopes[index - 1];
+    const after = slopes[index];
+    if (before === undefined || after === undefined) return before ?? after ?? 0;
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  };
+  const round = (value: number) => Math.round(value * 100) / 100;
+  return points.reduce((path, { x, y }, index) => {
+    if (index === 0) return `M${round(x)} ${round(y)}`;
+    const from = points[index - 1];
+    const third = (x - from.x) / 3;
+    const controls = [from.x + third, from.y + tangent(index - 1) * third, x - third, y - tangent(index) * third, x, y];
+    return `${path}C${controls.map(round).join(" ")}`;
+  }, "");
+}
 
 // Le haut de l'échelle : le 1, 2, 5 ou 10 supérieur de l'ordre de grandeur de la plus grande valeur (300 000 donne
 // 500 000, 69 000 donne 100 000). Sans rien à montrer, 1 : l'axe existe quand même.

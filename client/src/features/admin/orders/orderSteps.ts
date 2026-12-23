@@ -1,4 +1,5 @@
 import { STATUS_LABELS } from "@/config/catalog";
+import type { Tone } from "@/features/admin/ui/tone";
 import type { OrderStatus, OrderType } from "@/types/api";
 
 // Le circuit d'une commande, pour la frise de la fenêtre (Commandes). Une livraison avance de pastille
@@ -8,28 +9,15 @@ import type { OrderStatus, OrderType } from "@/types/api";
 export type StepState = "done" | "current" | "upcoming" | "exit";
 export type OrderStep = { status: OrderStatus; label: string; state: StepState };
 
-const DELIVERY_STEPS: { status: OrderStatus; label: string }[] = [
-  { status: "pending", label: "À confirmer" },
-  { status: "confirmed", label: "En préparation" },
-  { status: "shipped", label: "Expédiée" },
-  { status: "delivered", label: "Livrée" },
-  { status: "collected", label: "Encaissée" },
-];
-
-const PICKUP_STEPS: { status: OrderStatus; label: string }[] = [
-  { status: "reserved", label: "Réservée" },
-  { status: "picked_up", label: "Récupérée" },
-];
+const named = (status: OrderStatus) => ({ status, label: STATUS_LABELS[status] });
+const DELIVERY_STEPS = (["pending", "confirmed", "shipped", "delivered", "collected"] as const).map(named);
+const PICKUP_STEPS = (["reserved", "picked_up"] as const).map(named);
 
 // Une réservation avec avance (20/12) a une étape de plus : « Confirmée » une fois l'avance reçue. Elle est encore
 // « réservée » pour l'API : l'étape se lit dans `confirmed`. Le client n'est « récupérée » qu'après être venu payer le reste.
 export type StepOptions = { unlimited?: boolean; confirmed?: boolean };
 
-const PICKUP_ADVANCE_STEPS: { status: OrderStatus; label: string }[] = [
-  { status: "reserved", label: "Réservée" },
-  { status: "reserved", label: "Confirmée" },
-  { status: "picked_up", label: "Récupérée" },
-];
+const PICKUP_ADVANCE_STEPS = [named("reserved"), { status: "reserved" as const, label: "Confirmée" }, named("picked_up")];
 
 export function orderSteps(type: OrderType, status: OrderStatus, options: StepOptions = {}): OrderStep[] {
   const advance = type === "pickup" && options.unlimited === true;
@@ -59,15 +47,32 @@ export function initialStep(steps: OrderStep[]): number {
   return current === -1 ? steps.length - 1 : current;
 }
 
-// Le badge placé devant une commande dans le tableau : où elle en est, d'un coup d'œil. « 3/5 ·
-// Expédiée » pour une étape du circuit ; le nom seul pour une sortie (annulée, retournée, expirée) ou
-// une vente au magasin, qui n'ont pas de position.
-export function stepBadge(type: OrderType, status: OrderStatus, options: StepOptions = {}): string {
+// Où en est une commande, pour son badge dans les listes (StepBadge) : le nom de l'étape et son rang. `at: null` pour une
+// sortie (annulée, retournée, expirée) ou une vente au magasin, qui n'ont pas de position dans un circuit.
+export type StepPosition = { label: string; at: number | null; total: number };
+
+export function stepPosition(type: OrderType, status: OrderStatus, options: StepOptions = {}): StepPosition {
   const steps = orderSteps(type, status, options);
   // L'étape en cours ; sinon la dernière étape finie qui porte cet état (« Récupérée »).
   const current = steps.findIndex((step) => step.state === "current");
   const at = current !== -1 ? current : steps.map((step) => step.state === "done" && step.status === status).lastIndexOf(true);
-  if (at === -1 || steps[at].state === "exit") return STATUS_LABELS[status];
-  const total = steps.filter((step) => step.state !== "exit").length;
-  return `${at + 1}/${total} · ${steps[at].label}`;
+  if (at === -1 || steps[at].state === "exit") return { label: STATUS_LABELS[status], at: null, total: 0 };
+  return { label: steps[at].label, at, total: steps.filter((step) => step.state !== "exit").length };
 }
+
+// La couleur d'un état (features/admin/ui/tone.ts) : rouge quand le magasin doit agir, ambre quand on attend le client ou
+// l'argent du livreur, bleu quand ça avance, vert quand c'est fini.
+const TONES: Record<OrderStatus, Tone> = {
+  pending: "red",
+  confirmed: "blue",
+  shipped: "blue",
+  delivered: "amber",
+  collected: "green",
+  reserved: "amber",
+  picked_up: "green",
+  cancelled: "muted",
+  returned: "muted",
+  expired: "muted",
+};
+
+export const orderTone = (status: OrderStatus): Tone => TONES[status];

@@ -77,8 +77,8 @@ export default function MarkPlacer({
       />
       <p className="text-xs text-ink-muted">
         {current.group === "parts"
-          ? `Clique sur le dessin pour « ${current.label} » : la zone touchée devient bleue (l'écran entier si tu cliques sur l'écran, afficheur ou verre).`
-          : `Clique sur le dessin à l'endroit du défaut « ${current.label} » : un point rouge s'y pose. Clique ailleurs pour le déplacer.`}
+          ? `Cliquez sur le dessin pour « ${current.label} » : la zone touchée devient bleue (l'écran entier si vous cliquez sur l'écran, afficheur ou verre).`
+          : `Cliquez sur le dessin à l'endroit du défaut « ${current.label} » : un point rouge s'y pose. Cliquez ailleurs pour le déplacer.`}
       </p>
     </div>
   );

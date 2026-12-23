@@ -82,7 +82,7 @@ export default function BestSellers({ lines }: { lines: StatLine[] }) {
   return (
     <section aria-labelledby="best-sellers" className="card min-w-0 space-y-4 p-4 sm:p-5">
       <div>
-        <h2 id="best-sellers" className="text-lg">
+        <h2 id="best-sellers" className="text-base">
           Ce qui se vend le plus
         </h2>
         <p className="text-sm text-ink-muted">

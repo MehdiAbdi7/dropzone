@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { CloseIcon, DotsIcon } from "@/components/ui/icons";
 import NotchNav, { type NotchEntry } from "@/components/layout/NotchNav";
 import PendingBadge from "./alerts/PendingBadge";
@@ -16,31 +16,41 @@ function useActiveKey() {
   return sectionFor(usePathname(), useAdminRole())?.key;
 }
 
+// Le dedans d'un lien de la barre latérale : l'icône, et le nom à côté.
+export function NavEntry({ icon: Icon, label }: { icon: ComponentType<{ size?: number }>; label: string }) {
+  return (
+    <>
+      <span className="admin-nav-icon" aria-hidden="true">
+        <Icon size={18} />
+      </span>
+      <span className="truncate">{label}</span>
+    </>
+  );
+}
+
 // Les sections de la barre latérale (AdminSidebar, ordinateur) : le travail de tous les jours. Leurs
-// sous-onglets sont en haut de la page (AdminSubNav). « Voir la boutique », la Caisse (une fenêtre), la Personnalisation,
-// les Réglages, le thème et la déconnexion sont dans la barre du haut (AdminTopbar).
+// sous-onglets sont en haut de la page (AdminPageHead). La Personnalisation, les Comptes, les Réglages et la déconnexion
+// sont dans le menu de la personne connectée (AdminTopbar).
 export default function AdminNav() {
   const activeKey = useActiveKey();
   const hrefFor = useAdminHref(activeKey);
   const role = useAdminRole();
-  // Les livraisons à confirmer : la pastille rouge de « Commandes », comme sur Niwa Food.
   // Livraisons à confirmer + réservations qui attendent le magasin : une seule pastille sur Commandes.
   const pending = usePendingDeliveries().count + useReservedPickups().todo.length;
 
   return (
-    <nav aria-label="Back-office" className="px-3 pb-3">
+    <nav aria-label="Back-office" className="px-2.5 pb-3">
       {navGroups(role).map((group) => (
-        <div key={group.title} role="group" aria-label={group.title}>
+        <div key={group.title} role="group" aria-label={group.title} className="admin-nav-group">
           <p className="admin-nav-title" aria-hidden="true">
             {group.title}
           </p>
-          <ul className="flex flex-col gap-1">
-            {group.sections.map(({ key, href, label, icon: SectionIcon }) => (
+          <ul className="flex flex-col gap-0.5">
+            {group.sections.map(({ key, href, label, icon }) => (
               <li key={key}>
                 <Link prefetch href={hrefFor({ key, href })} aria-current={activeKey === key ? "page" : undefined} className="admin-nav-link">
-                  <SectionIcon size={20} />
-                  {label}
-                  {key === "commandes" ? <PendingBadge count={pending} className="ml-auto" /> : null}
+                  <NavEntry icon={icon} label={label} />
+                  {key === "commandes" ? <PendingBadge count={pending} className="admin-nav-badge" /> : null}
                 </Link>
               </li>
             ))}
@@ -73,8 +83,9 @@ export function AdminBottomNav() {
       href: hrefFor({ key, href }),
       active: activeKey === key,
       // La pastille rouge : des livraisons attendent d'être confirmées par téléphone. Seulement sur Commandes (et
-      // seulement pour ceux qui ont cette page).
-      badge: key === "commandes" ? <PendingBadge count={pending} className="absolute -right-2 -top-2 border-2 border-surface" /> : null,
+      // seulement pour ceux qui ont cette page). Tenue par son bord gauche : un nombre à deux chiffres s'allonge vers
+      // l'extérieur, au lieu de recouvrir l'icône.
+      badge: key === "commandes" ? <PendingBadge count={pending} className="absolute -top-2 left-4" /> : null,
     })),
     ...(more.length > 0 ? [{ key: "plus", label: "Plus", icon: DotsIcon, onClick: () => setMoreOpen(true), active: moreActive }] : []),
   ];
@@ -102,7 +113,7 @@ export function AdminBottomNav() {
         }`}
       >
         <div className="mb-3 flex items-center justify-between">
-          <p className="admin-title font-display text-sm font-bold">Plus</p>
+          <p className="admin-title font-display text-lg font-extrabold">Les autres pages</p>
           <button type="button" className="icon-btn" aria-label="Fermer" onClick={() => setMoreOpen(false)}>
             <CloseIcon size={18} />
           </button>
@@ -115,11 +126,11 @@ export function AdminBottomNav() {
               href={hrefFor({ key, href })}
               onClick={() => setMoreOpen(false)}
               aria-current={activeKey === key ? "page" : undefined}
-              className={`flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-xs font-semibold ${
-                activeKey === key ? "bg-blue text-on-brand" : "bg-surface-2 text-ink"
-              }`}
+              className="more-tile"
             >
-              <SectionIcon size={22} />
+              <span className="admin-nav-icon" aria-hidden="true">
+                <SectionIcon size={22} />
+              </span>
               {short ?? label}
             </Link>
           ))}

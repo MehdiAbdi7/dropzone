@@ -1,3 +1,4 @@
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import type { ReactNode } from "react";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { WARRANTY_MAX } from "./productDraft";
@@ -95,20 +96,18 @@ export function WindowFooter({
   // En consultation, rien à enregistrer : pas de pied du tout.
   if (!useCanEdit()) return null;
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 -mb-4 space-y-2 border-t border-line bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
-      <Problems {...problems} />
-      {/* Une ligne : ce qui est propre à la fenêtre (le statut d'une variante) à gauche, les deux boutons à droite. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {children ? <div className="min-w-0">{children}</div> : null}
-        <div className="ml-auto flex gap-2">
-          <button type="button" className="btn" onClick={onCancel} disabled={isLoading}>
-            Annuler
-          </button>
-          <button type="button" className="btn btn-primary" onClick={onSave} disabled={isLoading || !canSave}>
-            {isLoading ? "Enregistrement…" : canSave ? "Enregistrer" : "Rien à enregistrer"}
-          </button>
-        </div>
+    // Ce qui est propre à la fenêtre (le statut d'une variante) à gauche, les deux boutons à droite.
+    <DialogFooter>
+      <div className="w-full space-y-2 empty:hidden">
+        <Problems {...problems} />
       </div>
-    </div>
+      {children ? <div className="mr-auto min-w-0 self-center">{children}</div> : null}
+      <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={isLoading}>
+        Annuler
+      </button>
+      <button type="button" className="btn btn-primary" onClick={onSave} disabled={isLoading || !canSave}>
+        {isLoading ? "Enregistrement…" : canSave ? "Enregistrer" : "Rien à enregistrer"}
+      </button>
+    </DialogFooter>
   );
 }

@@ -14,7 +14,7 @@ export function downloadLine({ state, warm, at, bytes, online }: { state: Downlo
     return total > 0 ? `${STEPS[state.step]}… ${done} sur ${total}` : `${STEPS[state.step]}…`;
   }
   if (state.status === "unavailable") return "Disponible seulement sur la version en ligne du site.";
-  if (state.status === "partial") return `Incomplet : ${state.failed} ${state.failed > 1 ? "éléments manqués" : "élément manqué"}. Réessaie avec du réseau.`;
+  if (state.status === "partial") return `Incomplet : ${state.failed} ${state.failed > 1 ? "éléments manqués" : "élément manqué"}. Réessayez avec du réseau.`;
   const date = new Date(at);
   const size = (bytes / 1_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
   const last =

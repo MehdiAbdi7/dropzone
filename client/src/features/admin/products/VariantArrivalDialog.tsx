@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useAddVariantArrivalMutation, useAdminProductQuery, useVariantArrivalsQuery, type VariantArrivalResult } from "@/features/admin/api/productsApi";
 import { Cost, CostInput } from "@/features/admin/costs/CostGuard";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatPrice } from "@/lib/format";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import EditDialog from "./EditDialog";
 import { arrivalBody, arrivalPreview, arrivalProblem, emptyArrival, needsCurrentCost } from "./variantArrival";
+import Loading from "@/features/admin/ui/Loading";
 
 const digits = (text: string) => text.replace(/\D/g, "");
 
@@ -42,10 +44,12 @@ function ArrivalForm({ variantId, productId, onDone }: { variantId: number; prod
   const saved = product?.variants.find((variant) => variant.id === variantId);
   const { data: history } = useVariantArrivalsQuery(variantId);
   const [draft, setDraft] = useState(emptyArrival);
+  // Le bouton est dans le bas de la fenêtre, hors du formulaire : il le retrouve par cet id.
+  const formId = useId();
   const [add, { isLoading, error }] = useAddVariantArrivalMutation();
 
   if (!saved) {
-    return <p className="text-ink-muted">Chargement…</p>;
+    return <Loading />;
   }
   const now = { stock: saved.stock, purchasePrice: saved.purchasePrice };
   const problem = arrivalProblem(now, draft);
@@ -66,7 +70,7 @@ function ArrivalForm({ variantId, productId, onDone }: { variantId: number; prod
 
   return (
     <div className="space-y-5">
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
         <p className="text-sm text-ink-muted">
           En stock : {saved.stock} · prix d&apos;achat actuel :{" "}
           {saved.purchasePrice === null ? "non renseigné" : <Cost id={key}>{formatPrice(saved.purchasePrice)}</Cost>}
@@ -109,9 +113,11 @@ function ArrivalForm({ variantId, productId, onDone }: { variantId: number; prod
             {errorMessage(error)}
           </p>
         ) : null}
-        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={isLoading || problem !== null}>
-          {isLoading ? "Enregistrement…" : "Enregistrer l'arrivage"}
-        </button>
+        <DialogFooter>
+          <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
+            {isLoading ? "Enregistrement…" : "Enregistrer l'arrivage"}
+          </button>
+        </DialogFooter>
       </form>
 
       {history && history.length > 0 ? (

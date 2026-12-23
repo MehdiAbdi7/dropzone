@@ -9,6 +9,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { repairCapabilities } from "@/features/admin/repairs/repairsView";
 import { movementLabel, stockProblem } from "./partsView";
+import Loading from "@/features/admin/ui/Loading";
 
 const digits = (text: string) => text.replace(/\D/g, "");
 
@@ -17,7 +18,7 @@ const digits = (text: string) => text.replace(/\D/g, "");
 // La liste s'ouvre dans sa propre sous-fenêtre (12/12) : la première ne montre que la correction et un bouton.
 export default function PartJournalDialog({ open, part, onClose }: { open: boolean; part: PartRow; onClose: () => void }) {
   return (
-    <EditDialog open={open} title={`Journal : ${part.name}`} size="sm" onClose={onClose}>
+    <EditDialog open={open} title="Journal de la pièce" sub={part.name} size="sm" onClose={onClose}>
       <Journal part={part} />
     </EditDialog>
   );
@@ -78,13 +79,13 @@ function Journal({ part }: { part: PartRow }) {
       <button type="button" className="btn btn-secondary w-full" onClick={() => setHistoryOpen(true)}>
         Historique des arrivages
       </button>
-      <EditDialog open={historyOpen} title={`Historique : ${part.name}`} size="sm" closeLabel="Fermer" onClose={() => setHistoryOpen(false)}>
+      <EditDialog open={historyOpen} title="Historique" sub={part.name} size="sm" closeLabel="Fermer" onClose={() => setHistoryOpen(false)}>
         {error ? (
           <p role="alert" className="field-error">
             {errorMessage(error)}
           </p>
         ) : isLoading ? (
-          <p className="text-ink-muted">Chargement…</p>
+          <Loading />
         ) : data?.length ? (
           <ul className="space-y-2">
             {data.map((movement) => (

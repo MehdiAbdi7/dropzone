@@ -1,7 +1,9 @@
+import { ArrowRightIcon, CashIcon } from "@/components/ui/icons";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
 import { Cost } from "@/features/admin/costs/CostGuard";
+import EmptyState from "@/features/admin/ui/EmptyState";
 import { formatPrice, orderedEntries } from "@/lib/format";
 import type { OrderType } from "@/types/api";
 import { PROFIT_KEY } from "./historyStats";
@@ -72,7 +74,7 @@ function Products({ order }: { order: HistoryOrder }) {
 // tient pas : chaque vente y est une ligne resserrée.
 export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder[]; onOpen: (id: number) => void }) {
   const owner = useAdminRole() === "admin";
-  if (orders.length === 0) return <p className="card p-6 text-ink-muted">Aucune vente sur cette période.</p>;
+  if (orders.length === 0) return <EmptyState icon={CashIcon} title="Aucune vente" text="Une vente payée s'affichera ici, avec son ticket et sa garantie." />;
   return (
     <>
       <ul className="card divide-y divide-line md:hidden">
@@ -91,9 +93,7 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
                 <span className="min-w-0 break-words">
                   {order.fullName} · <span className="tabular-nums">{order.phone}</span>
                 </span>
-                <span aria-hidden="true" className="shrink-0 text-lg text-blue-ink">
-                  ›
-                </span>
+                <ArrowRightIcon size={16} className="shrink-0 text-blue-ink" />
               </span>
             </button>
           </li>
@@ -120,7 +120,7 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
           </thead>
           <tbody>
             {orders.map((order) => (
-              <tr key={order.id} className="cursor-pointer hover:bg-surface-2" onClick={() => onOpen(order.id)}>
+              <tr key={order.id} onClick={() => onOpen(order.id)}>
                 <td className="whitespace-nowrap">
                   <span className="block font-semibold">{saleDay(order)}</span>
                   {order.saleAt ? <span className="block text-sm text-ink-muted">{algiersTime(order.saleAt)}</span> : null}
@@ -141,7 +141,10 @@ export default function HistoryOrders({ orders, onOpen }: { orders: HistoryOrder
                   <button type="button" onClick={() => onOpen(order.id)} aria-label={`Voir la vente ${order.reference} : ${formatPrice(order.total)}`} className="font-extrabold tabular-nums">
                     {formatPrice(order.total)}
                   </button>
-                  <span className="block text-sm text-blue-ink">Détails ›</span>
+                  <span className="flex items-center justify-end gap-1 text-sm text-blue-ink">
+                    Détails
+                    <ArrowRightIcon size={14} />
+                  </span>
                 </td>
                 {owner ? (
                   <td className="hidden text-right whitespace-nowrap tabular-nums xl:table-cell" onClick={(event) => event.stopPropagation()}>

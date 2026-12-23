@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useChangeStatusMutation, useReceiveAdvanceMutation, useSetAdvanceMutation, useShareBaridiNumberMutation, type AdminOrder } from "@/features/admin/api/ordersApi";
+import { PencilIcon } from "@/components/ui/icons";
 import CollectDelivery from "@/features/admin/deliveries/CollectDelivery";
 import ReturnDelivery from "@/features/admin/deliveries/ReturnDelivery";
 import { errorMessage } from "@/lib/errors";
@@ -121,7 +122,8 @@ function AdvanceActions({ order, onSent }: { order: AdminOrder; onSent: (notice:
   const [receive, receiveState] = useReceiveAdvanceMutation();
   const stage = unlimitedStage(order) ?? "call";
   const [change, changeState] = useSetAdvanceMutation();
-  const [amount, setAmount] = useState(String(order.advanceAmount ?? ""));
+  // Le montant se change rarement : le champ n'apparaît qu'avec le crayon.
+  const [amount, setAmount] = useState<string | null>(null);
   const error = receiveState.error ?? changeState.error;
   const advance = formatPrice(order.advanceAmount ?? 0);
 
@@ -135,34 +137,56 @@ function AdvanceActions({ order, onSent }: { order: AdminOrder; onSent: (notice:
     }
   }
 
+  async function changeAmount(event: FormEvent) {
+    event.preventDefault();
+    try {
+      await change({ id: order.id, amount: Number(amount) }).unwrap();
+      setAmount(null);
+    } catch {
+      // L'erreur est affichée sous le bloc ; la saisie reste.
+    }
+  }
+
   return (
-    <section aria-label="Avance de la réservation" className="space-y-3 rounded-lg border border-line bg-surface-2 p-4">
-      <p className="font-display font-bold">
-        Réservation · avance {advance} · <span className={stage === "confirmed" ? "text-blue-ink" : "text-red"}>{unlimitedStageLabel(stage)}</span>
-      </p>
-      {/* Le reçu du client est ici, dans le bloc de la réservation (20/12). */}
-      {order.receipt ? <ReceiptViewer order={order} /> : null}
-      {stage !== "confirmed" ? (
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void change({ id: order.id, amount: Number(amount) });
-          }}
-        >
-          <label className="text-sm font-semibold">
-            <span className="label">Avance de cette commande (DA)</span>
-            <input className="input w-40" inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/\D/g, ""))} />
+    <section aria-label="Avance de la réservation" className="space-y-3">
+      <dl className="facts">
+        <div>
+          <dt>Où en est l&apos;avance</dt>
+          <dd className={stage === "confirmed" ? "text-[var(--ok)]" : "text-red"}>{unlimitedStageLabel(stage)}</dd>
+        </div>
+        <div>
+          <dt>Avance demandée</dt>
+          <dd className="flex items-center gap-1">
+            {advance}
+            {stage !== "confirmed" && amount === null ? (
+              <button type="button" className="row-icon -my-3" aria-label="Changer l'avance" title="Changer l'avance" onClick={() => setAmount(String(order.advanceAmount ?? ""))}>
+                <PencilIcon size={17} />
+              </button>
+            ) : null}
+          </dd>
+        </div>
+      </dl>
+      {amount !== null ? (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={changeAmount}>
+          <label className="min-w-28 flex-1 text-sm font-semibold">
+            <span className="label">Nouvelle avance (DA)</span>
+            <input className="input" inputMode="numeric" autoFocus value={amount} onChange={(event) => setAmount(event.target.value.replace(/\D/g, ""))} />
           </label>
           <button type="submit" className="btn btn-secondary" disabled={changeState.isLoading || Number(amount) <= 0 || Number(amount) === order.advanceAmount}>
-            Changer l&apos;avance
+            Changer
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setAmount(null)}>
+            Annuler
           </button>
         </form>
       ) : null}
+      {/* Le reçu du client est ici, dans le bloc de la réservation (20/12). */}
+      {order.receipt ? <ReceiptViewer order={order} /> : null}
       {stage === "call" ? (
         <>
-          <p className="text-sm text-ink-muted">
-            Appelez le client et dites-lui d&apos;ouvrir le suivi de sa commande, puis envoyez-lui les numéros BaridiMob et CCP. Il aura alors 1 jour pour envoyer son reçu, sinon l&apos;appareil revient en vente.
+          <p className="tone-note" data-tone="blue">
+            Appelez le client et dites-lui d&apos;ouvrir le suivi de sa commande, puis envoyez-lui les numéros BaridiMob et CCP. Il aura 1 jour pour
+            envoyer son reçu, sinon l&apos;appareil revient en vente.
           </p>
           <DialogFooter>
             <button type="button" className="btn btn-primary" disabled={shareState.isLoading} onClick={sendNumbers}>
@@ -178,21 +202,18 @@ function AdvanceActions({ order, onSent }: { order: AdminOrder; onSent: (notice:
       ) : null}
       {stage === "advance" ? (
         <>
-          <p className="text-sm text-ink-muted">
-            Numéros envoyés au client. Quand le versement de {advance} est arrivé, validez : il entre dans l&apos;argent du jour.
-          </p>
-          <p className="text-sm font-semibold">
+          <p className="tone-note" data-tone={order.receipt && !order.receipt.refusedAt ? "blue" : "amber"}>
             {!order.receipt
-              ? "Le client n'a pas encore envoyé de reçu."
+              ? "Numéros envoyés. Le client n'a pas encore envoyé de reçu."
               : order.receipt.refusedAt
                 ? "Reçu refusé, en attente d'un autre."
-                : "Le client a envoyé son reçu : comparez-le avec « Voir le reçu » avant de confirmer."}
+                : `Le client a envoyé son reçu : vérifiez que ${advance} sont arrivés, puis confirmez.`}
           </p>
           <DialogFooter>
             <ConfirmDialog
               trigger="Confirmer la réservation"
               triggerClassName="btn btn-primary"
-              confirmClassName="btn btn-primary"
+              positive
               title={`Confirmer la réservation ${order.reference} ?`}
               confirmLabel="Oui, l'avance est reçue"
               onConfirm={() => receive(order.id)}

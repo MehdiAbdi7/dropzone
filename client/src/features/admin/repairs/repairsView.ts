@@ -5,6 +5,7 @@ import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod, Role } from "@/types/api";
 import { isClientName } from "@/features/admin/sales/ticket";
+import type { Tone } from "@/features/admin/ui/tone";
 
 export type RepairStatus = "received" | "quote" | "in_repair" | "ready" | "to_return" | "returned";
 
@@ -56,14 +57,27 @@ export function initialRepairStep(steps: RepairStep[]): number {
   return current === -1 ? steps.length - 1 : current;
 }
 
-// Le badge placé devant une fiche dans la liste : où elle en est d'un coup d'œil, « 3/5 · En réparation ». Une étape
-// sautée (pas de devis sous garantie) ne compte pas ; un devis refusé n'a pas de position, le nom seul.
-export function repairStepBadge(status: RepairStatus, underWarranty: boolean): string {
+// Où en est une fiche, pour son badge dans la liste (StepBadge). Une étape sautée (pas de devis sous garantie) ne compte
+// pas ; un devis refusé n'a pas de position, le nom seul.
+export function repairPosition(status: RepairStatus, underWarranty: boolean): { label: string; at: number | null; total: number } {
   const steps = repairSteps(status, underWarranty).filter((step) => step.state !== "skipped");
   const at = steps.findIndex((step) => step.status === status);
-  if (at === -1 || steps[at].state === "exit") return REPAIR_STATUS_LABELS[status];
-  return `${at + 1}/${steps.length} · ${steps[at].label}`;
+  if (at === -1 || steps[at].state === "exit") return { label: REPAIR_STATUS_LABELS[status], at: null, total: 0 };
+  return { label: steps[at].label, at, total: steps.length };
 }
+
+// Les mêmes couleurs que les commandes (features/admin/ui/tone.ts) : reçu, à l'atelier de regarder ; devis, prêt ou refusé,
+// on attend le client ; en réparation, ça avance ; rendu, c'est fini.
+const TONES: Record<RepairStatus, Tone> = {
+  received: "red",
+  quote: "amber",
+  in_repair: "blue",
+  ready: "amber",
+  to_return: "amber",
+  returned: "green",
+};
+
+export const repairTone = (status: RepairStatus): Tone => TONES[status];
 
 // Le client répond lui-même à son devis depuis la page Suivi (21/11) : l'événement de l'étape s'écrit SANS auteur
 // (`userId` null), alors qu'un geste du magasin porte toujours le compte qui l'a fait. Seuls l'accord (« En réparation »)

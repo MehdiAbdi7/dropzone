@@ -142,24 +142,22 @@ export default function VariantEditor({
   }
 
   return (
-    <fieldset className="overflow-hidden rounded-xl border border-line bg-surface">
+    <fieldset className="min-w-0 space-y-4">
       <legend className="sr-only">Variante {index + 1}</legend>
 
       {/* Le titre de la fenêtre dit déjà « Occasion n° 2 » : plus de bandeau coloré. Neuf ou occasion, en une ligne. */}
       {canEdit && canBeRefurbished ? (
-        <div className="border-b border-line px-4 py-2 sm:px-5">
-          <div role="group" aria-label="État" className="segmented">
-            {(["new", "refurbished"] as const).map((condition) => (
-              <button key={condition} type="button" aria-pressed={variant.condition === condition} onClick={() => onChange(withCondition(variant, kind, condition))}>
-                {CONDITION_LABELS[condition]}
-              </button>
-            ))}
-          </div>
+        <div role="group" aria-label="État" className="segmented">
+          {(["new", "refurbished"] as const).map((condition) => (
+            <button key={condition} type="button" aria-pressed={variant.condition === condition} onClick={() => onChange(withCondition(variant, kind, condition))}>
+              {CONDITION_LABELS[condition]}
+            </button>
+          ))}
         </div>
       ) : null}
 
       {/* Sur téléphone les cinq onglets ne tiennent pas : la barre défile, sans barre de défilement visible. */}
-      <div className="border-b border-line px-3 py-2">
+      <div>
         <div role="tablist" aria-label="Parties de la variante" className="segmented">
           {tabs.map((item) => {
             const active = item.id === tab;
@@ -195,7 +193,7 @@ export default function VariantEditor({
         </div>
       </div>
 
-      <fieldset disabled={!canEdit} className="min-w-0 p-4 sm:p-5">
+      <fieldset disabled={!canEdit} className="min-w-0 pt-1">
         <div role="tabpanel" id={id("panel-features")} aria-labelledby={id("tab-features")} hidden={tab !== "features"} className="space-y-5">
           {/* Une ligne par option, séparées par un trait : le nom à gauche, toujours au même endroit, ses valeurs à droite.
               Sur téléphone le nom passe au-dessus. */}
@@ -290,7 +288,8 @@ export default function VariantEditor({
           {margin !== null && costsVisible ? (
             <p
               aria-live="polite"
-              className={`rounded-lg border p-3 text-sm font-semibold ${margin < 0 ? "border-red bg-red-soft text-red" : "border-line bg-surface-2/40"}`}
+              className="tone-note"
+              data-tone={margin < 0 ? "red" : "green"}
             >
               {margin < 0 ? "Vendu sous le prix d'achat" : "Marge"} : {margin} % ({formatPrice(Number(variant.price) - Number(variant.purchasePrice))})
             </p>
@@ -365,11 +364,9 @@ export default function VariantEditor({
       </fieldset>
       {/* Retirer est tout en bas (20/12) : ce n'est pas la première chose à proposer. */}
       {canEdit && onRemove ? (
-        <div className="border-t border-line px-4 py-3 sm:px-5">
-          <button type="button" className="text-sm font-semibold text-red underline" onClick={onRemove}>
-            Retirer cette variante
-          </button>
-        </div>
+        <button type="button" className="btn btn-danger" onClick={onRemove}>
+          Retirer cette variante
+        </button>
       ) : null}
     </fieldset>
   );

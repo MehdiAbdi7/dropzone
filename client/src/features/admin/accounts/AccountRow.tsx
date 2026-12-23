@@ -1,18 +1,25 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowRightIcon } from "@/components/ui/icons";
 import { useResetAccountPasswordMutation, useUpdateAccountMutation, type Account } from "@/features/admin/api/accountsApi";
 import PasswordResetBox from "@/features/admin/customers/PasswordResetBox";
 import { errorMessage } from "@/lib/errors";
-import { ROLE_LABELS, roleChoices } from "./accountRules";
+import { ACCOUNT_HREF } from "@/features/admin/navConfig";
+import EditDialog from "@/features/admin/products/EditDialog";
+import { ROLE_HINTS, ROLE_LABELS, roleChoices } from "./accountRules";
 
-// Un compte du personnel : son rôle, son état, et ce que l'admin peut en faire. Les protections de l'API (on
+// Un compte du personnel : une tuile (son nom, son rôle, son état) qui ouvre ce que l'admin peut en faire (23/12). Les protections de l'API (on
 // ne se retire pas ses propres droits, on ne devient pas admin par un changement de rôle) se retrouvent ici
 // en ne proposant tout simplement pas ces gestes ; si l'API refuse quand même, son message s'affiche.
 export default function AccountRow({ account, selfId }: { account: Account; selfId: number | undefined }) {
   const [update, { isLoading, error, reset: clearError }] = useUpdateAccountMutation();
   const [resetPassword] = useResetAccountPasswordMutation();
+  const [open, setOpen] = useState(false);
   const isSelf = account.id === selfId;
-  const name = `${account.firstName} ${account.lastName}`;
+  // Le nom est facultatif à la création : sans lui, l'email.
+  const name = `${account.firstName} ${account.lastName}`.trim() || account.email;
   // Le mot de passe d'un administrateur se change dans « Mon compte » : l'API refuse de le donner à un autre.
   const canResetPassword = account.role !== "admin";
 
@@ -27,30 +34,55 @@ export default function AccountRow({ account, selfId }: { account: Account; self
     void update({ id: account.id, role: role as "store_manager" | "order_manager" | "seller" });
   }
 
-  return (
-    <li className="card space-y-3 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-semibold">
-            {name}
-            {isSelf ? <span className="ml-2 text-xs font-normal text-ink-muted">(vous)</span> : null}
-          </p>
-          <p className="truncate text-sm text-ink-muted">{account.email}</p>
-          {account.phone ? <p className="text-sm text-ink-muted">{account.phone}</p> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-surface-2 px-3 py-1 text-xs font-bold">{ROLE_LABELS[account.role]}</span>
-          {account.disabled ? <span className="rounded-full bg-red-soft px-3 py-1 text-xs font-bold text-red">Désactivé</span> : null}
-        </div>
-      </div>
+  const content = (
+    <>
+      <span className="admin-avatar" aria-hidden="true">
+        {accountInitials(account)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">
+          {name}
+          {isSelf ? <span className="font-normal text-ink-muted"> (vous)</span> : null}
+        </span>
+        <span className="block truncate text-xs text-ink-muted">{account.email}</span>
+        <span className="mt-1.5 flex flex-wrap gap-1.5">
+          <span className="tone-pill" data-tone={account.disabled ? "muted" : "blue"}>
+            {ROLE_LABELS[account.role]}
+          </span>
+          {account.disabled ? (
+            <span className="tone-pill" data-tone="red">
+              Désactivé
+            </span>
+          ) : null}
+        </span>
+      </span>
+    </>
+  );
 
-      {isSelf ? (
-        <p className="text-sm text-ink-muted">Votre propre compte : votre email et votre mot de passe se changent dans « Mon compte ».</p>
-      ) : (
-        <div className="flex flex-wrap items-start gap-3">
-          <label className="text-sm font-semibold">
-            <span className="sr-only">Changer le rôle de {name}</span>
-            <select className="input" value="" disabled={isLoading} onChange={(event) => changeRole(event.target.value)}>
+  // Le sien : rien à changer ici, tout est dans « Mon compte ».
+  if (isSelf) {
+    return (
+      <Link href={ACCOUNT_HREF} className="card setting-tile">
+        {content}
+        <ArrowRightIcon size={18} className="shrink-0 text-ink-muted" />
+      </Link>
+    );
+  }
+
+  return (
+    <>
+      <button type="button" className="card setting-tile" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {content}
+        <ArrowRightIcon size={18} className="shrink-0 text-ink-muted" />
+      </button>
+      <EditDialog open={open} title={name} size="sm" onClose={() => setOpen(false)}>
+        <div className="space-y-5">
+          <p className="text-sm break-words text-ink-muted">{[account.email, account.phone].filter(Boolean).join(" · ")}</p>
+
+          <section className="space-y-2" aria-label="Rôle">
+            <h3 className="text-sm">Son rôle : {ROLE_LABELS[account.role]}</h3>
+            <p className="text-sm text-ink-muted">{ROLE_HINTS[account.role]}</p>
+            <select className="admin-select w-full" aria-label={`Changer le rôle de ${name}`} value="" disabled={isLoading} onChange={(event) => changeRole(event.target.value)}>
               <option value="">Changer le rôle…</option>
               {roleChoices(account.role).map((role) => (
                 <option key={role} value={role}>
@@ -58,28 +90,41 @@ export default function AccountRow({ account, selfId }: { account: Account; self
                 </option>
               ))}
             </select>
-          </label>
-          <button
-            type="button"
-            className="btn btn-secondary btn-small"
-            disabled={isLoading}
-            onClick={() => {
-              clearError();
-              void update({ id: account.id, disabled: !account.disabled });
-            }}
-          >
-            {account.disabled ? "Réactiver" : "Désactiver"}
-          </button>
+          </section>
+
           {canResetPassword ? (
-            <PasswordResetBox name={name} onSubmit={(newPassword) => resetPassword({ id: account.id, newPassword }).unwrap()} />
+            <section className="space-y-2 border-t border-line pt-4" aria-label="Mot de passe">
+              <h3 className="text-sm">Mot de passe oublié</h3>
+              <PasswordResetBox name={name} onSubmit={(newPassword) => resetPassword({ id: account.id, newPassword }).unwrap()} />
+            </section>
+          ) : null}
+
+          <section className="space-y-2 border-t border-line pt-4" aria-label="Accès">
+            <h3 className="text-sm">{account.disabled ? "Ce compte est désactivé" : "Couper son accès"}</h3>
+            <p className="text-sm text-ink-muted">
+              {account.disabled ? "Il ne peut plus se connecter. Vous pouvez lui rendre son accès." : "Il ne pourra plus se connecter. Rien n'est effacé, et c'est réversible."}
+            </p>
+            <button
+              type="button"
+              className={`btn btn-small ${account.disabled ? "btn-secondary" : "btn-danger"}`}
+              disabled={isLoading}
+              onClick={() => {
+                clearError();
+                void update({ id: account.id, disabled: !account.disabled });
+              }}
+            >
+              {account.disabled ? "Réactiver" : "Désactiver"}
+            </button>
+          </section>
+          {error ? (
+            <p role="alert" className="field-error">
+              {errorMessage(error)}
+            </p>
           ) : null}
         </div>
-      )}
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-    </li>
+      </EditDialog>
+    </>
   );
 }
+
+const accountInitials = ({ firstName, lastName, email }: Account) => (`${firstName.charAt(0)}${lastName.charAt(0)}` || email.charAt(0)).toUpperCase();

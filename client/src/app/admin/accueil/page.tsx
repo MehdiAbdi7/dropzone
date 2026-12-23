@@ -6,6 +6,7 @@ import PersonalizationCard from "@/features/admin/personalization/Personalizatio
 import EditDialog from "@/features/admin/products/EditDialog";
 import DeviceStage from "@/features/home/DeviceStage";
 import SlotRow from "@/features/admin/SlotRow";
+import Loading from "@/features/admin/ui/Loading";
 import StageEditor from "@/features/admin/StageEditor";
 import {
   DEAL_SLOTS,
@@ -30,33 +31,18 @@ function split(devices: StageDevice[], filled: Record<string, unknown>) {
   };
 }
 
-// Personnalisation (11/11) : tout ce que le gérant règle en photos, une seule fois, et qui
-// s'affiche partout sur le site. L'accueil (06/11) : les photos des deux socles, le hero et le
-// bandeau des affaires. Les images de la Boutique (catégories, marques, séries, modèles) se règlent dans la Vitrine (20/12).
-export default function PersonalizationPage() {
-  return (
-    <div className="max-w-6xl space-y-12">
-      <div className="space-y-1">
-        <h1 className="tabbed-title text-3xl">Personnalisation</h1>
-        <p className="text-ink-muted">
-          Les photos de l&apos;accueil. Celles de la Boutique se changent dans « Produits et stock », onglet Vitrine.
-        </p>
-      </div>
-      <HomeSection />
-    </div>
-  );
-}
-
+// Personnalisation (11/11) : les photos des deux socles de l'accueil (06/11), le hero et le bandeau des affaires. Les images
+// de la Boutique (catégories, marques, séries, modèles) se règlent dans la Vitrine (20/12).
 // L'accueil de la boutique : le gérant envoie une photo déjà sans fond (PNG ou WebP
 // transparent) dans chaque emplacement, en ajoute d'autres s'il veut, puis les place à la souris
 // ou au doigt sur l'aperçu, le même décor que la boutique.
-function HomeSection() {
+export default function PersonalizationPage() {
   const { data: photos, isLoading, error } = useStageQuery();
   // La fenêtre ouverte : le socle du hero, celui du bandeau, ou aucune.
   const [open, setOpen] = useState<"hero" | "deal" | null>(null);
 
   if (isLoading) {
-    return <p className="text-ink-muted">Chargement…</p>;
+    return <Loading />;
   }
   if (error || !photos) {
     return <p className="field-error">{errorMessage(error)}</p>;
@@ -67,17 +53,13 @@ function HomeSection() {
   };
 
   return (
-    <section aria-labelledby="home-title" className="space-y-4">
-      <div className="space-y-1">
-        <h2 id="home-title" className="text-2xl">
-          L&apos;accueil
-        </h2>
-        <p className="text-ink-muted">Les photos des deux socles de l&apos;accueil, que tu places à la souris ou au doigt.</p>
-      </div>
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <section aria-label="Les photos de l'accueil" className="space-y-4">
+      <p className="text-sm text-ink-muted">Les photos de la Boutique se changent dans « Produits et stock », onglet Vitrine.</p>
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <li>
           <PersonalizationCard
-            title="Le socle du hero"
+            title="Le haut de l'accueil"
+            text="La première chose que voit un client."
             meta={count(photos.hero)}
             preview={<div className="brand-dark absolute inset-0"><DeviceStage id="card-hero" devices={heroDevices(photos)} /></div>}
             onOpen={() => setOpen("hero")}
@@ -85,7 +67,8 @@ function HomeSection() {
         </li>
         <li>
           <PersonalizationCard
-            title="Le socle du bandeau des occasions"
+            title="Le bandeau des occasions"
+            text="Affiché quand une occasion est en stock."
             meta={count(photos.deal)}
             preview={<div className="brand-dark absolute inset-0"><DeviceStage id="card-deal" devices={dealDevices(photos)} /></div>}
             onOpen={() => setOpen("deal")}
@@ -93,18 +76,18 @@ function HomeSection() {
         </li>
       </ul>
 
-      <EditDialog open={open === "hero"} title="Le socle du hero" onClose={() => setOpen(null)}>
+      <EditDialog open={open === "hero"} title="Le haut de l'accueil" onClose={() => setOpen(null)}>
         <p className="text-sm text-ink-muted">{STAGE_HELP}</p>
         <StageSection
           stage="hero"
-          hint="Le haut de l'accueil : un ordinateur, un smartphone, une tablette, 4 accessoires, et ce que tu ajoutes. Sans aucune photo, le hero garde ses dessins."
+          hint="Le haut de l'accueil : un ordinateur, un smartphone, une tablette, 4 accessoires, et ce que vous ajoutez. Sans aucune photo, le hero garde ses dessins."
           editor={<HeroEditor photos={photos} />}
           named={HERO_SLOTS.map(({ slot }) => slot)}
           photos={photos.hero}
           labels={photos.labels.hero}
         />
       </EditDialog>
-      <EditDialog open={open === "deal"} title="Le socle du bandeau des occasions" onClose={() => setOpen(null)}>
+      <EditDialog open={open === "deal"} title="Le bandeau des occasions" onClose={() => setOpen(null)}>
         <p className="text-sm text-ink-muted">{STAGE_HELP}</p>
         <StageSection
           stage="deal"
@@ -121,7 +104,7 @@ function HomeSection() {
 
 // Le mode d'emploi commun aux deux socles, affiché en haut de leur fenêtre.
 const STAGE_HELP =
-  "Envoie une photo déjà sans fond (PNG ou WebP transparent) dans chaque emplacement, ajoute-en d'autres si tu veux, puis place-les sur le socle : glisse-les avec la souris ou le doigt, tire le rond bleu du coin (ou le curseur) pour changer leur taille. Le vide autour de l'objet est coupé tout seul.";
+  "Envoyez une photo déjà sans fond (PNG ou WebP transparent) dans chaque emplacement, ajoutez-en d'autres au besoin, puis placez-les sur le socle : glissez-les avec la souris ou le doigt, tirez le rond bleu du coin (ou le curseur) pour changer leur taille. Le vide autour de l'objet est coupé tout seul.";
 
 // `key` : quand les photos ou leurs places enregistrées changent (envoi, « Tout remettre au
 // départ »), l'éditeur repart de ce que dit l'API.

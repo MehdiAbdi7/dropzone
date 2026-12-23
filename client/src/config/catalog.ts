@@ -156,9 +156,11 @@ export const CHOICE_GROUP_LABELS: Record<ChoiceGroup, string> = {
   origin: "Pays d'origine",
 };
 
+// Le nom de chaque étape, le même pour le client (suivi, compte) et pour le magasin (colonnes, fenêtre, tableau de bord) : au
+// téléphone, ils parlent des mêmes mots (23/12, demande de Mehdi). « Encaissée » est la seule étape propre au magasin.
 export const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: "En attente",
-  confirmed: "Confirmée",
+  pending: "À confirmer",
+  confirmed: "En préparation",
   shipped: "Expédiée",
   delivered: "Livrée",
   cancelled: "Annulée",

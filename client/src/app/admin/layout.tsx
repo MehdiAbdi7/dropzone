@@ -7,10 +7,11 @@ import AdminGuard from "@/features/admin/AdminGuard";
 import AdminMemoryTracker from "@/features/admin/AdminMemoryTracker";
 import { AdminRoleProvider } from "@/features/admin/AdminRoleContext";
 import { BackStepProvider } from "@/features/admin/BackStepContext";
-import ScrollHints from "@/features/admin/ScrollHints";
+import FitChoices from "@/features/admin/FitChoices";
 import { AdminBottomNav } from "@/features/admin/AdminNav";
 import AdminSidebar from "@/features/admin/AdminSidebar";
-import AdminSubNav from "@/features/admin/AdminSubNav";
+import AdminPageHead from "@/features/admin/AdminPageHead";
+import { PageSlotsProvider } from "@/features/admin/PageSlots";
 import AdminTopbar from "@/features/admin/AdminTopbar";
 import NewVersion from "@/features/admin/NewVersion";
 import { CostGuardProvider } from "@/features/admin/costs/CostGuard";
@@ -43,24 +44,26 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <CostGuardProvider>
       {/* La page annonce son étape précédente au bouton retour de la barre du haut. */}
       <BackStepProvider>
-      <ScrollHints />
+      {/* Les boutons d'une page s'affichent dans l'en-tête commun (PageSlots.tsx). */}
+      <PageSlotsProvider>
+      <FitChoices />
       {/* `admin-skin` (styles/admin.css) : l'habillage du back-office, sans toucher à celui de la boutique. */}
       {/* min-h-svh : sur une page courte, le fond et la barre latérale vont jusqu'en bas de l'écran, pas seulement
           jusqu'à la fin du contenu (sinon un espace noir reste en bas). */}
       <div className="admin-skin flex min-h-svh flex-1 flex-col lg:flex-row">
-        {/* Sur ordinateur, la barre latérale (logo, sections permises au rôle, qui est connecté) reste en place
+        {/* Sur ordinateur, la barre latérale (logo, sections permises au rôle, boutique) reste en place
             pendant le défilement. Sur téléphone et tablette, la navigation est dans la barre du bas. */}
-        <AdminSidebar firstName={user.firstName} lastName={user.lastName} />
+        <AdminSidebar />
         <div className="admin-column flex min-w-0 flex-1 flex-col">
           {/* La barre du haut (titre de la section, boutique, thème, avatar) reste collée en haut. */}
           <AdminTopbar firstName={user.firstName} lastName={user.lastName} />
           {/* pb-28 sous lg : la barre du bas ne cache pas la fin de la page. */}
           {/* La feuille (styles/admin.css) : sur ordinateur, le cadre reste fixe et seule la page défile dedans. */}
           <div className="admin-sheet flex min-w-0 flex-1 flex-col">
-          <main id="contenu" className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
+          <main id="contenu" className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:px-6 lg:py-5 xl:px-7">
             {/* useSearchParams exige un Suspense : les onglets se lisent côté navigateur. */}
             <Suspense>
-              <AdminSubNav />
+              <AdminPageHead firstName={user.firstName} />
               {/* Note la page en cours comme la dernière de sa section, pour les liens de la navigation (adminMemory.ts). */}
               <AdminMemoryTracker />
             </Suspense>
@@ -76,6 +79,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <NewVersion />
         </div>
       </div>
+      </PageSlotsProvider>
       </BackStepProvider>
       </CostGuardProvider>
     </AdminRoleProvider>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { movementLabel } from "../parts/partsView";
 import { formatPrice } from "@/lib/format";
-import { actionLabel, allowedTargets, answeredByClient, clientDecision, confirmText, initialRepairStep, laborProblem, paidText, quoteReady, parseRepairSearch, repairCapabilities, repairStepBadge, returnProblem, repairDraftProblem, repairSteps, repairTotal, warrantyLabel } from "./repairsView";
+import { actionLabel, allowedTargets, answeredByClient, clientDecision, confirmText, initialRepairStep, laborProblem, paidText, quoteReady, parseRepairSearch, repairCapabilities, repairPosition, returnProblem, repairDraftProblem, repairSteps, repairTotal, warrantyLabel } from "./repairsView";
 
 // La réponse du client à son devis, depuis la page Suivi (21/11) : l'événement s'écrit sans auteur (`userId` null). Le
 // magasin doit le voir tout de suite et savoir que c'est le client, pas un collègue, qui a répondu.
@@ -46,23 +46,23 @@ describe("clientDecision", () => {
 });
 
 // Les deux onglets de la liste et la fenêtre par étape (21/11) : où en est une fiche, et sur quelle étape s'ouvre sa fenêtre.
-describe("repairStepBadge", () => {
+describe("repairPosition", () => {
   it("dit la position dans le circuit : « 1/5 · Reçu »", () => {
-    expect(repairStepBadge("received", false)).toBe("1/5 · Reçu");
-    expect(repairStepBadge("in_repair", false)).toBe("3/5 · En réparation");
+    expect(repairPosition("received", false)).toEqual({ label: "Reçu", at: 0, total: 5 });
+    expect(repairPosition("in_repair", false)).toEqual({ label: "En réparation", at: 2, total: 5 });
   });
 
   it("sous garantie, l'étape Devis sautée ne compte pas", () => {
-    expect(repairStepBadge("in_repair", true)).toBe("2/4 · En réparation");
-    expect(repairStepBadge("ready", true)).toBe("3/4 · Prêt");
+    expect(repairPosition("in_repair", true)).toEqual({ label: "En réparation", at: 1, total: 4 });
+    expect(repairPosition("ready", true)).toEqual({ label: "Prêt", at: 2, total: 4 });
   });
 
   it("une fiche rendue est à la dernière étape", () => {
-    expect(repairStepBadge("returned", false)).toBe("5/5 · Rendu");
+    expect(repairPosition("returned", false)).toEqual({ label: "Rendu", at: 4, total: 5 });
   });
 
   it("un devis refusé : le nom seul, comme une sortie de commande", () => {
-    expect(repairStepBadge("to_return", false)).toBe("À rendre sans réparation");
+    expect(repairPosition("to_return", false)).toEqual({ label: "À rendre sans réparation", at: null, total: 0 });
   });
 });
 

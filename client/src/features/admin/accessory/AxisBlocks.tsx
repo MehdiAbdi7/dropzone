@@ -8,6 +8,7 @@ import { useCanEdit } from "@/features/admin/ReadOnly";
 import ChoicePicker from "../products/ChoicePicker";
 import { modelGroups } from "./modelGroups";
 import { modelSections } from "./versionGroups";
+import Loading from "@/features/admin/ui/Loading";
 
 // La fenêtre d'un choix (Couleur, Puissance, Modèle…) : ses valeurs cochées. `onChange` dit les valeurs ajoutées et
 // retirées ; la page en fait des versions.
@@ -27,7 +28,7 @@ export function ListAxis({ axis, values, onChange }: { axis: string; values: str
         </Link>
       </p>
     ) : (
-      <p className="text-sm text-ink-muted">Chargement…</p>
+      <Loading />
     );
   }
   return (
@@ -72,7 +73,7 @@ export function ModelAxis({ values, onChange }: { values: string[]; onChange: Ax
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      {isLoading ? <p className="text-sm text-ink-muted">Chargement…</p> : null}
+      {isLoading ? <Loading /> : null}
       {names ? (
         <>
           <div className="flex flex-wrap items-center gap-2">

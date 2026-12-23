@@ -31,7 +31,7 @@ export default function SalesChart({ title, points, bestWord }: { title: string;
 
   return (
     <section aria-labelledby="sales-chart" className="card min-w-0 space-y-1 p-3 sm:px-5 sm:py-4">
-      <h2 id="sales-chart" className="text-base sm:text-lg">
+      <h2 id="sales-chart" className="text-base sm:text-base">
         {title}
       </h2>
       {/* La phrase du meilleur moment, ou le détail de la barre touchée : même place, la carte ne saute pas. */}

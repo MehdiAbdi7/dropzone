@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
+import { ListIcon, PlusIcon } from "@/components/ui/icons";
 import { CHOICE_GROUP_LABELS, KIND_LABELS, type ChoiceGroup } from "@/config/catalog";
 import type { ProductKind } from "@/types/api";
 import { useChoicesQuery, useCreateChoiceListMutation } from "@/features/admin/api/choicesApi";
@@ -8,6 +10,9 @@ import { errorMessage } from "@/lib/errors";
 import ChoiceListDialog, { listKey } from "./ChoiceListDialog";
 import EditDialog from "./products/EditDialog";
 import KindPicker from "./KindPicker";
+import { HeadButton, PageActions } from "./PageSlots";
+import Loading from "./ui/Loading";
+import SettingTile from "./ui/SettingTile";
 
 // La page Listes : une carte par liste, le formulaire d'une nouvelle liste, et la fenêtre
 // de la liste choisie (ChoiceListDialog).
@@ -20,6 +25,7 @@ export default function ChoicesSection() {
   const [multiple, setMultiple] = useState(false);
   const [group, setGroup] = useState<ChoiceGroup | "">("");
   const [creating, setCreating] = useState(false);
+  const formId = useId();
   const lists = data?.lists ?? [];
   const usedGroups = new Set(lists.flatMap((list) => (list.group ? [list.group] : [])));
   const missingGroups = (Object.keys(CHOICE_GROUP_LABELS) as ChoiceGroup[]).filter((value) => !usedGroups.has(value));
@@ -42,52 +48,37 @@ export default function ChoicesSection() {
   }
 
   return (
-    <section aria-labelledby="choices" className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-        <h2 id="choices" className="text-2xl">Listes d&apos;options</h2>
-        <p className="max-w-3xl text-ink-muted">
-          Crée et organise les listes utilisées dans les fiches produit. Renommer une valeur la renomme aussi sur les
-          produits qui l&apos;utilisent ; la supprimer ne change aucun produit.
-        </p>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-          Nouvelle liste
-        </button>
-      </div>
+    <section aria-label="Listes d'options" className="space-y-4">
+      <PageActions>
+        <HeadButton primary icon={PlusIcon} label="Nouvelle liste" short="Nouvelle" onClick={() => setCreating(true)} />
+      </PageActions>
+      <p className="text-sm text-ink-muted">Renommer une valeur la renomme aussi sur les produits. La supprimer ne change aucun produit.</p>
       {error ? <p className="field-error">{errorMessage(error)}</p> : null}
-      {isLoading ? <p className="text-ink-muted">Chargement des listes…</p> : null}
+      {isLoading ? <Loading /> : null}
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Une tuile courte par liste (23/12) : son nom, où elle sert, combien de valeurs. */}
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
         {lists.map((list) => {
           const values = data?.values[listKey(list)] ?? [];
           return (
             <li key={list.id}>
-              <button
-                type="button"
+              <SettingTile
+                icon={ListIcon}
+                tone={list.kinds.length > 0 ? "blue" : "muted"}
+                title={list.name}
+                text={list.kinds.length > 0 ? list.kinds.map((kind) => KIND_LABELS[kind]).join(", ") : "Aucune catégorie"}
+                value={`${values.length} valeur${values.length > 1 ? "s" : ""}, ${list.multiple ? "plusieurs choix" : "un seul choix"}`}
                 onClick={() => setSelectedId(list.id)}
-                className="card flex h-full w-full flex-col gap-3 p-4 text-left transition-[border-color,box-shadow] hover:border-blue-ink hover:shadow-[var(--shadow)]"
-              >
-                <span className="flex w-full items-baseline justify-between gap-2">
-                  <span className="admin-title font-display text-lg font-bold">{list.name}</span>
-                  <span className="text-sm text-ink-muted">{values.length} valeurs</span>
-                </span>
-                <span className="text-sm text-ink-muted">
-                  {list.kinds.length > 0 ? list.kinds.map((kind) => KIND_LABELS[kind]).join(" · ") : "Aucune catégorie visible"}
-                </span>
-                <span className="text-sm text-ink-muted">{list.multiple ? "Plusieurs choix" : "Un seul choix"}</span>
-                <span className="mt-auto text-sm font-semibold text-blue-ink">Gérer la liste →</span>
-              </button>
+              />
             </li>
           );
         })}
       </ul>
 
-      <EditDialog open={creating} title="Nouvelle liste" onClose={() => setCreating(false)} closeLabel="Annuler">
-      <form onSubmit={addList} className="grid gap-4 sm:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1.3fr)]">
-        <div className="space-y-3">
+      <EditDialog open={creating} title="Nouvelle liste" size="sm" onClose={() => setCreating(false)}>
+        <form id={formId} onSubmit={addList} className="space-y-4">
           <label className="block">
-            <span className="label">Nouvelle liste</span>
+            <span className="label">Nom de la liste</span>
             <input className="input" placeholder="Ex. Fréquence d'écran" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           {missingGroups.length > 0 ? (
@@ -107,17 +98,18 @@ export default function ChoicesSection() {
               </select>
             </label>
           ) : null}
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4" checked={multiple} onChange={(event) => setMultiple(event.target.checked)} />
+          <KindPicker value={kinds} onChange={setKinds} label="Visible dans les catégories" />
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" className="size-5 accent-[var(--blue)]" checked={multiple} onChange={(event) => setMultiple(event.target.checked)} />
             Autoriser plusieurs choix
           </label>
-          <button type="submit" className="btn btn-primary btn-small" disabled={createState.isLoading || !name.trim() || kinds.length === 0}>
-            Créer la liste
-          </button>
-          {createState.error ? <p className="field-error">{errorMessage(createState.error)}</p> : null}
-        </div>
-        <KindPicker value={kinds} onChange={setKinds} label="Visible dans les catégories" />
-      </form>
+          <DialogFooter>
+            {createState.error ? <p className="field-error w-full">{errorMessage(createState.error)}</p> : null}
+            <button type="submit" form={formId} className="btn btn-primary" disabled={createState.isLoading || !name.trim() || kinds.length === 0}>
+              Créer la liste
+            </button>
+          </DialogFooter>
+        </form>
       </EditDialog>
 
       {active ? (

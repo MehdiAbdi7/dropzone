@@ -4,7 +4,10 @@ import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useState, useId, type FormEvent } from "react";
 import Field from "@/components/ui/Field";
 import PasswordInput from "@/components/ui/PasswordInput";
+import { KeyIcon, MailIcon, UserIcon } from "@/components/ui/icons";
 import EditDialog from "@/features/admin/products/EditDialog";
+import Loading from "@/features/admin/ui/Loading";
+import SettingTile from "@/features/admin/ui/SettingTile";
 import {
   useChangeEmailMutation,
   useChangePasswordMutation,
@@ -21,7 +24,7 @@ import { emailProblem, passwordProblem } from "./accountForm";
 export default function AccountSettings() {
   const { data: me, isError } = useMeQuery();
   if (isError) return <p role="alert">Le compte ne répond pas.</p>;
-  if (!me) return <p className="text-ink-muted">Chargement…</p>;
+  if (!me) return <Loading />;
   return <AccountButtons me={me} />;
 }
 
@@ -29,25 +32,20 @@ export default function AccountSettings() {
 function AccountButtons({ me }: { me: User }) {
   const [open, setOpen] = useState<"profile" | "email" | "password" | null>(null);
   const close = () => setOpen(null);
-  const items = [
-    { key: "profile" as const, title: "Mes informations", text: `${`${me.firstName} ${me.lastName}`.trim()} · ${me.phone ?? "pas de téléphone"}` },
-    { key: "email" as const, title: "Email de connexion", text: me.email },
-    ...(me.role === "admin" ? [{ key: "password" as const, title: "Mot de passe", text: "Demande le mot de passe actuel" }] : []),
-  ];
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {items.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setOpen(item.key)}
-            className="card space-y-1 p-4 text-left transition-[border-color] hover:border-blue-ink"
-          >
-            <span className="admin-title block font-display font-bold">{item.title}</span>
-            <span className="block truncate text-sm text-ink-muted">{item.text}</span>
-          </button>
-        ))}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <SettingTile
+          icon={UserIcon}
+          title="Mes informations"
+          text="Le nom montré au client et sur les ventes."
+          value={[`${me.firstName} ${me.lastName}`.trim(), me.phone].filter(Boolean).join(" · ") || "À compléter"}
+          onClick={() => setOpen("profile")}
+        />
+        <SettingTile icon={MailIcon} title="Email de connexion" text="Celui que vous tapez pour entrer ici." value={me.email} onClick={() => setOpen("email")} />
+        {me.role === "admin" ? (
+          <SettingTile icon={KeyIcon} title="Mot de passe" text="8 caractères au minimum." onClick={() => setOpen("password")} />
+        ) : null}
       </div>
       <EditDialog open={open === "profile"} title="Mes informations" size="sm" onClose={close}>
         <ProfileForm me={me} />
@@ -60,7 +58,7 @@ function AccountButtons({ me }: { me: User }) {
           <PasswordForm />
         </EditDialog>
       ) : (
-        <p className="text-sm text-ink-muted">Pour changer votre mot de passe, demandez à l&apos;administrateur.</p>
+        <p className="text-sm text-ink-muted">Pour changer votre mot de passe, demandez au gérant.</p>
       )}
     </div>
   );

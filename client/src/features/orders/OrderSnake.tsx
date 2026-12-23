@@ -56,7 +56,7 @@ export default function OrderSnake({ steps, finished }: { steps: ProgressStep[];
                 </span>
               </span>
               <span
-                className={`relative rounded bg-surface px-1 font-display text-xs leading-tight font-bold sm:text-sm ${step.state === "current" ? "text-red" : step.state === "upcoming" ? "text-ink-muted" : ""}`}
+                className={`relative rounded bg-surface px-1 font-display text-xs whitespace-nowrap leading-tight font-bold sm:text-sm ${step.state === "current" ? "text-red" : step.state === "upcoming" ? "text-ink-muted" : ""}`}
               >
                 {step.title}
                 <span className="sr-only">{step.state === "done" ? " : fait" : step.state === "current" ? " : en cours" : " : à venir"}</span>

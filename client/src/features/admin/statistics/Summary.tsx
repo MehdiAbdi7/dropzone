@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeftIcon, ChartIcon } from "@/components/ui/icons";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import type { History, HistoryChannelType } from "@/features/admin/api/historyApi";
 import type { Statistics } from "@/features/admin/api/statisticsApi";
@@ -7,6 +8,7 @@ import { useCostReveal } from "@/features/admin/costs/CostGuard";
 import { CHANNEL_LABELS, CHANNEL_ORDER } from "@/features/admin/history/HistoryChannels";
 import { averageBasket, evolution, PROFIT_KEY } from "@/features/admin/history/historyStats";
 import { summaryWords, type HistoryView } from "@/features/admin/history/historyView";
+import EmptyState from "@/features/admin/ui/EmptyState";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import BestSellers from "./BestSellers";
@@ -52,16 +54,12 @@ export default function Summary({ history, statistics, previous, range, view, to
     const when = view.kind === "day" ? (view.anchor === today ? "aujourd'hui" : "ce jour-là") : "sur cette période";
     return (
       <div className="space-y-4">
-        <section className="card flex flex-col items-center gap-3 px-4 py-10 text-center sm:py-14">
-          <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-surface-2 text-2xl">
-            🧾
-          </span>
-          <h2 className="text-xl sm:text-2xl">Aucune vente {when}</h2>
-          <p className="max-w-md text-ink-muted">Les ventes apparaissent ici dès qu&apos;un client paie, au magasin, en livraison ou en réservation.</p>
-          <button type="button" className="btn btn-secondary btn-small" onClick={onPrevious}>
-            ← {BACK_LABELS[view.kind]}
+        <EmptyState icon={ChartIcon} title={`Aucune vente ${when}`} text="Les ventes s'affichent ici dès qu'un client paie, au magasin, en livraison ou en réservation.">
+          <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={onPrevious}>
+            <ArrowLeftIcon size={16} />
+            {BACK_LABELS[view.kind]}
           </button>
-        </section>
+        </EmptyState>
         {online.length > 0 ? <OnlineOrders rows={online} /> : null}
       </div>
     );
@@ -79,7 +77,7 @@ export default function Summary({ history, statistics, previous, range, view, to
   return (
     <div className="space-y-4">
       {/* Les trois chiffres dans une seule carte basse : le graphique doit se voir en entier dès l'arrivée (16/12). */}
-      <section aria-label="L'essentiel" className="card grid grid-cols-2 sm:grid-cols-3 sm:divide-x sm:divide-line">
+      <section aria-label="L'essentiel" className="card card-quiet grid grid-cols-2 sm:grid-cols-3 sm:divide-x sm:divide-line">
         <Figure
           label={repairs ? "Réparations rendues" : "Vendu"}
           value={formatPrice(totals.revenue)}
@@ -130,7 +128,7 @@ function Change({ value, compare }: { value: number | null; compare: string }) {
   const up = value > 0;
   return (
     <span className="text-xs sm:text-sm">
-      <span className={value === 0 ? "font-bold text-ink-muted" : up ? "font-bold text-green-deep" : "font-bold text-red"}>
+      <span className={value === 0 ? "font-bold text-ink-muted" : up ? "font-bold text-[var(--ok)]" : "font-bold text-red"}>
         {value === 0 ? "= " : up ? "▲ +" : "▼ "}
         {Math.abs(value)} %
       </span>
@@ -152,7 +150,7 @@ function Cell({ label, line, value, wide = false }: { label: string; line: React
     >
       <h2 className="text-xs font-bold tracking-wide text-ink-muted uppercase">{label}</h2>
       {/* Jamais coupé par « … » : un montant doit se lire en entier. */}
-      <div className="font-display text-base leading-tight font-extrabold tabular-nums min-[360px]:text-lg sm:text-2xl">{value}</div>
+      <div className="font-display text-base leading-tight font-extrabold tabular-nums min-[360px]:text-lg sm:text-xl">{value}</div>
       <p className={wide ? "hidden text-xs break-words sm:block sm:text-sm" : "text-xs break-words sm:text-sm"}>{line}</p>
     </div>
   );
@@ -193,12 +191,12 @@ function Profit({ totals, change, compare, note }: { totals: Totals; change: num
             {missing > 0 ? `${plural(missing, "vente")} sans prix d'achat` : note} {shownChange}
           </>
         ) : (
-          "Caché : touche les points"
+          "Caché : touchez les points"
         )
       }
       value={
         visible ? (
-          <button type="button" onClick={hide} title="Toucher pour cacher" className="tabular-nums">
+          <button type="button" onClick={hide} title="Toucher pour cacher" className="-my-2 inline-flex min-h-11 items-center tabular-nums">
             {formatPrice(totals.profit)}
           </button>
         ) : (
@@ -220,10 +218,10 @@ function WhereSold({ channels, current, onChannel }: { channels: History["channe
   return (
     <section aria-labelledby="where-sold" className="card min-w-0 space-y-3 p-4 sm:p-5">
       <div>
-        <h2 id="where-sold" className="text-lg">
+        <h2 id="where-sold" className="text-base">
           Où on a vendu
         </h2>
-        <p className="text-sm text-ink-muted">Touche une ligne pour ne voir qu&apos;elle.</p>
+        <p className="text-sm text-ink-muted">Touchez une ligne pour ne voir qu&apos;elle.</p>
       </div>
       {rows.length === 0 ? (
         <p className="text-ink-muted">Rien de vendu sur cette période.</p>
@@ -269,7 +267,7 @@ function onlineRows(history: History, statistics: Statistics): OnlineRow[] {
     {
       name: "Livraisons",
       parts: [
-        { label: "livrée", value: history.channels.delivery.salesCount, tone: "var(--green-deep)" },
+        { label: "livrée", value: history.channels.delivery.salesCount, tone: "var(--ok)" },
         { label: "en route", value: statistics.delivery.pending, tone: "var(--chart-2)" },
         { label: "retour", value: statistics.delivery.lost, tone: "var(--red)" },
         { label: "annulée", value: statistics.delivery.cancelled, tone: "var(--ink-muted)" },
@@ -278,7 +276,7 @@ function onlineRows(history: History, statistics: Statistics): OnlineRow[] {
     {
       name: "Réservations",
       parts: [
-        { label: "récupérée", value: history.channels.pickup.salesCount, tone: "var(--green-deep)" },
+        { label: "récupérée", value: history.channels.pickup.salesCount, tone: "var(--ok)" },
         { label: "en attente", value: statistics.pickup.pending, tone: "var(--chart-2)" },
         { label: "expirée", value: statistics.pickup.lost, tone: "var(--red)" },
         { label: "annulée", value: statistics.pickup.cancelled, tone: "var(--ink-muted)" },
@@ -293,7 +291,7 @@ function OnlineOrders({ rows }: { rows: OnlineRow[] }) {
   const word = (label: string, value: number) => (value > 1 && !label.startsWith("en ") ? `${label}s` : label);
   return (
     <section aria-labelledby="online" className="card min-w-0 space-y-3 p-4 sm:p-5">
-      <h2 id="online" className="text-lg">
+      <h2 id="online" className="text-base">
         Commandes en ligne
       </h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">

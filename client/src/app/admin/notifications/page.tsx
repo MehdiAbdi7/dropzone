@@ -1,7 +1,11 @@
 "use client";
 
+import { BellIcon, CheckIcon } from "@/components/ui/icons";
 import { acknowledge, useAcknowledged } from "@/features/admin/alerts/acknowledged";
 import { NoticeItem, toNotices } from "@/features/admin/alerts/notices";
+import { HeadButton, PageActions } from "@/features/admin/PageSlots";
+import EmptyState from "@/features/admin/ui/EmptyState";
+import Loading from "@/features/admin/ui/Loading";
 import { usePendingDeliveries, useReservedPickups } from "@/features/admin/alerts/usePendingDeliveries";
 
 // Toutes les notifications (11/12) : la fenêtre de la cloche n'en montre que quatre. Ici, tout ce qui attend le
@@ -17,20 +21,17 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl">Notifications</h1>
-        {unseen.length > 1 ? (
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => acknowledge(unseen.map(({ order }) => order.id))}>
-            Tout marquer « Vu »
-          </button>
-        ) : null}
-      </div>
+      {unseen.length > 1 ? (
+        <PageActions>
+          <HeadButton icon={CheckIcon} label="Tout marquer « Vu »" onClick={() => acknowledge(unseen.map(({ order }) => order.id))} />
+        </PageActions>
+      ) : null}
       {!loaded ? (
-        <p className="text-ink-muted">Chargement…</p>
+        <Loading />
       ) : notices.length === 0 ? (
-        <p className="card p-6 text-ink-muted">Rien de nouveau : aucune commande n&apos;attend.</p>
+        <EmptyState icon={BellIcon} title="Rien de nouveau" text="Une commande à confirmer ou une réservation s'affichera ici." />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {notices.map((notice) => (
             <li key={notice.order.id}>
               <NoticeItem notice={notice} seen={acknowledged.includes(notice.order.id)} />

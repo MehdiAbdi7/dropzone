@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { RepairRow } from "@/features/admin/api/repairsApi";
-import { DashboardList } from "./DashboardCard";
+import { DashboardList, DashboardRow } from "./DashboardCard";
 
 // Une liste de fiches de réparation, chacune menant à sa fiche : « prêtes », « à diagnostiquer », « devis en attente ».
 export default function RepairsList({
@@ -23,14 +22,12 @@ export default function RepairsList({
       href="/admin/reparations"
       linkLabel="L'atelier"
       render={(repair) => (
-        <li key={repair.id}>
-          <Link href={`/admin/reparations?reparation=${repair.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-blue-ink">
-            <span className="font-semibold">{repair.deviceName}</span>
-            <span className="text-ink-muted">
-              {repair.fullName} · {repair.reference}
-            </span>
-          </Link>
-        </li>
+        <DashboardRow
+          key={repair.id}
+          href={`/admin/reparations?reparation=${repair.id}`}
+          title={repair.deviceName}
+          note={`${repair.fullName} · ${repair.reference}`}
+        />
       )}
     />
   );

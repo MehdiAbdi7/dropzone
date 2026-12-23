@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import PasswordInput from "@/components/ui/PasswordInput";
 import { errorMessage } from "@/lib/errors";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import EditDialog from "../products/EditDialog";
 import { COST_PIN_LENGTH, digitsOnly, isCompletePin } from "./costVisibility";
 
@@ -64,8 +65,7 @@ function PinForm({ onSubmit }: { onSubmit: (pin: string) => Promise<void> }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-muted">
-        Tape le code à {COST_PIN_LENGTH} chiffres pour voir ce prix. Les autres restent cachés. Il se recache d&apos;un toucher, tout seul après
-        30 secondes, ou quand tu quittes la page.
+        Tapez le code à {COST_PIN_LENGTH} chiffres pour voir ce prix pendant 30 secondes. Les autres restent cachés.
       </p>
       <div>
         <label htmlFor="cost-pin" className="label">
@@ -89,9 +89,11 @@ function PinForm({ onSubmit }: { onSubmit: (pin: string) => Promise<void> }) {
       <p id="cost-pin-error" role="alert" className="field-error min-h-5">
         {error}
       </p>
-      <button type="button" className="btn btn-primary w-full" disabled={busy || !isCompletePin(pin)} onClick={() => void submit(pin)}>
-        {busy ? "Vérification…" : "Voir ce prix"}
-      </button>
+      <DialogFooter>
+        <button type="button" className="btn btn-primary" disabled={busy || !isCompletePin(pin)} onClick={() => void submit(pin)}>
+          {busy ? "Vérification…" : "Voir ce prix"}
+        </button>
+      </DialogFooter>
     </div>
   );
 }

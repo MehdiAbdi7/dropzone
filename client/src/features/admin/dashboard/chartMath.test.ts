@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   axisTicks,
+  curvePath,
   donutSegments,
   labelEvery,
   pointLabel,
@@ -11,6 +12,7 @@ import {
   shortAmount,
   shortDayLabel,
   totalOf,
+  untilNow,
   type OverviewPoint,
 } from "./chartMath";
 
@@ -131,5 +133,39 @@ describe("pointLabel", () => {
   it("nomme une heure « 14h à 15h » et un jour « ven. 20 »", () => {
     expect(pointLabel({ date: "2026-11-20", hour: 14, ...base })).toBe("14h à 15h");
     expect(pointLabel({ date: "2026-11-20", ...base })).toBe(shortDayLabel("2026-11-20"));
+  });
+});
+
+// La courbe du tableau de bord (23/12).
+describe("untilNow", () => {
+  // 13 h 30 à Alger (UTC+1).
+  const now = new Date("2026-12-23T12:30:00Z");
+  const base = { sales: 0, orders: 0, profit: 0, collected: 0 };
+
+  it("coupe le mois à aujourd'hui", () => {
+    const month = ["2026-12-22", "2026-12-23", "2026-12-24"].map((date) => ({ date, ...base }));
+    expect(untilNow(month, now).map((point) => point.date)).toEqual(["2026-12-22", "2026-12-23"]);
+  });
+
+  it("coupe la journée à l'heure en cours", () => {
+    const day = Array.from({ length: 24 }, (_, hour) => ({ date: "2026-12-23", hour, ...base }));
+    expect(untilNow(day, now)).toHaveLength(14);
+  });
+});
+
+describe("curvePath", () => {
+  it("rien sans point, un départ seul avec un point", () => {
+    expect(curvePath([])).toBe("");
+    expect(curvePath([{ x: 1, y: 2 }])).toBe("M1 2");
+  });
+
+  it("reste plate entre deux points à la même hauteur", () => {
+    expect(curvePath([{ x: 0, y: 10 }, { x: 30, y: 10 }])).toBe("M0 10C10 10 20 10 30 10");
+  });
+
+  it("ne dépasse pas un sommet : la pente y est nulle", () => {
+    const path = curvePath([{ x: 0, y: 100 }, { x: 30, y: 0 }, { x: 60, y: 100 }]);
+    expect(path).toContain("20 0 30 0");
+    expect(path).toContain("C40 0");
   });
 });

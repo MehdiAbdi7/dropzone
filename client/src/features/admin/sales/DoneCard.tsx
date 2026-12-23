@@ -25,7 +25,7 @@ export default function DoneCard({
         <span aria-hidden="true" className="mx-auto grid size-10 place-items-center rounded-full bg-emerald-500/15 text-emerald-500">
           <CheckIcon />
         </span>
-        <h2 id="done-title" className="text-xl sm:text-2xl">
+        <h2 id="done-title" className="text-xl sm:text-xl">
           {title}
         </h2>
         {children}

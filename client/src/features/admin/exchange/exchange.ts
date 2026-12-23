@@ -20,6 +20,20 @@ export type TradeInDraft = {
   repairCost: string;
 };
 
+// La reprise avec son modèle et sa couleur. Un modèle d'une autre sorte repart d'une fiche vierge.
+export function withModel(
+  draft: TradeInDraft,
+  model: NonNullable<TradeInDraft["model"]> & { kind: ProductKind },
+  color: string,
+): TradeInDraft {
+  const base = model.kind === draft.kind ? draft : emptyTradeIn(model.kind);
+  return {
+    ...base,
+    model: { id: model.id, brand: model.brand, name: model.name, colors: model.colors },
+    variant: { ...base.variant, options: { ...base.variant.options, Couleur: color } },
+  };
+}
+
 // Le nombre de téléphones qu'un client peut rendre dans un échange (le même plafond que l'API).
 export const MAX_TRADE_INS = 5;
 

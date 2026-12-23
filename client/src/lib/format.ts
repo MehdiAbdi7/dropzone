@@ -3,11 +3,14 @@ import type { Options } from "@/types/api";
 
 const priceFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 
+// 189000 → « 189 000 » : le montant seul, quand « DA » s'écrit à part (le grand chiffre du tableau de bord).
+export const formatAmount = (value: number): string => priceFormat.format(value);
+
 // 189000 → « 189 000 DA ». Les prix sont des dinars entiers, calculés par le serveur.
 export function formatPrice(value: number): string {
   // Un prix d'achat pas encore reçu (le code vient d'être tapé) : des points, pas « NaN ».
   if (!Number.isFinite(value)) return "…";
-  return `${priceFormat.format(value)} DA`;
+  return `${formatAmount(value)} DA`;
 }
 
 export function formatDate(value: string): string {

@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { WrenchIcon } from "@/components/ui/icons";
 import { usePartsQuery } from "@/features/admin/api/partsApi";
 import { useRepairCountsQuery, useRepairsQuery } from "@/features/admin/api/repairsApi";
 import { isOutOfStock } from "@/features/admin/parts/partsView";
-import { REPAIR_STATUS_LABELS } from "@/features/admin/repairs/repairsView";
-import { cardFigures, DashboardCard, DashboardList } from "./DashboardCard";
+import { REPAIR_STATUS_LABELS, repairTone } from "@/features/admin/repairs/repairsView";
+import StatTile from "@/features/admin/ui/StatTile";
+import { cardFigures, DashboardList, DashboardRow } from "./DashboardCard";
 import { repairsWithStatus } from "./dashboardRules";
 import RepairsList from "./RepairsList";
 
@@ -20,15 +21,15 @@ export default function TechnicianDashboard() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl sm:text-3xl">Tableau de bord</h1>
-
-      <div className="grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {STEPS.map((status) => (
-          <DashboardCard
+          <StatTile
             key={status}
-            title={REPAIR_STATUS_LABELS[status]}
+            icon={WrenchIcon}
+            tone={counts.data?.[status] ? repairTone(status) : "muted"}
+            label={REPAIR_STATUS_LABELS[status]}
             href="/admin/reparations"
-            {...cardFigures(counts, (data) => String(data[status]), () => "appareil(s)")}
+            {...cardFigures(counts, (data) => String(data[status]), (data) => `appareil${data[status] > 1 ? "s" : ""}`)}
           />
         ))}
       </div>
@@ -43,13 +44,7 @@ export default function TechnicianDashboard() {
           empty="Aucune pièce épuisée."
           href="/admin/pieces"
           linkLabel="Les pièces"
-          render={(part) => (
-            <li key={part.id}>
-              <Link href="/admin/pieces" className="block py-2 hover:text-blue-ink">
-                {part.name}
-              </Link>
-            </li>
-          )}
+          render={(part) => <DashboardRow key={part.id} href="/admin/pieces" title={part.name} />}
         />
       </div>
     </div>

@@ -6,13 +6,14 @@ import SeriesModelRow from "@/features/admin/catalog/SeriesModelRow";
 import { moveItem } from "@/features/admin/catalog/reorder";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
+import Loading from "@/features/admin/ui/Loading";
 
 // « Modifier » une série (page « Produits ») : son nom, puis ses modèles dans l'ordre de l'affiche. La couverture se règle
 // dans Personnalisation.
 export default function SeriesEditor({ id }: { id: number }) {
   const { data, error } = useCatalogSeriesQuery(id);
   if (!data) {
-    return <p className={error ? "field-error" : "text-ink-muted"}>{error ? errorMessage(error) : "Chargement…"}</p>;
+    return error ? <p className="field-error">{errorMessage(error)}</p> : <Loading />;
   }
   return <Editor data={data} />;
 }
@@ -49,7 +50,7 @@ function Editor({ data }: { data: AdminSeriesPage }) {
         </a>
       </div>
       {error ? <p className="field-error">{errorMessage(error)}</p> : null}
-      <p className="text-sm text-ink-muted">Fais glisser une carte pour changer l&apos;ordre de l&apos;affiche (« ⋯ » sur téléphone).</p>
+      <p className="text-sm text-ink-muted">Faites glisser une carte pour changer l&apos;ordre de l&apos;affiche (« ⋯ » sur téléphone).</p>
       <ol className="space-y-3">
         {models.map((model, index) => (
           <SeriesModelRow
@@ -121,11 +122,8 @@ export function AddModel({
         + Modèle
       </button>
       <EditDialog open={open} title="Ajouter à la série" onClose={() => setOpen(false)} closeLabel="Annuler">
-    <section aria-labelledby="add-model-title" className="space-y-3">
-      <div>
-        <h3 id="add-model-title" className="text-lg font-bold">Ajouter à la série</h3>
-        <p className="mt-1 text-sm text-ink-muted">Choisis un modèle existant ou crée une nouvelle référence.</p>
-      </div>
+    <div className="space-y-3">
+      <p className="text-sm text-ink-muted">Choisissez un modèle existant ou créez une nouvelle référence.</p>
       <div className="grid gap-3 md:grid-cols-2">
         {candidates.length > 0 ? (
           <div className="card space-y-3 p-4">
@@ -184,11 +182,11 @@ export function AddModel({
           </form>
         ) : (
           <p className="card self-stretch p-4 text-sm text-ink-muted">
-            Cette marque n&apos;a pas de fabricant renseigné. Ajoute-le avec « Modifier » sur la marque, pour créer un modèle ici.
+            Cette marque n&apos;a pas de fabricant renseigné. Ajoutez-le avec « Modifier » sur la marque, pour créer un modèle ici.
           </p>
         )}
       </div>
-    </section>
+    </div>
       </EditDialog>
     </>
   );

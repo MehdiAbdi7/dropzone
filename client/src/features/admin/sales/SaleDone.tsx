@@ -45,7 +45,7 @@ export default function SaleDone({ sale, onNew }: { sale: Done; onNew: () => voi
         <OfflineNotice reference={sale.reference} />
       ) : (
         <>
-          <p className="font-display text-3xl font-bold tabular-nums">{formatPrice(sale.total)}</p>
+          <p className="font-display text-xl font-bold tabular-nums">{formatPrice(sale.total)}</p>
           <p className="text-sm text-ink-muted">Encaissés, enregistrés dans le journal du jour.</p>
         </>
       )}

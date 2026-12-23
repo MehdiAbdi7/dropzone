@@ -1,18 +1,22 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
+import { DialogFooter } from "@/components/ui/DialogFooter";
+import { PlusIcon } from "@/components/ui/icons";
+import { HeadButton, PageActions } from "@/features/admin/PageSlots";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { useCreateAccountMutation } from "@/features/admin/api/accountsApi";
 import { generatePassword } from "@/features/admin/customers/resetPassword";
 import { errorMessage } from "@/lib/errors";
-import { NEW_ROLES, ROLE_LABELS, validateAccount, type AccountInput } from "./accountRules";
+import { NEW_ROLES, ROLE_HINTS, ROLE_LABELS, validateAccount, type AccountInput } from "./accountRules";
 
-const EMPTY: AccountInput = { firstName: "", lastName: "", email: "", phone: "", role: "seller", password: "" };
+const EMPTY: AccountInput = { firstName: "", lastName: "", email: "", phone: "", role: "store_manager", password: "" };
 
 // Créer un compte du personnel (lot 7). L'admin choisit le rôle et un mot de passe provisoire (ou le fait
 // proposer) et le donne à la personne. Lui seul peut le changer ensuite. Le mot de passe est en clair :
 // il faut pouvoir le lire à la personne ; après la création il reste affiché une fois, puis disparaît.
 export default function AccountForm() {
+  const formId = useId();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<AccountInput>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof AccountInput, string>>>({});
@@ -48,22 +52,21 @@ export default function AccountForm() {
 
   // Le formulaire est dans une fenêtre (refonte du 18/11) : la page ne montre que le bouton.
   const body = created ? (
-      <div role="status" className="card space-y-3 border-blue-ink p-5">
-        <h2 className="text-xl">Compte créé</h2>
-        <p>
-          Donnez ces identifiants à la personne ({created.role}) :
-        </p>
-        <p className="space-y-1 font-mono text-base select-all">
-          <span className="block">Email : {created.email}</span>
-          <span className="block">Mot de passe : {created.password}</span>
-        </p>
-        <p className="text-ink-muted">Vous seul pourrez le changer ensuite, depuis cette page. Notez-le maintenant : il ne sera plus affiché.</p>
-        <button type="button" className="btn btn-secondary" onClick={close}>
-          Fermer
+    <div role="status" className="space-y-3">
+      <p>Donnez ces identifiants à la personne ({created.role}) :</p>
+      <p className="space-y-1 rounded-xl bg-surface-2 p-4 font-mono text-base break-all select-all">
+        <span className="block">Email : {created.email}</span>
+        <span className="block">Mot de passe : {created.password}</span>
+      </p>
+      <p className="text-sm text-ink-muted">Notez-le maintenant : il ne sera plus affiché. Vous seul pourrez le changer ensuite, depuis cette page.</p>
+      <DialogFooter>
+        <button type="button" className="btn btn-primary" onClick={close}>
+          C&apos;est noté
         </button>
-      </div>
+      </DialogFooter>
+    </div>
   ) : (
-    <form onSubmit={submit} noValidate className="space-y-4" aria-label="Nouveau compte">
+    <form id={formId} onSubmit={submit} noValidate className="space-y-4" aria-label="Nouveau compte">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold sm:col-span-2">
           <span className="label">Nom (facultatif)</span>
@@ -79,53 +82,56 @@ export default function AccountForm() {
           <input className="input" type="tel" value={values.phone} onChange={(event) => set("phone", event.target.value)} aria-invalid={!!errors.phone} />
           {errors.phone ? <span className="field-error">{errors.phone}</span> : null}
         </label>
-        <label className="block text-sm font-semibold">
-          <span className="label">Rôle</span>
-          <select className="input" value={values.role} onChange={(event) => set("role", event.target.value)}>
-            {NEW_ROLES.slice()
-              .reverse()
-              .map((role) => (
-                <option key={role} value={role}>
-                  {ROLE_LABELS[role]}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="block text-sm font-semibold">
-          <span className="label">Mot de passe</span>
-          <input className="input" autoComplete="off" value={values.password} onChange={(event) => set("password", event.target.value)} aria-invalid={!!errors.password} />
+        <fieldset className="sm:col-span-2">
+          <legend className="label">Rôle</legend>
+          <div className="segmented">
+            {NEW_ROLES.map((role) => (
+              <button key={role} type="button" aria-pressed={values.role === role} onClick={() => set("role", role)}>
+                {ROLE_LABELS[role]}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-sm text-ink-muted">{ROLE_HINTS[values.role]}</p>
+        </fieldset>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor={`${formId}-password`}>
+            Mot de passe
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={`${formId}-password`}
+              className="input min-w-0 flex-1"
+              autoComplete="off"
+              value={values.password}
+              onChange={(event) => set("password", event.target.value)}
+              aria-invalid={!!errors.password}
+            />
+            <button type="button" className="btn btn-secondary shrink-0" onClick={() => set("password", generatePassword())}>
+              Proposer
+            </button>
+          </div>
           {errors.password ? <span className="field-error">{errors.password}</span> : null}
-        </label>
+        </div>
       </div>
-      <p className="text-sm text-ink-muted">
-        Le vendeur a la vente, l&apos;échange, la caisse et les réglages. Le responsable commande y ajoute la page Commandes.
-        L&apos;administrateur a tout. On devient administrateur à la création seulement : un compte existant ne peut pas le devenir.
-      </p>
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-secondary" onClick={() => set("password", generatePassword())}>
-          Proposer un mot de passe
-        </button>
-        <button type="submit" className="btn btn-primary" disabled={isLoading}>
+      <DialogFooter>
+        {error ? (
+          <p role="alert" className="field-error w-full">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading}>
           {isLoading ? "Création…" : "Créer le compte"}
         </button>
-        <button type="button" className="btn btn-secondary" onClick={close}>
-          Annuler
-        </button>
-      </div>
+      </DialogFooter>
     </form>
   );
 
   return (
     <>
-      <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-        Nouveau compte
-      </button>
-      <EditDialog open={open} title={created ? "Compte créé" : "Nouveau compte"} size="sm" onClose={close} closeLabel="Fermer">
+      <PageActions>
+        <HeadButton primary icon={PlusIcon} label="Nouveau compte" short="Nouveau" onClick={() => setOpen(true)} />
+      </PageActions>
+      <EditDialog open={open} title={created ? "Compte créé" : "Nouveau compte"} size="sm" onClose={close}>
         {body}
       </EditDialog>
     </>

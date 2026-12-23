@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import Field from "@/components/ui/Field";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import {
@@ -13,10 +13,12 @@ import {
   type CashReopening,
   type CashSummary,
 } from "@/features/admin/api/cashApi";
+import { DialogFooter } from "@/components/ui/DialogFooter";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
+import Loading from "@/features/admin/ui/Loading";
 
 // Le contenu de la fenêtre Caisse (23/11, avant : la page /admin/caisse). Elle s'ouvre de partout avec le bouton de la
 // barre du haut (CashDialogContext) ; ses liens ferment la fenêtre pour que la page visée ne reste pas sous le fond noir.
@@ -59,7 +61,7 @@ export default function CashPanel({ onNavigate }: { onNavigate: () => void }) {
     return <p role="alert">La caisse ne répond pas.</p>;
   }
   if (!data) {
-    return <p className="text-ink-muted">Chargement…</p>;
+    return <Loading />;
   }
 
   const [year, month, day] = data.date.split("-");
@@ -189,7 +191,7 @@ function Kpi({ label, value, warn = false }: { label: string; value: string; war
   return (
     <div className="card flex items-center justify-between gap-3 px-4 py-3 sm:block sm:p-5">
       <h2 className="text-sm font-semibold text-ink-muted">{label}</h2>
-      <p className={`whitespace-nowrap font-display text-xl font-bold tabular-nums sm:text-2xl lg:text-3xl ${warn ? "text-red" : ""}`}>
+      <p className={`whitespace-nowrap font-display text-xl font-bold tabular-nums ${warn ? "text-red" : ""}`}>
         {value}
       </p>
     </div>
@@ -220,6 +222,7 @@ function PanelButton({
 }
 
 function OpenCash({ onDone }: { onDone: () => void }) {
+  const formId = useId();
   const [value, setValue] = useState("");
   const [openCash, { isLoading, error }] = useOpenCashMutation();
   const amount = toAmount(value);
@@ -228,7 +231,7 @@ function OpenCash({ onDone }: { onDone: () => void }) {
     if (Number.isInteger(amount) && amount >= 0) openCash({ openingFloat: amount }).unwrap().then(onDone, () => {});
   };
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form id={formId} onSubmit={submit} className="space-y-4">
       <p className="text-sm text-ink-muted">
         Comptez l&apos;argent déposé dans le tiroir avant la première vente. Sans journée ouverte, on ne peut pas encaisser une
         réservation.
@@ -242,9 +245,11 @@ function OpenCash({ onDone }: { onDone: () => void }) {
           onChange={(event) => setValue(event.target.value.replace(/\D/g, ""))}
         />
       </Field>
-      <button type="submit" className="btn btn-primary" disabled={isLoading || !Number.isInteger(amount)}>
-        Ouvrir la journée
-      </button>
+      <DialogFooter>
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || !Number.isInteger(amount)}>
+          Ouvrir la journée
+        </button>
+      </DialogFooter>
     </form>
   );
 }
@@ -258,7 +263,7 @@ function Summary({ summary, closed }: { summary: CashSummary; closed: boolean })
   return (
     <section aria-labelledby="summary-title" className="grid gap-6 md:grid-cols-2">
       <div className="card space-y-3 p-5">
-        <h2 id="summary-title" className="text-lg">
+        <h2 id="summary-title" className="text-base">
           {closed ? "Journée fermée" : "Journée ouverte"}
         </h2>
         <dl className="space-y-2 text-sm">
@@ -300,7 +305,7 @@ function Summary({ summary, closed }: { summary: CashSummary; closed: boolean })
         ) : null}
       </div>
       <div className="card space-y-3 p-5">
-        <h2 className="text-lg">Encaissé aujourd&apos;hui</h2>
+        <h2 className="text-base">Encaissé aujourd&apos;hui</h2>
         <dl className="space-y-2 text-sm">
           {METHODS.map((method) => (
             <div key={method} className="flex justify-between gap-3">
@@ -320,6 +325,7 @@ function Summary({ summary, closed }: { summary: CashSummary; closed: boolean })
 
 // `closed` : la caisse s'est fermée toute seule, il ne reste qu'à compter. `date` : un jour passé.
 function CloseCash({ expected, date, closed, onDone }: { expected: number; date?: string; closed: boolean; onDone: () => void }) {
+  const formId = useId();
   const [value, setValue] = useState("");
   const [closeCash, { isLoading, error }] = useCloseCashMutation();
   const amount = toAmount(value);
@@ -328,7 +334,7 @@ function CloseCash({ expected, date, closed, onDone }: { expected: number; date?
     if (Number.isInteger(amount) && amount >= 0) closeCash({ countedCash: amount, date }).unwrap().then(onDone, () => {});
   };
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form id={formId} onSubmit={submit} className="space-y-4">
       <p className="text-sm text-ink-muted">
         Comptez tout l&apos;argent du tiroir. Attendu : <strong>{formatPrice(expected)}</strong>. {closed ? "Une fois saisi," : "Une fois fermée,"} le
         comptage ne change plus{date ? "." : " (sauf en rouvrant la journée, ce qui est noté)."}
@@ -347,16 +353,17 @@ function CloseCash({ expected, date, closed, onDone }: { expected: number; date?
           onChange={(event) => setValue(event.target.value.replace(/\D/g, ""))}
         />
       </Field>
-      <button type="submit" className="btn btn-primary" disabled={isLoading || !Number.isInteger(amount)}>
-        {closed ? "Enregistrer le comptage" : "Fermer la journée"}
-      </button>
+      <DialogFooter>
+        <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || !Number.isInteger(amount)}>
+          {closed ? "Enregistrer le comptage" : "Fermer la journée"}
+        </button>
+      </DialogFooter>
     </form>
   );
 }
 
 function ReopenCash({ onDone }: { onDone: () => void }) {
   const [reopenCash, { isLoading, error }] = useReopenCashMutation();
-  const [confirming, setConfirming] = useState(false);
   return (
     <section className="space-y-3">
       <p className="text-sm text-ink-muted">
@@ -368,20 +375,11 @@ function ReopenCash({ onDone }: { onDone: () => void }) {
           {errorMessage(error)}
         </p>
       ) : null}
-      {confirming ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-primary" disabled={isLoading} onClick={() => reopenCash().unwrap().then(onDone, () => {})}>
-            Oui, rouvrir
-          </button>
-          <button type="button" className="btn" disabled={isLoading} onClick={() => setConfirming(false)}>
-            Annuler
-          </button>
-        </div>
-      ) : (
-        <button type="button" className="btn" onClick={() => setConfirming(true)}>
+      <DialogFooter>
+        <button type="button" className="btn btn-primary" disabled={isLoading} onClick={() => reopenCash().unwrap().then(onDone, () => {})}>
           Rouvrir la journée
         </button>
-      )}
+      </DialogFooter>
     </section>
   );
 }

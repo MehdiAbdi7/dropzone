@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import { SearchIcon } from "@/components/ui/icons";
+import { DialogFooter } from "@/components/ui/DialogFooter";
+import { GridIcon, ImageIcon, ListIcon, PackageIcon, PlusIcon, SearchIcon, TrashIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, useDeleteProductMutation, type AdminProductFilters, type AdminProductRow } from "@/features/admin/api/productsApi";
 import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
+import OrdersPagination from "@/features/admin/orders/OrdersPagination";
+import { HeadButton, PageActions } from "@/features/admin/PageSlots";
 import EditDialog from "@/features/admin/products/EditDialog";
 import StockVariants, { Chevron } from "@/features/admin/products/StockVariants";
 import VariantQuickEdit from "@/features/admin/products/VariantQuickEdit";
@@ -17,33 +20,36 @@ import RayonHeader from "@/features/admin/rayons/RayonHeader";
 import RayonNav from "@/features/admin/rayons/RayonNav";
 import { readSelection, selectionParams, type Selection } from "@/features/admin/rayons/selection";
 import { CanEdit } from "@/features/admin/ReadOnly";
+import EmptyState from "@/features/admin/ui/EmptyState";
+import Loading from "@/features/admin/ui/Loading";
+import SearchField from "@/features/admin/ui/SearchField";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import type { Condition } from "@/types/api";
 
 // Ce qu'on affiche : tout, ou seulement ce qui demande un geste.
 const VIEWS = [
-  ["", "Tous", {}],
+  ["", "Tous les produits", {}],
   ["out", "Ruptures", { stock: "out" }],
   ["incomplete", "Prix à compléter", { incomplete: "1" }],
   ["draft", "Brouillons", { status: "draft" }],
 ] as const satisfies readonly (readonly [string, string, AdminProductFilters])[];
 
 const CONDITIONS = [
-  ["", "Tout état"],
+  ["", "Tout"],
   ["new", "Neuf"],
   ["refurbished", "Occasion"],
 ] as const;
 
 // La façon de lister : un tableau (une ligne par produit) ou des cartes (la photo en grand).
 const LAYOUTS = [
-  ["table", "Tableau"],
-  ["cards", "Cartes"],
+  ["table", "Tableau", ListIcon],
+  ["cards", "Cartes", GridIcon],
 ] as const;
 
 const SORTS = [
-  ["recent", "Récents"],
-  ["name-asc", "Nom, A à Z"],
+  ["recent", "Plus récents"],
+  ["name-asc", "De A à Z"],
   ["price-asc", "Prix croissant"],
   ["price-desc", "Prix décroissant"],
 ] as const;
@@ -138,49 +144,23 @@ function Products() {
       </ConfirmDialog>
     );
   return (
-    <div className="space-y-3">
-      {/* Le titre est déjà dit par le sous-onglet « Produits » : la hauteur va aux produits. */}
-      <h1 className="sr-only">Produits</h1>
+    <div className="space-y-4">
+      <PageActions>
+        <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
+        <CanEdit>
+          <HeadButton primary icon={PlusIcon} label="Nouveau produit" short="Nouveau" href={newHref} />
+        </CanEdit>
+      </PageActions>
 
-      {/* Un cadre néon comme les autres pages (20/12) : la recherche et ses boutons, puis quatre cases de même largeur. */}
-      <div className="card flex flex-col gap-3 p-3">
-        <div className="flex items-center gap-2">
-          <label className="admin-search min-w-0 flex-1">
-            <span className="sr-only">Chercher un produit</span>
-            <SearchIcon size={18} />
-            <input
-              className="input"
-              type="search"
-              autoComplete="off"
-              placeholder="Chercher un produit…"
-              value={q}
-              onChange={(event) => {
-                setQ(event.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
-          <button type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
-            Rayon ▾
+      {/* Les outils (23/12) : où chercher (le rayon), quoi (neuf, occasion, ce qui demande un geste), et la recherche. */}
+      <div className="tools">
+        <div className="flex gap-2">
+          <button type="button" className="btn btn-secondary flex-1 justify-between gap-2 sm:flex-none" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
+            <GridIcon size={18} />
+            <span className="truncate">{category ? "Changer de rayon" : "Choisir un rayon"}</span>
           </button>
-          <CanEdit>
-            <Link href={newHref} className="btn btn-primary" aria-label="Nouveau produit">
-              +<span className="hidden sm:inline"> Nouveau produit</span>
-            </Link>
-          </CanEdit>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Select
-            label="État"
-            value={condition}
-            options={CONDITIONS}
-            onChange={(value) => {
-              setCondition(value as (typeof CONDITIONS)[number][0]);
-              setPage(1);
-            }}
-          />
-          <Select
-            label="Montrer"
+            label="Ce qu'on montre"
             value={view}
             options={VIEWS.map(([value, label]) => [value, label] as const)}
             onChange={(value) => {
@@ -188,53 +168,83 @@ function Products() {
               setPage(1);
             }}
           />
-          <Select
-            label="Trier par"
-            value={sort}
-            options={SORTS}
-            onChange={(value) => {
-              setSort(value as (typeof SORTS)[number][0]);
-              setPage(1);
-            }}
-          />
-          <div className="min-w-0">
-            <span className={LABEL}>Fichier</span>
-            <StockExportButton scope={{ categoryId: category?.id, brandId: selection.brand ?? undefined, seriesId: selection.series ?? undefined }} />
-          </div>
         </div>
+        <div role="group" aria-label="État des produits" className="segmented">
+          {CONDITIONS.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={condition === value}
+              onClick={() => {
+                setCondition(value);
+                setPage(1);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <SearchField
+          label="Chercher un produit"
+          placeholder="Nom, référence…"
+          value={q}
+          onChange={(value) => {
+            setQ(value);
+            setPage(1);
+          }}
+        />
       </div>
 
       <div className="space-y-3">
-          {/* Le choix Tableau ou Cartes est au bout du titre de la liste : on voit qu'il ne change que la liste. */}
+          {/* Le tri et le choix Tableau ou Cartes sont au bout du titre de la liste : on voit qu'ils ne changent que la liste. */}
           <RayonHeader
             selection={selection}
             onSelect={select}
             aside={
-              <div role="group" aria-label="Affichage de la liste" className="segmented">
-                {LAYOUTS.map(([value, label]) => (
-                  <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)}>
-                    {label}
-                  </button>
-                ))}
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                <Select
+                  label="Trier par"
+                  value={sort}
+                  options={SORTS}
+                  onChange={(value) => {
+                    setSort(value as (typeof SORTS)[number][0]);
+                    setPage(1);
+                  }}
+                />
+                <div role="group" aria-label="Affichage de la liste" className="segmented w-auto! shrink-0">
+                  {LAYOUTS.map(([value, label, LayoutIcon]) => (
+                    <button key={value} type="button" aria-label={label} title={label} aria-pressed={layout === value} onClick={() => setLayout(value)}>
+                      <LayoutIcon size={18} />
+                    </button>
+                  ))}
+                </div>
               </div>
             }
           />
           {deleteError ? <p className="field-error">{errorMessage(deleteError)}</p> : null}
           {error ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm">
-              <p>Impossible de charger les produits. Vérifiez la connexion puis réessayez.</p>
+            <div role="alert" className="tone-note flex flex-wrap items-center justify-between gap-3" data-tone="red">
+              <p>Les produits ne répondent pas. Vérifiez la connexion, puis réessayez.</p>
               <button type="button" className="btn btn-secondary btn-small" onClick={() => refetch()}>
                 Réessayer
               </button>
             </div>
+          ) : !rows ? (
+            <Loading />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={q ? SearchIcon : PackageIcon}
+              title={q ? "Aucun produit trouvé" : view === "out" ? "Aucune rupture" : view === "incomplete" ? "Tous les prix sont remplis" : "Aucun produit ici"}
+              text={q ? "Essayez un nom plus court, ou choisissez un autre rayon." : "Choisissez un autre rayon, ou changez les filtres."}
+            />
           ) : null}
 
           {/* Deux façons de lister (20/12, choix Tableau ou Cartes ; les cartes posent la photo sur le socle de la boutique) : le tableau, une ligne par produit (20/12, inspiré des back-offices de boutique) : sur ordinateur des
               colonnes Neuf et Occasion (ou la seule choisie), prix et quantité, et deux petites icônes au bout ; sur
               téléphone la photo, le nom, une ligne par état, et une flèche ; les cartes, la photo en grand, les deux états et deux icônes. Toucher la ligne ou la carte ouvre le stock par variante, avec « Modifier » et « Supprimer ». */}
-          {layout === "cards" ? (
+          {!rows || rows.length === 0 ? null : layout === "cards" ? (
             <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 sm:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]" aria-busy={isFetching}>
-              {rows?.map((product) => (
+              {rows.map((product) => (
                 <li key={product.id} className="card flex flex-col overflow-hidden rounded-xl">
                   <button type="button" className="flex flex-1 flex-col text-left" onClick={() => setOpened(product.id)}>
                     <span className="relative block aspect-[4/3] w-full bg-surface-2/40">
@@ -249,7 +259,7 @@ function Products() {
                             <span className="text-ink-muted">{label}</span>
                             {product.prices?.[value] ? (
                               <span className="font-semibold">
-                                {priceLabel(product, value)} <span className="font-normal text-ink-muted">· {quantityOf(product, value)}</span>
+                                {priceLabel(product, value)} <Quantity count={quantityOf(product, value)} />
                               </span>
                             ) : (
                               <span className="text-ink-muted">—</span>
@@ -260,14 +270,13 @@ function Products() {
                     </span>
                   </button>
                   <span className="flex justify-end gap-1 border-t border-line px-2 py-1">
-                    <Link href={sheetHref(product.id)} className={ICON_BUTTON} aria-label={`Vitrine de ${product.name}`} title="Vitrine : photos et textes">
-                      <Icon d={PICTURE} />
+                    <Link href={sheetHref(product.id)} className="row-icon" aria-label={`Vitrine de ${product.name}`} title="Vitrine : photos et textes">
+                      <ImageIcon size={18} />
                     </Link>
-                    <CanEdit>{deleteButton(product, `${ICON_BUTTON} hover:text-red`, <Icon d={TRASH} />)}</CanEdit>
+                    <CanEdit>{deleteButton(product, "row-icon row-icon-danger", <TrashIcon size={18} />)}</CanEdit>
                   </span>
                 </li>
               ))}
-              {rows?.length === 0 ? <li className="col-span-full p-6 text-sm text-ink-muted">Aucun produit.</li> : null}
             </ul>
           ) : (
             <div className="card overflow-hidden rounded-xl">
@@ -283,7 +292,7 @@ function Products() {
                 <span className="w-24 shrink-0" />
               </div>
               <ul className="divide-y divide-line" aria-busy={isFetching}>
-                {rows?.map((product) => (
+                {rows.map((product) => (
                   <li key={product.id} className="flex items-center transition-colors hover:bg-surface-2/60">
                     <button type="button" className={`${columns} flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left sm:px-4`} onClick={() => setOpened(product.id)}>
                       <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -295,9 +304,7 @@ function Products() {
                               <span key={value} className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums sm:hidden">
                                 <span className="font-semibold">{label}</span>
                                 {priceLabel(product, value)}
-                                <span className="rounded bg-surface-2 px-1.5 whitespace-nowrap">
-                                  Qté <span className="font-semibold text-ink">{quantityOf(product, value)}</span>
-                                </span>
+                                <Quantity count={quantityOf(product, value)} />
                               </span>
                             ) : null,
                           )}
@@ -310,8 +317,8 @@ function Products() {
                         <span key={value} className="hidden text-right tabular-nums sm:block">
                           {product.prices?.[value] ? (
                             <>
-                              <span className="block text-sm font-semibold">{priceLabel(product, value)}</span>
-                              <span className="block text-xs text-ink-muted">Qté {quantityOf(product, value)}</span>
+                              <span className="block text-sm font-bold">{priceLabel(product, value)}</span>
+                              <Quantity count={quantityOf(product, value)} />
                             </>
                           ) : (
                             <span className="text-sm text-ink-muted">—</span>
@@ -323,41 +330,26 @@ function Products() {
                       </span>
                     </button>
                     <span className="hidden w-24 shrink-0 justify-end gap-1 pr-3 sm:flex">
-                      <Link href={sheetHref(product.id)} className={ICON_BUTTON} aria-label={`Vitrine de ${product.name}`} title="Vitrine : photos et textes">
-                        <Icon d={PICTURE} />
+                      <Link href={sheetHref(product.id)} className="row-icon" aria-label={`Vitrine de ${product.name}`} title="Vitrine : photos et textes">
+                        <ImageIcon size={18} />
                       </Link>
-                      <CanEdit>{deleteButton(product, `${ICON_BUTTON} hover:text-red`, <Icon d={TRASH} />)}</CanEdit>
+                      <CanEdit>{deleteButton(product, "row-icon row-icon-danger", <TrashIcon size={18} />)}</CanEdit>
                     </span>
                   </li>
                 ))}
-                {rows?.length === 0 ? <li className="p-6 text-sm text-ink-muted">Aucun produit.</li> : null}
               </ul>
             </div>
           )}
 
-          {data && !selection.maker && data.pagination.pages > 1 ? (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-ink-muted tabular-nums">
-                Page {data.pagination.page} sur {data.pagination.pages}
-              </p>
-              <div className="flex gap-2">
-                <button type="button" className="btn btn-secondary btn-small" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                  Précédente
-                </button>
-                <button type="button" className="btn btn-secondary btn-small" disabled={page >= data.pagination.pages} onClick={() => setPage(page + 1)}>
-                  Suivante
-                </button>
-              </div>
-            </div>
-          ) : null}
+          {data && !selection.maker ? <OrdersPagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} /> : null}
       </div>
 
       <EditDialog open={choosing} title="Choisir un rayon" size="md" done="Voir les produits" onClose={() => setChoosing(false)}>
         <RayonNav selection={selection} onSelect={select} />
-        <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-        <Link href="/admin/catalogue/modeles" className="btn btn-secondary">
-          Tous les modèles
-        </Link>
+        <div className="border-t border-line pt-3">
+          <Link href="/admin/catalogue/modeles" className="btn btn-secondary">
+            Tous les modèles
+          </Link>
         </div>
       </EditDialog>
       <EditDialog open={detail !== undefined} title={detail?.name ?? "Stock"} size="md" onClose={() => setOpened(null)}>
@@ -369,20 +361,20 @@ function Products() {
               onEditVariant={(variantId) => setVariantEdit({ productId: detail.id, variantId })}
               onAddVariant={(condition) => setVariantEdit({ productId: detail.id, condition })}
             />
-            {/* Les deux gestes sur le produit, collés en bas de la fenêtre : supprimer à gauche, modifier à droite. */}
-            <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center gap-3 border-t border-line bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
+            {/* Les deux gestes sur le produit, dans le bas de la fenêtre : supprimer à gauche, la vitrine à droite. */}
+            <DialogFooter>
               <CanEdit>
                 {stockOf(detail) > 0 ? (
-                  <span className="text-xs text-ink-muted">Supprimable une fois le stock à zéro.</span>
+                  <span className="mr-auto self-center text-xs text-ink-muted">Supprimable une fois le stock à zéro.</span>
                 ) : (
-                  deleteButton(detail, "btn btn-small btn-danger", "Supprimer")
+                  deleteButton(detail, "btn btn-danger mr-auto", "Supprimer")
                 )}
               </CanEdit>
-              <Link href={sheetHref(detail.id)} className="btn btn-secondary btn-small ml-auto whitespace-nowrap">
-                <Icon d={PICTURE} />
+              <Link href={sheetHref(detail.id)} className="btn btn-secondary gap-1.5 whitespace-nowrap">
+                <ImageIcon size={18} />
                 Vitrine
               </Link>
-            </div>
+            </DialogFooter>
           </>
         ) : null}
       </EditDialog>
@@ -405,35 +397,21 @@ const stockOf = (product: AdminProductRow) => product.newStock + product.refurbi
 // Les colonnes d'une ligne sur ordinateur : le produit, puis une colonne par état montré (les mêmes que l'en-tête).
 const ONE_COLUMN = "sm:grid sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-4";
 const TWO_COLUMNS = "sm:grid sm:grid-cols-[minmax(0,1fr)_9rem_9rem] sm:gap-4";
-// Une petite icône sans fond au bout d'une ligne, qui s'éclaire au survol.
-const ICON_BUTTON = "grid size-9 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink-muted";
-const PICTURE = "M4 5h16v14H4zM4 16l5-5 4 4M13 14l2-2 5 5M9 8.5h.01";
-const TRASH = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6";
-
-function Icon({ d }: { d: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} />
-    </svg>
-  );
+// Combien il en reste : rouge à zéro, pour repérer une rupture sans lire les chiffres.
+function Quantity({ count }: { count: number }) {
+  return <span className={`text-xs whitespace-nowrap ${count === 0 ? "font-bold text-red" : "font-normal text-ink-muted"}`}>{count === 0 ? "Épuisé" : `${count} en stock`}</span>;
 }
 
-// Le petit titre au-dessus de chaque case des filtres : on sait ce que chacune règle.
-const LABEL = "mb-1 block text-xs font-semibold";
-
-// Une liste déroulante compacte : les filtres tiennent sur une ligne.
+// Une liste déroulante compacte, dont le choix affiché dit déjà ce qu'elle règle.
 function Select({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (value: string) => void }) {
   return (
-    <label className="min-w-0">
-      <span className={LABEL}>{label}</span>
-      <select className="admin-select w-full" value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map(([key, name]) => (
-          <option key={key} value={key}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <select className="admin-select min-w-0 flex-1 sm:flex-none" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+      {options.map(([key, name]) => (
+        <option key={key} value={key}>
+          {name}
+        </option>
+      ))}
+    </select>
   );
 }
 

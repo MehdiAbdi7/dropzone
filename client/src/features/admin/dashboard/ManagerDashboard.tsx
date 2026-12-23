@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import { CallIcon, ReturnIcon, TruckIcon, WalletIcon } from "@/components/ui/icons";
 import { useDeliverySummaryQuery } from "@/features/admin/api/deliveriesApi";
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
+import StatTile from "@/features/admin/ui/StatTile";
 import { formatPrice } from "@/lib/format";
-import { cardFigures, DashboardCard, DashboardList } from "./DashboardCard";
+import { cardFigures, DashboardList, DashboardRow } from "./DashboardCard";
 import PickupsList from "./PickupsList";
 
 // L'accueil du responsable commande (04/12) : ce qu'il faut confirmer, où en sont les colis, qui passe aujourd'hui.
@@ -14,48 +15,52 @@ export default function ManagerDashboard() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl sm:text-3xl">Tableau de bord</h1>
-
-      <div className="grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-        <DashboardCard
-          title="Commandes à confirmer"
-          href="/admin/commandes"
-          {...cardFigures(toConfirm, (page) => String(page.pagination.total), () => "à livrer, client à appeler")}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StatTile
+          icon={CallIcon}
+          tone={toConfirm.data?.pagination.total ? "red" : "muted"}
+          label="À confirmer"
+          href="/admin/livraisons"
+          {...cardFigures(toConfirm, (page) => String(page.pagination.total), () => "clients à appeler")}
         />
-        <DashboardCard
-          title="Livraisons en cours"
+        <StatTile
+          icon={TruckIcon}
+          label="En cours"
           href="/admin/livraisons"
           {...cardFigures(deliveries, (summary) => String(summary.inProgress.count), (summary) => formatPrice(summary.inProgress.total))}
         />
-        <DashboardCard
-          title="Argent à encaisser"
+        <StatTile
+          icon={WalletIcon}
+          tone="amber"
+          label="À encaisser"
           href="/admin/livraisons"
-          {...cardFigures(deliveries, (summary) => formatPrice(summary.toCollect.total), (summary) => `${summary.toCollect.count} colis livré(s)`)}
+          {...cardFigures(deliveries, (summary) => formatPrice(summary.toCollect.total), (summary) => `${summary.toCollect.count} colis livré${summary.toCollect.count > 1 ? "s" : ""}`)}
         />
-        <DashboardCard
-          title="Colis retournés"
+        <StatTile
+          icon={ReturnIcon}
+          tone="muted"
+          label="Retournés"
           href="/admin/livraisons"
           {...cardFigures(deliveries, (summary) => String(summary.returned.count), (summary) => `${formatPrice(summary.returned.fees)} de frais de retour`)}
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DashboardList
-          title="À confirmer"
+          title="Clients à appeler"
           query={toConfirm}
           items={toConfirm.data?.data ?? []}
-          empty="Aucune commande à confirmer."
-          href="/admin/commandes"
-          linkLabel="Les commandes"
+          empty="Toutes les commandes sont confirmées."
+          href="/admin/livraisons"
+          linkLabel="Livraisons"
           render={(order) => (
-            <li key={order.id}>
-              <Link href={`/admin/commandes/${order.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-blue-ink">
-                <span>
-                  {order.fullName} <span className="text-ink-muted">· {order.wilaya}</span>
-                </span>
-                <span className="font-semibold tabular-nums">{formatPrice(order.total)}</span>
-              </Link>
-            </li>
+            <DashboardRow
+              key={order.id}
+              href={`/admin/commandes/${order.id}`}
+              title={order.fullName}
+              note={[order.wilaya, order.reference].filter(Boolean).join(" · ")}
+              value={formatPrice(order.total)}
+            />
           )}
         />
         <PickupsList />

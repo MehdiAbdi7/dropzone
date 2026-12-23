@@ -30,7 +30,7 @@ export default function RepairsTodayDialog({
   const { data, error, isFetching } = useRepairsQuery({ stage: "today", q: search }, { skip: !open || !opened, pollingInterval: open ? 60_000 : 0 });
 
   return (
-    <EditDialog open={open} title="Liste des réparations" size="md" onClose={onClose}>
+    <EditDialog open={open} title="Réparations rendues aujourd'hui" size="md" onClose={onClose}>
       <div className="space-y-3">
         <label className="block">
           <span className="sr-only">Chercher dans les réparations rendues depuis l&apos;ouverture de la caisse</span>
@@ -58,7 +58,8 @@ export default function RepairsTodayDialog({
             repairs={data}
             busy={isFetching}
             showMoney={showMoney}
-            empty={search ? "Aucune réparation rendue depuis l'ouverture de la caisse ne correspond." : "Rien depuis l'ouverture de la caisse."}
+            empty={{ title: "Rien de rendu pour l'instant", text: "Une réparation rendue à son client s'affichera ici jusqu'à la fermeture." }}
+            searching={search !== ""}
             onOpen={onOpenRepair}
           />
         )}
