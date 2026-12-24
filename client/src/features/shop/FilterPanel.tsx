@@ -12,6 +12,7 @@ import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 // - téléphone : une fenêtre, ouverte par un bouton. `outside` reste dehors à côté de lui.
 // `always` se voit toujours : sous ces boutons, en haut de la capsule, au-dessus des produits sur PC.
 export default function FilterPanel({
+  title = "Filtres et tri",
   applied,
   outside,
   always = null,
@@ -19,9 +20,11 @@ export default function FilterPanel({
   onClear,
   children,
 }: {
-  // Les choix en cours, sans celui du champ `outside`.
+  // Le nom du bouton du téléphone et de sa fenêtre : ce qu'on y trouve.
+  title?: string;
+  // Les choix en cours, sans ceux des champs `outside`.
   applied: { label: string; budget: boolean; remove: () => void }[];
-  // Le champ à côté du bouton : la marque d'un appareil, le type d'un accessoire.
+  // Les champs toujours visibles à côté du bouton : la marque et la série d'un appareil, le type d'un accessoire.
   outside: ReactNode;
   // Un choix à ne jamais cacher dans la fenêtre : l'usage d'un PC.
   always?: ReactNode;
@@ -47,7 +50,7 @@ export default function FilterPanel({
         <div className="filter-capsule filters-bar">
           <button type="button" className="filter-trigger filters-bar-open" aria-haspopup="dialog" data-active={applied.length > 0 ? "" : undefined} onClick={() => setOpen(true)}>
             <SettingsIcon size={18} />
-            Filtres et tri
+            {title}
             {applied.length > 0 ? <span className="filters-bar-count">{applied.length}</span> : null}
           </button>
           {outside}
@@ -79,8 +82,8 @@ export default function FilterPanel({
           <div className="filter-stack">{children(false)}</div>
         </div>
 
-        <Window open={open} label="Filtres et tri" size="sm" onClose={close}>
-          <WindowHead title="Filtres et tri" onClose={close} />
+        <Window open={open} label={title} size="sm" onClose={close}>
+          <WindowHead title={title} onClose={close} />
           <WindowBody>
             <div className="filter-stack">{children(true)}</div>
           </WindowBody>

@@ -1,20 +1,10 @@
 "use client";
 
-import { getImageProps } from "next/image";
 import { useEffect, useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { stagePhoto } from "@/features/home/stageLayout";
-
-// La photo prête à être peinte. La même adresse que celle qu'on affichera : elle sortira du cache au lieu d'être chargée deux fois.
-async function ready(src: string, sizes: string) {
-  const { props } = getImageProps({ src: stagePhoto(src), alt: "", fill: true, sizes, unoptimized: src.endsWith(".svg") });
-  const image = new window.Image();
-  image.sizes = props.sizes ?? "";
-  image.srcset = props.srcSet ?? "";
-  image.src = props.src;
-  await image.decode();
-}
+import { request } from "./photosAhead";
 
 // La photo d'une carte de résultats, sur son socle (24/12, demande de Mehdi) : elle change avec le rond choisi. La nouvelle couleur
 // balaie l'ancienne en un quart de seconde (`color-enters`, color-viewer.css), du côté où l'on va dans les ronds ; elle remplace
@@ -30,7 +20,7 @@ export default function ColorPhoto({ src, index, sizes }: { src: string; index: 
     const show = () => {
       if (!late) setPhoto({ src, index, old: photo.src, side: index < photo.index ? "left" : "right" });
     };
-    ready(src, sizes).then(show, show);
+    request(src, sizes).decode().then(show, show);
     return () => {
       late = true;
     };

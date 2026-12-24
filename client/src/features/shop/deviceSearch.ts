@@ -31,6 +31,18 @@ export const conditionFrom = (step: string | null): JourneyCondition | null => (
 // Un choix change. Une série appartient à sa marque : changer de marque l'enlève.
 export const changeSearch = (search: Search, part: Partial<Search>): Search => ({ ...search, ...("brand" in part ? { series: null } : {}), ...part });
 
+// `?serie=toutes` : toutes les marques, écrit dans l'adresse pour ne pas retomber sur la série d'arrivée.
+export const ALL_SERIES = "toutes";
+
+// Ce que demande l'adresse. En arrivant sur les smartphones sans rien demander (`arrival`), la série la plus récente est choisie
+// (24/12, demande de Mehdi : triés par prix, les iPhone 18 et 17 se mélangeaient sans qu'on comprenne) : la première de la première
+// marque, comme elles sont rangées au Catalogue. La croix de la série, ou de la marque, montre le reste.
+export function askedSearch(groups: BrandSeries[], need: Need, brand: string | null, arrival: boolean): Search {
+  const bare = arrival && brand === null && Object.values(need).every((value) => value === null);
+  const newest = bare ? groups.flatMap(({ brand, series }) => series.filter((one) => one.devices?.length).map((one) => ({ brand: brand.slug, series: one.slug })))[0] : undefined;
+  return { ...need, brand, series: need.series === ALL_SERIES ? null : need.series, ...newest };
+}
+
 // Tout vit dans l'adresse (`?etat=neuf&usage=gaming&min=…`) : un lien copié rouvre la recherche, « précédent » la défait, et une
 // autre catégorie repart de zéro.
 export const needFrom = (address: URLSearchParams): Need => ({
