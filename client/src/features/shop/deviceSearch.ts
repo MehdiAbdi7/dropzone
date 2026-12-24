@@ -3,9 +3,10 @@
 // Tout se juge appareil par appareil : avant, une série avec un PC gaming cher et un PC de bureau pas cher répondait à
 // « gaming pas cher ». Ce qui ne répond pas n'est montré nulle part. Sans React.
 import { CONDITION_LABELS } from "@/config/catalog";
-import type { BrandSeries, DeviceOffer, ProductCard, SeriesDevice } from "@/types/api";
+import type { BrandSeries, DeviceOffer, ProductCard, SeriesDevice, ProductKind } from "@/types/api";
 import { type Budget, budgetFrom, budgetSearch, budgetShort, inBudget, nearestOutside } from "./budget";
 import { startColor } from "./cardColors";
+import { byVariant } from "./variantViewerRules";
 import { OTHERS, type PickerOption } from "./filterOptions";
 import type { JourneyCondition } from "./journey";
 import { STATE_STEPS } from "./links";
@@ -17,7 +18,8 @@ export type Search = { condition: JourneyCondition | null; usage: string | null;
 // Sans la marque : elle est dans le chemin de l'adresse.
 export type Need = Omit<Search, "brand">;
 export const NO_NEED: Need = { condition: null, usage: null, budget: null, series: null, order: null };
-export type FoundDevice = SeriesDevice & { brand: string; series: string | null };
+// `allColors` : sa carte n'a pas de ronds, elle montre toutes ses couleurs ensemble (PC et tablettes).
+export type FoundDevice = SeriesDevice & { brand: string; series: string | null; allColors?: boolean };
 // L'usage, l'état et le prix le plus proche se jugent toutes marques ensemble : la marque et sa série affinent, elles passent après.
 const EVERY_BRAND = { brand: null, series: null };
 // Un appareil qui répond : `offers` n'a plus que ses offres dans cet état et ce budget, `stock` les a toutes ; `budget` dit lesquelles
@@ -50,10 +52,11 @@ export function searchQuery({ condition, usage, budget, series, order }: Need, p
 }
 
 // Tous les appareils en stock d'une catégorie, chacun avec sa marque et sa série. Un produit sans marque n'a que ses deux prix « dès ».
-export function allDevices(groups: BrandSeries[], others: Pick<ProductCard, "name" | "slug" | "image" | "newFrom" | "refurbishedFrom">[]): FoundDevice[] {
+export function allDevices(groups: BrandSeries[], others: Pick<ProductCard, "name" | "slug" | "image" | "newFrom" | "refurbishedFrom">[], kind?: ProductKind): FoundDevice[] {
+  const allColors = kind !== undefined && byVariant(kind);
   const offer = (condition: DeviceOffer["condition"], price: number | null) => (price === null ? [] : [{ condition, price, options: {} }]);
   return [
-    ...groups.flatMap(({ brand, series }) => series.flatMap((one) => (one.devices ?? []).map((device) => ({ ...device, brand: brand.slug, series: one.slug })))),
+    ...groups.flatMap(({ brand, series }) => series.flatMap((one) => (one.devices ?? []).map((device) => ({ ...device, brand: brand.slug, series: one.slug, allColors })))),
     ...others
       .map(({ name, slug, image, newFrom, refurbishedFrom }) => ({ name, slug, image, brand: OTHERS, series: null, maker: null, offers: [...offer("new", newFrom), ...offer("refurbished", refurbishedFrom)] }))
       .filter((device) => device.offers.length > 0),
@@ -62,10 +65,10 @@ export function allDevices(groups: BrandSeries[], others: Pick<ProductCard, "nam
 
 export const hasUsages = (devices: FoundDevice[]) => devices.some((device) => device.usage);
 
-// Les prix écrits sur la carte d'un appareil quand elle arrive, un par état : le moins cher de sa couleur de départ. Un PC n'a pas de
-// ronds, il montre toutes ses couleurs ensemble.
-function shownPrices(device: Match, byColor: boolean): number[] {
-  const color = byColor ? startColor(device) : null;
+// Les prix écrits sur la carte d'un appareil quand elle arrive, un par état : le moins cher de sa couleur de départ, ou de toutes
+// quand elle n'a pas de ronds.
+function shownPrices(device: Match): number[] {
+  const color = device.allColors ? null : startColor(device);
   const own = device.offers.filter((offer) => color === null || offer.options.Couleur === color);
   return (["new", "refurbished"] as const).flatMap((state) => own.find((offer) => offer.condition === state)?.price ?? []);
 }
@@ -78,8 +81,7 @@ export function findDevices(devices: FoundDevice[], { condition, usage, budget, 
     .filter((device) => matchesUsage(device.usage, usage) && (brand === null || device.brand === brand) && (series === null || device.series === series))
     .map((device) => ({ ...device, budget, stock: device.offers, offers: device.offers.filter((offer) => (condition === null || offer.condition === condition) && (budget === null || inBudget(offer.price, budget))).sort((a, b) => a.price - b.price) }))
     .filter((device) => device.offers.length > 0);
-  const byColor = !hasUsages(devices);
-  return inOrder(found, order, (device) => (order === "price" ? device.offers[0].price : Math.max(...shownPrices(device, byColor))));
+  return inOrder(found, order, (device) => (order === "price" ? device.offers[0].price : Math.max(...shownPrices(device))));
 }
 
 // Les filtres en cours, chacun avec ce qu'il faut changer pour l'enlever. L'ordre de départ ne filtre rien. La marque a son propre champ, toujours visible ; la série s'ajoute avec son nom (DeviceFilters).

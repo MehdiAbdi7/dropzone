@@ -176,6 +176,12 @@ describe("l'ordre des résultats", () => {
     expect(names(findDevices(phones, none))).toEqual(["Les deux", "Noir seul"]);
   });
 
+  it("une tablette n'a pas de ronds : toutes ses couleurs comptent pour la ranger", () => {
+    const colored = (name: string, ...offers: DeviceOffer[]) => ({ ...device(name, undefined, ...offers), colors: [{ name: "Noir" }, { name: "Rose" }] });
+    const groupsOf = [{ ...groups[0], series: [series("Tab", [colored("Noir seul", used(199, "a", { Couleur: "Noir" }), fresh(400, "b", { Couleur: "Rose" })), colored("Les deux", used(180, "c", { Couleur: "Noir" }), fresh(250, "d", { Couleur: "Noir" }))])] }];
+    expect(names(findDevices(allDevices(groupsOf, [], "tablet"), none))).toEqual(["Noir seul", "Les deux"]);
+  });
+
   it("range par nom dans les deux sens, les nombres comme des nombres", () => {
     const phones = allDevices([{ ...groups[0], series: [series("iPhone", [device("iPhone 10", undefined, used(3)), device("iPhone 9", undefined, used(9)), device("iPhone SE", undefined, used(1))])] }], []);
     const names = (order: Order) => findDevices(phones, { ...none, order }).map((one) => one.name);

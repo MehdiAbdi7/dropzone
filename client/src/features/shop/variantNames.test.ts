@@ -76,6 +76,13 @@ describe("un PC", () => {
     expect(configOf(wordy, [wordy])).toEqual([["Processeur", "Core i7"], ["RAM", "32 Go"], ["Stockage", "512 Go + 1 To"]]);
   });
 
+  it("une tablette n'attend ni processeur ni RAM, et dit sa connectivité", () => {
+    const tablet: DeviceOffer = { condition: "new", price: 1, options: { Stockage: "256 Go", "Connectivité": "Wi-Fi", Couleur: "Gris" } };
+    expect(configOf(tablet, [tablet], "tablet")).toEqual([["Stockage", "256 Go"], ["Connectivité", "Wi-Fi"], ["Couleur", "Gris"]]);
+    const sim: DeviceOffer = { condition: "refurbished", price: 1, options: { Stockage: "256 Go", SIM: "Une SIM", Couleur: "Gris" } };
+    expect(configOf(sim, [tablet, sim], "tablet")[1]).toEqual(["Connectivité", "Une SIM"]);
+  });
+
   it("ses puces ne disent plus que son état", () => {
     expect(stateChips(pc)).toEqual(["Batterie 94 %", "État 9/10", "1 défaut"]);
     expect(stateChips({ condition: "new", price: 1, options: { RAM: "16 Go" } })).toEqual([]);

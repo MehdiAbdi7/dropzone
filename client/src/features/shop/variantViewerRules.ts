@@ -9,10 +9,13 @@ import type { ViewerParams } from "./colorViewerRules";
 import { kindIcon } from "./colors";
 import type { JourneyCondition } from "./journey";
 
+// Les PC et les tablettes : on en choisit la configuration, pas la couleur. Nous n'avons pas la photo de chaque couleur (24/12,
+// remarque de Mehdi), la Boutique n'y met donc pas de ronds non plus.
 const BY_VARIANT: ProductKind[] = ["laptop", "tablet"];
+export const byVariant = (kind: ProductKind) => BY_VARIANT.includes(kind);
 
 // Un smartphone dont le modèle n'a aucune couleur au Catalogue se parcourt aussi par variantes.
-export const usesVariantViewer = ({ category, colors }: Pick<ProductDetail, "category" | "colors">) => BY_VARIANT.includes(category.kind) || colors.length === 0;
+export const usesVariantViewer = ({ category, colors }: Pick<ProductDetail, "category" | "colors">) => byVariant(category.kind) || colors.length === 0;
 
 // Les variantes qu'on fait défiler dans un état : en stock, de la moins chère à la plus chère.
 export function deckOf(variants: Variant[], condition: JourneyCondition): Variant[] {

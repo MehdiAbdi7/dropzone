@@ -51,7 +51,7 @@ export default function DeviceBrowser({
   page: number;
 }) {
   const pathname = usePathname();
-  const devices = useMemo(() => allDevices(groups, others), [groups, others]);
+  const devices = useMemo(() => allDevices(groups, others, category.kind), [groups, others, category.kind]);
   // Une marque ou une série sans aucun résultat s'efface.
   const search = settle(devices, { ...need, brand: brandSlugFromPath(pathname, category.slug) });
   const parade = isParade(search);

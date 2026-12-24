@@ -16,6 +16,7 @@ import { kindIcon } from "./colors";
 import { type Match, offerHref } from "./deviceSearch";
 import type { JourneyCondition } from "./journey";
 import { configOf, stateChips, unitChips } from "./variantNames";
+import { byVariant } from "./variantViewerRules";
 import VariantStepper from "./VariantStepper";
 
 const BADGES: Record<JourneyCondition, string> = { new: "badge-new", refurbished: "badge-refurb" };
@@ -45,19 +46,20 @@ export default function DeviceCard({
   onOpen: (href: string) => void;
 }) {
   const states = statesOf(condition);
-  const byColor = category.kind !== "laptop";
+  const byColor = !byVariant(category.kind);
   const single = states.length === 1;
   const colors = byColor ? cardColors(device, states) : [];
   const start = byColor ? startColor(device) : null;
   const [picked, setPicked] = useState<string | null>(null);
-  const color = picked ?? start;
+  // Sans ronds, aucune couleur n'est choisie : un choix resté d'avant ne remplace pas la photo du modèle par l'icône.
+  const color = byColor ? picked ?? start : null;
   const index = colors.findIndex(({ name }) => name === color);
   // La variante choisie de chaque côté, retenue par son nom : le 512 Go reste choisi quand on change de couleur, si on l'a aussi.
   const [wanted, setWanted] = useState<Partial<Record<JourneyCondition, string>>>({});
   const chosenOf = ({ condition: state, choices }: Side) => choices.find(({ label }) => label === wanted[state]) ?? choices[0];
 
   // Une couleur sans photo : l'icône, comme sur la page des couleurs ; la photo générale ne vaut que pour la couleur de départ. Un PC
-  // montre la photo de sa couleur dès qu'elle est au Catalogue, et celle du modèle en attendant (24/12, demande de Mehdi).
+  // ou une tablette montre la photo de sa couleur dès qu'elle est au Catalogue, et celle du modèle en attendant (24/12, demande de Mehdi).
   function photo(side: Side) {
     const chosen = chosenOf(side);
     const name = byColor ? color : chosen?.offer.options.Couleur;
@@ -189,7 +191,7 @@ function Offer({
   const { condition, choices, fits, elsewhere } = side;
   const text = (view: Shown, choice: Choice | undefined) => {
     const chips = choice ? (detailed ? stateChips(choice.offer) : unitChips(choice, view.side.choices, kind)) : [];
-    const config = choice && detailed ? configOf(choice.offer, device.stock) : [];
+    const config = choice && detailed ? configOf(choice.offer, device.stock, kind) : [];
     // Deux textes de même clé ont la même hauteur.
     const key = JSON.stringify(choice ? [view.side.choices.length > 1, view.side.fits, view.note, chips, config] : [Boolean(view.side.elsewhere)]);
     return { key, node: <OfferText key={key} shown={view} chosen={choice} chips={chips} config={config} color={color} palette={palette} onPick={onPick} /> };

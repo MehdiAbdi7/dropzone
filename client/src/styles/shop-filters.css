@@ -15,10 +15,20 @@
     padding: 1rem var(--pad);
     border: 1px solid var(--line);
     border-radius: 28px;
+    /* En clair, des blocs blancs et nets (24/12, remarque de Mehdi) : les voiles bleu et rouge y faisaient lavande et rose. */
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  [data-theme="dark"] .shop-panel {
     background:
       radial-gradient(60% 90% at 0% 0%, color-mix(in srgb, var(--blue) 16%, transparent), transparent),
       radial-gradient(60% 90% at 100% 100%, color-mix(in srgb, var(--red) 12%, transparent), transparent),
       color-mix(in srgb, var(--surface) 55%, transparent);
+    box-shadow: none;
+  }
+  [data-theme="light"] .shop-panel .filter-block {
+    border-color: var(--line);
+    background: var(--surface);
   }
   /* Téléphone et tablette : les filtres restent collés sous l'en-tête tant qu'on voit les produits (24/12, demande de Mehdi). Leur
      boîte ne compte pas, sinon ils ne colleraient que dedans : les choix en cours, eux, partent avec la page. */
@@ -564,11 +574,17 @@
     .shop-panel > .shop-results > * {
       grid-column: 2;
     }
-    /* Le titre et les pages, sur la même ligne. */
+    /* Le titre de la catégorie, dans le bloc des filtres, pour toutes les catégories (24/12, demande de Mehdi). Étalé sur deux lignes :
+       il ne grandit pas celle des pages ou de l'usage. */
     .shop-panel > .results-title {
-      grid-area: 1 / 1 / auto / -1;
-      justify-self: start;
+      z-index: 11;
+      grid-area: 1 / 1 / span 2 / 2;
+      align-self: start;
       margin: 0 !important;
+      padding: 0.625rem 0.625rem 0;
+    }
+    .shop-panel .results-category {
+      font-size: 1.25rem;
     }
     .shop-panel > .shop-results > .results-head {
       grid-row: 1;
@@ -598,7 +614,7 @@
     /* Les filtres commencent et finissent avec les produits : leurs champs grandissent un peu, l'écart entre eux prend le reste. */
     .shop-panel > .shop-filters {
       display: grid;
-      grid-area: 2 / 1;
+      grid-area: 1 / 1 / span 2 / 2;
       /* `space-y-5` de la boîte. */
       margin: 0 !important;
     }
@@ -631,9 +647,13 @@
       min-height: 40px;
       font-size: 0.8125rem;
     }
-    /* Les pages sont sur la ligne du titre : l'usage a la sienne. */
+    /* Les pages et l'usage ont chacun leur ligne. */
     .shop-panel > .filters-always ~ .shop-filters {
-      grid-row: 2 / span 2;
+      grid-row: 1 / span 3;
+    }
+    /* La place du titre. */
+    .shop-panel .filter-block {
+      padding-top: 3.75rem;
     }
     .filter-block {
       position: relative;

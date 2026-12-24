@@ -40,10 +40,10 @@ export function unitChips(chosen: Choice, choices: Choice[], kind: ProductKind):
   return [...own, ...alertsOf(offer)];
 }
 
-// Un PC (24/12, demandes de Mehdi) : on choisit sa configuration, pas sa couleur. Elle s'écrit en entier sous la photo ; les puces ne
+// Un PC ou une tablette (24/12, demandes de Mehdi) : on choisit sa configuration, pas sa couleur. Elle s'écrit en entier sous la photo ; les puces ne
 // disent plus que l'état d'une occasion. Le neuf et l'occasion ont les mêmes lignes, celles d'un des appareils du modèle (`stock`) : on
 // les compare d'un coup d'œil, et ce que le Catalogue ne dit pas se voit (`null`). Le clavier, en dernier, ne s'écrit que s'il est connu.
-const CONFIG = ["Processeur", "Carte graphique", "RAM", "Stockage", "Couleur"];
+const CONFIG = ["Processeur", "Carte graphique", "RAM", "Stockage", "Connectivité", "Couleur"];
 // Ce qu'on compare tient sur la ligne : « NVIDIA GeForce RTX 4060 » sans la marque, « 32Go DDR5 5600 MT/s » et « 512 Go SSD » réduits à
 // leur taille. La fiche garde le détail.
 const shorter = (value: string) =>
@@ -52,8 +52,11 @@ const shorter = (value: string) =>
     .replace(/ (?:SSD|HDD)\b/g, "")
     .replace(/ DDR\d.*$/, "")
     .replace(/(\d)(?=[GT]o\b)/g, "$1 ");
-export function configOf({ options }: DeviceOffer, stock: DeviceOffer[]): [string, string | null][] {
-  const shown = CONFIG.filter((key) => NEEDED.laptop?.includes(key) || stock.some((one) => one.options[key]));
+// Une tablette dit son réseau sous « Connectivité » ou sous « SIM » : une seule ligne pour les deux.
+const networked = ({ options }: DeviceOffer): Record<string, string> => (options.SIM && !options.Connectivité ? { ...options, Connectivité: options.SIM } : options);
+export function configOf(offer: DeviceOffer, stock: DeviceOffer[], kind: ProductKind = "laptop"): [string, string | null][] {
+  const options = networked(offer);
+  const shown = CONFIG.filter((key) => NEEDED[kind]?.includes(key) || stock.some((one) => networked(one)[key]));
   return [...shown.map((key): [string, string | null] => [key, options[key] ? shorter(options[key]) : null]), ...(options.Clavier ? [["Clavier", options.Clavier] satisfies [string, string]] : [])];
 }
 export const stateChips = (offer: DeviceOffer): string[] => [...stateOf(offer), ...alertsOf(offer)];
