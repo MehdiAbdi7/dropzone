@@ -53,19 +53,31 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Un numéro algérien (fixe ou mobile), comme à l'inscription : 0 puis 2 à 7, puis huit chiffres.
 const PHONE = /^0[2-7]\d{8}$/;
 
-export function validateAccount(input: AccountInput): AccountCheck {
-  const errors: Partial<Record<keyof AccountInput, string>> = {};
-  const firstName = input.firstName.trim();
-  const lastName = input.lastName.trim();
+// Les informations d'un compte : les mêmes à la création et à la modification.
+export type Identity = { firstName: string; lastName: string; email: string; phone: string };
+
+export type IdentityCheck = { ok: true; value: Identity } | { ok: false; errors: Partial<Record<keyof Identity, string>> };
+
+export function validateIdentity(input: Identity): IdentityCheck {
+  const errors: Partial<Record<keyof Identity, string>> = {};
   const email = input.email.trim();
   const phone = input.phone.replace(/[\s.-]/g, "");
 
   if (!EMAIL.test(email)) errors.email = "Saisissez un email valide, par exemple nom@exemple.dz.";
   if (phone !== "" && !PHONE.test(phone)) errors.phone = "Un numéro algérien, par exemple 0555 12 34 56 (facultatif).";
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value: { firstName: input.firstName.trim(), lastName: input.lastName.trim(), email, phone } };
+}
+
+export function validateAccount(input: AccountInput): AccountCheck {
+  const identity = validateIdentity(input);
+  const errors: Partial<Record<keyof AccountInput, string>> = identity.ok ? {} : { ...identity.errors };
   if (!(NEW_ROLES as readonly string[]).includes(input.role)) errors.role = "Choisissez un rôle.";
   const passwordIssue = resetPasswordProblem(input.password);
   if (passwordIssue) errors.password = passwordIssue;
 
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, value: { firstName, lastName, email, role: input.role, password: input.password, ...(phone ? { phone } : {}) } };
+  if (!identity.ok || Object.keys(errors).length > 0) return { ok: false, errors };
+  const { phone, ...person } = identity.value;
+  return { ok: true, value: { ...person, role: input.role, password: input.password, ...(phone ? { phone } : {}) } };
 }

@@ -48,6 +48,7 @@ describe("matrice des droits du back-office", () => {
     ["GET", "/accounts"],
     ["POST", "/accounts"],
     ["PATCH", "/accounts/1"],
+    ["DELETE", "/accounts/1"],
     ["POST", "/accounts/1/password"],
     ["PUT", "/cost-pin"],
     ["DELETE", "/cost-pin"],

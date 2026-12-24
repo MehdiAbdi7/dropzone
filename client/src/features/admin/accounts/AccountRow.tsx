@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { useResetAccountPasswordMutation, useUpdateAccountMutation, type Account } from "@/features/admin/api/accountsApi";
+import { useDeleteAccountMutation, useResetAccountPasswordMutation, useUpdateAccountMutation, type Account } from "@/features/admin/api/accountsApi";
 import PasswordResetBox from "@/features/admin/customers/PasswordResetBox";
 import { errorMessage } from "@/lib/errors";
 import { ACCOUNT_HREF } from "@/features/admin/navConfig";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { ROLE_HINTS, ROLE_LABELS, roleChoices } from "./accountRules";
+import IdentityForm from "./IdentityForm";
 
 // Un compte du personnel : une tuile (son nom, son rôle, son état) qui ouvre ce que l'admin peut en faire (23/12). Les protections de l'API (on
 // ne se retire pas ses propres droits, on ne devient pas admin par un changement de rôle) se retrouvent ici
@@ -16,12 +17,13 @@ import { ROLE_HINTS, ROLE_LABELS, roleChoices } from "./accountRules";
 export default function AccountRow({ account, selfId }: { account: Account; selfId: number | undefined }) {
   const [update, { isLoading, error, reset: clearError }] = useUpdateAccountMutation();
   const [resetPassword] = useResetAccountPasswordMutation();
+  const [remove, { isLoading: removing, error: removeError }] = useDeleteAccountMutation();
   const [open, setOpen] = useState(false);
   const isSelf = account.id === selfId;
   // Le nom est facultatif à la création : sans lui, l'email.
   const name = `${account.firstName} ${account.lastName}`.trim() || account.email;
-  // Le mot de passe d'un administrateur se change dans « Mon compte » : l'API refuse de le donner à un autre.
-  const canResetPassword = account.role !== "admin";
+  // Les informations et le mot de passe d'un administrateur se changent dans « Mon compte » : l'API refuse qu'un autre le fasse.
+  const isStaff = account.role !== "admin";
 
   function changeRole(role: string) {
     if (role === "") return;
@@ -77,9 +79,13 @@ export default function AccountRow({ account, selfId }: { account: Account; self
       </button>
       <EditDialog open={open} title={name} size="sm" onClose={() => setOpen(false)}>
         <div className="space-y-5">
-          <p className="text-sm break-words text-ink-muted">{[account.email, account.phone].filter(Boolean).join(" · ")}</p>
+          {isStaff ? (
+            <IdentityForm account={account} onSubmit={(identity) => update({ id: account.id, ...identity }).unwrap()} busy={isLoading} />
+          ) : (
+            <p className="text-sm break-words text-ink-muted">{[account.email, account.phone].filter(Boolean).join(" · ")}</p>
+          )}
 
-          <section className="space-y-2" aria-label="Rôle">
+          <section className="space-y-2 border-t border-line pt-4" aria-label="Rôle">
             <h3 className="text-sm">Son rôle : {ROLE_LABELS[account.role]}</h3>
             <p className="text-sm text-ink-muted">{ROLE_HINTS[account.role]}</p>
             <select className="admin-select w-full" aria-label={`Changer le rôle de ${name}`} value="" disabled={isLoading} onChange={(event) => changeRole(event.target.value)}>
@@ -92,9 +98,9 @@ export default function AccountRow({ account, selfId }: { account: Account; self
             </select>
           </section>
 
-          {canResetPassword ? (
+          {isStaff ? (
             <section className="space-y-2 border-t border-line pt-4" aria-label="Mot de passe">
-              <h3 className="text-sm">Mot de passe oublié</h3>
+              <h3 className="text-sm">Nouveau mot de passe</h3>
               <PasswordResetBox name={name} onSubmit={(newPassword) => resetPassword({ id: account.id, newPassword }).unwrap()} />
             </section>
           ) : null}
@@ -116,9 +122,23 @@ export default function AccountRow({ account, selfId }: { account: Account; self
               {account.disabled ? "Réactiver" : "Désactiver"}
             </button>
           </section>
-          {error ? (
+          <section className="space-y-2 border-t border-line pt-4" aria-label="Suppression">
+            <h3 className="text-sm">Supprimer le compte</h3>
+            <p className="text-sm text-ink-muted">Définitif. Son nom reste sur ses ventes, et son email redevient libre.</p>
+            <button
+              type="button"
+              className="btn btn-small btn-danger"
+              disabled={removing}
+              onClick={() => {
+                if (window.confirm(`Supprimer le compte de ${name} ? La suppression ne se défait pas.`)) void remove(account.id);
+              }}
+            >
+              Supprimer
+            </button>
+          </section>
+          {error || removeError ? (
             <p role="alert" className="field-error">
-              {errorMessage(error)}
+              {errorMessage(error ?? removeError)}
             </p>
           ) : null}
         </div>
