@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
 import BudgetPicker from "@/features/shop/BudgetPicker";
-import { appliedFilters, countDevices, type FoundDevice, hasCondition, hasUsages, type Search, usageCounts } from "@/features/shop/deviceSearch";
+import { appliedFilters, countDevices, type FoundDevice, hasCondition, hasUsages, ordersOf, type Search, usageCounts } from "@/features/shop/deviceSearch";
 import FilterPanel from "@/features/shop/FilterPanel";
 import FilterPicker from "@/features/shop/FilterPicker";
 import type { PickerOption } from "@/features/shop/filterOptions";
@@ -39,7 +39,8 @@ export default function DeviceFilters({
 }) {
   const { condition, usage, budget, order } = search;
   // La série a son champ, toujours visible à côté de la marque (24/12, demande de Mehdi) : elle ne compte pas dans le bouton.
-  const applied = appliedFilters(search);
+  const orders = ordersOf(devices);
+  const applied = appliedFilters(search, orders);
   const seriesField = (
     <FilterPicker
       label="Série"
@@ -94,7 +95,7 @@ export default function DeviceFilters({
               {seriesField}
             </>
           )}
-          <OrderFilter order={order} found={found} onChange={(next) => onChange({ order: next })} />
+          <OrderFilter order={order} found={found} orders={orders} onChange={(next) => onChange({ order: next })} />
         </>
       )}
     </FilterPanel>

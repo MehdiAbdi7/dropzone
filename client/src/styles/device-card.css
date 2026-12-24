@@ -257,6 +257,57 @@
     filter: brightness(0.85);
   }
 
+  /* Un état choisi : les cartes simples, quatre par quatre. Elles étaient trop longues, et leur photo écrasée sur un petit portable
+     (24/12, demande de Mehdi) : les puces s'écrivent à la suite. */
+  .device-card .offer-text > ul {
+    /* Plus fort que les classes de CardChips. */
+    gap: 0 !important;
+    line-height: 1.35;
+  }
+  .device-card .offer-text > ul > li {
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .device-card .offer-text > ul > li:not(:last-child)::after {
+    content: "·";
+    margin-inline: 0.3rem;
+  }
+  /* Une couleur qui n'existe que dans l'autre état : ses puces tiennent sur une ligne, et ses variantes se choisissent sur la fiche. La
+     carte réserve la place de ce texte, même quand elle montre une autre couleur : en entier, il laissait un grand vide. */
+  .device-card .offer-text:has(> .offer-note) > .variant-stepper {
+    display: none;
+  }
+  .device-card .offer-text:has(> .offer-note) > ul {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .device-card .offer-text:has(> .offer-note) > ul > li {
+    display: inline;
+  }
+  /* Une carte étroite : les ronds sur une ligne. Au téléphone, la photo moins haute. */
+  @media (max-width: 1279px) {
+    .device-card .device-body {
+      gap: 0.1875rem;
+    }
+    .device-card .device-colors {
+      gap: 0.25rem;
+    }
+    .device-card .device-colors .viewer-dots {
+      gap: 6px 5px;
+    }
+    .device-card .device-colors .viewer-dot {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  @media (max-width: 639px) {
+    .device-card .card-photo {
+      --photo-ratio: 1.45;
+    }
+  }
+
   /* La carte double : le modèle et ses couleurs en haut, communs aux deux moitiés, puis neuf à gauche et occasion à droite. Le même
      fond que les autres cartes, sans trait ni lueur entre les deux (24/12, demande de Mehdi). */
   .device-duo {

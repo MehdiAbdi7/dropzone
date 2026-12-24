@@ -54,6 +54,10 @@ describe("la couleur de départ", () => {
     expect(startColor(phone([offer("new", 395_000, "Burgundy"), offer("new", 395_000, "Noir")]))).toBe("Noir");
   });
 
+  it("préfère la couleur qui a le neuf quand une occasion seule est moins chère (15 Pro)", () => {
+    expect(startColor(phone([offer("refurbished", 150_000, "Argent"), offer("new", 200_000, "Noir")]))).toBe("Noir");
+  });
+
   it("un appareil sans couleur n'en invente pas", () => {
     expect(startColor(phone([offer("new", 60_000)]))).toBeNull();
   });

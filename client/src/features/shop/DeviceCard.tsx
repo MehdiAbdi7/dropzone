@@ -22,7 +22,7 @@ import VariantStepper from "./VariantStepper";
 
 const BADGES: Record<JourneyCondition, string> = { new: "badge-new", refurbished: "badge-refurb" };
 const OPEN: Record<JourneyCondition, string> = { new: "Voir le neuf", refurbished: "Voir l'occasion" };
-const ONLY: Record<JourneyCondition, string> = { new: "Disponible en neuf uniquement", refurbished: "Disponible en occasion uniquement" };
+const ONLY: Record<JourneyCondition, string> = { new: "Neuf uniquement", refurbished: "Occasion uniquement" };
 const NONE: Record<JourneyCondition, string> = { new: "Aucun neuf en stock", refurbished: "Aucune occasion en stock" };
 // Côte à côte, le bouton des occasions est rouge (22/12, demande de Mehdi) ; seul sur sa carte, il est bleu comme partout.
 const BUTTONS: Record<JourneyCondition, string> = { new: "btn-primary", refurbished: "btn-deal" };
@@ -113,7 +113,7 @@ export default function DeviceCard({
         {photo(side)}
         <div className="device-body">
           <span className={`badge ${BADGES[side.condition]}`}>{CONDITION_LABELS[side.condition]}</span>
-          <p className="text-[0.7rem] font-semibold text-ink-muted sm:text-xs">{device.maker ?? category.name}</p>
+          <p className="text-[0.7rem] font-semibold text-ink-muted max-sm:hidden sm:text-xs">{device.maker ?? category.name}</p>
           <h3 className="line-clamp-3 text-[0.8rem] leading-snug sm:text-[0.95rem]">{device.name}</h3>
           {choice}
           {offer(shown, states[0], "btn-primary")}
@@ -288,7 +288,7 @@ function OfferText({
         </p>
       ) : null}
       <CardChips chips={chips} />
-      {note ? <p className="text-xs font-semibold text-ink">{note}</p> : null}
+      {note ? <p className="offer-note text-xs font-semibold text-ink">{note}</p> : null}
       <div className="device-price">
         <CardPrice label="Prix" price={offer.price} />
         {fits ? null : (

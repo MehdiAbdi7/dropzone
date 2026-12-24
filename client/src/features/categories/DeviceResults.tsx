@@ -2,9 +2,11 @@
 
 import type { Palette } from "@/config/colors";
 import DeviceCard from "@/features/shop/DeviceCard";
+import EmptySeries from "@/features/shop/EmptySeries";
 import ModelParade from "@/features/shop/ModelParade";
+import { tierOf } from "@/features/shop/modelTier";
 import { isParade } from "@/features/shop/parade";
-import { type FoundDevice, type Match, nearestPrice, type Search, searchQuery } from "@/features/shop/deviceSearch";
+import { emptySeriesTitle, type FoundDevice, type Match, nearestPrice, type Search, searchQuery } from "@/features/shop/deviceSearch";
 import ResultList from "@/features/shop/ResultList";
 import { usePhotosAhead } from "@/features/shop/photosAhead";
 import { countLabel, pagesOf, PER_PAGE } from "@/features/shop/results";
@@ -21,11 +23,13 @@ export default function DeviceResults({
   devices,
   search,
   seriesName,
+  chosenSeries,
   palette,
   page,
   from,
   onPage,
   onSeries,
+  onFilter,
 }: {
   category: Category;
   found: Match[];
@@ -34,14 +38,18 @@ export default function DeviceResults({
   devices: FoundDevice[];
   search: Search;
   seriesName: (device: Match) => string | undefined;
+  // Le nom de la série choisie.
+  chosenSeries?: string;
   palette: Palette;
   page: number;
   // L'adresse de ces résultats : la flèche de retour de la fiche y ramène.
   from: string;
   onPage: (page: number) => void;
   onSeries: (first: Match) => void;
+  onFilter: (part: Partial<Search>) => void;
 }) {
-  const nearest = found.length === 0 ? nearestPrice(devices, search) : null;
+  // Le prix le plus proche, dans la série choisie quand il y en a une.
+  const nearest = found.length === 0 ? nearestPrice(chosenSeries ? devices.filter((device) => device.series === search.series) : devices, search) : null;
   const parade = found.length > 0 && isParade(search);
   // Les couleurs de ce qu'on voit, prêtes avant le clic : un modèle, ou les quatre cartes de la page.
   const size = parade ? 1 : PER_PAGE;
@@ -50,6 +58,19 @@ export default function DeviceResults({
   const open = (href: string) => rememberResults(href, from);
   // `key` : un filtre qui change remet chaque carte sur sa couleur de départ.
   const card = (device: Match) => <DeviceCard key={searchQuery({ ...search, series: null })} device={device} category={category} condition={search.condition} palette={palette} onOpen={open} />;
+  if (chosenSeries && found.length === 0) {
+    const models = devices.filter((device) => device.brand === search.brand && device.series === search.series);
+    const best = models.toSorted((a, b) => tierOf(b.name) - tierOf(a.name)).find((device) => device.image);
+    return (
+      <EmptySeries
+        {...emptySeriesTitle(search, chosenSeries)}
+        note={nearest === null ? null : `Le prix le plus proche est à ${formatPrice(nearest)}.`}
+        image={best?.image ?? null}
+        onSeries={() => onFilter({ condition: null, budget: null, usage: null })}
+        onOthers={() => onFilter({ series: null })}
+      />
+    );
+  }
   if (parade) {
     return (
       <ModelParade title={countLabel(category.kind, found.length)} models={found} all={all} page={page} seriesName={seriesName} onPage={onPage} onSeries={onSeries}>
