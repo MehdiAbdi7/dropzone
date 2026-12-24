@@ -74,7 +74,7 @@ export default function FilterPanel({
           </ul>
         ) : null}
 
-        <div className="filter-block">
+        <div className="filter-block neon-deco">
           <div className="filter-block-head">
             <p className="window-title">Filtres et tri</p>
             {clear}

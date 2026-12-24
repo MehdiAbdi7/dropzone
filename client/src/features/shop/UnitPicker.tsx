@@ -11,7 +11,7 @@ const MOST_CHIPS = 4;
 export default function UnitPicker({ units, current, onPick }: { units: Variant[]; current: number; onPick: (index: number) => void }) {
   const { byStorage, labels } = nameUnits(units);
   return (
-    <ChoiceRow title={byStorage ? "Choisissez le stockage" : "Choisissez la variante"}>
+    <ChoiceRow title={byStorage ? "Stockage" : "Choisissez la variante"}>
       {!byStorage || units.length > MOST_CHIPS ? (
         <VariantStepper labels={labels} byStorage={byStorage} current={current} onPick={onPick} />
       ) : (

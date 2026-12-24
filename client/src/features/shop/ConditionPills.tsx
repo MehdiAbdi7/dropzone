@@ -9,7 +9,7 @@ function Pill({ children }: { children: ReactNode }) {
 }
 
 // L'état d'une occasion en trois pastilles (23/12, demande de Mehdi) : défauts, pièces changées, batterie. Sur téléphone, le
-// schéma et sa légende sont sous les caractéristiques : le client voit ici, avant de commander, s'il y a quelque chose à lire.
+// schéma et sa légende sont plus bas, sous la photo et les offres : le client voit ici, avant de commander, s'il y a quelque chose à lire.
 // Les couleurs sont celles du schéma (jaune : défaut, bleu : pièce changée), vert quand il n'y a rien ; le texte le dit aussi.
 export default function ConditionPills({ variant }: { variant: Pick<Variant, "defects" | "replacedParts" | "batteryHealth"> }) {
   const defects = variant.defects.length;

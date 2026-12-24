@@ -19,10 +19,6 @@
   }
   [data-theme="dark"] .parade-frame {
     border-color: color-mix(in srgb, var(--blue) 30%, var(--line));
-    background:
-      radial-gradient(52% 80% at 22% 30%, color-mix(in srgb, var(--blue) 20%, transparent), transparent),
-      radial-gradient(48% 80% at 88% 80%, color-mix(in srgb, var(--red) 15%, transparent), transparent),
-      var(--surface);
     box-shadow: 0 24px 60px -30px color-mix(in srgb, var(--blue) 55%, transparent);
   }
   /* Les modèles sont posés l'un sur l'autre : celui qu'on quitte s'efface, puis le suivant apparaît au même endroit (24/12, demande de

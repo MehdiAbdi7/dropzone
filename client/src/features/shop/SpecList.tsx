@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { groupRows } from "./specRows";
+import { besideCard, groupRows } from "./specRows";
 
 // Le tableau des caractéristiques : un libellé à gauche, sa valeur à droite. Le même dans la page (ProductFacts) et dans la
 // carte fusionnée d'un appareil (RefurbishedCard, NewCard) : une valeur peut être un morceau d'interface (la pastille de couleur).
@@ -44,7 +44,7 @@ export default function SpecList({
   const listClass = wide ? "grid md:grid-cols-2 md:gap-x-10" : "divide-y divide-line";
   return (
     <dl className={listClass}>
-      {rows.map(([label, value]) => (
+      {besideCard(rows).map(([label, value]) => (
         <div key={label} className={`grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2.5 text-sm ${wide ? "border-b border-line" : ""}`}>
           <dt className="text-ink-muted">{label}</dt>
           <dd className="font-semibold">{value}</dd>

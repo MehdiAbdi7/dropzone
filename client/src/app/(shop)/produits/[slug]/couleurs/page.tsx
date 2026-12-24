@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DEVICE_KINDS } from "@/config/catalog";
+import ChoiceHelp from "@/features/shop/ChoiceHelp";
 import ColorsFromAddress from "@/features/shop/ColorsFromAddress";
 import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { getPalette } from "@/lib/palette";
 import { getProduct, productMetadata } from "@/lib/products";
+import { publicFetch } from "@/lib/publicFetch";
+import type { Category } from "@/types/api";
 
 // Aucune page préparée à la construction : chacune l'est à sa première visite, puis gardée (publicFetch.ts).
 export function generateStaticParams() {
@@ -29,13 +32,20 @@ export default async function ColorsPage({ params }: PageProps<"/produits/[slug]
   if (!DEVICE_KINDS.includes(product.category.kind)) {
     redirect(`/produits/${slug}`);
   }
-  const palette = await getPalette();
+  const [palette, categories] = await Promise.all([getPalette(), publicFetch<Category[]>("/categories")]);
+  const shelf = categories?.find((item) => item.slug === product.category.slug);
   return (
-    <ShopBackdrop contentMax={1200}>
+    <ShopBackdrop contentMax={1200} top>
       <div className="container-page space-y-4 py-4">
         <ColorsFromAddress product={product} palette={palette} />
         {/* Tout en bas : les autres modèles de la série, avec leurs prix. */}
         <SeriesOffers product={product} />
+        {/* Puis le bandeau d'aide de la page du rayon (24/12, demande de Mehdi : un gros vide sous la fiche). */}
+        {shelf ? (
+          <div className="choice-help-narrow">
+            <ChoiceHelp category={shelf} />
+          </div>
+        ) : null}
       </div>
     </ShopBackdrop>
   );

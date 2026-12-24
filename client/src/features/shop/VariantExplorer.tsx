@@ -10,6 +10,7 @@ import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import { type ViewerParams, wrapIndex } from "./colorViewerRules";
 import NewCard from "./NewCard";
+import ModelStory from "./ModelStory";
 import ProductFacts from "./ProductFacts";
 import { ProductJourney } from "./ProductJourney";
 import RefurbishedCard from "./RefurbishedCard";
@@ -143,7 +144,12 @@ export default function VariantExplorer({ product, palette, params }: { product:
           </div>
         </div>
       </section>
-      <ProductFacts product={product} condition={condition} withFixedOptions={condition === "new"} withSpecs={current === undefined} />
+      {current ? (
+        <ModelStory product={product} condition={condition} />
+      ) : (
+        // Rien à vendre dans cet état : pas de fiche au-dessus, donc le tableau complet ici.
+        <ProductFacts product={product} condition={condition} withFixedOptions={condition === "new"} />
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/ui/icons";
 
-// Un choix en haut d'une fiche de la page du produit : un petit titre (« Choisissez le stockage »), puis ses puces sur la même ligne.
+// Un choix en haut d'une fiche de la page du produit : un petit titre (« Stockage »), puis ses puces sur la même ligne.
 // Le neuf (NewPicker) et, depuis le 24/12 (demande de Mehdi : « le même concept sur l'occasion »), les appareils d'occasion (UnitPicker).
 export function ChoiceRow({ title, children }: { title: string; children: ReactNode }) {
   return (

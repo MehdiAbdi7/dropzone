@@ -15,20 +15,25 @@
     padding: 1rem var(--pad);
     border: 1px solid var(--line);
     border-radius: 28px;
-    /* En clair, des blocs blancs et nets (24/12, remarque de Mehdi) : les voiles bleu et rouge y faisaient lavande et rose. */
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    /* Le même fond que la fiche d'un appareil, avec ses circuits dans les coins (24/12, demande de Mehdi). */
+    background: var(--panel-bg);
+    box-shadow: var(--panel-shadow);
   }
-  [data-theme="dark"] .shop-panel {
-    background:
-      radial-gradient(60% 90% at 0% 0%, color-mix(in srgb, var(--blue) 16%, transparent), transparent),
-      radial-gradient(60% 90% at 100% 100%, color-mix(in srgb, var(--red) 12%, transparent), transparent),
-      color-mix(in srgb, var(--surface) 55%, transparent);
-    box-shadow: none;
-  }
-  [data-theme="light"] .shop-panel .filter-block {
+  /* Ses blocs ont le fond et les circuits de ceux de la fiche d'un appareil (24/12, demande de Mehdi). Un bloc posé dans un bloc
+     décoré n'a pas de circuits d'ordinaire (components.css) : ici on les rend. */
+  .shop-panel .filter-block {
     border-color: var(--line);
     background: var(--surface);
+  }
+  .shop-panel .neon-deco::after {
+    display: block;
+  }
+  .shop-panel .filter-block::after {
+    background-size:
+      5.5rem auto,
+      5.5rem auto,
+      auto,
+      auto;
   }
   /* Téléphone et tablette : les filtres restent collés sous l'en-tête tant qu'on voit les produits (24/12, demande de Mehdi). Leur
      boîte ne compte pas, sinon ils ne colleraient que dedans : les choix en cours, eux, partent avec la page. */
@@ -141,6 +146,10 @@
   /* « Vous hésitez encore ? », de la même largeur que le bloc du dessus. */
   .choice-help {
     margin-block: 2rem 2.5rem;
+  }
+  /* Sous une fiche d'appareil, le bandeau garde la largeur de la fiche. */
+  .choice-help-narrow .choice-help {
+    margin-inline: 0;
   }
   #choice-help {
     scroll-margin-top: 18rem;
