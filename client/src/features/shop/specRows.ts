@@ -57,11 +57,28 @@ export type SpecGroup<Row extends [string, unknown]> = { title: string; rows: Ro
 const DEVICE_LABELS = new Set([...OPTION_ORDER, "Boîte"]);
 const CONDITION_LABELS = new Set(["Cycle de charge", "Garantie", "Origine", "Référence"]);
 
-export function groupRows<Row extends [string, unknown]>(rows: Row[]): SpecGroup<Row>[] {
+const CARD = "Carte graphique";
+const VIDEO_MEMORY = "Mémoire vidéo (VRAM)";
+
+// La mémoire vidéo d'un PC (« Mémoire graphique » au Catalogue) se lit juste après sa carte graphique, sur tous les tableaux (24/12,
+// demande de Mehdi). Sans ligne de carte, elle reste à sa place.
+export function besideCard<Row extends [string, unknown]>(rows: Row[]): Row[] {
+  const memory = rows.find(([label]) => label === "Mémoire graphique");
+  if (!memory) return rows;
+  const named = [VIDEO_MEMORY, memory[1]] as Row;
+  if (!rows.some(([label]) => label === CARD)) return rows.map((row) => (row === memory ? named : row));
+  return rows.filter((row) => row !== memory).flatMap((row) => (row[0] === CARD ? [row, named] : [row]));
+}
+
+export function groupRows<Row extends [string, unknown]>(all: Row[]): SpecGroup<Row>[] {
+  const rows = besideCard(all);
+  const hasCard = rows.some(([label]) => label === CARD);
+  // La mémoire vidéo est dans le même bloc que sa carte.
+  const ofDevice = (label: string) => DEVICE_LABELS.has(label) || (hasCard && label === VIDEO_MEMORY);
   const pick = (test: (label: string) => boolean) => rows.filter(([label]) => test(label));
-  const device = pick((label) => DEVICE_LABELS.has(label));
+  const device = pick(ofDevice);
   const papers = pick((label) => CONDITION_LABELS.has(label));
-  const technical = pick((label) => !DEVICE_LABELS.has(label) && !CONDITION_LABELS.has(label));
+  const technical = pick((label) => !ofDevice(label) && !CONDITION_LABELS.has(label));
   return [
     { title: "L'appareil", rows: device },
     { title: "État et garantie", rows: papers },

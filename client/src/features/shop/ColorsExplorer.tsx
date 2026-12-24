@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Palette } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import ColorViewer from "./ColorViewer";
-import ProductFacts from "./ProductFacts";
+import ModelStory from "./ModelStory";
 import { ProductJourney } from "./ProductJourney";
 import type { ViewerParams } from "./colorViewerRules";
 import { startDeck } from "./variantViewerRules";
@@ -26,7 +26,7 @@ export default function ColorsExplorer({ product, palette, params }: { product: 
         condition={condition}
         onColorChange={setChosenColor}
       />
-      <ProductFacts product={product} condition={condition} withSpecs={false} />
+      <ModelStory product={product} condition={condition} />
     </>
   );
 }

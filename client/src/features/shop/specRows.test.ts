@@ -32,6 +32,20 @@ describe("unitRows", () => {
   });
 });
 
+describe("la mémoire vidéo", () => {
+  it("se lit juste après la carte graphique, dans son bloc", () => {
+    const groups = groupRows([["Carte graphique", "RTX 4060"], ["Stockage", "1 To"], ["Écran", "16 pouces"], ["Mémoire graphique", "8 Go"]]);
+    expect(groups.map((group) => [group.title, group.rows.map(([label]) => label)])).toEqual([
+      ["L'appareil", ["Carte graphique", "Mémoire vidéo (VRAM)", "Stockage"]],
+      ["Fiche technique", ["Écran"]],
+    ]);
+  });
+
+  it("garde sa place sans carte graphique, avec le même nom", () => {
+    expect(groupRows([["Écran", "16 pouces"], ["Mémoire graphique", "8 Go"]])[0].rows).toEqual([["Écran", "16 pouces"], ["Mémoire vidéo (VRAM)", "8 Go"]]);
+  });
+});
+
 describe("groupRows", () => {
   const camera = "Triple : principal 48 Mpx, ultra grand-angle 48 Mpx et téléobjectif 12 Mpx";
   const rows: [string, string][] = [

@@ -24,17 +24,22 @@ export default async function SeriesOffers({ product }: { product: ProductDetail
     return null;
   }
 
+  // Un ou deux modèles : des cartes couchées qui prennent la largeur (24/12, « cette partie est trop vide »).
+  const few = others.length <= 2;
+
   return (
-    <section aria-labelledby="series-offers" className="mt-10 space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    // Un bloc, le titre à gauche et les modèles à droite, comme les occasions de l'accueil.
+    <section aria-labelledby="series-offers" className="card neon-deco mt-6 space-y-4 p-4 lg:grid lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-center lg:gap-8 lg:space-y-0 lg:p-6">
+      <div className="space-y-3">
         <h2 id="series-offers" className="text-2xl">
           Autres offres de la série {series.name}
         </h2>
-        <Link href={seriesHref(category.slug, brand.slug, series.slug)} className="text-sm font-semibold text-blue-ink underline">
+        <p className="text-sm text-ink-muted max-lg:hidden">Les autres modèles de la série en vente, avec leurs prix.</p>
+        <Link href={seriesHref(category.slug, brand.slug, series.slug)} className="btn btn-secondary">
           Toute la série
         </Link>
       </div>
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+      <ul className={`grid gap-3 ${few ? (others.length === 2 ? "md:grid-cols-2" : "") : "grid-cols-2 md:grid-cols-3"}`}>
         {others.map((model) => (
           <li key={model.productSlug} className="flex">
             <ModelCard
@@ -46,7 +51,8 @@ export default async function SeriesOffers({ product }: { product: ProductDetail
                 newFrom: model.newFrom,
                 refurbishedFrom: model.dealFrom,
               }}
-              sizes="(min-width: 1024px) 280px, (min-width: 768px) 33vw, 50vw"
+              sizes={few ? "200px" : "(min-width: 1024px) 280px, (min-width: 768px) 33vw, 50vw"}
+              wide={few}
             />
           </li>
         ))}

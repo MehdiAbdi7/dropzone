@@ -58,7 +58,7 @@ export default function NewCard({ variant, palette, specs = [], options }: { var
         </header>
       )}
 
-      {/* La barre d'achat ne flotte que dans ce bloc (`.buy-dock`) : elle ne couvre jamais ce qui est au-dessus. */}
+      {/* Sur ordinateur, la barre d'achat (`.buy-dock`) reste en bas de la fiche ; sur téléphone et tablette, en bas de l'écran. */}
       <div className="flex flex-col gap-4 lg:contents">
         {ownRows.length + modelRows.length > 0 ? (
           <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3 lg:pt-1.5">

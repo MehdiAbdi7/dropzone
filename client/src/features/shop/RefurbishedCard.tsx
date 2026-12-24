@@ -110,7 +110,7 @@ export default function RefurbishedCard({
         </div>
       ) : null}
 
-      {/* La barre d'achat ne flotte que dans ce bloc (`.buy-dock`) : elle ne couvre jamais ce qui est au-dessus. `key` : un autre
+      {/* Sur ordinateur, la barre d'achat (`.buy-dock`) reste en bas de la fiche ; sur téléphone et tablette, en bas de l'écran. `key` : un autre
           appareil repart de zéro (jauge, panier), mais la puce qu'on vient de choisir reste sous le clavier. */}
       <div key={variant.reference} className="flex flex-col gap-4 lg:contents">
         <div
@@ -152,9 +152,8 @@ export default function RefurbishedCard({
         </div>
 
         {ownRows.length + modelRows.length > 0 ? (
-          // Sur téléphone, les caractéristiques passent avant le schéma (23/12, remarque de Mehdi) : juste sous la photo, il
-          // gâchait l'aperçu de l'appareil. L'accueil (`action`) garde le schéma en tête.
-          <section aria-label="Caractéristiques de cet appareil" className={`border-line lg:border-t ${roomy ? "lg:pt-2.5" : "lg:pt-2"} ${action ? "max-lg:border-t max-lg:pt-3" : "max-lg:-order-1"}`}>
+          // Après le schéma, sur tous les écrans (24/12, demande de Mehdi : les points et les pièces changées d'abord).
+          <section aria-label="Caractéristiques de cet appareil" className={`border-t border-line max-lg:pt-3 ${roomy ? "lg:pt-2.5" : "lg:pt-2"}`}>
             <h3 className="sr-only">Caractéristiques</h3>
             <SpecList rows={[...ownRows, ...modelRows]} compact roomy={roomy} />
           </section>

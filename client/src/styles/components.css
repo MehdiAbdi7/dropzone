@@ -826,17 +826,31 @@
     }
   }
 
-  /* Le bouton d'achat d'une fiche, sur téléphone et tablette (02/12) : il était à plus d'un écran de défilement. Il reste
-     collé juste au-dessus de la barre du bas (68 px, plus le disque qui dépasse) tant que les caractéristiques sont à
-     l'écran, puis reprend sa place en bas de la carte. Il s'arrête à elles (23/12) : plus haut, il couvrait le schéma et
-     l'état de l'appareil. `sticky` : son bloc doit être une colonne flex, et aucun parent ne doit être en
-     `overflow: hidden` (la visionneuse est en `clip`). */
+  /* Le bouton d'achat d'une fiche, sur téléphone et tablette : à l'écran dès l'arrivée (24/12, demande de Mehdi ; avant,
+     il n'apparaissait qu'aux caractéristiques), juste au-dessus de la barre du bas (68 px, plus le disque qui dépasse).
+     Le pied de page lui laisse sa place, sinon ses dernières lignes restaient dessous. */
   @media (max-width: 1023px) {
+    /* Sans le flou de la carte ni le glissement des offres : un parent flouté ou déplacé retiendrait la barre chez lui. */
+    .card:has(.buy-dock) {
+      backdrop-filter: none;
+    }
+    .viewer-offers:has(.buy-dock) {
+      animation: none;
+    }
+    /* La barre est enfermée dans la couche de sa fiche : sans ce rang, les images des blocs du dessous passaient devant elle. */
+    .viewer:has(.buy-dock) {
+      z-index: 5;
+    }
+    body:has(.buy-dock) footer {
+      margin-bottom: 5.5rem;
+    }
     .buy-dock {
-      position: sticky;
+      position: fixed;
+      inset-inline: 0.75rem;
       bottom: calc(6rem + env(safe-area-inset-bottom));
       z-index: 10;
-      margin-inline: -0.5rem;
+      max-width: 32rem;
+      margin-inline: auto;
       padding: 0.625rem 0.75rem;
       /* Une barre en verre (21/12) : le texte de la fiche passe dessous, flouté, au lieu de buter contre un bloc plein.
          Un filet bleu la détache, une lueur bleue en haut rappelle les néons du site. */
@@ -903,9 +917,9 @@
     display: none;
   }
   /* Une carte qui a déjà des néons derrière sa photo n'a pas le décor du coin haut gauche (19/12, demande de Mehdi :
-     trop de traits au même endroit) : il ne reste que celui du bas à droite. La grande fiche (`.viewer`) garde les deux, son coin
-     est loin de la photo. */
-  .neon-deco:has(.card-neon, .viewer-neon):not(.viewer)::after {
+     trop de traits au même endroit) : il ne reste que celui du bas à droite. La grande fiche (`.viewer`) et les blocs de la Boutique
+     (24/12, demande de Mehdi) gardent les deux, leur coin est loin de la photo. */
+  .neon-deco:has(.card-neon, .viewer-neon):not(.viewer, .shop-panel, .parade-frame)::after {
     background:
       var(--neon-lines-right) right bottom / min(65%, 7.75rem) auto no-repeat,
       radial-gradient(12.5rem 9.5rem at 100% 100%, transparent, transparent 70%);
