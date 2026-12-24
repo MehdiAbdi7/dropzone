@@ -132,26 +132,13 @@ export function journeySteps(input: JourneyInput): JourneyStep[] {
   });
 }
 
-// Le parcours des accessoires (19/12, demande de Mehdi : le même bandeau que les autres catégories, en plus court) :
-// Catégorie, Type, Article. Avec un seul type dans le catalogue, rien à choisir : l'étape Type est retirée.
-export function accessoryJourney(
-  category: JourneyInput["category"],
-  type: { name: string; slug: string } | null,
-  typeCount: number,
-): JourneyStep[] {
-  const withType = typeCount > 1;
-  const choosingType = withType && !type;
-  const step = (key: "category" | "type" | "article", status: JourneyStep["status"], value: string | null, href: string | null) => ({
-    key,
-    label: LABELS[key],
-    value: status === "current" ? "À choisir" : status === "done" ? value : null,
-    href,
-    status,
-  });
+// Le parcours des accessoires (19/12, demande de Mehdi : le même bandeau que les autres catégories, en plus court) : Catégorie, Type,
+// Article. Seulement sur la vitrine des types : le type choisi, on est dans les résultats, qui n'ont pas de barre (24/12).
+export function accessoryJourney(category: JourneyInput["category"]): JourneyStep[] {
   return [
-    step("category", "done", category.name, "/boutique"),
-    ...(withType ? [step("type", choosingType ? "current" : "done", type?.name ?? null, `/boutique/${category.slug}`)] : []),
-    step("article", choosingType ? "todo" : "current", null, null),
+    { key: "category", label: LABELS.category, value: category.name, href: "/boutique", status: "done" },
+    { key: "type", label: LABELS.type, value: "À choisir", href: null, status: "current" },
+    { key: "article", label: LABELS.article, value: null, href: null, status: "todo" },
   ];
 }
 

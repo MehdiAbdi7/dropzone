@@ -5,19 +5,22 @@ import { playRipple } from "./ripple";
 
 const COLOR_RIPPLE_MS = 650;
 
-// La photo telle qu'elle est à l'écran, posée au même endroit dans une image transparente de la taille du cadre : l'eau n'a plus
-// qu'à passer de l'une à l'autre. `shown` donne les marges et les couleurs d'ombre écrites dans la feuille de style.
-function posed(image: HTMLImageElement, shown: Element, density: number): HTMLCanvasElement {
+// La photo telle qu'elle est à l'écran, posée au même endroit dans une image transparente de la taille du cadre (`host`) : l'eau
+// n'a plus qu'à passer de l'une à l'autre. `shown` donne la place, les marges et les couleurs d'ombre écrites dans la feuille de
+// style. Le cadre peut déborder de la photo : l'ombre a la place de s'étaler (cartes de résultats).
+function posed(image: HTMLImageElement, shown: HTMLElement, host: HTMLElement, density: number): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   const style = getComputedStyle(shown);
-  const box = { width: (shown as HTMLElement).offsetWidth, height: (shown as HTMLElement).offsetHeight };
-  canvas.width = Math.round(box.width * density);
-  canvas.height = Math.round(box.height * density);
+  const at = { left: shown.offsetLeft - host.offsetLeft + parseFloat(style.paddingLeft), top: shown.offsetTop - host.offsetTop + parseFloat(style.paddingTop) };
+  canvas.width = Math.round(host.offsetWidth * density);
+  canvas.height = Math.round(host.offsetHeight * density);
   const pen = canvas.getContext("2d");
   if (!pen) return canvas;
-  const pad = { top: parseFloat(style.paddingTop), right: parseFloat(style.paddingRight), bottom: parseFloat(style.paddingBottom), left: parseFloat(style.paddingLeft) };
   // Comme `object-fit: contain` et `object-position: bottom`.
-  const room = { width: box.width - pad.left - pad.right, height: box.height - pad.top - pad.bottom };
+  const room = {
+    width: shown.offsetWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+    height: shown.offsetHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
+  };
   const scale = Math.min(room.width / image.naturalWidth, room.height / image.naturalHeight);
   const size = { width: image.naturalWidth * scale, height: image.naturalHeight * scale };
   pen.scale(density, density);
@@ -27,7 +30,7 @@ function posed(image: HTMLImageElement, shown: Element, density: number): HTMLCa
     pen.shadowColor = style.getPropertyValue(color);
     pen.shadowOffsetY = down * density;
     pen.shadowBlur = blur * 2 * density;
-    pen.drawImage(image, pad.left + (room.width - size.width) / 2, pad.top + room.height - size.height, size.width, size.height);
+    pen.drawImage(image, at.left + (room.width - size.width) / 2, at.top + room.height - size.height, size.width, size.height);
   }
   return canvas;
 }
@@ -45,15 +48,15 @@ export default function ColorRipple({ before, after, from, onDone }: { before: H
   // `useLayoutEffect` : la première image est dessinée avant l'affichage, la nouvelle photo ne passe donc jamais devant.
   useLayoutEffect(() => {
     const box = host.current;
-    const shown = box?.parentElement?.querySelector(".viewer-layer[data-front] img");
+    const shown = box?.parentElement?.querySelector<HTMLElement>(".viewer-layer[data-front] img, :scope > img");
     if (!box || !shown) {
       done.current();
       return;
     }
     const density = Math.min(2, window.devicePixelRatio);
-    const next = posed(after, shown, density);
+    const next = posed(after, shown, box, density);
     return playRipple(box, {
-      before: posed(before, shown, density),
+      before: posed(before, shown, box, density),
       next: () => next,
       ms: COLOR_RIPPLE_MS,
       density,

@@ -131,6 +131,12 @@ function getOptionString(options: Prisma.JsonValue, key: string): string | null 
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+// La photo du modèle dans la couleur d'une variante, si elle existe.
+export function colorPhotoOf(photos: { color: string; url: string }[], options: Prisma.JsonValue): string | null {
+  const color = getOptionString(options, "Couleur")?.toLowerCase();
+  return (color && photos.find((photo) => photo.color.trim().toLowerCase() === color)?.url) || null;
+}
+
 async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query: ProductListQuery) {
   const variantConditions: Prisma.ProductVariantWhereInput[] = [];
   if (query.enstock || query.condition || query.fiche === "complete") {
@@ -188,11 +194,7 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
   ]);
   const data = variants.map(({ id, reference, options, price, stock, condition, batteryHealth, product }) => {
     const arrivalColor = getOptionString(options, "Couleur");
-    const colorPhoto = arrivalColor
-      ? product.deviceModel?.colorPhotos.find(
-          (photo) => photo.color.trim().toLowerCase() === arrivalColor.toLowerCase(),
-        )?.url
-      : null;
+    const colorPhoto = colorPhotoOf(product.deviceModel?.colorPhotos ?? [], options);
     return {
       id: product.id,
       arrivalVariantId: id,

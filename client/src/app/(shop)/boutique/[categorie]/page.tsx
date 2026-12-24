@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { DEVICE_KINDS } from "@/config/catalog";
 import AccessoryFromAddress from "@/features/accessories/AccessoryFromAddress";
 import DevicePage from "@/features/categories/DevicePage";
+import { categoryOptions } from "@/features/shop/categoryOptions";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { publicFetch } from "@/lib/publicFetch";
 import type { AccessoryCatalog, Category } from "@/types/api";
@@ -53,7 +54,7 @@ export default async function ShopCategoryPage({
   if (DEVICE_KINDS.includes(category.kind)) {
     return (
       <ShopBackdrop contentMax={1200} fill>
-        <DevicePage category={category} />
+        <DevicePage category={category} categories={categoryOptions(categories)} />
       </ShopBackdrop>
     );
   }
@@ -63,7 +64,7 @@ export default async function ShopCategoryPage({
   }
   return (
     <ShopBackdrop contentMax={1200} fill>
-      <AccessoryFromAddress catalog={catalog} shelf={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }} />
+      <AccessoryFromAddress catalog={catalog} categories={categoryOptions(categories)} shelf={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }} />
     </ShopBackdrop>
   );
 }

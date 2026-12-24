@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, type KeyboardEvent, useId, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, RestartIcon } from "@/components/ui/icons";
-import { BudgetControl } from "./BudgetNote";
 import { type JourneyStep, type JourneyStepKey, journeyBackHref, journeyProgress, journeyTitle } from "./journey";
 import JourneyChoiceList, { type JourneyContext, type StaticChoices } from "./JourneyChoiceList";
-import { forgetShopPage } from "./shopMemory";
+import { forgetResults, forgetShopPage, resultsHref, subscribeBoutiqueMemory } from "./shopMemory";
 import { useListDismiss } from "./useListDismiss";
 
 // Le parcours d'achat des pages d'un appareil (25/11, demande de Mehdi), à la place du fil d'Ariane :
@@ -90,12 +90,9 @@ export default function JourneyBar({
   context,
   staticChoices,
   themed = false,
-  budget = false,
 }: {
   // La barre suit le thème (page d'une catégorie, comme la fiche finale), au lieu du fond sombre des affiches.
   themed?: boolean;
-  // Le bouton « Budget » dans la barre (17/12) : sur les pages d'un appareil, après la liste des séries.
-  budget?: boolean;
   steps: JourneyStep[];
   current: JourneyStepKey | "end";
   context: JourneyContext;
@@ -107,7 +104,13 @@ export default function JourneyBar({
   const titleId = useId();
   const onPoster = current !== "end" && !themed;
   const progress = journeyProgress(steps);
-  const back = journeyBackHref(steps);
+  // Une fiche ouverte depuis une recherche ramène à ses résultats. Ailleurs dans la boutique, la recherche est finie : on l'oublie.
+  const pathname = usePathname();
+  const results = useSyncExternalStore(subscribeBoutiqueMemory, () => resultsHref(pathname), () => null);
+  useEffect(() => {
+    if (context.product === null) forgetResults();
+  }, [context.product, pathname]);
+  const back = results ?? journeyBackHref(steps);
   // L'étape où mène le retour : celle d'avant, ou la dernière sur la fiche finale.
   const currentIndex = steps.findIndex((step) => step.status === "current");
   const backStep = currentIndex === -1 ? steps.at(-1) : steps[currentIndex - 1];
@@ -133,7 +136,7 @@ export default function JourneyBar({
     <nav aria-label="Parcours d'achat" className={`journey neon-deco ${onPoster ? "journey-poster" : ""}`}>
       <div className="journey-row">
         {back ? (
-          <Link href={back} className="journey-back" aria-label={`Retour : ${backStep?.label ?? "page précédente"}`}>
+          <Link href={back} className="journey-back" aria-label={results ? "Retour aux résultats" : `Retour : ${backStep?.label ?? "page précédente"}`}>
             <ArrowRightIcon size={18} className="rotate-180" />
           </Link>
         ) : null}
@@ -152,12 +155,6 @@ export default function JourneyBar({
             </li>
           ))}
         </ol>
-
-        {budget ? (
-          <div className="journey-budget">
-            <BudgetControl />
-          </div>
-        ) : null}
 
         {/* Ordinateur : efface la mémoire de la boutique et repart de la première étape (sur téléphone, le même lien est dans « Votre parcours »). */}
         <Link href="/boutique" onClick={forgetShopPage} className="journey-restart" aria-label="Recommencer" title="Recommencer">
@@ -190,9 +187,10 @@ export default function JourneyBar({
         ? createPortal(
             <div className="picker-layer" onKeyDown={onSheetKeyDown}>
               <button type="button" aria-label="Fermer le parcours" tabIndex={-1} onClick={closeSheet} className="picker-backdrop" />
-              <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="picker-panel is-themed neon-deco">
+              <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="picker-panel neon-deco">
+                <span className="neon-tube window-tube" aria-hidden="true" />
                 <div className="picker-head">
-                  <h2 id={titleId} className="text-base font-extrabold">
+                  <h2 id={titleId} className="window-title mr-auto">
                     Votre parcours
                   </h2>
                   <Link href="/boutique" onClick={forgetShopPage} className="journey-restart journey-restart--sheet" aria-label="Recommencer" title="Recommencer">

@@ -71,7 +71,15 @@ function Caption({ item }: { item: StageItem }) {
 // séries en mini-affiches : toucher l'une d'elles change la grande en elle, comme dans l'eau ; toucher celle déjà en grand
 // ouvre la série, comme « Découvrir ». Les tailles sont dans
 // series-stage.css. Donner une `key` par marque, pour repartir de la première.
-export default function SeriesStage({ label, series, hrefOf }: { label: string; series: StageItem[]; hrefOf: (slug: string) => string }) {
+export default function SeriesStage({
+  label,
+  series,
+  ...open
+}: {
+  label: string;
+  series: StageItem[];
+  // Ouvrir la série : une page de la boutique (`hrefOf`), ou, au comptoir, l'étape suivante de la fenêtre (`onSelect`).
+} & ({ hrefOf: (slug: string) => string; onSelect?: never } | { onSelect: (slug: string) => void; hrefOf?: never })) {
   const [picked, setPicked] = useState<string | null>(null);
   // Les images déjà demandées restent en place : y revenir ne montre jamais de scène vide.
   const [seen, setSeen] = useState<string[]>([]);
@@ -80,8 +88,8 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
   // L'affiche en train de se changer en la nouvelle ; `null` : aucune.
   const [leaving, setLeaving] = useState<{ image: HTMLImageElement; id: number } | null>(null);
 
-  // Le lien de la grande affiche (absent si elle est épuisée).
-  const bigLink = useRef<HTMLAnchorElement>(null);
+  // La grande affiche : un lien ou un bouton (ni l'un ni l'autre si elle est épuisée).
+  const big = useRef<HTMLElement>(null);
 
   // Un filtre peut retirer la série choisie : retour à la première encore en vente.
   const active =
@@ -114,7 +122,7 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
     if (!active) return;
     // Déjà en grand : on clique le vrai lien, pour garder la transition de page (ShopPageTransition n'écoute que les liens).
     if (one === active) {
-      bigLink.current?.click();
+      big.current?.click();
       return;
     }
     setPicked(one.slug);
@@ -174,10 +182,24 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
 
         {active.soldOut ? (
           <div className="stage-screen">{scene}</div>
+        ) : open.onSelect ? (
+          <button
+            ref={(node) => {
+              big.current = node;
+            }}
+            type="button"
+            onClick={() => open.onSelect(active.slug)}
+            aria-label={`Découvrir : ${active.name}`}
+            className="stage-screen"
+          >
+            {scene}
+          </button>
         ) : (
           <Link
-            ref={bigLink}
-            href={hrefOf(active.slug)}
+            ref={(node) => {
+              big.current = node;
+            }}
+            href={open.hrefOf(active.slug)}
             aria-label={`Découvrir : ${active.name}`}
             className="stage-screen"
           >
@@ -209,7 +231,8 @@ export default function SeriesStage({ label, series, hrefOf }: { label: string; 
                 </button>
               </li>
             ))}
-            {small.left + tablet.left + desktop.left > 0 ? (
+            {/* La case d'aide mène à la page de la boutique : pas au comptoir. */}
+            {!open.onSelect && small.left + tablet.left + desktop.left > 0 ? (
               <li
                 className={`stage-rest ${small.left ? "" : "max-md:hidden"} ${tablet.left ? "" : "md:max-lg:hidden"} ${desktop.left ? "" : "lg:hidden"}`}
               >

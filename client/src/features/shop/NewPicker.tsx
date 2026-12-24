@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckIcon } from "@/components/ui/icons";
 import { DEVICE_KINDS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductKind, Variant } from "@/types/api";
-import { inBudget, priceOutOfBudget } from "./budget";
+import { inBudget } from "./budget";
+import { ChoiceChip, ChoiceRow } from "./ChoiceRow";
 import NewCard from "./NewCard";
 import { useBudget } from "./useBudget";
 import type { SpecRow } from "./specRows";
@@ -77,8 +77,7 @@ export default function NewPicker({
   const start = requested ?? (wantedAt >= 0 ? pickable[wantedAt].options : undefined);
   // Le budget ne concerne que les appareils, pas les accessoires.
   const stored = useBudget();
-  const device = DEVICE_KINDS.includes(kind);
-  const budget = device ? stored : null;
+  const budget = DEVICE_KINDS.includes(kind) ? stored : null;
   // Au départ, sans demande précise : un neuf dans le budget du client, s'il y en a un.
   const [selected, setSelected] = useState(() => {
     const affordable = budget ? pickable.filter((variant) => variant.stock > 0 && inBudget(variant.price, budget)) : [];
@@ -94,67 +93,42 @@ export default function NewPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current.reference]);
 
+  const pick = (key: string, value: string) => setSelected(selectOption(pickable, keys, selected, key, value));
+
   // Les choix (stockage…). Couleur déjà choisie (la visionneuse) : ils entrent dans le coin haut gauche de la fiche, en face de
   // « Neuf scellé » (21/12), au lieu de flotter au-dessus d'elle.
-  const options = choices.map(({ key, values }, index) => (
-        <fieldset key={key} className={colorChosen ? "flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-blue/45 bg-blue/10 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]" : undefined}>
-          {colorChosen ? (
-            <>
-              {/* Dans la fiche : un petit titre comme « L'appareil », puis les puces sur la même ligne. */}
-              <legend className="sr-only">{key}</legend>
-              <span aria-hidden className="spec-group-title !mb-0 !border-0 !pb-0 max-sm:basis-full">
-                {key === "Stockage" ? "Choisissez le stockage" : `Choisissez : ${key.toLowerCase()}`}
-              </span>
-            </>
-          ) : (
-            <legend className="label">{key}</legend>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {values.map(({ value, stock }) => {
-              const swatch = key === "Couleur" ? swatchOf(value, palette) : null;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  className={`chip ${colorChosen ? "relative min-h-8 whitespace-nowrap px-3 py-1" : ""} ${priceOutOfBudget(pickable.filter((variant) => variant.stock > 0 && variant.options[key] === value).map((variant) => variant.price), budget) ? "out-of-budget" : ""}`}
-                  aria-pressed={selected[key] === value}
-                  disabled={stock === 0}
-                  onClick={() => setSelected(selectOption(pickable, keys, selected, key, value))}
-                >
-                  {swatch ? (
-                    <span
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 rounded-full border border-black/20"
-                      style={{ background: swatch }}
-                    />
-                  ) : null}
-                  {colorChosen && selected[key] === value ? <CheckIcon className="size-4 shrink-0" /> : null}
-                  {value}
-                  {colorChosen ? (
-                    stock > 0 ? (
-                      <span
-                        aria-label={`${stock} en stock`}
-                        className={`absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full text-[0.6875rem] font-bold leading-none text-white shadow-sm ring-2 ring-surface bg-blue`}
-                      >
-                        {stock}
-                      </span>
-                    ) : null
-                  ) : (
-                    <span className="text-xs font-normal opacity-80">{stockLabel(stock, index === 0)}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-  ));
+  const options = choices.map(({ key, values }, index) =>
+    colorChosen ? (
+      <ChoiceRow key={key} title={key === "Stockage" ? "Choisissez le stockage" : `Choisissez : ${key.toLowerCase()}`}>
+        {values.map(({ value, stock }) => (
+          <ChoiceChip key={value} label={value} chosen={selected[key] === value} stock={stock} onPick={() => pick(key, value)} />
+        ))}
+      </ChoiceRow>
+    ) : (
+      <fieldset key={key}>
+        <legend className="label">{key}</legend>
+        <div className="flex flex-wrap gap-2">
+          {values.map(({ value, stock }) => {
+            const swatch = key === "Couleur" ? swatchOf(value, palette) : null;
+            return (
+              <button key={value} type="button" className="chip" aria-pressed={selected[key] === value} disabled={stock === 0} onClick={() => pick(key, value)}>
+                {swatch ? <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border border-black/20" style={{ background: swatch }} /> : null}
+                {value}
+                <span className="text-xs font-normal opacity-80">{stockLabel(stock, index === 0)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+    ),
+  );
 
   return (
     <div className="space-y-5">
       {colorChosen ? null : options}
 
       {/* La fiche du neuf choisi : la même structure que celle d'une occasion (NewCard). */}
-      {current ? <NewCard variant={current} palette={palette} specs={specs} budgeted={device} options={colorChosen && options.length > 0 ? options : undefined} /> : null}
+      {current ? <NewCard variant={current} palette={palette} specs={specs} options={colorChosen && options.length > 0 ? options : undefined} /> : null}
     </div>
   );
 }

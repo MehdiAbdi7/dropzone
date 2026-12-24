@@ -98,6 +98,10 @@ describe("GET /series : les séries d'une marque", () => {
         fromPrice: 150000,
         // Chaque prix en stock, pour le filtre par budget : l'épuisé et le vendu n'y sont pas.
         prices: expect.arrayContaining([150000]),
+        // Chaque appareil en stock avec ses prix, pour la recherche par usage et budget (24/12).
+        devices: [
+          expect.objectContaining({ name: "iPhone 15 Pro Max", slug: "iphone-15-pro-max", offers: expect.arrayContaining([expect.objectContaining({ condition: "refurbished", price: 150000 })]) }),
+        ],
         soldOut: false,
         fallback: { image: null, color: null },
       },
@@ -307,8 +311,6 @@ describe("GET /series/:category/:brand/:serie : l'affiche", () => {
       colors: ["Noir", "Bleu", "Vert", "Jaune", "Rose"],
       newFrom: 165000,
       dealFrom: 120000,
-      newPrices: [165000],
-      dealPrices: [120000],
       soldOut: false,
       onSale: true,
       posterColor: "Noir",
@@ -395,8 +397,6 @@ describe("GET /series/:category/:brand/:serie : l'affiche", () => {
       colors: [],
       newFrom: null,
       dealFrom: null,
-      newPrices: [],
-      dealPrices: [],
       soldOut: true,
       onSale: false,
       posterColor: null,
@@ -452,15 +452,44 @@ describe("GET /products/:slug, la série du produit", () => {
   });
 });
 
-// Le tri par usage des PC portables (14/12) : la liste et l'affiche disent l'usage de chaque modèle.
-describe("l'usage des modèles d'une série", () => {
-  it("la série liste les usages de ses modèles en vente, chaque modèle dit le sien", async () => {
-    const { product } = await addIphone15();
-    await prisma.product.update({ where: { id: product.id }, data: { specs: { Usage: "Gaming" } } });
+// La recherche par usage et budget (24/12) : elle juge chaque appareil, pas sa série. Une série qui a un PC gaming cher et un PC
+// de bureau pas cher ne doit pas répondre à « gaming pas cher ».
+describe("les appareils d'une série", () => {
+  it("chacun dit son usage et ses offres en stock, de la moins chère à la plus chère", async () => {
+    const { model, product } = await addIphone15();
+    // Le nom de la carte est celui du produit, comme partout ailleurs dans la boutique, pas celui du modèle.
+    await prisma.product.update({ where: { id: product.id }, data: { name: "Apple iPhone 15", specs: { Usage: "Gaming" } } });
+    await prisma.modelColorPhoto.create({ data: { deviceModelId: model.id, color: "Noir", url: "https://x/noir.webp" } });
+    await prisma.productVariant.update({ where: { reference: "IP15-R-VERT" }, data: { grade: 9, replacedParts: ["Écran", "Batterie"], defects: [], withBox: true } });
     await fillSeries(prisma);
     const list = await request(app).get("/series?category=smartphones&brand=iphone").expect(200);
-    expect(list.body.data[0].usages).toEqual(["Gaming"]);
-    const poster = await request(app).get(`/series/smartphones/iphone/${list.body.data[0].slug}`).expect(200);
-    expect(poster.body.data.models.find((model: { name: string }) => model.name === "iPhone 15").usage).toBe("Gaming");
+    const device = list.body.data[0].devices.find((one: { name: string }) => one.name === "Apple iPhone 15");
+    expect(device).toMatchObject({ slug: product.slug, maker: "Apple", usage: "Gaming" });
+    // De quoi faire sa carte : l'état d'une occasion, et toutes ses couleurs avec leur photo si elle existe.
+    expect(device.offers).toEqual([
+      { condition: "refurbished", price: 120000, reference: "IP15-R-VERT", options: { Couleur: "Vert" }, battery: 88, grade: 9, defects: 0, parts: 2, withBox: true },
+      { condition: "new", price: 165000, reference: "IP15-NOIR", options: { Couleur: "Noir" } },
+    ]);
+    expect(device.colors).toEqual(expect.arrayContaining([{ name: "Noir", image: "https://x/noir.webp" }, { name: "Vert" }]));
+  });
+
+  it("dit aussi les couleurs du modèle qui ne sont pas en stock : la carte les barre", async () => {
+    const { model, product } = await addIphone15();
+    await prisma.deviceModel.update({ where: { id: model.id }, data: { colors: ["Rose", "Noir"] } });
+    await prisma.productVariant.updateMany({ where: { productId: product.id, condition: "new" }, data: { stock: 0 } });
+    await fillSeries(prisma);
+    const list = await request(app).get("/series?category=smartphones&brand=iphone").expect(200);
+    const device = list.body.data[0].devices.find((one: { slug: string }) => one.slug === product.slug);
+    expect(device.offers).toHaveLength(1);
+    // « Vert » est en stock mais absent du Catalogue : on ne le perd pas.
+    expect(device.colors.map((color: { name: string }) => color.name)).toEqual(["Rose", "Noir", "Vert"]);
+  });
+
+  it("un appareil épuisé n'y est pas", async () => {
+    const { product } = await addIphone15();
+    await prisma.productVariant.updateMany({ where: { productId: product.id }, data: { stock: 0 } });
+    await fillSeries(prisma);
+    const list = await request(app).get("/series?category=smartphones&brand=iphone").expect(200);
+    expect(list.body.data[0].devices.map((one: { name: string }) => one.name)).not.toContain("iPhone 15");
   });
 });

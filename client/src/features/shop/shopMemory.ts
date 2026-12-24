@@ -51,6 +51,36 @@ export function forgetShopPage() {
   notifyChange();
 }
 
+// D'où vient une fiche ouverte depuis une recherche (24/12) : sa flèche de retour ramène aux résultats, pas à une affiche de
+// série que le client n'a jamais vue. Gardé avec la page ouverte : seule cette page-là y a droit.
+const RESULTS_KEY = "dz-boutique-resultats";
+const pathOf = (href: string) => href.split("?")[0];
+
+export function rememberResults(opened: string, results: string) {
+  try {
+    window.sessionStorage.setItem(RESULTS_KEY, JSON.stringify([pathOf(opened), results]));
+  } catch {
+    // Stockage bloqué : la flèche mène à l'étape d'avant, comme sans recherche.
+  }
+}
+
+export function resultsHref(pathname: string): string | null {
+  try {
+    const [opened, results] = JSON.parse(window.sessionStorage.getItem(RESULTS_KEY) ?? "[]") as string[];
+    return opened === pathname ? safeResumeHref(results ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetResults() {
+  try {
+    window.sessionStorage.removeItem(RESULTS_KEY);
+  } catch {
+    // Rien à oublier.
+  }
+}
+
 // L'adresse où mène le lien « Boutique » : la dernière page mémorisée, sinon l'accueil de la boutique.
 export function readBoutiqueHref(): string {
   try {

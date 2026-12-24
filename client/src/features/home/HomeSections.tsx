@@ -12,8 +12,7 @@ import { getPalette } from "@/lib/palette";
 import AffairCarousel, { type AffairSlideData } from "./AffairCarousel";
 import { carouselSlides, slidePhoto } from "./showcase";
 import { dealDevices, heroDevices, type StagePhotos } from "./stageLayout";
-import RisingWords from "./RisingWords";
-import RiseOnView from "./RiseOnView";
+import StageBanner from "./StageBanner";
 import RisingSubtitle from "./RisingSubtitle";
 import RisingTitle from "./RisingTitle";
 
@@ -68,44 +67,24 @@ export async function Deals() {
   );
 }
 
-const DEALS_EYEBROW = "Les occasions du moment";
-// Le rouge est la couleur de l'occasion (22/12) : « pièce par pièce » et le bouton du bandeau.
-const DEALS_TITLE = "Testées et décrites";
-const DEALS_ACCENT = "pièce par pièce";
-
-// Le bandeau lui-même : le même pendant l'attente (avec la roue) et une fois prêt.
+// Le bandeau lui-même : le même pendant l'attente (avec la roue) et une fois prêt. Le rouge est la couleur de l'occasion (22/12).
 export function DealsBanner({ stage }: { stage: ReactNode }) {
   return (
     <section aria-labelledby="deals-title" className="scroll-mt-4 px-8 py-14">
-      {/* La carte du site, comme la capsule des garanties sous le hero (22/12) : même fond, même bord, mêmes néons de coin. */}
-      <div className="card neon-deco relative grid items-center gap-6 overflow-hidden rounded-[var(--radius-block)] px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:py-6">
-        {/* Les textes arrivent comme ceux du hero (20/12) : mot par mot, puis le bouton. */}
-        <RiseOnView className="relative z-10 space-y-4 text-center md:text-left">
-          <p className="text-sm font-bold tracking-[0.14em] text-red uppercase">
-            <span className="sr-only">{DEALS_EYEBROW}</span>
-            <RisingWords text={DEALS_EYEBROW} />
-          </p>
-          <h2
-            id="deals-title"
-            aria-label={`${DEALS_TITLE} ${DEALS_ACCENT}`}
-            className="text-3xl sm:text-4xl"
-          >
-            {/* `from` : les quatre mots du surtitre, puis les trois du titre, montent d'abord. */}
-            <RisingWords text={DEALS_TITLE} from={4} /> <RisingWords text={DEALS_ACCENT} from={7} className="text-red" />
-          </h2>
-          <RisingSubtitle
-            className="mx-auto max-w-md text-ink-muted [--rise-start:0.85s] md:mx-0"
-            text={"Note, batterie, pièces d'origine ou compatibles, avec ou sans boîte\u00a0: chaque occasion a sa radiographie, et certaines ont des accessoires offerts."}
-          />
-          <div className="hero-reveal [--reveal-order:1]">
-            <Link href="/boutique" className="btn btn-primary btn-deal">
-              Voir les occasions
-              <ArrowRightIcon size={18} />
-            </Link>
-          </div>
-        </RiseOnView>
-        {stage}
-      </div>
+      <StageBanner
+        titleId="deals-title"
+        eyebrow="Les occasions du moment"
+        title="Testées et décrites"
+        accent="pièce par pièce"
+        text={"Note, batterie, pièces d'origine ou compatibles, avec ou sans boîte\u00a0: chaque occasion a sa radiographie, et certaines ont des accessoires offerts."}
+        action={
+          <Link href="/boutique" className="btn btn-primary btn-deal">
+            Voir les occasions
+            <ArrowRightIcon size={18} />
+          </Link>
+        }
+        stage={stage}
+      />
     </section>
   );
 }

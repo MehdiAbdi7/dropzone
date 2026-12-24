@@ -1,0 +1,635 @@
+/* Les filtres d'une catégorie de la Boutique (24/12, features/shop/FilterPanel.tsx) : une barre de deux boutons sur téléphone, une
+   capsule au-dessus de la vitrine et des résultats sur tablette, un bloc à gauche des résultats sur PC. Les champs eux-mêmes
+   (`.filter-picker`, `.filter-trigger`) sont dans components.css, communs avec le Comptoir. */
+@layer components {
+  .shop-filters {
+    position: relative;
+    z-index: 10;
+  }
+  /* Les filtres et ce qu'ils montrent. En vitrine, et sur tablette et téléphone, l'un sous l'autre : cette boîte ne compte pas. */
+  .shop-layout {
+    display: contents;
+  }
+  /* Les grands blocs d'une catégorie (24/12, demande de Mehdi) : les filtres avec leurs résultats, et « Vous hésitez encore ? ».
+     Aussi larges que celui de la vitrine, bleus à gauche et rouges à droite comme le fond de la page, un néon en haut. */
+  .shop-panel {
+    --glow: var(--blue);
+    --pad: 0.625rem;
+    position: relative;
+    margin-inline: -0.5rem;
+    padding: 1rem var(--pad);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background:
+      radial-gradient(60% 90% at 0% 0%, color-mix(in srgb, var(--blue) 16%, transparent), transparent),
+      radial-gradient(60% 90% at 100% 100%, color-mix(in srgb, var(--red) 12%, transparent), transparent),
+      color-mix(in srgb, var(--surface) 55%, transparent);
+  }
+  .shop-panel > .window-tube {
+    right: 34%;
+    left: 34%;
+  }
+  .shop-layout.shop-panel {
+    display: block;
+  }
+  @media (max-width: 639px) {
+    .shop-panel > .shop-filters {
+      /* `space-y-5` de la boîte. */
+      margin-bottom: 0.75rem !important;
+    }
+    .shop-panel .filters-chips {
+      margin-top: 6px;
+    }
+  }
+  @media (min-width: 640px) {
+    .shop-panel {
+      --pad: 1rem;
+    }
+  }
+  /* Le titre du bloc des résultats : le retour, le nom de la catégorie, et la flèche qui ouvre les autres. */
+  .results-title {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .results-title > h2 {
+    min-width: 0;
+    flex: 1;
+  }
+  .results-category {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font: inherit;
+    font-size: clamp(1rem, 4.6vw, 1.5rem);
+    line-height: 1.2;
+    text-align: start;
+    cursor: pointer;
+  }
+  .results-category > .journey-back {
+    border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+    color: var(--blue-ink);
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .results-category:hover > .journey-back {
+    background: var(--blue);
+    color: var(--on-brand);
+  }
+  @media (min-width: 640px) {
+    .results-category {
+      width: auto;
+    }
+  }
+
+  /* La fenêtre des catégories : leurs photos, deux par ligne, le nom en entier. */
+  .category-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .category-tile {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.5rem 0.5rem 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface-2);
+    text-align: center;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .category-tile:is(:hover, [aria-current]) {
+    border-color: var(--blue-ink);
+  }
+  .category-tile:hover {
+    box-shadow: 0 0 22px -8px var(--blue);
+  }
+  .category-tile-art {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 0.5rem;
+  }
+  .category-tile-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .category-tile-name > svg {
+    flex: none;
+    color: var(--blue-ink);
+  }
+  .category-tile-count {
+    margin-top: 0.125rem;
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+  }
+
+  /* « Vous hésitez encore ? », de la même largeur que le bloc du dessus. */
+  .choice-help {
+    margin-block: 2rem 2.5rem;
+  }
+  #choice-help {
+    scroll-margin-top: 18rem;
+  }
+  .shop-results {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .results-head {
+    display: flex;
+    min-height: 2.25rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    /* Le titre caché (rien que pour les lecteurs d'écran) se place par rapport à cette ligne. */
+    position: relative;
+  }
+  .shop-pages {
+    margin-inline-start: auto;
+  }
+  /* Un filtre changé plus bas dans la page repart d'ici, sous l'en-tête. */
+  #results-title {
+    scroll-margin-top: calc(var(--spacing-header) + 1.5rem);
+  }
+
+  /* La rangée qui glisse (ProductSlides.tsx) : une page de 4 par arrêt. Le bord en plus laisse passer la lueur des cartes, que
+     `overflow` couperait ; l'écart entre deux pages est plus grand que lui, la suivante ne dépasse pas. */
+  .product-slides {
+    display: flex;
+    gap: 1.5rem;
+    margin: -0.75rem calc(-1 * var(--pad, 1rem));
+    padding: 0.75rem var(--pad, 1rem);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--pad, 1rem);
+    scroll-snap-type: x mandatory;
+  }
+  .product-slides > ul {
+    display: grid;
+    flex: 0 0 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  @media (min-width: 640px) {
+    .product-slides > ul {
+      gap: 1rem;
+    }
+  }
+  /* Deux grandes cartes par ligne : la photo est déjà large. */
+  @media (min-width: 640px) and (max-width: 767px) {
+    .product-slides {
+      --photo-ratio: 3 / 2;
+    }
+  }
+  @media (min-width: 768px) {
+    .product-slides > ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .product-slides > ul > li {
+    display: flex;
+    min-width: 0;
+  }
+  /* Une carte de résultat met sa photo en avant (24/12, demande de Mehdi) : la photo prend toute la hauteur que le texte laisse, la même
+     pour toute la rangée. Deux lignes communes aux cartes, la photo puis le texte ; une carte double en a une de plus, son nom. */
+  .shop-panel .product-slides > ul {
+    grid-auto-rows: 1fr auto;
+  }
+  .shop-panel .product-slides > ul > li {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shop-panel .product-slides .card {
+    /* Devant la classe `flex` de la carte. */
+    display: grid !important;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+  .shop-panel .product-slides[data-wide] > ul {
+    grid-auto-rows: auto 1fr auto;
+  }
+  .shop-panel .product-slides[data-wide] > ul > li {
+    grid-row: span 3;
+  }
+  .shop-panel .duo-side {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Sa hauteur au moins ; un `aspect-ratio` sur la boîte l'empêcherait de grandir. */
+  .shop-panel .card-photo {
+    margin-inline: -0.375rem;
+    aspect-ratio: auto;
+    container-type: inline-size;
+  }
+  /* Une carte étroite et haute : au-delà de cette hauteur, l'appareil ne grandit plus, il reste au milieu. */
+  .shop-panel .card-photo .stand {
+    max-height: 112cqi;
+    margin-block: auto;
+  }
+  .shop-panel .card-photo::before {
+    content: "";
+    display: block;
+    aspect-ratio: var(--photo-ratio, 1);
+  }
+  /* La copie de la page qui s'efface (ShopPageTransition) ne garde pas la position de la rangée : elle ne montre que la page vue. */
+  .shop-transition-layer .product-slides > :not([data-current]) {
+    display: none;
+  }
+  /* La pagination de la Boutique : dans une capsule comme les filtres, la page affichée allumée comme un néon. */
+  .shop-pages {
+    justify-content: center;
+    padding: 0;
+  }
+  .shop-pages > .page-numbers {
+    gap: 0.25rem;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--surface);
+  }
+  .shop-pages .page-number {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 99px;
+    font-variant-numeric: tabular-nums;
+  }
+  .shop-pages .page-number[aria-current="page"] {
+    box-shadow: 0 0 18px -2px color-mix(in srgb, var(--blue) 70%, transparent);
+  }
+  .shop-pages .page-arrow {
+    flex-shrink: 0;
+    border-color: transparent;
+    background: var(--surface-2);
+  }
+  /* Sur téléphone (24/12, demande de Mehdi) : en haut aussi, sur toute la largeur, sans les numéros. */
+  @media (max-width: 639px) {
+    .shop-pages .page-number:not(.page-arrow),
+    .shop-pages .page-numbers > [aria-hidden] {
+      display: none;
+    }
+    .shop-pages,
+    .shop-pages > .page-numbers {
+      width: 100%;
+    }
+    .shop-pages .page-arrow:last-child {
+      width: auto;
+      padding-inline: 1rem 0.75rem;
+    }
+    .shop-pages .page-arrow:last-child:not(:disabled) {
+      background: var(--blue);
+      color: var(--on-brand);
+    }
+    .shop-pages .page-arrow:active {
+      transform: scale(0.95);
+    }
+  }
+  .page-jump {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    justify-items: center;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+  .page-jump-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+  }
+  /* Le vrai choix est celui du téléphone : il couvre le texte, sans se voir. 16 px, sinon un iPhone zoome. */
+  .page-jump > select {
+    position: absolute;
+    inset: -0.25rem 0;
+    opacity: 0;
+    font-size: 1rem;
+  }
+  .page-jump:focus-within {
+    border-radius: 12px;
+    outline: 2px solid var(--blue-ink);
+  }
+  @media (min-width: 640px) {
+    .page-jump {
+      order: -1;
+      padding-inline: 0.75rem 0.25rem;
+      white-space: nowrap;
+    }
+    .page-jump > :not(:first-child) {
+      display: none;
+    }
+    .shop-pages > .page-numbers {
+      gap: 0.25rem;
+      padding: 2px;
+    }
+    .shop-pages .page-number {
+      width: 2rem;
+      height: 2rem;
+    }
+    .shop-pages .page-arrow {
+      width: auto;
+      padding-inline: 0.75rem;
+    }
+  }
+  .filter-group {
+    min-width: 0;
+  }
+  .filter-group .segmented {
+    width: 100%;
+  }
+  .filter-group .segmented > button {
+    padding-inline: 0.375rem;
+  }
+  .filter-group .segmented > :disabled {
+    opacity: 0.4;
+  }
+  .filter-clear {
+    min-height: 36px;
+    padding-inline: 4px;
+    color: var(--blue-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .filter-clear:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Téléphone : « Filtres et tri » et la marque, à la même taille. Dessous, sur téléphone et tablette, les choix en cours, chacun
+     avec sa croix ; sur PC, les croix sont dans le bloc. */
+  .shop-filters > .filters-capsule,
+  .filter-block {
+    display: none;
+  }
+  .filters-bar-open {
+    flex: 1 1 0;
+    padding-inline: 12px;
+  }
+  .filters-bar-count {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    margin-inline-start: auto;
+    border-radius: 99px;
+    background: var(--blue);
+    color: var(--on-brand);
+    font-size: 0.75rem;
+  }
+  .filters-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .filters-chips .chip > svg {
+    color: var(--red);
+  }
+
+  @media (min-width: 640px) {
+    .shop-filters > .filters-bar {
+      display: none;
+    }
+    .filters-capsule .filter-group-head {
+      display: none;
+    }
+    .filters-capsule .segmented > button {
+      min-height: 38px;
+      font-size: 0.8125rem;
+    }
+    /* Deux lignes : l'état et le tri, puis les champs. */
+    .shop-filters > .filters-capsule {
+      display: grid;
+      grid-auto-flow: row;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .filters-capsule > .filter-group {
+      grid-column: span 6;
+      order: -1;
+    }
+    .filters-capsule > .filter-picker {
+      grid-column: span 3;
+    }
+    .filters-capsule:has(> .filter-picker ~ .filter-picker ~ .filter-picker) > .filter-picker {
+      grid-column: span 2;
+    }
+    /* Un PC en a quatre : deux par ligne. */
+    .filters-capsule:has(> .filter-picker ~ .filter-picker ~ .filter-picker ~ .filter-picker) > .filter-picker {
+      grid-column: span 3;
+    }
+  }
+  @media (min-width: 768px) {
+    .filters-capsule:has(> .filter-group ~ .filter-group) > .filter-group {
+      grid-column: span 3;
+    }
+  }
+  /* La vitrine, dès que tout tient sur une ligne : les affiches gardent leur place. */
+  @media (min-width: 768px) {
+    .series-view:not([data-results]) .filters-capsule {
+      width: fit-content;
+      margin-inline: auto;
+      grid-auto-flow: column;
+      grid-template-columns: auto;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+    .series-view:not([data-results]) .filters-capsule > * {
+      grid-column: auto !important;
+    }
+  }
+  /* Tant que la place est comptée, le nom du champ s'efface : « Tous les usages » dit déjà de quoi il parle. */
+  @media (max-width: 1199px) {
+    .filters-capsule .filter-label {
+      display: none;
+    }
+    /* Grisé, il dit juste son nom : la consigne serait coupée. */
+    .filters-capsule .filter-trigger:disabled .filter-long {
+      display: none;
+    }
+    .filters-capsule .filter-trigger:disabled .filter-short {
+      display: inline;
+    }
+  }
+
+  /* Les champs l'un sous l'autre, dans le bloc et dans la fenêtre du téléphone : le nom au-dessus de la valeur, en entier. */
+  .filter-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .filter-stack > .filter-picker {
+    flex: none;
+  }
+  .filter-stack .filter-label {
+    display: block;
+  }
+  .filter-stack .filter-long {
+    display: inline;
+  }
+  .filter-stack .filter-short {
+    display: none;
+  }
+  .filter-stack .filter-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    /* La croix de l'état tombe sous celles des champs. */
+    padding-inline: 2px 6px;
+  }
+  .filter-stack .segmented > button {
+    min-height: 40px;
+    font-size: 0.8125rem;
+  }
+  /* Quatre valeurs (le tri) : deux par ligne. */
+  .filter-stack .segmented:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 22px;
+  }
+  .filter-stack .filter-trigger {
+    display: grid;
+    align-content: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 12px;
+    min-height: 60px;
+    padding: 8px 16px;
+    border-radius: 16px;
+    text-align: start;
+  }
+  .filter-stack .filter-label + span {
+    grid-area: 2 / 1;
+  }
+  .filter-stack .filter-chevron {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
+  /* Le tri ne filtre rien : un trait le sépare. */
+  .filter-stack > .filter-picker ~ .filter-group {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* PC, en recherche : les filtres à gauche, les produits à droite, sur la même ligne et centrés l'un par rapport à l'autre (24/12,
+     demande de Mehdi) ; les pages au-dessus. Un bloc plus haut que les cartes les étire. */
+  @media (min-width: 1024px) {
+    .shop-panel {
+      /* De combien le bloc dépasse la page de chaque côté. */
+      --out: 0px;
+      margin-inline: calc(-1 * var(--out));
+    }
+    .shop-layout.shop-panel {
+      --side: 17.5rem;
+      display: grid;
+      grid-template-columns: var(--side) minmax(0, 1fr);
+      gap: 0.75rem 1.5rem;
+    }
+    .shop-panel > .shop-results {
+      display: contents;
+    }
+    .shop-panel > .shop-results > * {
+      grid-column: 2;
+    }
+    /* Le titre et les pages, sur la même ligne. */
+    .shop-panel > .results-title {
+      grid-area: 1 / 1 / auto / -1;
+      justify-self: start;
+      margin: 0 !important;
+    }
+    .shop-panel > .shop-results > .results-head {
+      grid-row: 1;
+      justify-self: end;
+    }
+    .shop-panel > .shop-filters {
+      grid-area: 2 / 1;
+      align-self: center;
+      /* `space-y-5` de la boîte. */
+      margin: 0 !important;
+    }
+    .shop-panel > .shop-filters > :is(.filters-capsule, .filters-chips) {
+      display: none;
+    }
+    .filter-block {
+      position: relative;
+      display: block;
+      padding: 16px 16px 18px;
+      border-radius: 20px;
+      box-shadow: none;
+    }
+    .filter-block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+  }
+  /* Quatre produits par ligne, et de grandes cartes (24/12, demande de Mehdi) : les deux colonnes prennent la place libre sur les
+     côtés, la même largeur que la vitrine (`--width`, series-stage.css). */
+  @media (min-width: 80rem) {
+    .shop-layout.shop-panel,
+    .choice-help {
+      --out: calc((min(100vw - 48px, 1680px) - 1168px) / 2);
+      margin-inline: calc(-1 * var(--out));
+    }
+  }
+  @media (min-width: 90rem) {
+    .shop-layout.shop-panel {
+      --side: 18.5rem;
+    }
+  }
+  /* Un écran d'ordinateur portable : le bloc se resserre à la hauteur des cartes, et toute la section tient à l'écran. */
+  @media (min-width: 1024px) and (max-height: 53rem) {
+    .results-intro {
+      margin-top: -0.5rem;
+    }
+    .shop-layout.shop-panel {
+      padding-block: 0.625rem;
+      row-gap: 0.5rem;
+    }
+    .product-slides:not([data-wide]) {
+      --photo-ratio: 8 / 7;
+    }
+    .filter-block {
+      padding-block: 10px 12px;
+    }
+    .filter-block .filter-stack {
+      gap: 9px;
+    }
+    .filter-block .filter-group-head {
+      min-height: 26px;
+    }
+    .filter-block .filter-group-head > .filter-remove {
+      height: 26px;
+    }
+    .filter-block .filter-trigger {
+      min-height: 52px;
+      padding-block: 5px;
+    }
+    .filter-block .segmented > button {
+      min-height: 36px;
+    }
+  }
+}

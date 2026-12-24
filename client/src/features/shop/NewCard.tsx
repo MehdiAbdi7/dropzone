@@ -3,7 +3,6 @@ import { type Palette, swatchOf } from "@/config/colors";
 import AddToCartButton from "@/features/cart/AddToCartButton";
 import GiftList from "@/features/products/GiftList";
 import type { Variant } from "@/types/api";
-import BudgetNote from "./BudgetNote";
 import BuyAssurances from "./BuyAssurances";
 import SpecList from "./SpecList";
 import { type SpecRow, unitRows, withoutRows } from "./specRows";
@@ -11,7 +10,7 @@ import { type SpecRow, unitRows, withoutRows } from "./specRows";
 // La fiche d'un neuf scellé : la même mise en page que la carte d'une occasion (RefurbishedCard), fusionnée avec les
 // caractéristiques. Le prix et la pastille « Neuf scellé » (à la place de la note d'état), les détails du gérant, UN tableau de
 // caractéristiques, les articles offerts, puis l'ajout au panier tout en bas. Pas de phrase d'explication : des titres seulement.
-export default function NewCard({ variant, palette, specs = [], budgeted = true, options }: { variant: Variant; palette: Palette; specs?: SpecRow[]; budgeted?: boolean; options?: ReactNode }) {
+export default function NewCard({ variant, palette, specs = [], options }: { variant: Variant; palette: Palette; specs?: SpecRow[]; options?: ReactNode }) {
   const color = variant.options.Couleur;
   const swatch = color ? swatchOf(color, palette) : null;
   const own = unitRows(variant);
@@ -41,7 +40,6 @@ export default function NewCard({ variant, palette, specs = [], budgeted = true,
 
   return (
     <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-4 lg:py-3">
-      {budgeted ? <BudgetNote price={variant.price} /> : null}
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est en clair sur le bouton d'ajout au panier. */}
       {options ? (
         // Les choix (stockage…) dans le coin haut gauche, en face de « Neuf scellé ».

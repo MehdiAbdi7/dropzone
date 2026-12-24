@@ -1,53 +1,86 @@
-// Les filtres de la page Accessoires (refonte du 12/11), sans React : le type (Chargeurs,
-// Coques…) et la marque du type (Anker…), lus et écrits dans l'adresse pour qu'un lien copié
-// rouvre le même filtre. Tout vient du catalogue de l'API : rien n'est écrit pour un type précis.
+// Les filtres de la page Accessoires (refonte du 12/11, le même système que les appareils le 24/12), sans React : le type
+// (Chargeurs, Coques…), la marque (Anker…), le budget et l'ordre, lus et écrits dans l'adresse pour qu'un lien copié rouvre la
+// même liste. Tout vient du catalogue de l'API : rien n'est écrit pour un type précis.
+import { findLibraryLogo } from "@/config/brandLogos";
+import { type Budget, budgetFrom, budgetSearch, budgetShort, inBudget, nearestOutside } from "@/features/shop/budget";
+import type { PickerOption } from "@/features/shop/filterOptions";
+import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf } from "@/features/shop/results";
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
 
-export type AccessoryFilters = { type: string | null; maker: string | null };
+// `null` : pas choisi. Sans aucun choix, la page montre la vitrine des types.
+export type AccessoryFilters = { type: string | null; maker: string | null; budget: Budget | null; order: Order | null };
+export const NO_FILTER: AccessoryFilters = { type: null, maker: null, budget: null, order: null };
+// Tous les types ensemble : un choix comme un autre, il montre tout.
+export const ALL_TYPES = "tous";
 
-// Le filtre de l'adresse (`?type=coques&marque=samsung`). Un type inconnu du catalogue, ou une
-// marque que le type n'a pas, est ramené à « Tous » ou « Toutes » : jamais de page vide.
-export function readFilters(params: URLSearchParams, catalog: AccessoryCatalog): AccessoryFilters {
-  const type = catalog.types.find((one) => one.slug === params.get("type"));
-  if (!type) {
-    return { type: null, maker: null };
-  }
-  const maker = type.makers.find((one) => one.slug === params.get("marque"));
-  return { type: type.slug, maker: maker?.slug ?? null };
+export const isSearching = (filters: AccessoryFilters) => Object.values(filters).some((choice) => choice !== null);
+
+// Un choix change. Enlever le dernier filtre ne ramène pas à la vitrine (24/12, demande de Mehdi) : on voit tous les accessoires.
+// Seul « Tout effacer » y ramène.
+export function changeFilters(filters: AccessoryFilters, part: Partial<AccessoryFilters>): AccessoryFilters {
+  const next = { ...filters, ...part };
+  return isSearching(next) ? next : { ...next, type: ALL_TYPES };
 }
 
-export function filtersHref(categorySlug: string, filters: AccessoryFilters): string {
-  const params = new URLSearchParams();
-  if (filters.type) params.set("type", filters.type);
-  if (filters.type && filters.maker) params.set("marque", filters.maker);
-  const query = params.toString();
-  return `/boutique/${categorySlug}${query ? `?${query}` : ""}`;
+// Les accessoires qui répondent. Le budget et l'ordre jugent le prix écrit sur la carte ; une rupture passe après tout le reste.
+export function findAccessories(catalog: AccessoryCatalog, { type, maker, budget, order }: AccessoryFilters): AccessoryItem[] {
+  const found = catalog.products.filter((item) => (!type || type === ALL_TYPES || item.type === type) && (!maker || item.maker?.slug === maker) && (!budget || inBudget(item.minPrice, budget)));
+  return inOrder(found, order, (item) => item.minPrice).toSorted((a, b) => Number(b.inStock) - Number(a.inStock));
 }
 
-export function visibleProducts(catalog: AccessoryCatalog, filters: AccessoryFilters): AccessoryItem[] {
-  return catalog.products.filter(
-    (product) =>
-      (!filters.type || product.type === filters.type) && (!filters.maker || product.maker?.slug === filters.maker),
-  );
+// La marque affine en dernier : sans aucun résultat, elle laisse la place à « Toutes les marques ».
+export const keptMaker = (catalog: AccessoryCatalog, filters: AccessoryFilters): AccessoryFilters =>
+  filters.maker && findAccessories(catalog, filters).length === 0 ? { ...filters, maker: null } : filters;
+
+// Les filtres de l'adresse (`?type=coques&marque=samsung`). Un type inconnu du catalogue est ramené à « Tous ».
+export function readFilters(address: URLSearchParams, catalog: AccessoryCatalog): AccessoryFilters {
+  const type = [ALL_TYPES, ...catalog.types.map(({ slug }) => slug)].find((slug) => slug === address.get("type")) ?? null;
+  return keptMaker(catalog, { type, maker: address.get("marque"), budget: budgetFrom(address), order: orderFrom(address.get("tri")) });
 }
 
-export const SORT_OPTIONS = [
-  { value: null, label: "Notre ordre", detail: "", logoUrl: null },
-  { value: "prix-croissant", label: "Prix croissant", detail: "", logoUrl: null },
-  { value: "prix-decroissant", label: "Prix décroissant", detail: "", logoUrl: null },
-];
-
-// `sort` null : l'ordre du catalogue. `toSorted` rend une copie, la liste reçue ne bouge pas.
-export function sortProducts(products: AccessoryItem[], sort: string | null): AccessoryItem[] {
-  if (!sort) return products;
-  const direction = sort === "prix-decroissant" ? -1 : 1;
-  return products.toSorted((a, b) => (a.minPrice - b.minPrice) * direction);
+export function filtersHref(categorySlug: string, { type, maker, budget = null, order }: Partial<AccessoryFilters>, page = 1): string {
+  const query = new URLSearchParams({
+    ...(type ? { type } : {}),
+    ...(maker ? { marque: maker } : {}),
+    ...(order ? { tri: orderOf(order).step } : {}),
+    ...(page > 1 ? { page: String(page) } : {}),
+  });
+  const filters = budgetSearch(query.toString(), budget);
+  return `/boutique/${categorySlug}${filters ? `?${filters}` : ""}`;
 }
 
-// Les marques du filtre « Marque » : celles du type choisi. Aucune sur « Tous », ni pour un type
-// sans marque (les verres incassables) : la rangée n'est alors pas affichée.
-export function makersOf(catalog: AccessoryCatalog, type: string | null) {
-  return catalog.types.find((one) => one.slug === type)?.makers ?? [];
+const makersOf = (catalog: AccessoryCatalog) => [...new Map(catalog.types.flatMap(({ makers }) => makers).map((maker) => [maker.slug, maker])).values()];
+
+// Les filtres en cours, chacun avec ce qu'il faut changer pour l'enlever. L'ordre de départ ne filtre rien ; le type a son propre
+// champ, toujours visible.
+export function appliedFilters(catalog: AccessoryCatalog, { maker, budget, order }: AccessoryFilters): Applied<AccessoryFilters>[] {
+  return [
+    ...(maker ? [{ label: makersOf(catalog).find(({ slug }) => slug === maker)?.name ?? maker, without: { maker: null } }] : []),
+    ...(budget ? [{ label: budgetShort(budget), without: { budget: null } }] : []),
+    ...(isStartOrder(order) ? [] : [{ label: orderOf(order).label, without: { order: null } }]),
+  ];
+}
+
+// Les listes ne proposent que ce qui a un résultat, avec son nombre. Le type passe avant la marque : elle ne change pas ses nombres.
+export function typeOptions(catalog: AccessoryCatalog, filters: AccessoryFilters): PickerOption[] {
+  const line = (value: string | null, label: string) => ({ value, label, detail: String(findAccessories(catalog, { ...filters, type: value, maker: null }).length), logoUrl: null });
+  return [line(null, "Tous les types"), ...catalog.types.map(({ slug, name }) => line(slug, name)).filter((option) => option.detail !== "0" || option.value === filters.type)];
+}
+
+// Vide quand aucun accessoire n'a de marque (les verres incassables) : le champ ne s'affiche pas.
+export function makerOptions(catalog: AccessoryCatalog, filters: AccessoryFilters): PickerOption[] {
+  const count = (maker: string | null) => String(findAccessories(catalog, { ...filters, maker }).length);
+  const makers = makersOf(catalog)
+    // Sans logo choisi dans le back-office, celui de la bibliothèque s'il existe.
+    .map(({ slug, name, logoUrl }) => ({ value: slug, label: name, detail: count(slug), logoUrl: logoUrl ?? findLibraryLogo(name) }))
+    .filter((option) => option.detail !== "0");
+  return makers.length === 0 ? [] : [{ value: null, label: "Toutes les marques", detail: count(null), logoUrl: null }, ...makers];
+}
+
+// Rien ne rentre dans le budget : le prix le plus proche.
+export function nearestPrice(catalog: AccessoryCatalog, { budget, ...filters }: AccessoryFilters): number | null {
+  if (!budget) return null;
+  return nearestOutside(findAccessories(catalog, { ...filters, budget: null, maker: null }).map((item) => item.minPrice), budget);
 }
 
 // « 25 W » et « 45 W » donnent « 25 ou 45 W » ; sans unité commune, les valeurs entières.

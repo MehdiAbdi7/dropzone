@@ -1,21 +1,21 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
-import type { ShelfArt } from "@/features/shop/ChoiceHelp";
-import type { AccessoryCatalog } from "@/types/api";
+import { type ComponentProps, Suspense } from "react";
 import AccessoryBrowser from "./AccessoryBrowser";
 
-function Reader({ catalog, shelf }: { catalog: AccessoryCatalog; shelf: ShelfArt }) {
-  return <AccessoryBrowser catalog={catalog} shelf={shelf} search={useSearchParams()} />;
+type Props = Omit<ComponentProps<typeof AccessoryBrowser>, "address">;
+
+function Reader(props: Props) {
+  return <AccessoryBrowser {...props} address={useSearchParams()} />;
 }
 
-// La page des accessoires, filtrée selon l'adresse. Le HTML préparé d'avance (05/12) montre tous les accessoires : le
+// La page des accessoires, filtrée selon l'adresse. Le HTML préparé d'avance (05/12) montre la vitrine des types : le
 // navigateur applique ensuite les filtres de l'adresse.
-export default function AccessoryFromAddress({ catalog, shelf }: { catalog: AccessoryCatalog; shelf: ShelfArt }) {
+export default function AccessoryFromAddress(props: Props) {
   return (
-    <Suspense fallback={<AccessoryBrowser catalog={catalog} shelf={shelf} search={new URLSearchParams()} />}>
-      <Reader catalog={catalog} shelf={shelf} />
+    <Suspense fallback={<AccessoryBrowser {...props} address={new URLSearchParams()} />}>
+      <Reader {...props} />
     </Suspense>
   );
 }

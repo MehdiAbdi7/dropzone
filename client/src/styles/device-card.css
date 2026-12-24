@@ -1,0 +1,264 @@
+@layer components {
+  /* La carte d'un résultat de la Boutique (DeviceCard.tsx, 24/12, demandes de Mehdi) : des ronds de couleur sur la carte, et une carte
+     double quand on montre le neuf et l'occasion. */
+  .device-card {
+    position: relative;
+  }
+  .card-photo {
+    position: relative;
+    aspect-ratio: 4 / 3;
+  }
+  .device-body {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    text-align: center;
+  }
+  /* Le lien qui rend cliquable toute la carte ou sa moitié. Les ronds et le bouton d'une couleur passent devant. */
+  .device-open {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+  }
+  .device-body:has(> .device-open) {
+    position: static;
+  }
+  /* Le bouton passe devant ce lien, pour sentir la souris. */
+  .device-open + .btn {
+    z-index: 3;
+  }
+  /* Le sélecteur de variante (VariantStepper) : une barre bleue sur toute la largeur, une flèche ronde à chaque bout. */
+  .variant-stepper {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    container-type: inline-size;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    margin-block: 2px;
+    padding: 2px;
+    border: 1px solid color-mix(in srgb, var(--blue) 55%, transparent);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--blue) 14%, transparent);
+  }
+  .variant-stepper > p {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .variant-stepper > p > span {
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+  .variant-stepper > button {
+    position: relative;
+    display: grid;
+    width: 1.625rem;
+    height: 1.625rem;
+    flex: none;
+    place-items: center;
+    border-radius: 99px;
+    background: var(--blue);
+    color: var(--on-brand);
+    cursor: pointer;
+    transition:
+      background-color 150ms,
+      transform 150ms;
+  }
+  .variant-stepper > button:active {
+    transform: scale(0.9);
+  }
+  @media (hover: hover) {
+    .variant-stepper > button:hover {
+      background: var(--blue-hover);
+      box-shadow: 0 0 12px -1px color-mix(in srgb, var(--blue) 80%, transparent);
+    }
+  }
+  /* Au doigt : plus grand que le rond qu'on voit. */
+  .variant-stepper > button::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+  /* Barre étroite : « Variante 20/20 » tient encore en entier. */
+  @container (max-width: 10.5rem) {
+    .variant-stepper > p {
+      font-size: 0.6875rem;
+      letter-spacing: -0.01em;
+    }
+    .variant-stepper > button {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+    .stepper-of {
+      font-size: 0;
+    }
+    .stepper-of::after {
+      content: "/";
+      font-size: 0.6875rem;
+    }
+  }
+  /* Sur la page du produit : à côté du titre du choix, en plus grand ; au téléphone, dessous et sur toute la largeur. */
+  @media (min-width: 640px) {
+    fieldset .variant-stepper {
+      width: 16rem;
+      margin-block: 0;
+    }
+    fieldset .variant-stepper > p {
+      font-size: 0.9375rem;
+    }
+    fieldset .variant-stepper > button {
+      width: 2rem;
+      height: 2rem;
+    }
+  }
+  .device-price {
+    width: 100%;
+    margin-top: auto;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--line);
+  }
+  .device-price > p {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  /* Les ronds de la page des couleurs, en plus petit. Au doigt, chacun se touche plus large qu'il n'est dessiné. */
+  .device-colors {
+    display: flex;
+    max-width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .device-colors .viewer-dots {
+    position: relative;
+    z-index: 3;
+    justify-content: center;
+    gap: 8px 10px;
+    margin: 0;
+    padding-block: 3px;
+  }
+  .device-colors .viewer-dot {
+    width: 20px;
+    height: 20px;
+  }
+  .device-colors .viewer-dot::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+  }
+  .device-colors .viewer-dot[aria-checked="true"] {
+    box-shadow: 0 0 0 2px rgb(51 88 255 / 0.8);
+  }
+
+  /* L'eau d'une couleur à l'autre dessine la photo à la place de la vraie, avec de quoi étaler son ombre. */
+  .stand-photo > .viewer-ripple {
+    inset: -14px;
+  }
+  .stand-photo:has(> .viewer-ripple) > img {
+    visibility: hidden;
+  }
+
+  /* On n'en a pas dans cette couleur. */
+  .device-none {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+  .card-photo {
+    transition: filter 0.3s;
+  }
+  /* Éteint : presque noir sur le thème sombre, gris et pâle sur le clair. */
+  [data-off] .card-photo {
+    filter: grayscale(0.85) opacity(0.45);
+  }
+  [data-theme="dark"] [data-off] .card-photo {
+    filter: grayscale(0.7) brightness(0.45);
+  }
+  [data-off] .badge {
+    opacity: 0.55;
+  }
+
+  /* La carte double : le modèle et ses couleurs en haut, communs aux deux moitiés, puis neuf à gauche et occasion à droite. Le même
+     fond que les autres cartes, sans trait ni lueur entre les deux (24/12, demande de Mehdi). */
+  .device-duo {
+    display: grid;
+    width: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: clip;
+  }
+  .duo-head {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.625rem 0.75rem 0;
+    text-align: center;
+  }
+  .duo-side {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+  /* Le côté qu'on n'a pas : une ombre qui arrive en douceur depuis le milieu et depuis le haut, pour ne pas dessiner de bord. */
+  .duo-side[data-off]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--from, 90deg), transparent, var(--shade, rgb(70 80 120 / 0.14)) 35%);
+    mask-image: linear-gradient(transparent, #000 30%);
+    pointer-events: none;
+  }
+  [data-theme="dark"] .duo-side {
+    --shade: rgb(4 5 12 / 0.6);
+  }
+  .duo-side[data-state="new"] {
+    --from: 270deg;
+  }
+  @media (min-width: 640px) {
+    .duo-side {
+      gap: 0.75rem;
+      padding: 0.75rem;
+    }
+  }
+  /* Assez large : le nom de la couleur et les ronds sur une seule ligne, pour que tout tienne à l'écran. */
+  @media (min-width: 80rem) {
+    .duo-head .device-colors {
+      flex-direction: row;
+      gap: 0.75rem;
+    }
+  }
+
+  /* Une carte double prend la place de deux. */
+  .product-slides[data-wide] {
+    --photo-ratio: 5 / 4;
+  }
+  .product-slides[data-wide] > ul > li {
+    grid-column: span 2;
+  }
+}

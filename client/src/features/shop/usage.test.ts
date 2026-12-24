@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BrandSeries, SeriesSummary } from "@/types/api";
-import { filterByUsage, hasUsages, matchesUsage } from "./usage";
-
-const series = (name: string, usages?: string[]) => ({ name, slug: name, usages }) as SeriesSummary;
-const groups: BrandSeries[] = [
-  { brand: { name: "HP", slug: "hp", logoUrl: null }, series: [series("Omen", ["Gaming"]), series("EliteBook", ["Bureautique professionnelle", "Ultraportable"])] },
-  { brand: { name: "Dell", slug: "dell", logoUrl: null }, series: [series("Latitude", ["Bureautique professionnelle"])] },
-];
+import { matchesUsage, usageFrom } from "./usage";
 
 describe("le tri des PC par usage", () => {
   it("range chaque usage des fiches dans un des quatre choix", () => {
@@ -17,15 +10,9 @@ describe("le tri des PC par usage", () => {
     expect(matchesUsage(null, null)).toBe(true);
   });
 
-  it("garde les séries qui ont un PC de cet usage, et les marques qui ont de telles séries", () => {
-    const gaming = filterByUsage(groups, "gaming");
-    expect(gaming.map((group) => group.brand.slug)).toEqual(["hp"]);
-    expect(gaming[0].series.map((one) => one.name)).toEqual(["Omen"]);
-    expect(filterByUsage(groups, null)).toEqual(groups);
-  });
-
-  it("ne propose pas le tri quand l'API ne donne aucun usage", () => {
-    expect(hasUsages(groups)).toBe(true);
-    expect(hasUsages([{ ...groups[0], series: [series("Omen")] }])).toBe(false);
+  it("ignore un usage inconnu dans l'adresse", () => {
+    expect(usageFrom("gaming")).toBe("gaming");
+    expect(usageFrom("n-importe-quoi")).toBeNull();
+    expect(usageFrom(null)).toBeNull();
   });
 });

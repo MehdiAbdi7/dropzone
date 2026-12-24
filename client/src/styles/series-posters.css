@@ -434,15 +434,8 @@
     display: flex;
     max-height: 70svh;
     flex-direction: column;
-    border: 1px solid var(--line);
-    border-bottom: 0;
-    border-radius: 20px 20px 0 0;
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: 0 -16px 48px rgb(10 11 20 / 0.28);
-  }
-  [data-theme="dark"] .picker-panel {
-    box-shadow: 0 -16px 48px rgb(0 0 0 / 0.5);
+    border-bottom-width: 0;
+    border-radius: 26px 26px 0 0;
   }
   @media (min-width: 768px) {
     .picker-panel {
@@ -452,8 +445,8 @@
       left: 50%;
       width: min(28rem, calc(100vw - 32px));
       max-height: 70svh;
-      border-bottom: 1px solid var(--line);
-      border-radius: 20px;
+      border-bottom-width: 1px;
+      border-radius: 24px;
       transform: translate(-50%, -50%);
     }
   }
@@ -462,7 +455,8 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 12px 8px 20px;
+    gap: 12px;
+    padding: 18px 20px 10px;
   }
   .picker-list {
     overflow-y: auto;

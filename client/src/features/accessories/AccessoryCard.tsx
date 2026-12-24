@@ -1,46 +1,20 @@
-import CardPrice from "@/components/ui/CardPrice";
-import StandPhoto from "@/components/ui/StandPhoto";
+import ProductCard from "@/features/products/ProductCard";
 import type { AccessoryItem } from "@/types/api";
 import { accessoryHint } from "./filters";
 
-// La carte d'un accessoire (refonte du 12/11) : un bouton qui ouvre la fenêtre d'achat, pas un
-// lien (on règle et on ajoute sans quitter la page). Depuis le 04/12 (demande de Mehdi), elle a l'habillage
-// des cartes de « Notre sélection » (ProductCard avec `deco`) : décor néon, photo encadrée, marque, nom,
-// ce qu'on choisira (« De 20 à 100 W ») et le prix sous un trait, « À partir de » quand il varie.
-export default function AccessoryCard({ item, onOpen }: { item: AccessoryItem; onOpen: () => void }) {
+// La carte d'un accessoire : celle de « Nos derniers arrivages » (24/12, demande de Mehdi : la même partout), mais elle ouvre la
+// fenêtre d'achat au lieu de la fiche : on règle et on ajoute sans quitter la page. Sous le nom, ce qu'on choisira (« De 20 à 100 W »).
+export default function AccessoryCard({ item, category, onOpen }: { item: AccessoryItem; category: { name: string; slug: string }; onOpen: () => void }) {
+  const hint = accessoryHint(item);
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="card neon-deco backdrop-blur-none group flex w-full flex-col gap-2 p-2 text-start transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]"
-    >
-      <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-[var(--card-photo-bg)]">
-        <StandPhoto src={item.image} alt="" sizes="(min-width: 1024px) 240px, 45vw" backdrop={<div aria-hidden="true" className="card-neon" />} />
-        {!item.inStock ? <span className="badge badge-out absolute top-2 left-2">Rupture</span> : null}
-      </span>
-      <span className="flex w-full flex-1 flex-col gap-1 pb-0.5 sm:px-1">
-        {item.maker ? <span className="text-[0.7rem] font-semibold text-ink-muted sm:text-xs">{item.maker.name}</span> : null}
-        <span className="line-clamp-3 font-display text-[0.8rem] leading-snug font-bold sm:line-clamp-2 sm:text-[0.95rem] sm:group-hover:text-blue-ink">
-          {item.name}
-        </span>
-        {accessoryHint(item) ? (
-          <span className="flex pt-0.5">
-            <span className="max-w-full truncate rounded-md border border-line px-1.5 py-0.5 text-[0.65rem] font-semibold text-ink-muted sm:text-[0.7rem]">
-              {accessoryHint(item)}
-            </span>
-          </span>
-        ) : null}
-        {/* Le prix, séparé par un trait et toujours en bas : les cartes d'une rangée s'alignent. */}
-        <span className="mt-auto block pt-1.5 sm:pt-2">
-          <span className="block border-t border-line pt-1.5 sm:pt-2">
-            {item.inStock ? (
-              <CardPrice label={item.hasRange ? "À partir de" : "Prix"} price={item.minPrice} />
-            ) : (
-              <span className="text-sm text-ink-muted">Bientôt de retour</span>
-            )}
-          </span>
-        </span>
-      </span>
-    </button>
+    <ProductCard
+      product={{ ...item, brand: item.maker?.name ?? null, category, hasNew: true, hasRefurbished: false }}
+      chips={hint ? [hint] : []}
+      sizes="(min-width: 640px) 330px, 46vw"
+      priceLabel={item.hasRange ? "À partir de" : "Prix"}
+      deco
+      eager
+      onOpen={onOpen}
+    />
   );
 }

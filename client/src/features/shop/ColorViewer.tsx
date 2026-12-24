@@ -4,13 +4,14 @@ import Image from "next/image";
 import { Stand } from "@/components/ui/StandPhoto";
 import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
-import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import ViewerHeader from "./ViewerHeader";
-import { type Palette, swatchOf } from "@/config/colors";
+import type { Palette } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import {
   alternatives,
   isAvailable,
+  offerVariants,
   requestedVariant,
   startIndex,
   type ViewerParams,
@@ -21,11 +22,11 @@ import {
 } from "./colorViewerRules";
 import { kindIcon } from "./colors";
 import type { JourneyCondition } from "./journey";
-import { colorVariants } from "./variantChoice";
 import { galleryOf, shownMedia } from "./variantMediaRules";
 import VariantMediaStrip, { MediaLightbox, ZoomButton } from "./VariantMediaStrip";
-import { priceOutOfBudget } from "./budget";
+import { inBudget } from "./budget";
 import { useBudget } from "./useBudget";
+import ColorDots from "./ColorDots";
 import ColorRipple from "./ColorRipple";
 import SoldOutColor from "./SoldOutColor";
 import ViewerOffers from "./ViewerOffers";
@@ -75,7 +76,9 @@ export default function ColorViewer({
     return Boolean(one?.photoUrl) && !isAvailable(one, condition);
   };
 
-  const [start] = useState(() => startIndex(colors, condition, params));
+  const [start] = useState(() =>
+    startIndex(colors, condition, params, (name) => !budget || offerVariants(product, name, condition).some((variant) => inBudget(variant.price, budget))),
+  );
   const [index, setIndex] = useState(start);
   // En stock : ses offres sont à côté de la photo. Ce n'est pas un état à part : il se déduit de la couleur montrée.
   const available = colors.length > 0 && isAvailable(colors[index], condition);
@@ -197,23 +200,12 @@ export default function ColorViewer({
     }
   }
 
-  function onDotsKey(event: KeyboardEvent<HTMLElement>) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const next = wrapIndex(colors.length, index, event.key === "ArrowRight" ? 1 : -1);
-    pick(next);
-    dotRefs.current[next]?.focus();
-  }
-
   if (colors.length === 0) {
     return null;
   }
 
   const color = colors[index];
-  const swatch = (name: string) => swatchOf(name, palette) ?? "#888888";
   const others = alternatives(colors, condition, index);
-  // Une couleur dont aucun appareil en stock ne rentre dans le budget est grisée, pas cachée.
-  const outOfBudget = (name: string) => priceOutOfBudget(colorVariants(product, name, condition).filter((variant) => variant.stock > 0).map((variant) => variant.price), budget);
   // Les photos et la story sous le téléphone sont celles d'UN appareil : la variante choisie (`shownReference`).
   const main = color.photoUrl ? stagePhoto(color.photoUrl) : null;
   const media = shownMedia(product.variants, shownReference);
@@ -271,37 +263,13 @@ export default function ColorViewer({
 
           {/* Les couleurs, toujours sous la photo. Une seule couleur : rien à choisir. */}
           {colors.length > 1 ? (
-            <div className="viewer-dots" role="radiogroup" aria-label="Couleur" onKeyDown={onDotsKey}>
-              {colors.map((one, i) => {
-                const off = !isAvailable(one, condition);
-                // Le nombre de variantes de cette couleur, sur le rond, façon notification (18/12).
-                const variants = one[condition]?.count ?? 0;
-                return (
-                  <button
-                    key={one.name}
-                    ref={(element) => {
-                      dotRefs.current[i] = element;
-                    }}
-                    type="button"
-                    role="radio"
-                    aria-checked={i === index}
-                    aria-label={`${one.name}${off ? ", indisponible" : ""}${variants ? `, ${variants} variante${variants > 1 ? "s" : ""}` : ""}`}
-                    title={one.name}
-                    tabIndex={i === index ? 0 : -1}
-                    data-dim={off ? "" : undefined}
-                    className={`viewer-dot ${outOfBudget(one.name) ? "out-of-budget" : ""}`}
-                    style={{ backgroundColor: swatch(one.name) }}
-                    onClick={() => pick(i)}
-                  >
-                    {variants > 0 ? (
-                      <span className="viewer-dot-count" aria-hidden="true">
-                        {variants}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
+            <ColorDots
+              colors={colors.map((one) => ({ name: one.name, off: !isAvailable(one, condition), count: one[condition]?.count }))}
+              current={index}
+              palette={palette}
+              dots={dotRefs}
+              onPick={pick}
+            />
           ) : null}
 
           {/* Sous le téléphone : les photos et la story de la variante. */}
@@ -331,7 +299,6 @@ export default function ColorViewer({
               condition={condition}
               others={others.map((other) => ({ color: colors[other.index], index: other.index }))}
               photoOf={(one) => photoOf(colors.indexOf(one))}
-              outOfBudget={outOfBudget}
               onPick={(target) => {
                 pick(target);
                 // La carte cliquée disparaît : le focus va sur le rond de la couleur choisie, et la photo revient à l'écran

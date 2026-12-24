@@ -1,10 +1,10 @@
 // La visionneuse des variantes (05/12, demande de Mehdi), sans React. Sur un PC ou une tablette la couleur compte peu : on
 // glisse entre nos variantes en stock, neuves ou d'occasion, et tout suit la variante affichée (la couleur n'en est qu'une
 // information). Les smartphones gardent la visionneuse de couleurs (colorViewerRules.ts).
-import { formatPrice } from "@/lib/format";
 import { DEVICE_KINDS, OPTION_ORDER_BY_KIND } from "@/config/catalog";
 import { orderedEntries } from "@/lib/format";
 import type { ProductDetail, ProductKind, Variant } from "@/types/api";
+import { type Budget, inBudget } from "./budget";
 import type { ViewerParams } from "./colorViewerRules";
 import { kindIcon } from "./colors";
 import type { JourneyCondition } from "./journey";
@@ -38,8 +38,9 @@ export function deckOf(variants: Variant[], condition: JourneyCondition): Varian
 const first = (param: string | string[] | undefined) => (Array.isArray(param) ? param[0] : param);
 
 // Où l'on démarre : la variante de l'adresse (lien d'une story), sinon l'état de l'adresse ou le premier qui a du stock
-// (le neuf d'abord), puis la première variante de la couleur demandée. Un lien périmé n'ouvre jamais une page vide.
-export function startDeck(variants: Variant[], params: ViewerParams): { condition: JourneyCondition; index: number } {
+// (le neuf d'abord), puis la première variante de la couleur demandée, sinon la moins chère qui rentre dans le budget. Un lien
+// périmé n'ouvre jamais une page vide.
+export function startDeck(variants: Variant[], params: ViewerParams, budget: Budget | null = null): { condition: JourneyCondition; index: number } {
   const reference = first(params.variante);
   const asked = variants.find((variant) => variant.reference === reference && variant.stock > 0);
   const etat = first(params.etat);
@@ -49,8 +50,9 @@ export function startDeck(variants: Variant[], params: ViewerParams): { conditio
     (deckOf(variants, "new").length > 0 || deckOf(variants, "refurbished").length === 0 ? "new" : "refurbished");
   const deck = deckOf(variants, condition);
   const color = first(params.couleur) ?? first(params.preview);
-  const found = deck.findIndex((variant) => (asked ? variant.reference === asked.reference : variant.options.Couleur === color));
-  return { condition, index: Math.max(found, 0) };
+  const wanted = asked ? deck.indexOf(asked) : color === undefined ? -1 : deck.findIndex((variant) => variant.options.Couleur === color);
+  const affordable = budget ? deck.findIndex((variant) => inBudget(variant.price, budget)) : -1;
+  return { condition, index: Math.max(wanted === -1 ? affordable : wanted, 0) };
 }
 
 export function variantTitle(condition: JourneyCondition, index: number, count: number): string {
@@ -63,32 +65,6 @@ export function variantLine(variant: Variant, kind: ProductKind): string {
   const others = Object.fromEntries(Object.entries(variant.options).filter(([label]) => label !== "Couleur"));
   return orderedEntries(others, OPTION_ORDER_BY_KIND[kind])
     .map(([label, value]) => `${label} ${value}`)
-    .join(" · ");
-}
-
-// Sous « Occasion 1 sur 2 » (14/12) : ce qui change d'un appareil à l'autre, sur une ligne, visible sans descendre.
-export function unitLine(variant: Variant): string {
-  return withState([variant.options.Stockage], variant);
-}
-
-// La même ligne pour un PC ou une tablette (23/12, demande de Mehdi) : la RAM et le stockage toujours, le reste (processeur, carte
-// graphique, couleur…) seulement quand une autre variante du choix en a un différent.
-export function deckLine(variant: Variant, deck: Variant[], kind: ProductKind): string {
-  const kept = orderedEntries(variant.options, OPTION_ORDER_BY_KIND[kind]).filter(
-    ([label]) => label === "RAM" || label === "Stockage" || deck.some((other) => other.options[label] !== variant.options[label]),
-  );
-  return withState(kept.map(([label, value]) => (label === "RAM" ? `RAM ${value}` : value)), variant);
-}
-
-// Les options, puis la note, la batterie et le prix. Une valeur absente n'est pas écrite.
-function withState(options: (string | undefined)[], variant: Variant): string {
-  return [
-    ...options,
-    typeof variant.grade === "number" ? `${variant.grade}/10` : null,
-    typeof variant.batteryHealth === "number" ? `Batterie ${variant.batteryHealth} %` : null,
-    formatPrice(variant.price),
-  ]
-    .filter(Boolean)
     .join(" · ");
 }
 

@@ -1,5 +1,3 @@
-import type { BrandSeries, SeriesSummary } from "@/types/api";
-
 // Le tri des PC portables par usage (14/12) : les valeurs « Usage » des fiches, regroupées en quatre choix. `slug` est
 // ce qui s'écrit dans l'adresse (`?usage=gaming`).
 export const USAGE_GROUPS = [
@@ -12,20 +10,7 @@ export const USAGE_GROUPS = [
 // Le choix lu dans l'adresse ; `null` (tous les usages) pour une valeur absente ou inconnue.
 export const usageFrom = (slug: string | null): string | null => (USAGE_GROUPS.some((group) => group.slug === slug) ? slug : null);
 
-export const usageLabel = (slug: string | null) => USAGE_GROUPS.find((group) => group.slug === slug)?.label ?? null;
-
 export function matchesUsage(value: string | null | undefined, slug: string | null): boolean {
   if (!slug) return true;
   return USAGE_GROUPS.some((group) => group.slug === slug && group.values.includes(value ?? ""));
 }
-
-const inUsage = (series: SeriesSummary, slug: string | null) => !slug || (series.usages ?? []).some((value) => matchesUsage(value, slug));
-
-// Les séries de cet usage ; une marque qui n'en a aucune disparaît.
-export function filterByUsage(groups: BrandSeries[], slug: string | null): BrandSeries[] {
-  if (!slug) return groups;
-  return groups.map((group) => ({ ...group, series: group.series.filter((series) => inUsage(series, slug)) })).filter((group) => group.series.length > 0);
-}
-
-export const hasUsages = (groups: BrandSeries[]) => groups.some((group) => group.series.some((series) => (series.usages ?? []).length > 0));
-

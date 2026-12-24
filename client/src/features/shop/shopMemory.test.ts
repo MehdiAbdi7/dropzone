@@ -1,5 +1,34 @@
-import { describe, expect, it } from "vitest";
-import { boutiqueLinkHref, isRememberable, safeResumeHref } from "./shopMemory";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { boutiqueLinkHref, forgetResults, isRememberable, rememberResults, resultsHref, safeResumeHref } from "./shopMemory";
+
+describe("le retour aux résultats d'une recherche", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const results = "/boutique/ordinateurs-portables?usage=gaming&max=200000";
+
+  it("ne vaut que pour la page ouverte depuis les résultats", () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("window", {
+      sessionStorage: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value), removeItem: (key: string) => kept.delete(key) },
+    });
+    expect(resultsHref("/produits/omen/couleurs")).toBeNull();
+    rememberResults("/produits/omen/couleurs?etat=occasion&variante=R1", results);
+    expect(resultsHref("/produits/omen/couleurs")).toBe(results);
+    // La page où l'on choisit Neuf ou Occasion, et un autre produit, gardent leur retour habituel.
+    expect(resultsHref("/produits/omen")).toBeNull();
+    expect(resultsHref("/produits/legion/couleurs")).toBeNull();
+    // Une adresse d'un autre site n'est jamais suivie.
+    rememberResults("/produits/omen", "//autre-site.com");
+    expect(resultsHref("/produits/omen")).toBeNull();
+    forgetResults();
+    expect(resultsHref("/produits/omen/couleurs")).toBeNull();
+  });
+
+  it("un stockage bloqué ne casse rien", () => {
+    vi.stubGlobal("window", { get sessionStorage() { throw new Error("bloqué"); } });
+    expect(() => rememberResults("/produits/omen", results)).not.toThrow();
+    expect(resultsHref("/produits/omen")).toBeNull();
+  });
+});
 
 describe("isRememberable", () => {
   it("retient la boutique, ses pages et les fiches produit", () => {

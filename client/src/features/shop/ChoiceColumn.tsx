@@ -1,15 +1,11 @@
-"use client";
-
 import Link from "next/link";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { SpecGlyph } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import { formatPrice } from "@/lib/format";
-import { priceOutOfBudget } from "./budget";
 import type { ChoiceColumnData } from "./choiceColumns";
 import { glowColor, specIcon } from "./series";
-import { useBudget } from "./useBudget";
 
 // Une colonne de l'affiche de choix (05/11), au style d'une colonne de l'affiche de la série
 // (PosterColumn) : l'image sur la lueur, le titre, les lignes, le prix et « Choisir ». Sans
@@ -24,8 +20,6 @@ export default function ChoiceColumn({
   priority: boolean;
 }) {
   const off = column.href === null;
-  const budget = useBudget();
-  const outOfBudget = !off && priceOutOfBudget(column.prices ?? [], budget);
   const body = (
     <>
       <div className="poster-photo relative w-full">
@@ -104,7 +98,6 @@ export default function ChoiceColumn({
           {column.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
-          {outOfBudget ? <p className="budget-text font-semibold">Hors de votre budget</p> : null}
         </div>
       )}
     </>
@@ -121,7 +114,7 @@ export default function ChoiceColumn({
     );
   }
   return (
-    <div className={`${className} poster-column-linked neon-deco ${outOfBudget ? "out-of-budget" : ""}`}>
+    <div className={`${className} poster-column-linked neon-deco`}>
       <Link href={column.href!} className="poster-link" aria-label={`${column.badge ? CONDITION_LABELS[column.badge === "new" ? "new" : "refurbished"] : column.title} : ${column.title}`} />
       {body}
     </div>

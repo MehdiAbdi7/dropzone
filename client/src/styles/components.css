@@ -83,6 +83,75 @@
       transform: translateX(330%);
     }
   }
+  /* Le bouton d'une carte de produit (24/12, demande de Mehdi : « on ne sent pas la souris dessus ») : au survol il se soulève et
+     s'éclaire, une flèche arrive et un éclat le traverse une seule fois. Appuyé, il s'enfonce, au doigt aussi. */
+  .btn-go {
+    position: relative;
+    overflow: hidden;
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      color 150ms,
+      transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1),
+      box-shadow 200ms;
+  }
+  .btn-go > span {
+    position: relative;
+    transition: transform 200ms;
+  }
+  .btn-go > span::after {
+    /* Le texte vide après la barre : un lecteur d'écran ne lit pas la flèche. */
+    content: "→" / "";
+    position: absolute;
+    left: calc(100% + 0.4em);
+    opacity: 0;
+    transform: translateX(-0.6em);
+    transition:
+      opacity 200ms,
+      transform 200ms;
+  }
+  .btn-go::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 0.45) 50%, transparent 80%);
+    transform: translateX(-130%);
+    pointer-events: none;
+  }
+  .btn-go:active {
+    transform: scale(0.96);
+  }
+  @media (hover: hover) {
+    .btn-go:not(:active):hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 18px -4px rgb(51 88 255 / 0.85);
+    }
+    .btn-go.btn-deal:not(:active):hover {
+      box-shadow: 0 6px 18px -4px rgb(255 46 77 / 0.85);
+    }
+    .btn-go.btn-outline:not(:active):hover {
+      box-shadow: none;
+    }
+    .btn-go:hover > span {
+      transform: translateX(-0.6em);
+    }
+    .btn-go:hover > span::after {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .btn-go:hover::after {
+      transform: translateX(330%);
+      transition: transform 650ms ease-out;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-go.btn-go {
+      transform: none;
+    }
+  }
   /* Le léger halo des boutons pleins, seulement sur fond sombre. */
   .brand-dark .btn-primary,
   [data-theme="dark"] .btn-primary {
@@ -948,18 +1017,6 @@
       10px 12px 28px -20px transparent;
     backdrop-filter: blur(14px);
   }
-  /* La fenêtre d'achat d'un accessoire (04/12) : la même lueur rouge et bleue que la capsule ; le décor néon
-     des cartes est posé sur son cadre intérieur. */
-  .accessory-window {
-    border: 1px solid color-mix(in srgb, var(--blue-ink) 30%, var(--line));
-    background:
-      radial-gradient(22rem 14rem at 0 0, transparent, transparent 70%),
-      radial-gradient(22rem 14rem at 100% 100%, transparent, transparent 70%),
-      var(--surface);
-    box-shadow:
-      -18px 24px 60px -30px transparent,
-      18px 24px 60px -30px transparent;
-  }
   @media (min-width: 640px) {
     .filter-capsule {
       max-width: 100%;
@@ -975,6 +1032,28 @@
     /* À sa taille, mais il se resserre s'il manque de place : la capsule dépassait de l'écran vers 640 px (23/12). */
     .filter-picker {
       flex: 0 1 auto;
+    }
+  }
+  /* Avec le budget, tous les champs ont la même largeur, celle du plus long (24/12). Sur téléphone, `flex: 1 1 0` suffit. */
+  @media (min-width: 640px) {
+    .filter-capsule:has(.budget-trigger) {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+    }
+  }
+  /* Téléphone : le nom d'une marque se lit en entier, quitte à l'écrire plus petit (24/12). 0.66em : la largeur d'une lettre
+     grasse, comptée large. 3.5rem : les marges, les écarts et la flèche du bouton. */
+  @media (max-width: 639px) {
+    .filter-picker {
+      container-type: inline-size;
+    }
+    .filter-picker .filter-trigger {
+      gap: 6px;
+      padding-inline: 10px;
+    }
+    .filter-value {
+      font-size: clamp(0.625rem, calc((100cqw - var(--room, 3.5rem) - var(--logo)) / (var(--chars) * 0.66)), 1em);
     }
   }
   .filter-trigger {
@@ -996,65 +1075,38 @@
   .filter-trigger:hover {
     border-color: var(--ink-muted);
   }
+  /* Rien à choisir pour l'instant : la série, tant qu'il n'y a pas de marque (24/12). */
+  .filter-trigger:disabled {
+    border-color: var(--line);
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
   .filter-trigger[aria-expanded="true"],
   .filter-trigger[data-active] {
     border-color: var(--blue-ink);
     color: var(--blue-ink);
   }
-  /* Le budget dans la barre des étapes (17/12) : une petite pastille, et un lien sous le message « hors budget ». */
-  .budget-pill {
-    display: inline-flex;
-    max-width: 100%;
-    min-height: 36px;
-    align-items: center;
-    gap: 6px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface) 82%, transparent);
-    backdrop-filter: blur(6px);
-    color: var(--ink);
-    font-size: 0.75rem;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-  }
   /* Le même style que « Marque » (17/12, demande de Mehdi) : le fond des autres filtres, seuls le texte, l'icône et le
      contour sont verts, un vert éteint mêlé à l'encre du thème pour rester lisible en clair comme en sombre. */
-  .budget-pill,
-  .budget-link,
   .budget-trigger.filter-trigger,
   .budget-trigger.filter-trigger .filter-label {
     color: color-mix(in srgb, #4f9274 70%, var(--ink));
   }
-  .budget-pill,
   .budget-trigger.filter-trigger,
   .budget-trigger.filter-trigger:hover,
   .budget-trigger.filter-trigger[aria-expanded="true"] {
     border-color: color-mix(in srgb, #4f9274 75%, var(--surface));
   }
-  .budget-pill,
   .budget-trigger.filter-trigger {
     background: var(--surface);
   }
-  /* Petit téléphone : sans la flèche, la marque à côté garde son nom en entier. */
-  @media (max-width: 639px) {
-    .budget-trigger.filter-trigger .filter-chevron {
-      display: none;
-    }
-    .budget-trigger.filter-trigger {
-      padding-inline: 10px;
-    }
+  /* Tout ce qui parle du budget est vert (18/12, demande de Mehdi) : le bouton et la fenêtre où l'on règle le budget
+     (fourchette cochée, champ en saisie, titre). */
+  .window.budget-dialog {
+    --glow: #2f8f63;
   }
-  /* Tout ce qui parle du budget est vert (18/12, demande de Mehdi) : les mentions « hors budget », la note en tête de
-     fiche, et la fenêtre où l'on règle le budget (fourchette cochée, champ en saisie, titre). */
-  .budget-text,
   .budget-dialog h2 {
     color: color-mix(in srgb, #4f9274 70%, var(--ink));
-  }
-  .budget-note {
-    border-color: color-mix(in srgb, #4f9274 75%, var(--surface));
-    background: color-mix(in srgb, #4f9274 14%, var(--surface));
   }
   .budget-dialog .chip:hover {
     border-color: #4f9274;
@@ -1073,61 +1125,6 @@
     background: #2f6b4f;
     color: #fff;
   }
-  @media (max-width: 1023px) {
-    /* Même encombrement que les autres boutons de la barre : l'icône, et « Budget » écrit dessous. */
-    .budget-pill {
-      width: 48px;
-      height: 44px;
-      flex-direction: column;
-      justify-content: center;
-      gap: 1px;
-      padding: 0;
-      border-radius: 12px;
-    }
-    .budget-word {
-      font-size: 0.625rem;
-      line-height: 1;
-    }
-  }
-  .journey-budget {
-    flex: none;
-  }
-  @media (max-width: 1023px) {
-    .journey-budget {
-      order: 1;
-    }
-    .journey-budget ~ .journey-route {
-      order: 2;
-    }
-  }
-  /* Sur téléphone, le bouton prend de la place au titre de l'étape : tout se resserre, et sur les plus petits écrans le
-     chevron s'efface (les barres de progression, juste dessous, ouvrent le même « Votre parcours »). */
-  @media (max-width: 639px) {
-    .journey-row:has(.journey-budget) {
-      gap: 8px;
-    }
-    .journey-row:has(.journey-budget) :is(.journey-back, .journey-route) {
-      width: 36px;
-      height: 36px;
-    }
-    .journey-row:has(.journey-budget) .journey-title {
-      font-size: 0.875rem;
-    }
-    .budget-pill {
-      width: 44px;
-    }
-  }
-  @media (max-width: 359px) {
-    .journey-row:has(.journey-budget) .journey-route {
-      display: none;
-    }
-  }
-  .budget-link {
-    min-height: 32px;
-    font-weight: 700;
-    text-decoration: underline;
-    cursor: pointer;
-  }
   .filter-label {
     display: none;
     font-size: 0.6875rem;
@@ -1140,6 +1137,52 @@
     .filter-label {
       display: inline;
     }
+  }
+  /* Le texte d'un champ : en entier, ou raccourci quand la place est comptée (téléphone ; tablette aussi pour le budget). */
+  .filter-short {
+    display: none;
+  }
+  @media (max-width: 639px) {
+    .filter-long {
+      display: none;
+    }
+    .filter-short {
+      display: inline;
+    }
+  }
+  @media (max-width: 1023px) {
+    .budget-trigger .filter-long {
+      display: none;
+    }
+    .budget-trigger .filter-short {
+      display: inline;
+    }
+  }
+  /* Un choix fait (24/12, demande de Mehdi) : une croix à la place de la flèche l'enlève, sans ouvrir la liste. */
+  .filter-remove {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 99px;
+    /* Le rouge de la marque (24/12, demande de Mehdi). */
+    color: var(--red);
+    cursor: pointer;
+  }
+  .filter-remove:hover {
+    background: color-mix(in srgb, var(--red) 16%, transparent);
+  }
+  .filter-picker > .filter-remove {
+    position: absolute;
+    top: calc(50% - 16px);
+    inset-inline-end: 6px;
+  }
+  .filter-picker:has(> .filter-remove) {
+    --room: 4.25rem;
+  }
+  .filter-picker:has(> .filter-remove) > .filter-trigger {
+    padding-inline-end: 42px;
   }
   .filter-chevron {
     margin-inline-start: auto;
@@ -1168,10 +1211,71 @@
     box-shadow: 0 24px 50px -16px rgb(0 0 0 / 0.35);
     overscroll-behavior: contain;
   }
-  .filter-list {
+  /* La pagination numérotée (Pagination.tsx) : la page affichée est pleine, en bleu. Sur un petit téléphone, les numéros se
+     serrent pour rester sur une ligne. */
+  .pagination {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .page-numbers {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .page-number {
+    display: inline-flex;
+    width: 2.25rem;
+    min-width: 0;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      background-color 120ms,
+      color 120ms;
+  }
+  .page-number:hover:not(:disabled, [aria-current]) {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .page-number[aria-current="page"] {
+    background: var(--blue);
+    color: var(--on-brand);
+  }
+  .page-arrow {
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .page-number:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .filter-list {
+    display: grid;
     gap: 2px;
+  }
+  /* Dans une fenêtre, deux colonnes : toutes les marques se voient sans défiler. Le petit menu du parcours n'en a qu'une. */
+  @media (min-width: 640px) {
+    .window .filter-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 8px;
+    }
+    .window .filter-option-all {
+      grid-column: 1 / -1;
+    }
   }
   .filter-option {
     display: flex;
@@ -1213,16 +1317,9 @@
     font-weight: 500;
     color: var(--ink-muted);
   }
-  /* La feuille du bas du téléphone prend les couleurs du thème (celle du sélecteur de modèles
-     est toujours sombre, posée sur une affiche). */
   /* Avec le décor néon (05/12), la feuille reste ancrée en bas : `.neon-deco` la repasserait en `relative`. */
   .picker-panel.neon-deco {
     position: absolute;
-  }
-  .picker-panel.is-themed {
-    border-color: var(--line);
-    background: var(--surface);
-    color: var(--ink);
   }
 
   /* Le parcours d'achat (25/11) : une carte sobre en tête des pages d'un appareil. Pas d'overflow
@@ -1647,10 +1744,4 @@
   background-position:
     var(--bar-x) calc(100% - 1px),
     50% calc(100% - 1px);
-}
-
-/* Hors du budget du client (17/12) : grisé, jamais caché ni bloqué. */
-.out-of-budget {
-  opacity: 0.45;
-  filter: grayscale(1);
 }

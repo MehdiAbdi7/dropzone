@@ -22,7 +22,7 @@ export type JourneyContext = {
 };
 
 // L'état et la couleur se lisent sur le produit déjà chargé par la page : la page les passe.
-export type StaticChoices = Partial<Record<"condition" | "color" | "type", JourneyChoice[]>>;
+export type StaticChoices = Partial<Record<"condition" | "color", JourneyChoice[]>>;
 
 const ALL_LABELS: Record<JourneyStepKey, string> = {
   category: "Voir toutes les catégories",
@@ -57,9 +57,9 @@ function useStepChoices(step: JourneyStep, context: JourneyContext, staticChoice
   switch (step.key) {
     case "condition":
     case "color":
-    case "type":
       return { choices: staticChoices[step.key] ?? [], status: "ready" as const };
-    // La dernière étape des accessoires n'est jamais « faite » : elle n'a pas de liste.
+    // Les étapes des accessoires ne sont jamais « faites » dans la barre : pas de liste.
+    case "type":
     case "article":
       return { choices: [], status: "ready" as const };
     case "category":

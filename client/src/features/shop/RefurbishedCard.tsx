@@ -9,7 +9,6 @@ import { partOrigin } from "./dealLabels";
 import DeviceDiagram from "./DeviceDiagram";
 import { diagramKindOf } from "./diagramShapes";
 import { zonesOf } from "./diagramZones";
-import BudgetNote from "./BudgetNote";
 import BuyAssurances from "./BuyAssurances";
 import ConditionPills from "./ConditionPills";
 import SpecList from "./SpecList";
@@ -25,6 +24,7 @@ export default function RefurbishedCard({
   kind,
   palette,
   specs = [],
+  options,
   action,
   roomy = false,
 }: {
@@ -33,6 +33,8 @@ export default function RefurbishedCard({
   palette: Palette;
   // Les caractéristiques du modèle, à fondre dans la carte (modelSpecs).
   specs?: SpecRow[];
+  // Les puces des autres appareils (UnitPicker), en tête de carte comme le stockage d'un neuf.
+  options?: ReactNode;
   // Un autre bouton en bas de la carte (l'accueil, 30/11 : « Voir l'appareil ») ; sans lui, l'ajout au panier de cet appareil.
   action?: ReactNode;
   // Sur ordinateur, une carte plus grande : le schéma des deux téléphones, le texte et le tableau (18/12, remarque de Mehdi :
@@ -72,23 +74,23 @@ export default function RefurbishedCard({
     <article
       className={`card neon-deco flex flex-col gap-4 px-4 py-5 lg:gap-2 lg:px-5 lg:py-2.5`}
     >
-      <BudgetNote price={variant.price} />
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
           La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
           Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}
-      {details || typeof variant.grade === "number" ? (
+      {options || details || typeof variant.grade === "number" ? (
         // La note remonte à côté du schéma seulement quand elle est seule : un texte passerait sous le schéma.
-        <header className={`flex items-start justify-between gap-2 lg:gap-3 ${details ? "" : "lg:-mb-12"}`}>
-          <div className="min-w-0 max-lg:space-y-1.5">
+        <header className={`flex items-start justify-between gap-2 lg:gap-3 ${options || details ? "" : "lg:-mb-12"}`}>
+          <div className={`min-w-0 ${options ? "flex-1 space-y-2" : "max-lg:space-y-1.5"}`}>
+            {options}
             {/* Sous lg, la place à gauche de la note restait vide (20/12) : la couleur et le stockage de cet appareil (l'état
                 est déjà en pastille sous le nom du modèle), puis son résumé.
                 Sur ordinateur, le schéma remonte à cet endroit. */}
-            <p className="font-display font-bold leading-tight lg:hidden">{summary || CONDITION_LABELS.refurbished}</p>
+            {options ? null : <p className="font-display font-bold leading-tight lg:hidden">{summary || CONDITION_LABELS.refurbished}</p>}
             {state}
             {details ? <p className="break-words font-semibold max-lg:mt-1">{details}</p> : null}
           </div>
           {typeof variant.grade === "number" ? (
-            <GradeBadge grade={variant.grade} />
+            <GradeBadge key={variant.reference} grade={variant.grade} />
           ) : null}
         </header>
       ) : (
@@ -108,8 +110,9 @@ export default function RefurbishedCard({
         </div>
       ) : null}
 
-      {/* La barre d'achat ne flotte que dans ce bloc (`.buy-dock`) : elle ne couvre jamais ce qui est au-dessus. */}
-      <div className="flex flex-col gap-4 lg:contents">
+      {/* La barre d'achat ne flotte que dans ce bloc (`.buy-dock`) : elle ne couvre jamais ce qui est au-dessus. `key` : un autre
+          appareil repart de zéro (jauge, panier), mais la puce qu'on vient de choisir reste sous le clavier. */}
+      <div key={variant.reference} className="flex flex-col gap-4 lg:contents">
         <div
           className={`grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] ${roomy ? "lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-5" : "lg:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] lg:gap-4"}`}
         >

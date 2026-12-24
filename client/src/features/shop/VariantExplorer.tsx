@@ -14,19 +14,21 @@ import ProductFacts from "./ProductFacts";
 import { ProductJourney } from "./ProductJourney";
 import RefurbishedCard from "./RefurbishedCard";
 import { modelSpecs } from "./specRows";
+import UnitPicker from "./UnitPicker";
+import { useBudget } from "./useBudget";
 import { useSwipe } from "./useSwipe";
 import VariantMediaStrip, { MediaLightbox, ZoomButton } from "./VariantMediaStrip";
 import ViewerHeader from "./ViewerHeader";
-import VariantSwitcher from "./VariantSwitcher";
 import { galleryOf, shownMedia } from "./variantMediaRules";
-import { deckLine, deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
+import { deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
 // La page d'un PC ou d'une tablette (05/12, demande de Mehdi) : la visionneuse de la boutique, mais on glisse entre les
 // VARIANTES en stock et non entre les couleurs. La grande photo est celle du produit ; dessous, les photos et la story de la
 // variante affichée, son titre, sa couleur, sa configuration et son prix ; à côté (dessous sur téléphone), sa fiche complète.
 // Les règles (ordre, départ, textes, adresse) sont dans variantViewerRules.ts.
 export default function VariantExplorer({ product, palette, params }: { product: ProductDetail; palette: Palette; params: ViewerParams }) {
-  const [view, setView] = useState(() => ({ ...startDeck(product.variants, params), direction: 1 as 1 | -1 }));
+  const budget = useBudget();
+  const [view, setView] = useState(() => ({ ...startDeck(product.variants, params, budget), direction: 1 as 1 | -1 }));
   // Neuf ou Occasion est choisi avant cette page (18/12) : l'état est celui de l'adresse, il ne change plus ici.
   const { condition } = view;
   const deck = deckOf(product.variants, condition);
@@ -56,6 +58,8 @@ export default function VariantExplorer({ product, palette, params }: { product:
   }
 
   const startSwipe = useSwipe(go);
+  // Les puces, comme le stockage d'un neuf : dans l'en-tête de la fiche qu'elles changent.
+  const options = deck.length > 1 ? <UnitPicker units={deck} current={view.index} onPick={(index) => show(index, index < view.index ? -1 : 1)} /> : undefined;
 
   function onKey(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "ArrowLeft") go(-1);
@@ -107,13 +111,13 @@ export default function VariantExplorer({ product, palette, params }: { product:
               ) : null}
             </div>
 
-            {/* Juste sous la photo : la configuration sur une ligne (avec plusieurs variantes, VariantSwitcher la donne), puis les photos et la story de CETTE variante. */}
+            {/* Juste sous la photo : la configuration sur une ligne, puis les photos et la story de CETTE variante. */}
             {current ? (
               <div className="viewer-unit">
                 <p className="viewer-name sr-only" aria-live="polite">
                   {title}
                 </p>
-                {deck.length === 1 ? <p className="viewer-text">{variantLine(current, product.category.kind)}</p> : null}
+                <p className="viewer-text">{variantLine(current, product.category.kind)}</p>
                 {condition === "new" ? <p className="viewer-text">{current.stock} en stock</p> : null}
               </div>
             ) : (
@@ -127,14 +131,12 @@ export default function VariantExplorer({ product, palette, params }: { product:
           </div>
 
           <div className="viewer-info">
-            {current ? <VariantSwitcher name="Variante" index={view.index} count={deck.length} detail={deckLine(current, deck, product.category.kind)} onStep={go} /> : null}
             {current ? (
-              // `key` : changer de variante repart d'une fiche neuve (quantité, défilement).
-              <div key={current.reference} className="viewer-offers">
+              <div className="viewer-offers">
                 {condition === "new" ? (
-                  <NewCard variant={current} palette={palette} specs={specs} />
+                  <NewCard variant={current} palette={palette} specs={specs} options={options} />
                 ) : (
-                  <RefurbishedCard variant={current} kind={product.category.kind} palette={palette} specs={specs} />
+                  <RefurbishedCard variant={current} kind={product.category.kind} palette={palette} specs={specs} options={options} />
                 )}
               </div>
             ) : null}

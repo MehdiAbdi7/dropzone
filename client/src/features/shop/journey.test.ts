@@ -253,27 +253,11 @@ describe("un PC ou une tablette (visionneuse des variantes, 05/12)", () => {
 
 // Les accessoires (19/12) : Catégorie, Type, Article.
 describe("accessoryJourney", () => {
-  const category = { name: "Accessoires", slug: "accessoires" };
-  const chargers = { name: "Chargeurs", slug: "chargeurs" };
-
-  it("sans type choisi : étape 2 sur 3, retour à la boutique", () => {
-    const steps = accessoryJourney(category, null, 4);
+  it("la vitrine des types : étape 2 sur 3, retour à la boutique", () => {
+    const steps = accessoryJourney({ name: "Accessoires", slug: "accessoires" });
     expect(steps.map((step) => step.label)).toEqual(["Catégorie", "Type", "Article"]);
     expect(steps.map((step) => step.status)).toEqual(["done", "current", "todo"]);
     expect(journeyProgress(steps).kicker).toBe("ÉTAPE 2 SUR 3");
-    expect(journeyBackHref(steps)).toBe("/boutique");
-  });
-
-  it("dans un type : étape 3 sur 3, retour vers les types", () => {
-    const steps = accessoryJourney(category, chargers, 4);
-    expect(steps.map((step) => step.value)).toEqual(["Accessoires", "Chargeurs", "À choisir"]);
-    expect(journeyProgress(steps).kicker).toBe("ÉTAPE 3 SUR 3");
-    expect(journeyBackHref(steps)).toBe("/boutique/accessoires");
-  });
-
-  it("un seul type : pas d'étape Type", () => {
-    const steps = accessoryJourney(category, null, 1);
-    expect(steps.map((step) => step.key)).toEqual(["category", "article"]);
     expect(journeyBackHref(steps)).toBe("/boutique");
   });
 });

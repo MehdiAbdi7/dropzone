@@ -1,5 +1,5 @@
-// Le filtre par budget (17/12) : le client donne un minimum, un maximum ou les deux, et la Boutique ne propose que les
-// séries qui ont un appareil en stock dedans. Plus loin (affiche, fiche), ce qui est hors budget est grisé, pas caché.
+// Le budget (17/12) : le client donne un minimum, un maximum ou les deux. La Boutique ne montre que les appareils en stock
+// dedans (deviceSearch.ts, 24/12) ; le catalogue du comptoir, les séries qui en ont un (`filterByBudget`).
 import { formatPrice } from "@/lib/format";
 import type { BrandSeries, SeriesSummary } from "@/types/api";
 
@@ -16,17 +16,7 @@ export function makeBudget(minText: string | null, maxText: string | null): Budg
 
 export const inBudget = (price: number, budget: Budget) => (budget.min === null || price >= budget.min) && (budget.max === null || price <= budget.max);
 
-// Vrai quand il y a des prix et qu'aucun ne rentre : c'est ce qui grise. Sans prix (épuisé), rien à dire.
-export const priceOutOfBudget = (prices: number[] | undefined, budget: Budget | null): boolean =>
-  budget !== null && prices !== undefined && prices.length > 0 && !prices.some((price) => inBudget(price, budget));
-
-// Pourquoi ce prix est hors budget ; null quand il rentre (ou sans budget).
-export function budgetGap(price: number, budget: Budget | null): string | null {
-  if (!budget || inBudget(price, budget)) return null;
-  return budget.max !== null && price > budget.max ? `${formatPrice(price - budget.max)} au-dessus de votre budget` : "Moins cher que votre minimum";
-}
-
-export const seriesPrices = (series: SeriesSummary): number[] => series.prices ?? (series.fromPrice === null ? [] : [series.fromPrice]);
+const seriesPrices = (series: SeriesSummary): number[] => series.prices ?? (series.fromPrice === null ? [] : [series.fromPrice]);
 
 export function filterByBudget(groups: BrandSeries[], budget: Budget | null): BrandSeries[] {
   if (!budget) return groups;
@@ -42,7 +32,8 @@ export function nearestOutside(prices: number[], budget: Budget): number | null 
 }
 
 export function budgetLabel({ min, max }: Budget): string {
-  if (min !== null && max !== null) return `${formatPrice(min)} à ${formatPrice(max)}`;
+  // « DA » une seule fois : le texte tient en entier dans son champ.
+  if (min !== null && max !== null) return `${formatPrice(min).replace(/\s*DA$/, "")} à ${formatPrice(max)}`;
   return max !== null ? `Jusqu'à ${formatPrice(max)}` : `Dès ${formatPrice(min ?? 0)}`;
 }
 

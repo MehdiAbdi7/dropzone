@@ -3,22 +3,27 @@
 import PageTitle from "@/components/ui/PageTitle";
 import RisingSubtitle from "@/features/home/RisingSubtitle";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import type { Palette } from "@/config/colors";
-import { type Budget, budgetLabel, budgetSearch, filterByBudget, inBudget, nearestOutside, seriesPrices } from "@/features/shop/budget";
-import BudgetPicker from "@/features/shop/BudgetPicker";
-import { OTHERS } from "@/features/shop/filterOptions";
+import type { CategoryOption } from "@/features/shop/categoryOptions";
+import { allDevices, brandOptions, changeSearch, findDevices, type FoundDevice, isSearching, type Match, type Need, NO_NEED, type Search, searchQuery, seriesOptions, settle } from "@/features/shop/deviceSearch";
+import { deviceBrandOptions, OTHERS } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
 import ModelCard from "@/features/shop/ModelCard";
 import { CategoryJourney } from "@/features/shop/ProductJourney";
 import ChoiceHelp from "@/features/shop/ChoiceHelp";
+import { hasParade, isParade, paradeOf } from "@/features/shop/parade";
+import ResultsIntro from "@/features/shop/ResultsIntro";
+import ResultsTitle from "@/features/shop/ResultsTitle";
 import SeriesCover from "@/features/shop/SeriesCover";
 import SeriesStage from "@/features/shop/SeriesStage";
-import { setBudget, useBudget } from "@/features/shop/useBudget";
-import { formatPrice } from "@/lib/format";
+import ShopLayout from "@/features/shop/ShopLayout";
+import ProductSlides from "@/features/shop/ProductSlides";
+import { backToResults } from "@/features/shop/ResultList";
+import { BOUTIQUE_HOME } from "@/features/shop/shopMemory";
 import type { BrandSeries, Category, ProductCard } from "@/types/api";
-import { brandAfter, brandChoices, usageChoices } from "@/features/shop/shopFilters";
-import { filterByUsage, hasUsages, usageLabel } from "@/features/shop/usage";
+import DeviceFilters from "./DeviceFilters";
+import DeviceResults from "./DeviceResults";
 import { brandSlugFromPath, pickBrand, tabTitle } from "./tiles";
 
 // Hors du composant : le titre de l'onglet est un effet sur le document, pas un état de React.
@@ -34,97 +39,73 @@ function setTabTitle(parts: string[]) {
 // `history.pushState`, et la marque affichée se relit dans l'adresse (`usePathname`) : un lien
 // copié ouvre la bonne marque, et le bouton « précédent » ramène à la marque d'avant.
 // « Autres » : les produits de la catégorie sans marque, en grille de modèles.
+// Deux façons de chercher (24/12, demande de Mehdi) : sans filtre, la vitrine des séries, pour qui sait ce qu'il cherche ;
+// dès qu'un filtre ou un ordre est choisi, les appareils qui répondent, toutes marques ensemble (deviceSearch.ts). La marque est
+// le dernier champ : elle affine, elle ne décide plus de ce qu'on voit.
+// Les smartphones n'ont plus de vitrine (24/12, idée de Mehdi) : leur page s'ouvre sur un modèle à la fois, série après série
+// (parade.ts). Une série choisie dans son champ garde les flèches chez elle ; les boutons du bas mènent à ses voisines.
 export default function DeviceBrowser({
   category,
+  categories,
   groups,
   others,
   palette,
-  usage,
+  need,
+  page,
 }: {
   category: Category;
+  // Les catégories de la fenêtre des résultats.
+  categories: CategoryOption[];
   groups: BrandSeries[];
   others: ProductCard[];
   palette: Palette;
-  // Le tri par usage (PC portables, 14/12), lu dans l'adresse ; `null` : tous.
-  usage: string | null;
+  // Ce que le client cherche et la page des résultats (24/12), lus dans l'adresse.
+  need: Need;
+  page: number;
 }) {
   const pathname = usePathname();
   const wanted = brandSlugFromPath(pathname, category.slug);
-  const budget = useBudget();
-  const affordable = (list: ProductCard[], wantedBudget: Budget | null) => (wantedBudget ? list.filter((product) => inBudget(product.minPrice, wantedBudget)) : list);
-  const extras = affordable(others, budget);
-  // Les produits sans marque n'ont pas d'usage : ils sortent du tri.
-  const showOthers = !usage && wanted === OTHERS && others.length > 0;
-  const byUse = filterByUsage(groups, usage);
-  const shown = filterByBudget(byUse, budget);
-  // La marque de l'adresse reste affichée même sans série de ce tri ; sinon la première qui en a.
-  const group = showOthers ? undefined : pickBrand(wanted && wanted !== OTHERS ? groups : shown.length > 0 ? shown : groups, wanted);
-  const series = shown.find((one) => one.brand.slug === group?.brand.slug)?.series ?? [];
-  const byUsage = category.kind === "laptop" && hasUsages(groups);
-  const search = budgetSearch(usage ? `usage=${usage}` : "", budget);
-  const query = search ? `?${search}` : "";
-  const seriesHref = (slug: string) => `/boutique/${category.slug}/${group?.brand.slug}/${slug}${query}`;
-  const current = showOthers ? OTHERS : group?.brand.slug;
-  const currentName = showOthers ? "Autres" : group?.brand.name;
+  const devices = useMemo(() => allDevices(groups, others), [groups, others]);
+  // Rien en stock (ou une API pas encore à jour) : pas de recherche possible, la vitrine reste.
+  const showcase = !hasParade(category.kind);
+  const searching = devices.length > 0 && (!showcase || isSearching(need));
+  // La marque et la série de l'adresse ; en recherche, celles qui n'ont pas de résultat s'effacent.
+  const asked: Search = { ...need, brand: wanted };
+  const search = searching ? settle(devices, asked) : asked;
+  const parade = searching && isParade(category.kind, search);
+  const all = parade ? paradeOf(findDevices(devices, { ...search, series: null }), devices, search.order) : searching ? findDevices(devices, search) : [];
+  const found = parade && search.series ? all.filter(({ series }) => series === search.series) : all;
 
-  const brandOptions = brandChoices(groups, usage, budget, usage ? 0 : extras.length);
+  // La vitrine : une marque à la fois, la première tant que l'adresse n'en nomme pas.
+  const showOthers = !searching && wanted === OTHERS && others.length > 0;
+  const group = searching || showOthers ? undefined : pickBrand(groups, wanted);
+  const current = searching ? search.brand : showOthers ? OTHERS : (group?.brand.slug ?? null);
+  const seriesName = (device: FoundDevice) => groups.find((one) => one.brand.slug === device.brand)?.series.find((one) => one.slug === device.series)?.name;
+  const nameOf = (slug: string | null) => (slug === OTHERS ? "Autres" : groups.find((one) => one.brand.slug === slug)?.brand.name);
+  const currentName = nameOf(current);
   // Le parcours : une marque n'est « choisie » que si l'adresse la nomme.
-  const chosenBrand = showOthers ? { name: "Autres", slug: OTHERS } : wanted && group ? group.brand : null;
+  const chosenBrand = wanted && current && currentName ? { name: currentName, slug: current } : null;
+  const brands = searching ? brandOptions(groups, devices, search) : deviceBrandOptions(groups, others.length);
 
-  // Ce que la page dit quand elle a changé de marque toute seule ; affiché tant qu'on regarde cette marque-là.
-  const [notice, setNotice] = useState<{ text: string; to: string; from: { slug: string; name: string } } | null>(null);
-  const nameOf = (slug: string) => groups.find((one) => one.brand.slug === slug)?.brand.name ?? "Autres";
-
-  // L'adresse d'une marque avec ses filtres. `null` : la page de la catégorie, sans marque nommée.
-  function address(brand: string | null, nextUsage: string | null, nextBudget: Budget | null) {
-    const filters = budgetSearch(nextUsage ? `usage=${nextUsage}` : "", nextBudget);
-    const path = `/boutique/${category.slug}${brand ? `/${brand}` : ""}`;
-    return filters ? `${path}?${filters}` : path;
+  // L'adresse d'une recherche : la marque dans le chemin, le reste derrière. Sans marque, la page de la catégorie.
+  function address(next: Search, nextPage = 1) {
+    const filters = searchQuery(next, nextPage);
+    return `/boutique/${category.slug}${next.brand ? `/${next.brand}` : ""}${filters ? `?${filters}` : ""}`;
   }
-
-  // Changer l'usage ou le budget : la marque affichée reste si elle a de quoi, sinon une autre prend sa place.
-  function follow(nextUsage: string | null, nextBudget: Budget | null, why: (name: string) => string, replace: boolean) {
-    const now = group?.brand.slug ?? null;
-    const target = brandAfter(groups, nextUsage, nextBudget, now);
-    const moved = target !== null && target !== now;
-    const url = address(moved ? target : wanted, nextUsage, nextBudget);
-    if (replace) window.history.replaceState(null, "", url);
-    else window.history.pushState(null, "", url);
-    setNotice(moved && now ? { text: `${why(nameOf(now))} : voici ${nameOf(target)}.`, to: target, from: { slug: now, name: nameOf(now) } } : null);
+  function show(next: Search) {
+    window.history.pushState(null, "", address(next));
+    backToResults();
   }
-
-  // Choisir une marque dans la liste : l'adresse change sans recharger (la marque affichée se relit dans l'adresse). Une
-  // marque qui n'a rien de l'usage choisi le retire. La liste n'a pas de ligne « aucune marque » : `null` n'arrive jamais ici.
-  function select(slug: string | null) {
-    if (!slug) return;
-    const keeps = !usage || filterByUsage(groups, usage).some((one) => one.brand.slug === slug);
-    window.history.pushState(null, "", address(slug, keeps ? usage : null, budget));
-    setNotice(null);
+  // Un filtre change : on repart de la première page ; la marque et la série choisies restent si elles ont de quoi répondre.
+  function change(part: Partial<Search>) {
+    const next = changeSearch(search, part);
+    show(isSearching(next) ? settle(devices, next) : next);
   }
-
-  function selectUsage(next: string | null) {
-    follow(next, budget, (name) => `Pas de ${name} « ${usageLabel(next)} »`, false);
-  }
-
-  // Ce que la fenêtre « Budget » annonce avant de confirmer : les séries de toutes les marques (la page en changera si besoin).
-  function countFor(next: Budget | null) {
-    if (showOthers) return affordable(others, next).length;
-    return filterByBudget(byUse, next).reduce((total, one) => total + one.series.length, 0);
-  }
-
-  function applyBudget(next: Budget | null) {
-    setBudget(next);
-    if (showOthers) {
-      window.history.replaceState(null, "", address(wanted, usage, next));
-      return;
-    }
-    follow(usage, next, (name) => `Rien dans ce budget chez ${name}`, true);
-  }
-
-  // Le prix le plus proche de la fourchette dans ce qui est affiché, pour le message « rien trouvé ».
-  const closest = budget
-    ? nearestOutside(showOthers ? others.map((product) => product.minPrice) : (byUse.find((one) => one.brand.slug === group?.brand.slug)?.series ?? []).flatMap(seriesPrices), budget)
-    : null;
+  // Une page tournée remplace l'adresse : « précédent » défait le dernier filtre, pas chaque page.
+  const turn = (next: number, among = search) => window.history.replaceState(null, "", address(among, next));
+  // Les boutons du bas : une série choisie laisse sa place à sa voisine, sinon on avance jusqu'à elle.
+  const openSeries = (first: Match) => (search.series ? turn(1, { ...search, series: first.series }) : turn(all.indexOf(first) + 1));
+  const cleared: Search = { ...NO_NEED, brand: wanted };
 
   // Le titre de l'onglet suit la marque : la page ne se recharge pas, Next ne le recalcule pas.
   useEffect(() => {
@@ -134,84 +115,71 @@ export default function DeviceBrowser({
   return (
     <div className="container-page py-4 lg:flex lg:flex-1 lg:flex-col">
       {/* Le premier écran : sur téléphone, il descend jusqu'à la barre du bas (series-stage.css) ; l'aide vient après. */}
-      <div className="series-view shrink-0 space-y-5">
-      <CategoryJourney category={category} brand={chosenBrand} />
-      <header className="series-head space-y-1 text-center">
-        <PageTitle title={category.name} />
-        <RisingSubtitle className="text-ink-muted" text={`${chosenBrand ? "Choisissez votre série" : "Choisissez la marque puis la série"}.`} />
-      </header>
+      <div className="series-view shrink-0 space-y-5" data-results={searching ? "" : undefined}>
+      {/* Pas dans les résultats (24/12, demande de Mehdi) : leur grand bloc a le retour et la catégorie. */}
+      {searching ? (
+        <ResultsIntro kind={category.kind} />
+      ) : (
+        <>
+          <CategoryJourney category={category} brand={chosenBrand} />
+          <header className="series-head space-y-1 text-center">
+            <PageTitle title={category.name} />
+            <RisingSubtitle className="text-ink-muted" text={`${chosenBrand ? "Choisissez votre série" : "Choisissez la marque puis la série"}.`} />
+          </header>
+        </>
+      )}
 
-      {/* La capsule (25/11, demande de Mehdi) : la marque, le budget et l'usage. Elle défile avec la page (23/12) :
-          seule la barre du parcours reste collée sous l'en-tête, les deux au même endroit se chevauchaient. Pas de
-          recherche ici (23/12) : toutes les séries sont à l'écran, et la loupe du menu cherche un modèle précis. */}
-      <div className="relative z-10">
-        <div className="filter-capsule sm:mx-auto sm:w-fit">
-          {/* Pas de bouton pour une catégorie sans aucune marque : il ouvrirait une liste vide. */}
-          {brandOptions.length > 0 ? (
-            <FilterPicker label="Marque" emptyText="Marque" options={brandOptions} value={current ?? null} onChange={select} />
-          ) : null}
-          <BudgetPicker value={budget} count={countFor} onApply={applyBudget} ownRow={byUsage} />
-          {byUsage ? (
-            <FilterPicker label="Usage" emptyText="Tous" mobileEmptyText="Tout usage" options={usageChoices(groups, group?.brand.slug, usage, budget)} value={usage} onChange={selectUsage} />
-          ) : null}
-        </div>
-      </div>
+      {/* Les filtres défilent avec la page (23/12) : seule la barre du parcours reste collée sous l'en-tête, les deux au même
+          endroit se chevauchaient. Sauf sur PC, en recherche : ils passent à gauche des produits et les suivent (24/12). Pas de
+          recherche ici : la loupe du menu cherche un modèle précis. */}
+      <ShopLayout title={searching ? <ResultsTitle current={category} categories={categories} back={showcase ? address(cleared) : BOUTIQUE_HOME} /> : null}>
+      <DeviceFilters
+        category={category}
+        devices={devices}
+        search={search}
+        searching={searching}
+        showcase={showcase}
+        series={searching ? seriesOptions(groups, devices, search) : []}
+        found={found.length}
+        onChange={change}
+        onClear={() => show(cleared)}
+        // Pas de champ pour une catégorie sans aucune marque : il ouvrirait une liste vide.
+        brandField={
+          brands.length > 0 ? (
+            <FilterPicker label="Marque" emptyText={searching ? "Toutes les marques" : "Marque"} options={brands} value={current} clearable={searching} onChange={(brand) => change({ brand })} />
+          ) : null
+        }
+      />
 
-      {notice && notice.to === current ? (
-        <p role="status" className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-          <span className="font-semibold">{notice.text}</span>
-          <button type="button" className="chip" onClick={() => select(notice.from.slug)}>
-            Revenir à {notice.from.name}
-          </button>
-        </p>
-      ) : null}
-
-      {/* Dit aux lecteurs d'écran que la liste a changé : l'adresse et les séries changent, sans rechargement. */}
+      {/* Dit aux lecteurs d'écran que la vitrine a changé : l'adresse et les séries changent, sans rechargement. */}
       <p role="status" className="sr-only">
-        {showOthers ? `Autres : ${extras.length} modèles` : group ? `${group.brand.name} : ${series.length} séries` : ""}
+        {showOthers ? `Autres : ${others.length} modèles` : group ? `${group.brand.name} : ${group.series.length} séries` : ""}
       </p>
 
-      {showOthers && extras.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {extras.map((product) => (
-            <li key={product.id} className="flex">
-              <ModelCard product={product} sizes="(min-width: 1024px) 280px, (min-width: 768px) 33vw, 50vw" />
-            </li>
-          ))}
-        </ul>
-      ) : group && series.length > 0 ? (
+      {searching ? (
+        <DeviceResults category={category} palette={palette} found={found} all={all} devices={devices} search={search} seriesName={seriesName} page={page} from={address(search, page)} onPage={(next) => turn(next)} onSeries={openSeries} />
+      ) : showOthers ? (
+        <div className="shop-results">
+          <ProductSlides items={others} page={page} onPage={(next) => turn(next)}>
+            {(product) => <ModelCard product={product} sizes="(min-width: 768px) 280px, 50vw" />}
+          </ProductSlides>
+        </div>
+      ) : group ? (
         <SeriesStage
           key={group.brand.slug}
           label="Séries"
-          series={series.map((one) => ({
+          series={group.series.map((one) => ({
             ...one,
             chips: one.models,
             cover: (sizes, priority) => <SeriesCover series={one} palette={palette} sizes={sizes} priority={priority} />,
             hasCover: Boolean(one.coverUrl),
           }))}
-          hrefOf={seriesHref}
+          hrefOf={(slug) => `/boutique/${category.slug}/${group.brand.slug}/${slug}`}
         />
       ) : (
-        <div className="card space-y-3 p-6">
-          <p>
-            {budget
-              ? `Rien entre ces prix chez ${currentName ?? "cette marque"} pour le moment.${closest === null ? "" : ` Le plus proche est à ${formatPrice(closest)}.`}`
-              : usage && group
-                ? `Aucun PC « ${usageLabel(usage)} » chez ${group.brand.name} pour le moment.`
-                : "Aucun appareil de cette catégorie pour le moment."}
-          </p>
-          {usage ? (
-            <button type="button" className="btn btn-secondary mr-2" onClick={() => selectUsage(null)}>
-              Voir tous les usages
-            </button>
-          ) : null}
-          {budget ? (
-            <button type="button" className="btn btn-secondary" onClick={() => applyBudget(null)}>
-              Retirer le budget ({budgetLabel(budget)})
-            </button>
-          ) : null}
-        </div>
+        <p className="card p-6">Aucun appareil de cette catégorie pour le moment.</p>
       )}
+      </ShopLayout>
       </div>
       <ChoiceHelp category={category} />
     </div>

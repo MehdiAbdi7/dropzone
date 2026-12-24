@@ -41,7 +41,6 @@ export default function SoldOutColor({
   condition,
   others,
   photoOf,
-  outOfBudget,
   onPick,
 }: {
   product: ProductDetail;
@@ -49,7 +48,6 @@ export default function SoldOutColor({
   condition: JourneyCondition;
   others: { color: ViewerColor; index: number }[];
   photoOf: (color: ViewerColor) => string;
-  outOfBudget: (name: string) => boolean;
   onPick: (index: number) => void;
 }) {
   const otherState: JourneyCondition = condition === "new" ? "refurbished" : "new";
@@ -87,7 +85,7 @@ export default function SoldOutColor({
                   const stock = other[condition];
                   return stock ? (
                     <li key={other.name}>
-                      <button type="button" className={`viewer-none-row ${outOfBudget(other.name) ? "out-of-budget" : ""}`} onClick={() => onPick(index)}>
+                      <button type="button" className="viewer-none-row" onClick={() => onPick(index)}>
                         <OfferLine photo={photoOf(other)} name={other.name} summary={summary(other.name, condition)} stock={stock} />
                       </button>
                     </li>

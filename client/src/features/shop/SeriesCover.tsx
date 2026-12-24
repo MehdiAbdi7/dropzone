@@ -6,7 +6,7 @@ import type { SeriesSummary } from "@/types/api";
 import { glowColor } from "./series";
 
 // L'image d'une série, qui remplit son parent : la couverture envoyée par le gérant ou, sans elle, la photo du premier
-// modèle sur une lueur de sa couleur. Partagée par l'affiche (SeriesCard) et la vitrine (SeriesStage).
+// modèle sur une lueur de sa couleur. Pour la vitrine (SeriesStage), en boutique et au comptoir.
 export default function SeriesCover({
   series,
   palette,

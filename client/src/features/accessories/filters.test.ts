@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
-import { accessoryHint, filtersHref, makersOf, readFilters, sortProducts, typeTiles, visibleProducts } from "./filters";
+import { accessoryHint, ALL_TYPES, appliedFilters, changeFilters, filtersHref, findAccessories, isSearching, makerOptions, nearestPrice, NO_FILTER, readFilters, typeOptions, typeTiles } from "./filters";
 
 const item = (over: Partial<AccessoryItem>): AccessoryItem => ({
   name: "Produit",
@@ -23,66 +23,100 @@ const catalog: AccessoryCatalog = {
     { id: 3, photos: [], name: "Incassable Écran", slug: "incassable-ecran", makers: [] },
   ],
   products: [
-    item({ name: "Bloc Anker", type: "chargeurs", maker: { name: "Anker", slug: "anker" } }),
-    item({ name: "Bloc Apple", type: "chargeurs", maker: { name: "Apple", slug: "apple" } }),
-    item({ name: "Câble Anker", type: "cables", maker: { name: "Anker", slug: "anker" } }),
-    item({ name: "Verre Standard", type: "incassable-ecran" }),
+    item({ name: "Bloc Anker", type: "chargeurs", maker: { name: "Anker", slug: "anker" }, minPrice: 3000 }),
+    item({ name: "Bloc Apple", type: "chargeurs", maker: { name: "Apple", slug: "apple" }, minPrice: 9000 }),
+    item({ name: "Câble Anker", type: "cables", maker: { name: "Anker", slug: "anker" }, minPrice: 1500 }),
+    item({ name: "Verre Standard", type: "incassable-ecran", minPrice: 1000 }),
   ],
 };
 
 const params = (query: string) => new URLSearchParams(query);
 
-describe("readFilters", () => {
-  it("lit le type et la marque de l'adresse", () => {
-    expect(readFilters(params("type=chargeurs&marque=anker"), catalog)).toEqual({ type: "chargeurs", maker: "anker" });
+const names = (filters: Partial<typeof NO_FILTER>) => findAccessories(catalog, { ...NO_FILTER, ...filters }).map((one) => one.name);
+
+describe("l'adresse", () => {
+  it("garde tous les filtres, et se relit pareil", () => {
+    const filters = { type: "chargeurs", maker: "anker", budget: { min: 2000, max: 5000 }, order: "name" as const };
+    const href = filtersHref("accessoires", filters, 2);
+    expect(href).toBe("/boutique/accessoires?type=chargeurs&marque=anker&tri=a-z&page=2&min=2000&max=5000");
+    expect(readFilters(params(href.split("?")[1]), catalog)).toEqual(filters);
   });
 
-  it("ramène à Tous un type inconnu, et oublie sa marque", () => {
-    expect(readFilters(params("type=montres&marque=anker"), catalog)).toEqual({ type: null, maker: null });
+  it("n'écrit que ce qui est choisi", () => {
+    expect(filtersHref("accessoires", { type: "coques" })).toBe("/boutique/accessoires?type=coques");
+    expect(filtersHref("accessoires", NO_FILTER)).toBe("/boutique/accessoires");
+    expect(readFilters(params(""), catalog)).toEqual(NO_FILTER);
   });
 
-  it("ramène à Toutes une marque que le type n'a pas", () => {
-    expect(readFilters(params("type=cables&marque=xiaomi"), catalog)).toEqual({ type: "cables", maker: null });
-  });
-
-  it("oublie une marque sans type", () => {
-    expect(readFilters(params("marque=anker"), catalog)).toEqual({ type: null, maker: null });
-  });
-});
-
-describe("filtersHref", () => {
-  it("écrit le type et la marque", () => {
-    expect(filtersHref("accessoires", { type: "coques", maker: "samsung" })).toBe("/boutique/accessoires?type=coques&marque=samsung");
-  });
-
-  it("écrit seulement le type", () => {
-    expect(filtersHref("accessoires", { type: "coques", maker: null })).toBe("/boutique/accessoires?type=coques");
-  });
-
-  it("n'écrit pas de ? sans filtre", () => {
-    expect(filtersHref("accessoires", { type: null, maker: null })).toBe("/boutique/accessoires");
+  it("ramène à Tous un type inconnu, à Toutes une marque inconnue ou que le type n'a pas", () => {
+    expect(readFilters(params("type=montres&marque=anker"), catalog)).toEqual({ ...NO_FILTER, maker: "anker" });
+    expect(readFilters(params("type=cables&marque=apple"), catalog)).toEqual({ ...NO_FILTER, type: "cables" });
+    expect(readFilters(params("marque=xiaomi"), catalog)).toEqual(NO_FILTER);
   });
 });
 
-describe("visibleProducts", () => {
-  it("rend tout sans filtre", () => {
-    expect(visibleProducts(catalog, { type: null, maker: null })).toHaveLength(4);
+describe("findAccessories", () => {
+  it("va du plus cher au moins cher au départ, ou dans l'ordre choisi", () => {
+    expect(names({})).toEqual(["Bloc Apple", "Bloc Anker", "Câble Anker", "Verre Standard"]);
+    expect(names({ order: "price" })).toEqual(["Verre Standard", "Câble Anker", "Bloc Anker", "Bloc Apple"]);
+    expect(names({ order: "name" })[0]).toBe("Bloc Anker");
   });
 
-  it("filtre par type, puis par marque", () => {
-    expect(visibleProducts(catalog, { type: "chargeurs", maker: null }).map((p) => p.name)).toEqual(["Bloc Anker", "Bloc Apple"]);
-    expect(visibleProducts(catalog, { type: "chargeurs", maker: "apple" }).map((p) => p.name)).toEqual(["Bloc Apple"]);
+  it("filtre par type, par marque (tous types ensemble) et par budget", () => {
+    expect(names({ type: "chargeurs" })).toEqual(["Bloc Apple", "Bloc Anker"]);
+    expect(names({ maker: "anker" })).toEqual(["Bloc Anker", "Câble Anker"]);
+    expect(names({ budget: { min: null, max: 2000 } })).toEqual(["Câble Anker", "Verre Standard"]);
+  });
+
+  it("met une rupture après tout le reste", () => {
+    const products = [item({ name: "Épuisé", minPrice: 42_000, inStock: false }), item({ name: "En stock" })];
+    expect(findAccessories({ ...catalog, products }, NO_FILTER).map((one) => one.name)).toEqual(["En stock", "Épuisé"]);
   });
 });
 
-describe("makersOf", () => {
-  it("rend les marques du type", () => {
-    expect(makersOf(catalog, "chargeurs").map((m) => m.slug)).toEqual(["anker", "apple"]);
+describe("enlever un filtre", () => {
+  it("laisse les accessoires à l'écran, même le dernier ; seul « Tout effacer » ramène aux types", () => {
+    const all = { ...NO_FILTER, type: ALL_TYPES };
+    expect(changeFilters({ ...NO_FILTER, type: "chargeurs" }, { type: null })).toEqual(all);
+    expect(changeFilters({ ...NO_FILTER, budget: { min: null, max: 2000 } }, { budget: null })).toEqual(all);
+    expect(changeFilters({ ...NO_FILTER, type: "chargeurs", maker: "anker" }, { maker: null })).toEqual({ ...NO_FILTER, type: "chargeurs" });
+    expect(isSearching(all)).toBe(true);
+    expect(isSearching(NO_FILTER)).toBe(false);
+    expect(findAccessories(catalog, all)).toEqual(findAccessories(catalog, NO_FILTER));
+    expect(readFilters(params(filtersHref("accessoires", all).split("?")[1]), catalog)).toEqual(all);
+  });
+});
+
+describe("les listes et les choix en cours", () => {
+  const lines = (options: { label: string; detail: string }[]) => options.map(({ label, detail }) => [label, detail]);
+
+  it("ne proposent que ce qui a un résultat, avec son nombre", () => {
+    expect(lines(typeOptions(catalog, NO_FILTER))).toEqual([["Tous les types", "4"], ["Chargeurs", "2"], ["Câbles", "1"], ["Incassable Écran", "1"]]);
+    expect(lines(typeOptions(catalog, { ...NO_FILTER, budget: { min: 5000, max: null } }))).toEqual([["Tous les types", "1"], ["Chargeurs", "1"]]);
+    expect(lines(makerOptions(catalog, NO_FILTER))).toEqual([["Toutes les marques", "4"], ["Anker", "2"], ["Apple", "1"]]);
+    expect(lines(makerOptions(catalog, { ...NO_FILTER, type: "cables" }))).toEqual([["Toutes les marques", "1"], ["Anker", "1"]]);
   });
 
-  it("rend une liste vide pour Tous ou un type sans marque", () => {
-    expect(makersOf(catalog, null)).toEqual([]);
-    expect(makersOf(catalog, "incassable-ecran")).toEqual([]);
+  it("pas de liste de marques pour un type qui n'en a pas (le champ disparaît)", () => {
+    expect(makerOptions(catalog, { ...NO_FILTER, type: "incassable-ecran" })).toEqual([]);
+  });
+
+  it("donnent à une marque son logo de la bibliothèque, sauf si le back-office en a choisi un", () => {
+    const types = [{ ...catalog.types[0], makers: [{ name: "Anker", slug: "anker", logoUrl: null }, { name: "Apple", slug: "apple", logoUrl: "https://res.cloudinary.com/x.png" }] }];
+    expect(makerOptions({ ...catalog, types }, NO_FILTER).map((option) => option.logoUrl)).toEqual([null, "/brands/anker.svg", "https://res.cloudinary.com/x.png"]);
+  });
+
+  it("chaque choix s'enlève sans toucher aux autres ; le type a son propre champ", () => {
+    const filters = { type: "chargeurs", maker: "anker", budget: { min: null, max: 5000 }, order: "name" as const };
+    const applied = appliedFilters(catalog, filters);
+    expect(applied.map(({ label }) => label)).toEqual(["Anker", expect.stringContaining("5"), "A à Z"]);
+    expect(applied.map(({ without }) => appliedFilters(catalog, { ...filters, ...without }).length)).toEqual([2, 2, 2]);
+    expect(appliedFilters(catalog, { ...NO_FILTER, type: "chargeurs" })).toEqual([]);
+  });
+
+  it("donne le prix le plus proche quand rien ne rentre dans le budget", () => {
+    expect(nearestPrice(catalog, { ...NO_FILTER, budget: { min: 4000, max: 5000 } })).toBe(3000);
+    expect(nearestPrice(catalog, NO_FILTER)).toBeNull();
   });
 });
 
@@ -111,20 +145,6 @@ describe("accessoryHint", () => {
   it("écrit la seule valeur, ou rien", () => {
     expect(accessoryHint(item({ options: { Longueur: ["1 m"] } }))).toBe("1 m");
     expect(accessoryHint(item({ options: {} }))).toBe("");
-  });
-});
-
-describe("sortProducts", () => {
-  const list = [item({ name: "B", minPrice: 2000 }), item({ name: "A", minPrice: 1000 }), item({ name: "C", minPrice: 3000 })];
-  const names = (sort: string | null) => sortProducts(list, sort).map((product) => product.name);
-
-  it("trie par prix dans les deux sens", () => {
-    expect(names("prix-croissant")).toEqual(["A", "B", "C"]);
-    expect(names("prix-decroissant")).toEqual(["C", "B", "A"]);
-  });
-
-  it("garde l'ordre du catalogue sans tri, et ne modifie pas la liste reçue", () => {
-    expect(names(null)).toEqual(["B", "A", "C"]);
   });
 });
 

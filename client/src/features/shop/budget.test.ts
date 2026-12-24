@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries } from "@/types/api";
-import { budgetFrom, budgetLabel, budgetSearch, filterByBudget, budgetGap, inBudget, makeBudget, nearestOutside, priceOutOfBudget } from "./budget";
+import { budgetFrom, budgetLabel, budgetSearch, filterByBudget, inBudget, makeBudget, nearestOutside } from "./budget";
 
 const series = (slug: string, prices: number[]) => ({ name: slug, slug, coverUrl: null, models: [], prices, fromPrice: prices[0] ?? null, soldOut: prices.length === 0, fallback: { image: null, color: null } });
 const groups: BrandSeries[] = [
@@ -28,13 +28,11 @@ describe("le budget", () => {
     expect(filterByBudget(old, { min: null, max: 70_000 })).toHaveLength(1);
   });
 
-  it("dit ce qui est hors budget et de combien on dépasse", () => {
+  it("compte ses deux bornes dedans", () => {
     expect(inBudget(80_000, { min: 40_000, max: 80_000 })).toBe(true);
-    expect(priceOutOfBudget([50_000, 150_000], { min: 70_000, max: 90_000 })).toBe(true);
-    expect(priceOutOfBudget([], { min: 70_000, max: 90_000 })).toBe(false);
-    expect(budgetGap(95_000, { min: null, max: 80_000 })).toMatch(/15.000 DA au-dessus/);
-    expect(budgetGap(20_000, { min: 40_000, max: 80_000 })).toBe("Moins cher que votre minimum");
-    expect(budgetGap(50_000, { min: 40_000, max: 80_000 })).toBeNull();
+    expect(inBudget(40_000, { min: 40_000, max: 80_000 })).toBe(true);
+    expect(inBudget(80_001, { min: null, max: 80_000 })).toBe(false);
+    expect(inBudget(39_999, { min: 40_000, max: null })).toBe(false);
   });
 
   it("propose le prix le plus proche quand rien ne rentre", () => {
@@ -47,5 +45,6 @@ describe("le budget", () => {
     expect(budgetSearch("max=5", null)).toBe("");
     expect(budgetFrom(new URLSearchParams("min=40000&max=80000"))).toEqual({ min: 40_000, max: 80_000 });
     expect(budgetLabel({ min: null, max: 80_000 })).toMatch(/^Jusqu'à 80/);
+    expect(budgetLabel({ min: 40_000, max: 80_000 })).toMatch(/^40.000 à 80.000.DA$/);
   });
 });

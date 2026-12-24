@@ -1,4 +1,3 @@
-import { DEVICE_KINDS } from "@/config/catalog";
 import type { Category, ProductDetail, ProductKind, SeriesPoster } from "@/types/api";
 import { categoryJourney, type JourneyCondition, type JourneyStepKey, journeySteps, productJourney, seriesJourney, withChoice } from "./journey";
 import JourneyBar from "./JourneyBar";
@@ -26,7 +25,6 @@ export function ProductJourney({
     <JourneyBar
       steps={steps}
       current={current}
-      budget={DEVICE_KINDS.includes(product.category.kind)}
       context={{
         category: product.category.slug,
         brand: product.brand?.slug ?? null,
@@ -41,7 +39,7 @@ export function ProductJourney({
   );
 }
 
-// Le parcours de la page d'une catégorie, avec ou sans marque choisie. Son fond suit le thème, comme la page.
+// Le parcours de la vitrine d'une catégorie, avec ou sans marque choisie. Son fond suit le thème, comme la page.
 export function CategoryJourney({ category, brand }: { category: Category; brand: { name: string; slug: string } | null }) {
   const input = categoryJourney({ name: category.name, slug: category.slug }, brand, category.kind);
   return (
@@ -61,7 +59,6 @@ export function SeriesJourney({ poster, kind }: { poster: SeriesPoster; kind?: P
     <JourneyBar
       steps={journeySteps(seriesJourney(poster, kind))}
       current="model"
-      budget
       context={{ category: poster.category.slug, brand: poster.brand.slug, series: poster.slug, product: null }}
       staticChoices={{}}
     />

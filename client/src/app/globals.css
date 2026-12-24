@@ -38,7 +38,10 @@
 @import "../styles/admin-windows.css";
 @import "../styles/series-posters.css";
 @import "../styles/series-stage.css";
+@import "../styles/shop-filters.css";
 @import "../styles/color-viewer.css";
+@import "../styles/device-card.css";
+@import "../styles/model-parade.css";
 @import "../styles/variant-media.css";
 @import "../styles/spinner.css";
 @import "../styles/checkout.css";
