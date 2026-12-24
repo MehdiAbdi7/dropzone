@@ -7,24 +7,13 @@ import type { PickerOption } from "@/features/shop/filterOptions";
 import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf } from "@/features/shop/results";
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
 
-// `null` : pas choisi. Sans aucun choix, la page montre la vitrine des types.
+// `null` : pas choisi. Sans aucun choix, la page montre tous les accessoires.
 export type AccessoryFilters = { type: string | null; maker: string | null; budget: Budget | null; order: Order | null };
 export const NO_FILTER: AccessoryFilters = { type: null, maker: null, budget: null, order: null };
-// Tous les types ensemble : un choix comme un autre, il montre tout.
-export const ALL_TYPES = "tous";
-
-export const isSearching = (filters: AccessoryFilters) => Object.values(filters).some((choice) => choice !== null);
-
-// Un choix change. Enlever le dernier filtre ne ramène pas à la vitrine (24/12, demande de Mehdi) : on voit tous les accessoires.
-// Seul « Tout effacer » y ramène.
-export function changeFilters(filters: AccessoryFilters, part: Partial<AccessoryFilters>): AccessoryFilters {
-  const next = { ...filters, ...part };
-  return isSearching(next) ? next : { ...next, type: ALL_TYPES };
-}
 
 // Les accessoires qui répondent. Le budget et l'ordre jugent le prix écrit sur la carte ; une rupture passe après tout le reste.
 export function findAccessories(catalog: AccessoryCatalog, { type, maker, budget, order }: AccessoryFilters): AccessoryItem[] {
-  const found = catalog.products.filter((item) => (!type || type === ALL_TYPES || item.type === type) && (!maker || item.maker?.slug === maker) && (!budget || inBudget(item.minPrice, budget)));
+  const found = catalog.products.filter((item) => (!type || item.type === type) && (!maker || item.maker?.slug === maker) && (!budget || inBudget(item.minPrice, budget)));
   return inOrder(found, order, (item) => item.minPrice).toSorted((a, b) => Number(b.inStock) - Number(a.inStock));
 }
 
@@ -34,7 +23,7 @@ export const keptMaker = (catalog: AccessoryCatalog, filters: AccessoryFilters):
 
 // Les filtres de l'adresse (`?type=coques&marque=samsung`). Un type inconnu du catalogue est ramené à « Tous ».
 export function readFilters(address: URLSearchParams, catalog: AccessoryCatalog): AccessoryFilters {
-  const type = [ALL_TYPES, ...catalog.types.map(({ slug }) => slug)].find((slug) => slug === address.get("type")) ?? null;
+  const type = catalog.types.find(({ slug }) => slug === address.get("type"))?.slug ?? null;
   return keptMaker(catalog, { type, maker: address.get("marque"), budget: budgetFrom(address), order: orderFrom(address.get("tri")) });
 }
 
@@ -114,7 +103,7 @@ export function accessoryHint(item: AccessoryItem): string {
   return joinValues(values, (a, b) => `De ${a} à ${b}`);
 }
 
-// Les tuiles de la page sans type choisi (18/12, demande de Mehdi : trop d'accessoires pour tout montrer d'un coup). Un
+// Les affiches des types, au Comptoir et dans la Vitrine du back-office. Un
 // type sans article n'a pas de tuile. Son affiche, ou à défaut ses photos sur le socle. À défaut encore, la photo d'un pack (bloc + câble, demande de Mehdi), qui montre mieux le type,
 // sinon la première de ses articles qui en a une.
 export function typeTiles(catalog: AccessoryCatalog) {

@@ -1,7 +1,8 @@
-import type { ProductCard } from "@/types/api";
+import type { ProductCard, ProductKind } from "@/types/api";
 
 export type ArrivalType = {
   slug: string;
+  kind: ProductKind;
   label: string;
   // Le nom sur téléphone, où les quatre onglets tiennent sur une ligne.
   shortLabel?: string;
@@ -21,17 +22,19 @@ const devicePath = (slug: string) =>
 
 // Les onglets de « Nos derniers arrivages », dans l'ordre du sélecteur (LatestTabs, 22/12).
 export const ARRIVAL_TYPES: ArrivalType[] = [
-  { slug: "smartphones", label: "Smartphones", allLabel: "Voir tous les smartphones", path: devicePath("smartphones") },
+  { slug: "smartphones", kind: "phone", label: "Smartphones", allLabel: "Voir tous les smartphones", path: devicePath("smartphones") },
   {
     slug: "ordinateurs-portables",
+    kind: "laptop",
     label: "PC portables",
     shortLabel: "PC",
     allLabel: "Voir tous les PC portables",
     path: devicePath("ordinateurs-portables"),
   },
-  { slug: "tablettes", label: "Tablettes", allLabel: "Voir toutes les tablettes", path: devicePath("tablettes") },
+  { slug: "tablettes", kind: "tablet", label: "Tablettes", allLabel: "Voir toutes les tablettes", path: devicePath("tablettes") },
   {
     slug: "accessoires",
+    kind: "accessory",
     label: "Accessoires",
     allLabel: "Voir tous les accessoires",
     // Un accessoire : une carte par PRODUIT, le dernier ajouté d'abord. Par article, un verre remplissait la bande avec ses

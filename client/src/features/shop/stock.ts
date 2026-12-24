@@ -147,28 +147,3 @@ export function selectOption(
   }
   return next;
 }
-
-// Les chiffres des deux cartes « Neuf » et « Reconditionné » (mêmes règles que l'API).
-export function conditionSummary(variants: Variant[]): {
-  newFrom: number | null;
-  newStock: number;
-  refurbishedFrom: number | null;
-  refurbishedCount: number;
-} {
-  const lowest = (list: Variant[]) => {
-    const inStock = list.filter((variant) => variant.stock > 0);
-    return inStock.length > 0
-      ? Math.min(...inStock.map((variant) => variant.price))
-      : null;
-  };
-  const fresh = variants.filter((variant) => variant.condition === "new");
-  const refurbished = variants.filter(
-    (variant) => variant.condition === "refurbished",
-  );
-  return {
-    newFrom: lowest(fresh),
-    newStock: fresh.reduce((sum, variant) => sum + variant.stock, 0),
-    refurbishedFrom: lowest(refurbished),
-    refurbishedCount: refurbished.reduce((sum, variant) => sum + variant.stock, 0),
-  };
-}

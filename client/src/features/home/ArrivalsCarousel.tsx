@@ -5,13 +5,14 @@ import EdgeHint from "@/components/ui/EdgeHint";
 import { COPIES, copyAccess } from "@/features/carousel/copies";
 import { useInfiniteCarousel } from "@/features/carousel/useInfiniteCarousel";
 import ProductCard from "@/features/products/ProductCard";
-import type { ProductCard as ProductCardData } from "@/types/api";
+import { arrivalChips } from "@/features/products/arrivalChips";
+import type { ProductCard as ProductCardData, ProductKind } from "@/types/api";
 import { ArrowRightIcon } from "@/components/ui/icons";
 
 // Les derniers arrivages de l'accueil (12/11, demande de Mehdi) : les variantes d'appareils que
 // le magasin vient d'ajouter à son stock, dans un carrousel qui défile seul en boucle, comme celui
 // des catégories. Il se saisit au doigt ou à la molette.
-export default function ArrivalsCarousel({ products, palette = {} }: { products: ProductCardData[]; palette?: Palette }) {
+export default function ArrivalsCarousel({ products, kind, palette = {} }: { products: ProductCardData[]; kind: ProductKind; palette?: Palette }) {
   const { scrollerRef, trackRef, handleScroll, scrollerHandlers, scrollManually } =
     useInfiniteCarousel(products.length, 40);
 
@@ -80,7 +81,7 @@ export default function ArrivalsCarousel({ products, palette = {} }: { products:
               >
                 {/* eager : les trois copies partagent les mêmes images (un seul téléchargement chacune) ; « à la demande », celles
                   des copies latérales arrivaient après un grand coup de doigt et laissaient des cartes blanches. */}
-                <ProductCard product={product} sizes="(min-width: 640px) 270px, 46vw" tabIndex={tabIndex} eager deco palette={palette} />
+                <ProductCard product={product} sizes="(min-width: 640px) 270px, 46vw" tabIndex={tabIndex} eager deco palette={palette} chips={arrivalChips(product, kind)} />
               </div>
             ));
           })}

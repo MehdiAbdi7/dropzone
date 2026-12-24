@@ -261,7 +261,7 @@ function Series({
         </div>
       </div>
       {!group ? (
-        <p className="card p-4">Aucun appareil dans ce budget.</p>
+        <p className="card budget-ink p-4">Aucun appareil dans ce budget.</p>
       ) : (
       <>
       {/* La vitrine du site (grande affiche, mini-affiches, effet d'eau) ; `key` : une autre marque repart de la première. */}

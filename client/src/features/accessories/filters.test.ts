@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
-import { accessoryHint, ALL_TYPES, appliedFilters, changeFilters, filtersHref, findAccessories, isSearching, makerOptions, nearestPrice, NO_FILTER, readFilters, typeOptions, typeTiles } from "./filters";
+import { accessoryHint, appliedFilters, filtersHref, findAccessories, makerOptions, nearestPrice, NO_FILTER, readFilters, typeOptions, typeTiles } from "./filters";
 
 const item = (over: Partial<AccessoryItem>): AccessoryItem => ({
   name: "Produit",
@@ -71,19 +71,6 @@ describe("findAccessories", () => {
   it("met une rupture après tout le reste", () => {
     const products = [item({ name: "Épuisé", minPrice: 42_000, inStock: false }), item({ name: "En stock" })];
     expect(findAccessories({ ...catalog, products }, NO_FILTER).map((one) => one.name)).toEqual(["En stock", "Épuisé"]);
-  });
-});
-
-describe("enlever un filtre", () => {
-  it("laisse les accessoires à l'écran, même le dernier ; seul « Tout effacer » ramène aux types", () => {
-    const all = { ...NO_FILTER, type: ALL_TYPES };
-    expect(changeFilters({ ...NO_FILTER, type: "chargeurs" }, { type: null })).toEqual(all);
-    expect(changeFilters({ ...NO_FILTER, budget: { min: null, max: 2000 } }, { budget: null })).toEqual(all);
-    expect(changeFilters({ ...NO_FILTER, type: "chargeurs", maker: "anker" }, { maker: null })).toEqual({ ...NO_FILTER, type: "chargeurs" });
-    expect(isSearching(all)).toBe(true);
-    expect(isSearching(NO_FILTER)).toBe(false);
-    expect(findAccessories(catalog, all)).toEqual(findAccessories(catalog, NO_FILTER));
-    expect(readFilters(params(filtersHref("accessoires", all).split("?")[1]), catalog)).toEqual(all);
   });
 });
 

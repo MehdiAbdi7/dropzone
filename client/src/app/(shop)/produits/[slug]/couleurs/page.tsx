@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { DEVICE_KINDS } from "@/config/catalog";
 import ColorsFromAddress from "@/features/shop/ColorsFromAddress";
 import SeriesOffers from "@/features/shop/SeriesOffers";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
-import { hasViewer, usesVariantViewer } from "@/features/shop/variantViewerRules";
 import { getPalette } from "@/lib/palette";
-import { getProduct } from "@/lib/products";
+import { getProduct, productMetadata } from "@/lib/products";
 
 // Aucune page préparée à la construction : chacune l'est à sa première visite, puis gardée (publicFetch.ts).
 export function generateStaticParams() {
@@ -13,23 +13,20 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/produits/[slug]/couleurs">): Promise<Metadata> {
-  const product = await getProduct((await params).slug);
-  if (!product) {
-    return { title: "Produit introuvable" };
-  }
-  return { title: `${product.name}, ${usesVariantViewer(product.category.kind) ? "neuf et occasion" : "toutes les couleurs"}` };
+  const { slug } = await params;
+  return productMetadata(await getProduct(slug), `/produits/${slug}/couleurs`);
 }
 
-// La visionneuse d'un appareil, dans l'état choisi avant (`?etat=`). Un PC ou une tablette (05/12) : on y parcourt ses variantes. Un
-// autre appareil : ses couleurs et les offres de chacune (`?couleur=` : celle à montrer, sinon la première en stock). Un accessoire, ou
-// un modèle sans couleurs, n'a pas cette page : retour à la page du produit (qui garde le choix Neuf / Occasion).
+// La fiche d'un appareil, la dernière page de la Boutique : sa visionneuse, dans l'état et la couleur de l'adresse (`?etat=`,
+// `?couleur=`), sinon sur ce qu'on a en stock. Un PC ou une tablette (05/12) : on y parcourt ses variantes. Un accessoire a sa propre
+// fiche.
 export default async function ColorsPage({ params }: PageProps<"/produits/[slug]/couleurs">) {
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) {
     notFound();
   }
-  if (!hasViewer(product)) {
+  if (!DEVICE_KINDS.includes(product.category.kind)) {
     redirect(`/produits/${slug}`);
   }
   const palette = await getPalette();

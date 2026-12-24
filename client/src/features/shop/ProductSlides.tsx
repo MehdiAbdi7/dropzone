@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { itemsOf, PER_PAGE, pagesOf } from "./results";
+import { itemsOf, pagesOf } from "./results";
 
 const pagesIn = (track: HTMLElement) => track.children as HTMLCollectionOf<HTMLElement>;
 const leftOf = (track: HTMLElement, page: number) => pagesIn(track)[page - 1].offsetLeft - pagesIn(track)[0].offsetLeft;
@@ -16,21 +16,15 @@ const pageAt = (track: HTMLElement) => (track.children.length > 1 ? Math.round(t
 export default function ProductSlides<T extends { slug: string }>({
   items,
   page: wanted,
-  size = PER_PAGE,
-  still = false,
   onPage,
   children,
 }: {
   items: T[];
   page: number;
-  // Combien par page : moins que 4 quand une carte prend la place de deux ou de toute la rangée.
-  size?: number;
-  // Cette page-ci arrive sans glisser.
-  still?: boolean;
   onPage: (page: number) => void;
   children: (item: T) => ReactNode;
 }) {
-  const { page, pages } = pagesOf(items.length, wanted, size);
+  const { page, pages } = pagesOf(items.length, wanted);
   const [near, setNear] = useState(page);
   const track = useRef<HTMLDivElement>(null);
   const width = useRef(0);
@@ -65,10 +59,10 @@ export default function ProductSlides<T extends { slug: string }>({
     window.clearTimeout(settling.current);
     gliding.current = true;
     const from = pageAt(element);
-    const calm = still || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!calm && Math.abs(page - from) > 1) element.scrollTo({ left: leftOf(element, page > from ? page - 1 : page + 1), behavior: "instant" });
     element.scrollTo({ left: leftOf(element, page), behavior: calm ? "instant" : "smooth" });
-  }, [page, still]);
+  }, [page]);
 
   useEffect(() => () => window.clearTimeout(settling.current), []);
 
@@ -94,12 +88,12 @@ export default function ProductSlides<T extends { slug: string }>({
   }
 
   return (
-    <div ref={track} onScroll={follow} onPointerDown={takeOver} onWheel={({ deltaX, deltaY }) => Math.abs(deltaX) > Math.abs(deltaY) && takeOver()} data-wide={size === PER_PAGE / 2 ? "" : undefined} className="product-slides scrollbar-hide">
+    <div ref={track} onScroll={follow} onPointerDown={takeOver} onWheel={({ deltaX, deltaY }) => Math.abs(deltaX) > Math.abs(deltaY) && takeOver()} className="product-slides scrollbar-hide">
       {Array.from({ length: pages }, (_, index) => index + 1).map((one) => (
         <ul key={one} inert={one !== near} data-current={one === near ? "" : undefined}>
           {Math.min(Math.abs(one - near), Math.abs(one - page)) > 1
             ? null
-            : itemsOf(items, one, size).map((item) => (
+            : itemsOf(items, one).map((item) => (
                 <li key={item.slug}>
                   {children(item)}
                 </li>

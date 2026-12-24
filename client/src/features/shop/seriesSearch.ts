@@ -1,7 +1,8 @@
 // La recherche de séries de l'en-tête (01/12), sans React : on tape « iphone », la liste propose les séries
-// (« iPhone 18 », « iPhone 17 »…), un clic mène à la page des modèles de la série.
+// (« iPhone 18 », « iPhone 17 »…), un clic ouvre la Boutique sur la série.
 import { normalize } from "@/features/admin/products/choiceSearch";
 import type { BrandSeries, Category } from "@/types/api";
+import { seriesHref } from "./links";
 
 export type SeriesEntry = {
   name: string;
@@ -9,7 +10,7 @@ export type SeriesEntry = {
   category: string;
   // Le slug de la catégorie : une page de catégorie ne cherche que dans ses séries.
   categorySlug: string;
-  // La page des modèles de la série : /boutique/smartphones/apple/iphone-18.
+  // La page de la catégorie, sur cette série : /boutique/smartphones/apple?serie=iphone-18.
   href: string;
   // Les modèles de la série : « iphone 18 pro » trouve la série « iPhone 18 ».
   models: string[];
@@ -23,7 +24,7 @@ export function seriesEntries(category: Pick<Category, "name" | "slug">, brands:
       brand: brand.name,
       category: category.name,
       categorySlug: category.slug,
-      href: `/boutique/${encodeURIComponent(category.slug)}/${encodeURIComponent(brand.slug)}/${encodeURIComponent(item.slug)}`,
+      href: seriesHref(category.slug, brand.slug, item.slug),
       models: item.models,
     })),
   );

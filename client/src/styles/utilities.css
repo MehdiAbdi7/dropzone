@@ -33,6 +33,11 @@
     color: transparent;
   }
 
+  /* Une indication sur le budget, toujours verte : devant la couleur de l'endroit où elle est écrite. */
+  .budget-ink {
+    color: color-mix(in srgb, #4f9274 70%, var(--ink));
+  }
+
   /* Le bandeau d'annonce, en haut de toutes les pages. */
   .bg-gradient-deep {
     background: var(--gradient-deep);
@@ -267,21 +272,6 @@
       max-width: clamp(75rem, calc(var(--hero-h) * 1.9), 88rem);
     }
   }
-  /* Survol d'un modèle de l'affiche (09/12, demande de Mehdi, à la place du nom et des prix en bleu) : le décor
-     néon des cartes du site (`neon-deco`, posé sur la colonne) s'allume sur elle. Souris et clavier seulement : sur
-     téléphone, `:hover` reste collé après un toucher. */
-  .poster-column-linked.neon-deco::after {
-    opacity: 0;
-    transition: opacity 0.25s;
-  }
-  .poster-column-linked.neon-deco:focus-within::after {
-    opacity: 0.72;
-  }
-  @media (hover: hover) {
-    .poster-column-linked.neon-deco:hover::after {
-      opacity: 0.72;
-    }
-  }
   /* Les néons passent sous tout le reste (19/12) : sur iPhone, leur animation les dessinait par-dessus le produit.
      `isolation` garde ce « dessous » à l'intérieur du cadre, sans passer derrière la carte. */
   .stage,
@@ -373,12 +363,12 @@
   }
   /* Avec les grands traits de néon (19/12, demande de Mehdi : « comme le hero ») : la géométrie du hero. Le dessin occupe
      un cadre 5/4 (`--neon-w`), le socle en fait 82 % et remonte un peu : les traits sont entiers, autour du produit, qui
-     se cale sur la largeur du socle. */
+     se cale sur la largeur du socle. `--wide-stand` : une photo large demande un socle plus large (model-parade.css). */
   .stand:has(> .viewer-neon, > .card-neon) > *,
   .viewer-frame:has(> .viewer-neon) > *,
   .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
     --neon-w: min(80cqw, 108cqh);
-    --stand: calc(var(--neon-w) * 0.82);
+    --stand: max(calc(var(--neon-w) * 0.82), var(--wide-stand, 0px));
     --plinth-h: min(calc(var(--stand) * 0.31), 30cqh);
     --stand-bottom: calc(8px + var(--neon-w) * 0.05);
   }
@@ -388,7 +378,7 @@
     .viewer-frame:has(> .viewer-neon) > *,
     .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
       --neon-w: min(92cqw, 115cqh);
-      --stand: calc(var(--neon-w) * 0.82);
+      --stand: max(calc(var(--neon-w) * 0.82), var(--wide-stand, 0px));
     }
   }
   .stand:has(> .viewer-neon, > .card-neon) > .stand-photo {

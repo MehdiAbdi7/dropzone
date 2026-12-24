@@ -47,13 +47,6 @@
      `--view-h` : la fenêtre mesurée à l'ouverture (ScreenFitScript), qui ne bouge pas quand les barres du navigateur se
      replient. */
   @media (max-width: 63.99rem) {
-    .series-view:has(.series-stage) {
-      display: flex;
-      flex-direction: column;
-      /* Moins l'en-tête, la marge du haut de la page (1rem) et la barre du bas (5.5rem). Retirée de la hauteur et non mise en
-         marge : plus haut que l'écran, le conteneur n'a pas de vide sous lui. */
-      min-height: calc(var(--view-h, 664) * 1px - var(--spacing-header) - 6.5rem - env(safe-area-inset-bottom));
-    }
     .series-stage {
       display: grid;
       flex: 1;
@@ -156,22 +149,10 @@
       grid-template-columns: calc(var(--height) * 16 / 9);
     }
   }
-  /* Écran peu haut, et tous les téléphones : le parcours au-dessus dit déjà quoi choisir, le titre laisse sa place à la
-     vitrine. */
+  /* Écran peu haut, et tous les téléphones. */
   @media (max-height: 54rem), (max-width: 47.99rem) {
     .series-stage {
       --above: 16rem;
-    }
-    .series-head:has(~ .shop-layout > .series-stage) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    /* La capsule de filtres, juste après. */
-    .series-head:has(~ .shop-layout > .series-stage) + .shop-layout > .shop-filters {
-      margin-top: -0.5rem !important;
     }
   }
 

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Stand } from "@/components/ui/StandPhoto";
 import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ViewerHeader from "./ViewerHeader";
 import type { Palette } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
@@ -27,7 +27,6 @@ import VariantMediaStrip, { MediaLightbox, ZoomButton } from "./VariantMediaStri
 import { inBudget } from "./budget";
 import { useBudget } from "./useBudget";
 import ColorDots from "./ColorDots";
-import ColorRipple from "./ColorRipple";
 import SoldOutColor from "./SoldOutColor";
 import ViewerOffers from "./ViewerOffers";
 
@@ -90,15 +89,15 @@ export default function ColorViewer({
   // celle d'un lien de story (`?variante=`). Aucune pour une couleur épuisée : les médias suivent la variante, jamais la couleur.
   const [shownReference, setShownReference] = useState<string | null>(() => requestedVariant(product, colors, condition, params));
   const [direction, setDirection] = useState<1 | -1>(1);
-  // Deux couches pour le fondu : la nouvelle photo se charge dans la couche cachée, puis passe devant.
+  // Deux couches : la nouvelle photo se charge dans la couche cachée, puis passe devant en balayant l'autre (`color-enters`,
+  // color-viewer.css, le même que sur les cartes de résultats). `flipped` : au moins un passage a eu lieu.
   const [layers, setLayers] = useState<[Layer, Layer]>(() => [layerOf(start), layerOf(0)]);
   const [front, setFront] = useState<0 | 1>(0);
+  const [flipped, setFlipped] = useState(false);
   const [waiting, setWaiting] = useState<0 | 1 | null>(null);
   const frontRef = useRef<0 | 1>(0);
-  // La photo que porte chaque couche, et le numéro du dernier changement demandé (un passage devant
-  // programmé pour un changement dépassé par un clic plus récent est annulé).
+  // La photo que porte chaque couche.
   const srcs = useRef<[string, string]>([layers[0].src, layers[1].src]);
-  const change = useRef(0);
   // Le changement en attente de chargement : un chargement périmé (clics rapides) est ignoré.
   const pending = useRef<{ layer: 0 | 1; src: string } | null>(null);
   // La fenêtre en grand : le rang de la photo ouverte, null quand elle est fermée. La principale est la première.
@@ -106,47 +105,20 @@ export default function ColorViewer({
   const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // L'eau d'une couleur à l'autre (ColorRipple) ; null : rien en cours.
-  const [ripple, setRipple] = useState<{ id: number; before: HTMLImageElement; after: HTMLImageElement; from: number } | null>(null);
-  // Les photos préchargées, et celle qui est devant : l'eau part de l'une vers l'autre.
-  const photos = useRef(new Map<string, HTMLImageElement>());
-  const shown = useRef<Layer>(layers[0]);
-
-  // Précharger toutes les photos : le premier passage ne doit pas attendre une image. `crossOrigin` : sans lui, le navigateur
-  // interdit à l'eau de lire une photo qui vient de Cloudinary.
+  // Précharger toutes les photos : le premier passage ne doit pas attendre une image.
   useEffect(() => {
     colors.forEach((_, i) => {
-      const image = new window.Image();
-      image.crossOrigin = "anonymous";
-      image.src = photoOf(i);
-      photos.current.set(photoOf(i), image);
+      new window.Image().src = photoOf(i);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colors]);
 
-  // De quoi jouer l'eau, ou null (le fondu suffit) : une photo pas encore préchargée, ou des animations réduites.
-  function water(old: Layer, next: Layer) {
-    const before = photos.current.get(old.src);
-    const after = photos.current.get(next.src);
-    if (!before?.naturalWidth || !after?.naturalWidth || old.src === next.src || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
-    // L'onde part du bas, du côté du rond choisi.
-    const frame = layerRefs.current[0]?.parentElement?.getBoundingClientRect();
-    const dot = dotRefs.current[next.index]?.getBoundingClientRect();
-    const from = frame && dot ? (dot.left + dot.width / 2 - frame.left) / frame.width - 0.5 : 0;
-    return { id: change.current, before, after, from: Math.max(-0.5, Math.min(0.5, from)) };
-  }
-
-  // La photo demandée passe devant, l'ancienne s'efface (sous l'eau, qui la remplace le temps du passage).
-  function flip(layer: 0 | 1, incoming: Layer) {
-    setRipple(water(shown.current, incoming));
-    shown.current = incoming;
-    // Lire la géométrie de la couche force le navigateur à calculer son style de départ (`data-wait`, le
-    // décalage du côté du geste) avant qu'elle ne passe devant : sans cela, en production, une photo déjà
-    // en cache pouvait partir de la position de sortie et arriver du mauvais côté.
-    layerRefs.current[layer]?.getBoundingClientRect();
+  // La photo demandée passe devant, l'ancienne s'efface dessous.
+  function flip(layer: 0 | 1) {
     pending.current = null;
     frontRef.current = layer;
     setFront(layer);
+    setFlipped(true);
     setWaiting(null);
   }
 
@@ -154,11 +126,8 @@ export default function ColorViewer({
     const target = wrapIndex(colors.length, next, 0);
     const layer = (1 - frontRef.current) as 0 | 1;
     const incoming = layerOf(target);
-    const mine = ++change.current;
     // La couche cachée a déjà cette photo (retour à la couleur d'avant) : le navigateur ne lance alors
-    // aucun nouveau chargement, donc aucun événement `onLoad` à attendre. Elle passe devant d'elle-même,
-    // après un court délai, pour que son décalage de départ (`data-wait`) soit posé avant le fondu. Un
-    // délai et non `requestAnimationFrame` : celui-ci s'arrête quand la page n'est pas au premier plan.
+    // aucun nouveau chargement, donc aucun événement `onLoad` à attendre. Elle passe devant tout de suite.
     const alreadyThere = srcs.current[layer] === incoming.src && pending.current?.layer !== layer;
     srcs.current[layer] = incoming.src;
     pending.current = alreadyThere ? null : { layer, src: new URL(incoming.src, window.location.href).href };
@@ -168,11 +137,7 @@ export default function ColorViewer({
     setShownReference(null);
     setWaiting(layer);
     setLayers((prev) => (layer === 0 ? [incoming, prev[1]] : [prev[0], incoming]));
-    if (alreadyThere) {
-      window.setTimeout(() => {
-        if (change.current === mine) flip(layer, incoming);
-      }, 40);
-    }
+    if (alreadyThere) flip(layer);
     // La couleur affichée est dans l'adresse (lien à partager, « précédent »), sans empiler d'historique.
     writeAddress(colors[target].name);
   }
@@ -196,7 +161,7 @@ export default function ColorViewer({
   function loaded(layer: 0 | 1, element: HTMLImageElement) {
     const wanted = pending.current;
     if (wanted && wanted.layer === layer && element.src === wanted.src) {
-      flip(layer, layers[layer]);
+      flip(layer);
     }
   }
 
@@ -215,7 +180,6 @@ export default function ColorViewer({
     <section
       className="viewer neon-deco"
       aria-label={`Couleurs du ${product.name}`}
-      style={{ "--viewer-dir": direction } as CSSProperties}
     >
       <ViewerHeader title={product.name} condition={condition} />
 
@@ -233,9 +197,9 @@ export default function ColorViewer({
                 ref={(element) => {
                   layerRefs.current[layer] = element;
                 }}
-                className="viewer-layer"
+                className={`viewer-layer ${!flipped || waiting === layer ? "" : front === layer ? "color-enters" : "color-leaves"}`}
+                data-side={direction === 1 ? "right" : "left"}
                 data-front={front === layer ? "" : undefined}
-                data-wait={waiting === layer ? "" : undefined}
                 data-dim={isDim(layers[layer]) ? "" : undefined}
                 aria-hidden={front === layer ? undefined : true}
               >
@@ -257,7 +221,6 @@ export default function ColorViewer({
                 />
               </div>
             ))}
-            {ripple ? <ColorRipple key={ripple.id} before={ripple.before} after={ripple.after} from={ripple.from} onDone={() => setRipple(null)} /> : null}
             {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
           </div>
 

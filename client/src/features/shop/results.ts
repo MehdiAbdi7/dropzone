@@ -39,7 +39,7 @@ export const PER_PAGE = 4;
 export const pageFrom = (text: string | null): number => Math.max(1, Math.floor(Number(text)) || 1);
 
 // Où l'on en est dans une liste : la page (la dernière quand l'adresse en demande une de trop) et ce qu'elle montre. `size` :
-// combien d'articles par page, moins quand une carte prend la place de deux.
+// combien d'articles par page, un seul dans le défilé (ModelParade.tsx).
 export function pagesOf(count: number, wanted: number, size = PER_PAGE) {
   const pages = Math.max(1, Math.ceil(count / size));
   const page = Math.min(wanted, pages);
@@ -48,7 +48,7 @@ export function pagesOf(count: number, wanted: number, size = PER_PAGE) {
   return { page, pages, detail: `${first < last ? `${first} à ${last}` : last} sur ${count}` };
 }
 
-export const itemsOf = <T>(items: T[], page: number, size = PER_PAGE): T[] => items.slice((page - 1) * size, page * size);
+export const itemsOf = <T>(items: T[], page: number): T[] => items.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
 // « 11 PC », « 1 tablette ».
 const NOUNS: Partial<Record<ProductKind, [string, string]>> = {

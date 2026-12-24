@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type KeyboardEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, RestartIcon } from "@/components/ui/icons";
-import { type JourneyStep, type JourneyStepKey, journeyBackHref, journeyProgress, journeyTitle } from "./journey";
-import JourneyChoiceList, { type JourneyContext, type StaticChoices } from "./JourneyChoiceList";
-import { forgetResults, forgetShopPage, resultsHref, subscribeBoutiqueMemory } from "./shopMemory";
+import { type JourneyStep, type JourneyStepKey, journeyBackHref } from "./journey";
+import JourneyChoiceList, { type JourneyContext } from "./JourneyChoiceList";
+import type { JourneyChoice } from "./journeyChoices";
+import { forgetShopPage, resultsHref, subscribeBoutiqueMemory } from "./shopMemory";
 import { useListDismiss } from "./useListDismiss";
 
 // Le parcours d'achat des pages d'un appareil (25/11, demande de Mehdi), à la place du fil d'Ariane :
@@ -19,18 +20,18 @@ import { useListDismiss } from "./useListDismiss";
 // - Téléphone : bouton retour, « Étape N sur M », une icône de frise et la barre de progression, qui
 //   ouvrent la feuille « Votre parcours » avec toutes les étapes.
 
-// L'apparence d'une étape : une étape en cours déjà choisie prend les couleurs d'une étape faite.
-const look = (step: JourneyStep) => (step.chosen ? "done" : step.status);
+// La dernière étape est la fiche : elle prend les couleurs d'une étape faite dès qu'elle montre un appareil.
+const look = (step: JourneyStep) => (step.value === null ? "current" : "done");
 
 function StepDot({ step, number }: { step: JourneyStep; number: number }) {
-  return <span className="journey-dot">{step.status === "done" || step.chosen ? <CheckIcon size={14} /> : number}</span>;
+  return <span className="journey-dot">{step.value === null ? number : <CheckIcon size={14} />}</span>;
 }
 
 function StepText({ step }: { step: JourneyStep }) {
   return (
     <span className="journey-text">
       <span className="journey-k">{step.label}</span>
-      {step.value ? <span className="journey-v">{step.value}</span> : null}
+      <span className="journey-v">{step.value ?? "À choisir"}</span>
     </span>
   );
 }
@@ -40,12 +41,12 @@ function StepMenu({
   step,
   number,
   context,
-  staticChoices,
+  conditions,
 }: {
   step: JourneyStep;
   number: number;
   context: JourneyContext;
-  staticChoices: StaticChoices;
+  conditions: JourneyChoice[];
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -74,7 +75,7 @@ function StepMenu({
           <JourneyChoiceList
             step={step}
             context={context}
-            staticChoices={staticChoices}
+            conditions={conditions}
             listRef={listRef}
             onNavigate={() => setOpen(false)}
           />
@@ -86,34 +87,22 @@ function StepMenu({
 
 export default function JourneyBar({
   steps,
-  current,
   context,
-  staticChoices,
-  themed = false,
+  conditions,
 }: {
-  // La barre suit le thème (page d'une catégorie, comme la fiche finale), au lieu du fond sombre des affiches.
-  themed?: boolean;
   steps: JourneyStep[];
-  current: JourneyStepKey | "end";
   context: JourneyContext;
-  staticChoices: StaticChoices;
+  // Neuf scellé et Occasion, s'ils ont du stock.
+  conditions: JourneyChoice[];
 }) {
   const [sheet, setSheet] = useState(false);
   const [expanded, setExpanded] = useState<JourneyStepKey | null>(null);
   const routeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const onPoster = current !== "end" && !themed;
-  const progress = journeyProgress(steps);
-  // Une fiche ouverte depuis une recherche ramène à ses résultats. Ailleurs dans la boutique, la recherche est finie : on l'oublie.
+  // Une fiche ouverte depuis une recherche ramène à ses résultats.
   const pathname = usePathname();
   const results = useSyncExternalStore(subscribeBoutiqueMemory, () => resultsHref(pathname), () => null);
-  useEffect(() => {
-    if (context.product === null) forgetResults();
-  }, [context.product, pathname]);
   const back = results ?? journeyBackHref(steps);
-  // L'étape où mène le retour : celle d'avant, ou la dernière sur la fiche finale.
-  const currentIndex = steps.findIndex((step) => step.status === "current");
-  const backStep = currentIndex === -1 ? steps.at(-1) : steps[currentIndex - 1];
 
   function closeSheet() {
     setSheet(false);
@@ -129,14 +118,11 @@ export default function JourneyBar({
   }
 
   return (
-    // La barre a le fond du conteneur qu'elle surmonte (remarque de Mehdi, 25/11). Au-dessus d'une
-    // affiche (série, état, couleur), qui est sombre dans les deux thèmes : le même fond que
-    // l'affiche (`journey-poster`), et `brand-dark` pour que tout ce qu'elle contient suive. Sur la
-    // fiche finale, le bloc produit suit le thème : la barre aussi.
-    <nav aria-label="Parcours d'achat" className={`journey neon-deco ${onPoster ? "journey-poster" : ""}`}>
+    // La barre a le fond de la visionneuse qu'elle surmonte (remarque de Mehdi, 25/11), sombre dans les deux thèmes.
+    <nav aria-label="Parcours d'achat" className="journey neon-deco journey-poster">
       <div className="journey-row">
         {back ? (
-          <Link href={back} className="journey-back" aria-label={results ? "Retour aux résultats" : `Retour : ${backStep?.label ?? "page précédente"}`}>
+          <Link href={back} className="journey-back" aria-label="Retour">
             <ArrowRightIcon size={18} className="rotate-180" />
           </Link>
         ) : null}
@@ -144,10 +130,10 @@ export default function JourneyBar({
         <ol className="journey-steps">
           {steps.map((step, index) => (
             <li key={step.key} className="journey-item" data-status={look(step)}>
-              {step.status === "done" ? (
-                <StepMenu step={step} number={index + 1} context={context} staticChoices={staticChoices} />
+              {step.href ? (
+                <StepMenu step={step} number={index + 1} context={context} conditions={conditions} />
               ) : (
-                <div className="journey-step" data-status={look(step)} aria-current={step.status === "current" ? "step" : undefined}>
+                <div className="journey-step" data-status={look(step)} aria-current="step">
                   <StepDot step={step} number={index + 1} />
                   <StepText step={step} />
                 </div>
@@ -162,8 +148,10 @@ export default function JourneyBar({
         </Link>
 
         <div className="journey-info">
-          <p className="journey-kicker">{progress.kicker}</p>
-          <p className="journey-title">{journeyTitle(current, steps)}</p>
+          <p className="journey-kicker">
+            Étape {steps.length} sur {steps.length}
+          </p>
+          <p className="journey-title">{steps.at(-1)?.label}</p>
         </div>
         <button ref={routeRef} type="button" aria-label="Voir tout le parcours" onClick={() => setSheet(true)} className="journey-route neon-deco">
           {/* Un chevron (05/12, remarque de Mehdi) : l'icône du parcours était la même que « Suivi » dans la barre du bas. */}
@@ -204,7 +192,7 @@ export default function JourneyBar({
                   {steps.map((step, index) => (
                     <li key={step.key} data-status={look(step)}>
                       <StepDot step={step} number={index + 1} />
-                      {step.status === "done" ? (
+                      {step.href ? (
                         <button
                           type="button"
                           aria-expanded={expanded === step.key}
@@ -215,14 +203,14 @@ export default function JourneyBar({
                           <span className="journey-change">{expanded === step.key ? "Fermer" : "Changer"}</span>
                         </button>
                       ) : (
-                        <div className="journey-row-button" aria-current={step.status === "current" ? "step" : undefined}>
+                        <div className="journey-row-button" aria-current="step">
                           <StepText step={step} />
-                          {step.status === "current" && !step.chosen ? <span className="journey-now">en cours</span> : null}
+                          {step.value === null ? <span className="journey-now">en cours</span> : null}
                         </div>
                       )}
                       {expanded === step.key ? (
                         <div className="journey-alts">
-                          <JourneyChoiceList step={step} context={context} staticChoices={staticChoices} onNavigate={closeSheet} />
+                          <JourneyChoiceList step={step} context={context} conditions={conditions} onNavigate={closeSheet} />
                         </div>
                       ) : null}
                     </li>

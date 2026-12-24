@@ -8,6 +8,6 @@ export function brandChoices(groups: BrandSeries[], budget: Budget | null): Pick
   const matching = filterByBudget(groups, budget);
   return deviceBrandOptions(groups, 0).map((option) => {
     const count = matching.find((group) => group.brand.slug === option.value)?.series.length ?? 0;
-    return { ...option, detail: count > 0 ? `${count} série${count > 1 ? "s" : ""}` : "hors budget" };
+    return count > 0 ? { ...option, detail: `${count} série${count > 1 ? "s" : ""}` } : { ...option, detail: "hors budget", outOfBudget: true };
   });
 }

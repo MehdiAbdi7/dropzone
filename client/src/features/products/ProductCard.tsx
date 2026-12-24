@@ -3,7 +3,7 @@ import { type Palette, swatchOf } from "@/config/colors";
 import CardPrice from "@/components/ui/CardPrice";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
-import { colorHref } from "@/features/shop/colors";
+import { deviceHref } from "@/features/shop/links";
 import { arrivalChips } from "./arrivalChips";
 import type { ProductCard as ProductCardData } from "@/types/api";
 
@@ -27,12 +27,10 @@ export function CardChips({ chips, centered = true }: { chips: string[]; centere
 // un appareil reconditionné) avant d'ajouter au panier. Pas de pastille du panier sur la
 // carte (retirée le 13/11, décision de Mehdi) : elle ressemblait à un bouton d'ajout
 // alors qu'elle ne faisait qu'ouvrir la fiche.
-// `href` : une autre page que la fiche (la liste des reconditionnés mène à leur radiographie).
 // `tabIndex` : -1 pour une copie de carrousel en boucle (voir features/carousel/copies.ts).
 export default function ProductCard({
   product,
   sizes,
-  href,
   tabIndex,
   eager = false,
   deco = false,
@@ -43,7 +41,6 @@ export default function ProductCard({
 }: {
   product: Omit<ProductCardData, "id" | "newFrom" | "refurbishedFrom" | "newStock" | "refurbishedCount">;
   sizes: string;
-  href?: string;
   tabIndex?: -1;
   // Image chargée tout de suite : les copies d'un carrousel en boucle (voir ProductImage).
   eager?: boolean;
@@ -59,14 +56,8 @@ export default function ProductCard({
   onOpen?: () => void;
 }) {
   const swatch = product.arrivalColor ? swatchOf(product.arrivalColor, palette) : null;
-  const arrivalStep = product.hasRefurbished ? "occasion" : product.hasNew ? "neuf" : null;
-  const productHref =
-    href ??
-    (product.arrivalVariantId && arrivalStep
-      ? product.arrivalColor
-        ? colorHref(product.slug, product.arrivalColor, arrivalStep)
-        : `/produits/${product.slug}/${arrivalStep}`
-      : `/produits/${product.slug}`);
+  // Un arrivage ouvre la fiche dans son état et sa couleur.
+  const productHref = product.arrivalVariantId ? deviceHref(product.slug, product.hasRefurbished ? "refurbished" : "new", product.arrivalColor) : `/produits/${product.slug}`;
 
   const className = `${CARD_CLASS} ${deco ? "neon-deco" : ""}`;
   const content = (

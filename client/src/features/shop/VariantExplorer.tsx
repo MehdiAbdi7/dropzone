@@ -68,7 +68,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
 
   return (
     <>
-      <ProductJourney product={product} current="color" condition={condition} color={null} choice={title} />
+      <ProductJourney product={product} condition={condition} choice={title} />
       <section className="viewer neon-deco" aria-label={`Variantes du ${product.name}`} style={{ "--viewer-dir": view.direction } as CSSProperties}>
         <ViewerHeader title={product.name} condition={condition} />
         <div className="viewer-cols" data-variants="">

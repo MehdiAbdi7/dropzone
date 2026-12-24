@@ -898,9 +898,8 @@
     position: relative;
     isolation: isolate;
   }
-  /* Deux décors ne s'entremêlent jamais (19/12, demande de Mehdi) : un cadre posé dans un cadre déjà décoré n'en a pas.
-     Les colonnes Neuf / Occasion gardent le leur, il ne s'allume qu'au choix. */
-  .neon-deco .neon-deco:not(.poster-column-linked)::after {
+  /* Deux décors ne s'entremêlent jamais (19/12, demande de Mehdi) : un cadre posé dans un cadre déjà décoré n'en a pas. */
+  .neon-deco .neon-deco::after {
     display: none;
   }
   /* Une carte qui a déjà des néons derrière sa photo n'a pas le décor du coin haut gauche (19/12, demande de Mehdi :
@@ -1089,7 +1088,8 @@
   /* Le même style que « Marque » (17/12, demande de Mehdi) : le fond des autres filtres, seuls le texte, l'icône et le
      contour sont verts, un vert éteint mêlé à l'encre du thème pour rester lisible en clair comme en sombre. */
   .budget-trigger.filter-trigger,
-  .budget-trigger.filter-trigger .filter-label {
+  .budget-trigger.filter-trigger .filter-label,
+  .budget-dialog h2 {
     color: color-mix(in srgb, #4f9274 70%, var(--ink));
   }
   .budget-trigger.filter-trigger,
@@ -1100,13 +1100,11 @@
   .budget-trigger.filter-trigger {
     background: var(--surface);
   }
-  /* Tout ce qui parle du budget est vert (18/12, demande de Mehdi) : le bouton et la fenêtre où l'on règle le budget
-     (fourchette cochée, champ en saisie, titre). */
+  /* Tout ce qui parle du budget est vert (18/12, redit le 24/12 par Mehdi) : le bouton, la fenêtre où on le règle (fourchette
+     cochée, champ en saisie, titre) et, avec `budget-ink` (utilities.css), toute indication : « Hors de votre budget », la puce du budget choisi,
+     « Rien entre ces prix »… */
   .window.budget-dialog {
     --glow: #2f8f63;
-  }
-  .budget-dialog h2 {
-    color: color-mix(in srgb, #4f9274 70%, var(--ink));
   }
   .budget-dialog .chip:hover {
     border-color: #4f9274;
@@ -1322,6 +1320,48 @@
     position: absolute;
   }
 
+  /* La flèche au bord d'un carrousel, sur téléphone (EdgeHint) : un petit rond de verre au milieu de la hauteur. 32 px de large, mais
+     le doigt a 48 px (`::after`). */
+  .poster-hint {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    transform: translateY(-50%);
+    border: 1px solid rgb(var(--on-panel) / 0.32);
+    border-radius: 999px;
+    background: rgb(var(--on-panel) / 0.14);
+    color: rgb(var(--on-panel));
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.22);
+    backdrop-filter: blur(8px);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 0.2s,
+      transform 0.2s;
+  }
+  .poster-hint::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  .poster-hint:active {
+    background: rgb(var(--on-panel) / 0.28);
+    transform: translateY(-50%) scale(0.92);
+  }
+  .poster-hint:focus-visible {
+    outline: 2px solid #3358ff;
+    outline-offset: 2px;
+  }
+  .poster-hint-left {
+    left: 4px;
+  }
+  .poster-hint-right {
+    right: 4px;
+  }
+
   /* Le parcours d'achat (25/11) : une carte sobre en tête des pages d'un appareil. Pas d'overflow
      caché : la liste d'une étape doit sortir de la carte. Ordinateur (1024 px et plus) : les
      étapes sur une ligne ; en dessous : retour, « Étape N sur M », icône de frise, barre de
@@ -1345,9 +1385,7 @@
     box-shadow: 0 10px 26px -18px rgb(10 11 20 / 0.4);
     backdrop-filter: blur(12px);
   }
-  /* Au-dessus d'une affiche : exactement le fond du conteneur de l'affiche (.poster, series-posters.css).
-     Pas `overflow: hidden` comme elle : la liste
-     d'une étape doit sortir de la barre. */
+  /* Le même fond que la visionneuse, juste dessous. Pas d'`overflow: hidden` : la liste d'une étape doit sortir de la barre. */
   .journey-poster {
     border-radius: 22px;
     background: var(--panel-bg);
@@ -1634,6 +1672,56 @@
   .stand-photo img {
     padding: 0 !important;
     object-position: bottom;
+  }
+  /* L'étape dépliée sur téléphone : une feuille en bas de l'écran, une fenêtre au milieu au-dessus. Posée dans le body : elle suit le
+     thème de la page. */
+  .picker-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+  }
+  .picker-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.6);
+    cursor: default;
+  }
+  .picker-panel {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    max-height: 70svh;
+    flex-direction: column;
+    border-bottom-width: 0;
+    border-radius: 26px 26px 0 0;
+  }
+  @media (min-width: 768px) {
+    .picker-panel {
+      top: 50%;
+      right: auto;
+      bottom: auto;
+      left: 50%;
+      width: min(28rem, calc(100vw - 32px));
+      max-height: 70svh;
+      border-bottom-width: 1px;
+      border-radius: 24px;
+      transform: translate(-50%, -50%);
+    }
+  }
+  .picker-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px 10px;
+  }
+  .picker-list {
+    overflow-y: auto;
+    padding: 0 8px 12px;
+    overscroll-behavior: contain;
   }
 
   /* La feuille « Ton parcours » : une frise verticale, un trait relie les ronds. */

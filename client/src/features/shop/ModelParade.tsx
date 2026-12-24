@@ -1,16 +1,19 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import type { Match } from "./deviceSearch";
 import ModelMoment from "./ModelMoment";
-import { seriesAround } from "./parade";
-import ProductSlides from "./ProductSlides";
+import { placeOf, seriesAround } from "./parade";
 import { backToResults, RESULTS_TITLE } from "./ResultList";
 import { pagesOf } from "./results";
 
-// Les résultats un modèle à la fois (24/12, idée de Mehdi), dans l'ordre de `paradeOf` (parade.ts). Les flèches et le doigt passent
-// d'un modèle à l'autre ; les deux boutons du bas, d'une série à l'autre. Le bloc ne bouge pas : c'est ce qu'il y a dedans qui glisse.
+// Le doigt a assez glissé, et plus sur le côté que vers le haut ou le bas : on passe au modèle suivant.
+const SWIPE = 40;
+
+// Les résultats un modèle à la fois (24/12, idée de Mehdi), dans l'ordre du tri : le prix qui les range est écrit sous leur nom. Les
+// flèches et le doigt passent d'un modèle à l'autre ; les deux boutons du bas ouvrent une série d'à côté (parade.ts). Le bloc reste fixe : un modèle s'efface et le suivant
+// apparaît à la même place (24/12, demande de Mehdi : tout ce qui traversait l'écran donnait le tournis).
 export default function ModelParade({
   title,
   models,
@@ -19,7 +22,6 @@ export default function ModelParade({
   seriesName,
   onPage,
   onSeries,
-  onOpen,
   children,
 }: {
   // Dit aux lecteurs d'écran.
@@ -33,40 +35,56 @@ export default function ModelParade({
   onPage: (page: number) => void;
   // Une autre série, par son premier modèle.
   onSeries: (first: Match) => void;
-  onOpen: (href: string) => void;
   // Sa carte, neuf et occasion.
   children: (device: Match) => ReactNode;
 }) {
   const { page } = pagesOf(models.length, wanted, 1);
   const here = models[page - 1];
   const { before, after } = seriesAround(all, here);
-  // Une autre série n'arrive pas en glissant : sa photo sort de l'eau, à la place de celle qu'on quitte. `now` : on y est encore.
-  const [dive, setDive] = useState<{ to: string; from: string | null; now: boolean } | null>(null);
+  // Celui qu'on vient de quitter reste dessiné le temps de s'effacer (`moment-out`, model-parade.css).
+  const [trail, setTrail] = useState<{ here: Match; last: Match | null }>({ here, last: null });
+  if (trail.here.slug !== here.slug) setTrail({ here, last: trail.here });
+  // Le même, à jour : `all` est refait à chaque page.
+  const last = trail.last && (all.find(({ slug }) => slug === trail.last?.slug) ?? trail.last);
+  // Ceux d'à côté sont prêts, invisibles : leurs photos sont déjà là quand leur tour vient. Les nouveaux voisins ne se préparent
+  // qu'une fois le fondu fini (`settled`), sinon un petit téléphone saccade pendant l'animation.
+  const [settled, setSettled] = useState(here.slug);
+  const at = models.findIndex(({ slug }) => slug === settled);
+  const ready = [here, last, ...(at < 0 ? [] : [models[at - 1], models[at], models[at + 1]])].filter((one, index, list): one is Match => !!one && list.findIndex((other) => other?.slug === one.slug) === index);
+  const stateOf = ({ slug }: Match) => (slug === here.slug ? (last ? "enters" : "here") : slug === last?.slug ? "leaves" : "near");
 
-  function turn(to: number) {
-    setDive((last) => last && { ...last, now: false });
-    onPage(to);
+  // Au doigt : le fondu part dès que le geste est clair, une fois par geste.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  function follow({ clientX, clientY }: PointerEvent) {
+    if (!touch.current) return;
+    const across = clientX - touch.current.x;
+    if (Math.abs(across) < SWIPE || Math.abs(across) < Math.abs(clientY - touch.current.y) * 1.5) return;
+    touch.current = null;
+    const to = across < 0 ? page + 1 : page - 1;
+    if (models[to - 1]) onPage(to);
   }
+
   // De chaque côté du bloc (24/12, demande de Mehdi : plus de pagination ici). Une flèche n'est là que s'il y a un modèle de son côté.
   const arrow = (to: number, side: "before" | "after", label: string) =>
     models[to - 1] ? (
-      <button type="button" className="parade-arrow" data-side={side} aria-label={label} onClick={() => turn(to)}>
+      <button type="button" className="parade-arrow" data-side={side} aria-label={label} onClick={() => onPage(to)}>
         <ChevronDownIcon size={20} className={side === "before" ? "rotate-90" : "-rotate-90"} />
       </button>
     ) : null;
   function openSeries(first: Match) {
-    setDive({ to: first.slug, from: here.image, now: true });
     onSeries(first);
     backToResults();
   }
   // Toujours les deux, grisé quand il n'y a rien de ce côté : aucun des deux ne vient se mettre sous le doigt à la place de l'autre.
-  const seriesButton = (first: Match | null, side: "before" | "after", label: string) => (
-    <button type="button" className="btn series-step" data-side={side} disabled={!first} onClick={() => first && openSeries(first)}>
-      <ChevronDownIcon size={18} className={side === "before" ? "rotate-180" : ""} />
-      <span>{label}</span>
-      {first ? <b>{seriesName(first) ?? "Autres"}</b> : null}
-    </button>
-  );
+  const seriesButton = (first: Match | null, side: "before" | "after", label: string) => {
+    const name = first ? `Série ${seriesName(first) ?? "Autres"}` : label;
+    return (
+      <button type="button" className="series-step" data-side={side} disabled={!first} aria-label={first ? `${label} : ${name}` : label} onClick={() => first && openSeries(first)}>
+        <ChevronDownIcon size={16} className={side === "before" ? "rotate-90" : "-rotate-90"} />
+        <span>{name}</span>
+      </button>
+    );
+  };
 
   return (
     <section aria-labelledby={RESULTS_TITLE} className="shop-results parade">
@@ -77,21 +95,26 @@ export default function ModelParade({
         {arrow(page - 1, "before", "Modèle précédent")}
         {arrow(page + 1, "after", "Modèle suivant")}
         <div className="parade-frame neon-deco">
-          <ProductSlides key={models.map(({ slug }) => slug).join()} items={models} page={page} size={1} still={dive?.now && dive.to === here.slug} onPage={turn}>
-            {(device) => {
-              const { own } = seriesAround(all, device);
-              return (
-                <ModelMoment device={device} series={seriesName(device)} rank={own.indexOf(device) + 1} count={own.length} after={dive?.to === device.slug ? dive.from : null} onOpen={onOpen}>
+          <ul
+            className="parade-models"
+            onPointerDown={({ pointerType, clientX: x, clientY: y }) => {
+              touch.current = pointerType === "mouse" ? null : { x, y };
+            }}
+            onPointerMove={follow}
+          >
+            {ready.map((device) => (
+              <li key={device.slug} data-state={stateOf(device)} inert={device.slug !== here.slug} onAnimationEnd={({ animationName }) => animationName === "moment-in" && setSettled(device.slug)}>
+                <ModelMoment device={device} series={seriesName(device)} rank={placeOf(models, device.slug)} count={models.length}>
                   {children(device)}
                 </ModelMoment>
-              );
-            }}
-          </ProductSlides>
+              </li>
+            ))}
+          </ul>
         </div>
         {before || after ? (
           <div className="parade-series">
-            {seriesButton(before, "before", "Série précédente")}
-            {seriesButton(after, "after", "Série suivante")}
+            {seriesButton(before, "before", "Précédente")}
+            {seriesButton(after, "after", "Suivante")}
           </div>
         ) : null}
       </div>

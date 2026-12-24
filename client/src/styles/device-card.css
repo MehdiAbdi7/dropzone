@@ -122,19 +122,53 @@
       height: 2rem;
     }
   }
+  /* Le texte d'une offre, et dessous, invisibles, ceux des autres couleurs et variantes de la carte : le plus haut donne sa hauteur, rien
+     ne bouge quand on en change (24/12, demande de Mehdi). */
+  .offer-texts {
+    display: grid;
+    width: 100%;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .offer-text {
+    display: flex;
+    min-width: 0;
+    grid-area: 1 / 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .offer-text ~ .offer-text {
+    visibility: hidden;
+  }
   .device-price {
     width: 100%;
+    /* La même avec un prix ou « Pas disponible ». */
+    min-height: 2.25rem;
     margin-top: auto;
     padding-top: 0.375rem;
     border-top: 1px solid var(--line);
   }
-  .device-price > p {
+  /* On l'a, mais pas dans ce budget : le côté reste allumé, cette étiquette verte dit pourquoi il est là (24/12, demande de Mehdi :
+     ne pas le confondre avec un appareil qu'on n'a pas). */
+  .budget-note {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.3125rem;
+    margin: 0.25rem auto 0.125rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, currentColor 12%, transparent);
     font-size: 0.7rem;
-    font-weight: 600;
-    color: var(--ink-muted);
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: start;
   }
 
-  /* Les ronds de la page des couleurs, en plus petit. Au doigt, chacun se touche plus large qu'il n'est dessiné. */
+  /* Les ronds de la page des couleurs, en plus petit. Le nom de la couleur est au-dessus : à côté, un nom long les décalait (24/12,
+     demande de Mehdi). Au doigt, chacun se touche plus large qu'il n'est dessiné. */
   .device-colors {
     display: flex;
     max-width: 100%;
@@ -164,39 +198,63 @@
     box-shadow: 0 0 0 2px rgb(51 88 255 / 0.8);
   }
 
-  /* L'eau d'une couleur à l'autre dessine la photo à la place de la vraie, avec de quoi étaler son ombre. */
-  .stand-photo > .viewer-ripple {
-    inset: -14px;
+  /* On n'en a pas dans cette couleur : l'étiquette à la place des puces, puis la couleur qu'on a, à la place du prix et du bouton. */
+  .sold-out {
+    display: flex;
+    align-items: center;
+    gap: 0.3125rem;
+    margin-top: 2px;
+    padding: 0.125rem 0.625rem;
+    border: 1px solid color-mix(in srgb, var(--red) 55%, transparent);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--red) 12%, transparent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
   }
-  .stand-photo:has(> .viewer-ripple) > img {
-    visibility: hidden;
+  .sold-out > svg {
+    flex: none;
+    color: var(--red);
   }
-
-  /* On n'en a pas dans cette couleur. */
-  .device-none {
+  .sold-out-note {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.75rem;
+    color: var(--ink-muted);
+  }
+  /* Devant le lien de la carte, s'il y en a un. */
+  .sold-out-color {
     position: relative;
     z-index: 3;
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    width: 100%;
     gap: 0.5rem;
-    font-weight: 700;
-    color: var(--ink-muted);
+  }
+  .sold-out-color > :first-child {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    border: 1px solid rgb(255 255 255 / 0.4);
+    border-radius: 50%;
+  }
+  /* Téléphone : un nom long passe sur deux lignes, en entier. */
+  @media (max-width: 639px) {
+    .sold-out-note {
+      font-size: 0.7rem;
+    }
+    .sold-out-color {
+      padding-block: 0;
+      font-size: 0.8rem;
+      line-height: 1.15;
+    }
   }
   .card-photo {
     transition: filter 0.3s;
   }
-  /* Éteint : presque noir sur le thème sombre, gris et pâle sur le clair. */
+  /* Une couleur qu'on n'a pas : à peine assombrie, comme sur la page des couleurs, sa teinte reste lisible (24/12, demande de Mehdi).
+     C'est l'étiquette dessous qui le dit. */
   [data-off] .card-photo {
-    filter: grayscale(0.85) opacity(0.45);
-  }
-  [data-theme="dark"] [data-off] .card-photo {
-    filter: grayscale(0.7) brightness(0.45);
-  }
-  [data-off] .badge {
-    opacity: 0.55;
+    filter: brightness(0.85);
   }
 
   /* La carte double : le modèle et ses couleurs en haut, communs aux deux moitiés, puis neuf à gauche et occasion à droite. Le même
@@ -225,40 +283,90 @@
     gap: 0.5rem;
     padding: 0.5rem;
   }
-  /* Le côté qu'on n'a pas : une ombre qui arrive en douceur depuis le milieu et depuis le haut, pour ne pas dessiner de bord. */
-  .duo-side[data-off]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(var(--from, 90deg), transparent, var(--shade, rgb(70 80 120 / 0.14)) 35%);
-    mask-image: linear-gradient(transparent, #000 30%);
-    pointer-events: none;
-  }
-  [data-theme="dark"] .duo-side {
-    --shade: rgb(4 5 12 / 0.6);
-  }
-  .duo-side[data-state="new"] {
-    --from: 270deg;
-  }
   @media (min-width: 640px) {
     .duo-side {
       gap: 0.75rem;
       padding: 0.75rem;
     }
   }
-  /* Assez large : le nom de la couleur et les ronds sur une seule ligne, pour que tout tienne à l'écran. */
-  @media (min-width: 80rem) {
-    .duo-head .device-colors {
-      flex-direction: row;
-      gap: 0.75rem;
+
+  /* Sans ronds de couleur (un PC), pas d'en-tête : la photo commence en haut. Elle est large : elle s'arrête avant la flèche. */
+  .shop-panel .device-duo:not(:has(> .duo-head)) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  @media (min-width: 768px) {
+    .shop-panel .device-duo:not(:has(> .duo-head)) .card-photo {
+      padding-inline: 0.75rem;
     }
   }
-
-  /* Une carte double prend la place de deux. */
-  .product-slides[data-wide] {
-    --photo-ratio: 5 / 4;
+  /* La configuration d'un PC (24/12, demandes de Mehdi) : une ligne par caractéristique, les mêmes pour le neuf et l'occasion. Étroite,
+     le processeur et la carte graphique se passent de leur nom, sauf quand on ne les connaît pas. */
+  .device-duo .device-body {
+    container-type: inline-size;
   }
-  .product-slides[data-wide] > ul > li {
-    grid-column: span 2;
+  .device-config {
+    display: grid;
+    width: 100%;
+    font-size: 0.75rem;
+    line-height: 1.15rem;
+  }
+  .device-config > div {
+    display: flex;
+    min-width: 0;
+    justify-content: center;
+    gap: 0.3rem;
+  }
+  .device-config dt {
+    flex: none;
+    color: var(--ink-muted);
+  }
+  .device-config dd {
+    min-width: 0;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  .device-config dd[data-unknown] {
+    color: var(--ink-muted);
+    font-weight: 500;
+    text-transform: lowercase;
+  }
+  /* « Carte graphique non précisé » tient sur une ligne. */
+  .device-config > :has([data-unknown]) {
+    gap: 0.2rem;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .device-config > :is([data-key="Processeur"], [data-key="Carte graphique"]):not(:has([data-unknown])) > dt {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  @container (min-width: 15rem) {
+    .device-config {
+      font-size: 0.78rem;
+      line-height: 1.25rem;
+    }
+    .device-config > div {
+      justify-content: space-between;
+      gap: 0.75rem !important;
+      font-size: inherit !important;
+    }
+    .device-config > div + div {
+      border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+    }
+    .device-config > div > dt {
+      position: static !important;
+      width: auto !important;
+      height: auto !important;
+      clip-path: none !important;
+    }
+    .device-config dd {
+      text-align: end;
+    }
+    .device-config dd[data-unknown] {
+      text-transform: none;
+    }
   }
 }

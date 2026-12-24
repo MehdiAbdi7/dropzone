@@ -7,10 +7,9 @@ import type { BrandSeries, Category, ProductCard } from "@/types/api";
 import DeviceBrowser from "./DeviceBrowser";
 import DeviceBrowserFromAddress from "./DeviceBrowserFromAddress";
 
-// La page d'une catégorie d'appareils, la même pour `/boutique/smartphones` et
-// `/boutique/smartphones/samsung` (refonte du 12/11) : toutes les marques et leurs séries d'un
-// coup, plus les produits sans marque (puce « Autres ») s'il y en a. La marque affichée se lit
-// dans l'adresse, côté navigateur (DeviceBrowser).
+// La page d'une catégorie d'appareils, la même pour `/boutique/smartphones` et `/boutique/smartphones/samsung` : toutes les marques et
+// leurs séries d'un coup, plus les produits sans marque (« Autres ») s'il y en a. La marque et les filtres se lisent dans l'adresse,
+// côté navigateur (DeviceBrowser).
 export default async function DevicePage({ category, categories }: { category: Category; categories: CategoryOption[] }) {
   const [groups, others, palette] = await Promise.all([
     publicFetch<BrandSeries[]>(`/series?category=${category.slug}`),
@@ -29,9 +28,9 @@ export default async function DevicePage({ category, categories }: { category: C
     );
   }
   const props = { category, categories, groups, others: others?.data ?? [], palette };
-  // Les filtres se lisent dans l'adresse, côté navigateur : la vitrine en attendant.
+  // Les filtres se lisent dans l'adresse, côté navigateur : la page sans filtre en attendant.
   return (
-    <Suspense fallback={<DeviceBrowser {...props} need={NO_NEED} page={1} />}>
+    <Suspense fallback={<DeviceBrowser {...props} need={NO_NEED} model={null} page={1} />}>
       <DeviceBrowserFromAddress {...props} />
     </Suspense>
   );

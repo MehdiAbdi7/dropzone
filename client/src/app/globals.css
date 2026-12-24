@@ -8,8 +8,7 @@
    - components.css     les composants réutilisés partout (boutons, champs, puces, badges)
    - admin.css          le back-office : le cadre, le menu, les briques communes ; admin-dashboard, admin-counter,
                         admin-board et admin-windows : le tableau de bord, le Comptoir, les commandes, les fenêtres
-   - series-posters.css les affiches des séries et des modèles de la Boutique
-   - series-stage.css   la vitrine des séries sur ordinateur (scène, liste, lumière de la page)
+   - series-stage.css   la vitrine des séries du Comptoir (grande affiche, mini-affiches, lumière)
    - spinner.css        la roue de chargement
    - utilities.css      les utilitaires de la marque (dégradé du logo, socle néon, liseré)
    - hero-intro.css     l'ouverture du hero : néons qui s'allument, appareils qui tombent sur le socle
@@ -36,7 +35,6 @@
 @import "../styles/admin-counter.css";
 @import "../styles/admin-board.css";
 @import "../styles/admin-windows.css";
-@import "../styles/series-posters.css";
 @import "../styles/series-stage.css";
 @import "../styles/shop-filters.css";
 @import "../styles/color-viewer.css";

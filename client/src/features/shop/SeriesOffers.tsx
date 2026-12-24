@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { publicFetch } from "@/lib/publicFetch";
 import type { ProductDetail, SeriesPoster } from "@/types/api";
+import { seriesHref } from "./links";
 import ModelCard from "./ModelCard";
 
 // Le nombre de modèles montrés : une rangée ou deux, jamais un mur (le lien « Toute la série » mène au reste).
 const MAX = 8;
 
 // « Autres offres de la série » (29/11, demande de Mehdi), tout en bas de la fiche d'un appareil : les autres modèles de la même
-// série qui sont en vente, chacun avec son prix neuf et son prix d'occasion, et un lien vers l'affiche complète de la série.
+// série qui sont en vente, chacun avec son prix neuf et son prix d'occasion, et un lien vers toute la série.
 // Rien sans série, ni quand la série n'a pas d'autre modèle en vente, ni quand l'API ne répond pas : la page ne dit rien plutôt
 // que d'afficher un titre vide.
 export default async function SeriesOffers({ product }: { product: ProductDetail }) {
@@ -29,7 +30,7 @@ export default async function SeriesOffers({ product }: { product: ProductDetail
         <h2 id="series-offers" className="text-2xl">
           Autres offres de la série {series.name}
         </h2>
-        <Link href={`/boutique/${category.slug}/${brand.slug}/${series.slug}`} className="text-sm font-semibold text-blue-ink underline">
+        <Link href={seriesHref(category.slug, brand.slug, series.slug)} className="text-sm font-semibold text-blue-ink underline">
           Toute la série
         </Link>
       </div>
@@ -37,6 +38,7 @@ export default async function SeriesOffers({ product }: { product: ProductDetail
         {others.map((model) => (
           <li key={model.productSlug} className="flex">
             <ModelCard
+              category={category.slug}
               product={{
                 name: model.name,
                 slug: model.productSlug as string,

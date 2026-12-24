@@ -19,7 +19,7 @@ export default function ColorDots({
   current: number;
   palette: Palette;
   label?: string;
-  // Les boutons, pour qui doit les retrouver (l'eau part du rond choisi).
+  // Les boutons, pour qui doit y remettre le clavier (la page des couleurs).
   dots?: RefObject<(HTMLButtonElement | null)[]>;
   onPick: (index: number) => void;
 }) {

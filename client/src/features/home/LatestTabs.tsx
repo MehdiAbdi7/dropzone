@@ -48,7 +48,7 @@ export default function LatestTabs({ groups, palette }: { groups: ArrivalGroup[]
           Avec trop peu d'appareils, la boucle montrerait le même plusieurs fois côte à côte : la grille. */}
       <div aria-busy={group !== current} className={`transition-opacity duration-150 ${group === current ? "" : "opacity-40"}`}>
         {group.products.length >= 5 ? (
-          <Strip key={group.slug} products={group.products} palette={palette} />
+          <Strip key={group.slug} products={group.products} kind={group.kind} palette={palette} />
         ) : (
           <ProductGrid products={group.products} wide />
         )}

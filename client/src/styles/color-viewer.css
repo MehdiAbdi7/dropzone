@@ -1,9 +1,47 @@
 /* La visionneuse de couleurs (25/11), maquette `maquette-couleurs.html` : un grand téléphone qui change
    de couleur en fondu, le nom de la couleur toujours visible, des pastilles et la disponibilité en
-   dessous. Toujours sombre dans les deux thèmes, comme les affiches : le même fond que `.poster`
-   (series-posters.css). */
+   dessous. */
 
 @layer components {
+  /* Son titre (ViewerHeader). */
+  .poster-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    background: var(--panel-title);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .poster-header {
+    display: grid;
+    gap: clamp(0.15rem, 0.8lvh, 0.5rem);
+    padding-top: clamp(0.5rem, 2.4lvh, 1.5rem);
+  }
+  .poster-headline {
+    font-size: clamp(1.5rem, calc(4.4lvh + 0.25rem), 3.75rem);
+  }
+  /* Un navigateur sans `lvh` (Chrome avant 108, Safari avant 15.4). */
+  @supports not (height: 1lvh) {
+    .poster-header {
+      padding-top: 1rem;
+    }
+    .poster-headline {
+      font-size: 2.25rem;
+    }
+  }
+  /* Téléphone : aucune unité de hauteur d'écran, elles grandissent au premier défilement (25/11, demande de Mehdi). `--screen-fit`,
+     de 0 à 1, dit la taille de l'écran une fois pour toutes (ScreenFitScript). */
+  @media (max-width: 767px) {
+    .poster-header {
+      gap: calc(0.15rem + 0.15rem * var(--screen-fit, 1));
+      padding-top: calc(0.55rem + 0.55rem * var(--screen-fit, 1));
+    }
+    .poster-headline {
+      font-size: calc(1.9rem + 0.75rem * var(--screen-fit, 1));
+    }
+  }
   .viewer {
     /* Téléphone : une taille FIXE, la moyenne entre l'ancien minimum et l'ancien maximum (02/12, remarque de Mehdi : la
        photo naissait petite puis grossissait au premier défilement, quand la barre d'adresse se replie). Pas d'unité de
@@ -155,44 +193,47 @@
     vector-effect: non-scaling-stroke;
     stroke-width: 2px;
   }
-  /* La couche devant (`data-front`) est visible ; l'autre attend, invisible, de l'autre côté du
-     geste (`data-wait`, sans transition : elle se place avant d'entrer), ou sort dans le sens
-     opposé au geste. */
+  /* La couche devant (`data-front`) est visible ; l'autre attend, invisible. */
   .viewer-layer {
     position: absolute;
     inset: 0;
     opacity: 0;
-    transform: translateX(calc(var(--viewer-dir) * -22px)) scale(0.985);
-    transition:
-      opacity 0.26s ease,
-      transform 0.26s ease;
     pointer-events: none;
-  }
-  .viewer-layer[data-wait] {
-    transform: translateX(calc(var(--viewer-dir) * 22px)) scale(0.985);
-    transition: none;
   }
   .viewer-layer[data-front] {
     opacity: 1;
-    transform: none;
   }
-  /* L'eau d'une couleur à l'autre (ColorRipple) : pendant le passage, elle dessine la photo à la place des couches, dont il ne
-     reste que l'ombre posée sur le socle, immobile. `visibility` et non `opacity`, qui a un fondu : la photo clignoterait à la fin. */
-  .viewer-ripple {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
+
+  /* D'une couleur à l'autre, ici et sur les cartes de résultats (24/12, demande de Mehdi : plus fluide et plus rapide que l'eau).
+     La nouvelle photo balaie l'ancienne, avec un bord doux, du côté du rond choisi. L'ancienne reste entière dessous et ne s'efface
+     qu'à la fin : le téléphone n'est jamais transparent. */
+  .color-enters {
+    z-index: 1;
+    mask: linear-gradient(to left, #000 44%, transparent 56%) 0 0 / 250% 100% no-repeat;
+    animation: color-sweep 0.26s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
-  .viewer-ripple > canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
+  .color-enters[data-side="left"] {
+    mask-image: linear-gradient(to right, #000 44%, transparent 56%);
+    animation-direction: reverse;
   }
-  .viewer-frame:has(.viewer-ripple) .viewer-layer {
-    transition: none;
+  .color-leaves {
+    animation: color-out 0.08s 0.18s linear both;
   }
-  .viewer-frame:has(.viewer-ripple) .viewer-layer img {
-    visibility: hidden;
+  @keyframes color-sweep {
+    from {
+      mask-position: 0 0;
+    }
+    to {
+      mask-position: 100% 0;
+    }
+  }
+  @keyframes color-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
   }
   .viewer-layer img {
     /* De l'air sous le téléphone : son ombre et le bas du reflet ne sont plus coupés par le cadre. */
@@ -609,9 +650,13 @@
     .viewer-offers {
       animation: none;
     }
-    .viewer-layer,
     .viewer-layer img {
       transition: none;
+    }
+    .color-enters,
+    .color-leaves {
+      animation-duration: 1ms;
+      animation-delay: 0s;
     }
   }
 }

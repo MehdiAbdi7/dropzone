@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceOffer } from "@/types/api";
+import { type Budget, inBudget } from "./budget";
 import { cardColors, sideOf, startColor, statesOf } from "./cardColors";
 import type { Match } from "./deviceSearch";
 
 const offer = (condition: DeviceOffer["condition"], price: number, color?: string): DeviceOffer => ({ condition, price, reference: `${condition}-${price}-${color}`, options: color ? { Couleur: color } : {} });
-const phone = (stock: DeviceOffer[], fits: (one: DeviceOffer) => boolean = () => true): Match => ({
+const upTo = (max: number): Budget => ({ min: null, max });
+const phone = (stock: DeviceOffer[], budget: Budget | null = null): Match => ({
   name: "iPhone 18 Pro Max",
   slug: "iphone-18-pro-max",
   maker: "Apple",
@@ -12,7 +14,8 @@ const phone = (stock: DeviceOffer[], fits: (one: DeviceOffer) => boolean = () =>
   image: null,
   colors: [{ name: "Noir", image: "noir.webp" }, { name: "Argent" }, { name: "Glacier" }, { name: "Burgundy" }],
   stock,
-  offers: stock.filter(fits),
+  budget,
+  offers: stock.filter(({ price }) => !budget || inBudget(price, budget)),
 });
 // Le vrai 18 Pro Max : neuf en trois couleurs, une seule occasion, noire. Glacier est épuisé.
 const stock = [offer("refurbished", 380_000, "Noir"), offer("new", 395_000, "Argent"), offer("new", 395_000, "Noir"), offer("new", 405_000, "Burgundy")];
@@ -20,7 +23,7 @@ const both = statesOf(null);
 
 describe("les états montrés", () => {
   it("un seul quand il est choisi, sinon le neuf à gauche et l'occasion à droite", () => {
-    expect([statesOf("new"), statesOf("refurbished"), statesOf("both"), statesOf(null)]).toEqual([["new"], ["refurbished"], ["new", "refurbished"], ["new", "refurbished"]]);
+    expect([statesOf("new"), statesOf("refurbished"), statesOf(null)]).toEqual([["new"], ["refurbished"], ["new", "refurbished"]]);
   });
 });
 
@@ -37,7 +40,7 @@ describe("les ronds", () => {
   });
 
   it("ne barrent pas une couleur en stock mais hors du budget", () => {
-    expect(crossed(phone(stock, (one) => one.price < 400_000))).toEqual(["Glacier"]);
+    expect(crossed(phone(stock, upTo(400_000)))).toEqual(["Glacier"]);
   });
 });
 
@@ -70,10 +73,19 @@ describe("chaque côté de la carte", () => {
     expect(sideOf(phone(stock.filter((one) => one.condition === "new")), "Noir", "refurbished")).toMatchObject({ choices: [], elsewhere: null });
   });
 
+  it("quand cette autre couleur dépasse le budget, la propose quand même : on l'a", () => {
+    expect(sideOf(phone(stock, { min: 390_000, max: null }), "Burgundy", "refurbished")).toMatchObject({ choices: [], elsewhere: "Noir" });
+  });
+
   it("hors du budget, garde le vrai prix et le signale", () => {
-    const match = phone(stock, (one) => one.price < 390_000);
+    const match = phone(stock, upTo(390_000));
     expect(sideOf(match, "Noir", "new")).toMatchObject({ fits: false, choices: [{ offer: { price: 395_000 } }] });
     expect(sideOf(match, "Noir", "refurbished")).toMatchObject({ fits: true, choices: [{ offer: { price: 380_000 } }] });
+  });
+
+  it("un état écarté par le filtre n'est pas hors du budget pour autant", () => {
+    const onlyUsed: Match = { ...phone(stock), offers: stock.filter((one) => one.condition === "refurbished") };
+    expect(sideOf(onlyUsed, "Burgundy", "new")).toMatchObject({ fits: true, choices: [{ offer: { price: 405_000 } }] });
   });
 
   it("un appareil sans couleur montre quand même ses deux prix", () => {

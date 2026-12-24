@@ -6,25 +6,28 @@ import { ArrowRightIcon, CheckIcon, ChevronDownIcon } from "@/components/ui/icon
 import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 import CategoryArt from "@/features/categories/CategoryArt";
 import type { CategoryOption } from "./categoryOptions";
-import { forgetResults } from "./shopMemory";
+import { BOUTIQUE_HOME, forgetResults } from "./shopMemory";
+import type { ProductKind } from "@/types/api";
 
-// Le titre des résultats, en haut de leur grand bloc (24/12, demandes de Mehdi) : le retour, et le nom de la catégorie, qui ouvre les
-// autres. Il remplace la barre du parcours.
-export default function ResultsTitle({ current, categories, back }: { current: { name: string; slug: string }; categories: CategoryOption[]; back: string }) {
+// « Ordinateurs portables » prenait deux lignes et repoussait sa flèche au bout (24/12, remarque de Mehdi) : le nom court de l'accueil.
+const SHORT: Partial<Record<ProductKind, string>> = { laptop: "PC portables" };
+
+// Le titre du grand bloc d'une catégorie (24/12, demandes de Mehdi) : le retour au choix des catégories, et son nom, qui ouvre les
+// autres.
+export default function ResultsTitle({ current, categories }: { current: { name: string; slug: string; kind?: ProductKind }; categories: CategoryOption[] }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
-  // Comme la barre du parcours : revenu ici, la fiche ouverte avant n'a plus de résultats où retourner.
+  // Revenu ici, la fiche ouverte avant n'a plus de résultats où retourner.
   useEffect(() => forgetResults(), []);
 
   return (
     <div className="results-title">
-      {/* Une étape en arrière : la vitrine de la catégorie, dont la barre ramène ensuite aux catégories. */}
-      <Link href={back} className="journey-back" aria-label="Retour">
+      <Link href={BOUTIQUE_HOME} className="journey-back" aria-label="Retour aux catégories">
         <ArrowRightIcon size={18} className="rotate-180" />
       </Link>
       <h2>
         <button type="button" className="results-category" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          {current.name}
+          {(current.kind && SHORT[current.kind]) ?? current.name}
           <span className="journey-back">
             <ChevronDownIcon size={18} aria-hidden="true" />
             <span className="sr-only">Changer de catégorie</span>

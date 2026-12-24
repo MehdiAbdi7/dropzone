@@ -13,9 +13,9 @@ import DeviceDiagram from "@/features/shop/DeviceDiagram";
 import GradeBadge from "@/features/shop/GradeBadge";
 import RefurbishedCard from "@/features/shop/RefurbishedCard";
 import { useSwipe } from "@/features/shop/useSwipe";
-import { colorHref } from "@/features/shop/colors";
 import { diagramKindOf } from "@/features/shop/diagramShapes";
 import { zonesOf } from "@/features/shop/diagramZones";
+import { deviceHref, modelHref } from "@/features/shop/links";
 import { slideFacts, type SlideFact } from "./showcase";
 import type { ProductKind, Variant } from "@/types/api";
 
@@ -25,6 +25,7 @@ export type AffairSlideData = {
   key: string;
   name: string;
   slug: string;
+  category: string;
   kind: ProductKind;
   photo: string | null;
   unit: Variant;
@@ -52,10 +53,7 @@ export default function AffairCarousel({
 
   const arrow =
     "icon-btn border border-line bg-surface/95 shadow-sm backdrop-blur transition-[transform,border-color,background-color,color] hover:scale-105 hover:border-blue-ink hover:text-blue-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-ink";
-  const color = slide.unit.options.Couleur;
-  const href = color
-    ? colorHref(slide.slug, color, "occasion")
-    : `/produits/${slide.slug}`;
+  const href = deviceHref(slide.slug, "refurbished", slide.unit.options.Couleur);
 
   return (
     <div
@@ -91,7 +89,7 @@ export default function AffairCarousel({
             <p className="text-sm text-ink-muted">
               En stock en ce moment :{" "}
               <Link
-                href={`/produits/${slide.slug}`}
+                href={modelHref(slide.category, slide.slug)}
                 className="font-semibold text-ink underline"
               >
                 {slide.name} d&apos;occasion

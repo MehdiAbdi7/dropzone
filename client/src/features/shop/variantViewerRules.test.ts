@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProductDetail, Variant } from "@/types/api";
-import { deckOf, hasViewer, mainPhoto, startDeck, usesVariantViewer, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
+import { deckOf, mainPhoto, startDeck, usesVariantViewer, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
 const variant = (reference: string, over: Partial<Variant> = {}): Variant =>
   ({ reference, options: {}, price: 100, stock: 1, condition: "refurbished", ...over }) as Variant;
@@ -16,13 +16,15 @@ const stock = [
 ];
 
 describe("qui a la visionneuse", () => {
-  it("les PC et les tablettes la parcourent par variantes", () => {
-    expect(["laptop", "tablet", "phone", "watch", "accessory"].map((kind) => usesVariantViewer(kind as "phone"))).toEqual([true, true, false, false, false]);
+  const by = (kind: string, colors: ProductDetail["colors"]) => usesVariantViewer(laptop([], { category: { name: "C", slug: "c", kind } as ProductDetail["category"], colors }));
+
+  it("les PC et les tablettes la parcourent par variantes, les smartphones par couleurs", () => {
+    const colors = [{ name: "Noir", photoUrl: null }];
+    expect(["laptop", "tablet", "phone", "watch"].map((kind) => by(kind, colors))).toEqual([true, true, false, false]);
   });
 
-  it("un PC sans couleurs l'a aussi, un smartphone sans couleurs non", () => {
-    expect(hasViewer(laptop([]))).toBe(true);
-    expect(hasViewer(laptop([], { category: { name: "S", slug: "s", kind: "phone" } }))).toBe(false);
+  it("un smartphone sans couleur au Catalogue se parcourt par variantes", () => {
+    expect(by("phone", [])).toBe(true);
   });
 });
 
@@ -79,12 +81,15 @@ describe("textes", () => {
 describe("mainPhoto", () => {
   const colors = [{ name: "Gris", photoUrl: "gris.png" }];
 
-  it("montre la photo principale du produit", () => {
-    expect(mainPhoto(laptop([], { images: [{ id: 1, url: "principale.png" }], colors }), stock[0])).toBe("principale.png");
+  const images = [{ id: 1, url: "principale.png" }];
+
+  it("montre la photo de la couleur dès qu'elle est au Catalogue", () => {
+    expect(mainPhoto(laptop([], { images, colors }), stock[0])).toBe("gris.png");
   });
 
-  it("à défaut, la photo de la couleur, puis le dessin d'un PC", () => {
-    expect(mainPhoto(laptop([], { colors }), stock[0])).toBe("gris.png");
+  it("à défaut, la photo principale du produit, puis le dessin d'un PC", () => {
+    // Un PC noir : seul le gris a sa photo.
+    expect(mainPhoto(laptop([], { images, colors }), stock[1])).toBe("principale.png");
     expect(mainPhoto(laptop([]), stock[0])).toBe("/products/laptop.svg");
   });
 });

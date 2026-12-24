@@ -9,18 +9,6 @@ export function moveIndex(index: number, count: number, delta: number): number {
   return Math.max(0, Math.min(count - 1, index + delta));
 }
 
-// Le mot sous une colonne grisée de l'affiche. Toute la série reste visible : un modèle
-// sans fiche publiée n'est « pas encore en vente », un modèle sans stock est « épuisé ».
-export function posterStatus(model: {
-  onSale: boolean;
-  soldOut: boolean;
-}): string | null {
-  if (!model.onSale) {
-    return "Pas encore en vente";
-  }
-  return model.soldOut ? "Épuisé" : null;
-}
-
 const NEUTRAL_GLOW = "rgba(51, 88, 255, 0.35)";
 
 // La lueur derrière la photo d'un modèle : la teinte de sa couleur (palette réglée dans
@@ -47,6 +35,8 @@ type SpecIcon =
   | "memory"
   | "storage"
   | "gpu"
+  | "usage"
+  | "system"
   | "dot";
 
 const SPEC_ICONS: Record<string, SpecIcon> = {
@@ -61,6 +51,8 @@ const SPEC_ICONS: Record<string, SpecIcon> = {
   RAM: "memory",
   Stockage: "storage",
   "Carte graphique": "gpu",
+  Usage: "usage",
+  Système: "system",
 };
 
 export function specIcon(key: string): SpecIcon {

@@ -18,7 +18,7 @@ export default function ColorsExplorer({ product, palette, params }: { product: 
   return (
     <>
       {/* Étape « Couleur et offres » du parcours : ici et pas dans la page, car elle suit ce que montre la visionneuse (02/12). */}
-      <ProductJourney product={product} current="color" condition={condition} color={null} choice={chosenColor} />
+      <ProductJourney product={product} condition={condition} choice={chosenColor} />
       <ColorViewer
         product={product}
         palette={palette}

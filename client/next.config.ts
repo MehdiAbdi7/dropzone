@@ -34,25 +34,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // L'ancienne page des reconditionnés d'un modèle (avant le 03/11) : aucun lien partagé
-  // ne tombe sur une page 404. Les anciens filtres du catalogue sont redirigés par la page.
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  // Les anciennes pages d'un état (« Affaire » et « Reconditionné » se disent « Occasion » depuis le 23/11) : un lien partagé, dans une
+  // story par exemple, ouvre la fiche dans cet état. Sa couleur et sa variante suivent, Next garde le reste de l'adresse.
   async redirects() {
     return [
-      {
-        source: "/produits/:slug/reconditionne",
-        destination: "/produits/:slug/occasion",
-        permanent: true,
-      },
-      // « Affaire » renommé « Occasion » le 23/11 : les anciens liens (stories, favoris) arrivent au bon endroit, avec
-      // leur `?couleur=`.
-      {
-        source: "/produits/:slug/affaire",
-        destination: "/produits/:slug/occasion",
-        permanent: true,
-      },
+      { source: "/produits/:slug/neuf", destination: "/produits/:slug/couleurs?etat=neuf", permanent: true },
+      { source: "/produits/:slug/:step(occasion|affaire|reconditionne)", destination: "/produits/:slug/couleurs?etat=occasion", permanent: true },
     ];
   },
   // Les photos envoyées depuis le back-office sont servies par Cloudinary.

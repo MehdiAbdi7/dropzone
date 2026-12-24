@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Match } from "./deviceSearch";
-import { hasParade, isParade, paradeOf, seriesAround } from "./parade";
+import { isParade, placeOf, seriesAround } from "./parade";
 
 const model = (name: string, brand: string, series: string | null, price = 1): Match => ({
   name,
@@ -11,45 +11,40 @@ const model = (name: string, brand: string, series: string | null, price = 1): M
   series,
   offers: [{ condition: "new", price, options: {} }],
   stock: [],
+  budget: null,
 });
 const PRO = model("18 Pro", "iphone", "18", 300);
 const MAX = model("18 Pro Max", "iphone", "18", 400);
 const AIR = model("Air", "iphone", "17", 200);
 const S26 = model("S26", "samsung", "s26", 350);
-// L'ordre du Catalogue.
-const ALL = [PRO, MAX, AIR, S26];
-const names = (models: Match[]) => models.map(({ name }) => name);
+// Du plus cher au moins cher.
+const ALL = [MAX, S26, PRO, AIR];
 
 describe("isParade", () => {
-  it("vaut pour les smartphones, le neuf et l'occasion ensemble", () => {
-    expect(isParade("phone", { condition: null })).toBe(true);
-    expect(isParade("phone", { condition: "both" })).toBe(true);
-    expect(isParade("phone", { condition: "new" })).toBe(false);
-    expect(isParade("laptop", { condition: "both" })).toBe(false);
-    expect(hasParade("laptop")).toBe(false);
+  it("vaut pour le neuf et l'occasion ensemble ; un seul état se voit par cartes", () => {
+    expect([null, "new" as const, "refurbished" as const].map((condition) => isParade({ condition }))).toEqual([true, false, false]);
   });
 });
 
-describe("paradeOf", () => {
-  it("range les séries comme le Catalogue et leurs modèles selon le tri", () => {
-    expect(names(paradeOf([MAX, S26, PRO, AIR], ALL, null))).toEqual(["18 Pro Max", "18 Pro", "Air", "S26"]);
-    expect(names(paradeOf([MAX, S26, PRO, AIR], ALL, "price-desc"))).toEqual(["18 Pro Max", "18 Pro", "Air", "S26"]);
-  });
-
-  it("commence par la série la moins chère en prix croissant", () => {
-    expect(names(paradeOf([AIR, PRO, S26, MAX], ALL, "price"))).toEqual(["Air", "18 Pro", "18 Pro Max", "S26"]);
-  });
-
-  it("ne mélange pas deux séries du même nom chez deux marques, et saute celles sans résultat", () => {
-    const other = model("Autre 18", "honor", "18");
-    expect(names(paradeOf([other, MAX], [PRO, MAX, AIR, other], null))).toEqual(["18 Pro Max", "Autre 18"]);
+describe("placeOf", () => {
+  it("donne la page du modèle demandé, la première s'il n'est plus là", () => {
+    expect([placeOf(ALL, "18 pro"), placeOf(ALL, "vendu")]).toEqual([3, 1]);
   });
 });
 
 describe("seriesAround", () => {
-  it("donne la série où l'on est, et le premier modèle de ses deux voisines", () => {
-    expect(seriesAround(ALL, MAX)).toEqual({ own: [PRO, MAX], before: null, after: AIR });
-    expect(seriesAround(ALL, AIR)).toEqual({ own: [AIR], before: PRO, after: S26 });
-    expect(seriesAround(ALL, S26)).toEqual({ own: [S26], before: AIR, after: null });
+  it("donne les deux séries d'à côté, par leur premier modèle, dans l'ordre où le tri les fait apparaître", () => {
+    expect(seriesAround(ALL, MAX)).toEqual({ before: null, after: S26 });
+    expect(seriesAround(ALL, S26)).toEqual({ before: MAX, after: AIR });
+    expect(seriesAround(ALL, AIR)).toEqual({ before: S26, after: null });
+  });
+
+  it("reste juste au milieu d'une série que le tri a coupée en deux", () => {
+    expect(seriesAround(ALL, PRO)).toEqual({ before: null, after: S26 });
+  });
+
+  it("ne mélange pas deux séries du même nom chez deux marques", () => {
+    const other = model("Autre 18", "honor", "18");
+    expect(seriesAround([MAX, other], MAX)).toEqual({ before: null, after: other });
   });
 });

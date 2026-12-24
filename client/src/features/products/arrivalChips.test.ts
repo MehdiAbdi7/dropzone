@@ -13,6 +13,13 @@ describe("arrivalChips", () => {
     expect(arrivalChips({ arrivalOptions: { Stockage: "1 To", "Carte graphique": "RTX 4060", Processeur: "i7-13700H" } })).toEqual(["i7-13700H", "RTX 4060", "1 To"]);
   });
 
+  it("dit ce qui manque à un appareil, jamais à un accessoire", () => {
+    expect(arrivalChips({ arrivalOptions: { Couleur: "Gris" } }, "laptop")).toEqual(["Processeur non précisé", "Stockage non précisé"]);
+    expect(arrivalChips({ arrivalOptions: { Couleur: "Rose" }, arrivalBattery: 86 }, "phone")).toEqual(["Stockage non précisé", "Batterie 86 %"]);
+    expect(arrivalChips({ arrivalOptions: { Couleur: "Noir" } }, "accessory")).toEqual([]);
+    expect(arrivalChips({}, "laptop")).toEqual([]);
+  });
+
   it("ne montre rien sans ces informations (liste ordinaire, ou API pas encore à jour)", () => {
     expect(arrivalChips({})).toEqual([]);
     expect(arrivalChips({ arrivalOptions: { Couleur: "Noir" }, arrivalBattery: null })).toEqual([]);

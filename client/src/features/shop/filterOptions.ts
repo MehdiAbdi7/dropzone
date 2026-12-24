@@ -9,6 +9,8 @@ export type PickerOption = {
   value: string | null;
   label: string;
   detail: string;
+  // Rien dans le budget choisi : `detail` le dit, en vert.
+  outOfBudget?: boolean;
   logoUrl: string | null;
 };
 

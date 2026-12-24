@@ -83,7 +83,7 @@ export default function FilterPicker({
               </span>
             ) : null}
             <span className="min-w-0 flex-1 truncate">{option.label}</span>
-            <span className="filter-detail">{option.detail}</span>
+            <span className={`filter-detail ${option.outOfBudget ? "budget-ink" : ""}`}>{option.detail}</span>
           </button>
         );
       })}

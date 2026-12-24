@@ -1,14 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { SpecGlyph } from "@/components/ui/icons";
+import StandPhoto from "@/components/ui/StandPhoto";
 import NeonLines from "@/features/home/NeonLines";
-import ColorPhoto from "./ColorPhoto";
-import { modelHref } from "./colors";
 import { specIcon } from "./series";
 import { shortSpecs } from "./shortSpecs";
-import type { SeriesDevice } from "@/types/api";
+import type { Match } from "./deviceSearch";
 
 // Un modèle seul dans le grand bloc (24/12, idée de Mehdi) : à gauche son nom, sa photo dans toutes ses couleurs sur le socle aux
 // néons, et ses caractéristiques ; à droite, la carte neuf et occasion (`children`). Sur téléphone, l'un sous l'autre.
@@ -17,46 +15,41 @@ export default function ModelMoment({
   series,
   rank,
   count,
-  after,
-  onOpen,
   children,
 }: {
-  device: SeriesDevice;
+  device: Match;
   // Le nom de sa série ; absent pour un appareil sans marque.
   series: string | undefined;
-  // Sa place dans la série.
+  // Sa place parmi les modèles où mènent les flèches.
   rank: number;
   count: number;
-  // La photo de la série qu'on vient de quitter : l'eau passe de l'une à l'autre.
-  after: string | null;
-  onOpen: (href: string) => void;
   children: ReactNode;
 }) {
   const specs = device.specs ?? [];
-  const href = modelHref(device.slug);
+  // Largeur sur hauteur de sa photo : 8 téléphones côte à côte demandent un socle plus large (model-parade.css). Lue sur la photo
+  // elle-même, dès qu'elle est chargée.
+  const [ratio, setRatio] = useState(1);
+  function measure(photo: HTMLDivElement | null) {
+    const image = photo?.querySelector("img");
+    if (image?.naturalWidth) setRatio(Math.round((image.naturalWidth / image.naturalHeight) * 100) / 100);
+  }
   return (
-    <div className="moment" data-after={after ? "" : undefined}>
+    <div className="moment" style={{ "--ratio": ratio } as CSSProperties}>
       <div className="moment-model" style={{ "--chars": device.name.length } as CSSProperties}>
         <div className="moment-head">
           <p className="moment-series">
-            {series ? `Série ${series}` : device.maker}
-            {count > 1 ? ` · ${rank} sur ${count}` : null}
+            {[count > 1 ? `${rank} sur ${count}` : null, series ? `Série ${series}` : device.maker].filter(Boolean).join(" · ")}
           </p>
-          {/* Le lien couvre aussi la photo : la page du modèle. */}
-          <h3 className="moment-name">
-            <Link href={href} onClick={() => onOpen(href)} className="moment-link">
-              {device.name}
-            </Link>
-          </h3>
+          {/* Pas de lien (24/12, demande de Mehdi) : on ouvre un neuf ou une occasion, par sa carte. */}
+          <h3 className="moment-name">{device.name}</h3>
         </div>
-        <div className="moment-photo">
+        <div ref={measure} className="moment-photo" onLoadCapture={(event) => measure(event.currentTarget)}>
           {device.image ? (
-            <ColorPhoto
-              key={after}
+            <StandPhoto
               src={device.image}
-              before={after}
-              from={0}
+              alt=""
               sizes="(min-width: 1024px) 420px, 80vw"
+              eager
               backdrop={
                 <div className="viewer-neon">
                   <NeonLines id={`modele-${device.slug}`} halo />
@@ -69,7 +62,7 @@ export default function ModelMoment({
           <>
             <ul className="moment-specs">
               {specs.map(([key, value]) => (
-                <li key={key}>
+                <li key={key} data-key={key}>
                   <SpecGlyph icon={specIcon(key)} size={18} />
                   <p>
                     <span>{key}</span>

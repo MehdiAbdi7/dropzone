@@ -3,9 +3,8 @@
 // elle-même est dans journey.ts.
 import { CONDITION_LABELS } from "@/config/catalog";
 import type { BrandSeries, Category, ProductDetail, SeriesPoster } from "@/types/api";
-import { colorHref, ofColor } from "./colors";
 import type { JourneyCondition } from "./journey";
-import { conditionHref } from "./variantViewerRules";
+import { deviceHref, modelHref, seriesHref } from "./links";
 
 export type JourneyChoice = {
   label: string;
@@ -48,20 +47,21 @@ export function seriesChoices(
   return (group?.series ?? []).map((one) => ({
     label: one.name,
     detail: plural(one.models.length, "modèle"),
-    href: `/boutique/${category}/${brand}/${one.slug}`,
+    href: seriesHref(category, brand, one.slug),
     selected: one.slug === current,
   }));
 }
 
-// Les modèles d'une série qui ont une fiche : un modèle pas encore en vente n'a pas de page où mener.
+// Les modèles d'une série qu'on a en stock : un modèle épuisé ou pas encore en vente n'a pas de page où mener. Celui de la fiche y est
+// toujours.
 export function modelChoices(poster: SeriesPoster, current: string | null): JourneyChoice[] {
   return poster.models.flatMap((model) =>
-    model.productSlug
+    model.productSlug && (!model.soldOut || model.productSlug === current)
       ? [
           {
             label: model.name,
             detail: model.colors.length > 0 ? `${model.colors.length} coloris` : "",
-            href: `/produits/${model.productSlug}`,
+            href: modelHref(poster.category.slug, model.productSlug),
             selected: model.productSlug === current,
           },
         ]
@@ -78,21 +78,7 @@ export function conditionChoices(product: ProductDetail, current: JourneyConditi
   ).map((condition) => ({
     label: CONDITION_LABELS[condition],
     detail: "",
-    href: conditionHref(product, condition),
+    href: deviceHref(product.slug, condition),
     selected: condition === current,
   }));
-}
-
-// Les couleurs du modèle qui ont du stock dans l'état choisi (une couleur sans stock est barrée sur
-// l'étape Couleur : elle n'a pas sa place ici).
-export function colorChoices(product: ProductDetail, condition: JourneyCondition, current: string | null): JourneyChoice[] {
-  const ofCondition = product.variants.filter((variant) => variant.condition === condition);
-  return product.colors
-    .filter((color) => ofColor(ofCondition, color.name).some((variant) => variant.stock > 0))
-    .map((color) => ({
-      label: color.name,
-      detail: "",
-      href: colorHref(product.slug, color.name, condition === "new" ? "neuf" : "occasion"),
-      selected: color.name === current,
-    }));
 }

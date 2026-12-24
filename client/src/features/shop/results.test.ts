@@ -17,9 +17,8 @@ describe("les pages", () => {
     expect(pagesOf(29, 8).detail).toBe("29 sur 29");
   });
 
-  it("compte juste quand une carte prend la place de deux", () => {
-    expect(pagesOf(70, 2, 2)).toEqual({ page: 2, pages: 35, detail: "3 à 4 sur 70" });
-    expect(itemsOf([0, 1, 2, 3, 4], 3, 2)).toEqual([4]);
+  it("compte aussi un modèle à la fois", () => {
+    expect(pagesOf(70, 2, 1)).toEqual({ page: 2, pages: 70, detail: "2 sur 70" });
   });
 
   it("ramène une page qui n'existe pas à la dernière, et une liste vide à une seule page", () => {

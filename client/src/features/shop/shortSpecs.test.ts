@@ -21,6 +21,10 @@ describe("shortSpecs", () => {
     ]);
   });
 
+  it("résume un PC : son écran, son usage et son système, sans les ports", () => {
+    expect(values([["Écran", "15,6 pouces Full HD"], ["Usage", "Bureautique et usage familial"], ["Ports", "USB-C, HDMI"], ["Système", "Windows 11 Home"]])).toEqual(["15,6″", "Bureautique", "Windows 11"]);
+  });
+
   it("garde la première puce, sans le détail des régions", () => {
     expect(values([["Puce", "Exynos 2600 (Europe / International) ou Snapdragon 8 Elite Gen 5 (selon les régions)"]])).toEqual(["Exynos 2600"]);
     expect(values([["Puce", "Snapdragon 8 Elite for Galaxy"]])).toEqual(["Snapdragon 8 Elite"]);

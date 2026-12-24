@@ -1,7 +1,7 @@
 // La visionneuse des variantes (05/12, demande de Mehdi), sans React. Sur un PC ou une tablette la couleur compte peu : on
 // glisse entre nos variantes en stock, neuves ou d'occasion, et tout suit la variante affichée (la couleur n'en est qu'une
 // information). Les smartphones gardent la visionneuse de couleurs (colorViewerRules.ts).
-import { DEVICE_KINDS, OPTION_ORDER_BY_KIND } from "@/config/catalog";
+import { OPTION_ORDER_BY_KIND } from "@/config/catalog";
 import { orderedEntries } from "@/lib/format";
 import type { ProductDetail, ProductKind, Variant } from "@/types/api";
 import { type Budget, inBudget } from "./budget";
@@ -11,22 +11,8 @@ import type { JourneyCondition } from "./journey";
 
 const BY_VARIANT: ProductKind[] = ["laptop", "tablet"];
 
-export function usesVariantViewer(kind: ProductKind | undefined): boolean {
-  return kind !== undefined && BY_VARIANT.includes(kind);
-}
-
-// Un appareil qui a une visionneuse (page `/couleurs`) : par variantes, ou par couleurs quand son modèle en a. Les autres
-// gardent l'affiche Neuf scellé / Occasion.
-export function hasViewer(product: ProductDetail): boolean {
-  return usesVariantViewer(product.category.kind) || (DEVICE_KINDS.includes(product.category.kind) && product.colors.length > 0);
-}
-
-// Où mène le choix Neuf ou Occasion de la page d'un modèle (18/12) : la visionneuse déjà ouverte sur cet état pour un
-// appareil qui en a une, sinon la fiche `/neuf` ou `/occasion` (sans passer par une redirection).
-export function conditionHref(product: ProductDetail, condition: JourneyCondition): string {
-  const step = condition === "new" ? "neuf" : "occasion";
-  return hasViewer(product) ? `/produits/${product.slug}/couleurs?etat=${step}` : `/produits/${product.slug}/${step}`;
-}
+// Un smartphone dont le modèle n'a aucune couleur au Catalogue se parcourt aussi par variantes.
+export const usesVariantViewer = ({ category, colors }: Pick<ProductDetail, "category" | "colors">) => BY_VARIANT.includes(category.kind) || colors.length === 0;
 
 // Les variantes qu'on fait défiler dans un état : en stock, de la moins chère à la plus chère.
 export function deckOf(variants: Variant[], condition: JourneyCondition): Variant[] {
@@ -68,10 +54,11 @@ export function variantLine(variant: Variant, kind: ProductKind): string {
     .join(" · ");
 }
 
-// La grande photo : la principale du produit, la même d'une variante à l'autre (les photos de l'exemplaire sont dessous).
+// La grande photo : celle de la couleur de la variante dès qu'elle est au Catalogue, sinon la principale du produit (24/12, demande de
+// Mehdi) ; les photos de l'exemplaire sont dessous.
 export function mainPhoto(product: ProductDetail, variant: Variant | undefined): string {
   const color = product.colors.find((one) => one.name === variant?.options.Couleur);
-  return product.images[0]?.url ?? color?.photoUrl ?? kindIcon(product.category.kind);
+  return color?.photoUrl ?? product.images[0]?.url ?? kindIcon(product.category.kind);
 }
 
 // La requête de l'adresse après un changement : l'état et la variante affichée (un lien copié ramène dessus).

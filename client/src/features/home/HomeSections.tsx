@@ -141,6 +141,7 @@ export async function AffairShowcase() {
     key: `${product.slug}-${unit.reference}`,
     name: product.name,
     slug: product.slug,
+    category: product.category.slug,
     kind: product.category.kind,
     photo: slidePhoto(product, unit),
     unit,

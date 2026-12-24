@@ -1,7 +1,6 @@
 "use client";
 
 import type { Palette } from "@/config/colors";
-import { statesOf } from "@/features/shop/cardColors";
 import DeviceCard from "@/features/shop/DeviceCard";
 import ModelParade from "@/features/shop/ModelParade";
 import { isParade } from "@/features/shop/parade";
@@ -12,8 +11,8 @@ import { rememberResults } from "@/features/shop/shopMemory";
 import { formatPrice } from "@/lib/format";
 import type { Category } from "@/types/api";
 
-// Les appareils qui répondent (24/12). Un modèle, une carte (DeviceCard) : double quand on montre le neuf et l'occasion. Pour les
-// smartphones, cette carte double est à côté de son modèle, un seul à la fois (ModelParade).
+// Les appareils qui répondent (24/12) : un modèle à la fois, sa carte neuf et occasion à côté de lui (ModelParade). Un seul état
+// choisi : les cartes simples, 4 par 4.
 export default function DeviceResults({
   category,
   found,
@@ -42,13 +41,13 @@ export default function DeviceResults({
   onSeries: (first: Match) => void;
 }) {
   const nearest = found.length === 0 ? nearestPrice(devices, search) : null;
-  const parade = found.length > 0 && isParade(category.kind, search);
+  const parade = found.length > 0 && isParade(search);
   const open = (href: string) => rememberResults(href, from);
   // `key` : un filtre qui change remet chaque carte sur sa couleur de départ.
-  const card = (device: Match) => <DeviceCard key={searchQuery({ ...search, series: null })} device={device} category={category} condition={search.condition} palette={palette} bare={parade} onOpen={open} />;
+  const card = (device: Match) => <DeviceCard key={searchQuery({ ...search, series: null })} device={device} category={category} condition={search.condition} palette={palette} onOpen={open} />;
   if (parade) {
     return (
-      <ModelParade title={countLabel(category.kind, found.length)} models={found} all={all} page={page} seriesName={seriesName} onPage={onPage} onSeries={onSeries} onOpen={open}>
+      <ModelParade title={countLabel(category.kind, found.length)} models={found} all={all} page={page} seriesName={seriesName} onPage={onPage} onSeries={onSeries}>
         {card}
       </ModelParade>
     );
@@ -59,7 +58,6 @@ export default function DeviceResults({
       note={nearest === null ? null : `Le prix le plus proche est à ${formatPrice(nearest)}.`}
       items={found}
       page={page}
-      wide={statesOf(search.condition).length > 1}
       onPage={onPage}
     >
       {card}

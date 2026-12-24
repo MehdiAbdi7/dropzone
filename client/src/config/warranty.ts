@@ -22,17 +22,3 @@ export function defaultWarrantyMonths(kind: ProductKind, condition: Condition): 
 export function warrantyLabel(months: number | null | undefined): string | null {
   return typeof months === "number" ? `Garantie ${months} mois` : null;
 }
-
-// La garantie d'une carte de l'étape 4 (Neuf scellé ou Affaire) : celle des variantes en
-// stock, « Garantie 12 mois » ou « Garantie 6 à 12 mois » quand elles diffèrent.
-export function warrantyRange(variants: { warrantyMonths?: number | null; stock: number }[]): string | null {
-  const months = variants.flatMap((variant) =>
-    variant.stock > 0 && typeof variant.warrantyMonths === "number" ? [variant.warrantyMonths] : [],
-  );
-  if (months.length === 0) {
-    return null;
-  }
-  const low = Math.min(...months);
-  const high = Math.max(...months);
-  return low === high ? `Garantie ${low} mois` : `Garantie ${low} à ${high} mois`;
-}

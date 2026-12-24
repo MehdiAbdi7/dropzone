@@ -12,9 +12,9 @@ export default function SegmentedFilter<T extends string>({
 }: {
   label: string;
   name: string;
-  options: readonly { value: T; label: string; disabled?: boolean }[];
-  // `null` : rien n'est allumé.
-  value: T | null;
+  // `short` : le nom quand la place est comptée. `count` : combien de résultats, écrit seulement où il y a la place.
+  options: readonly { value: T; label: string; short?: string; count?: number; disabled?: boolean }[];
+  value: T;
   onChange: (value: T) => void;
   onRemove?: () => void;
 }) {
@@ -27,7 +27,15 @@ export default function SegmentedFilter<T extends string>({
       <div role="group" aria-label={name} className="segmented">
         {options.map((option) => (
           <button key={option.value} type="button" aria-pressed={value === option.value} disabled={option.disabled} onClick={() => value !== option.value && onChange(option.value)}>
-            {option.label}
+            {option.short ? (
+              <>
+                <span className="filter-long">{option.label}</span>
+                <span className="filter-short">{option.short}</span>
+              </>
+            ) : (
+              option.label
+            )}
+            {option.count === undefined ? null : <span className="segmented-count">{option.count}</span>}
           </button>
         ))}
       </div>

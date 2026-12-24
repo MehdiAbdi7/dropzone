@@ -4,11 +4,10 @@ import { CONDITION_LABELS } from "@/config/catalog";
 import { formatPrice } from "@/lib/format";
 import type { ProductDetail } from "@/types/api";
 import { offerVariants, unitSummary, type ViewerColor, type ViewerStock } from "./colorViewerRules";
-import { colorHref } from "./colors";
 import type { JourneyCondition } from "./journey";
+import { deviceHref } from "./links";
 import SpecList from "./SpecList";
 import { modelSpecs } from "./specRows";
-import { conditionHref } from "./variantViewerRules";
 
 // Une ligne de ce qui est en stock : la photo en miniature, le nom, l'essentiel des appareils, le prix.
 function OfferLine({ photo, name, summary, stock }: { photo: string; name: string; summary: string; stock: ViewerStock }) {
@@ -71,7 +70,7 @@ export default function SoldOutColor({
           {elsewhere ? (
             <section>
               <h4 className="spec-group-title">Cette couleur en {CONDITION_LABELS[otherState].toLowerCase()}</h4>
-              <Link href={colorHref(product.slug, color.name, otherState === "new" ? "neuf" : "occasion")} className="viewer-none-row">
+              <Link href={deviceHref(product.slug, otherState, color.name)} className="viewer-none-row">
                 <OfferLine photo={photoOf(color)} name={color.name} summary={summary(color.name, otherState)} stock={elsewhere} />
               </Link>
             </section>
@@ -96,7 +95,7 @@ export default function SoldOutColor({
           ) : null}
 
           {!elsewhere && others.length === 0 ? (
-            <Link href={inOtherState ? conditionHref(product, otherState) : "/boutique"} className="btn btn-outline">
+            <Link href={inOtherState ? deviceHref(product.slug, otherState) : "/boutique"} className="btn btn-outline">
               {inOtherState ? `Voir ce modèle en ${CONDITION_LABELS[otherState].toLowerCase()}` : "Voir les autres modèles"}
             </Link>
           ) : null}

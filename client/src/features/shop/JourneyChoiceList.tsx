@@ -18,27 +18,21 @@ export type JourneyContext = {
   category: string;
   brand: string | null;
   series: string | null;
-  product: string | null;
+  product: string;
 };
 
-// L'état et la couleur se lisent sur le produit déjà chargé par la page : la page les passe.
-export type StaticChoices = Partial<Record<"condition" | "color", JourneyChoice[]>>;
-
-const ALL_LABELS: Record<JourneyStepKey, string> = {
+const ALL_LABELS: Partial<Record<JourneyStepKey, string>> = {
   category: "Voir toutes les catégories",
   brand: "Voir toutes les marques",
   series: "Voir toutes les séries",
   model: "Voir tous les modèles",
-  condition: "Voir Neuf scellé et Occasion",
-  color: "Voir toutes les couleurs",
-  type: "Voir tous les types",
-  article: "Voir tous les articles",
+  condition: "Voir le neuf et l'occasion",
 };
 
-// Les choix d'une étape. État et couleur : déjà là. Les autres se chargent à la première ouverture
+// Les choix d'une étape. L'état : déjà là, la page l'a lu sur le produit. Les autres se chargent à la première ouverture
 // (cette liste n'est montée qu'à ce moment), et RTK Query garde la réponse pour les ouvertures
 // suivantes. Les marques et les séries viennent du même appel.
-function useStepChoices(step: JourneyStep, context: JourneyContext, staticChoices: StaticChoices) {
+function useStepChoices(step: JourneyStep, context: JourneyContext, conditions: JourneyChoice[]) {
   const [loadCategories, categories] = useLazyJourneyCategoriesQuery();
   const [loadBrands, brands] = useLazyJourneyBrandsQuery();
   const [loadModels, models] = useLazyJourneyModelsQuery();
@@ -56,11 +50,9 @@ function useStepChoices(step: JourneyStep, context: JourneyContext, staticChoice
 
   switch (step.key) {
     case "condition":
+      return { choices: conditions, status: "ready" as const };
+    // La fiche elle-même : elle n'ouvre pas de liste.
     case "color":
-      return { choices: staticChoices[step.key] ?? [], status: "ready" as const };
-    // Les étapes des accessoires ne sont jamais « faites » dans la barre : pas de liste.
-    case "type":
-    case "article":
       return { choices: [], status: "ready" as const };
     case "category":
       return {
@@ -91,17 +83,17 @@ function useStepChoices(step: JourneyStep, context: JourneyContext, staticChoice
 export default function JourneyChoiceList({
   step,
   context,
-  staticChoices,
+  conditions,
   listRef,
   onNavigate,
 }: {
   step: JourneyStep;
   context: JourneyContext;
-  staticChoices: StaticChoices;
+  conditions: JourneyChoice[];
   listRef?: RefObject<HTMLDivElement | null>;
   onNavigate: () => void;
 }) {
-  const { choices, status } = useStepChoices(step, context, staticChoices);
+  const { choices, status } = useStepChoices(step, context, conditions);
   const ownRef = useRef<HTMLDivElement>(null);
   const ref = listRef ?? ownRef;
 

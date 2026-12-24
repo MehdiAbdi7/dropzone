@@ -2,27 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   glowColor,
   moveIndex,
-  posterStatus,
   specIcon,
 } from "./series";
-
-// Le mot sous une colonne grisée de l'affiche (règle de Mehdi du 05/11 : toute la série
-// reste visible, comme les cartes Neuf et Affaire barrées).
-describe("posterStatus", () => {
-  it("dit qu'un modèle sans fiche publiée n'est pas encore en vente", () => {
-    expect(posterStatus({ onSale: false, soldOut: true })).toBe(
-      "Pas encore en vente",
-    );
-  });
-
-  it("dit qu'un modèle en vente sans stock est épuisé", () => {
-    expect(posterStatus({ onSale: true, soldOut: true })).toBe("Épuisé");
-  });
-
-  it("ne dit rien d'un modèle qu'on peut acheter", () => {
-    expect(posterStatus({ onSale: true, soldOut: false })).toBeNull();
-  });
-});
 
 // Les flèches ‹ › du sélecteur de modèles et les flèches du clavier dans sa liste :
 // un pas en avant ou en arrière, jamais au-delà du premier ou du dernier modèle.
@@ -84,6 +65,8 @@ describe("specIcon", () => {
     ["RAM", "memory"],
     ["Stockage", "storage"],
     ["Carte graphique", "gpu"],
+    ["Usage", "usage"],
+    ["Système", "system"],
     ["Poids", "dot"],
   ])("%s → %s", (key, icon) => {
     expect(specIcon(key)).toBe(icon);

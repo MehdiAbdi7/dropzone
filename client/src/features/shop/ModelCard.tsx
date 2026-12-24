@@ -3,31 +3,29 @@ import StandPhoto from "@/components/ui/StandPhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { formatPrice } from "@/lib/format";
 import type { ProductCard } from "@/types/api";
+import { modelHref } from "./links";
 
-// La carte d'un modèle à l'étape « marque » : la photo, le nom, une ligne de prix par état
-// en stock. Rien en stock : grisée, « Épuisé », sans lien (on la voit, on ne la clique pas).
-// Seuls le nom, l'adresse, la photo et les deux prix servent : l'affiche d'une série (SeriesOffers) en fournit autant, sans carte complète.
+// La carte d'un autre modèle de la série, sous une fiche (SeriesOffers) : la photo, le nom, une ligne de prix par état en stock. Elle
+// ouvre la page de la catégorie sur ce modèle.
 export default function ModelCard({
+  category,
   product,
   sizes,
 }: {
+  category: string;
   product: Pick<ProductCard, "name" | "slug" | "image" | "newFrom" | "refurbishedFrom">;
   sizes: string;
 }) {
-  const soldOut = product.newFrom === null && product.refurbishedFrom === null;
-
-  const body = (
-    <>
+  return (
+    <Link
+      href={modelHref(category, product.slug)}
+      className="card group flex w-full flex-col gap-3 p-2.5 transition-[border-color,box-shadow] hover:border-blue-ink hover:shadow-[var(--shadow)] sm:p-3"
+    >
       <div className="relative aspect-square overflow-hidden rounded-[10px] bg-surface-2">
         <StandPhoto src={product.image} alt="" sizes={sizes} plinth={false} />
-        {soldOut ? (
-          <span className="badge badge-out absolute left-2 top-2">Épuisé</span>
-        ) : null}
       </div>
       <div className="flex flex-1 flex-col gap-1 px-1 pb-0.5">
-        <h3 className={`text-sm leading-snug sm:text-[0.95rem] ${soldOut ? "line-through" : "group-hover:text-blue-ink"}`}>
-          {product.name}
-        </h3>
+        <h3 className="text-sm leading-snug group-hover:text-blue-ink sm:text-[0.95rem]">{product.name}</h3>
         <div className="mt-auto space-y-0.5 pt-1 text-xs text-ink-muted">
           {product.newFrom !== null ? (
             <p>
@@ -44,23 +42,6 @@ export default function ModelCard({
           ) : null}
         </div>
       </div>
-    </>
-  );
-
-  const className = "card flex w-full flex-col gap-3 p-2.5 sm:p-3";
-  if (soldOut) {
-    return (
-      <div aria-disabled="true" className={`${className} opacity-50`}>
-        {body}
-      </div>
-    );
-  }
-  return (
-    <Link
-      href={`/produits/${product.slug}`}
-      className={`${className} group transition-[border-color,box-shadow] hover:border-blue-ink hover:shadow-[var(--shadow)]`}
-    >
-      {body}
     </Link>
   );
 }

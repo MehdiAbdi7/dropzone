@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries, DeviceOffer, SeriesDevice, SeriesSummary } from "@/types/api";
-import { allDevices, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, isSearching, nearestPrice, needFrom, NO_NEED, offerHref, searchQuery, seriesOptions, settle, usageOptions } from "./deviceSearch";
+import { allDevices, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, nearestPrice, needFrom, NO_NEED, offerHref, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
 import type { Order } from "./results";
 
 const used = (price: number, reference = `R-${price}`, options = {}): DeviceOffer => ({ condition: "refurbished", price, reference, options });
@@ -22,6 +22,7 @@ const all = allDevices(groups, []);
 const names = (list: { name: string }[]) => list.map((one) => one.name);
 const lines = (options: { label: string; detail: string }[]) => options.map((option) => [option.label, option.detail]);
 const none = { ...NO_NEED, brand: null as string | null };
+const usages = (search: Parameters<typeof usageCounts>[1]) => usageCounts(all, search).map(({ short, count }) => [short, count]);
 
 describe("la recherche par usage et budget", () => {
   it("juge l'appareil, pas sa série : l'usage et le prix doivent être ceux du même PC", () => {
@@ -72,20 +73,10 @@ describe("neuf scellé, occasion ou les deux", () => {
     expect(findDevices(all, { ...none, condition: "new", budget: { min: null, max: 100_000 } })).toEqual([]);
   });
 
-  it("suffit à lancer la recherche, et s'écrit dans l'adresse", () => {
-    expect(isSearching({ ...none, condition: "new" })).toBe(true);
-    expect(isSearching(none)).toBe(false);
+  it("s'écrit dans l'adresse", () => {
     expect(searchQuery({ ...none, condition: "refurbished", usage: "gaming", budget: { min: null, max: 80_000 } })).toBe("etat=occasion&usage=gaming&max=80000");
     expect(searchQuery(none)).toBe("");
-    expect([conditionFrom("neuf"), conditionFrom("occasion"), conditionFrom("tous"), conditionFrom("autre"), conditionFrom(null)]).toEqual(["new", "refurbished", "both", null, null]);
-  });
-
-  it("« Les deux » montre tout, garde les résultats à l'écran, et n'a rien à enlever", () => {
-    const both = { ...none, condition: "both" as const };
-    expect(isSearching(both)).toBe(true);
-    expect(names(findDevices(all, both))).toEqual(names(findDevices(all, none)));
-    expect(searchQuery(both)).toBe("etat=tous");
-    expect(appliedFilters(both)).toEqual([]);
+    expect([conditionFrom("neuf"), conditionFrom("occasion"), conditionFrom("tous"), conditionFrom("autre"), conditionFrom(null)]).toEqual(["new", "refurbished", null, null, null]);
   });
 
   it("enlever le dernier filtre laisse tous les produits à l'écran, quel que soit ce filtre", () => {
@@ -93,20 +84,12 @@ describe("neuf scellé, occasion ou les deux", () => {
     for (const filter of filters) {
       const search = { ...none, ...filter };
       const [{ without }] = appliedFilters(search);
-      expect(changeSearch(search, without)).toEqual({ ...none, condition: "both" });
+      expect(changeSearch(search, without)).toEqual(none);
     }
   });
 
-  it("changer de marque dans la vitrine reste dans la vitrine", () => {
-    expect(isSearching(changeSearch(none, { brand: "hp" }))).toBe(false);
-  });
-
   it("change les nombres des autres listes, et n'est pas proposé quand il n'a rien", () => {
-    expect(lines(usageOptions(all, { ...none, condition: "new" }))).toEqual([
-      ["Tous les usages", "2"],
-      ["Gaming", "1"],
-      ["Léger et 2-en-1", "1"],
-    ]);
+    expect(usages({ ...none, condition: "new" })).toEqual([["Gaming", 1], ["Bureautique", 0], ["Création", 0], ["Léger", 1]]);
     expect(lines(brandOptions(groups, all, { ...none, condition: "new" })).map(([label]) => label)).toEqual(["Toutes les marques", "MacBook", "Lenovo"]);
     expect(hasCondition(all, { ...none, usage: "bureautique" }, "new")).toBe(false);
     expect(hasCondition(all, { ...none, usage: "bureautique" }, "refurbished")).toBe(true);
@@ -120,7 +103,7 @@ describe("neuf scellé, occasion ou les deux", () => {
 });
 
 describe("la série d'une marque", () => {
-  const hp = { ...none, condition: "both" as const, brand: "hp" };
+  const hp = { ...none, brand: "hp" };
 
   it("ne garde que ses appareils, et se cumule avec le reste", () => {
     expect(names(findDevices(all, { ...hp, series: "Pavilion" }))).toEqual(["Pavilion-Gaming", "Pavilion-15"]);
@@ -150,7 +133,7 @@ describe("la série d'une marque", () => {
   it("ne change pas les nombres des marques et des usages", () => {
     const search = { ...hp, series: "Omen" };
     expect(brandOptions(groups, all, search)).toEqual(brandOptions(groups, all, hp));
-    expect(usageOptions(all, search)).toEqual(usageOptions(all, hp));
+    expect(usages(search)).toEqual(usages(hp));
   });
 });
 
@@ -168,13 +151,29 @@ describe("les filtres en cours", () => {
 describe("l'ordre des résultats", () => {
   const cards = (search: { order?: Order }) => findDevices(all, { ...none, ...search }).map((one) => one.offers[0].price);
 
-  it("va du plus cher au moins cher au départ, ou l'inverse, sur le prix écrit sur la carte", () => {
+  it("va du plus cher au moins cher au départ, ou l'inverse", () => {
     const rising = cards({ order: "price" });
     expect(rising).toEqual([...rising].sort((a, b) => a - b));
-    expect(cards({})).toEqual([...rising].sort((a, b) => b - a));
+    // Air, 90 000 en occasion et 210 000 en neuf : en descendant, son neuf le met en tête.
+    expect(cards({})).toEqual([90_000, 130_000, 120_000, 110_000, 70_000]);
     expect(cards({ order: "price-desc" })).toEqual(cards({}));
-    // Le prix d'une carte ne change pas avec l'ordre : toujours sa moins chère offre.
-    expect(findDevices(all, { ...none, order: "price-desc" }).every(({ offers }) => offers.every((offer) => offer.price >= offers[0].price))).toBe(true);
+  });
+
+  it("neuf et occasion ensemble : le plus haut des deux prix en descendant, le plus bas en montant", () => {
+    const pcs = allDevices([{ ...groups[0], series: [series("PC", [device("Seul", "Gaming", fresh(340)), device("Double", "Gaming", used(299), fresh(380), fresh(900)), device("Bas", "Gaming", used(100), fresh(310))])] }], []);
+    const order = (search: { order?: Order; condition?: "new" | "refurbished" }) => names(findDevices(pcs, { ...none, ...search }));
+    expect(order({})).toEqual(["Double", "Seul", "Bas"]);
+    expect(order({ order: "price" })).toEqual(["Bas", "Double", "Seul"]);
+    // Un seul état : un seul prix sur la carte.
+    expect(order({ condition: "refurbished" })).toEqual(["Double", "Bas"]);
+    // Le neuf à 380 000 sort du budget : l'occasion range la carte.
+    expect(names(findDevices(pcs, { ...none, budget: { min: null, max: 345 } }))).toEqual(["Seul", "Bas", "Double"]);
+  });
+
+  it("un téléphone se range sur la couleur qu'il montre en arrivant", () => {
+    const colored = (name: string, ...offers: DeviceOffer[]) => ({ ...device(name, undefined, ...offers), colors: [{ name: "Noir" }, { name: "Rose" }] });
+    const phones = allDevices([{ ...groups[0], series: [series("iPhone", [colored("Noir seul", used(199, "a", { Couleur: "Noir" }), fresh(400, "b", { Couleur: "Rose" })), colored("Les deux", used(180, "c", { Couleur: "Noir" }), fresh(250, "d", { Couleur: "Noir" }))])] }], []);
+    expect(names(findDevices(phones, none))).toEqual(["Les deux", "Noir seul"]);
   });
 
   it("range par nom dans les deux sens, les nombres comme des nombres", () => {
@@ -184,11 +183,10 @@ describe("l'ordre des résultats", () => {
     expect(names("name-desc")).toEqual(["iPhone SE", "iPhone 10", "iPhone 9"]);
   });
 
-  it("s'écrit dans l'adresse, s'y relit, et suffit à montrer les résultats", () => {
+  it("s'écrit dans l'adresse", () => {
     expect(searchQuery({ ...none, usage: "gaming", order: "price-desc" })).toBe("usage=gaming&tri=decroissant");
     expect(searchQuery({ ...none, usage: "gaming", order: "name" })).toBe("usage=gaming&tri=a-z");
     expect(searchQuery({ ...none, order: "name-desc" })).toBe("tri=z-a");
-    expect(isSearching({ ...none, order: "price-desc" })).toBe(true);
   });
 
   it("toute la recherche se relit dans son adresse ; une adresse sans filtre (une autre catégorie) repart de zéro", () => {
@@ -210,17 +208,8 @@ describe("les listes de la recherche", () => {
     expect(lines(brandOptions(groups, allDevices(groups, others), { ...none, budget: { min: null, max: 75_000 } })).at(-1)).toEqual(["Autres", "1"]);
   });
 
-  it("ne propose que les usages qui ont un résultat, comptés toutes marques ensemble", () => {
-    expect(lines(usageOptions(all, { ...none, budget: { min: null, max: 125_000 } }))).toEqual([
-      ["Tous les usages", "4"],
-      ["Gaming", "2"],
-      ["Bureautique", "1"],
-      ["Léger et 2-en-1", "1"],
-    ]);
-  });
-
-  it("garde l'usage choisi dans la liste même s'il n'a plus rien", () => {
-    expect(usageOptions(all, { ...none, usage: "creation" }).map((option) => option.value)).toContain("creation");
+  it("compte chaque usage toutes marques ensemble, dans le budget choisi", () => {
+    expect(usages({ ...none, brand: "hp", budget: { min: null, max: 125_000 } })).toEqual([["Gaming", 2], ["Bureautique", 1], ["Création", 0], ["Léger", 1]]);
   });
 
   it("annonce pour un budget ce qu'on verra, la marque choisie comprise si elle a de quoi", () => {
@@ -241,7 +230,7 @@ describe("le lien d'une offre", () => {
     expect(offerHref("s24", fresh(150_000, "N1", { Couleur: "Gris titane" }))).toBe("/produits/s24/couleurs?etat=neuf&couleur=Gris+titane&variante=N1");
   });
 
-  it("sans référence (produit sans marque), la page du produit", () => {
-    expect(offerHref("inconnu", { condition: "new", price: 1, options: {} })).toBe("/produits/inconnu");
+  it("sans référence (produit sans marque), la fiche dans son état", () => {
+    expect(offerHref("inconnu", { condition: "new", price: 1, options: {} })).toBe("/produits/inconnu/couleurs?etat=neuf");
   });
 });
