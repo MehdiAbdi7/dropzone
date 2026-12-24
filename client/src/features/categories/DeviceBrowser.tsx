@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import type { Palette } from "@/config/colors";
 import type { CategoryOption } from "@/features/shop/categoryOptions";
 import ChoiceHelp from "@/features/shop/ChoiceHelp";
-import { allDevices, brandOptions, changeSearch, findDevices, type FoundDevice, type Match, type Need, NO_NEED, type Search, searchQuery, seriesOptions, settle } from "@/features/shop/deviceSearch";
+import { ALL_SERIES, allDevices, askedSearch, brandOptions, changeSearch, findDevices, type FoundDevice, type Match, type Need, NO_NEED, type Search, searchQuery, seriesOptions, settle } from "@/features/shop/deviceSearch";
 import { OTHERS } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
 import { isParade, placeOf } from "@/features/shop/parade";
@@ -53,7 +53,9 @@ export default function DeviceBrowser({
   const pathname = usePathname();
   const devices = useMemo(() => allDevices(groups, others, category.kind), [groups, others, category.kind]);
   // Une marque ou une série sans aucun résultat s'efface.
-  const search = settle(devices, { ...need, brand: brandSlugFromPath(pathname, category.slug) });
+  // Seuls les smartphones ont des séries qui se suivent : ils arrivent sur la plus récente.
+  const newestFirst = category.kind === "phone";
+  const search = settle(devices, askedSearch(groups, need, brandSlugFromPath(pathname, category.slug), newestFirst && !model && wanted === 1));
   const parade = isParade(search);
   const all = findDevices(devices, { ...search, series: null });
   const found = search.series ? all.filter(({ series }) => series === search.series) : all;
@@ -65,7 +67,7 @@ export default function DeviceBrowser({
 
   // La marque est dans le chemin, le reste derrière.
   function address(next: Search, nextPage = 1) {
-    const filters = searchQuery(next, nextPage);
+    const filters = searchQuery(newestFirst && !next.brand ? { ...next, series: ALL_SERIES } : next, nextPage);
     return `/boutique/${category.slug}${next.brand ? `/${next.brand}` : ""}${filters ? `?${filters}` : ""}`;
   }
   function show(next: Search) {
@@ -83,6 +85,7 @@ export default function DeviceBrowser({
     else show(next);
   }
 
+  const brandField = <FilterPicker label="Marque" emptyText="Toutes les marques" options={brands} value={search.brand} clearable onChange={(brand) => change({ brand })} />;
   // Le titre de l'onglet suit la marque : la page ne se recharge pas, Next ne le recalcule pas.
   useEffect(() => {
     setTabTitle(brandName ? [brandName, category.name] : [category.name]);
@@ -102,7 +105,7 @@ export default function DeviceBrowser({
               found={found.length}
               onChange={change}
               onClear={() => show({ ...NO_NEED, brand: search.brand })}
-              brandField={<FilterPicker label="Marque" emptyText="Toutes les marques" options={brands} value={search.brand} clearable onChange={(brand) => change({ brand })} />}
+              brandField={brandField}
             />
             <DeviceResults category={category} palette={palette} found={found} all={all} devices={devices} search={search} seriesName={seriesName} page={page} from={address(search, page)} onPage={(next) => turn(next)} onSeries={openSeries} />
           </>

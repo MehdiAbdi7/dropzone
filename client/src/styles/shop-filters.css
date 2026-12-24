@@ -396,6 +396,13 @@
     flex: 1 1 0;
     padding-inline: 12px;
   }
+  /* La marque et la série ont leur ligne, sous le bouton (24/12, demande de Mehdi). */
+  .filters-bar:has(> .filter-picker ~ .filter-picker) {
+    flex-wrap: wrap;
+  }
+  .filters-bar:has(> .filter-picker ~ .filter-picker) > .filters-bar-open {
+    flex-basis: 100%;
+  }
   .filters-bar-count {
     display: grid;
     place-items: center;

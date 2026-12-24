@@ -6,7 +6,8 @@ import ModelParade from "@/features/shop/ModelParade";
 import { isParade } from "@/features/shop/parade";
 import { type FoundDevice, type Match, nearestPrice, type Search, searchQuery } from "@/features/shop/deviceSearch";
 import ResultList from "@/features/shop/ResultList";
-import { countLabel } from "@/features/shop/results";
+import { usePhotosAhead } from "@/features/shop/photosAhead";
+import { countLabel, pagesOf, PER_PAGE } from "@/features/shop/results";
 import { rememberResults } from "@/features/shop/shopMemory";
 import { formatPrice } from "@/lib/format";
 import type { Category } from "@/types/api";
@@ -42,6 +43,10 @@ export default function DeviceResults({
 }) {
   const nearest = found.length === 0 ? nearestPrice(devices, search) : null;
   const parade = found.length > 0 && isParade(search);
+  // Les couleurs de ce qu'on voit, prêtes avant le clic : un modèle, ou les quatre cartes de la page.
+  const size = parade ? 1 : PER_PAGE;
+  const shown = pagesOf(found.length, page, size).page;
+  usePhotosAhead(found.slice((shown - 1) * size, shown * size));
   const open = (href: string) => rememberResults(href, from);
   // `key` : un filtre qui change remet chaque carte sur sa couleur de départ.
   const card = (device: Match) => <DeviceCard key={searchQuery({ ...search, series: null })} device={device} category={category} condition={search.condition} palette={palette} onOpen={open} />;

@@ -12,6 +12,7 @@ import type { Category, ProductKind } from "@/types/api";
 import { cardColors, type Choice, type Side, sideOf, startColor, statesOf } from "./cardColors";
 import ColorDots from "./ColorDots";
 import ColorPhoto from "./ColorPhoto";
+import { CARD_SIZES } from "./photosAhead";
 import { kindIcon } from "./colors";
 import { type Match, offerHref } from "./deviceSearch";
 import type { JourneyCondition } from "./journey";
@@ -25,7 +26,6 @@ const ONLY: Record<JourneyCondition, string> = { new: "Disponible en neuf unique
 const NONE: Record<JourneyCondition, string> = { new: "Aucun neuf en stock", refurbished: "Aucune occasion en stock" };
 // Côte à côte, le bouton des occasions est rouge (22/12, demande de Mehdi) ; seul sur sa carte, il est bleu comme partout.
 const BUTTONS: Record<JourneyCondition, string> = { new: "btn-primary", refurbished: "btn-deal" };
-const SIZES = "(min-width: 640px) 330px, 46vw";
 
 // La carte d'un appareil trouvé (24/12, demandes de Mehdi). Les ronds changent sa couleur sur place : la photo, le prix et le lien
 // suivent. Un état choisi : la carte de « Nos derniers arrivages ». Sans état choisi : une carte double, posée à côté de son modèle
@@ -66,7 +66,7 @@ export default function DeviceCard({
     const own = device.colors?.find((one) => one.name === name)?.image;
     return (
       <div className="card-photo">
-        <ColorPhoto src={own ?? (color === start ? device.image : null) ?? kindIcon(category.kind)} index={byColor ? index : side.choices.indexOf(chosen)} sizes={SIZES} />
+        <ColorPhoto src={own ?? (color === start ? device.image : null) ?? kindIcon(category.kind)} index={byColor ? index : side.choices.indexOf(chosen)} sizes={CARD_SIZES} />
       </div>
     );
   }

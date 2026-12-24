@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries, DeviceOffer, SeriesDevice, SeriesSummary } from "@/types/api";
-import { allDevices, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, nearestPrice, needFrom, NO_NEED, offerHref, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
+import { allDevices, askedSearch, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, nearestPrice, needFrom, NO_NEED, offerHref, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
 import type { Order } from "./results";
 
 const used = (price: number, reference = `R-${price}`, options = {}): DeviceOffer => ({ condition: "refurbished", price, reference, options });
@@ -180,6 +180,15 @@ describe("l'ordre des résultats", () => {
     const colored = (name: string, ...offers: DeviceOffer[]) => ({ ...device(name, undefined, ...offers), colors: [{ name: "Noir" }, { name: "Rose" }] });
     const groupsOf = [{ ...groups[0], series: [series("Tab", [colored("Noir seul", used(199, "a", { Couleur: "Noir" }), fresh(400, "b", { Couleur: "Rose" })), colored("Les deux", used(180, "c", { Couleur: "Noir" }), fresh(250, "d", { Couleur: "Noir" }))])] }];
     expect(names(findDevices(allDevices(groupsOf, [], "tablet"), none))).toEqual(["Noir seul", "Les deux"]);
+  });
+
+  it("arrive sur la série la plus récente, seulement quand l'adresse ne demande rien", () => {
+    const newest = { brand: groups[0].brand.slug, series: groups[0].series[0].slug };
+    expect(askedSearch(groups, NO_NEED, null, true)).toEqual({ ...NO_NEED, ...newest });
+    expect(askedSearch(groups, NO_NEED, null, false)).toEqual({ ...NO_NEED, brand: null });
+    expect(askedSearch(groups, NO_NEED, "hp", true).series).toBeNull();
+    expect(askedSearch(groups, { ...NO_NEED, condition: "new" }, null, true).brand).toBeNull();
+    expect(askedSearch(groups, { ...NO_NEED, series: "toutes" }, null, true)).toEqual({ ...NO_NEED, brand: null });
   });
 
   it("range par nom dans les deux sens, les nombres comme des nombres", () => {

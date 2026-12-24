@@ -38,8 +38,19 @@ export default function DeviceFilters({
   onClear: () => void;
 }) {
   const { condition, usage, budget, order } = search;
-  const chosenSeries = series.find(({ value }) => value !== null && value === search.series);
-  const applied = [...(chosenSeries ? [{ label: chosenSeries.label, without: { series: null } }] : []), ...appliedFilters(search)];
+  // La série a son champ, toujours visible à côté de la marque (24/12, demande de Mehdi) : elle ne compte pas dans le bouton.
+  const applied = appliedFilters(search);
+  const seriesField = (
+    <FilterPicker
+      label="Série"
+      emptyText="Toutes les séries"
+      options={series}
+      value={search.series}
+      clearable
+      lockedText={search.brand === null ? "Choisissez une marque" : series.length === 0 ? "Pas de série" : undefined}
+      onChange={(next) => onChange({ series: next })}
+    />
+  );
   // Le premier choix d'un PC (24/12, question de Mehdi) : il en écarte plus de la moitié d'un geste. Toujours visible, même sur téléphone.
   const usageField = hasUsages(devices) ? (
     <SegmentedFilter
@@ -53,12 +64,18 @@ export default function DeviceFilters({
   return (
     <FilterPanel
       applied={applied.map(({ label, without }) => ({ label, budget: "budget" in without, remove: () => onChange(without) }))}
-      outside={brandField}
+      title="État, tri et budget"
+      outside={
+        <>
+          {brandField}
+          {seriesField}
+        </>
+      }
       always={usageField}
       action={`Voir ${countLabel(category.kind, found)}`}
       onClear={applied.length > 0 ? onClear : null}
     >
-      {() => (
+      {(inWindow) => (
         <>
           <SegmentedFilter
             label="État"
@@ -70,17 +87,13 @@ export default function DeviceFilters({
             onRemove={condition ? () => onChange({ condition: null }) : undefined}
           />
           <BudgetPicker value={budget} count={(next) => countDevices(devices, { ...search, budget: next })} clearable onApply={(next) => onChange({ budget: next })} />
-          {/* Dans la fenêtre du téléphone aussi : c'est elle qui ouvre la série. */}
-          {brandField}
-          <FilterPicker
-            label="Série"
-            emptyText="Toutes les séries"
-            options={series}
-            value={search.series}
-            clearable
-            lockedText={search.brand === null ? "Choisissez une marque" : series.length === 0 ? "Pas de série" : undefined}
-            onChange={(next) => onChange({ series: next })}
-          />
+          {/* Sur téléphone, la marque et la série restent dehors, à côté du bouton. */}
+          {inWindow ? null : (
+            <>
+              {brandField}
+              {seriesField}
+            </>
+          )}
           <OrderFilter order={order} found={found} onChange={(next) => onChange({ order: next })} />
         </>
       )}
