@@ -4,6 +4,7 @@ import AddToCartButton from "@/features/cart/AddToCartButton";
 import GiftList from "@/features/products/GiftList";
 import type { Variant } from "@/types/api";
 import BuyAssurances from "./BuyAssurances";
+import BuyDock from "./BuyDock";
 import SpecList from "./SpecList";
 import { type SpecRow, unitRows, withoutRows } from "./specRows";
 
@@ -58,7 +59,7 @@ export default function NewCard({ variant, palette, specs = [], options }: { var
         </header>
       )}
 
-      {/* Sur ordinateur, la barre d'achat (`.buy-dock`) reste en bas de la fiche ; sur téléphone et tablette, en bas de l'écran. */}
+      {/* Sur ordinateur, la barre d'achat (`.buy-dock`) reste en bas de la fiche ; sur téléphone et tablette, voir BuyDock. */}
       <div className="flex flex-col gap-4 lg:contents">
         {ownRows.length + modelRows.length > 0 ? (
           <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3 lg:pt-1.5">
@@ -68,9 +69,9 @@ export default function NewCard({ variant, palette, specs = [], options }: { var
         ) : null}
 
         <GiftList gifts={variant.gifts} />
-        <div className="buy-dock">
+        <BuyDock>
           <AddToCartButton variant={variant} />
-        </div>
+        </BuyDock>
         <BuyAssurances warrantyMonths={variant.warrantyMonths} />
       </div>
     </article>

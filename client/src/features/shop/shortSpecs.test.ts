@@ -4,7 +4,7 @@ import { shortSpecs } from "./shortSpecs";
 const values = (specs: [string, string][]) => shortSpecs(specs).map(({ value }) => value);
 
 describe("shortSpecs", () => {
-  it("résume un iPhone, sans le connecteur", () => {
+  it("résume un iPhone, prise comprise", () => {
     expect(
       shortSpecs([
         ["Écran", "6,9 pouces OLED Super Retina XDR avec ProMotion"],
@@ -18,6 +18,7 @@ describe("shortSpecs", () => {
       { key: "Puce", label: "Puce", value: "A20 Pro" },
       { key: "Appareil photo", label: "Photo", value: "48 Mpx" },
       { key: "Batterie", label: "Batterie", value: "45 h" },
+      { key: "Connecteur", label: "Prise", value: "USB-C" },
     ]);
   });
 

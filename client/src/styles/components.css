@@ -826,9 +826,8 @@
     }
   }
 
-  /* Le bouton d'achat d'une fiche, sur téléphone et tablette : à l'écran dès l'arrivée (24/12, demande de Mehdi ; avant,
-     il n'apparaissait qu'aux caractéristiques), juste au-dessus de la barre du bas (68 px, plus le disque qui dépasse).
-     Le pied de page lui laisse sa place, sinon ses dernières lignes restaient dessous. */
+  /* Le bouton d'achat d'une fiche, sur téléphone et tablette (BuyDock) : un bloc au bas de sa fiche, qui flotte au-dessus de
+     la barre du bas (68 px, plus le disque qui dépasse) tant que sa place n'est pas atteinte. */
   @media (max-width: 1023px) {
     /* Sans le flou de la carte ni le glissement des offres : un parent flouté ou déplacé retiendrait la barre chez lui. */
     .card:has(.buy-dock) {
@@ -841,16 +840,16 @@
     .viewer:has(.buy-dock) {
       z-index: 5;
     }
-    body:has(.buy-dock) footer {
-      margin-bottom: 5.5rem;
-    }
-    .buy-dock {
+    .buy-dock[data-floating] {
       position: fixed;
       inset-inline: 0.75rem;
       bottom: calc(6rem + env(safe-area-inset-bottom));
       z-index: 10;
       max-width: 32rem;
       margin-inline: auto;
+    }
+    .buy-dock {
+      margin-inline: -0.5rem;
       padding: 0.625rem 0.75rem;
       /* Une barre en verre (21/12) : le texte de la fiche passe dessous, flouté, au lieu de buter contre un bloc plein.
          Un filet bleu la détache, une lueur bleue en haut rappelle les néons du site. */
@@ -867,6 +866,13 @@
     /* Marges réduites : « Commander » et « + panier » tiennent sur une ligne à 375 px. */
     .buy-dock .btn-primary {
       padding-inline: 0.75rem;
+    }
+  }
+
+  /* Sur ordinateur, la barre reste collée dans la fiche qui défile : sa place ne doit pas la retenir. */
+  @media (min-width: 1024px) {
+    .buy-slot {
+      display: contents;
     }
   }
 

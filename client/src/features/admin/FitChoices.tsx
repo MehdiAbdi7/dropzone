@@ -15,6 +15,8 @@ const overflows = (zone: HTMLElement) => zone.scrollWidth > zone.clientWidth + 1
 function tighten(zone: HTMLElement) {
   const { scrollLeft } = zone;
   zone.removeAttribute("data-fit");
+  // `data-roomy` : des onglets aux noms longs, qui gardent leur air et défilent (24/12, demande de Mehdi : trop collés).
+  if ("roomy" in zone.dataset) return;
   for (let level = 1; level <= TIGHTEST && overflows(zone); level++) zone.dataset.fit = String(level);
   zone.scrollLeft = scrollLeft;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries, DeviceOffer, SeriesDevice, SeriesSummary } from "@/types/api";
-import { allDevices, askedSearch, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, nearestPrice, needFrom, NO_NEED, offerHref, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
+import { allDevices, askedSearch, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, nearestPrice, needFrom, nextSearch, emptySeriesTitle, NO_NEED, offerHref, ordersOf, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
 import type { Order } from "./results";
 
 const used = (price: number, reference = `R-${price}`, options = {}): DeviceOffer => ({ condition: "refurbished", price, reference, options });
@@ -123,9 +123,10 @@ describe("la série d'une marque", () => {
     expect(changeSearch(search, { usage: "gaming" }).series).toBe("Pavilion");
   });
 
-  it("sans résultat, la série s'efface avant la marque", () => {
-    expect(settle(all, { ...hp, series: "Omen", usage: "bureautique" })).toEqual({ ...hp, usage: "bureautique" });
-    expect(settle(all, { ...hp, series: "Pavilion", condition: "new" })).toEqual({ ...none, condition: "new" });
+  it("garde la série choisie sans résultat ; une série qui n'est pas de la marque s'efface", () => {
+    const empty = { ...hp, series: "Omen", usage: "bureautique" as const };
+    expect(settle(all, empty)).toEqual(empty);
+    expect(settle(all, { ...hp, series: "Air", usage: "bureautique" })).toEqual({ ...hp, usage: "bureautique" });
     // Une adresse recopiée sans sa marque.
     expect(settle(all, { ...none, series: "Pavilion" })).toEqual(none);
   });
@@ -173,7 +174,9 @@ describe("l'ordre des résultats", () => {
   it("un téléphone se range sur la couleur qu'il montre en arrivant", () => {
     const colored = (name: string, ...offers: DeviceOffer[]) => ({ ...device(name, undefined, ...offers), colors: [{ name: "Noir" }, { name: "Rose" }] });
     const phones = allDevices([{ ...groups[0], series: [series("iPhone", [colored("Noir seul", used(199, "a", { Couleur: "Noir" }), fresh(400, "b", { Couleur: "Rose" })), colored("Les deux", used(180, "c", { Couleur: "Noir" }), fresh(250, "d", { Couleur: "Noir" }))])] }], []);
-    expect(names(findDevices(phones, none))).toEqual(["Les deux", "Noir seul"]);
+    // « Noir seul » s'ouvre sur son neuf rose (400) et non sur son occasion noire (199) : il passe devant.
+    expect(names(findDevices(phones, none))).toEqual(["Noir seul", "Les deux"]);
+    expect(names(findDevices(phones, { ...none, order: "price" }))).toEqual(["Les deux", "Noir seul"]);
   });
 
   it("une tablette n'a pas de ronds : toutes ses couleurs comptent pour la ranger", () => {
@@ -182,11 +185,15 @@ describe("l'ordre des résultats", () => {
     expect(names(findDevices(allDevices(groupsOf, [], "tablet"), none))).toEqual(["Noir seul", "Les deux"]);
   });
 
-  it("arrive sur la série la plus récente, seulement quand l'adresse ne demande rien", () => {
+  it("choisit la série la plus récente, à l'arrivée et pour la marque demandée", () => {
     const newest = { brand: groups[0].brand.slug, series: groups[0].series[0].slug };
     expect(askedSearch(groups, NO_NEED, null, true)).toEqual({ ...NO_NEED, ...newest });
     expect(askedSearch(groups, NO_NEED, null, false)).toEqual({ ...NO_NEED, brand: null });
-    expect(askedSearch(groups, NO_NEED, "hp", true).series).toBeNull();
+    expect(askedSearch(groups, NO_NEED, "hp", true)).toEqual({ ...NO_NEED, brand: "hp", series: "Pavilion" });
+    expect(askedSearch(groups, { ...NO_NEED, condition: "new" }, "hp", true).series).toBe("Pavilion");
+    // Sans résultat dans la première, la suivante.
+    expect(askedSearch(groups, NO_NEED, "hp", true, (search) => search.series === "Omen").series).toBe("Omen");
+    expect(askedSearch(groups, { ...NO_NEED, series: "toutes" }, "hp", true).series).toBeNull();
     expect(askedSearch(groups, { ...NO_NEED, condition: "new" }, null, true).brand).toBeNull();
     expect(askedSearch(groups, { ...NO_NEED, series: "toutes" }, null, true)).toEqual({ ...NO_NEED, brand: null });
   });
@@ -247,5 +254,43 @@ describe("le lien d'une offre", () => {
 
   it("sans référence (produit sans marque), la fiche dans son état", () => {
     expect(offerHref("inconnu", { condition: "new", price: 1, options: {} })).toBe("/produits/inconnu/couleurs?etat=neuf");
+  });
+});
+
+describe("le tri par gamme, au départ sur les smartphones", () => {
+  const one = (slug: string, name: string, price: number) => device(name, undefined, fresh(price, slug));
+  const catalogue = [{ ...groups[0], series: [series("iPhone 18", [one("a", "iPhone 18 Pro", 335), one("b", "iPhone 18 Pro Max", 395)]), series("iPhone 15", [one("c", "iPhone 15", 155), one("d", "iPhone 15 Plus", 179), one("e", "iPhone 15 Pro", 200), one("f", "iPhone 15 Pro Max", 195)])] }];
+  const phones = allDevices(catalogue, [], "phone");
+
+  it("série par série, du Pro Max au simple, même quand un prix dit le contraire", () => {
+    expect(names(findDevices(phones, none))).toEqual(["iPhone 18 Pro Max", "iPhone 18 Pro", "iPhone 15 Pro Max", "iPhone 15 Pro", "iPhone 15 Plus", "iPhone 15"]);
+  });
+
+  it("le prix décroissant reste au choix, et suit alors les prix", () => {
+    expect(names(findDevices(phones, { ...none, order: "price-desc" })).slice(2, 4)).toEqual(["iPhone 15 Pro", "iPhone 15 Pro Max"]);
+    expect(appliedFilters({ ...none, order: "price-desc" }, ordersOf(phones)).map(({ label }) => label)).toEqual(["Prix décroissant"]);
+  });
+
+  it("les PC gardent le prix décroissant au départ", () => {
+    expect(ordersOf(allDevices(catalogue, [], "laptop"))[0].value).toBe("price-desc");
+  });
+});
+
+describe("un filtre changé sur les smartphones", () => {
+  const catalogue = [{ ...groups[0], series: [series("S26", [device("S26", undefined, fresh(200))]), series("S25", [device("S25", undefined, fresh(150), used(100))]), series("S24", [device("S24", undefined, used(80))])] }];
+  const phones = allDevices(catalogue, [], "phone");
+  const chosen = { ...none, brand: "macbook", series: "S26" };
+
+  it("garde la série choisie, même sans résultat, et le dit", () => {
+    const next = nextSearch(catalogue, phones, chosen, { condition: "refurbished" }, true);
+    expect([next.brand, next.series, findDevices(phones, next)]).toEqual(["macbook", "S26", []]);
+    expect(seriesOptions(catalogue, phones, next).map(({ value, detail }) => [value, detail])).toContainEqual(["S26", "0"]);
+    expect(emptySeriesTitle(next, "Galaxy S26")).toEqual({ title: "Pas d'occasion en Galaxy S26", accent: "pour le moment" });
+  });
+
+  it("ouvre une marque choisie sur sa série la plus récente, et garde « Toutes les séries »", () => {
+    expect(nextSearch(catalogue, phones, { ...none, condition: "refurbished" }, { brand: "macbook" }, true).series).toBe("S25");
+    expect(nextSearch(catalogue, phones, { ...chosen, series: null }, { condition: "refurbished" }, true).series).toBeNull();
+    expect(nextSearch(catalogue, phones, chosen, { series: null }, true).series).toBeNull();
   });
 });

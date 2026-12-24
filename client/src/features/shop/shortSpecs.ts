@@ -11,6 +11,8 @@ const SHORT: { key: string; label: string; read: (text: string) => string | unde
   // Le premier capteur écrit est le principal.
   { key: "Appareil photo", label: "Photo", read: (text) => text.match(/\d+ Mpx/)?.[0] },
   { key: "Batterie", label: "Batterie", read: (text) => text.match(/\d+ h\b|\d[\d\s]*mAh/)?.[0] },
+  // La prise de charge : « USB-C », « Lightning » (24/12, demande de Mehdi).
+  { key: "Connecteur", label: "Prise", read: (text) => text.match(/USB-C|Lightning|micro-USB/i)?.[0] },
   // Un PC : à quoi il sert, et son système.
   { key: "Usage", label: "Usage", read: (text) => USAGE_GROUPS.find(({ values }) => values.includes(text))?.short },
   { key: "Système", label: "Système", read: (text) => text.match(/^(?:Windows|macOS|ChromeOS|Linux)(?: \d+)?/)?.[0] },

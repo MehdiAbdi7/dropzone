@@ -159,6 +159,18 @@
     flex-direction: column;
     gap: 1rem;
   }
+  /* La série choisie n'a rien (EmptySeries) : son bandeau prend toute la hauteur du bloc des produits. */
+  .empty-series {
+    display: grid;
+    min-height: var(--block-h, auto);
+  }
+  /* Sur téléphone, l'appareil d'abord : le texte seul faisait vide. */
+  @media (max-width: 767px) {
+    .empty-series .stage {
+      order: -1;
+      max-width: 250px;
+    }
+  }
   .results-head {
     display: flex;
     min-height: 2.25rem;
@@ -168,6 +180,13 @@
     gap: 0.5rem 1rem;
     /* Le titre caché (rien que pour les lecteurs d'écran) se place par rapport à cette ligne. */
     position: relative;
+  }
+  /* Une seule page : la ligne n'a que le titre caché, elle ne prend pas de place au-dessus des cartes (24/12, remarque de Mehdi). */
+  @media (max-width: 1023px) {
+    .results-head:not(:has(.pagination, h2:not(.sr-only))) {
+      min-height: 0;
+      margin-bottom: -1rem;
+    }
   }
   .shop-pages {
     margin-inline-start: auto;
@@ -249,6 +268,17 @@
     grid-row: span 2;
     grid-template-rows: subgrid;
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Au téléphone et à la tablette debout, les deux rangées aussi ont la même hauteur : toutes les cartes sont de la même taille (24/12,
+     demande de Mehdi). Sur ordinateur, la hauteur du bloc s'en charge. */
+  @media (max-width: 1023px) {
+    .shop-panel .product-slides > ul {
+      grid-auto-rows: 1fr;
+    }
+    .shop-panel .product-slides > ul > li {
+      grid-row: auto;
+      grid-template-rows: auto 1fr;
+    }
   }
   /* Sa hauteur au moins ; un `aspect-ratio` sur la boîte l'empêcherait de grandir. */
   .shop-panel .card-photo {
@@ -545,6 +575,10 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     border-radius: 22px;
+  }
+  /* Cinq (avec le tri par gamme) : la première, celle de départ, prend sa ligne. */
+  .filter-stack .segmented > :first-child:nth-last-child(5) {
+    grid-column: 1 / -1;
   }
   .filter-stack .filter-trigger {
     display: grid;

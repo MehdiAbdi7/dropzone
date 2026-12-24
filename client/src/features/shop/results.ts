@@ -10,24 +10,29 @@ export const ORDERS = [
   { value: "name", label: "A à Z", sentence: "De A à Z", step: "a-z" },
   { value: "name-desc", label: "Z à A", sentence: "De Z à A", step: "z-a" },
 ] as const;
-export type Order = (typeof ORDERS)[number]["value"];
-export const orderOf = (value: Order | null) => ORDERS.find((order) => order.value === value) ?? ORDERS[0];
-export const orderFrom = (step: string | null): Order | null => ORDERS.find((order) => order.step === step)?.value ?? null;
+// Les smartphones et les tablettes ont en plus le tri par gamme, et c'est le leur au départ (24/12, demande de Mehdi). La Boutique le
+// sait à ses appareils (deviceSearch.ts, ordersOf).
+export const RANGE_ORDERS = [{ value: "range", label: "Par gamme", sentence: "Du meilleur modèle au plus simple", step: "gamme" }, ...ORDERS] as const;
+export type Order = (typeof RANGE_ORDERS)[number]["value"];
+export type Orders = readonly (typeof RANGE_ORDERS)[number][];
+export const orderOf = (value: Order | null, orders: Orders = ORDERS) => orders.find((order) => order.value === value) ?? orders[0];
+export const orderFrom = (step: string | null): Order | null => RANGE_ORDERS.find((order) => order.step === step)?.value ?? null;
 
 export function inOrder<T extends { name: string }>(items: T[], order: Order | null, priceOf: (item: T) => number): T[] {
   // `numeric` : iPhone 9 avant iPhone 10.
   const byName = (a: T, b: T) => a.name.localeCompare(b.name, "fr", { numeric: true });
-  const compare: Record<Order, (a: T, b: T) => number> = {
+  // Le tri par gamme n'est pas ici : il lui faut la série de l'appareil (findDevices).
+  const compare: Record<(typeof ORDERS)[number]["value"], (a: T, b: T) => number> = {
     "price-desc": (a, b) => priceOf(b) - priceOf(a) || byName(a, b),
     price: (a, b) => priceOf(a) - priceOf(b) || byName(a, b),
     name: byName,
     "name-desc": (a, b) => byName(b, a),
   };
-  return items.toSorted(compare[orderOf(order).value]);
+  return items.toSorted(compare[orderOf(order).value as keyof typeof compare]);
 }
 
 // Le même ordre que sans rien choisir : rien à enlever.
-export const isStartOrder = (order: Order | null) => orderOf(order) === ORDERS[0];
+export const isStartOrder = (order: Order | null, orders: Orders = ORDERS) => orderOf(order, orders) === orders[0];
 
 // Un choix en cours : ce qu'il dit, et ce qu'il faut changer pour l'enlever.
 export type Applied<Filters> = { label: string; without: Partial<Filters> };

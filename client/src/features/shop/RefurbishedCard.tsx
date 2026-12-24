@@ -10,6 +10,7 @@ import DeviceDiagram from "./DeviceDiagram";
 import { diagramKindOf } from "./diagramShapes";
 import { zonesOf } from "./diagramZones";
 import BuyAssurances from "./BuyAssurances";
+import BuyDock from "./BuyDock";
 import ConditionPills from "./ConditionPills";
 import SpecList from "./SpecList";
 import { type SpecRow, chargeCycles, unitRows, withoutRows } from "./specRows";
@@ -110,7 +111,7 @@ export default function RefurbishedCard({
         </div>
       ) : null}
 
-      {/* Sur ordinateur, la barre d'achat (`.buy-dock`) reste en bas de la fiche ; sur téléphone et tablette, en bas de l'écran. `key` : un autre
+      {/* Sur ordinateur, la barre d'achat (`.buy-dock`) reste en bas de la fiche ; sur téléphone et tablette, voir BuyDock. `key` : un autre
           appareil repart de zéro (jauge, panier), mais la puce qu'on vient de choisir reste sous le clavier. */}
       <div key={variant.reference} className="flex flex-col gap-4 lg:contents">
         <div
@@ -162,9 +163,9 @@ export default function RefurbishedCard({
         <GiftList gifts={variant.gifts} />
         {action ?? (
           <>
-            <div className="buy-dock">
+            <BuyDock>
               <AddToCartButton variant={variant} />
-            </div>
+            </BuyDock>
             <BuyAssurances warrantyMonths={variant.warrantyMonths} />
           </>
         )}

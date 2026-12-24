@@ -10,7 +10,8 @@ import { byVariant } from "./variantViewerRules";
 import { OTHERS, type PickerOption } from "./filterOptions";
 import type { JourneyCondition } from "./journey";
 import { STATE_STEPS } from "./links";
-import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf } from "./results";
+import { tierOf } from "./modelTier";
+import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf, ORDERS, type Orders, RANGE_ORDERS } from "./results";
 import { matchesUsage, USAGE_GROUPS, usageFrom } from "./usage";
 
 // Partout, `null` : le client n'a rien choisi. Sans état choisi, on voit le neuf et l'occasion ensemble.
@@ -19,7 +20,9 @@ export type Search = { condition: JourneyCondition | null; usage: string | null;
 export type Need = Omit<Search, "brand">;
 export const NO_NEED: Need = { condition: null, usage: null, budget: null, series: null, order: null };
 // `allColors` : sa carte n'a pas de ronds, elle montre toutes ses couleurs ensemble (PC et tablettes).
-export type FoundDevice = SeriesDevice & { brand: string; series: string | null; allColors?: boolean };
+// `seriesRank` : la place de sa série dans le tri par gamme (smartphones et tablettes seulement).
+export type FoundDevice = SeriesDevice & { brand: string; series: string | null; allColors?: boolean; seriesRank?: number };
+export const ordersOf = (devices: Pick<FoundDevice, "seriesRank">[]): Orders => (devices.some((device) => device.seriesRank !== undefined) ? RANGE_ORDERS : ORDERS);
 // L'usage, l'état et le prix le plus proche se jugent toutes marques ensemble : la marque et sa série affinent, elles passent après.
 const EVERY_BRAND = { brand: null, series: null };
 // Un appareil qui répond : `offers` n'a plus que ses offres dans cet état et ce budget, `stock` les a toutes ; `budget` dit lesquelles
@@ -34,13 +37,17 @@ export const changeSearch = (search: Search, part: Partial<Search>): Search => (
 // `?serie=toutes` : toutes les marques, écrit dans l'adresse pour ne pas retomber sur la série d'arrivée.
 export const ALL_SERIES = "toutes";
 
-// Ce que demande l'adresse. En arrivant sur les smartphones sans rien demander (`arrival`), la série la plus récente est choisie
-// (24/12, demande de Mehdi : triés par prix, les iPhone 18 et 17 se mélangeaient sans qu'on comprenne) : la première de la première
-// marque, comme elles sont rangées au Catalogue. La croix de la série, ou de la marque, montre le reste.
-export function askedSearch(groups: BrandSeries[], need: Need, brand: string | null, arrival: boolean): Search {
-  const bare = arrival && brand === null && Object.values(need).every((value) => value === null);
-  const newest = bare ? groups.flatMap(({ brand, series }) => series.filter((one) => one.devices?.length).map((one) => ({ brand: brand.slug, series: one.slug })))[0] : undefined;
-  return { ...need, brand, series: need.series === ALL_SERIES ? null : need.series, ...newest };
+// Ce que demande l'adresse. Sur les smartphones (`newest`), la série la plus récente est choisie d'office (24/12, demandes de Mehdi :
+// triées, les séries se mélangeaient) : celle de la marque demandée, ou en arrivant sans rien demander celle de la première marque,
+// comme elles sont rangées au Catalogue. `has` écarte une série sans résultat. La croix de la série, ou de la marque, montre le reste.
+export function askedSearch(groups: BrandSeries[], need: Need, brand: string | null, newest: boolean, has: (search: Search) => boolean = () => true): Search {
+  const asked = { ...need, brand, series: need.series === ALL_SERIES ? null : need.series };
+  const bare = Object.values(need).every((value) => value === null);
+  if (!newest || need.series !== null || (brand === null && !bare)) return asked;
+  const candidates = groups
+    .filter((group) => brand === null || group.brand.slug === brand)
+    .flatMap((group) => group.series.filter((one) => one.devices?.length).map((one) => ({ ...asked, brand: group.brand.slug, series: one.slug })));
+  return candidates.find(has) ?? asked;
 }
 
 // Tout vit dans l'adresse (`?etat=neuf&usage=gaming&min=…`) : un lien copié rouvre la recherche, « précédent » la défait, et une
@@ -57,7 +64,7 @@ export function searchQuery({ condition, usage, budget, series, order }: Need, p
     ...(condition ? { etat: STATE_STEPS[condition] } : {}),
     ...(usage ? { usage } : {}),
     ...(series ? { serie: series } : {}),
-    ...(order ? { tri: orderOf(order).step } : {}),
+    ...(order ? { tri: orderOf(order, RANGE_ORDERS).step } : {}),
     ...(page > 1 ? { page: String(page) } : {}),
   });
   return budgetSearch(query.toString(), budget);
@@ -66,9 +73,17 @@ export function searchQuery({ condition, usage, budget, series, order }: Need, p
 // Tous les appareils en stock d'une catégorie, chacun avec sa marque et sa série. Un produit sans marque n'a que ses deux prix « dès ».
 export function allDevices(groups: BrandSeries[], others: Pick<ProductCard, "name" | "slug" | "image" | "newFrom" | "refurbishedFrom">[], kind?: ProductKind): FoundDevice[] {
   const allColors = kind !== undefined && byVariant(kind);
+  const ranged = kind === "phone" || kind === "tablet";
   const offer = (condition: DeviceOffer["condition"], price: number | null) => (price === null ? [] : [{ condition, price, options: {} }]);
   return [
-    ...groups.flatMap(({ brand, series }) => series.flatMap((one) => (one.devices ?? []).map((device) => ({ ...device, brand: brand.slug, series: one.slug, allColors })))),
+    // Les séries par gamme : les marques comme au Catalogue, puis la meilleure série (iPad Pro avant iPad), puis leur ordre (la plus
+    // récente d'abord).
+    ...groups.flatMap(({ brand, series }, brandAt) =>
+      series.flatMap((one, seriesAt) => {
+        const seriesRank = ranged ? brandAt * 10_000 + (10 - tierOf(one.name)) * 100 + seriesAt : undefined;
+        return (one.devices ?? []).map((device) => ({ ...device, brand: brand.slug, series: one.slug, allColors, seriesRank }));
+      }),
+    ),
     ...others
       .map(({ name, slug, image, newFrom, refurbishedFrom }) => ({ name, slug, image, brand: OTHERS, series: null, maker: null, offers: [...offer("new", newFrom), ...offer("refurbished", refurbishedFrom)] }))
       .filter((device) => device.offers.length > 0),
@@ -93,24 +108,44 @@ export function findDevices(devices: FoundDevice[], { condition, usage, budget, 
     .filter((device) => matchesUsage(device.usage, usage) && (brand === null || device.brand === brand) && (series === null || device.series === series))
     .map((device) => ({ ...device, budget, stock: device.offers, offers: device.offers.filter((offer) => (condition === null || offer.condition === condition) && (budget === null || inBudget(offer.price, budget))).sort((a, b) => a.price - b.price) }))
     .filter((device) => device.offers.length > 0);
-  return inOrder(found, order, (device) => (order === "price" ? device.offers[0].price : Math.max(...shownPrices(device))));
+  const price = (device: Match) => (order === "price" ? Math.min : Math.max)(...shownPrices(device));
+  const orders = ordersOf(devices);
+  if (orderOf(order, orders).value !== "range") return inOrder(found, order, price);
+  // Série par série, du meilleur modèle au plus simple ; dans la même gamme, le plus cher d'abord.
+  const rank = (device: Match) => device.seriesRank ?? Number.MAX_SAFE_INTEGER;
+  return found.toSorted((a, b) => rank(a) - rank(b) || tierOf(b.name) - tierOf(a.name) || price(b) - price(a) || b.name.localeCompare(a.name, "fr", { numeric: true }));
 }
 
 // Les filtres en cours, chacun avec ce qu'il faut changer pour l'enlever. L'ordre de départ ne filtre rien. La marque a son propre champ, toujours visible ; la série s'ajoute avec son nom (DeviceFilters).
-export function appliedFilters({ condition, usage, budget, order }: Need): Applied<Need>[] {
+export function appliedFilters({ condition, usage, budget, order }: Need, orders: Orders = ORDERS): Applied<Need>[] {
   return [
     ...(condition ? [{ label: CONDITION_LABELS[condition], without: { condition: null } }] : []),
     ...(usage ? [{ label: USAGE_GROUPS.find(({ slug }) => slug === usage)?.label ?? usage, without: { usage: null } }] : []),
     ...(budget ? [{ label: budgetShort(budget), without: { budget: null } }] : []),
-    ...(isStartOrder(order) ? [] : [{ label: orderOf(order).label, without: { order: null } }]),
+    ...(isStartOrder(order, orders) ? [] : [{ label: orderOf(order, orders).label, without: { order: null } }]),
   ];
 }
 
-// La marque et la série restent choisies tant qu'elles ont de quoi répondre. Sinon la série s'efface la première, puis la marque : on
-// montre toujours quelque chose quand il y a quelque chose à montrer. Une série sans sa marque (adresse recopiée) ne compte pas.
+// Une série choisie reste, même sans résultat : la page dit qu'il n'y en a pas (24/12, demande de Mehdi). Sans série, la marque reste
+// tant qu'elle a de quoi répondre. Une série sans sa marque (adresse recopiée) ne compte pas.
 export function settle(devices: FoundDevice[], search: Search): Search {
+  if (search.series && devices.some((device) => device.brand === search.brand && device.series === search.series)) return search;
   const brandOnly = { ...search, series: null };
-  return (search.brand ? [search, brandOnly] : []).find((one) => findDevices(devices, one).length > 0) ?? { ...search, ...EVERY_BRAND };
+  return search.brand && findDevices(devices, brandOnly).length > 0 ? brandOnly : { ...search, ...EVERY_BRAND };
+}
+
+// Le client change un filtre. Sur les smartphones (`newest`), une marque qu'il choisit s'ouvre sur sa série la plus récente qui a un
+// résultat.
+export function nextSearch(groups: BrandSeries[], devices: FoundDevice[], search: Search, part: Partial<Search>, newest: boolean): Search {
+  const next = changeSearch(search, part);
+  const has = (one: Search) => findDevices(devices, one).length > 0;
+  return settle(devices, newest && part.brand ? askedSearch(groups, next, part.brand, true, has) : next);
+}
+
+// Rien dans la série choisie : ce qui manque, dit en clair. `accent` : la fin de la phrase, en rouge à l'écran.
+export function emptySeriesTitle({ condition, budget }: Need, series: string) {
+  const what = condition === "refurbished" ? "Pas d'occasion" : condition === "new" ? "Pas de neuf scellé" : "Rien de ce type";
+  return { title: `${what} en ${series}`, accent: budget ? "à ce prix" : "pour le moment" };
 }
 
 // Combien d'appareils on verra avec ce budget, la marque et la série comprises : le nombre écrit sur le bouton de sa fenêtre.
@@ -121,7 +156,7 @@ export function brandOptions(groups: BrandSeries[], devices: FoundDevice[], sear
   const brands = [...groups.map(({ brand }) => ({ value: brand.slug, label: brand.name, logoUrl: brand.logoUrl })), { value: OTHERS, label: "Autres", logoUrl: null }];
   return [
     { value: null, label: "Toutes les marques", detail: String(count(null)), logoUrl: null },
-    ...brands.map((brand) => ({ ...brand, detail: String(count(brand.value)) })).filter((brand) => brand.detail !== "0"),
+    ...brands.map((brand) => ({ ...brand, detail: String(count(brand.value)) })).filter((brand) => brand.detail !== "0" || brand.value === search.brand),
   ];
 }
 
@@ -130,7 +165,7 @@ export function seriesOptions(groups: BrandSeries[], devices: FoundDevice[], sea
   const group = groups.find(({ brand }) => brand.slug === search.brand);
   if (!group) return [];
   const line = (value: string | null, label: string) => ({ value, label, detail: String(findDevices(devices, { ...search, series: value }).length), logoUrl: null });
-  return [line(null, "Toutes les séries"), ...group.series.map(({ slug, name }) => line(slug, name)).filter((option) => option.detail !== "0")];
+  return [line(null, "Toutes les séries"), ...group.series.map(({ slug, name }) => line(slug, name)).filter((option) => option.detail !== "0" || option.value === search.series)];
 }
 
 // Chaque usage et combien d'appareils y répondent, toutes marques ensemble, même quand une marque est choisie : l'usage passe avant

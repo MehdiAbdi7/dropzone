@@ -16,13 +16,19 @@ export type CardColor = { name: string; image: string | null; off: boolean };
 export const cardColors = ({ colors = [], stock }: Match, states: JourneyCondition[]): CardColor[] =>
   colors.map(({ name, image = null }) => ({ name, image, off: !stock.some((offer) => states.includes(offer.condition) && offer.options.Couleur === name) }));
 
-// La couleur montrée d'abord : celle du prix le plus bas. À égalité, celle qu'on a dans le
-// plus d'états, puis la première des ronds.
+// La couleur montrée d'abord : celle qu'on a dans le plus d'états ; à égalité, celle qui a le neuf, puis la moins chère, puis la
+// première des ronds. La moins chère d'abord cachait le neuf d'un modèle derrière une occasion seule (24/12 : l'iPhone 15 passait
+// avant le 15 Pro en prix décroissant).
 export function startColor({ colors = [], offers }: Match): string | null {
-  const cheapest = offers.filter((offer) => offer.price === offers[0].price).map((offer) => offer.options.Couleur);
-  const states = (name: string) => new Set(offers.filter((offer) => offer.options.Couleur === name).map((offer) => offer.condition)).size;
-  const [first] = colors.map(({ name }) => name).filter((name) => cheapest.includes(name)).toSorted((a, b) => states(b) - states(a));
-  return first ?? cheapest[0] ?? null;
+  // `offers` est rangé du moins cher au plus cher.
+  const of = (name: string) => offers.filter((offer) => offer.options.Couleur === name);
+  const states = (name: string) => new Set(of(name).map((offer) => offer.condition)).size;
+  const hasNew = (name: string) => Number(of(name).some((offer) => offer.condition === "new"));
+  const [first] = colors
+    .map(({ name }) => name)
+    .filter((name) => of(name).length > 0)
+    .toSorted((a, b) => states(b) - states(a) || hasNew(b) - hasNew(a) || of(a)[0].price - of(b)[0].price);
+  return first ?? offers[0]?.options.Couleur ?? null;
 }
 
 export type Side = {
