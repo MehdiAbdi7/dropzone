@@ -158,9 +158,9 @@ export default function VariantEditor({
         </div>
       ) : null}
 
-      {/* Sur téléphone les cinq onglets ne tiennent pas : la barre défile, sans barre de défilement visible. */}
+      {/* Les onglets gardent leur place : quand ils ne tiennent pas, la barre défile, avec son trait (FitChoices). */}
       <div>
-        <div role="tablist" aria-label="Parties de la variante" className="segmented">
+        <div role="tablist" aria-label="Parties de la variante" className="segmented" data-roomy>
           {tabs.map((item) => {
             const active = item.id === tab;
             return (

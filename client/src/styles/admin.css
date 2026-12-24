@@ -991,6 +991,14 @@
   }
 }
 
+/* Des onglets aux noms longs (ceux d'une variante) : de l'air entre eux, et la rangée défile (FitChoices.tsx les laisse tels). */
+.admin-skin .segmented[data-roomy] {
+  gap: 0.375rem;
+}
+.admin-skin .segmented[data-roomy] > * {
+  padding-inline: 1.125rem;
+}
+
 /* L'état d'un appareil (ui/ConditionBadge.tsx) : bleu = neuf scellé, rouge = occasion. */
 .condition-dot {
   display: inline-block;
