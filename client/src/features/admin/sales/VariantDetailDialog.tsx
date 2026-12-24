@@ -1,8 +1,8 @@
 "use client";
 
+import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import ProductImage from "@/components/ui/ProductImage";
-import { CONDITION_LABELS } from "@/config/catalog";
 import { Cost } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import type { VariantHit } from "./ticket";
@@ -14,7 +14,7 @@ import { variantDetailRows } from "./variantDetail";
 export default function VariantDetailDialog({ hit, onClose }: { hit: VariantHit | null; onClose: () => void }) {
   const owner = useIsOwner();
   return (
-    <EditDialog open={hit !== null} title={hit?.productName ?? "Détail"} sub={hit ? CONDITION_LABELS[hit.condition] : undefined} size="sm" onClose={onClose}>
+    <EditDialog open={hit !== null} title={hit?.productName ?? "Détail"} sub={hit ? <ConditionBadge condition={hit.condition} /> : undefined} size="sm" onClose={onClose}>
       {hit ? (
         <div className="space-y-4">
           <div className="stage-photo h-56 w-full">

@@ -1,4 +1,5 @@
 import { CONDITION_LABELS } from "@/config/catalog";
+import { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import PrintCopy from "@/components/ui/PrintCopy";
 import { warrantyLabel } from "@/config/warranty";
 import type { Invoice } from "@/features/admin/api/invoiceApi";
@@ -65,7 +66,7 @@ function Sheet({ invoice }: { invoice: Invoice }) {
               <td className="px-2 py-2">
                 <p className="font-semibold">{line.name}</p>
                 <p className="text-xs text-neutral-700">
-                  {CONDITION_LABELS[line.condition]}
+                  <ConditionDot condition={line.condition} /> {CONDITION_LABELS[line.condition]}
                   {Object.keys(line.options).length ? ` · ${formatOptions(line.options)}` : ""}
                   {warrantyLabel(line.warrantyMonths) ? ` · ${warrantyLabel(line.warrantyMonths)}` : ""}
                 </p>

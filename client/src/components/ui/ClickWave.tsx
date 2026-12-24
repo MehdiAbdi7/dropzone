@@ -36,8 +36,8 @@ function drawWave() {
   return { bendUrl, lightUrl };
 }
 
-// Une petite vague à l'endroit du clic ou du toucher (23/12, demande de Mehdi), dans toute la boutique. Mouvement : click-wave.css.
-// Elle ne reçoit aucun clic et ne retarde rien. Pas au back-office : on y clique toute la journée.
+// Une petite vague à l'endroit du clic ou du toucher (23/12, demande de Mehdi), dans la boutique et le back-office (24/12). Mouvement : click-wave.css.
+// Elle ne reçoit aucun clic et ne retarde rien. 
 export default function ClickWave() {
   const bend = useRef<SVGFEImageElement>(null);
 

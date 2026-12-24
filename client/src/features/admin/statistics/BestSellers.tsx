@@ -1,5 +1,6 @@
 "use client";
 
+import ConditionBadge, { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import { useState } from "react";
 import type { StatLine } from "@/features/admin/api/statisticsApi";
 import { formatPrice } from "@/lib/format";
@@ -119,6 +120,7 @@ export default function BestSellers({ lines }: { lines: StatLine[] }) {
         <div role="group" aria-label="Neufs ou occasions" className="segmented">
           {CONDITIONS.map((item) => (
             <button key={item.key} type="button" aria-pressed={condition === item.key} onClick={() => setCondition(item.key)}>
+              {item.key === "all" ? null : <ConditionDot condition={item.key} />}
               {item.label}
             </button>
           ))}
@@ -162,7 +164,9 @@ function Ranking({ rows, sort, onPick }: { rows: StatRow[]; sort: Sort; onPick?:
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 font-bold break-words">{row.label}</span>
+                <span className="min-w-0 font-bold break-words">
+                  {row.label} {row.condition ? <ConditionBadge condition={row.condition} /> : null}
+                </span>
                 <span className="shrink-0 font-extrabold tabular-nums">{sort === "units" ? sold(row.units) : formatPrice(row.revenue)}</span>
               </span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">

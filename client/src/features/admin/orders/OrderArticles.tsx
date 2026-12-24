@@ -1,9 +1,10 @@
 "use client";
 
+import ConditionBadge from "@/features/admin/ui/ConditionBadge";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
-import { CONDITION_LABELS } from "@/config/catalog";
 import type { AdminOrder } from "@/features/admin/api/ordersApi";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { reductionText } from "@/features/admin/sales/ticket";
@@ -44,7 +45,8 @@ export function ArticlesCard({ order }: { order: AdminOrder }) {
             <span className="admin-title block font-display font-bold">
               {item.quantity} × {item.name}
             </span>
-            <span className="block text-ink-muted">
+            <span className="flex flex-wrap items-center gap-1.5 text-ink-muted">
+              {item.isGift ? null : <ConditionBadge condition={item.condition} />}
               {summary(item)}
             </span>
             <span className="block font-bold">{priceText(item)}</span>
@@ -63,11 +65,11 @@ export function ArticlesCard({ order }: { order: AdminOrder }) {
 function ArticleSheet({ item }: { item: Item }) {
   // L'écran n'est utile que pour reconnaître un PC.
   const screen = "Processeur" in item.options ? item.screen : null;
-  const facts: [string, string | null | undefined][] = [
+  const facts: [string, ReactNode][] = [
     ...orderedEntries(item.options, SHEET_ORDER),
     ["Écran", screen],
     ["Pays d'origine", item.origin],
-    ["État", item.isGift ? "Article offert" : CONDITION_LABELS[item.condition]],
+    ["État", item.isGift ? "Article offert" : <ConditionBadge condition={item.condition} />],
     ["Batterie", item.batteryHealth != null ? `${item.batteryHealth} %` : null],
     ["IMEI / N° de série", item.serialNumber],
     ["Garantie", item.warrantyMonths ? `${item.warrantyMonths} mois` : null],

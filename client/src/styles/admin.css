@@ -428,37 +428,6 @@
     background: color-mix(in srgb, var(--blue) 6%, transparent);
   }
 
-  /* La pagination numérotée : la page affichée est teintée de bleu. */
-  .admin-page {
-    display: inline-grid;
-    place-items: center;
-    min-width: 2.25rem;
-    height: 2.25rem;
-    padding: 0 0.4rem;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    color: var(--ink-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition:
-      background-color 120ms,
-      color 120ms;
-  }
-  .admin-page:hover:not(:disabled) {
-    background: var(--surface-2);
-    color: var(--ink);
-  }
-  .admin-page[aria-current="page"] {
-    border-color: color-mix(in srgb, var(--blue) 35%, transparent);
-    background: var(--blue-soft);
-    color: var(--blue-ink);
-  }
-  .admin-page:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
   /* La liste déroulante du grand graphique (20/11) : le même rail gris que les onglets, une flèche dessinée à la
      place de celle du navigateur (qui change d'un navigateur à l'autre), 44 px de haut pour le doigt. */
   .admin-select {
@@ -495,7 +464,7 @@
    qui n'est pas une balise de titre. Écrit hors de `@layer` : il passe devant les classes de couleur posées sur ces
    titres. Exceptions : le nom d'une série sur son affiche et celui d'un rayon
    de la boutique (blancs, comme sur le site), et la facture (une feuille de papier, en noir). */
-.admin-skin :is(h1, h2, h3, legend, .label, .admin-title):not(.series-title, .category-card *, .invoice-paper *),
+.admin-skin :is(h1, h2, h3, legend, .label, .admin-title):not(.series-title, .stage-caption *, .category-card *, .invoice-paper *),
 .admin-skin label:has(.input),
 .admin-skin :is(.admin-table, .table) thead th {
   color: var(--blue-ink);
@@ -1020,4 +989,40 @@
     padding-inline: 0.35rem;
     font-size: 0.75rem;
   }
+}
+
+/* L'état d'un appareil (ui/ConditionBadge.tsx) : bleu = neuf scellé, rouge = occasion. */
+.condition-dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--blue);
+}
+.condition-dot[data-condition="refurbished"] {
+  background: var(--red);
+}
+.condition {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--blue) 60%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.condition[data-condition="refurbished"] {
+  border-color: color-mix(in srgb, var(--red) 60%, transparent);
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+}
+/* Sur un choix enfoncé (fond bleu), un liseré blanc garde la puce visible. */
+.segmented > [aria-pressed="true"] .condition-dot {
+  box-shadow: 0 0 0 2px #fff;
 }

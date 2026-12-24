@@ -1,11 +1,18 @@
 "use client";
 
+import { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import { useEffect, useRef, useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
-import BrandLogo from "@/components/ui/BrandLogo";
 import { CONDITION_LABELS, DEVICE_KINDS } from "@/config/catalog";
 import CategoryGrid from "@/features/categories/CategoryGrid";
-import SeriesCard from "@/features/shop/SeriesCard";
+import TypeCover from "@/features/accessories/TypeCover";
+import { typeTiles } from "@/features/accessories/filters";
+import { brandChoices } from "@/features/shop/shopFilters";
+import { type Budget, filterByBudget } from "@/features/shop/budget";
+import BudgetPicker from "@/features/shop/BudgetPicker";
+import FilterPicker from "@/features/shop/FilterPicker";
+import SeriesCover from "@/features/shop/SeriesCover";
+import SeriesStage from "@/features/shop/SeriesStage";
 import { formatPrice } from "@/lib/format";
 import type { Category, PosterModel, ProductKind } from "@/types/api";
 import {
@@ -61,6 +68,8 @@ export default function ShopPicker({
   const words = text.trim().length < 2 ? "" : text.trim();
   const [category, setCategory] = useState<Category | null>(null);
   const [brand, setBrand] = useState<string | null>(null);
+  // Le budget du client servi : gardé ici tant que la fenêtre est ouverte, à part de celui de la boutique.
+  const [budget, setBudget] = useState<Budget | null>(null);
   const [series, setSeries] = useState<{ slug: string; name: string } | null>(null);
   const [model, setModel] = useState<PosterModel | null>(null);
   // Le type d'accessoires choisi (Coques, Chargeurs…), à la place des marques et des séries.
@@ -171,6 +180,8 @@ export default function ShopPicker({
               category={category}
               brand={brand}
               onBrand={setBrand}
+              budget={budget}
+              onBudget={setBudget}
               onPick={(one) => {
                 setSeries(one);
                 setModel(null);
@@ -192,39 +203,43 @@ function Categories({ onPick, kinds }: { onPick: (category: Category, brand?: st
   return <CategoryGrid categories={shown} onPick={onPick} evenEmpty={kinds !== null} />;
 }
 
-// L'étape 2 des accessoires : les types, comme dans le Catalogue.
+// L'étape 2 des accessoires : la vitrine des types, la même que sur le site (24/12).
 function AccessoryTypes({ category, onPick }: { category: Category; onPick: (type: { slug: string; name: string }) => void }) {
   const { data, isError, isLoading } = useShopAccessoriesQuery(category.slug);
   if (isError) return <p role="alert" className="field-error">Les types ne répondent pas, réessayez.</p>;
   if (isLoading || !data) return <Loading />;
-  if (data.types.length === 0) return <p className="card p-4">Aucun accessoire en vente pour le moment.</p>;
+  const tiles = typeTiles(data);
+  if (tiles.length === 0) return <p className="card p-4">Aucun accessoire en vente pour le moment.</p>;
   return (
-    <ul className="grid gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
-      {data.types.map((type) => (
-        <li key={type.slug} className="flex">
-          <button
-            type="button"
-            onClick={() => onPick({ slug: type.slug, name: type.name })}
-            className="card w-full px-2 py-4 text-center font-display text-sm font-bold break-words hyphens-auto sm:px-4 sm:text-base"
-          >
-            {type.name}
-          </button>
-        </li>
-      ))}
-    </ul>
+    <SeriesStage
+      label="Types d'accessoires"
+      series={tiles.map((tile) => ({
+        slug: tile.slug,
+        name: tile.name,
+        soldOut: false,
+        chips: [`${tile.count} article${tile.count > 1 ? "s" : ""}`],
+        cover: (sizes, priority) => <TypeCover tile={tile} sizes={sizes} priority={priority} offline />,
+        hasCover: Boolean(tile.coverUrl),
+      }))}
+      onSelect={(slug) => onPick(tiles.find((tile) => tile.slug === slug)!)}
+    />
   );
 }
 
-// L'étape 2 : les puces de marques et les affiches des séries, comme la page d'une catégorie.
+// L'étape 2 : les listes « Marque » et « Budget » et la vitrine des séries, comme la page d'une catégorie.
 function Series({
   category,
   brand,
   onBrand,
+  budget,
+  onBudget,
   onPick,
 }: {
   category: Category;
   brand: string | null;
   onBrand: (slug: string) => void;
+  budget: Budget | null;
+  onBudget: (budget: Budget | null) => void;
   onPick: (series: { slug: string; name: string }) => void;
 }) {
   const { data: groups, isError, isLoading } = useShopSeriesQuery(category.slug);
@@ -232,46 +247,41 @@ function Series({
   if (isError) return <p role="alert" className="field-error">Les séries ne répondent pas, réessayez.</p>;
   if (isLoading || !groups) return <Loading />;
   if (groups.length === 0) return <p className="card p-4">Aucun appareil de cette catégorie pour le moment.</p>;
-  const group = groups.find((one) => one.brand.slug === brand) ?? groups[0];
+  // Une marque qui n'a rien dans le budget laisse sa place à la première qui a de quoi.
+  const shown = filterByBudget(groups, budget);
+  const group = shown.find((one) => one.brand.slug === brand) ?? shown[0];
+  const count = (next: Budget | null) => filterByBudget(groups, next).reduce((total, one) => total + one.series.length, 0);
 
   return (
-    <div className="space-y-4">
-      <ul className="chip-scroll">
-        {groups.map((one) => (
-          <li key={one.brand.slug} className="shrink-0">
-            <button
-              type="button"
-              aria-pressed={one.brand.slug === group.brand.slug}
-              onClick={() => onBrand(one.brand.slug)}
-              className={`flex items-center gap-2 rounded-full border px-4 py-2 font-display text-sm font-bold transition-colors ${
-                one.brand.slug === group.brand.slug
-                  ? "border-blue bg-blue text-on-brand"
-                  : "border-line bg-surface text-ink-muted hover:border-ink-muted hover:text-ink"
-              }`}
-            >
-              {one.brand.logoUrl ? (
-                <BrandLogo url={one.brand.logoUrl} size={16} width={one.brand.logoUrl.startsWith("/brands/") ? 40 : 16} />
-              ) : null}
-              {one.brand.name}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <ul className="picker-series">
-        {group.series.map((one, index) => (
-          <li key={one.slug}>
-            <SeriesCard
-              series={one}
-              palette={palette ?? {}}
-              priority={index === 0}
-              onSelect={() => {
-                onBrand(group.brand.slug);
-                onPick({ slug: one.slug, name: one.name });
-              }}
-            />
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-3">
+      <div className="relative z-10">
+        <div className="filter-capsule sm:mx-auto sm:w-fit">
+          <FilterPicker label="Marque" emptyText="Marque" options={brandChoices(groups, budget)} value={group?.brand.slug ?? null} onChange={(slug) => slug && onBrand(slug)} />
+          <BudgetPicker value={budget} count={count} onApply={onBudget} />
+        </div>
+      </div>
+      {!group ? (
+        <p className="card p-4">Aucun appareil dans ce budget.</p>
+      ) : (
+      <>
+      {/* La vitrine du site (grande affiche, mini-affiches, effet d'eau) ; `key` : une autre marque repart de la première. */}
+      <SeriesStage
+        key={group.brand.slug}
+        label="Séries"
+        series={group.series.map((one) => ({
+          ...one,
+          chips: one.models,
+          cover: (sizes, priority) => <SeriesCover series={one} palette={palette ?? {}} sizes={sizes} priority={priority} offline />,
+          hasCover: Boolean(one.coverUrl),
+        }))}
+        onSelect={(slug) => {
+          const one = group.series.find((item) => item.slug === slug)!;
+          onBrand(group.brand.slug);
+          onPick({ slug, name: one.name });
+        }}
+      />
+      </>
+      )}
     </div>
   );
 }
@@ -313,8 +323,18 @@ function Models({
               <span className={`text-sm leading-snug font-semibold ${available ? "" : "line-through"}`}>{model.name}</span>
               {anyModel ? null : (
                 <span className="mt-auto space-y-0.5 text-xs text-ink-muted">
-                  {model.newFrom !== null ? <span className="block">Neuf dès {formatPrice(model.newFrom)}</span> : null}
-                  {model.dealFrom !== null ? <span className="block">Occasion dès {formatPrice(model.dealFrom)}</span> : null}
+                  {model.newFrom !== null ? (
+                    <span className="flex items-center gap-1.5">
+                      <ConditionDot condition="new" />
+                      Neuf dès {formatPrice(model.newFrom)}
+                    </span>
+                  ) : null}
+                  {model.dealFrom !== null ? (
+                    <span className="flex items-center gap-1.5">
+                      <ConditionDot condition="refurbished" />
+                      Occasion dès {formatPrice(model.dealFrom)}
+                    </span>
+                  ) : null}
                 </span>
               )}
             </button>
@@ -371,6 +391,7 @@ function Variants({ category, model, ...actions }: CardActions & { category: Cat
             aria-pressed={condition === item.value}
             onClick={() => setCondition(item.value)}
           >
+            {item.value ? <ConditionDot condition={item.value} /> : null}
             {item.label}
           </button>
         ))}

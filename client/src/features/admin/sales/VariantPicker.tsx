@@ -1,8 +1,8 @@
 "use client";
 
+import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useState, type ReactNode } from "react";
-import { CONDITION_LABELS } from "@/config/catalog";
 import ProductImage from "@/components/ui/ProductImage";
 import { PlusIcon } from "@/components/ui/icons";
 import { useCategoriesQuery } from "@/features/admin/api/catalogApi";
@@ -179,9 +179,9 @@ function VariantCard({
         </span>
         <span className="flex w-full flex-1 flex-col gap-0.5 px-3 pt-2.5">
           <span className="line-clamp-2 text-sm leading-tight font-semibold">{name}</span>
-          <span className="line-clamp-2 text-xs text-ink-muted">
-            {CONDITION_LABELS[hit.condition]}
-            {Object.keys(options).length ? ` · ${formatOptions(options)}` : ""}
+          <span className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
+            <ConditionBadge condition={hit.condition} />
+            {Object.keys(options).length ? <span className="line-clamp-2">{formatOptions(options)}</span> : null}
           </span>
           {/* La limite de la négociation : visible au Gérant, jamais sur le site. */}
           {owner && hit.purchasePrice !== null ? (

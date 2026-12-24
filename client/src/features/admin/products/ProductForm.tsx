@@ -1,5 +1,6 @@
 "use client";
 
+import ConditionBadge, { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ClipboardCheckIcon, DocumentIcon, GridIcon } from "@/components/ui/icons";
@@ -522,7 +523,7 @@ export default function ProductForm({
               ) : null}
               {showStock ? (
                 <SheetTile
-                  title="Neuf scellé"
+                  title={<ConditionBadge condition="new" />}
                   status={groupStatus(fresh, "new")}
                   state={groupState(fresh)}
                   preview={<span className="font-display text-base font-bold text-blue-ink">{fresh.variants.length}</span>}
@@ -532,7 +533,7 @@ export default function ProductForm({
               {/* Un accessoire ne se vend que neuf, les autres sortes d'appareils aussi en occasion. */}
               {isDevice && showStock ? (
                 <SheetTile
-                  title="Occasion"
+                  title={<ConditionBadge condition="refurbished" />}
                   status={groupStatus(used, "used")}
                   state={groupState(used)}
                   preview={<span className="font-display text-base font-bold text-red">{used.variants.length}</span>}
@@ -553,7 +554,7 @@ export default function ProductForm({
         toolbar={
           canEdit ? (
             <button type="button" className="btn btn-secondary btn-small" onClick={() => addVariant("new")}>
-              + Neuf scellé
+              <ConditionDot condition="new" /> + Neuf scellé
             </button>
           ) : undefined
         }
@@ -573,7 +574,7 @@ export default function ProductForm({
         toolbar={
           canEdit ? (
             <button type="button" className="btn btn-secondary btn-small" onClick={() => addVariant("refurbished")}>
-              + Occasion
+              <ConditionDot condition="refurbished" /> + Occasion
             </button>
           ) : undefined
         }

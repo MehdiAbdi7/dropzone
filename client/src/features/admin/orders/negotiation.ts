@@ -7,6 +7,7 @@ export type NegotiableItem = {
   unitPrice: number;
   listPrice: number | null;
   isGift: boolean;
+  condition?: "new" | "refurbished";
   // Absent : l'API ne l'a pas envoyé (code pas tapé). null : prix d'achat non renseigné.
   unitCost?: number | null;
 };

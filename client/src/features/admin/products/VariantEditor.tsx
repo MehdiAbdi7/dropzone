@@ -1,5 +1,6 @@
 "use client";
 
+import { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import DocumentButtons from "@/features/admin/documents/DocumentButtons";
 import { labelDoc } from "@/lib/documents/documents";
 import { useState, type KeyboardEvent } from "react";
@@ -150,6 +151,7 @@ export default function VariantEditor({
         <div role="group" aria-label="État" className="segmented">
           {(["new", "refurbished"] as const).map((condition) => (
             <button key={condition} type="button" aria-pressed={variant.condition === condition} onClick={() => onChange(withCondition(variant, kind, condition))}>
+              <ConditionDot condition={condition} />
               {CONDITION_LABELS[condition]}
             </button>
           ))}

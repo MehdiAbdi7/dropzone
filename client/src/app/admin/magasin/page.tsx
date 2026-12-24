@@ -1,5 +1,6 @@
 "use client";
 
+import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { useState, type FormEvent } from "react";
 import { PackageIcon } from "@/components/ui/icons";
 import { useTodaySalesQuery } from "@/features/admin/api/historyApi";
@@ -97,7 +98,7 @@ function Pickup({ onDone }: { onDone: (id: number) => void }) {
           <ul className="text-sm">
             {found.items.map((item) => (
               <li key={item.id} className="break-words">
-                {item.quantity} × {item.name}
+                {item.quantity} × {item.name} <ConditionBadge condition={item.condition} />
               </li>
             ))}
           </ul>

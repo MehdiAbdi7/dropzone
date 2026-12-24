@@ -3,9 +3,9 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { WithFooter } from "@/components/ui/DialogFooter";
 import { CloseIcon } from "@/components/ui/icons";
-import { isOwnCloseEvent } from "@/features/admin/products/dialogEvents";
+import { isOwnCloseEvent } from "./dialogEvents";
 
-// Le cadre de toutes les fenêtres du back-office (23/12) : un tube allumé en haut, un titre et sa croix, un contenu qui défile
+// Le cadre de toutes les fenêtres du back-office (23/12), et de celles du site (24/12, demande de Mehdi) : un tube allumé en haut, un titre et sa croix, un contenu qui défile
 // seul, et le bas qui garde le bouton bleu sous le doigt. Au centre sur ordinateur, une feuille qui monte du bas sur téléphone
 // (styles/admin-windows.css). L'élément natif <dialog> (showModal) gère le fond, le focus et la touche Échap.
 // La même règle partout : la croix ferme, en haut ; le bouton bleu fait l'action, en bas (<DialogFooter>).

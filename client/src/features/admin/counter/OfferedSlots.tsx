@@ -1,8 +1,8 @@
 "use client";
 
+import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { useState } from "react";
 import { PlusIcon, SearchIcon } from "@/components/ui/icons";
-import { CONDITION_LABELS } from "@/config/catalog";
 import type { CardActions } from "@/features/admin/sales/VariantPicker";
 import type { TicketLine, VariantHit } from "@/features/admin/sales/ticket";
 import { formatOptions } from "@/lib/format";
@@ -73,7 +73,12 @@ export default function OfferedSlots({
               label={line.name}
               image={line.hit.image}
               name={line.name}
-              subtitle={[formatOptions(line.options), CONDITION_LABELS[line.condition]].filter(Boolean).join(" · ")}
+              subtitle={
+                <span className="flex flex-wrap items-center justify-center gap-1.5">
+                  <ConditionBadge condition={line.condition} />
+                  {formatOptions(line.options)}
+                </span>
+              }
               actions={
                 <>
                   <button type="button" className="btn btn-secondary btn-small" onClick={() => onDetail(line.hit)}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -63,10 +64,12 @@ export default function EditProductPage() {
               <>
                 <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={() => setAdding("new")}>
                   <PlusIcon size={16} />
+                  <ConditionDot condition="new" />
                   Neuf scellé
                 </button>
                 <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={() => setAdding("refurbished")}>
                   <PlusIcon size={16} />
+                  <ConditionDot condition="refurbished" />
                   Occasion
                 </button>
               </>

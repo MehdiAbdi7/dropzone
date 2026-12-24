@@ -1,8 +1,8 @@
 "use client";
 
+import ConditionBadge, { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CONDITION_LABELS } from "@/config/catalog";
 import { useAdminProductQuery } from "@/features/admin/api/productsApi";
 import ColorTag from "@/features/admin/ColorTag";
 import { useCanEdit } from "@/features/admin/ReadOnly";
@@ -37,10 +37,12 @@ export default function StockVariants({
     <div className="flex flex-wrap gap-2">
       {inPlace ? (
         <>
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => onAddVariant("new")}>
+          <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={() => onAddVariant("new")}>
+            <ConditionDot condition="new" />
             + Neuf scellé
           </button>
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => onAddVariant("refurbished")}>
+          <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={() => onAddVariant("refurbished")}>
+            <ConditionDot condition="refurbished" />
             + Occasion
           </button>
         </>
@@ -65,7 +67,7 @@ export default function StockVariants({
       {groups.map((group) => (
         <section key={group.condition} className="space-y-2">
           <h3 className="flex items-baseline justify-between gap-2 text-base">
-            {CONDITION_LABELS[group.condition]}
+            <ConditionBadge condition={group.condition} className="text-sm!" />
             <span className="font-sans text-sm font-semibold text-ink-muted tabular-nums">{group.total} en stock</span>
           </h3>
           <div className="overflow-hidden rounded-xl border border-line bg-surface">

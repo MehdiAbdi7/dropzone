@@ -27,7 +27,7 @@ import PaperButtons from "@/features/admin/documents/PaperButtons";
 import OfflineBadge from "@/features/admin/OfflineBadge";
 import Loading from "@/features/admin/ui/Loading";
 import Stepper from "@/features/admin/ui/Stepper";
-import Window, { WindowBody, WindowHead } from "@/features/admin/ui/Window";
+import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 
 // La fenêtre d'une commande, ouverte au clic sur sa carte. Elle s'ouvre sur l'étape où en est la commande : le client, ce
 // qu'il achète et le bouton de l'étape ; la frise permet de voir les autres. `id` vient de l'adresse (`?commande=12`) : null =

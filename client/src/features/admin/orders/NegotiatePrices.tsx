@@ -1,5 +1,6 @@
 "use client";
 
+import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useState } from "react";
 import { ChevronDownIcon, TagIcon } from "@/components/ui/icons";
@@ -49,7 +50,7 @@ export default function NegotiatePrices({
           return (
             <div key={item.id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end">
               <p className="font-semibold">
-                {item.quantity} × {item.name}
+                {item.quantity} × {item.name} {item.condition ? <ConditionBadge condition={item.condition} /> : null}
                 {reduction ? <span className="block text-sm font-normal text-ink-muted">{reduction}</span> : null}
                 {owner ? (
                   <span className="block text-sm font-normal text-ink-muted">

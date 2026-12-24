@@ -5,7 +5,7 @@ import { Suspense, useState } from "react";
 import { ArrowLeftIcon, CheckIcon, SearchIcon } from "@/components/ui/icons";
 import { useCatalogCategoryQuery, useCatalogQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery } from "@/features/admin/api/productsApi";
-import OrdersPagination from "@/features/admin/orders/OrdersPagination";
+import Pagination from "@/components/ui/Pagination";
 import RayonHeader from "@/features/admin/rayons/RayonHeader";
 import { readSelection, type Selection } from "@/features/admin/rayons/selection";
 import EmptyState from "@/features/admin/ui/EmptyState";
@@ -116,7 +116,7 @@ function Results({ q, incomplete, here }: { q: string; incomplete: boolean; here
         {data.pagination.total} fiche{data.pagination.total > 1 ? "s" : ""}
       </p>
       <Products products={data.data} here={here} />
-      <OrdersPagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} />
+      <Pagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} />
     </div>
   );
 }
