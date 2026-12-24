@@ -1,9 +1,47 @@
 /* La visionneuse de couleurs (25/11), maquette `maquette-couleurs.html` : un grand téléphone qui change
    de couleur en fondu, le nom de la couleur toujours visible, des pastilles et la disponibilité en
-   dessous. Toujours sombre dans les deux thèmes, comme les affiches : le même fond que `.poster`
-   (series-posters.css). */
+   dessous. */
 
 @layer components {
+  /* Son titre (ViewerHeader). */
+  .poster-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    background: var(--panel-title);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .poster-header {
+    display: grid;
+    gap: clamp(0.15rem, 0.8lvh, 0.5rem);
+    padding-top: clamp(0.5rem, 2.4lvh, 1.5rem);
+  }
+  .poster-headline {
+    font-size: clamp(1.5rem, calc(4.4lvh + 0.25rem), 3.75rem);
+  }
+  /* Un navigateur sans `lvh` (Chrome avant 108, Safari avant 15.4). */
+  @supports not (height: 1lvh) {
+    .poster-header {
+      padding-top: 1rem;
+    }
+    .poster-headline {
+      font-size: 2.25rem;
+    }
+  }
+  /* Téléphone : aucune unité de hauteur d'écran, elles grandissent au premier défilement (25/11, demande de Mehdi). `--screen-fit`,
+     de 0 à 1, dit la taille de l'écran une fois pour toutes (ScreenFitScript). */
+  @media (max-width: 767px) {
+    .poster-header {
+      gap: calc(0.15rem + 0.15rem * var(--screen-fit, 1));
+      padding-top: calc(0.55rem + 0.55rem * var(--screen-fit, 1));
+    }
+    .poster-headline {
+      font-size: calc(1.9rem + 0.75rem * var(--screen-fit, 1));
+    }
+  }
   .viewer {
     /* Téléphone : une taille FIXE, la moyenne entre l'ancien minimum et l'ancien maximum (02/12, remarque de Mehdi : la
        photo naissait petite puis grossissait au premier défilement, quand la barre d'adresse se replie). Pas d'unité de
@@ -155,44 +193,47 @@
     vector-effect: non-scaling-stroke;
     stroke-width: 2px;
   }
-  /* La couche devant (`data-front`) est visible ; l'autre attend, invisible, de l'autre côté du
-     geste (`data-wait`, sans transition : elle se place avant d'entrer), ou sort dans le sens
-     opposé au geste. */
+  /* La couche devant (`data-front`) est visible ; l'autre attend, invisible. */
   .viewer-layer {
     position: absolute;
     inset: 0;
     opacity: 0;
-    transform: translateX(calc(var(--viewer-dir) * -22px)) scale(0.985);
-    transition:
-      opacity 0.26s ease,
-      transform 0.26s ease;
     pointer-events: none;
-  }
-  .viewer-layer[data-wait] {
-    transform: translateX(calc(var(--viewer-dir) * 22px)) scale(0.985);
-    transition: none;
   }
   .viewer-layer[data-front] {
     opacity: 1;
-    transform: none;
   }
-  /* L'eau d'une couleur à l'autre (ColorRipple) : pendant le passage, elle dessine la photo à la place des couches, dont il ne
-     reste que l'ombre posée sur le socle, immobile. `visibility` et non `opacity`, qui a un fondu : la photo clignoterait à la fin. */
-  .viewer-ripple {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
+
+  /* D'une couleur à l'autre, ici et sur les cartes de résultats (24/12, demande de Mehdi : plus fluide et plus rapide que l'eau).
+     La nouvelle photo balaie l'ancienne, avec un bord doux, du côté du rond choisi. L'ancienne reste entière dessous et ne s'efface
+     qu'à la fin : le téléphone n'est jamais transparent. */
+  .color-enters {
+    z-index: 1;
+    mask: linear-gradient(to left, #000 44%, transparent 56%) 0 0 / 250% 100% no-repeat;
+    animation: color-sweep 0.26s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
-  .viewer-ripple > canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
+  .color-enters[data-side="left"] {
+    mask-image: linear-gradient(to right, #000 44%, transparent 56%);
+    animation-direction: reverse;
   }
-  .viewer-frame:has(.viewer-ripple) .viewer-layer {
-    transition: none;
+  .color-leaves {
+    animation: color-out 0.08s 0.18s linear both;
   }
-  .viewer-frame:has(.viewer-ripple) .viewer-layer img {
-    visibility: hidden;
+  @keyframes color-sweep {
+    from {
+      mask-position: 0 0;
+    }
+    to {
+      mask-position: 100% 0;
+    }
+  }
+  @keyframes color-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
   }
   .viewer-layer img {
     /* De l'air sous le téléphone : son ombre et le bas du reflet ne sont plus coupés par le cadre. */
@@ -528,7 +569,7 @@
       gap: 6px;
     }
     .viewer-offers article.card {
-      max-height: max(15rem, calc(100svh - 23.5rem - var(--units-bar, 0rem)));
+      max-height: max(15rem, calc(100svh - 23.5rem));
       overflow-y: auto;
       overscroll-behavior: contain;
     }
@@ -564,7 +605,7 @@
       font-size: 2.1rem;
     }
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
-      max-height: max(15rem, calc(100svh - 20rem - var(--units-bar, 0rem)));
+      max-height: max(15rem, calc(100svh - 20rem));
     }
     /* PC et tablettes (19/12) : le nom garde sa place, l'état dessous. Ce sont les deux blocs (photo et fiche) qui
        rapetissent ensemble, avec `zoom`, au lieu d'écraser le titre ou de faire défiler la fiche. */
@@ -596,7 +637,7 @@
      au-dessus d'elle), et tout tient dans l'écran. */
   @media (min-width: 1280px) {
     .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
-      max-height: max(15rem, calc(100svh - 21rem - var(--units-bar, 0rem)));
+      max-height: max(15rem, calc(100svh - 21rem));
     }
   }
   @supports not (height: 1svh) {
@@ -609,9 +650,13 @@
     .viewer-offers {
       animation: none;
     }
-    .viewer-layer,
     .viewer-layer img {
       transition: none;
+    }
+    .color-enters,
+    .color-leaves {
+      animation-duration: 1ms;
+      animation-delay: 0s;
     }
   }
 }
@@ -628,8 +673,6 @@
     .viewer-left.neon-deco::after {
       display: none;
     }
-    /* Le changement de variante est visible dès l'arrivée (06/12, « on ne doit pas scroller pour le trouver ») : les deux
-       blocs se fondent dans la colonne et la barre passe en tête, juste sous le choix Neuf / Occasion. */
     .viewer-cols[data-variants] {
       display: flex;
       flex-direction: column;
@@ -638,27 +681,9 @@
     .viewer-cols[data-variants] .viewer-info {
       display: contents;
     }
-    .viewer-cols[data-variants] .viewer-switcher {
-      order: -1;
-    }
     /* De l'air entre les photos et la fiche qui suit (06/12, « trop collés »). */
     .viewer-cols .viewer-media {
       margin-bottom: 20px;
-    }
-  }
-  /* Smartphones, offres d'occasion sur téléphone et tablette (10/12, « la même chose que les PC, en haut ») : les flèches
-     sont rangées dans la fiche, sous la photo ; les boîtes qui les entourent se fondent dans la colonne pour qu'elles
-     passent en tête, juste sous le choix Neuf / Occasion. */
-  @media (max-width: 1023px) {
-    .viewer-cols:not([data-variants]):has(.viewer-switcher) {
-      display: flex;
-      flex-direction: column;
-    }
-    .viewer-cols:not([data-variants]):has(.viewer-switcher) :is(.viewer-info, .viewer-offers, .viewer-units) {
-      display: contents;
-    }
-    .viewer-cols:not([data-variants]) .viewer-switcher {
-      order: -1;
     }
   }
   .viewer-photo {
@@ -707,98 +732,6 @@
   }
   .viewer-unit-color span[data-unknown] {
     border-style: dashed;
-  }
-  /* Le changement de variante (06/12, « les flèches font penser qu'on change de photo », puis « au bon endroit, avec les
-     décos ») : une barre au-dessus de la fiche qu'elle change, du cadre des autres cartes et de leur décor néon, avec des
-     flèches de part et d'autre de « Variante 2 sur 3 ». Le texte repart d'un petit rebond à chaque changement. */
-  .viewer-switcher {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-    padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-  }
-  .viewer-switcher button {
-    display: grid;
-    width: 40px;
-    height: 40px;
-    flex: none;
-    place-items: center;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: rgb(var(--on-panel) / 0.06);
-    color: var(--on-panel-solid);
-    font-size: 1.25rem;
-    cursor: pointer;
-  }
-  .viewer-switcher button:hover {
-    border-color: var(--blue-ink);
-    color: var(--blue-ink);
-  }
-  .viewer-switcher button:focus-visible {
-    outline: 2px solid var(--on-panel-solid);
-  }
-  .viewer-switcher span {
-    flex: 1;
-    text-align: center;
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    font-weight: 800;
-    animation: viewer-switcher-pop 0.26s ease;
-  }
-  .viewer-switcher:has(small) {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-  .viewer-switcher small {
-    width: 100%;
-    text-align: center;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: rgb(var(--on-panel) / 0.85);
-    text-wrap: balance;
-  }
-  .viewer-switcher small b {
-    font-weight: inherit;
-    white-space: nowrap;
-  }
-  /* Sur ordinateur (23/12) : la barre tient sur une ligne. Smartphones, plusieurs occasions de la même couleur : la fiche lui rend
-     sa hauteur (54 px de barre + 16 px d'écart) pour que tout reste dans l'écran à l'arrivée. */
-  @media (min-width: 1024px) {
-    .viewer-units:has(.viewer-switcher) {
-      --units-bar: 4.375rem;
-    }
-    .viewer-switcher:has(small) {
-      flex-wrap: nowrap;
-      gap: 14px;
-    }
-    .viewer-switcher:has(small) span {
-      flex: none;
-      margin-left: auto;
-    }
-    .viewer-switcher small {
-      width: auto;
-      margin-right: auto;
-      font-size: 0.8125rem;
-    }
-    .viewer-switcher button:last-of-type {
-      order: 1;
-    }
-  }
-  @keyframes viewer-switcher-pop {
-    from {
-      opacity: 0.3;
-      transform: scale(0.92);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .viewer-switcher span {
-      animation: none;
-    }
   }
   /* Téléphone : la photo laisse la place au titre et au prix de la variante, qui changent quand on glisse (tailles fixes, pas
      d'unité de hauteur d'écran sur mobile). */

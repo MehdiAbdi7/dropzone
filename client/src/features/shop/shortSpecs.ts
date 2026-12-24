@@ -1,0 +1,24 @@
+// Les caractéristiques d'un modèle en quelques lettres (24/12, demande de Mehdi) : sur téléphone, elles tiennent sur une ligne à côté des
+// autres (« 6,9″ », « A20 Pro », « 48 Mpx », « 45 h »). Le texte en entier est sur la fiche. Sans React.
+import { USAGE_GROUPS } from "./usage";
+
+export type ShortSpec = { key: string; label: string; value: string };
+
+const SHORT: { key: string; label: string; read: (text: string) => string | undefined }[] = [
+  { key: "Écran", label: "Écran", read: (text) => text.match(/^([\d,]+)(?: |$)/)?.[1]?.concat("″") },
+  // « Exynos 2600 (Europe) ou Snapdragon… » : la première. Sans la marque ni « Bionic », qui n'aident pas à choisir.
+  { key: "Puce", label: "Puce", read: (text) => text.split(/ \(|;| ou /)[0].replace(/^MediaTek | for Galaxy$| Bionic$/g, "") },
+  // Le premier capteur écrit est le principal.
+  { key: "Appareil photo", label: "Photo", read: (text) => text.match(/\d+ Mpx/)?.[0] },
+  { key: "Batterie", label: "Batterie", read: (text) => text.match(/\d+ h\b|\d[\d\s]*mAh/)?.[0] },
+  // Un PC : à quoi il sert, et son système.
+  { key: "Usage", label: "Usage", read: (text) => USAGE_GROUPS.find(({ values }) => values.includes(text))?.short },
+  { key: "Système", label: "Système", read: (text) => text.match(/^(?:Windows|macOS|ChromeOS|Linux)(?: \d+)?/)?.[0] },
+];
+
+// Un texte écrit autrement dans le Catalogue reste entier : on ne perd rien, il prend juste plus de place.
+export const shortSpecs = (specs: [string, string][]): ShortSpec[] =>
+  SHORT.flatMap(({ key, label, read }) => {
+    const text = specs.find(([name]) => name === key)?.[1];
+    return text ? [{ key, label, value: read(text) || text }] : [];
+  });

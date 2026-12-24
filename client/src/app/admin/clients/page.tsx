@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { SearchIcon, UsersIcon } from "@/components/ui/icons";
 import { useCustomersQuery, type CustomerSort } from "@/features/admin/api/ordersApi";
-import OrdersPagination from "@/features/admin/orders/OrdersPagination";
+import Pagination from "@/components/ui/Pagination";
 import EmptyState from "@/features/admin/ui/EmptyState";
 import Loading from "@/features/admin/ui/Loading";
 import SearchField from "@/features/admin/ui/SearchField";
@@ -130,7 +130,7 @@ export default function CustomersPage() {
               </tbody>
             </table>
           </div>
-          <OrdersPagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} />
+          <Pagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} />
         </>
       )}
     </div>

@@ -1,5 +1,5 @@
 import type { History, HistoryChannelType } from "@/features/admin/api/historyApi";
-import OrdersPagination from "@/features/admin/orders/OrdersPagination";
+import Pagination from "@/components/ui/Pagination";
 import OrdersSortChoice from "@/features/admin/orders/OrdersSortChoice";
 import SearchField from "@/features/admin/ui/SearchField";
 import { formatPrice } from "@/lib/format";
@@ -82,7 +82,7 @@ export default function HistoryOrdersPanel({
       </p>
 
       {repairs ? <HistoryRepairs repairs={repairsPage.rows} /> : <HistoryOrders orders={ordersPage.rows} onOpen={onOpen} />}
-      <OrdersPagination page={page} pages={pages} onChange={(next) => onList({ page: next })} />
+      <Pagination page={page} pages={pages} onChange={(next) => onList({ page: next })} />
     </div>
   );
 }

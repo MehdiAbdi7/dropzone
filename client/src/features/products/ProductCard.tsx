@@ -3,28 +3,44 @@ import { type Palette, swatchOf } from "@/config/colors";
 import CardPrice from "@/components/ui/CardPrice";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
-import { colorHref } from "@/features/shop/colors";
+import { deviceHref } from "@/features/shop/links";
 import { arrivalChips } from "./arrivalChips";
 import type { ProductCard as ProductCardData } from "@/types/api";
+
+// L'habillage d'une carte de produit, et ses petites étiquettes sous le nom : partagés avec la carte des résultats (DeviceCard).
+export const CARD_CLASS =
+  "card group flex w-full flex-col gap-2 p-2 transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]";
+export function CardChips({ chips, centered = true }: { chips: string[]; centered?: boolean }) {
+  if (chips.length === 0) return null;
+  return (
+    <ul className={`flex max-w-full flex-wrap gap-1 pt-0.5 ${centered ? "justify-center" : ""}`}>
+      {chips.map((chip) => (
+        <li key={chip} className="max-w-full truncate rounded-md border border-line px-1.5 py-0.5 text-[0.65rem] font-semibold text-ink-muted sm:text-[0.7rem]">
+          {chip}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 // Toute la carte est un seul lien vers la fiche : il faut choisir une variante (ou
 // un appareil reconditionné) avant d'ajouter au panier. Pas de pastille du panier sur la
 // carte (retirée le 13/11, décision de Mehdi) : elle ressemblait à un bouton d'ajout
 // alors qu'elle ne faisait qu'ouvrir la fiche.
-// `href` : une autre page que la fiche (la liste des reconditionnés mène à leur radiographie).
 // `tabIndex` : -1 pour une copie de carrousel en boucle (voir features/carousel/copies.ts).
 export default function ProductCard({
   product,
   sizes,
-  href,
   tabIndex,
   eager = false,
   deco = false,
   palette = {},
+  priceLabel = product.arrivalVariantId ? "Prix" : "À partir de",
+  chips = arrivalChips(product),
+  onOpen,
 }: {
-  product: ProductCardData;
+  product: Omit<ProductCardData, "id" | "newFrom" | "refurbishedFrom" | "newStock" | "refurbishedCount">;
   sizes: string;
-  href?: string;
   tabIndex?: -1;
   // Image chargée tout de suite : les copies d'un carrousel en boucle (voir ProductImage).
   eager?: boolean;
@@ -33,27 +49,22 @@ export default function ProductCard({
   deco?: boolean;
   // Les teintes réglées dans Listes, pour la pastille devant la couleur ; une couleur sans teinte reste un nom seul.
   palette?: Palette;
+  priceLabel?: "Prix" | "À partir de";
+  // Les petites étiquettes sous le nom ; sans rien dire, les caractéristiques de l'arrivage.
+  chips?: string[];
+  // Un accessoire (24/12) : la carte ouvre sa fenêtre d'achat au lieu de mener à la fiche.
+  onOpen?: () => void;
 }) {
   const swatch = product.arrivalColor ? swatchOf(product.arrivalColor, palette) : null;
-  const chips = arrivalChips(product);
-  const arrivalStep = product.hasRefurbished ? "occasion" : product.hasNew ? "neuf" : null;
-  const productHref =
-    href ??
-    (product.arrivalVariantId && arrivalStep
-      ? product.arrivalColor
-        ? colorHref(product.slug, product.arrivalColor, arrivalStep)
-        : `/produits/${product.slug}/${arrivalStep}`
-      : `/produits/${product.slug}`);
+  // Un arrivage ouvre la fiche dans son état et sa couleur.
+  const productHref = product.arrivalVariantId ? deviceHref(product.slug, product.hasRefurbished ? "refurbished" : "new", product.arrivalColor) : `/produits/${product.slug}`;
 
-  return (
-    <Link
-      href={productHref}
-      tabIndex={tabIndex}
-      className={`card ${deco ? "neon-deco " : ""}group flex w-full flex-col gap-2 p-2 transition-[border-color,box-shadow] sm:gap-3 sm:p-3 sm:hover:border-blue-ink sm:hover:shadow-[var(--shadow)]`}
-    >
+  const className = `${CARD_CLASS} ${deco ? "neon-deco" : ""}`;
+  const content = (
+    <>
       {/* « Notre sélection » (20/12) : la photo est posée sur la carte elle-même, sans rectangle d'une autre teinte. Sans découpe non
           plus : elle tranchait net l'ombre sous le socle, ce qui se voyait comme une coupure. */}
-      <div className={`relative aspect-[4/3] rounded-[10px] ${deco ? "" : "overflow-hidden bg-surface-2"}`}>
+      <div className={`card-photo rounded-[10px] ${deco ? "" : "overflow-hidden bg-surface-2"}`}>
         <StandPhoto src={product.image} alt="" sizes={sizes} eager={eager} />
         <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
           {!product.inStock ? <span className="badge badge-out">Rupture</span> : null}
@@ -68,7 +79,7 @@ export default function ProductCard({
           {product.hasNew ? <span className="badge badge-new">{CONDITION_LABELS.new}</span> : null}
         </div>
         <p className="text-[0.7rem] font-semibold text-ink-muted sm:text-xs">{product.brand ?? product.category.name}</p>
-        <h3 className="line-clamp-3 sm:line-clamp-2 text-[0.8rem] leading-snug sm:text-[0.95rem] sm:group-hover:text-blue-ink">
+        <h3 className="line-clamp-3 text-[0.8rem] leading-snug sm:text-[0.95rem] sm:group-hover:text-blue-ink">
           {product.name}
         </h3>
         {product.arrivalColor ? (
@@ -80,20 +91,12 @@ export default function ProductCard({
             <span className="font-semibold text-ink">{product.arrivalColor}</span>
           </p>
         ) : null}
-        {chips.length ? (
-          <ul className={`flex flex-wrap gap-1 pt-0.5 ${deco ? "justify-center" : ""}`}>
-            {chips.map((chip) => (
-              <li key={chip} className="max-w-full truncate rounded-md border border-line px-1.5 py-0.5 text-[0.65rem] font-semibold text-ink-muted sm:text-[0.7rem]">
-                {chip}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <CardChips chips={chips} centered={deco} />
         {/* Le prix, séparé par un trait et toujours en bas : les cartes d'une rangée s'alignent. */}
         <div className={`mt-auto pt-1.5 sm:pt-2 ${deco ? "w-full" : ""}`}>
           <div className="border-t border-line pt-1.5 sm:pt-2">
             {product.inStock ? (
-              <CardPrice label={product.arrivalVariantId ? "Prix" : "À partir de"} price={product.minPrice} />
+              <CardPrice label={priceLabel} price={product.minPrice} />
             ) : (
               <p className="text-sm text-ink-muted">Bientôt de retour</p>
             )}
@@ -101,10 +104,26 @@ export default function ProductCard({
         </div>
         {/* « Notre sélection » (19/12) : on voit que la carte s'ouvre. Ce n'est qu'un habillage (`span`), pas un second lien :
             toute la carte est déjà le lien, et un bouton dans un lien est interdit en HTML. */}
-        {deco ? (
-          <span className="btn btn-primary btn-calm btn-small mt-0.5 w-full sm:mt-1">Voir le produit</span>
+        {onOpen ? (
+          <button type="button" aria-haspopup="dialog" aria-label={`Voir ${product.name}`} className="btn btn-primary btn-calm btn-go btn-small mt-0.5 w-full sm:mt-1">
+            <span>Voir le produit</span>
+          </button>
+        ) : deco ? (
+          <span className="btn btn-primary btn-calm btn-go btn-small mt-0.5 w-full sm:mt-1">
+            <span>Voir le produit</span>
+          </span>
         ) : null}
       </div>
+    </>
+  );
+  // Le clic du bouton, souris ou clavier, remonte jusqu'à la carte : elle s'ouvre d'où qu'on la touche.
+  return onOpen ? (
+    <div className={`${className} cursor-pointer`} onClick={onOpen}>
+      {content}
+    </div>
+  ) : (
+    <Link href={productHref} tabIndex={tabIndex} className={className}>
+      {content}
     </Link>
   );
 }

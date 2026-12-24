@@ -21,6 +21,8 @@ export const NO_CATEGORY = "Hors catalogue";
 export type StatRow = {
   key: string;
   label: string;
+  // Au niveau d'une variante seulement : neuf ou occasion, pour sa puce.
+  condition?: StatLine["condition"];
   // La catégorie (et la marque sous les niveaux fins) : « Samsung » en téléphones n'est pas « Samsung » en tablettes.
   detail: string;
   units: number;
@@ -78,7 +80,7 @@ export function rankLines(lines: StatLine[], level: StatLevel, sort: StatSort = 
     const parents = level === "category" ? [] : level === "brand" ? [category] : [category, line.brand];
     const detail = parents.filter(Boolean).join(" · ");
     const key = `${detail}|${label}`;
-    const group = groups.get(key) ?? { key, label, detail, units: 0, revenue: 0, profit: 0, unknownCostUnits: 0, orderIds: [] };
+    const group = groups.get(key) ?? { key, label, condition: level === "variant" ? line.condition : undefined, detail, units: 0, revenue: 0, profit: 0, unknownCostUnits: 0, orderIds: [] };
     group.units += line.units;
     group.revenue += line.revenue;
     group.profit += line.profit;

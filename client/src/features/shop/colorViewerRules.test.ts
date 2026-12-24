@@ -92,6 +92,16 @@ describe("startIndex", () => {
     expect(startIndex(list, "refurbished", { couleur: "Inconnue" })).toBe(2);
   });
 
+  it("préfère une couleur qui a un appareil dans le budget, sans jamais rester sans couleur", () => {
+    const list = viewerColors({
+      ...product,
+      variants: [variant("refurbished", "Aurora", 1, 90000), variant("refurbished", "Black", 1, 30000)],
+    } as unknown as ProductDetail);
+    expect(startIndex(list, "refurbished", {}, (name) => name === "Black")).toBe(2);
+    expect(startIndex(list, "refurbished", { couleur: "Aurora" }, (name) => name === "Black")).toBe(0);
+    expect(startIndex(list, "refurbished", {}, () => false)).toBe(0);
+  });
+
   it("revient à 0 quand aucune couleur n'est disponible", () => {
     expect(startIndex(colors, "new", {})).toBe(0);
   });

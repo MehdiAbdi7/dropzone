@@ -3,7 +3,6 @@ import type { BrandSeries, Category, PosterModel, ProductDetail, SeriesPoster, V
 import {
   brandChoices,
   categoryChoices,
-  colorChoices,
   conditionChoices,
   modelChoices,
   seriesChoices,
@@ -54,8 +53,8 @@ describe("brandChoices", () => {
 describe("seriesChoices", () => {
   it("liste les séries de la marque avec leur nombre de modèles", () => {
     expect(seriesChoices(groups, "smartphones", "huawei", "huawei-p30")).toEqual([
-      { label: "Huawei P30", detail: "1 modèle", href: "/boutique/smartphones/huawei/huawei-p30", selected: true },
-      { label: "Huawei P60", detail: "2 modèles", href: "/boutique/smartphones/huawei/huawei-p60", selected: false },
+      { label: "Huawei P30", detail: "1 modèle", href: "/boutique/smartphones/huawei?serie=huawei-p30", selected: true },
+      { label: "Huawei P60", detail: "2 modèles", href: "/boutique/smartphones/huawei?serie=huawei-p60", selected: false },
     ]);
   });
 
@@ -79,6 +78,11 @@ describe("modelChoices", () => {
     expect(list.map((choice) => choice.label)).toEqual(["P30"]);
   });
 
+  it("laisse de côté un modèle épuisé, sauf celui de la fiche", () => {
+    const models = [{ name: "P30", productSlug: "p30", soldOut: true }, { name: "P30 Lite", productSlug: "p30-lite", soldOut: true }];
+    expect(modelChoices(poster(models), "p30").map((choice) => choice.label)).toEqual(["P30"]);
+  });
+
   it("coche le modèle courant et donne le nombre de coloris", () => {
     const list = modelChoices(
       poster([
@@ -88,8 +92,8 @@ describe("modelChoices", () => {
       "p30",
     );
     expect(list).toEqual([
-      { label: "P30", detail: "3 coloris", href: "/produits/p30", selected: true },
-      { label: "P30 Pro", detail: "", href: "/produits/p30-pro", selected: false },
+      { label: "P30", detail: "3 coloris", href: "/boutique/smartphones?modele=p30", selected: true },
+      { label: "P30 Pro", detail: "", href: "/boutique/smartphones?modele=p30-pro", selected: false },
     ]);
   });
 });
@@ -121,20 +125,5 @@ describe("conditionChoices", () => {
       ["Occasion", true],
     ]);
     expect(list[1].href).toBe("/produits/p30-pro/couleurs?etat=occasion");
-  });
-});
-
-describe("colorChoices", () => {
-  it("laisse de côté une couleur sans stock dans l'état demandé", () => {
-    const list = colorChoices(product([variant("new", "Noir", 3), variant("new", "Bleu", 0)]), "new", null);
-    expect(list.map((choice) => choice.label)).toEqual(["Noir"]);
-  });
-
-  it("mène à la couleur de l'état, la courante cochée", () => {
-    const list = colorChoices(product([variant("new", "Noir", 3), variant("new", "Bleu", 1)]), "new", "Noir");
-    expect(list).toEqual([
-      { label: "Noir", detail: "", href: "/produits/p30-pro/couleurs?etat=neuf&couleur=Noir", selected: true },
-      { label: "Bleu", detail: "", href: "/produits/p30-pro/couleurs?etat=neuf&couleur=Bleu", selected: false },
-    ]);
   });
 });

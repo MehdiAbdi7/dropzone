@@ -43,14 +43,16 @@ export function isAvailable(color: ViewerColor, condition: JourneyCondition | nu
 }
 
 // La couleur montrée à l'arrivée : celle de l'adresse si le modèle l'a (même épuisée : la page le dit et propose les autres),
-// sinon la première disponible, sinon la première. `apercu` est l'ancien nom de `couleur` : ses liens déjà partagés marchent encore.
-export function startIndex(colors: ViewerColor[], condition: JourneyCondition, params: ViewerParams): number {
+// sinon la première disponible, de préférence avec un appareil dans le budget (`fits`), sinon la première. `apercu` est l'ancien nom de `couleur` : ses liens déjà partagés marchent encore.
+export function startIndex(colors: ViewerColor[], condition: JourneyCondition, params: ViewerParams, fits: (color: string) => boolean = () => true): number {
   const wanted = first(params.couleur) ?? first(params.preview);
   const asked = colors.findIndex((color) => color.name === wanted);
   if (asked >= 0) {
     return asked;
   }
-  return Math.max(colors.findIndex((color) => isAvailable(color, condition)), 0);
+  const ready = colors.filter((color) => isAvailable(color, condition));
+  const start = ready.find((color) => fits(color.name)) ?? ready[0];
+  return start ? colors.indexOf(start) : 0;
 }
 
 // La couleur suivante ou précédente, en boucle (la dernière revient à la première).

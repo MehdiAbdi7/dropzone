@@ -30,7 +30,7 @@ export function SheetTile({
   preview,
   onClick,
 }: {
-  title: string;
+  title: ReactNode;
   status: string;
   state: "done" | "todo" | "optional";
   preview: ReactNode;

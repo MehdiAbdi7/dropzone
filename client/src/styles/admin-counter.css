@@ -246,6 +246,56 @@
     border-radius: var(--radius-block);
     background: var(--surface);
   }
+  /* Le calcul de l'échange (24/12) : deux petites lignes, puis le résultat en grand dans sa case. */
+  .swap-sum {
+    display: grid;
+    min-width: 0;
+    gap: 0.2rem;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .swap-sum > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 0.75rem;
+    padding-inline: 0.75rem;
+  }
+  .swap-sum dt {
+    color: var(--ink-muted);
+  }
+  .swap-sum dd {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .swap-sum > .swap-sum-result {
+    margin-top: 0.2rem;
+    padding-block: 0.45rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .swap-sum > .swap-sum-result[data-tone="client"] {
+    border-color: var(--blue-ink);
+    background: var(--blue-soft);
+  }
+  .swap-sum > .swap-sum-result[data-tone="shop"] {
+    border-color: var(--red);
+    background: color-mix(in srgb, var(--red) 12%, transparent);
+  }
+  .swap-sum-result dt {
+    align-self: center;
+    color: var(--ink);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  .swap-sum-result dd {
+    margin-left: auto;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
   .swap-bar-client {
     display: flex;
     min-width: 0;
@@ -419,14 +469,81 @@
   .window:has(> .window-body > .picker) {
     height: 46rem;
   }
+  /* La vitrine des séries du site, dans la fenêtre (24/12) : ses tailles viennent de la largeur de la fenêtre, pas de l'écran. */
+  .picker .series-stage {
+    margin: 0 !important;
+  }
+  /* Sur la vitrine il n'y a rien à ajouter : le bouton du bas laisse sa place, la croix ferme (24/12). */
+  .window:has(.picker .series-stage) > .dialog-footer {
+    display: none;
+  }
+  /* Téléphone et tablette : le bloc entier à l'arrivée. La fenêtre prend tout l'écran, le parcours se resserre et les mini-affiches
+     passent à quatre par ligne. */
+  @media (max-width: 63.99rem) {
+    .window:has(.picker .series-stage) {
+      height: calc(100dvh - 0.5rem);
+      max-height: calc(100dvh - 0.5rem);
+    }
+    .window:has(.picker .series-stage) > .window-head {
+      padding-block: 0.7rem 0.4rem;
+    }
+    .window:has(.picker .series-stage) > .window-body {
+      padding: 0.25rem 0.75rem 0.5rem;
+    }
+    .picker:has(.series-stage) {
+      gap: 0.5rem;
+    }
+    .picker:has(.series-stage) .journey-title {
+      font-size: 0.95rem;
+    }
+    .picker .series-stage {
+      --pad: 0.5rem;
+    }
+    .picker .stage-thumbs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.375rem;
+    }
+  }
+  /* Sur ordinateur, comme la page de la boutique : la fenêtre prend tout l'écran en hauteur, ses marges se resserrent, et la
+     vitrine occupe la place qui reste sous le champ, le parcours et les marques, sans rien couper. */
+  @media (min-width: 64rem) {
+    .window:has(> .window-body > .picker) {
+      width: min(80rem, calc(100vw - 2rem));
+      height: calc(100dvh - 1rem);
+      max-height: calc(100dvh - 1rem);
+    }
+    .window:has(> .window-body > .picker) > .window-head {
+      padding-block: 0.6rem 0.4rem;
+    }
+    .window:has(> .window-body > .picker) > .window-body {
+      padding-bottom: 0.5rem;
+    }
+    .window:has(> .window-body > .picker) > .dialog-footer {
+      padding-block: 0.4rem 0.5rem;
+    }
+    .picker {
+      container-type: inline-size;
+      gap: 0.5rem;
+    }
+    .picker .series-stage {
+      --pad: 0.625rem;
+      --width: calc(100cqw - 2 * var(--pad) - 2px);
+      /* 17rem : l'en-tête de la fenêtre, le champ, le parcours, les marques, leurs écarts et les marges. */
+      --height: max(13rem, min(var(--fit-width), 100dvh - 17rem - 2 * var(--pad)));
+      width: 100%;
+      min-height: 0;
+    }
+    /* Sans la rangée Marque et Budget (accessoires), sa place va à l'affiche. */
+    .picker:not(:has(.filter-capsule)) .series-stage {
+      --height: max(13rem, min(var(--fit-width), 100dvh - 14.25rem - 2 * var(--pad)));
+    }
+    .picker .stage-panel {
+      min-width: 0;
+    }
+  }
   .picker-models {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(max(9rem, 23%), 1fr));
-    gap: 0.75rem;
-  }
-  .picker-series {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(max(9rem, 30%), 1fr));
     gap: 0.75rem;
   }
   /* Autant de cartes que la place le permet : deux sur un téléphone, quatre ou cinq à la caisse. */

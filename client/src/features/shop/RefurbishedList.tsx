@@ -4,18 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { Palette } from "@/config/colors";
 import type { ProductKind, Variant } from "@/types/api";
 import { inBudget } from "./budget";
-import { wrapIndex } from "./colorViewerRules";
 import RefurbishedCard from "./RefurbishedCard";
 import type { SpecRow } from "./specRows";
+import UnitPicker from "./UnitPicker";
 import { useBudget } from "./useBudget";
-import VariantSwitcher from "./VariantSwitcher";
-import { unitLine } from "./variantViewerRules";
 
-// Les reconditionnés en stock d'un modèle (dans la couleur choisie) : des FLÈCHES pour passer d'un appareil à l'autre (10/12,
-// comme les PC et tablettes), et la carte de celui qui est affiché (prix, schéma, caractéristiques, panier), rien d'autre : pas
+// Les reconditionnés en stock d'un modèle (dans la couleur choisie) : des puces pour passer d'un appareil à l'autre (24/12, comme le
+// stockage d'un neuf), dans la carte de celui qui est affiché (prix, schéma, caractéristiques, panier), rien d'autre : pas
 // de phrase d'explication, seulement des titres (29/11, remarque de Mehdi). Le moins cher est montré au départ, ou celui d'un
-// lien (`initialReference`). `onCurrent` est prévenu de l'appareil montré, au départ puis à chaque flèche : la visionneuse montre ses
-// photos et sa vidéo sous le téléphone. Un seul appareil : pas de flèches. `specs` : les caractéristiques du modèle, fondues
+// lien (`initialReference`). `onCurrent` est prévenu de l'appareil montré, au départ puis à chaque choix : la visionneuse montre ses
+// photos et sa vidéo sous le téléphone. Un seul appareil : la puce de son stockage reste, comme sur un neuf. `specs` : les caractéristiques du modèle, fondues
 // dans la carte.
 export default function RefurbishedList({
   variants,
@@ -51,10 +49,14 @@ export default function RefurbishedList({
   }
 
   return (
-    <div className="viewer-units space-y-4">
-      <VariantSwitcher name="Occasion" index={index} count={sorted.length} detail={unitLine(current)} onStep={(delta) => setReference(sorted[wrapIndex(sorted.length, index, delta)].reference)} />
-      {/* `key` : changer d'appareil repart d'une fiche neuve (quantité, défilement). */}
-      <RefurbishedCard key={current.reference} variant={current} kind={kind} palette={palette} specs={specs} />
+    <div className="viewer-units">
+      <RefurbishedCard
+        variant={current}
+        kind={kind}
+        palette={palette}
+        specs={specs}
+        options={sorted.length > 1 || current.options.Stockage ? <UnitPicker units={sorted} current={index} onPick={(next) => setReference(sorted[next].reference)} /> : undefined}
+      />
     </div>
   );
 }

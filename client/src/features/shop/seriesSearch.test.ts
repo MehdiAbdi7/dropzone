@@ -59,7 +59,7 @@ describe("seriesEntries", () => {
       ],
     );
     expect(list).toEqual([
-      { name: "iPhone 18", brand: "Apple", category: "Smartphones", categorySlug: "smartphones", href: "/boutique/smartphones/apple/iphone-18", models: ["iPhone 18"] },
+      { name: "iPhone 18", brand: "Apple", category: "Smartphones", categorySlug: "smartphones", href: "/boutique/smartphones/apple?serie=iphone-18", models: ["iPhone 18"] },
     ]);
   });
 });

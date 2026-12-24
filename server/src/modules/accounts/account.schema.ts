@@ -22,9 +22,17 @@ export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 
 // On ne devient jamais administrateur depuis l'application, ni à la création ni par un changement de rôle. On peut en
 // revanche rétrograder.
+// Les informations (24/12) : le nom, l'email et le téléphone. Un téléphone vide l'efface.
 export const updateAccountSchema = z
-  .object({ role: staffRole.optional(), disabled: z.boolean().optional() })
-  .refine((body) => body.role !== undefined || body.disabled !== undefined, { error: "Rien à modifier" });
+  .object({
+    firstName: z.string().trim().max(80).optional(),
+    lastName: z.string().trim().max(40).optional(),
+    email: email.optional(),
+    phone: z.union([z.literal(""), phoneSchema]).optional(),
+    role: staffRole.optional(),
+    disabled: z.boolean().optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), { error: "Rien à modifier" });
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
 
 export const accountPasswordSchema = z.object({

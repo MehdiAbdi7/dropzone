@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { AccountPayload, StaffRole } from "@/features/admin/accounts/accountRules";
+import type { AccountPayload, Identity, StaffRole } from "@/features/admin/accounts/accountRules";
 import { data } from "./shared";
 
 // Les comptes du personnel (lot 7) : l'admin les crée, change leur rôle, les désactive, leur donne un nouveau
@@ -27,10 +27,16 @@ const accountsApi = api.injectEndpoints({
       transformResponse: data<Account>,
       invalidatesTags: ["Accounts"],
     }),
-    // Un changement de rôle (jamais vers « admin », l'API le refuse) ou la désactivation d'un compte.
-    updateAccount: build.mutation<Account, { id: number; role?: Exclude<StaffRole, "admin">; disabled?: boolean }>({
+    // Les informations (nom, email, téléphone), le rôle (jamais vers « admin », l'API le refuse) ou l'accès d'un compte.
+    updateAccount: build.mutation<Account, { id: number; role?: Exclude<StaffRole, "admin">; disabled?: boolean } & Partial<Identity>>({
       query: ({ id, ...body }) => ({ url: `/admin/accounts/${id}`, method: "PATCH", body }),
       transformResponse: data<Account>,
+      invalidatesTags: ["Accounts"],
+    }),
+    // Le compte disparaît de la liste ; son nom reste sur ses ventes.
+    deleteAccount: build.mutation<{ deleted: true }, number>({
+      query: (id) => ({ url: `/admin/accounts/${id}`, method: "DELETE" }),
+      transformResponse: data<{ deleted: true }>,
       invalidatesTags: ["Accounts"],
     }),
     resetAccountPassword: build.mutation<{ changed: true }, { id: number; newPassword: string }>({
@@ -40,4 +46,4 @@ const accountsApi = api.injectEndpoints({
   }),
 });
 
-export const { useAccountsQuery, useCreateAccountMutation, useUpdateAccountMutation, useResetAccountPasswordMutation } = accountsApi;
+export const { useAccountsQuery, useCreateAccountMutation, useUpdateAccountMutation, useResetAccountPasswordMutation, useDeleteAccountMutation } = accountsApi;

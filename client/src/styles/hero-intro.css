@@ -78,16 +78,16 @@
 
   /* Les décors des coins respirent au même rythme (20/12), à la souris seulement : sur téléphone, les dizaines de coins
      animés de l'accueil prenaient chacun une couche graphique et le navigateur finissait par recharger la page. Ils sont moins forts au repos (0,72), d'où leur propre
-     animation : même baisse, au quart. Pas sur les colonnes Neuf / Occasion (leur décor ne s'allume qu'au choix), ni au
-     back-office (un outil de travail). */
+     animation : même baisse, au quart. Pas au back-office (un
+     outil de travail). */
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     /* La lumière qui sort des traits, en plus léger que derrière les socles (22/12). Elle est dans l'image, pas sur un calque
        de plus : elle monte et baisse avec le trait. Seulement là où le coin s'anime, sinon elle resterait allumée. */
-    .neon-deco:not(.poster-column-linked, .admin-skin, .admin-skin *) {
+    .neon-deco:not(.admin-skin, .admin-skin *) {
       --neon-lines-left: url("/neon-corner-left.svg");
       --neon-lines-right: url("/neon-corner-right.svg");
     }
-    .neon-deco:not(.poster-column-linked, .admin-skin, .admin-skin *)::after {
+    .neon-deco:not(.admin-skin, .admin-skin *)::after {
       animation: neon-corner var(--neon-breath);
     }
   }
@@ -141,7 +141,7 @@
       background-image: url("/neon-card-light.svg");
     }
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-      .neon-deco:not(.poster-column-linked, .admin-skin, .admin-skin *) {
+      .neon-deco:not(.admin-skin, .admin-skin *) {
         --neon-lines-left: url("/neon-corner-left-light.svg");
         --neon-lines-right: url("/neon-corner-right-light.svg");
       }

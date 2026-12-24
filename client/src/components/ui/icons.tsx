@@ -274,6 +274,18 @@ const SPEC_PATHS: Record<string, ReactNode> = {
       <path d="M15 10h4M15 14h4" />
     </>
   ),
+  usage: (
+    <>
+      <rect x="2" y="7" width="20" height="13" rx="2" />
+      <path d="M8 7V4h8v3M2 13h20" />
+    </>
+  ),
+  system: (
+    <>
+      <rect x="2" y="4" width="20" height="13" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+    </>
+  ),
   dot: <circle cx="12" cy="12" r="3" />,
 };
 

@@ -46,6 +46,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority,
   });
 
+  // La fiche d'un appareil est sa visionneuse, celle d'un accessoire la page du produit.
+  const devices = new Set((categories ?? []).filter(({ kind }) => DEVICE_KINDS.includes(kind)).map(({ slug }) => slug));
+
   return [
     ...STATIC_PAGES.map((path) => entry(path, path === "" ? 1 : 0.5)),
     ...(categories ?? [])
@@ -58,6 +61,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           ? category.brands.map((brand) => entry(`/boutique/${category.slug}/${brand.slug}`, 0.6))
           : []),
       ]),
-    ...products.map((product) => entry(`/produits/${product.slug}`, 0.8)),
+    ...products.map((product) => entry(`/produits/${product.slug}${devices.has(product.category.slug) ? "/couleurs" : ""}`, 0.8)),
   ];
 }

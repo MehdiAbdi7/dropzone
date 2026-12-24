@@ -1,5 +1,5 @@
 // La flèche d'un bord, pour dire qu'on peut glisser de ce côté : un petit bouton rond au milieu de la hauteur (style
-// .poster-hint, styles/series-posters.css). Utilisée par les affiches d'une série et par « Notre sélection » de l'accueil.
+// .poster-hint, components.css). Utilisée par les carrousels de l'accueil.
 // Le parent doit être `relative` ; `className` dit à partir de quelle largeur la cacher.
 export default function EdgeHint({
   side,

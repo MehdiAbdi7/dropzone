@@ -1,5 +1,6 @@
 "use client";
 
+import ConditionBadge, { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
@@ -11,7 +12,7 @@ import StandPhoto from "@/components/ui/StandPhoto";
 import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, useDeleteProductMutation, type AdminProductFilters, type AdminProductRow } from "@/features/admin/api/productsApi";
 import StockExportButton from "@/features/admin/catalog/export/StockExportButton";
-import OrdersPagination from "@/features/admin/orders/OrdersPagination";
+import Pagination from "@/components/ui/Pagination";
 import { HeadButton, PageActions } from "@/features/admin/PageSlots";
 import EditDialog from "@/features/admin/products/EditDialog";
 import StockVariants, { Chevron } from "@/features/admin/products/StockVariants";
@@ -180,6 +181,7 @@ function Products() {
                 setPage(1);
               }}
             >
+              {value ? <ConditionDot condition={value} /> : null}
               {label}
             </button>
           ))}
@@ -254,9 +256,9 @@ function Products() {
                       <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
                       <span className="truncate text-xs text-ink-muted">{product.maker?.name ?? product.category.name}</span>
                       <span className="mt-auto space-y-0.5 pt-1 text-xs tabular-nums">
-                        {shown.map(([value, label]) => (
+                        {shown.map(([value]) => (
                           <span key={value} className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
-                            <span className="text-ink-muted">{label}</span>
+                            <ConditionBadge condition={value} className="self-start" />
                             {product.prices?.[value] ? (
                               <span className="font-semibold">
                                 {priceLabel(product, value)} <Quantity count={quantityOf(product, value)} />
@@ -284,7 +286,8 @@ function Products() {
                 <span className={`${columns} flex-1 px-4 py-2`}>
                   <span>Produit</span>
                   {shown.map(([value, label]) => (
-                    <span key={value} className="text-right">
+                    <span key={value} className="flex items-center justify-end gap-1.5">
+                      <ConditionDot condition={value} />
                       {label}
                     </span>
                   ))}
@@ -299,10 +302,10 @@ function Products() {
                         <Thumbnail src={product.image} />
                         <span className="min-w-0">
                           <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
-                          {shown.map(([value, label]) =>
+                          {shown.map(([value]) =>
                             product.prices?.[value] ? (
                               <span key={value} className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums sm:hidden">
-                                <span className="font-semibold">{label}</span>
+                                <ConditionBadge condition={value} />
                                 {priceLabel(product, value)}
                                 <Quantity count={quantityOf(product, value)} />
                               </span>
@@ -341,7 +344,7 @@ function Products() {
             </div>
           )}
 
-          {data && !selection.maker ? <OrdersPagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} /> : null}
+          {data && !selection.maker ? <Pagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} /> : null}
       </div>
 
       <EditDialog open={choosing} title="Choisir un rayon" size="md" done="Voir les produits" onClose={() => setChoosing(false)}>

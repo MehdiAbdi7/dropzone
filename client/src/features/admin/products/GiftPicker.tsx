@@ -5,7 +5,7 @@ import BrandLogo from "@/components/ui/BrandLogo";
 import ProductImage from "@/components/ui/ProductImage";
 import type { GiftOption } from "@/features/admin/api/productsApi";
 import SearchField from "@/features/admin/ui/SearchField";
-import Window, { WindowBody, WindowHead } from "@/features/admin/ui/Window";
+import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 import { formatPrice } from "@/lib/format";
 import { giftMakers, giftSections, giftTypes, NO_GIFT_FILTER, visibleGifts, type GiftChoice } from "./giftFilters";
 

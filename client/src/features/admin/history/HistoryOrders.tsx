@@ -1,4 +1,5 @@
 import { ArrowRightIcon, CashIcon } from "@/components/ui/icons";
+import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import type { HistoryOrder } from "@/features/admin/api/historyApi";
@@ -39,12 +40,11 @@ function saleDay(order: HistoryOrder): string {
   return date.charAt(0).toUpperCase() + date.slice(1);
 }
 
-// Ce qui décrit un appareil vendu, après son nom : stockage, RAM (écrite : sinon on la confond avec le stockage), couleur,
-// neuf ou occasion.
+// Ce qui décrit un appareil vendu, après son nom : stockage, RAM (écrite : sinon on la confond avec le stockage), couleur.
+// Neuf ou occasion a sa puce.
 function productDetails(product: HistoryOrder["products"][number]): string {
   return [
     ...orderedEntries(product.options ?? {}, ["Stockage", "RAM", "Couleur"]).map(([key, value]) => (key === "RAM" ? `RAM ${value}` : value)),
-    product.condition === "refurbished" ? "Occasion" : product.condition === "new" ? "Neuf" : "",
     product.gift ? "Cadeau" : "",
   ]
     .filter(Boolean)
@@ -63,7 +63,10 @@ function Products({ order }: { order: HistoryOrder }) {
         {product.quantity > 1 ? `${product.quantity} × ` : ""}
         {product.name}
       </span>
-      {productDetails(product) ? <span className="block text-sm break-words">{productDetails(product)}</span> : null}
+      <span className="flex flex-wrap items-center gap-1.5 text-sm break-words">
+        {product.condition ? <ConditionBadge condition={product.condition} /> : null}
+        {productDetails(product)}
+      </span>
       {productCodes(product) ? <span className="block text-xs break-all text-ink-muted">{productCodes(product)}</span> : null}
     </span>
   ));

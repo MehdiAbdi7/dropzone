@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import PageRestart from "@/components/layout/PageRestart";
+import ClickWave from "@/components/ui/ClickWave";
 import { isBackOffice } from "@/features/admin/access";
 import AdminGuard from "@/features/admin/AdminGuard";
 import AdminMemoryTracker from "@/features/admin/AdminMemoryTracker";
@@ -47,6 +48,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       {/* Les boutons d'une page s'affichent dans l'en-tête commun (PageSlots.tsx). */}
       <PageSlotsProvider>
       <FitChoices />
+      {/* La petite vague au clic de la boutique, demandée aussi ici (24/12). */}
+      <ClickWave />
       {/* `admin-skin` (styles/admin.css) : l'habillage du back-office, sans toucher à celui de la boutique. */}
       {/* min-h-svh : sur une page courte, le fond et la barre latérale vont jusqu'en bas de l'écran, pas seulement
           jusqu'à la fin du contenu (sinon un espace noir reste en bas). */}

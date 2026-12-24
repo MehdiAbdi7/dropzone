@@ -10,7 +10,7 @@ type Props = Omit<ComponentProps<typeof ColorsExplorer>, "params">;
 
 // Un PC ou une tablette se parcourt par variantes (05/12), les autres appareils par couleurs.
 function Explorer(props: ComponentProps<typeof ColorsExplorer>) {
-  return usesVariantViewer(props.product.category.kind) ? <VariantExplorer {...props} /> : <ColorsExplorer {...props} />;
+  return usesVariantViewer(props.product) ? <VariantExplorer {...props} /> : <ColorsExplorer {...props} />;
 }
 
 function Reader(props: Props) {

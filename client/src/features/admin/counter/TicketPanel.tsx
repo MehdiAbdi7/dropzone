@@ -1,18 +1,17 @@
 "use client";
 
-import { useId, type SetStateAction } from "react";
+import ConditionBadge from "@/features/admin/ui/ConditionBadge";
+import { useId } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import { AlertIcon, CartIcon, TrashIcon } from "@/components/ui/icons";
-import { CONDITION_LABELS } from "@/config/catalog";
+import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { Cost, useCosts } from "@/features/admin/costs/CostGuard";
-import { tradeInsTotal } from "@/features/admin/exchange/exchange";
 import FillCost from "@/features/admin/sales/FillCost";
 import { phoneOrderProblem } from "@/features/admin/sales/phoneOrder";
 import { clientReady, type TicketLine, type VariantHit } from "@/features/admin/sales/ticket";
 import Step from "@/features/admin/Step";
 import Dot from "@/features/admin/ui/Dot";
-import PaymentChoice from "@/features/admin/ui/PaymentChoice";
 import QuantityStepper from "@/features/cart/QuantityStepper";
 import { errorMessage } from "@/lib/errors";
 import { formatAmount, formatOptions, formatPrice } from "@/lib/format";
@@ -36,7 +35,6 @@ const FINAL_LABEL: Record<Mode, string> = {
 export default function TicketPanel({
   mode,
   state,
-  setState,
   ticket,
   alerts,
   urgent,
@@ -46,7 +44,6 @@ export default function TicketPanel({
 }: {
   mode: Mode;
   state: ModeState;
-  setState: (next: SetStateAction<ModeState>) => void;
   ticket: Ticket;
   alerts: string[];
   // Une alerte demande vraiment un regard (stock, prix sous l'achat), pas seulement une réduction accordée.
@@ -58,6 +55,7 @@ export default function TicketPanel({
   const problemId = useId();
   const { lines } = ticket;
   const articles = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const client = clientReady(state.form) ? `${state.form.fullName} · ${state.form.phone}` : "Nom et téléphone";
 
   return (
     <div className="ticket">
@@ -83,26 +81,20 @@ export default function TicketPanel({
 
         <div className="space-y-2">
           <TicketChips ticket={ticket} alerts={alerts} urgent={urgent} onOpen={onOpen} />
-          <Step label="Client" done={clientReady(state.form)} onClick={() => onOpen("client")}>
-            {clientReady(state.form) ? `${state.form.fullName} · ${state.form.phone}` : "Nom et téléphone"}
+          {/* À la vente, le paiement se choisit avec le client, comme à l'échange (24/12). Une commande par téléphone n'encaisse rien. */}
+          <Step label={mode === "sale" ? "Client et paiement" : "Client"} done={clientReady(state.form)} onClick={() => onOpen("client")}>
+            {mode === "sale" ? `${client} · ${PAYMENT_METHOD_LABELS[state.method]}` : client}
           </Step>
           {mode === "sale" ? null : (
             <Step label={mode === "delivery" ? "Adresse de livraison" : "Avance"} done={phoneOrderProblem(state.phone) === null} onClick={() => onOpen("phone")}>
               {phoneOrderProblem(state.phone) ?? (mode === "delivery" ? `${state.phone.commune}, ${state.phone.wilaya}` : "Ce qu'il faut dire au client")}
             </Step>
           )}
-          {/* Une commande par téléphone n'encaisse rien : pas de moyen de paiement. */}
-          {mode === "sale" ? (
-            <PaymentChoice
-              value={state.method}
-              onChange={(method) => setState((current) => ({ ...current, method }))}
-            />
-          ) : null}
         </div>
       </div>
 
       <div className="ticket-foot">
-        <Total mode={mode} state={state} ticket={ticket} />
+        <Total mode={mode} ticket={ticket} />
         {ticket.error ? (
           <p role="alert" className="field-error">
             {errorMessage(ticket.error)}
@@ -172,7 +164,10 @@ function Line({ line, ticket, onDetail }: { line: TicketLine; ticket: Ticket; on
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{line.name}</span>
-          <span className="block truncate text-xs text-ink-muted">{[color, formatOptions(options), CONDITION_LABELS[line.condition]].filter(Boolean).join(" · ")}</span>
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-muted">
+            <ConditionBadge condition={line.condition} />
+            <span className="truncate">{[color, formatOptions(options)].filter(Boolean).join(" · ")}</span>
+          </span>
         </span>
       </button>
       <button type="button" className="row-icon row-icon-danger" aria-label={`Retirer ${line.name}`} title="Retirer" onClick={() => ticket.removeLine(line.key)}>
@@ -225,28 +220,19 @@ export function LineEdit({ line, ticket }: { line: TicketLine; ticket: Ticket })
   );
 }
 
-// Le chiffre que le vendeur lit au client. En échange, c'est la différence, dite dans le bon sens.
-export function Total({ mode, state, ticket }: { mode: Mode; state: ModeState; ticket: Ticket }) {
-  const exchange = mode === "exchange";
-  const taken = exchange ? tradeInsTotal(state.tradeIns) : Number.NaN;
-  const amount = exchange ? Math.abs(ticket.difference) : ticket.toPay;
-  const label = !exchange ? (mode === "sale" ? "Total à payer" : "Total") : ticket.difference < 0 ? "Le magasin rend" : "Le client paie";
-  const detail = exchange
-    ? `Pris ${Number.isNaN(ticket.total) ? "…" : formatPrice(ticket.total)}, repris ${Number.isNaN(taken) ? "…" : formatPrice(taken)}`
-    : ticket.shipping !== null
-      ? `Livraison ${formatPrice(ticket.shipping)} comprise`
-      : "";
+// Le chiffre que le vendeur lit au client. L'échange a son propre récapitulatif (SwapBar).
+function Total({ mode, ticket }: { mode: Mode; ticket: Ticket }) {
   return (
     <p className="ticket-total" aria-live="polite">
       <span className="min-w-0">
-        <span className="block font-semibold">{label}</span>
-        {detail ? <span className="ticket-detail">{detail}</span> : null}
+        <span className="block font-semibold">{mode === "sale" ? "Total à payer" : "Total"}</span>
+        {ticket.shipping !== null ? <span className="ticket-detail">Livraison {formatPrice(ticket.shipping)} comprise</span> : null}
       </span>
-      {Number.isNaN(amount) ? (
+      {Number.isNaN(ticket.toPay) ? (
         <span className="font-semibold text-ink-muted">À calculer</span>
       ) : (
         <strong>
-          {formatAmount(amount)}
+          {formatAmount(ticket.toPay)}
           <span className="ticket-unit">DA</span>
         </strong>
       )}

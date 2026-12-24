@@ -1,10 +1,20 @@
 import { prisma } from "../../config/db.js";
 import type { Condition, Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
-import { SELLABLE, lowestInStock } from "../products/product.service.js";
+import { SELLABLE, colorPhotoOf, lowestInStock } from "../products/product.service.js";
 import { sortSeries } from "./seriesOrder.js";
 
 type VariantLite = { condition: Condition; price: number; stock: number; options: Prisma.JsonValue };
+// Une variante avec sa référence (de quoi ouvrir la fiche directement sur elle) et l'état d'une occasion.
+type Unit = VariantLite & {
+  reference: string;
+  batteryHealth: number | null;
+  grade: number | null;
+  defects: string[];
+  replacedParts: string[];
+  limitations: string[];
+  withBox: boolean | null;
+};
 type Color = { name: string; inStock: boolean };
 
 // Les couleurs d'un modèle, dans l'ordre d'apparition : toutes celles du neuf (même
@@ -85,18 +95,21 @@ const SERIES_SELECT = {
     orderBy: [{ seriesPosition: "asc" }, { id: "asc" }],
     select: {
       name: true,
+      brand: true,
       releaseYear: true,
       colors: true,
       posterColor: true,
+      colorPhotos: { select: { color: true, url: true } },
       products: {
         where: { status: "published" },
         orderBy: { id: "asc" },
         take: 1,
         select: {
+          name: true,
           slug: true,
           specs: true,
           images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
-          variants: { where: SELLABLE, orderBy: { id: "asc" }, select: { condition: true, price: true, stock: true, options: true } },
+          variants: { where: SELLABLE, orderBy: { id: "asc" }, select: { reference: true, condition: true, price: true, stock: true, options: true, batteryHealth: true, grade: true, defects: true, replacedParts: true, limitations: true, withBox: true } },
         },
       },
     },
@@ -105,19 +118,40 @@ const SERIES_SELECT = {
 
 type SeriesRow = Prisma.SeriesGetPayload<{ select: typeof SERIES_SELECT }>;
 
-const usageOf = (specs: Prisma.JsonValue): { usage?: string } => {
-  const usage = (specs as Record<string, string> | null)?.["Usage"];
-  return usage ? { usage } : {};
-};
-const usagesOf = (models: { name: string; usage?: string }[]): { usages?: string[] } => {
-  const usages = [...new Set(models.flatMap((model) => (model.usage ? [model.usage] : [])))];
-  return usages.length > 0 ? { usages } : {};
-};
+// L'usage d'un PC portable (« Gaming »…) ; null quand la fiche n'en a pas (téléphones).
+const usageOf = (specs: Prisma.JsonValue): string | null => (specs as Record<string, string> | null)?.["Usage"] || null;
 
-// Les prix des appareils en stock, sans doublon : la Boutique s'en sert pour le filtre par budget (17/12). Le seul
-// « à partir de » ne suffirait pas : une série à 50 000 et 150 000 DA n'a rien à 80 000.
+// Les prix des appareils en stock, sans doublon : le catalogue du comptoir s'en sert pour le filtre par budget (17/12). Le
+// seul « à partir de » ne suffirait pas : une série à 50 000 et 150 000 DA n'a rien à 80 000.
 export const stockPrices = (variants: VariantLite[]): number[] =>
   [...new Set(variants.filter((variant) => variant.stock > 0).map((variant) => variant.price))].sort((a, b) => a - b);
+
+// Ce qu'il faut savoir d'une occasion pour la choisir sur sa carte (24/12, demande de Mehdi) : deux appareils du même stockage n'ont pas le
+// même prix parce que l'un a des pièces changées. Ce qui n'est pas renseigné n'est pas envoyé.
+const stateOf = ({ batteryHealth, grade, defects, replacedParts, limitations, withBox }: Unit) => ({
+  ...(batteryHealth ? { battery: batteryHealth } : {}),
+  ...(grade === null ? {} : { grade }),
+  defects: defects.length,
+  parts: replacedParts.length,
+  ...(limitations.length > 0 ? { limitations } : {}),
+  ...(withBox ? { withBox } : {}),
+});
+
+// Les offres en stock d'un appareil, de la moins chère à la plus chère (24/12) : la recherche par usage et budget de la
+// Boutique juge chaque appareil sur elles, et sa carte montre celles de la couleur choisie.
+const stockOffers = ({ prices }: { prices: Unit[] }) =>
+  prices
+    .filter((unit) => unit.stock > 0)
+    .sort((a, b) => a.price - b.price || a.reference.localeCompare(b.reference))
+    .map((unit) => ({ condition: unit.condition, price: unit.price, reference: unit.reference, options: unit.options, ...(unit.condition === "refurbished" ? stateOf(unit) : {}) }));
+
+// Les ronds de la carte (24/12, demande de Mehdi) : toutes les couleurs du modèle, celles sans stock comprises (barrées), dans
+// l'ordre du Catalogue comme sur la page des couleurs. Une couleur en stock oubliée dans le Catalogue vient à la fin.
+const deviceColors = ({ colors, prices, colorPhotos }: { colors: string[]; prices: Unit[]; colorPhotos: { color: string; url: string }[] }) =>
+  [...new Set([...colors, ...colorsOf(prices).flatMap(({ name, inStock }) => (inStock ? [name] : []))])].map((name) => {
+    const image = colorPhotoOf(colorPhotos, { Couleur: name });
+    return { name, ...(image ? { image } : {}) };
+  });
 
 // Tous les modèles de la série, dans l'ordre du Catalogue, prêts pour l'affiche. Un modèle
 // sans produit publié (aucune fiche, ou un brouillon) reste à sa place, grisé et sans lien,
@@ -133,9 +167,13 @@ function posterModels(series: SeriesRow) {
     if (!product) {
       return {
         name: model.name,
+        maker: model.brand,
+        colorPhotos: model.colorPhotos,
         releaseYear: model.releaseYear,
+        productName: null,
         productSlug: null,
         image: null,
+        usage: null,
         specs: [] as [string, string][],
         colors,
         newFrom: null,
@@ -143,18 +181,20 @@ function posterModels(series: SeriesRow) {
         soldOut: true,
         onSale: false,
         posterColor,
-        prices: [] as VariantLite[],
+        prices: [] as Unit[],
       };
     }
     const newFrom = lowestInStock(product.variants.filter((variant) => variant.condition === "new"));
     const dealFrom = lowestInStock(product.variants.filter((variant) => variant.condition === "refurbished"));
     return {
       name: model.name,
+      maker: model.brand,
+      colorPhotos: model.colorPhotos,
       releaseYear: model.releaseYear,
+      productName: product.name,
       productSlug: product.slug,
       image: product.images[0]?.url ?? null,
-      // Le tri des PC par usage (14/12) ; absent quand la fiche n'en a pas (téléphones).
-      ...usageOf(product.specs),
+      usage: usageOf(product.specs),
       specs: posterSpecs(product.specs as Record<string, string>, series.brand.category.kind === "phone" ? 5 : 4, series.brand.category.kind),
       colors,
       newFrom,
@@ -191,10 +231,22 @@ export async function listSeries(category: string, brand: string) {
           slug: row.slug,
           coverUrl: row.coverUrl,
           models: models.map((model) => model.name),
-          ...usagesOf(onSale),
           fromPrice,
           soldOut: fromPrice === null,
           prices: stockPrices(models.flatMap((model) => model.prices)),
+          devices: onSale
+            .filter((model) => !model.soldOut)
+            .map((model) => ({
+              name: model.productName,
+              slug: model.productSlug,
+              maker: model.maker,
+              image: model.image,
+              ...(model.usage ? { usage: model.usage } : {}),
+              // Les mêmes que sur l'affiche de la série : la Boutique présente chaque modèle avec elles (24/12).
+              specs: model.specs,
+              offers: stockOffers(model),
+              colors: deviceColors(model),
+            })),
           // La lueur de secours : celle du premier modèle en vente (un modèle pas en vente n'en a pas).
           fallback: { image: withImage?.image ?? null, color: onSale[0].posterColor },
         },
@@ -233,11 +285,6 @@ export async function getSeries(category: string, brand: string, serie: string) 
     slug: row.slug,
     category: row.brand.category,
     brand: { name: row.brand.name, slug: row.brand.slug },
-    // Neuf et occasion à part : un modèle peut avoir une occasion dans le budget et un neuf bien au-dessus.
-    models: models.map(({ releaseYear: _year, prices, ...model }) => ({
-      ...model,
-      newPrices: stockPrices(prices.filter((variant) => variant.condition === "new")),
-      dealPrices: stockPrices(prices.filter((variant) => variant.condition === "refurbished")),
-    })),
+    models: models.map(({ releaseYear: _year, prices: _prices, usage: _usage, maker: _maker, colorPhotos: _photos, productName: _name, ...model }) => model),
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { KeyboardEvent, ReactNode } from "react";
-import Window, { WindowBody, WindowHead } from "@/features/admin/ui/Window";
+import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 
 // La fenêtre ordinaire du back-office : un titre, un contenu, un bouton bleu en bas (le cadre : ui/Window.tsx).
 // Les champs restent dans le <form> de la page : le bouton `done` ferme seulement la fenêtre, l'enregistrement a son propre

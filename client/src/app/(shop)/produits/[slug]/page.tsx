@@ -2,19 +2,14 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DEVICE_KINDS } from "@/config/catalog";
 import ProductGrid from "@/features/products/ProductGrid";
-import ChoicePoster from "@/features/shop/ChoicePoster";
-import { conditionColumns } from "@/features/shop/choiceColumns";
+import { modelHref } from "@/features/shop/links";
 import NewPickerFromAddress from "@/features/shop/NewPickerFromAddress";
 import ProductFacts from "@/features/shop/ProductFacts";
-import { modelSpecs } from "@/features/shop/specRows";
 import ProductHeader from "@/features/shop/ProductHeader";
-import { ProductJourney } from "@/features/shop/ProductJourney";
-import SeriesOffers from "@/features/shop/SeriesOffers";
-import ShopBackdrop from "@/features/shop/ShopBackdrop";
-import { formatPrice } from "@/lib/format";
+import { modelSpecs } from "@/features/shop/specRows";
 import { retiredProductRedirect } from "@/lib/legacyRedirect";
 import { getPalette } from "@/lib/palette";
-import { getProduct } from "@/lib/products";
+import { getProduct, productMetadata } from "@/lib/products";
 import { publicFetch, publicFetchPage } from "@/lib/publicFetch";
 import type { ProductCard } from "@/types/api";
 
@@ -24,34 +19,12 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/produits/[slug]">): Promise<Metadata> {
-  const product = await getProduct((await params).slug);
-  if (!product) {
-    return { title: "Produit introuvable" };
-  }
-  const description = `${product.name} à partir de ${formatPrice(product.minPrice)}. ${product.description.slice(0, 120)}`;
-  const photo = product.images[0]?.url;
-  return {
-    title: product.name,
-    description,
-    // ?couleur=… affiche la même fiche : les moteurs gardent une seule adresse.
-    alternates: { canonical: `/produits/${product.slug}` },
-    // openGraph remplace celui du layout en entier : siteName et locale sont repris ici.
-    openGraph: {
-      type: "website",
-      locale: "fr_DZ",
-      siteName: "DropZone (démo)",
-      title: product.name,
-      description,
-      url: `/produits/${product.slug}`,
-      ...(photo ? { images: [{ url: photo, alt: product.name }] } : {}),
-    },
-  };
+  const { slug } = await params;
+  return productMetadata(await getProduct(slug), `/produits/${slug}`);
 }
 
-// La page d'un produit. Appareil : l'affiche de choix (05/11), Neuf scellé ou Occasion d'abord (18/12, demande de Mehdi : plus
-// de sélecteur dans la visionneuse), avec la photo du modèle, au style de l'affiche de la série, avec les caractéristiques
-// dessous. Un état sans stock y est grisé et dit « pas en stock ». La couleur (ou la variante d'un PC) se choisit ensuite. Accessoire (vendu neuf) : le choix des options et l'achat,
-// directement.
+// La fiche d'un accessoire : le choix des options et l'achat, directement. Un appareil n'a pas de page ici (24/12, demande de Mehdi) :
+// son ancienne adresse ouvre la page de sa catégorie sur lui, ou sa visionneuse s'il n'y est pas parce qu'il est épuisé.
 export default async function ProductPage({ params }: PageProps<"/produits/[slug]">) {
   const { slug } = await params;
   const product = await getProduct(slug);
@@ -74,57 +47,34 @@ export default async function ProductPage({ params }: PageProps<"/produits/[slug
     }
     notFound();
   }
-  const isDevice = DEVICE_KINDS.includes(product.category.kind);
+  if (DEVICE_KINDS.includes(product.category.kind)) {
+    redirect(product.variants.some(({ stock }) => stock > 0) ? modelHref(product.category.slug, slug) : `/produits/${slug}/couleurs`);
+  }
 
-  // Sous un appareil : les accessoires compatibles avec son modèle. La palette : les lueurs
-  // de l'affiche et les pastilles des couleurs d'un accessoire (NewPicker).
+  // Les autres accessoires du même modèle. La palette : les pastilles des couleurs (NewPicker).
   const [relatedPage, palette] = await Promise.all([
     product.deviceModel
       ? publicFetchPage<ProductCard>(`/products?model=${product.deviceModel.slug}&limit=8`)
       : Promise.resolve(null),
     getPalette(),
   ]);
-  const related = relatedPage?.data ?? [];
-  const accessories = related.filter((item) => item.id !== product.id).slice(0, 4);
-
-  const accessoriesSection =
-    accessories.length > 0 ? (
-      <section aria-labelledby="accessories" className="mt-14 space-y-4">
-        <h2 id="accessories" className="text-2xl">
-          Pour protéger votre {product.deviceModel?.name}
-        </h2>
-        <ProductGrid products={accessories} />
-      </section>
-    ) : null;
-
-  if (!isDevice) {
-    return (
-      <div className="container-page py-8">
-        <ProductHeader product={product}>
-          <NewPickerFromAddress variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} specs={modelSpecs(product)} />
-          {/* Les caractéristiques sont dans la fiche du produit choisi : la description et les modèles compatibles restent ici. */}
-          <ProductFacts product={product} withSpecs={false} />
-        </ProductHeader>
-        {accessoriesSection}
-      </div>
-    );
-  }
+  const accessories = (relatedPage?.data ?? []).filter((item) => item.id !== product.id).slice(0, 4);
 
   return (
-    <ShopBackdrop contentMax={1100}>
-      <div className="container-page space-y-4 py-4">
-        {/* Le choix de l'état, pour tous les appareils (18/12) : la visionneuse (couleurs, ou variantes d'un PC) vient ensuite. */}
-        <ProductJourney product={product} current="condition" condition={null} color={null} />
-        <ChoicePoster
-          kicker="NEUF SCELLÉ OU OCCASION"
-          title={product.name}
-          columns={conditionColumns(product, null)}
-          palette={palette}
-        />
-        <ProductFacts product={product} />
-        <SeriesOffers product={product} />
-        {accessoriesSection}
-      </div>
-    </ShopBackdrop>
+    <div className="container-page py-8">
+      <ProductHeader product={product}>
+        <NewPickerFromAddress variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} specs={modelSpecs(product)} />
+        {/* Les caractéristiques sont dans la fiche du produit choisi : la description et les modèles compatibles restent ici. */}
+        <ProductFacts product={product} withSpecs={false} />
+      </ProductHeader>
+      {accessories.length > 0 ? (
+        <section aria-labelledby="accessories" className="mt-14 space-y-4">
+          <h2 id="accessories" className="text-2xl">
+            Pour protéger votre {product.deviceModel?.name}
+          </h2>
+          <ProductGrid products={accessories} />
+        </section>
+      ) : null}
+    </div>
   );
 }

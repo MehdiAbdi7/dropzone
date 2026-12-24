@@ -210,6 +210,36 @@ export type AccessoryCatalog = {
 
 // ---------- Les affiches de séries ----------
 
+// Une offre en stock d'un appareil. `reference` manque pour un produit sans marque (la recherche n'en a que les prix).
+export type DeviceOffer = {
+  condition: "new" | "refurbished";
+  price: number;
+  reference?: string;
+  options: Options;
+  // L'état d'une occasion ; absent quand il n'est pas renseigné. `defects` et `parts` (pièces changées) sont des nombres.
+  battery?: number;
+  grade?: number;
+  defects?: number;
+  parts?: number;
+  limitations?: string[];
+  withBox?: boolean;
+};
+
+// Un appareil en stock d'une série : ce que lit la recherche par usage et budget (24/12). `offers` va du moins cher au plus cher.
+export type SeriesDevice = {
+  name: string;
+  slug: string;
+  // Le fabricant (« Dell »), écrit sur la carte ; null pour un produit sans marque.
+  maker: string | null;
+  image: string | null;
+  usage?: string;
+  // Ses caractéristiques, comme sur l'affiche de sa série ; absentes d'une API pas encore à jour.
+  specs?: [string, string][];
+  offers: DeviceOffer[];
+  // Toutes les couleurs du modèle, celles sans stock comprises ; absentes d'une API pas encore à jour.
+  colors?: { name: string; image?: string }[];
+};
+
 // Une affiche de la page « choisis ta série ».
 export type SeriesSummary = {
   name: string;
@@ -217,11 +247,11 @@ export type SeriesSummary = {
   coverUrl: string | null;
   // Tous les modèles de la série, dans l'ordre de l'affiche, ceux pas encore en vente compris.
   models: string[];
-  // Les usages des modèles en vente (PC portables) ; absent d'une API pas encore à jour.
-  usages?: string[];
+  // Ses appareils en stock ; absent d'une API pas encore à jour.
+  devices?: SeriesDevice[];
   // Le plus bas en stock, neuf scellé ou affaire ; null = série épuisée.
   fromPrice: number | null;
-  // Les prix des appareils en stock (filtre par budget) ; absent d'une API pas encore à jour.
+  // Les prix des appareils en stock (budget du comptoir) ; absent d'une API pas encore à jour.
   prices?: number[];
   soldOut: boolean;
   // De quoi faire l'affiche de secours sans couverture : photo et couleur du premier modèle.
@@ -242,10 +272,6 @@ export type PosterModel = {
   productSlug: string | null;
   onSale: boolean;
   image: string | null;
-  usage?: string | null;
-  // Les prix en stock de ce modèle, neuf et occasion à part ; absents d'une API pas encore à jour.
-  newPrices?: number[];
-  dealPrices?: number[];
   specs: [string, string][];
   // Les couleurs officielles du modèle dans le monde, sans rapport avec le stock (le stock
   // par couleur est sur la page Neuf scellé).

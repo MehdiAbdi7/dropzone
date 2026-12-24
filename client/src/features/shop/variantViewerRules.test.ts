@@ -1,7 +1,6 @@
-import { formatPrice } from "@/lib/format";
 import { describe, expect, it } from "vitest";
 import type { ProductDetail, Variant } from "@/types/api";
-import { deckLine, deckOf, hasViewer, mainPhoto, startDeck, unitLine, usesVariantViewer, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
+import { deckOf, mainPhoto, startDeck, usesVariantViewer, variantLine, variantSearch, variantTitle } from "./variantViewerRules";
 
 const variant = (reference: string, over: Partial<Variant> = {}): Variant =>
   ({ reference, options: {}, price: 100, stock: 1, condition: "refurbished", ...over }) as Variant;
@@ -17,13 +16,15 @@ const stock = [
 ];
 
 describe("qui a la visionneuse", () => {
-  it("les PC et les tablettes la parcourent par variantes", () => {
-    expect(["laptop", "tablet", "phone", "watch", "accessory"].map((kind) => usesVariantViewer(kind as "phone"))).toEqual([true, true, false, false, false]);
+  const by = (kind: string, colors: ProductDetail["colors"]) => usesVariantViewer(laptop([], { category: { name: "C", slug: "c", kind } as ProductDetail["category"], colors }));
+
+  it("les PC et les tablettes la parcourent par variantes, les smartphones par couleurs", () => {
+    const colors = [{ name: "Noir", photoUrl: null }];
+    expect(["laptop", "tablet", "phone", "watch"].map((kind) => by(kind, colors))).toEqual([true, true, false, false]);
   });
 
-  it("un PC sans couleurs l'a aussi, un smartphone sans couleurs non", () => {
-    expect(hasViewer(laptop([]))).toBe(true);
-    expect(hasViewer(laptop([], { category: { name: "S", slug: "s", kind: "phone" } }))).toBe(false);
+  it("un smartphone sans couleur au Catalogue se parcourt par variantes", () => {
+    expect(by("phone", [])).toBe(true);
   });
 });
 
@@ -51,6 +52,14 @@ describe("startDeck", () => {
     expect(startDeck(stock, { etat: "occasion", preview: "Gris" })).toEqual({ condition: "refurbished", index: 1 });
   });
 
+  it("sans rien de demandé, ouvre la moins chère qui rentre dans le budget", () => {
+    expect(startDeck(stock, { etat: "occasion" }, { min: 200, max: null })).toEqual({ condition: "refurbished", index: 1 });
+    expect(startDeck(stock, { variante: "o-pas-cher" }, { min: 200, max: null })).toEqual({ condition: "refurbished", index: 0 });
+    // Rien dans le budget : la moins chère. Et un PC sans couleur n'est pas pris pour « la couleur demandée ».
+    expect(startDeck(stock, { etat: "occasion" }, { min: 900, max: null })).toEqual({ condition: "refurbished", index: 0 });
+    expect(startDeck([variant("a", { price: 100 }), variant("b", { price: 300 })], {}, { min: 200, max: null }).index).toBe(1);
+  });
+
   it("ignore une variante vendue ou une couleur absente", () => {
     expect(startDeck(stock, { etat: "occasion", variante: "o-vendu", couleur: "Rose" })).toEqual({ condition: "refurbished", index: 0 });
   });
@@ -72,12 +81,15 @@ describe("textes", () => {
 describe("mainPhoto", () => {
   const colors = [{ name: "Gris", photoUrl: "gris.png" }];
 
-  it("montre la photo principale du produit", () => {
-    expect(mainPhoto(laptop([], { images: [{ id: 1, url: "principale.png" }], colors }), stock[0])).toBe("principale.png");
+  const images = [{ id: 1, url: "principale.png" }];
+
+  it("montre la photo de la couleur dès qu'elle est au Catalogue", () => {
+    expect(mainPhoto(laptop([], { images, colors }), stock[0])).toBe("gris.png");
   });
 
-  it("à défaut, la photo de la couleur, puis le dessin d'un PC", () => {
-    expect(mainPhoto(laptop([], { colors }), stock[0])).toBe("gris.png");
+  it("à défaut, la photo principale du produit, puis le dessin d'un PC", () => {
+    // Un PC noir : seul le gris a sa photo.
+    expect(mainPhoto(laptop([], { images, colors }), stock[1])).toBe("principale.png");
     expect(mainPhoto(laptop([]), stock[0])).toBe("/products/laptop.svg");
   });
 });
@@ -89,36 +101,5 @@ describe("variantSearch", () => {
 
   it("sans variante, ne garde que l'état", () => {
     expect(variantSearch("variante=x", "new", null)).toBe("etat=neuf");
-  });
-});
-
-describe("deckLine", () => {
-  const base = { Couleur: "Gris", RAM: "16 Go", Stockage: "512 Go", Processeur: "Core i5" };
-  const a = variant("a", { price: 139000, options: { ...base, "Carte graphique": "UHD" } });
-  const b = variant("b", { price: 149000, batteryHealth: 86, options: { ...base, "Carte graphique": "RTX 3050" } });
-
-  it("garde la RAM, le stockage et ce qui change d'une variante à l'autre", () => {
-    const line = deckLine(b, [a, b], "laptop");
-    expect(line).toContain("RAM 16 Go");
-    expect(line).toContain("512 Go");
-    expect(line).toContain("RTX 3050");
-    expect(line).not.toContain("Core i5");
-    expect(line).not.toContain("Gris");
-    expect(line.endsWith(`Batterie 86 % · ${formatPrice(149000)}`)).toBe(true);
-  });
-
-  it("mêmes options partout : la RAM, le stockage et le prix", () => {
-    expect(deckLine(a, [a], "laptop").split(" · ")).toHaveLength(3);
-  });
-});
-
-describe("unitLine", () => {
-  it("résume ce qui change d'une occasion à l'autre", () => {
-    const one = variant("a", { price: 142000, grade: 9, batteryHealth: 88, options: { Couleur: "Noir", Stockage: "256 Go" } });
-    expect(unitLine(one)).toBe(`256 Go · 9/10 · Batterie 88 % · ${formatPrice(142000)}`);
-  });
-
-  it("n'invente rien quand une valeur manque", () => {
-    expect(unitLine(variant("a", { price: 100 }))).toBe(formatPrice(100));
   });
 });

@@ -1,84 +1,29 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import ProductImage from "@/components/ui/ProductImage";
+import { findLibraryLogo } from "@/config/brandLogos";
+import { filtersHref } from "@/features/accessories/filters";
 import type { ProductDetail } from "@/types/api";
 import Breadcrumb, { type Crumb } from "./Breadcrumb";
-import { findLibraryLogo } from "../../config/brandLogos";
-import Image from "next/image";
 
-// Le haut commun des pages d'un produit : le fil d'Ariane complet
-// (Boutique › Smartphones › iPhone › iPhone 18 Pro Max › Neuf), la photo à gauche,
-// la marque et le nom à droite, puis le contenu de l'étape (`children`).
-// Le fil d'Ariane d'un produit, partagé avec l'affiche de choix (05/11, ordre inversé le 23/11) :
-// Boutique › Smartphones › iPhone › iPhone 18 › iPhone 18 Pro › Neuf scellé › Glacier. `stepHref` : l'étape mène à
-// son choix des couleurs.
-export function productCrumbs(
-  product: ProductDetail,
-  color: string | null,
-  step?: string,
-  stepHref?: string,
-): Crumb[] {
-  const category = `/boutique/${product.category.slug}`;
+// Boutique › Accessoires › Chargeurs › Anker › Chargeur 45 W : le type et la marque ouvrent la page des accessoires, filtrée dessus.
+function crumbsOf({ category, brand, maker, name }: ProductDetail): Crumb[] {
   return [
     { label: "Boutique", href: "/boutique" },
-    { label: product.category.name, href: category },
-    product.brand
-      ? { label: product.brand.name, href: `${category}/${product.brand.slug}` }
-      : { label: "Autres", href: `${category}/autres` },
-    // La série, entre la marque et le modèle : Boutique › Smartphones › iPhone › iPhone 18 › …
-    ...(product.brand && product.series
-      ? [
-          {
-            label: product.series.name,
-            href: `${category}/${product.brand.slug}/${product.series.slug}`,
-          },
-        ]
-      : []),
-    // La marque d'un accessoire, entre son type et lui : Boutique › Accessoires › Chargeurs › Anker › …
-    ...(product.brand && product.maker
-      ? [
-          {
-            label: product.maker.name,
-            href: `${category}/${product.brand.slug}/${product.maker.slug}`,
-          },
-        ]
-      : []),
-    color || step
-      ? { label: product.name, href: `/produits/${product.slug}` }
-      : { label: product.name },
-    // Une couleur choisie : l'étape ramène au choix des couleurs de cet état.
-    ...(step ? [color && stepHref ? { label: step, href: stepHref } : { label: step }] : []),
-    ...(color ? [{ label: color }] : []),
+    { label: category.name, href: `/boutique/${category.slug}` },
+    ...(brand ? [{ label: brand.name, href: filtersHref(category.slug, { type: brand.slug }) }] : []),
+    ...(brand && maker ? [{ label: maker.name, href: filtersHref(category.slug, { type: brand.slug, maker: maker.slug }) }] : []),
+    { label: name },
   ];
 }
 
-// Après l'étape Couleur : la couleur entre le modèle et l'étape, et sa photo à gauche
-// (`image`, sinon la photo du produit).
-export default function ProductHeader({
-  product,
-  step,
-  stepHref,
-  color,
-  image,
-  journey,
-  children,
-}: {
-  product: ProductDetail;
-  step?: string;
-  stepHref?: string;
-  color?: string | null;
-  image?: string | null;
-  // Le parcours d'achat (25/11) d'un appareil : il remplace le fil d'Ariane. Un accessoire n'en a pas.
-  journey?: ReactNode;
-  children: ReactNode;
-}) {
-  const crumbs = productCrumbs(product, color ?? null, step, stepHref);
-  const title = [step, color].filter(Boolean).join(" · ");
-
+// La fiche d'un accessoire : le fil d'Ariane, la photo à gauche, le nom et l'achat (`children`) à droite. Un appareil a la visionneuse.
+export default function ProductHeader({ product, children }: { product: ProductDetail; children: ReactNode }) {
   const brandLogo = findLibraryLogo(product.brand?.name ?? "");
 
   return (
     <div className="space-y-5">
-      {journey ?? <Breadcrumb items={crumbs} />}
+      <Breadcrumb items={crumbsOf(product)} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8">
         <div className="mx-auto w-full max-w-sm lg:sticky lg:top-24 lg:max-w-none">
           <div className="card product-stage relative aspect-square overflow-hidden rounded-3xl lg:aspect-[1/0.92]">
@@ -94,8 +39,8 @@ export default function ProductHeader({
             </div>
             <div className="product-stage-image absolute inset-[14%] z-10 sm:inset-[16%]">
               <ProductImage
-                src={image ?? product.images[0]?.url ?? null}
-                alt={color ? `${product.name}, ${color}` : product.name}
+                src={product.images[0]?.url ?? null}
+                alt={product.name}
                 sizes="(min-width: 1024px) 560px, (min-width: 640px) 384px, 100vw"
                 priority
               />
@@ -112,20 +57,6 @@ export default function ProductHeader({
             <h1 className="text-3xl leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem]">
               {product.name}
             </h1>
-            {title ? (
-              <div className="flex flex-wrap gap-2">
-                {color ? (
-                  <span className="rounded-full border border-line bg-surface px-3 py-1 text-sm font-semibold text-ink-muted">
-                    {color}
-                  </span>
-                ) : null}
-                {step ? (
-                  <span className="rounded-full border border-blue/20 bg-blue-soft px-3 py-1 text-sm font-bold text-blue-ink">
-                    {step}
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
           </header>
           {children}
         </div>

@@ -17,10 +17,13 @@ export default function ConditionPills({ variant }: { variant: Pick<Variant, "de
   const battery = variant.batteryHealth;
   return (
     <ul aria-label="État de cet appareil" className="condition-pills flex flex-wrap gap-1 lg:hidden">
-      <Pill>
-        <span aria-hidden="true" className={`size-2 rounded-full ${defects > 0 ? "bg-gold" : "bg-green"}`} />
-        {defects > 0 ? count(defects, "défaut", "défauts") : "Aucun défaut"}
-      </Pill>
+      {/* Une pièce changée : « Aucun défaut » à côté serait trompeur (24/12, remarque de Mehdi, comme sur les cartes). */}
+      {defects > 0 || parts === 0 ? (
+        <Pill>
+          <span aria-hidden="true" className={`size-2 rounded-full ${defects > 0 ? "bg-gold" : "bg-green"}`} />
+          {defects > 0 ? count(defects, "défaut", "défauts") : "Aucun défaut"}
+        </Pill>
+      ) : null}
       <Pill>
         <span aria-hidden="true" className={`size-2 rounded-xs ${parts > 0 ? "bg-blue" : "bg-green"}`} />
         {count(parts, "pièce changée", "pièces changées")}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import Link from "next/link";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -100,13 +101,13 @@ export default function SeriesModelRow({
 
           <div className="grid grid-cols-2 gap-2" aria-label={`Stock de ${model.name}`}>
             <div className="rounded-lg border border-blue-ink/15 bg-blue-soft/40 px-2.5 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-ink">Neuf scellé</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-ink"><ConditionDot condition="new" /> Neuf scellé</p>
               <p className="mt-0.5 text-sm font-bold text-blue-ink">
                 {counts.newStock} <span className="font-medium">en stock</span>
               </p>
             </div>
             <div className="rounded-lg border border-red/15 bg-red-soft/40 px-2.5 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-red">Occasions</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-red"><ConditionDot condition="refurbished" /> Occasions</p>
               <p className="mt-0.5 text-sm font-bold text-red">
                 {counts.deals} <span className="font-medium">{counts.deals > 1 ? "disponibles" : "disponible"}</span>
               </p>

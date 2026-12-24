@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Options, Variant } from "@/types/api";
 import {
-  conditionSummary,
   fixedOptions,
   initialSelection,
   optionChoices,
@@ -126,47 +125,6 @@ describe("initialSelection et selectOption", () => {
 
   it("ne choisit rien pour un produit sans options", () => {
     expect(initialSelection([variant({}, 4, 2500)], [])).toEqual({});
-  });
-});
-
-describe("conditionSummary", () => {
-  it("résume le neuf scellé et les occasions en stock", () => {
-    const variants = [
-      ...iphone18ProMax,
-      variant(
-        { Stockage: "256 Go", Couleur: "Noir" },
-        2,
-        289000,
-        "refurbished",
-      ),
-      variant(
-        { Stockage: "256 Go", Couleur: "Burgundy" },
-        1,
-        275000,
-        "refurbished",
-      ),
-      variant(
-        { Stockage: "256 Go", Couleur: "Bleu" },
-        0,
-        199000,
-        "refurbished",
-      ),
-    ];
-    expect(conditionSummary(variants)).toEqual({
-      newFrom: 335000,
-      newStock: 5,
-      refurbishedFrom: 275000,
-      refurbishedCount: 3,
-    });
-  });
-
-  it("ne donne pas de prix quand tous les neufs sont épuisés", () => {
-    expect(conditionSummary([variant({ Couleur: "Noir" }, 0)])).toEqual({
-      newFrom: null,
-      newStock: 0,
-      refurbishedFrom: null,
-      refurbishedCount: 0,
-    });
   });
 });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { useState, useId, type FormEvent } from "react";
@@ -48,6 +49,7 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
         <div className="min-w-0 flex-1 space-y-1">
           <h2 className="text-base leading-tight">{name}</h2>
           <div className="flex flex-wrap items-center gap-1.5">
+            <ConditionBadge condition="refurbished" />
             <ColorTag color={tradeIn.color} />
             <span className="text-sm text-ink-muted">{formatOptions(kept)}</span>
           </div>

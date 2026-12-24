@@ -132,7 +132,6 @@ export default function ModePanel({
           <TicketPanel
             mode={mode}
             state={state}
-            setState={setState}
             ticket={ticket}
             alerts={alerts}
             urgent={urgent}
@@ -145,7 +144,7 @@ export default function ModePanel({
 
       <VariantDetailDialog hit={detail} onClose={() => setDetail(null)} />
 
-      <EditDialog done="Terminé" open={open === "client"} title={mode === "exchange" ? "Client et paiement" : "Client"} size="sm" onClose={close}>
+      <EditDialog done="Terminé" open={open === "client"} title={mode === "exchange" || mode === "sale" ? "Client et paiement" : "Client"} size="sm" onClose={close}>
         <div className="grid gap-3">
           <NameFields value={state.form.fullName} onChange={(fullName) => setState((current) => ({ ...current, form: { ...current.form, fullName } }))} />
           <label className="block text-sm font-semibold">
@@ -162,10 +161,10 @@ export default function ModePanel({
             <span className="label">Remarque (facultatif)</span>
             <input className="input" value={state.note} onChange={(event) => setState((current) => ({ ...current, note: event.target.value }))} />
           </label>
-          {/* En échange, la barre du bas n'a pas la place du paiement : il se choisit avec le client. */}
-          {mode === "exchange" ? (
+          {/* Vente et échange : le paiement se choisit avec le client. */}
+          {mode === "exchange" || mode === "sale" ? (
             <PaymentChoice
-              label="Moyen de paiement de la différence"
+              label={mode === "sale" ? "Moyen de paiement" : "Moyen de paiement de la différence"}
               value={state.method}
               onChange={(method) => setState((current) => ({ ...current, method }))}
             />

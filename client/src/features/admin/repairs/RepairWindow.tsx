@@ -42,7 +42,7 @@ import {
 } from "./repairsView";
 import Loading from "@/features/admin/ui/Loading";
 import Stepper from "@/features/admin/ui/Stepper";
-import Window, { WindowBody, WindowHead } from "@/features/admin/ui/Window";
+import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 
 // La fenêtre d'une fiche, ouverte au clic sur une ligne de la liste (ou juste après la création), comme celle d'une commande :
 // elle s'ouvre sur l'étape où en est l'appareil, chaque pastille de la frise se regarde, et les boutons n'existent que sur

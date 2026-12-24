@@ -64,6 +64,7 @@ export default function AccessoryDialog({ slug, onClose }: { slug: string | null
           )}
         </div>
       </div>
+      <span className="neon-tube window-tube" aria-hidden="true" />
     </dialog>
   );
 }

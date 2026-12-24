@@ -1,16 +1,14 @@
-/* Toutes les fenêtres du back-office (refaites le 23/12, features/admin/ui/Window.tsx), et la confirmation partagée avec la
-   boutique (components/ui/ConfirmDialog.tsx). Un tube allumé en haut éclaire l'en-tête ; le contenu défile seul, entre le
+/* Toutes les fenêtres du back-office (refaites le 23/12) et du site (24/12) : components/ui/Window.tsx. Un tube allumé en haut éclaire l'en-tête ; le contenu défile seul, entre le
    titre et les boutons. */
 @layer components {
-  .window {
+  /* La lumière des fenêtres, la même sur ce qui leur ressemble (24/12) : la feuille d'une liste, l'achat d'un accessoire, le bloc
+     des filtres. */
+  .window,
+  .picker-panel,
+  .accessory-window,
+  .filter-block {
     --glow: var(--blue);
-    width: min(42rem, calc(100vw - 2rem));
-    max-width: none;
-    max-height: min(calc(100dvh - 2rem), 56rem);
-    padding: 0;
-    overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--glow) 32%, var(--line));
-    border-radius: 24px;
     background:
       radial-gradient(28rem 9rem at 50% -3rem, color-mix(in srgb, var(--glow) 26%, transparent), transparent 75%),
       var(--surface);
@@ -18,6 +16,14 @@
     box-shadow:
       0 40px 90px -30px rgb(0 0 0 / 0.75),
       0 0 60px -22px var(--glow);
+  }
+  .window {
+    width: min(42rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: min(calc(100dvh - 2rem), 56rem);
+    padding: 0;
+    overflow: hidden;
+    border-radius: 24px;
   }
   .window[open] {
     display: flex;
