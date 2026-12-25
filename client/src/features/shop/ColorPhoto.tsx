@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { stagePhoto } from "@/features/home/stageLayout";
@@ -9,8 +9,8 @@ import { request } from "./photosAhead";
 // La photo d'une carte de résultats, sur son socle (24/12, demande de Mehdi) : elle change avec le rond choisi. La nouvelle couleur
 // balaie l'ancienne en un quart de seconde (`color-enters`, color-viewer.css), du côté où l'on va dans les ronds ; elle remplace
 // l'effet d'eau, trop long quand on essaie plusieurs couleurs. L'ancienne photo reste dessous : la carte n'est jamais vide.
-// `index` : le rang de la couleur.
-export default function ColorPhoto({ src, index, sizes }: { src: string; index: number; sizes: string }) {
+// `index` : le rang de la couleur. `children` : ce qui se pose contre la photo (la puce de sa couleur).
+export default function ColorPhoto({ src, index, sizes, children }: { src: string; index: number; sizes: string; children?: ReactNode }) {
   const [photo, setPhoto] = useState<{ src: string; index: number; old: string | null; side: "left" | "right" }>({ src, index, old: null, side: "right" });
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function ColorPhoto({ src, index, sizes }: { src: string; index: 
   // `key` : chaque photo garde son élément. Celle qui arrive devient celle qui reste, sans se recharger.
   const layer = (one: string, className: string) => (
     <div key={one} className={`absolute inset-0 ${className}`} data-side={photo.side}>
-      <ProductImage src={stagePhoto(one)} alt="" sizes={sizes} eager className="" />
+      <ProductImage src={stagePhoto(one, true)} alt="" sizes={sizes} eager className="" />
     </div>
   );
   return (
@@ -41,6 +41,7 @@ export default function ColorPhoto({ src, index, sizes }: { src: string; index: 
         <>
           {photo.old ? layer(photo.old, "color-leaves") : null}
           {layer(photo.src, photo.old ? "color-enters" : "")}
+          {children}
         </>
       }
     />

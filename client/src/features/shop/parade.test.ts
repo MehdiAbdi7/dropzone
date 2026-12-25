@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Match } from "./deviceSearch";
-import { isParade, placeOf, seriesAround } from "./parade";
+import { isParade, placeOf, stepName } from "./parade";
 
 const model = (name: string, brand: string, series: string | null, price = 1): Match => ({
   name,
@@ -32,19 +32,17 @@ describe("placeOf", () => {
   });
 });
 
-describe("seriesAround", () => {
-  it("donne les deux séries d'à côté, par leur premier modèle, dans l'ordre où le tri les fait apparaître", () => {
-    expect(seriesAround(ALL, MAX)).toEqual({ before: null, after: S26 });
-    expect(seriesAround(ALL, S26)).toEqual({ before: MAX, after: AIR });
-    expect(seriesAround(ALL, AIR)).toEqual({ before: S26, after: null });
+// 25/12, idée de Mehdi : une flèche seule ne dit pas où elle mène.
+describe("stepName", () => {
+  const samsung = { name: "Samsung Galaxy S24", maker: "Samsung" };
+
+  it("écrit le modèle voisin sans sa marque, déjà affichée, et garde celle d'une autre marque", () => {
+    expect(stepName({ name: "Samsung Galaxy S24 Ultra", maker: "Samsung" }, samsung)).toBe("Galaxy S24 Ultra");
+    expect(stepName({ name: "Xiaomi 14", maker: "Xiaomi" }, samsung)).toBe("Xiaomi 14");
+    expect(stepName({ name: "iPhone Air", maker: null }, { maker: null })).toBe("iPhone Air");
   });
 
-  it("reste juste au milieu d'une série que le tri a coupée en deux", () => {
-    expect(seriesAround(ALL, PRO)).toEqual({ before: null, after: S26 });
-  });
-
-  it("ne mélange pas deux séries du même nom chez deux marques", () => {
-    const other = model("Autre 18", "honor", "18");
-    expect(seriesAround([MAX, other], MAX)).toEqual({ before: null, after: other });
+  it("raccourcit les pouces, pour que l'année d'un MacBook reste lisible", () => {
+    expect(stepName({ name: "MacBook Pro 15 pouces Intel (2018)", maker: "Apple" }, { maker: "Apple" })).toBe("MacBook Pro 15″ Intel (2018)");
   });
 });

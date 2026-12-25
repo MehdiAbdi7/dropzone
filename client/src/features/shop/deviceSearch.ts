@@ -5,7 +5,7 @@
 import { CONDITION_LABELS } from "@/config/catalog";
 import type { BrandSeries, DeviceOffer, ProductCard, SeriesDevice, ProductKind } from "@/types/api";
 import { type Budget, budgetFrom, budgetSearch, budgetShort, inBudget, nearestOutside } from "./budget";
-import { startColor } from "./cardColors";
+import { sideStart } from "./cardColors";
 import { byVariant } from "./variantViewerRules";
 import { OTHERS, type PickerOption } from "./filterOptions";
 import type { JourneyCondition } from "./journey";
@@ -31,6 +31,12 @@ export type Match = FoundDevice & { stock: DeviceOffer[]; budget: Budget | null 
 
 // On n'en a plus : la Boutique le montre quand même, « Pas disponible » (25/12, demande de Mehdi : on y vient aussi pour regarder).
 export const isSoldOut = ({ stock }: Pick<Match, "stock">) => stock.length === 0;
+
+// Où on l'a, écrit sur la photo du modèle (25/12, demande de Mehdi) ; `null` : épuisé.
+export function availableIn({ stock }: Pick<Match, "stock">): string | null {
+  const states = [stock.some(({ condition }) => condition === "new") ? "en neuf" : null, stock.some(({ condition }) => condition === "refurbished") ? "en occasion" : null].filter(Boolean);
+  return states.length > 0 ? `Disponible ${states.join(" et ")}` : null;
+}
 
 export const conditionFrom = (step: string | null): JourneyCondition | null => (["new", "refurbished"] as const).find((state) => STATE_STEPS[state] === step) ?? null;
 
@@ -92,13 +98,13 @@ export function allDevices(groups: BrandSeries[], others: Pick<ProductCard, "nam
 
 export const hasUsages = (devices: FoundDevice[]) => devices.some((device) => device.usage);
 
-// Les prix écrits sur la carte d'un appareil quand elle arrive, un par état : le moins cher de sa couleur de départ, ou de toutes
-// quand elle n'a pas de ronds.
-function shownPrices(device: Match): number[] {
-  const color = device.allColors ? null : startColor(device);
-  const own = device.offers.filter((offer) => color === null || offer.options.Couleur === color);
-  return (["new", "refurbished"] as const).flatMap((state) => own.find((offer) => offer.condition === state)?.price ?? []);
-}
+// Les prix écrits sur la carte d'un appareil quand elle arrive, un par état : le moins cher de la couleur de départ de cet état, ou de
+// toutes quand elle n'a pas de ronds.
+const shownPrices = (device: Match): number[] =>
+  (["new", "refurbished"] as const).flatMap((state) => {
+    const color = device.allColors ? null : sideStart(device, state);
+    return device.offers.find((offer) => offer.condition === state && (color === null || offer.options.Couleur === color))?.price ?? [];
+  });
 
 // Les appareils qui répondent, avec leurs seules offres dans cet état et ce budget, de la moins chère à la plus chère. Le tri par prix
 // suit ce qu'on lit (24/12, remarque de Mehdi) : du plus cher au moins cher, le plus haut des deux prix de la carte ; dans l'autre sens,

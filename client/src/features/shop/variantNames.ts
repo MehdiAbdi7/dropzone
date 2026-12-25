@@ -11,39 +11,18 @@ export function nameUnits(units: { options: Record<string, string> }[]): { bySto
   return { byStorage, labels: byStorage ? storages : units.map((_, index) => `Variante ${index + 1}`) };
 }
 
-const several = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
-
-// Ce qui décrit un appareil, puis ce qui explique qu'une occasion soit moins chère. Ce qu'on ne sait pas n'est pas écrit : « Aucun
-// défaut » demande un appareil noté, sans défaut ni pièce changée (« trompeur » sinon, remarque de Mehdi).
-const stateOf = ({ battery, grade, defects = 0, parts = 0, withBox }: DeviceOffer): string[] => [
-  ...(battery ? [`Batterie ${battery} %`] : []),
-  ...(grade === undefined ? [] : [`État ${grade}/10`]),
-  ...(grade !== undefined && defects + parts === 0 ? ["Aucun défaut"] : []),
-  ...(withBox ? ["Avec sa boîte"] : []),
-];
-const factsOf = (offer: DeviceOffer, kind: ProductKind): string[] => [...arrivalChips({ arrivalOptions: offer.options }, kind), ...stateOf(offer)];
-const alertsOf = ({ defects = 0, parts = 0, limitations = [] }: DeviceOffer): string[] => [
-  ...(parts > 0 ? [`${several(parts, "pièce")} ${parts > 1 ? "changées" : "changée"}`] : []),
-  ...(defects > 0 ? [several(defects, "défaut")] : []),
-  ...limitations,
-];
-
-// Ce que la carte écrit de l'appareil choisi (24/12, demande de Mehdi). Seul : sa description. Parmi plusieurs : seulement ce qui le
-// distingue des autres, et que sa puce ne dit pas déjà ; la RAM n'apparaît que là, quand elle diffère. Un défaut, une pièce changée ou
-// une limitation se lit toujours, même quand les autres l'ont aussi.
-export function unitChips(chosen: Choice, choices: Choice[], kind: ProductKind): string[] {
-  const { offer, label } = chosen;
-  if (choices.length < 2) return [...factsOf(offer, kind), ...alertsOf(offer)];
-  const ram = choices.every(({ offer: { options } }) => options.RAM);
-  const facts = (one: DeviceOffer) => [...factsOf(one, kind), ...(ram ? [`RAM ${one.options.RAM}`] : [])];
-  const own = facts(offer).filter((fact) => fact !== label && !choices.every((other) => facts(other.offer).includes(fact)));
-  return [...own, ...alertsOf(offer)];
+// Ce que la carte écrit du neuf choisi (24/12, demande de Mehdi). Seul : sa description. Parmi plusieurs : seulement ce qui le distingue
+// des autres, et que sa puce ne dit pas déjà ; la RAM n'apparaît que là, quand elle diffère. Une limitation se lit toujours.
+export function unitChips({ offer, label }: Choice, choices: Choice[], kind: ProductKind): string[] {
+  const ram = choices.length > 1 && choices.every(({ offer: { options } }) => options.RAM);
+  const facts = ({ options }: DeviceOffer) => [...arrivalChips({ arrivalOptions: options }, kind), ...(ram ? [`RAM ${options.RAM}`] : [])];
+  const own = facts(offer).filter((fact) => choices.length < 2 || (fact !== label && !choices.every((other) => facts(other.offer).includes(fact))));
+  return [...own, ...(offer.limitations ?? [])];
 }
 
-// Un PC ou une tablette (24/12, demandes de Mehdi) : on choisit sa configuration, pas sa couleur. Elle s'écrit en entier sous la photo ; les puces ne
-// disent plus que l'état d'une occasion. Le neuf et l'occasion ont les mêmes lignes, celles d'un des appareils du modèle (`stock`) : on
+// Un PC ou une tablette (24/12, demandes de Mehdi) : on choisit sa configuration, pas sa couleur (une puce, sur la carte). Elle s'écrit en entier sous la photo. Le neuf et l'occasion ont les mêmes lignes, celles d'un des appareils du modèle (`stock`) : on
 // les compare d'un coup d'œil, et ce que le Catalogue ne dit pas se voit (`null`). Le clavier, en dernier, ne s'écrit que s'il est connu.
-const CONFIG = ["Processeur", "Carte graphique", "RAM", "Stockage", "Connectivité", "Couleur"];
+const CONFIG = ["Processeur", "Carte graphique", "RAM", "Stockage", "Connectivité"];
 // Ce qu'on compare tient sur la ligne : « NVIDIA GeForce RTX 4060 » sans la marque, « 32Go DDR5 5600 MT/s » et « 512 Go SSD » réduits à
 // leur taille. La fiche garde le détail.
 const shorter = (value: string) =>
@@ -59,4 +38,3 @@ export function configOf(offer: DeviceOffer, stock: DeviceOffer[], kind: Product
   const shown = CONFIG.filter((key) => NEEDED[kind]?.includes(key) || stock.some((one) => networked(one)[key]));
   return [...shown.map((key): [string, string | null] => [key, options[key] ? shorter(options[key]) : null]), ...(options.Clavier ? [["Clavier", options.Clavier] satisfies [string, string]] : [])];
 }
-export const stateChips = (offer: DeviceOffer): string[] => [...stateOf(offer), ...alertsOf(offer)];

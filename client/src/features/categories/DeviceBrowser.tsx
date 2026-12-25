@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import type { Palette } from "@/config/colors";
 import type { CategoryOption } from "@/features/shop/categoryOptions";
 import ChoiceHelp from "@/features/shop/ChoiceHelp";
-import { ALL_SERIES, allDevices, askedSearch, brandOptions, findDevices, nextSearch, type FoundDevice, type Match, type Need, NO_NEED, type Search, searchQuery, seriesOptions, settle } from "@/features/shop/deviceSearch";
+import { ALL_SERIES, allDevices, askedSearch, brandOptions, findDevices, nextSearch, type FoundDevice, type Need, NO_NEED, type Search, searchQuery, seriesOptions, settle } from "@/features/shop/deviceSearch";
 import { OTHERS } from "@/features/shop/filterOptions";
 import FilterPicker from "@/features/shop/FilterPicker";
 import { isParade, placeOf } from "@/features/shop/parade";
@@ -27,7 +27,7 @@ function setTabTitle(parts: string[]) {
 // côté (deviceSearch.ts). C'est la seule page entre le choix de la catégorie et la fiche d'un appareil.
 // Tous les appareils sont déjà là (`GET /series`, lu par la page) : un filtre change ce qu'on voit sur place, sans recharger. Tout vit
 // dans l'adresse (`/boutique/smartphones/samsung?etat=neuf`) : un lien copié rouvre la même chose, « précédent » la défait. Une série
-// choisie garde les flèches chez elle ; les boutons du bas ouvrent ses voisines.
+// choisie garde les boutons « précédent » et « suivant » chez elle.
 export default function DeviceBrowser({
   category,
   categories,
@@ -77,13 +77,7 @@ export default function DeviceBrowser({
   // Un filtre change : on repart de la première page ; la marque et la série choisies restent si elles ont de quoi répondre.
   const change = (part: Partial<Search>) => show(nextSearch(groups, devices, search, part));
   // Une page tournée remplace l'adresse : « précédent » défait le dernier filtre, pas chaque page.
-  const turn = (next: number, among = search) => window.history.replaceState(null, "", address(among, next));
-  // Les boutons du bas choisissent une série, comme son filtre : les flèches restent chez elle. Celle qui était choisie laisse sa place.
-  function openSeries(first: Match) {
-    const next = { ...search, brand: first.brand, series: first.series };
-    if (search.series) turn(1, next);
-    else show(next);
-  }
+  const turn = (next: number) => window.history.replaceState(null, "", address(search, next));
 
   const brandField = <FilterPicker label="Marque" emptyText="Toutes les marques" options={brands} value={search.brand} clearable onChange={(brand) => change({ brand })} />;
   // Le titre de l'onglet suit la marque : la page ne se recharge pas, Next ne le recalcule pas.
@@ -107,7 +101,7 @@ export default function DeviceBrowser({
               onClear={() => show({ ...NO_NEED, brand: search.brand })}
               brandField={brandField}
             />
-            <DeviceResults category={category} palette={palette} found={found} all={all} devices={devices} search={search} seriesName={seriesName} chosenSeries={groups.find((one) => one.brand.slug === search.brand)?.series.find((one) => one.slug === search.series)?.name} page={page} from={address(search, page)} onPage={(next) => turn(next)} onSeries={openSeries} onFilter={change} />
+            <DeviceResults category={category} palette={palette} found={found} all={all} devices={devices} search={search} seriesName={seriesName} chosenSeries={groups.find((one) => one.brand.slug === search.brand)?.series.find((one) => one.slug === search.series)?.name} page={page} from={address(search, page)} onPage={turn} onFilter={change} />
           </>
         ) : (
           <p className="card p-6 lg:col-span-2">Aucun appareil de cette catégorie pour le moment.</p>

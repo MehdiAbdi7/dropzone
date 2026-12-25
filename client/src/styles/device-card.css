@@ -10,6 +10,7 @@
   }
   .device-body {
     position: relative;
+    container-type: inline-size;
     display: flex;
     min-width: 0;
     flex: 1;
@@ -149,6 +150,14 @@
     padding-top: 0.375rem;
     border-top: 1px solid var(--line);
   }
+  /* À sa vraie taille à côté des autres (25/12, idée de Mehdi ; realSize.ts), toujours posé sur le socle. Par sa largeur et sa hauteur,
+     pas par `scale` : Chrome redessinait la photo en flou. `!important` : next/image écrit les siennes sur l'élément. */
+  :is(.moment, .device-card) .stand-photo img {
+    inset: auto auto 0 calc(50% * (1 - var(--size, 1))) !important;
+    width: calc(100% * var(--size, 1)) !important;
+    max-width: none;
+    height: calc(100% * var(--size, 1)) !important;
+  }
   /* On l'a, mais pas dans ce budget : le côté reste allumé, cette étiquette verte dit pourquoi il est là (24/12, demande de Mehdi :
      ne pas le confondre avec un appareil qu'on n'a pas). */
   .budget-note {
@@ -156,7 +165,6 @@
     width: fit-content;
     align-items: center;
     gap: 0.3125rem;
-    margin: 0.25rem auto 0.125rem;
     padding: 0.125rem 0.5rem;
     border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
     border-radius: 0.75rem;
@@ -176,17 +184,36 @@
     align-items: center;
     gap: 0.375rem;
   }
+  .device-colors {
+    --dot: 20px;
+    /* Le nombre de variantes dépasse du rond : l'écart lui laisse sa place, et se resserre pour que six ronds tiennent sur une ligne. */
+    --dot-gap: clamp(4px, calc((100cqi - 6 * var(--dot) - 16px) / 5), 11px);
+  }
   .device-colors .viewer-dots {
     position: relative;
     z-index: 3;
     justify-content: center;
-    gap: 8px 10px;
+    gap: 9px var(--dot-gap);
     margin: 0;
-    padding-block: 3px;
+    padding-block: 5px 3px;
+  }
+  /* Sept ou huit couleurs : des ronds un peu plus petits, sur la même ligne (25/12) ; une deuxième ligne prenait la place de la photo. */
+  .device-colors:has(> .viewer-dots > :nth-child(7)) {
+    --dot: clamp(12px, calc((100cqi - 65px) / 8), 20px);
+    --dot-gap: clamp(4px, calc((100cqi - 8 * var(--dot) - 16px) / 7), 11px);
   }
   .device-colors .viewer-dot {
-    width: 20px;
-    height: 20px;
+    width: var(--dot);
+    height: var(--dot);
+  }
+  .device-colors .viewer-dot-count {
+    top: -7px;
+    right: -8px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    font-size: 0.625rem;
+    line-height: 14px;
   }
   .device-colors .viewer-dot::before {
     content: "";
@@ -198,24 +225,31 @@
     box-shadow: 0 0 0 2px rgb(51 88 255 / 0.8);
   }
 
-  /* On n'en a pas dans cette couleur : l'étiquette à la place des puces, puis la couleur qu'on a, à la place du prix et du bouton. */
+  /* « Disponible » en vert, « Pas disponible » en rouge, à la même place (25/12, demande de Mehdi : le dire dans les deux cas). On n'en a
+     pas dans cette couleur : dessous, la couleur qu'on a, à la place du prix et du bouton. */
   .sold-out {
+    --tone: var(--red);
+  }
+  .in-stock {
+    --tone: var(--green);
+  }
+  :is(.sold-out, .in-stock) {
     display: flex;
     align-items: center;
     gap: 0.3125rem;
     margin-top: 2px;
     padding: 0.125rem 0.625rem;
-    border: 1px solid color-mix(in srgb, var(--red) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
     border-radius: 99px;
-    background: color-mix(in srgb, var(--red) 12%, transparent);
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
   }
-  .sold-out > svg {
+  :is(.sold-out, .in-stock) > svg {
     flex: none;
-    color: var(--red);
+    color: var(--tone);
   }
   .sold-out-note {
     font-size: 0.75rem;
@@ -291,15 +325,9 @@
     .device-card .device-body {
       gap: 0.1875rem;
     }
-    .device-card .device-colors {
+    .device-colors {
+      --dot: 16px;
       gap: 0.25rem;
-    }
-    .device-card .device-colors .viewer-dots {
-      gap: 6px 5px;
-    }
-    .device-card .device-colors .viewer-dot {
-      width: 16px;
-      height: 16px;
     }
   }
   @media (max-width: 639px) {
@@ -308,23 +336,14 @@
     }
   }
 
-  /* La carte double : le modèle et ses couleurs en haut, communs aux deux moitiés, puis neuf à gauche et occasion à droite. Le même
-     fond que les autres cartes, sans trait ni lueur entre les deux (24/12, demande de Mehdi). */
+  /* La carte double : neuf à gauche et occasion à droite, chacun avec ses ronds de couleur (25/12, demande de Mehdi). Le même fond que
+     les autres cartes, sans trait ni lueur entre les deux (24/12, demande de Mehdi). `data-dots` : un PC n'a pas de ronds. */
   .device-duo {
     display: grid;
     width: 100%;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     overflow: clip;
-  }
-  .duo-head {
-    display: flex;
-    grid-column: 1 / -1;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.625rem 0.75rem 0;
-    text-align: center;
   }
   .duo-side {
     position: relative;
@@ -341,20 +360,44 @@
     }
   }
 
-  /* Sans ronds de couleur (un PC), pas d'en-tête : la photo commence en haut. Elle est large : elle s'arrête avant la flèche. */
-  .shop-panel .device-duo:not(:has(> .duo-head)) {
-    grid-template-rows: minmax(0, 1fr) auto;
+  /* Les deux côtés partagent leurs lignes : photos, étiquettes et prix sont à la même hauteur, même quand l'un a plus à dire (25/12,
+     demande de Mehdi). */
+  @supports (grid-template-rows: subgrid) {
+    .device-duo {
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .duo-side {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
+  /* La couleur montrée, en haut à droite, juste au-dessus de l'appareil quelle que soit sa taille (25/12, demandes de Mehdi : rien sur la
+     photo, et la puce restait loin d'elle sur grand écran). */
+  .color-chip {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% * var(--size, 1) + 0.25rem);
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    font-size: 0.7rem;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* La photo d'un PC est large : elle s'arrête avant la flèche. */
   @media (min-width: 768px) {
-    .shop-panel .device-duo:not(:has(> .duo-head)) .card-photo {
+    .shop-panel .device-duo:not([data-dots]) .card-photo {
       padding-inline: 0.75rem;
     }
   }
   /* La configuration d'un PC (24/12, demandes de Mehdi) : une ligne par caractéristique, les mêmes pour le neuf et l'occasion. Étroite,
      le processeur et la carte graphique se passent de leur nom, sauf quand on ne les connaît pas. */
-  .device-duo .device-body {
-    container-type: inline-size;
-  }
   .device-config {
     display: grid;
     width: 100%;

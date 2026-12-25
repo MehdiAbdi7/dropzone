@@ -54,9 +54,10 @@ export const DEAL_SLOTS: { slot: keyof StagePhotos["deal"]; label: string; box: 
 
 // Une photo du gérant, sans le vide transparent qui l'entoure souvent après un détourage :
 // Cloudinary le coupe à l'affichage (`e_trim`), l'objet remplit alors sa case. Les dessins
-// et les autres adresses restent tels quels.
-export function stagePhoto(url: string): string {
-  return url.startsWith("https://res.cloudinary.com/") ? url.replace("/image/upload/", "/image/upload/e_trim/") : url;
+// et les autres adresses restent tels quels. `sharp` (25/12, demande de Mehdi) : une photo montrée en petit. Le navigateur la réduit
+// en l'adoucissant ; Cloudinary accentue donc ses détails avant. Jamais en grand, où cela se verrait.
+export function stagePhoto(url: string, sharp = false): string {
+  return url.startsWith("https://res.cloudinary.com/") ? url.replace("/image/upload/", `/image/upload/e_trim/${sharp ? "e_unsharp_mask:200/" : ""}`) : url;
 }
 
 // La place enregistrée si elle est complète, sinon celle de départ. Les compositions des

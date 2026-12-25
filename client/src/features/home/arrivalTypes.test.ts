@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { ProductCard } from "@/types/api";
-import { ARRIVALS_SHOWN, arrivalsShown } from "./arrivalTypes";
+import { ARRIVALS_SHOWN, arrivalsShown, stripOn } from "./arrivalTypes";
 
 const card = (name: string, inStock = true, brand: string | null = null) => ({ name, inStock, brand }) as ProductCard;
 const names = (cards: ProductCard[]) => arrivalsShown(cards).map(({ name }) => name);
+
+// 25/12, signalé par Mehdi : avec quatre tablettes en stock, l'onglet Tablettes ne défilait plus.
+describe("stripOn", () => {
+  it("fait défiler dès quatre appareils partout, et dès trois sur téléphone", () => {
+    expect([1, 2, 3, 4, 12].map(stripOn)).toEqual(["nowhere", "nowhere", "phone", "everywhere", "everywhere"]);
+  });
+});
 
 describe("arrivalsShown", () => {
   it("écarte les copies, quelle que soit l'écriture, et garde l'original", () => {

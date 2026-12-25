@@ -28,8 +28,8 @@ export default function ResultsTitle({ current, categories }: { current: { name:
       <h2>
         <button type="button" className="results-category" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           {(current.kind && SHORT[current.kind]) ?? current.name}
-          <span className="journey-back">
-            <ChevronDownIcon size={18} aria-hidden="true" />
+          <span className="results-chevron">
+            <ChevronDownIcon size={16} aria-hidden="true" />
             <span className="sr-only">Changer de catégorie</span>
           </span>
         </button>

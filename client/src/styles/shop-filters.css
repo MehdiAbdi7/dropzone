@@ -77,20 +77,29 @@
   .results-category {
     display: flex;
     max-width: 100%;
+    /* La hauteur du bouton retour : tout le nom se touche, pas seulement la petite flèche. */
+    min-height: 2.5rem;
     align-items: center;
-    gap: 0.625rem;
+    gap: 0.5rem;
     font: inherit;
     font-size: clamp(1.125rem, 5.4vw, 1.5rem);
     line-height: 1.2;
     text-align: start;
     cursor: pointer;
   }
-  .results-category > .journey-back {
-    border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+  /* Plus petite que le bouton retour, et sans contour (25/12, remarque de Mehdi) : à taille égale, son cercle bleu paraissait plus gros. */
+  .results-chevron {
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--blue-soft);
     color: var(--blue-ink);
     transition: background-color 0.2s, color 0.2s;
   }
-  .results-category:hover > .journey-back {
+  .results-category:hover > .results-chevron {
     background: var(--blue);
     color: var(--on-brand);
   }
@@ -572,6 +581,64 @@
       font-size: clamp(0.6875rem, 3.2vw, 0.8125rem);
     }
   }
+  /* Téléphone (25/12, remarque de Mehdi : les filtres étaient plus gros que les produits) : le titre de la page, celui de la catégorie et
+     les filtres à l'échelle des cartes, dessous. Leur fenêtre garde ses grands boutons. */
+  @media (max-width: 639px) {
+    .results-intro:has(~ .shop-panel) h1 {
+      font-size: 1.375rem !important;
+    }
+    .results-intro:has(~ .shop-panel) > p {
+      margin-top: 0;
+      font-size: 0.8125rem;
+      line-height: 1.25rem;
+    }
+    .shop-panel {
+      padding-top: 0.625rem;
+    }
+    .shop-panel > .results-title {
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .shop-panel > .results-title .journey-back {
+      width: 2rem;
+      height: 2rem;
+      min-width: 0;
+      min-height: 0;
+    }
+    .shop-panel .results-category {
+      min-height: 2rem;
+      font-size: 1.0625rem;
+    }
+    .shop-panel .filters-bar {
+      gap: 6px;
+      margin-bottom: 0.5rem;
+      padding: 6px;
+      border-radius: 18px;
+    }
+    .shop-panel .filters-bar > .filters-bar-open,
+    .shop-panel .filters-bar > .filter-picker > .filter-trigger {
+      min-height: 36px;
+      font-size: 0.75rem;
+    }
+    .shop-panel .filters-bar .segmented > button {
+      min-height: 32px;
+      font-size: clamp(0.625rem, 2.9vw, 0.75rem);
+    }
+    .filters-bar-count {
+      min-width: 18px;
+      height: 18px;
+      font-size: 0.6875rem;
+    }
+    .shop-panel .filters-chips {
+      gap: 6px;
+      margin-bottom: 0.5rem;
+    }
+    .filters-chips :is(.chip, .filter-clear) {
+      min-height: 30px;
+      padding-block: 0;
+      font-size: 0.75rem;
+    }
+  }
   /* Tant que la place est comptée, le nom du champ s'efface : « Tous les usages » dit déjà de quoi il parle. */
   @media (max-width: 1199px) {
     .filters-capsule .filter-label {
@@ -688,14 +755,15 @@
     }
     /* La hauteur du bloc des produits (24/12, demandes de Mehdi) : ce que la fenêtre laisse sous le titre, pour que tout tienne à l'écran
        dès l'arrivée. La même pour tous les modèles et tous les filtres : rien ne grandit ni ne rétrécit quand on en change.
-       `--intro` : ce que le titre de la page rend sur un écran bas. */
+       `--intro` : ce que le titre de la page rend sur un écran bas. Il reste toujours un peu d'air sous le grand bloc (25/12, demande
+       de Mehdi : rien ne dépasse). */
     .shop-results {
-      --block-h: clamp(24rem, 100svh - 14.75rem + var(--intro, 0px), 41rem);
+      --block-h: clamp(20rem, 100svh - 15.25rem + var(--intro, 0px), var(--most, 41rem));
     }
     .filters-always ~ .shop-results {
-      --block-h: clamp(23.25rem, 100svh - 18rem + var(--intro, 0px), 41rem);
+      --block-h: clamp(18rem, 100svh - 18.75rem + var(--intro, 0px), var(--most, 41rem));
     }
-    /* Quatre cartes : moins la ligne des pages, plus la place que prend le bouton des séries. Leurs photos prennent ce que le texte
+    /* Quatre cartes : moins la ligne des pages, plus la place que prennent les boutons des modèles. Leurs photos prennent ce que le texte
        laisse. */
     .shop-panel .product-slides > ul {
       height: calc(var(--block-h) - 1.875rem);
@@ -783,6 +851,9 @@
   }
   /* Un écran d'ordinateur portable : le bloc se resserre à la hauteur des cartes, et toute la section tient à l'écran. */
   @media (min-width: 1024px) and (max-height: 53rem) {
+    .shop-results {
+      --intro: 0.5rem;
+    }
     .results-intro {
       margin-top: -0.5rem;
     }
@@ -811,10 +882,16 @@
     }
   }
   /* Plus bas encore (un petit portable, une fenêtre réduite) : le titre et sa phrase sur une ligne, les filtres plus serrés. Tout le bloc
-     tient à l'écran dès l'arrivée (24/12, demande de Mehdi). */
-  @media (min-width: 1024px) and (max-height: 46rem) {
+     tient à l'écran dès l'arrivée (24/12, demande de Mehdi). 48rem : plus haut, les filtres ordinaires tiennent (25/12 : entre 46 et
+     48rem, ils poussaient le bas du bloc hors de l'écran). */
+  @media (min-width: 1024px) and (max-height: 48rem) {
     .shop-results {
-      --intro: 3.375rem;
+      --intro: 3.875rem;
+      /* Sans remplir toute la fenêtre : les photos devenaient trop grandes (25/12, remarque de Mehdi). */
+      --most: 33rem;
+    }
+    .filters-always ~ .shop-results {
+      --most: 29.5rem;
     }
     .results-intro {
       display: flex;
@@ -842,6 +919,24 @@
     }
     .filter-block .segmented > button {
       min-height: 32px;
+    }
+  }
+  /* Une fenêtre très basse (un petit portable avec la barre des favoris) : la place va aux filtres et aux produits. « Boutique » reste
+     dans le menu, et les choix se passent de « État » et « Tri » (25/12, demande de Mehdi : rien ne dépasse). */
+  @media (min-width: 1024px) and (max-height: 41rem) {
+    .shop-results {
+      --intro: 6.375rem;
+    }
+    :is(.results-intro, .filter-block .filter-group:has(> .segmented) > .filter-group-head) {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: 0 !important;
+      clip-path: inset(50%);
+    }
+    .filter-block-head {
+      margin-bottom: 12px;
     }
   }
 }

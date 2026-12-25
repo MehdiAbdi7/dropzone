@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceOffer } from "@/types/api";
 import { type Budget, inBudget } from "./budget";
-import { cardColors, sideOf, startColor, statesOf } from "./cardColors";
+import { cardColors, sideOf, sideStart, startColor, statesOf } from "./cardColors";
 import type { Match } from "./deviceSearch";
 
 const offer = (condition: DeviceOffer["condition"], price: number, color?: string): DeviceOffer => ({ condition, price, reference: `${condition}-${price}-${color}`, options: color ? { Couleur: color } : {} });
@@ -30,24 +30,61 @@ describe("les états montrés", () => {
 describe("un modèle qu'on n'a plus", () => {
   it("montre sa première couleur, toutes ses couleurs barrées", () => {
     expect(startColor(phone([]))).toBe("Noir");
-    expect(cardColors(phone([]), both).every(({ off }) => off)).toBe(true);
+    expect(both.map((state) => sideStart(phone([]), state))).toEqual(["Noir", "Noir"]);
+    expect(both.every((state) => cardColors(phone([]), state).every(({ off, count }) => off && count === 0))).toBe(true);
   });
 });
 
-describe("les ronds", () => {
-  const crossed = (match: Match, states = both) => cardColors(match, states).filter(({ off }) => off).map(({ name }) => name);
+// 25/12, demande de Mehdi : chaque côté a ses propres ronds, avec le nombre de variantes de chaque couleur.
+describe("les ronds d'un état", () => {
+  const crossed = (match: Match, state: DeviceOffer["condition"]) => cardColors(match, state).filter(({ off }) => off).map(({ name }) => name);
 
-  it("montrent toutes les couleurs du modèle, et barrent celles qu'on n'a pas", () => {
-    expect(cardColors(phone(stock), both).map(({ name }) => name)).toEqual(["Noir", "Argent", "Glacier", "Burgundy"]);
-    expect(crossed(phone(stock))).toEqual(["Glacier"]);
-  });
-
-  it("suivent l'état choisi : une couleur seulement neuve est barrée en occasion", () => {
-    expect(crossed(phone(stock), ["refurbished"])).toEqual(["Argent", "Glacier", "Burgundy"]);
+  it("montrent toutes les couleurs du modèle, et barrent celles qu'on n'a pas dans cet état", () => {
+    expect(both.map((state) => cardColors(phone(stock), state).map(({ name }) => name))).toEqual([["Noir", "Argent", "Glacier", "Burgundy"], ["Noir", "Argent", "Glacier", "Burgundy"]]);
+    expect(crossed(phone(stock), "new")).toEqual(["Glacier"]);
+    expect(crossed(phone(stock), "refurbished")).toEqual(["Argent", "Glacier", "Burgundy"]);
   });
 
   it("ne barrent pas une couleur en stock mais hors du budget", () => {
-    expect(crossed(phone(stock, upTo(400_000)))).toEqual(["Glacier"]);
+    expect(crossed(phone(stock, upTo(400_000)), "new")).toEqual(["Glacier"]);
+  });
+
+  it("disent combien de variantes on a, comme sur la page du produit : deux occasions pareilles comptent pour deux", () => {
+    const black = offer("refurbished", 390_000, "Noir");
+    const match = phone([...stock, black, { ...black, reference: "la-meme" }]);
+    expect(cardColors(match, "refurbished").map(({ count }) => count)).toEqual([3, 0, 0, 0]);
+    expect(cardColors(match, "new").map(({ count }) => count)).toEqual([1, 1, 0, 1]);
+  });
+
+  // 25/12, remarque de Mehdi : l'iPhone 16e disait « 2 » à côté d'un seul prix, l'autre était hors du budget choisi.
+  it("avec un budget, ne comptent que ce qui y rentre : le même nombre que le prix ; tout dépasse, on compte tout", () => {
+    const match = (budget: Budget) => phone([offer("refurbished", 84_500, "Noir"), offer("refurbished", 112_000, "Noir")], budget);
+    const seen = (budget: Budget) => [cardColors(match(budget), "refurbished")[0].count, sideOf(match(budget), "Noir", "refurbished").from];
+    expect(seen({ min: 100_000, max: 200_000 })).toEqual([1, false]);
+    expect(seen(upTo(200_000))).toEqual([2, true]);
+    expect(seen(upTo(50_000))).toEqual([2, true]);
+  });
+});
+
+describe("la couleur de départ de chaque côté", () => {
+  it("est celle du modèle quand le côté l'a", () => {
+    expect(both.map((state) => sideStart(phone(stock), state))).toEqual(["Noir", "Noir"]);
+  });
+
+  it("sinon une couleur qu'il a, pour ne pas s'ouvrir sur « Pas disponible »", () => {
+    expect(both.map((state) => sideStart(phone([offer("new", 200_000, "Noir"), offer("refurbished", 150_000, "Argent")]), state))).toEqual(["Noir", "Argent"]);
+  });
+
+  // 25/12, demande de Mehdi : le « Dès » de la carte est le prix le plus bas du modèle, le tri par prix s'y fie.
+  it("la moins chère de son état, même si une autre a aussi le neuf ; au même prix, celle du modèle", () => {
+    const both = (cheap: number) => phone([offer("refurbished", cheap, "Argent"), offer("refurbished", 150_000, "Noir"), offer("new", 200_000, "Noir")]);
+    expect(sideStart(both(100_000), "refurbished")).toBe("Argent");
+    expect(sideStart(both(100_000), "new")).toBe("Noir");
+    expect(sideStart(both(150_000), "refurbished")).toBe("Noir");
+  });
+
+  it("un côté qui n'a rien garde celle du modèle", () => {
+    expect(sideStart(phone([offer("new", 200_000, "Burgundy")]), "refurbished")).toBe("Burgundy");
   });
 });
 
@@ -105,7 +142,7 @@ describe("chaque côté de la carte", () => {
 });
 
 describe("plusieurs variantes de la même couleur dans le même état", () => {
-  const unit = (condition: DeviceOffer["condition"], price: number, options: Record<string, string>, battery?: number): DeviceOffer => ({ condition, price, reference: `V-${price}`, options: { Couleur: "Noir", ...options }, battery });
+  const unit = (condition: DeviceOffer["condition"], price: number, options: Record<string, string>): DeviceOffer => ({ condition, price, reference: `V-${price}`, options: { Couleur: "Noir", ...options } });
   const choices = (...units: DeviceOffer[]) => {
     const { byStorage, choices: list } = sideOf(phone(units), "Noir", units[0].condition);
     return [byStorage, list.map(({ label, offer: one }) => `${label} : ${one.price}`)];
@@ -113,13 +150,33 @@ describe("plusieurs variantes de la même couleur dans le même état", () => {
 
   it("un 256 et un 512 Go se choisissent sur la carte, chacun à son prix", () => {
     expect(choices(unit("new", 335_000, { Stockage: "256 Go", RAM: "12 Go" }), unit("new", 355_000, { Stockage: "512 Go", RAM: "12 Go" }))).toEqual([true, ["256 Go : 335000", "512 Go : 355000"]]);
-    expect(choices(unit("refurbished", 99_000, { Stockage: "256 Go" }), unit("refurbished", 109_000, { Stockage: "512 Go" }))).toEqual([true, ["256 Go : 99000", "512 Go : 109000"]]);
   });
 
-  it("deux occasions que rien ne distingue ne font qu'un choix ; à un autre prix, deux", () => {
-    const one = unit("refurbished", 209_000, { Stockage: "512 Go" });
-    expect(choices(one, { ...one, reference: "V-2" })).toEqual([false, [expect.stringContaining("209000")]]);
-    expect(choices(one, { ...one, price: 215_000 })).toEqual([false, ["Variante 1 : 209000", "Variante 2 : 215000"]]);
+  // 25/12, demande de Mehdi : le détail de chaque occasion est sur la fiche, la carte dit « Dès » et le prix le plus bas.
+  it("des occasions ne se choisissent pas sur la carte : « Dès » la moins chère", () => {
+    const side = (budget: Budget | null, ...prices: number[]) => {
+      const { choices: list, from } = sideOf(phone(prices.map((price) => unit("refurbished", price, { Stockage: "256 Go" })), budget), "Noir", "refurbished");
+      return [from, list.map(({ offer: one }) => one.price)];
+    };
+    expect(side(null, 215_000, 209_000)).toEqual([true, [209_000]]);
+    expect(side(null, 209_000, 209_000)).toEqual([true, [209_000]]);
+    expect(side(null, 209_000)).toEqual([false, [209_000]]);
+    // Une seule dans le budget : son prix, sans « Dès ».
+    expect(side(upTo(210_000), 209_000, 215_000)).toEqual([false, [209_000]]);
+    expect(side(null)).toEqual([false, []]);
+  });
+
+  it("les stockages des occasions tiennent en une étiquette, du plus petit au plus grand", () => {
+    const storage = (...storages: (string | undefined)[]) => sideOf(phone(storages.map((Stockage, index) => unit("refurbished", 50_000 + index, Stockage ? { Stockage } : {}))), "Noir", "refurbished").storage;
+    expect([storage("256 Go"), storage("256 Go", "128 Go", "128 Go"), storage("1 To", "256 Go", "512 Go"), storage("128 Go", undefined)]).toEqual(["256 Go", "128 à 256 Go", "256 Go à 1 To", "128 Go"]);
+    // Aucun ne le dit : la carte pose la question, le back-office la règle.
+    expect(storage(undefined)).toBe("Stockage ?");
+    // Un neuf se choisit : son stockage est celui de la variante choisie.
+    expect(sideOf(phone([unit("new", 1, { Stockage: "256 Go" })]), "Noir", "new").storage).toBeNull();
+  });
+
+  it("deux neufs se choisissent sur la carte : pas de « Dès »", () => {
+    expect(sideOf(phone([unit("new", 1, { Stockage: "256 Go" }), unit("new", 2, { Stockage: "512 Go" })]), "Noir", "new").from).toBe(false);
   });
 
   it("deux neufs identiques à deux prix ne font qu'un choix, le moins cher", () => {

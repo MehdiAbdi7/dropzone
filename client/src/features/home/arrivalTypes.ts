@@ -16,6 +16,10 @@ export type ArrivalType = {
 export const ARRIVALS_SHOWN = 12;
 const SHOWN_PER_SUBCATEGORY = 3;
 
+// Où la bande défile (25/12). Elle tourne en boucle : avec trop peu d'appareils, le même se verrait deux fois à l'écran. Un téléphone
+// en montre deux et un bout du troisième, un ordinateur quatre. Là où elle ne défile pas : la grille.
+export const stripOn = (count: number): "everywhere" | "phone" | "nowhere" => (count >= 4 ? "everywhere" : count === 3 ? "phone" : "nowhere");
+
 // Un appareil : une carte par article en stock, du dernier arrivé au plus ancien (12/11).
 const devicePath = (slug: string) =>
   `/products?sort=arrivages&appareils=1&enstock=1&limit=${ARRIVALS_SHOWN}&category=${slug}`;

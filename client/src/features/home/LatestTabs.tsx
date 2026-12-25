@@ -7,7 +7,7 @@ import type { Palette } from "@/config/colors";
 import ProductGrid from "@/features/products/ProductGrid";
 import type { ProductCard } from "@/types/api";
 import ArrivalsCarousel from "./ArrivalsCarousel";
-import type { ArrivalType } from "./arrivalTypes";
+import { type ArrivalType, stripOn } from "./arrivalTypes";
 
 // `memo` : quand seul l'onglet change de couleur, les 36 cartes de la bande ne sont pas recalculées.
 const Strip = memo(ArrivalsCarousel);
@@ -24,6 +24,7 @@ export default function LatestTabs({ groups, palette }: { groups: ArrivalGroup[]
   // 36 cartes avant de montrer quoi que ce soit : on croyait que le toucher n'avait pas marché. Si on change encore d'avis
   // pendant ce temps, React abandonne la bande en cours et prépare la dernière demandée.
   const group = useDeferredValue(current);
+  const strip = stripOn(group.products.length);
 
   return (
     <div className="space-y-6">
@@ -44,13 +45,17 @@ export default function LatestTabs({ groups, palette }: { groups: ArrivalGroup[]
           ))}
         </div>
       ) : null}
-      {/* `key` : un autre type repart du début, avec sa propre boucle.
-          Avec trop peu d'appareils, la boucle montrerait le même plusieurs fois côte à côte : la grille. */}
+      {/* `key` : un autre type repart du début, avec sa propre boucle. */}
       <div aria-busy={group !== current} className={`transition-opacity duration-150 ${group === current ? "" : "opacity-40"}`}>
-        {group.products.length >= 5 ? (
-          <Strip key={group.slug} products={group.products} kind={group.kind} palette={palette} />
-        ) : (
-          <ProductGrid products={group.products} wide />
+        {strip === "nowhere" ? null : (
+          <div className={strip === "phone" ? "sm:hidden" : undefined}>
+            <Strip key={group.slug} products={group.products} kind={group.kind} palette={palette} />
+          </div>
+        )}
+        {strip === "everywhere" ? null : (
+          <div className={strip === "phone" ? "max-sm:hidden" : undefined}>
+            <ProductGrid products={group.products} wide />
+          </div>
         )}
       </div>
       {/* Après les produits (22/12) : le client a vu les derniers, on lui propose tous ceux du même type. Le même bouton

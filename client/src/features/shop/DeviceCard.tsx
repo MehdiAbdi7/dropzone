@@ -1,22 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import CardPrice from "@/components/ui/CardPrice";
-import { CashIcon, CloseIcon } from "@/components/ui/icons";
+import { CashIcon, CheckIcon, CloseIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import { CARD_CLASS, CardChips } from "@/features/products/ProductCard";
 import { formatPrice } from "@/lib/format";
 import type { Category, ProductKind } from "@/types/api";
-import { cardColors, type Choice, type Side, sideOf, startColor, statesOf } from "./cardColors";
+import { cardColors, type Choice, type Side, sideOf, sideStart, statesOf } from "./cardColors";
 import ColorDots from "./ColorDots";
 import ColorPhoto from "./ColorPhoto";
 import { CARD_SIZES } from "./photosAhead";
 import { kindIcon } from "./colors";
 import { type Match, offerHref } from "./deviceSearch";
 import type { JourneyCondition } from "./journey";
-import { configOf, stateChips, unitChips } from "./variantNames";
+import { realSize } from "./realSize";
+import { configOf, unitChips } from "./variantNames";
 import { byVariant } from "./variantViewerRules";
 import VariantStepper from "./VariantStepper";
 
@@ -29,8 +30,10 @@ const BUTTONS: Record<JourneyCondition, string> = { new: "btn-primary", refurbis
 
 // La carte d'un appareil trouvé (24/12, demandes de Mehdi). Les ronds changent sa couleur sur place : la photo, le prix et le lien
 // suivent. Un état choisi : la carte de « Nos derniers arrivages ». Sans état choisi : une carte double, posée à côté de son modèle
-// (ModelMoment), le neuf à gauche et l'occasion à droite, chacun avec son prix ; le côté qu'on n'a pas le dit.
-// Un PC n'a pas de ronds : sa couleur s'écrit avec le reste de sa configuration, sous la photo.
+// (ModelMoment), le neuf à gauche et l'occasion à droite, chacun avec sa couleur et son prix ; le côté qu'on n'a pas le dit.
+// La couleur montrée est une puce en haut à droite de chaque côté (25/12, demande de Mehdi). Un PC n'a pas de ronds. Une occasion écrit son stockage et son
+// prix, « Dès » quand on en a plusieurs : son état, ses défauts et ses autres variantes sont sur la page du produit (25/12, demande de
+// Mehdi).
 export default function DeviceCard({
   device,
   category,
@@ -48,38 +51,57 @@ export default function DeviceCard({
   const states = statesOf(condition);
   const byColor = !byVariant(category.kind);
   const single = states.length === 1;
-  const colors = byColor ? cardColors(device, states) : [];
-  const start = byColor ? startColor(device) : null;
-  const [picked, setPicked] = useState<string | null>(null);
+  // La couleur choisie de chaque côté (25/12, demande de Mehdi) : en changer pour le neuf ne touche pas à l'occasion.
+  const [picked, setPicked] = useState<Partial<Record<JourneyCondition, string>>>({});
   // Sans ronds, aucune couleur n'est choisie : un choix resté d'avant ne remplace pas la photo du modèle par l'icône.
-  const color = byColor ? picked ?? start : null;
-  const index = colors.findIndex(({ name }) => name === color);
-  // La variante choisie de chaque côté, retenue par son nom : le 512 Go reste choisi quand on change de couleur, si on l'a aussi.
-  const [wanted, setWanted] = useState<Partial<Record<JourneyCondition, string>>>({});
-  const chosenOf = ({ condition: state, choices }: Side) => choices.find(({ label }) => label === wanted[state]) ?? choices[0];
+  const startOf = (state: JourneyCondition) => (byColor ? sideStart(device, state) : null);
+  const colorOf = (state: JourneyCondition) => (byColor ? picked[state] : null) ?? startOf(state);
+  const pick = (state: JourneyCondition, color: string) => setPicked({ ...picked, [state]: color });
+  // Le neuf choisi, retenu par son nom : le 512 Go reste choisi quand on change de couleur, si on l'a aussi.
+  const [wanted, setWanted] = useState<string | null>(null);
+  const chosenOf = ({ choices }: Side) => choices.find(({ label }) => label === wanted) ?? choices[0];
 
   // Une couleur sans photo : l'icône, comme sur la page des couleurs ; la photo générale ne vaut que pour la couleur de départ. Un PC
   // ou une tablette montre la photo de sa couleur dès qu'elle est au Catalogue, et celle du modèle en attendant (24/12, demande de Mehdi).
-  function photo(side: Side) {
+  function photo(side: Side, state: JourneyCondition, chip?: ReactNode) {
     const chosen = chosenOf(side);
+    const color = colorOf(state);
     const name = byColor ? color : chosen?.offer.options.Couleur;
-    const own = device.colors?.find((one) => one.name === name)?.image;
+    const own = device.colors?.find((one) => one.name === name);
+    const index = byColor ? (device.colors ?? []).findIndex((one) => one === own) : side.choices.indexOf(chosen);
     return (
       <div className="card-photo">
-        <ColorPhoto src={own ?? (color === start ? device.image : null) ?? kindIcon(category.kind)} index={byColor ? index : side.choices.indexOf(chosen)} sizes={CARD_SIZES} />
+        <ColorPhoto src={own?.image ?? (color === startOf(state) ? device.image : null) ?? kindIcon(category.kind)} index={index} sizes={CARD_SIZES}>
+          {chip}
+        </ColorPhoto>
       </div>
     );
   }
-  const choice = color ? (
-    <div className="device-colors">
-      <p className="max-w-full truncate text-[0.7rem] text-ink-muted sm:text-xs" aria-live="polite">
-        <span className="max-sm:sr-only">Couleur : </span>
-        {/* Une seule couleur : pas de ronds, la pastille suffit. */}
-        {colors.length < 2 ? <ColorName name={color} palette={palette} /> : <span className="font-semibold text-ink">{color}</span>}
-      </p>
-      {colors.length > 1 ? <ColorDots colors={colors} current={index} palette={palette} label={`Couleur du ${device.name}`} onPick={(next) => setPicked(colors[next].name)} /> : null}
-    </div>
-  ) : null;
+  function choice(state: JourneyCondition) {
+    const color = colorOf(state);
+    if (!color) return null;
+    const colors = cardColors(device, state);
+    return (
+      <div className="device-colors">
+        {single ? (
+          <p className="max-w-full truncate text-[0.7rem] text-ink-muted sm:text-xs" aria-live="polite">
+            <span className="max-sm:sr-only">Couleur : </span>
+            {/* Une seule couleur : pas de ronds, la pastille suffit. */}
+            {colors.length < 2 ? <ColorName name={color} palette={palette} /> : <span className="font-semibold text-ink">{color}</span>}
+          </p>
+        ) : null}
+        {colors.length > 1 ? (
+          <ColorDots
+            colors={colors}
+            current={colors.findIndex(({ name }) => name === color)}
+            palette={palette}
+            label={`Couleur du ${device.name}, ${CONDITION_LABELS[state].toLowerCase()}`}
+            onPick={(next) => pick(state, colors[next].name)}
+          />
+        ) : null}
+      </div>
+    );
+  }
   // Ce que la carte montre d'un état dans une couleur. Une couleur qui n'existe que dans l'autre état, que le filtre écarte : on l'a, la
   // carte la montre et le dit (24/12, demande de Mehdi : ne pas confondre avec une couleur qu'on n'a pas).
   function show(name: string | null, state: JourneyCondition): Shown {
@@ -93,44 +115,56 @@ export default function DeviceCard({
       device={device}
       shown={shown}
       chosen={chosenOf(shown.side)}
-      every={(byColor ? colors.map(({ name }) => name) : [null]).map((name) => show(name, state))}
+      every={(byColor ? (device.colors ?? []).map(({ name }) => name) : [null]).map((name) => show(name, state))}
       kind={category.kind}
+      byColor={byColor}
       detailed={!byColor && !single}
-      color={color}
+      color={colorOf(state)}
       palette={palette}
       button={button}
       onOpen={onOpen}
-      onColor={setPicked}
-      onPick={(label) => setWanted({ ...wanted, [shown.side.condition]: label })}
+      onColor={(color) => pick(state, color)}
+      onPick={setWanted}
     />
   );
 
   if (single) {
-    const shown = show(color, states[0]);
+    const [state] = states;
+    const shown = show(colorOf(state), state);
     const { side } = shown;
     return (
-      <article className={`${CARD_CLASS} neon-deco device-card`} data-off={isOff(side)}>
-        {photo(side)}
+      <article className={`${CARD_CLASS} neon-deco device-card`} data-off={isOff(side)} style={{ "--size": realSize(device, category.kind) } as CSSProperties}>
+        {photo(side, state)}
         <div className="device-body">
           <span className={`badge ${BADGES[side.condition]}`}>{CONDITION_LABELS[side.condition]}</span>
           <p className="text-[0.7rem] font-semibold text-ink-muted max-sm:hidden sm:text-xs">{device.maker ?? category.name}</p>
           <h3 className="line-clamp-3 text-[0.8rem] leading-snug sm:text-[0.95rem]">{device.name}</h3>
-          {choice}
-          {offer(shown, states[0], "btn-primary")}
+          {choice(state)}
+          {offer(shown, state, "btn-primary")}
         </div>
       </article>
     );
   }
   return (
-    <article className="device-duo">
-      {byColor ? <header className="duo-head">{choice}</header> : null}
+    <article className="device-duo" data-dots={byColor ? "" : undefined}>
       {states.map((state) => {
-        const shown = show(color, state);
+        const shown = show(colorOf(state), state);
+        const color = byColor ? colorOf(state) : chosenOf(shown.side)?.offer.options.Couleur;
         return (
           <section key={state} aria-label={CONDITION_LABELS[state]} className="duo-side" data-state={state} data-off={isOff(shown.side)}>
-            {photo(shown.side)}
+            {photo(
+              shown.side,
+              state,
+              color ? (
+                <p className="color-chip" aria-live="polite">
+                  <span className="sr-only">Couleur : </span>
+                  <ColorName name={color} palette={palette} />
+                </p>
+              ) : null,
+            )}
             <div className="device-body">
               <span className={`badge ${BADGES[state]}`}>{CONDITION_LABELS[state]}</span>
+              {choice(state)}
               {offer(shown, state, BUTTONS[state])}
             </div>
           </section>
@@ -162,6 +196,7 @@ function Offer({
   chosen,
   every,
   kind,
+  byColor,
   detailed,
   color,
   palette,
@@ -177,6 +212,8 @@ function Offer({
   // Ce que montrerait chaque couleur de la carte.
   every: Shown[];
   kind: ProductKind;
+  // Ses ronds de couleur ; sinon un PC, qui se choisit par sa configuration.
+  byColor: boolean;
   // La configuration ligne par ligne, à la place des puces.
   detailed: boolean;
   color: string | null;
@@ -188,9 +225,11 @@ function Offer({
   onPick: (label: string) => void;
 }) {
   const { side, label } = shown;
-  const { condition, choices, fits, elsewhere } = side;
+  const { condition, choices, from, fits, elsewhere } = side;
   const text = (view: Shown, choice: Choice | undefined) => {
-    const chips = choice ? (detailed ? stateChips(choice.offer) : unitChips(choice, view.side.choices, kind)) : [];
+    const { storage } = view.side;
+    // Une occasion dit son stockage, sa page dit le reste (25/12, demande de Mehdi) : défauts, pièces et limitations.
+    const chips = !choice || detailed ? [] : byColor && storage ? [storage] : unitChips(choice, view.side.choices, kind);
     const config = choice && detailed ? configOf(choice.offer, device.stock, kind) : [];
     // Deux textes de même clé ont la même hauteur.
     const key = JSON.stringify(choice ? [view.side.choices.length > 1, view.side.fits, view.note, chips, config] : [Boolean(view.side.elsewhere)]);
@@ -211,7 +250,7 @@ function Offer({
           <Link
             href={href}
             onClick={() => onOpen(href)}
-            aria-label={[label, device.name, CONDITION_LABELS[condition], color ?? chosen.offer.options.Couleur, choices.length > 1 ? chosen.label : null, formatPrice(chosen.offer.price)].filter(Boolean).join(", ")}
+            aria-label={[label, device.name, CONDITION_LABELS[condition], color ?? chosen.offer.options.Couleur, choices.length > 1 ? chosen.label : null, `${from ? "dès " : ""}${formatPrice(chosen.offer.price)}`].filter(Boolean).join(", ")}
             className={`btn btn-calm btn-go btn-small w-full ${fits ? button : "btn-outline"}`}
           >
             <span>{label}</span>
@@ -253,7 +292,7 @@ function OfferText({
   palette: Palette;
   onPick: (label: string) => void;
 }) {
-  const { condition, choices, byStorage, fits, elsewhere } = side;
+  const { condition, choices, byStorage, from, fits, elsewhere } = side;
   if (!chosen) {
     return (
       <div className="offer-text">
@@ -272,13 +311,25 @@ function OfferText({
   const written = color === null && Boolean(offer.options.Couleur);
   return (
     <div className="offer-text">
+      {/* À la place de « Disponible » : une ligne de plus rétrécissait la photo (25/12). */}
+      {fits ? (
+        <p className="in-stock">
+          <CheckIcon size={13} />
+          Disponible
+        </p>
+      ) : (
+        <p className="budget-note budget-ink">
+          <CashIcon size={13} className="shrink-0" />
+          Hors budget
+        </p>
+      )}
       {choices.length > 1 ? <VariantStepper labels={choices.map(({ label }) => label)} byStorage={byStorage} current={choices.indexOf(chosen)} onPick={(index) => onPick(choices[index].label)} /> : null}
       {config.length > 0 ? (
         <dl className="device-config">
           {config.map(([key, value]) => (
             <div key={key} data-key={key}>
               <dt>{key}</dt>
-              <dd data-unknown={value ? undefined : ""}>{value ? key === "Couleur" ? <ColorName name={value} palette={palette} /> : value : "Non précisé"}</dd>
+              <dd data-unknown={value ? undefined : ""}>{value ?? "Non précisé"}</dd>
             </div>
           ))}
         </dl>
@@ -290,13 +341,7 @@ function OfferText({
       <CardChips chips={chips} />
       {note ? <p className="offer-note text-xs font-semibold text-ink">{note}</p> : null}
       <div className="device-price">
-        <CardPrice label="Prix" price={offer.price} />
-        {fits ? null : (
-          <p className="budget-note budget-ink">
-            <CashIcon size={14} className="shrink-0" />
-            En stock, hors de votre budget
-          </p>
-        )}
+        <CardPrice label={from ? "Dès" : "Prix"} price={offer.price} />
       </div>
     </div>
   );
