@@ -24,10 +24,93 @@
   /* Les modèles sont posés l'un sur l'autre : celui qu'on quitte s'efface, puis le suivant apparaît au même endroit (24/12, demande de
      Mehdi). Rien ne traverse l'écran, et seule l'opacité change : même un petit téléphone le fait sans effort. Un tiers de seconde en
      tout. */
-  /* `--block-h` : sa hauteur. Ici téléphone et tablette ; sur PC, celle de tous les blocs de résultats (shop-filters.css). */
-  @media (max-width: 1023px) {
+  /* `--block-h` : sa hauteur. Sur PC, celle de tous les blocs de résultats (shop-filters.css) ; sur tablette, la place qui reste.
+
+     Sur téléphone (25/12, demande de Mehdi : rien ne dépasse), tout le bloc tient entre l'en-tête et le menu du bas, dans un navigateur
+     comme dans Instagram, qui n'a pas les mêmes barres. Comme le hero (hero-intro.css), il part de `--view-h`, la fenêtre mesurée une
+     fois à l'ouverture : rien ne bouge quand les barres se replient. Des nombres sans unité, en pixels, pour pouvoir les diviser. */
+  @media (max-width: 767px) {
     .parade {
-      --block-h: 45.5rem;
+      /* La fenêtre, moins l'en-tête (76), le menu du bas (68) et un peu d'air (12). */
+      --room: calc(var(--view-h, 664) - 156);
+      /* Sa hauteur quand rien ne manque. */
+      --full: 704;
+      --lack: max(0, var(--full) - var(--room));
+      --block-h: calc(clamp(384, var(--room), var(--full)) * 1px);
+      /* Les photos rétrécissent d'abord ; le texte, beaucoup moins, pour rester lisible. */
+      --photo-h: calc(clamp(78, 0.3 * var(--room) - 42, var(--photo-full, 164)) * 1px);
+      --text: max(0.84, 1 - 0.0005 * var(--lack));
+      --steps-h: 2.125rem;
+      /* L'air entre les lignes grandit avec l'écran (25/12, remarque de Mehdi : tout avait l'air tassé). */
+      --air: calc(clamp(6, 10 + 0.025 * (var(--room) - 508), 14) * 1px);
+    }
+    /* Un PC a plus à dire. */
+    .filters-always ~ .parade {
+      --full: 744;
+    }
+    .moment :is(.moment-head, .moment-specs, .device-body) {
+      zoom: var(--text);
+    }
+    /* Un socle plus mince, et la photo jusqu'en haut de sa place : elle y gagne un quart de sa taille. */
+    .moment {
+      --plinth-most: 20cqh;
+      --stand-low: 2px;
+    }
+    .moment .stand > .stand-photo {
+      top: 3px;
+    }
+    .moment .moment-photo .stand > * {
+      --wide-stand: min((86cqh - 21px) * var(--wide) / 0.92, 100cqw);
+    }
+    .moment .moment-photo {
+      margin-block: var(--air);
+    }
+    .parade[data-steps] .moment-photo {
+      margin-bottom: calc(var(--air) + var(--steps-h) + var(--air));
+    }
+    .moment :is(.duo-side, .device-body, .offer-texts) {
+      gap: calc(var(--air) * 0.6);
+    }
+    /* Les caractéristiques, sans traits ni icônes, là où il y a la place (Instagram, un écran long) ; dans un navigateur, elles restent
+       sur la page du produit (25/12). */
+    .moment .moment-specs {
+      grid-auto-columns: auto;
+      justify-content: space-between;
+      margin-bottom: calc(var(--air) * 0.6);
+      padding-block: 0;
+      border: 0;
+    }
+    .moment .moment-specs > li + li {
+      border: 0;
+    }
+    .moment-specs svg,
+    :root:not([data-tall-screen]) .moment-specs,
+    [data-short-screen] .moment-series {
+      display: none;
+    }
+    [data-short-screen] .parade {
+      --head: 2rem;
+    }
+    /* Au doigt, un bouton se touche plus haut qu'il n'est dessiné. */
+    .model-step::after {
+      content: "";
+      position: absolute;
+      inset: -5px 0;
+    }
+    /* Les filtres défilent avec la page : collés en haut, ils prenaient la place du modèle. */
+    .shop-panel:has(> .parade) .filter-capsule {
+      position: static;
+    }
+    /* Amené à l'écran par les boutons des modèles : entre l'en-tête, que la page compte déjà (`scroll-pt-20`, layout.tsx), et le menu
+       du bas. */
+    .parade-stage {
+      scroll-margin-block: 0.125rem 4.625rem;
+    }
+  }
+  @media (min-width: 500px) and (max-width: 767px) {
+    .parade.parade {
+      --full: 800;
+      --photo-full: 216;
     }
   }
   :is(.parade-frame, .parade-models, .parade-models > li) {
@@ -71,16 +154,12 @@
       animation-delay: 0s !important;
     }
   }
-  /* Une lumière qui bat, pas quatre : seuls les néons du modèle qu'on voit sont animés. */
-  .parade-models > li:is([data-state="near"], [data-state="leaves"]) .viewer-neon > svg {
-    animation: none;
-  }
   .moment {
     display: grid;
     min-width: 0;
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
-    padding: 0.75rem 0.625rem 2.125rem;
+    padding: 0.375rem 0.625rem 0.5rem;
   }
 
   /* Le modèle. */
@@ -94,7 +173,7 @@
   }
   .moment-head {
     display: grid;
-    min-height: 2.75rem;
+    min-height: var(--head, 2.75rem);
     align-content: center;
   }
   .moment-series {
@@ -109,80 +188,58 @@
   }
   /* En entier : un nom long rétrécit avant de passer à la ligne. */
   .moment-name {
-    font-size: clamp(1rem, calc(100cqw / var(--chars) * 1.62), 1.5rem);
+    font-size: clamp(0.75rem, calc(100cqw / var(--chars) * 1.62), 1.5rem);
     font-weight: 800;
     line-height: 1.2;
     text-wrap: balance;
   }
   .moment-photo {
     position: relative;
-    height: 10.25rem;
+    height: var(--photo-h);
     margin-block: 0.5rem 0.625rem;
     --wide: min(var(--ratio), 2);
   }
   /* La photo d'un modèle dans toutes ses couleurs peut être très large (8 téléphones côte à côte) : calée sur le socle ordinaire, elle
      devenait plus petite que celle de la couleur, juste à côté (24/12, remarque de Mehdi). Le socle s'élargit donc avec elle, jusqu'à
-     deux fois la hauteur de la photo (`--ratio` : largeur sur hauteur, ModelMoment), et les néons s'écartent d'autant, sans changer
-     de dessin. `73.8cqh - 14px` : la hauteur que le socle laisse à la photo ; 378 et 492 : la même chose dans le repère du dessin. */
+     deux fois la hauteur de la photo (`--ratio` : largeur sur hauteur, ModelMoment). `73.8cqh - 14px` : la hauteur que le socle
+     laisse à la photo. */
   .moment-photo .stand > * {
     --wide-stand: min((73.8cqh - 14px) * var(--wide) / 0.92, 100cqw);
-  }
-  .moment-photo .viewer-neon g {
-    --spread: max(0px, (378px * min(var(--wide), var(--fit, 1)) - 492px) / 2);
-    translate: var(--spread);
-  }
-  /* Jamais plus loin que le bord du bloc, qui les couperait (`--fit` : l'écart qui tient, selon la forme de la place). */
-  @container (min-aspect-ratio: 7 / 5) {
-    .moment-photo .viewer-neon {
-      --fit: 1.45;
-    }
-  }
-  @container (min-aspect-ratio: 3 / 2) {
-    .moment-photo .viewer-neon {
-      --fit: 1.6;
-    }
-  }
-  @container (min-aspect-ratio: 8 / 5) {
-    .moment-photo .viewer-neon {
-      --fit: 1.73;
-    }
-  }
-  @container (min-aspect-ratio: 9 / 5) {
-    .moment-photo .viewer-neon {
-      --fit: 2;
-    }
-  }
-  .moment-photo .viewer-neon svg > g:nth-last-of-type(2) {
-    translate: calc(-1 * var(--spread));
   }
   /* Un modèle qu'on n'a plus (25/12, demande de Mehdi) : sa photo un peu sombre, pas floue, pour que ses couleurs restent belles à
      voir, et le mot écrit dessus. */
   .moment[data-sold-out] .moment-photo .stand-photo {
     filter: brightness(0.75);
   }
-  .moment-photo > .sold-out {
+  .moment-photo > :is(.sold-out, .in-stock) {
     position: absolute;
     z-index: 2;
-    top: 50%;
     left: 50%;
     margin: 0;
-    padding: 0.375rem 1rem;
-    background: color-mix(in srgb, var(--red) 18%, rgb(8 10 22 / 0.88));
+    background: color-mix(in srgb, var(--tone) 18%, rgb(8 10 22 / 0.88));
     color: #fff;
+    translate: -50% 0;
+  }
+  .moment-photo > .sold-out {
+    top: 50%;
+    padding: 0.375rem 1rem;
     font-size: 1rem;
     translate: -50% -50%;
   }
-  .moment-specs {
-    display: none;
+  /* En stock (25/12, demande de Mehdi) : « Disponible en neuf et en occasion », sur le devant du socle, sans cacher l'appareil. */
+  .moment-photo > .in-stock {
+    bottom: 0.25rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8rem;
   }
-  .moment-short {
+  .moment-specs {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     padding-block: 0.5rem;
     border-block: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   }
-  .moment-short > li {
+  .moment-specs > li {
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -191,18 +248,18 @@
     font-size: 0.78rem;
     line-height: 1.2;
   }
-  .moment-short > li + li {
+  .moment-specs > li + li {
     border-inline-start: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   }
-  .moment :is(.moment-specs, .moment-short) svg {
+  .moment .moment-specs svg {
     flex: none;
     color: var(--blue-ink);
   }
-  .moment-short b {
+  .moment-specs b {
     margin-top: 0.2rem;
     text-wrap: balance;
   }
-  .moment-short span {
+  .moment-specs span {
     margin-top: auto;
     color: var(--ink-muted);
     font-size: 0.66rem;
@@ -210,19 +267,30 @@
 
   /* Sa carte : la même que partout, sans cadre. Les photos prennent la hauteur qui reste. */
   .moment .device-duo {
-    grid-template-rows: auto minmax(0, 1fr);
     column-gap: 0.75rem;
   }
-  .moment .duo-head {
-    min-height: 3.375rem;
-    justify-content: center;
-    padding: 0.5rem 0 0;
+  .moment .duo-side {
+    /* La place de la puce de couleur. */
+    padding: 1.5rem 0 0;
   }
-  .moment .duo-head .device-colors {
+  /* « Disponible » et le stockage côte à côte quand ils tiennent : une ligne de plus pour les photos. Le prix reste en bas. */
+  .moment .offer-text:not(:has(> .variant-stepper, > .device-config)) {
+    flex-flow: row wrap;
+    align-content: space-between;
+    justify-content: center;
     gap: 0.25rem;
   }
-  .moment .duo-side {
-    padding: 0.25rem 0 0;
+  /* Toujours sur une ligne : la photo a la même taille d'un modèle à l'autre (25/12, demande de Mehdi). */
+  .moment .offer-text > :is(.in-stock, .sold-out, .budget-note) {
+    padding-inline: 0.5em;
+    font-size: min(0.75rem, 5.8cqi);
+  }
+  .moment .offer-text > ul > li {
+    padding-inline: 0.4em;
+    font-size: min(0.7rem, 5.8cqi);
+  }
+  .moment .device-colors {
+    min-height: calc(var(--dot) + 8px);
   }
   .shop-panel .moment .card-photo {
     min-height: 0;
@@ -236,156 +304,114 @@
     flex: none;
   }
 
-  /* La série d'avant et celle d'après : une seule capsule, à cheval sur le bas du bloc. Son fond est neutre, son texte bleu (24/12,
-     demandes de Mehdi) : on la voit, sans la confondre avec « Voir le neuf ». */
-  .parade-stage {
-    margin-bottom: 1.375rem;
-  }
-  .parade-series {
+  /* Le modèle d'avant et celui d'après, par leur nom (25/12, idée de Mehdi : une flèche seule ne disait pas où elle menait, surtout à
+     quelqu'un qui n'a pas l'habitude). Sur téléphone, juste sous la photo du modèle ; sinon à cheval sur le bas du bloc, pour ne rien
+     prendre aux photos. Leur place ne change pas d'un modèle à l'autre. */
+  .parade-steps {
     position: absolute;
-    inset-inline: 0;
-    bottom: -1.375rem;
+    inset-inline: 0.625rem;
+    top: calc(1px + 0.375rem + var(--head, 2.75rem) * var(--text) + var(--air) + var(--photo-h) + var(--air));
     z-index: 3;
     display: grid;
-    width: fit-content;
-    max-width: calc(100% - 1.25rem);
+    height: var(--steps-h);
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-inline: auto;
-    border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--surface));
-    border-radius: 99px;
-    background: var(--surface);
+    gap: 0.625rem;
   }
-  .series-step {
+  /* Pas de cadre (25/12, demande de Mehdi : la barre était lourde) : de chaque côté, le nom du voisin en bleu et sa flèche, ronde et
+     pleine comme celles des variantes, avec le halo des néons pour qu'on la voie tout de suite. */
+  .model-step {
+    position: relative;
     display: flex;
     min-width: 0;
-    min-height: 2.75rem;
     align-items: center;
-    gap: 0.375rem;
-    padding-inline: 0.875rem 1rem;
-    border-radius: 99px 0 0 99px;
-    color: var(--blue-ink);
-    font-size: 0.8rem;
-    font-weight: 700;
+    gap: 0.5rem;
+    text-align: start;
     cursor: pointer;
-    transition: background-color 150ms;
   }
-  /* Téléphone étroit : « Série Galaxy XCover » en entier. */
-  @media (max-width: 389px) {
-    .parade-series {
-      max-width: 100%;
-    }
-    .series-step {
-      gap: 0.125rem;
-      padding-inline: 0.5rem 0.625rem;
-      font-size: 0.75rem;
-    }
-  }
-  .series-step[data-side="after"] {
+  .model-step[data-side="after"] {
     flex-direction: row-reverse;
-    border-radius: 0 99px 99px 0;
-    border-inline-start: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    text-align: end;
   }
-  .series-step > svg {
+  .model-step-arrow {
+    display: grid;
+    width: 2.125rem;
+    height: 2.125rem;
     flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 14px -1px color-mix(in srgb, var(--blue) 70%, transparent);
+    color: var(--on-brand);
+    transition: scale 0.2s;
   }
-  .series-step > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .model-step:active > .model-step-arrow {
+    scale: 0.92;
   }
-  .series-step:disabled {
+  @media (hover: hover) {
+    .model-step:hover > .model-step-arrow {
+      scale: 1.08;
+    }
+  }
+  .model-step-text {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    container-type: inline-size;
+    line-height: 1.15;
+  }
+  .model-step small {
     color: var(--ink-muted);
-    opacity: 0.45;
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+  /* En entier : un nom long rétrécit avant de passer à la ligne. */
+  .model-step b {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--blue-ink);
+    font-size: clamp(0.6875rem, calc(100cqw / var(--chars) * 1.75), 0.9375rem);
+    font-weight: 800;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  /* Le bout de la liste : la flèche n'est plus qu'un trait, rien n'appelle le doigt. */
+  .model-step:disabled {
     cursor: default;
   }
-  .series-step:active:not(:disabled) {
-    background: color-mix(in srgb, var(--blue) 26%, transparent);
+  .model-step:disabled > .model-step-arrow {
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    background: transparent;
+    box-shadow: none;
+    color: color-mix(in srgb, var(--ink) 35%, transparent);
+    scale: none;
   }
-  @media (hover: hover) {
-    .series-step:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--blue) 16%, transparent);
-    }
-  }
-
-  /* Les flèches, posées sur le bloc, à la hauteur des photos : elles restent en place quand le modèle change. Sur téléphone, de chaque
-     côté de la photo ; sinon à cheval sur les bords. Neutres comme la capsule des séries, seule la flèche est bleue (24/12, demande
-     de Mehdi). */
-  .parade-arrow {
-    position: absolute;
-    top: 7.875rem;
-    z-index: 4;
-    display: grid;
-    width: 2.5rem;
-    height: 2.5rem;
-    place-items: center;
-    border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--surface));
-    border-radius: 99px;
-    background: var(--surface);
-    color: var(--blue-ink);
-    cursor: pointer;
-    transition:
-      background-color 150ms,
-      border-color 150ms,
-      transform 150ms;
-  }
-  .parade-arrow[data-side="before"] {
-    left: 0.6875rem;
-  }
-  .parade-arrow[data-side="after"] {
-    right: 0.6875rem;
-  }
-  .parade-arrow:active {
-    transform: scale(0.92);
-  }
-  @media (hover: hover) {
-    .parade-arrow:hover {
-      border-color: var(--blue-ink);
-      background: color-mix(in srgb, var(--blue) 16%, var(--surface));
-    }
-  }
-  @media (max-width: 767px) {
-    /* Un PC a plus à dire. */
-    .filters-always ~ .parade {
-      --block-h: 48rem;
-    }
-    .moment .duo-head {
-      min-height: 2.875rem;
-      padding-top: 0.25rem;
-    }
-    .moment .duo-head .device-colors {
-      gap: 0.125rem;
-    }
+  .model-step:disabled b {
+    color: var(--ink-muted);
+    font-size: min(0.8125rem, calc(100cqw / var(--chars) * 1.75));
+    font-weight: 600;
   }
   /* La photo de la couleur garde une bonne taille, même quand une occasion a beaucoup à dire, sans dépasser celle du modèle. */
   @media (max-width: 499px) {
-    .moment-photo {
-      height: 10.5rem;
-    }
     .moment .card-photo .stand-photo {
-      top: max(6px, calc(100cqh - var(--stand-bottom) - var(--plinth-h) * 0.7 - 6.75rem));
-    }
-  }
-  @media (min-width: 500px) and (max-width: 767px) {
-    .parade.parade {
-      --block-h: 50.5rem;
-    }
-    .moment-photo {
-      height: 13.5rem;
+      top: max(3px, calc(100cqh - var(--stand-bottom) - var(--plinth-h) * 0.7 - 8.5rem));
     }
   }
 
   @media (min-width: 768px) {
-    .parade-arrow {
-      top: 42%;
-      width: 2.75rem;
+    .parade-stage {
+      margin-bottom: 1.375rem;
+    }
+    .parade-steps {
+      top: auto;
+      bottom: -1.375rem;
+      width: min(25rem, 100% - 1.25rem);
       height: 2.75rem;
-      margin-top: -1.375rem;
-    }
-    .parade-arrow[data-side="before"] {
-      left: -1rem;
-    }
-    .parade-arrow[data-side="after"] {
-      right: -1rem;
+      margin-inline: auto;
+      /* À cheval sur le bord du bloc : un fond, pour rester lisible. */
+      padding-inline: 0.25rem;
+      border: 1px solid color-mix(in srgb, var(--blue) 45%, var(--surface));
+      border-radius: 99px;
+      background: var(--surface);
     }
     .moment {
       grid-template-rows: minmax(0, 1fr);
@@ -398,27 +424,51 @@
       letter-spacing: 0.16em;
     }
     .moment-name {
-      font-size: clamp(1rem, calc(100cqw / var(--chars) * 1.62), 1.875rem);
+      font-size: clamp(0.75rem, calc(100cqw / var(--chars) * 1.62), 1.875rem);
     }
     .moment-photo {
       min-height: 0;
       flex: 1;
     }
-    .moment .duo-head {
-      padding-top: 0.25rem;
+    /* La photo de la couleur juste au-dessus de ses ronds, à la hauteur de celle du modèle : le vide reste en haut. */
+    .shop-panel .moment .card-photo .stand {
+      margin-block: auto 0.75rem;
     }
     .moment .duo-side {
       padding-inline: 0.25rem;
     }
   }
-  /* Une tablette : tout le bloc tient à l'écran dès l'arrivée, le bouton des séries compris (24/12, demande de Mehdi) : ce que la fenêtre
-     laisse sous le titre et les filtres, au-dessus de la barre du bas. */
+  /* Une tablette : tout le bloc tient à l'écran dès l'arrivée, les boutons des modèles compris (24/12, demande de Mehdi). Le grand bloc
+     prend la place entre le titre de la page (11,25rem) et la barre du bas (4,25rem) ; le modèle, celle que les filtres laissent, qu'ils
+     aient une ligne de plus ou non (25/12 : un nombre écrit d'avance laissait les boutons passer sous la barre). */
   @media (min-width: 768px) and (max-width: 1023px) {
-    .parade {
-      --block-h: clamp(25rem, 100svh - 31rem, 36rem);
+    .shop-panel:has(> .parade) {
+      display: flex;
+      min-height: calc(100svh - 16rem - env(safe-area-inset-bottom));
+      flex-direction: column;
     }
-    .filters-always ~ .parade {
-      --block-h: clamp(24rem, 100svh - 35rem, 36rem);
+    .shop-panel > .parade {
+      display: grid;
+      min-height: 22rem;
+      flex: 1 0 22rem;
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .parade-stage {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .parade-frame {
+      height: auto;
+      min-height: 0;
+    }
+    /* Deux cartes côte à côte demandent plus de largeur que la photo du modèle. */
+    .moment {
+      grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+      --plinth-most: 20cqh;
+      --stand-low: 2px;
+    }
+    .moment .device-body {
+      zoom: 0.9;
     }
   }
   @media (min-width: 1024px) {
@@ -444,37 +494,73 @@
     .moment:has(> * .device-config) {
       grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     }
-    /* Les filtres finissent avec le bloc : la place du bouton des séries est dessous (`.parade-stage`). */
+    /* Les filtres finissent avec le bloc : la place des boutons des modèles est dessous (`.parade-stage`). */
     .shop-panel:has(> .parade) > .shop-filters {
       margin-bottom: 1.375rem !important;
     }
   }
-  /* Un petit ordinateur portable, ou une fenêtre basse : la page rend de la place (shop-filters.css). Un PC en plusieurs variantes a le
-     plus à dire : l'étiquette de son état se pose dans le coin de la photo, et ce qui est court se met deux par deux. */
-  @media (min-width: 1024px) and (max-height: 46rem) {
+  /* Téléphone et tablette : les lignes de la carte se serrent, pour ses photos. */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .moment .duo-side {
+      gap: 0.25rem;
+    }
+  }
+  @media (max-width: 1023px) {
+    /* « Disponible en neuf et en occasion » : une ligne sous le socle, elle ne cache plus l'appareil. */
+    .moment .moment-photo {
+      --stand-low: 18px;
+    }
+    .moment-photo > .in-stock {
+      bottom: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--ink);
+      font-size: 0.7rem;
+    }
+    /* La même hauteur avec un prix ou « Aucun neuf en stock ». */
+    .moment .device-price {
+      min-height: 2.125rem;
+      padding-top: 0.25rem;
+    }
+    .moment .sold-out-note {
+      line-height: 1.5rem;
+    }
+  }
+  /* La RAM et le stockage d'un PC sur la même ligne, quand la hauteur compte. */
+  @media (max-width: 1023px), (max-height: 48rem) {
+    @container (min-width: 10rem) {
+      .moment .device-config {
+        grid-template-columns: repeat(2, auto);
+        column-gap: 0.5rem;
+      }
+      .moment .device-config > :not([data-key="RAM"], [data-key="Stockage"]) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  /* Une tablette basse : le titre de la page et sa phrase sur une ligne. */
+  @media (min-width: 768px) and (max-width: 1023px) and (max-height: 62rem) {
+    .results-intro:has(~ .shop-panel > .parade) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-block: -0.375rem 0.5rem !important;
+    }
+    .results-intro:has(~ .shop-panel > .parade) h1 {
+      font-size: 1.75rem !important;
+      line-height: 2rem !important;
+    }
+    .results-intro ~ .shop-panel:has(> .parade) {
+      min-height: calc(100svh - 13rem - env(safe-area-inset-bottom));
+    }
+  }
+  /* Un petit ordinateur portable, ou une fenêtre basse : la page rend de la place (shop-filters.css). Un PC a le plus à
+     dire : ses lignes se serrent. */
+  @media (min-width: 1024px) and (max-height: 48rem) {
     .moment .device-config {
       line-height: 1.1rem;
-    }
-    .moment .device-duo:not(:has(> .duo-head)) li {
-      padding-inline: 0.25rem;
-      font-size: 0.62rem;
-    }
-    .moment .device-duo:not(:has(> .duo-head)):has(.variant-stepper) {
-      .badge {
-        position: absolute;
-        z-index: 1;
-        top: 0;
-        left: 0;
-      }
-      @container (min-width: 11rem) {
-        .device-config {
-          grid-template-columns: repeat(2, auto);
-          column-gap: 0.5rem;
-        }
-        .device-config > :is([data-key="Processeur"], [data-key="Carte graphique"], [data-key="Couleur"]:last-child) {
-          grid-column: 1 / -1;
-        }
-      }
     }
   }
   /* Les caractéristiques en entier prennent de la place sous la photo du modèle : celle de la couleur, à côté, ne la dépasse pas
@@ -486,74 +572,43 @@
     .filters-always ~ .parade {
       --rest: 12.5rem;
     }
-    /* Les couleurs à la hauteur du nom du modèle. */
-    .moment .duo-head {
-      min-height: 3.5rem;
-    }
     .moment .card-photo .stand-photo {
       top: max(6px, calc(100cqh - var(--stand-bottom) - var(--plinth-h) * 0.7 - (var(--block-h) - var(--rest)) * 0.738 + 14px));
     }
   }
-  /* Les flèches mordent sur le bloc : le texte s'arrête avant. */
+  /* Un PC ou une tablette qu'on n'a pas n'a rien à écrire : sa photo grandissait, à côté des autres (25/12, remarque de Mehdi). La plupart
+     des photos de PC sont une fois et demie plus larges que hautes : aucune ne dépasse leur hauteur. */
+  .moment .device-duo:not([data-dots]) .card-photo .stand-photo {
+    top: max(6px, calc(100cqh - var(--stand-bottom) - var(--plinth-h) * 0.7 - 60cqw));
+  }
   @media (min-width: 80rem) {
     .moment {
       padding-inline: 2rem;
     }
   }
-  /* Assez large : les caractéristiques en entier, sur deux lignes. */
+  /* Assez large (25/12, demande de Mehdi : mieux rangées) : cinq colonnes égales, l'icône, la valeur, puis ce qu'elle mesure. Le texte
+     en entier est sur la page du produit. */
   @container (min-width: 27rem) {
-    .moment-short {
-      display: none;
+    .moment .moment-specs {
+      padding-block: 0.875rem 0;
+      border-bottom: 0;
     }
-    .moment-specs {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 0.75rem 1rem;
-      padding-top: 0.75rem;
-      border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+    .moment .moment-specs > li {
+      border: 0;
+      font-size: 0.9375rem;
     }
-    .moment-specs > li {
-      display: flex;
-      grid-column: span 2;
-      align-items: flex-start;
-      gap: 0.5rem;
-      font-size: 0.78rem;
-      font-weight: 600;
-      line-height: 1.3;
-      text-align: start;
+    .moment .moment-specs svg {
+      width: 2.25rem;
+      height: 2.25rem;
+      padding: 8px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--blue) 14%, transparent);
     }
-    /* L'écran et l'appareil photo ont les textes les plus longs : ensemble sur la première ligne. */
-    .moment-specs > li:is(:nth-child(1), :nth-child(3)) {
-      grid-column: span 3;
-      order: -1;
+    .moment-specs b {
+      margin-top: 0.375rem;
     }
-    /* Un PC : ses ports sont longs, sur leur propre ligne ; le reste tient sur la première. */
-    .moment-specs:has(> [data-key="Usage"]) > li {
-      grid-column: span 2;
-      order: 0;
-    }
-    .moment-specs > li[data-key="Ports"] {
-      grid-column: 1 / -1 !important;
-      order: 1 !important;
-    }
-    .moment-specs svg {
-      width: 1.75rem;
-      height: 1.75rem;
-      padding: 5px;
-      border-radius: 9px;
-      background: color-mix(in srgb, var(--blue) 16%, transparent);
-    }
-    .moment-specs p {
-      display: -webkit-box;
-      overflow: hidden;
-      min-width: 0;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 4;
-    }
-    .moment-specs p > span {
-      display: block;
-      color: var(--ink-muted);
-      font-size: 0.7rem;
+    .moment-specs span {
+      font-size: 0.75rem;
     }
   }
 }

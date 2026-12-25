@@ -44,8 +44,9 @@ export async function listCategories() {
     }),
     // Les catégories qui ont des produits publiés sans marque : la Boutique leur ajoute une carte « Autres ».
     prisma.product.groupBy({ by: ["categoryId"], where: { ...published, brandId: null } }),
-    // Le prix de départ de chaque catégorie : « dès 38 000 DA » sur les tuiles de l'accueil.
-    prisma.product.groupBy({ by: ["categoryId"], where: published, _min: { minPrice: true } }),
+    // Le prix de départ de chaque catégorie : « dès 38 000 DA » sur les tuiles de l'accueil. Un modèle épuisé sans variante est
+    // enregistré à 0 DA : il ne compte pas.
+    prisma.product.groupBy({ by: ["categoryId"], where: { ...published, minPrice: { gt: 0 } }, _min: { minPrice: true } }),
     latestImageByCategory(),
     compositions("category"),
     // Les produits publiés d'un type d'accessoires qui n'ont pas de marque : la carte « Autres » du type.

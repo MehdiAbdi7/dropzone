@@ -51,6 +51,34 @@ describe("instagramUrlOf", () => {
     );
   });
 
+  // 25/12, signalé par Mehdi : le lien copié dans l'application du téléphone n'a pas la forme de celui de l'ordinateur.
+  it("accepte une story copiée au téléphone : numéro suivi de celui du compte, adresse mobile, sans https", () => {
+    const story = "https://www.instagram.com/stories/dropzone.officiel/3812345678901234567/";
+    expect(instagramUrlOf("https://www.instagram.com/stories/dropzone.officiel/3812345678901234567_6789012345?igsh=abc123")).toBe(story);
+    expect(instagramUrlOf("https://m.instagram.com/stories/dropzone.officiel/3812345678901234567/")).toBe(story);
+    expect(instagramUrlOf("www.instagram.com/stories/dropzone.officiel/3812345678901234567")).toBe(story);
+  });
+
+  it("accepte une story « À la une » copiée au téléphone, et garde la story visée", () => {
+    const code = "aGlnaGxpZ2h0OjE3OTEyMzQ1Njc4OTAxMjM0";
+    expect(instagramUrlOf(`https://www.instagram.com/s/${code}?story_media_id=3812345678901234567_6789012345&igsh=abc123`)).toBe(
+      `https://www.instagram.com/s/${code}?story_media_id=3812345678901234567_6789012345`,
+    );
+    expect(instagramUrlOf(`https://www.instagram.com/s/${code}?igsh=abc123`)).toBe(`https://www.instagram.com/s/${code}`);
+  });
+
+  it("garde tel quel un lien de partage : son code n'est pas celui du Reel, Instagram fait la redirection", () => {
+    expect(instagramUrlOf("https://www.instagram.com/share/BAabc-DEF12?igsh=abc123")).toBe("https://www.instagram.com/share/BAabc-DEF12");
+    expect(instagramUrlOf("https://www.instagram.com/share/reel/BAabc-DEF12/")).toBe("https://www.instagram.com/share/reel/BAabc-DEF12");
+    expect(instagramUrlOf("https://www.instagram.com/share/s/aGlnaGxpZ2h0OjE3OTEy")).toBe("https://www.instagram.com/share/s/aGlnaGxpZ2h0OjE3OTEy");
+  });
+
+  it("retrouve le lien au milieu du texte que le téléphone colle avec", () => {
+    expect(instagramUrlOf("Regarde la story de @dropzone.officiel https://www.instagram.com/stories/dropzone.officiel/3812345678901234567?igsh=abc123")).toBe(
+      "https://www.instagram.com/stories/dropzone.officiel/3812345678901234567/",
+    );
+  });
+
   it("refuse une story sans numéro, un profil, un autre site et ce qui n'est pas une adresse", () => {
     expect(instagramUrlOf("https://www.instagram.com/stories/dropzone.officiel/")).toBeNull();
     expect(instagramUrlOf("https://www.instagram.com/dropzone.officiel/")).toBeNull();

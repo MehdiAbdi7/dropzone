@@ -29,7 +29,6 @@ export default function DeviceResults({
   page,
   from,
   onPage,
-  onSeries,
   onFilter,
 }: {
   category: Category;
@@ -46,7 +45,6 @@ export default function DeviceResults({
   // L'adresse de ces résultats : la flèche de retour de la fiche y ramène.
   from: string;
   onPage: (page: number) => void;
-  onSeries: (first: Match) => void;
   onFilter: (part: Partial<Search>) => void;
 }) {
   // Le prix le plus proche, dans la série choisie quand il y en a une.
@@ -75,7 +73,7 @@ export default function DeviceResults({
   }
   if (parade) {
     return (
-      <ModelParade title={countLabel(category.kind, found.length)} models={found} all={all} page={page} seriesName={seriesName} onPage={onPage} onSeries={onSeries}>
+      <ModelParade title={countLabel(category.kind, found.length)} kind={category.kind} models={found} all={all} page={page} seriesName={seriesName} onPage={onPage}>
         {card}
       </ModelParade>
     );

@@ -19,6 +19,7 @@
   --blue-ink: #1437d8; /* 8,2:1 sur blanc */
   --teal: #0f9d8a; /* les graphiques seulement */
   --red: #d4143a; /* 5,3:1 sur blanc */
+  --red-ink: #c81236; /* le petit texte rouge posé à même le fond glacé (25/12) : 4,8:1, contre 4,4:1 pour `--red` */
   --red-soft: rgb(212 20 58 / 0.08);
   --on-red: #ffffff; /* blanc sur ce rouge : 5,3:1 */
   --gold: #dc9d00; /* le doré des défauts (23/12, demande de Mehdi : le marron était trop foncé) : points et icônes, pas du texte */
@@ -38,6 +39,11 @@
   --veil-red: rgb(255 46 77 / 0.03);
   --veil-violet: rgb(150 58 200 / 0.03);
   --veil-blue: rgb(51 88 255 / 0.05);
+  /* La glace du fond (base.css), puis la lueur des bords. En clair, une vitre lisse (25/12, demande de Mehdi) : un gris à peine froid et de
+     larges reflets blancs (glass.webp, sans raccord). Pas de grain, même fin (« un mur »), ni de reflets bleus (« partout »). */
+  --ice: url("/glass.webp") 0 0 / max(100vw, 50rem), linear-gradient(rgb(234 237 238 / 0.6), rgb(234 237 238 / 0.6));
+  --ice-blue: rgb(51 88 255 / 0.04);
+  --ice-red: rgb(255 46 77 / 0.05);
   --halo-blue: transparent;
   --halo-red: transparent;
   --plinth-top: #ffffff;
@@ -95,6 +101,7 @@
   --blue-ink: #5c8aff; /* liens et texte bleu : 6,5:1 sur le fond. Pas plus pâle : il virerait au violet */
   --teal: #0fa595; /* les graphiques seulement */
   --red: #ff2e4d; /* texte rouge : 5,8:1 sur le fond, 5,2:1 sur surface */
+  --red-ink: var(--red);
   --red-soft: rgb(255 46 77 / 0.12);
   --on-red: #000000; /* noir sur rouge néon : 5,8:1 (le blanc n'y fait que 3,6:1) */
   --gold: #ffb547;
@@ -111,6 +118,10 @@
   --veil-red: rgb(255 46 77 / 0.07);
   --veil-violet: rgb(150 58 200 / 0.06);
   --veil-blue: rgb(51 88 255 / 0.11);
+  /* En sombre, un grain très fin (128 px qui se répètent) et une clarté au milieu. */
+  --ice: url("/grain.png") 0 0 / 96px, linear-gradient(to right, transparent, rgb(165 180 255 / 0.055), transparent);
+  --ice-blue: rgb(51 88 255 / 0.1);
+  --ice-red: rgb(255 46 77 / 0.06);
   --halo-blue: transparent;
   --halo-red: transparent;
   --plinth-top: #1d2142;

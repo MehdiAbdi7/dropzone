@@ -426,6 +426,38 @@ describe("Produits", () => {
       "Coque antichoc iPhone 15 Pro Max",
     ]);
   });
+
+  // 25/12, signalé par Mehdi : seul le prix du neuf comptait, un modèle vendu seulement en occasion finissait toujours dernier.
+  it("trie par le prix affiché : occasion comprise, et celui de l'état choisi quand il y en a un", async () => {
+    const phone = (name: string, prices: { new?: number; refurbished?: number }) =>
+      prisma.product.create({
+        data: {
+          name,
+          slug: name.toLowerCase().replaceAll(" ", "-"),
+          description: "",
+          categoryId: catalog.phones.id,
+          status: "published",
+          newPrice: prices.new ?? null,
+          minPrice: Math.min(...Object.values(prices)),
+          variants: {
+            create: Object.entries(prices).map(([condition, price]) => ({ reference: `${name}-${condition}`, price, stock: 1, condition: condition as "new" | "refurbished" })),
+          },
+        },
+      });
+    await phone("Occasion chère", { refurbished: 329_000 });
+    await phone("Occasion bon marché", { refurbished: 62_000 });
+    await phone("Neuf moyen", { new: 200_000, refurbished: 190_000 });
+    const names = async (query: string) =>
+      (await admin.get(`/admin/products?category=smartphones&status=published&${query}`)).body.data.map((p: { name: string }) => p.name);
+
+    // L'iPhone 15 Pro Max : 245 000 en neuf, dès 150 000 en occasion.
+    expect(await names("sort=price-desc")).toEqual(["Occasion chère", "iPhone 15 Pro Max", "Neuf moyen", "Occasion bon marché"]);
+    expect(await names("sort=price-asc")).toEqual(["Occasion bon marché", "iPhone 15 Pro Max", "Neuf moyen", "Occasion chère"]);
+    expect(await names("sort=price-desc&condition=refurbished")).toEqual(["Occasion chère", "Neuf moyen", "iPhone 15 Pro Max", "Occasion bon marché"]);
+    expect(await names("sort=price-asc&condition=new")).toEqual(["Neuf moyen", "iPhone 15 Pro Max"]);
+    // Le tri se fait sur toute la liste, pas page par page.
+    expect(await names("sort=price-desc&limit=2&page=2")).toEqual(["Neuf moyen", "Occasion bon marché"]);
+  });
 });
 
 describe("Modèles, listes et catégories", () => {

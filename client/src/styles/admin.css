@@ -319,8 +319,8 @@
     }
     .admin-sheet {
       position: relative;
-      /* Le même voile que la boutique (23/12, demande de Mehdi). Repeint ici car le cadre uni cache celui de <body> ; sur
-         téléphone et tablette, c'est celui de <body> qui se voit. */
+      /* Le même voile que la boutique (23/12, demande de Mehdi). Repeint ici car le cadre uni cache le fond de <html> ;
+         sur téléphone et tablette, c'est lui qui se voit. */
       background: var(--veil), var(--bg);
       min-height: 0;
       /* Collée en haut à gauche (demande de Mehdi) : son coin arrondi fait la jonction entre la barre du haut et la barre

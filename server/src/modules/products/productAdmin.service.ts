@@ -19,10 +19,9 @@ const ADMIN_PRODUCT_SORTS = {
   recent: [{ createdAt: "desc" }, { id: "desc" }],
   "name-asc": [{ name: "asc" }, { id: "asc" }],
   "name-desc": [{ name: "desc" }, { id: "desc" }],
-  "price-asc": [{ newPrice: { sort: "asc", nulls: "last" } }, { name: "asc" }, { id: "asc" }],
-  "price-desc": [{ newPrice: { sort: "desc", nulls: "last" } }, { name: "asc" }, { id: "asc" }],
   "stocked-desc": [{ stockedAt: "desc" }, { id: "desc" }],
-} satisfies Record<AdminProductListQuery["sort"], Prisma.ProductOrderByWithRelationInput[]>;
+} satisfies Record<Exclude<AdminProductListQuery["sort"], PriceSort>, Prisma.ProductOrderByWithRelationInput[]>;
+type PriceSort = "price-asc" | "price-desc";
 
 // Les filtres qui disent QUELS produits on regarde (recherche, rayon, état). La liste y ajoute le statut, le stock ou
 // « à compléter ».
@@ -70,6 +69,29 @@ function priceOf(variants: { condition: string; stock: number; price: number }[]
   return { from, several: prices.some((price) => price !== from) };
 }
 
+// Le tri par prix suit le prix AFFICHÉ (25/12) : le plus haut des deux états en décroissant, le plus bas en croissant, ou celui
+// de l'état choisi. Ce prix se calcule sur les variantes, la base ne peut donc pas trier dessus : on lit les prix de tous les
+// produits filtrés (quelques centaines), on les range ici, et on ne garde que la page demandée. Sans aucun prix : à la fin.
+async function pageByPrice(where: Prisma.ProductWhereInput, sort: PriceSort, { condition, page, limit }: AdminProductListQuery): Promise<number[]> {
+  const products = await prisma.product.findMany({
+    where,
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    select: { id: true, variants: { select: { condition: true, stock: true, price: true } } },
+  });
+  const descending = sort === "price-desc";
+  const conditions = condition ? [condition] : (["new", "refurbished"] as const);
+  const priced = products.map(({ id, variants }) => {
+    const prices = conditions.flatMap((state) => priceOf(variants, state)?.from ?? []);
+    return { id, price: prices.length === 0 ? null : descending ? Math.max(...prices) : Math.min(...prices) };
+  });
+  priced.sort((a, b) => {
+    if (a.price === null || b.price === null) return Number(a.price === null) - Number(b.price === null);
+    return descending ? b.price - a.price : a.price - b.price;
+  });
+  const { skip, take } = paginate(page, limit);
+  return priced.slice(skip, skip + take).map(({ id }) => id);
+}
+
 export async function listAdminProducts(query: AdminProductListQuery, seesCosts = false) {
   const where: Prisma.ProductWhereInput = {
     ...scopeWhere(query),
@@ -80,13 +102,20 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
       ...(query.showcase ? [query.showcase === "incomplete" ? showcaseIncomplete : { NOT: showcaseIncomplete }] : []),
     ],
   };
-  const orderBy = ADMIN_PRODUCT_SORTS[query.sort];
+  const { sort } = query;
+  // Les lignes de la page : désignées une par une quand le prix les a rangées, sinon rangées et découpées par la base.
+  let byPrice: number[] | null = null;
+  let rows: Pick<Prisma.ProductFindManyArgs, "where" | "orderBy" | "skip" | "take">;
+  if (sort === "price-asc" || sort === "price-desc") {
+    byPrice = await pageByPrice(where, sort, query);
+    rows = { where: { id: { in: byPrice } } };
+  } else {
+    rows = { where, orderBy: ADMIN_PRODUCT_SORTS[sort], ...paginate(query.page, query.limit) };
+  }
   const [total, products] = await prisma.$transaction([
     prisma.product.count({ where }),
     prisma.product.findMany({
-      where,
-      orderBy,
-      ...paginate(query.page, query.limit),
+      ...rows,
       select: {
         id: true,
         name: true,
@@ -107,6 +136,9 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
       },
     }),
   ]);
+  // La base rend les lignes désignées dans son ordre à elle : on remet celui du prix.
+  const order = byPrice;
+  if (order) products.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const data = products.map(({ variants, images, description, specs, _count, ...product }) => ({
     ...product,
     // Ce qui manque à la vitrine du produit (20/12), pour l'onglet Vitrine : sans le texte entier dans la liste.

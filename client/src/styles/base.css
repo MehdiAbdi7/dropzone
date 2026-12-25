@@ -2,25 +2,28 @@
 
 @layer base {
   html {
-    /* Le voile bleu et rouge, partagé par la boutique (body::before) et la feuille du back-office (admin.css). */
-    --veil: linear-gradient(100deg, var(--veil-blue), var(--veil-violet), var(--veil-red));
+    /* Le voile bleu et rouge, partagé par la boutique (plus bas) et la feuille du back-office (admin.css). */
+    --veil: linear-gradient(to right, var(--veil-blue), var(--veil-violet), var(--veil-red));
     background: var(--bg);
     /* Tirer la page vers le bas ne la recharge plus (20/12) : sur téléphone, remonter un peu vite relançait tout. */
     overscroll-behavior-y: contain;
   }
 
-  /* Le voile bleu et rouge du fond (22/12, demande de Mehdi : des lueurs dosées, sans zone qu'on remarque). Un seul dégradé
-     droit, du bleu à gauche au rouge à droite comme les néons, étalé sur tout l'écran : il n'a ni centre ni bord. Il reste
-     fixe pendant le défilement, donc aucune section ne change de teinte. Le noir est sur <html>, dessous ; <body> n'a pas de
-     fond, il cacherait le voile. À l'écran seulement : les tickets et documents s'impriment sans lui. */
+  /* Le fond du site : une surface glacée, plate et lisse (25/12, demande de Mehdi : le dégradé seul faisait basique). La glace du
+     thème (`--ice`, colors.css) et une lueur aux bords, bleue à gauche et rouge à droite comme les néons.
+     Tout est fondu : aucun bord visible, il a refusé des pans de lumière nets (« des carreaux »).
+
+     Il défile avec la page (demande de Mehdi : on sentait un fond fixe sous le contenu). Il est donc sur <html>, sans rien de fixe ni de
+     flou en direct, trop lourds sur téléphone. Ses dégradés vont tout droit de gauche à droite et ses images se répètent sans raccord :
+     la page peut être longue, aucune section ne change de teinte. <body> n'a pas de fond, il le cacherait. À l'écran seulement : les
+     tickets et documents s'impriment sans lui. */
   @media screen {
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background: var(--veil);
+    html {
+      background:
+        var(--ice),
+        linear-gradient(to right, var(--ice-blue), transparent, var(--ice-red)),
+        var(--veil),
+        var(--bg);
     }
   }
 

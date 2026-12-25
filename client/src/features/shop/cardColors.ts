@@ -1,5 +1,6 @@
-// Ce que montre la carte d'un résultat (24/12, demandes de Mehdi) : toutes les couleurs du modèle en ronds, et pour la couleur
-// choisie, ce qu'on a dans chaque état. Avant, la carte montrait une seule couleur, comme s'il n'y en avait pas d'autre. Sans React.
+// Ce que montre la carte d'un résultat (24/12, demandes de Mehdi) : toutes les couleurs du modèle en ronds, et ce qu'on a dans la couleur
+// choisie. Avant, la carte montrait une seule couleur, comme s'il n'y en avait pas d'autre. Depuis le 25/12, chaque état a ses ronds et
+// sa couleur : en changer pour le neuf ne change pas l'occasion. Sans React.
 import type { DeviceOffer } from "@/types/api";
 import { inBudget } from "./budget";
 import type { Match } from "./deviceSearch";
@@ -9,14 +10,25 @@ import { nameUnits } from "./variantNames";
 // Les états montrés : un seul quand le client l'a choisi, sinon la carte double, neuf à gauche et occasion à droite.
 export const statesOf = (condition: JourneyCondition | null): JourneyCondition[] => (condition ? [condition] : ["new", "refurbished"]);
 
-export type CardColor = { name: string; image: string | null; off: boolean };
+export type CardColor = { name: string; count: number; off: boolean };
 
-// Les ronds, dans l'ordre du Catalogue. `off` (barré) : rien en stock dans les états montrés. Le budget ne barre rien : une couleur
-// en stock mais plus chère n'est pas épuisée.
-export const cardColors = ({ colors = [], stock }: Match, states: JourneyCondition[]): CardColor[] =>
-  colors.map(({ name, image = null }) => ({ name, image, off: !stock.some((offer) => states.includes(offer.condition) && offer.options.Couleur === name) }));
+// Ce qu'on a d'une couleur dans un état, du moins cher au plus cher : ce qui rentre dans le budget, sinon tout (`fits` : faux). `null` :
+// toutes les couleurs ensemble (un PC).
+function unitsOf({ stock, budget }: Match, color: string | null, condition: JourneyCondition): { units: DeviceOffer[]; fits: boolean } {
+  const own = stock.filter((offer) => offer.condition === condition && (color === null || offer.options.Couleur === color)).toSorted((a, b) => a.price - b.price);
+  const fitting = own.filter(({ price }) => budget === null || inBudget(price, budget));
+  return fitting.length > 0 ? { units: fitting, fits: true } : { units: own, fits: false };
+}
 
-// La couleur montrée d'abord : celle qu'on a dans le plus d'états ; à égalité, celle qui a le neuf, puis la moins chère, puis la
+// Les ronds d'un état, dans l'ordre du Catalogue. `count` : les variantes que le prix de la carte résume. `off` (barré) : on n'en a pas ;
+// une couleur en stock mais plus chère que le budget n'est pas épuisée.
+export const cardColors = (match: Match, condition: JourneyCondition): CardColor[] =>
+  (match.colors ?? []).map(({ name }) => {
+    const count = unitsOf(match, name, condition).units.length;
+    return { name, count, off: count === 0 };
+  });
+
+// La couleur du modèle montrée d'abord : celle qu'on a dans le plus d'états ; à égalité, celle qui a le neuf, puis la moins chère, puis la
 // première des ronds. La moins chère d'abord cachait le neuf d'un modèle derrière une occasion seule (24/12 : l'iPhone 15 passait
 // avant le 15 Pro en prix décroissant). Un modèle épuisé : la première des ronds.
 export function startColor({ colors = [], offers, stock }: Match): string | null {
@@ -31,10 +43,37 @@ export function startColor({ colors = [], offers, stock }: Match): string | null
   return first ?? (stock.length === 0 ? colors[0]?.name : offers[0]?.options.Couleur) ?? null;
 }
 
+// La couleur montrée d'abord dans un état (25/12) : sa moins chère, pour que « Dès » soit le prix le plus bas du modèle et que le tri par
+// prix suive ce qu'on lit ; à égalité, celle du modèle. Rien dans le budget : une couleur qu'il a quand même.
+export function sideStart(match: Match, condition: JourneyCondition): string | null {
+  const start = startColor(match);
+  // `offers` est rangé du moins cher au plus cher.
+  const own = match.offers.filter((offer) => offer.condition === condition);
+  const lowest = own.filter(({ price }) => price === own[0].price).map(({ options }) => options.Couleur);
+  if (lowest.length > 0) return lowest.includes(start ?? "") ? start : (lowest[0] ?? null);
+  return sideOf(match, start, condition).elsewhere ?? start;
+}
+
+// « 256 Go », « 128 à 512 Go » : toujours une seule étiquette, pour que la photo d'à côté garde sa taille (25/12).
+const gigas = (storage: string) => parseFloat(storage) * (storage.endsWith("To") ? 1000 : 1);
+function storageRange(units: DeviceOffer[]): string {
+  const all = units.flatMap(({ options }) => options.Stockage || []).toSorted((a, b) => gigas(a) - gigas(b));
+  const [least, most] = [all[0], all[all.length - 1]];
+  if (!least) return "Stockage ?";
+  if (least === most) return least;
+  return `${least.slice(-2) === most.slice(-2) ? parseFloat(least) : least} à ${most}`;
+}
+
 export type Side = {
   condition: JourneyCondition;
-  // Ce qu'on a de cette couleur dans cet état, du moins cher au plus cher ; vide : on n'en a pas.
+  // Ce qu'on a de cette couleur dans cet état : les neufs à choisir, du moins cher au plus cher ; pour une occasion, la moins chère
+  // seulement (25/12, demande de Mehdi : la page du produit montre les autres). Vide : on n'en a pas.
   choices: Choice[];
+  // Plusieurs occasions : le prix de la carte s'écrit « Dès ».
+  from: boolean;
+  // Leurs stockages en une étiquette, pour savoir ce que « Dès » résume (25/12, demande de Mehdi) ; un neuf dit le sien quand on le
+  // choisit.
+  storage: string | null;
   // Leur puce porte déjà leur stockage (nameUnits).
   byStorage: boolean;
   // Faux : en stock, mais pas dans le budget choisi.
@@ -46,8 +85,8 @@ export type Side = {
 // Une variante à choisir sur la carte : « 256 Go », « 512 Go ».
 export type Choice = { label: string; offer: DeviceOffer };
 
-// Deux appareils que rien ne distingue ne font qu'un choix. Deux neufs pareils à deux prix (deux arrivages) non plus : le moins cher.
-const sameAs = (offer: DeviceOffer) => JSON.stringify({ ...offer, options: Object.entries(offer.options).sort(), reference: null, price: offer.condition === "new" ? null : offer.price });
+// Deux neufs que rien ne distingue ne font qu'un choix, même à deux prix (deux arrivages) : le moins cher.
+const sameAs = (offer: DeviceOffer) => JSON.stringify({ ...offer, options: Object.entries(offer.options).sort(), reference: null, price: null });
 
 function choicesOf(offers: DeviceOffer[]): Pick<Side, "choices" | "byStorage"> {
   const list = offers.filter((offer, index) => offers.findIndex((other) => sameAs(other) === sameAs(offer)) === index);
@@ -55,15 +94,16 @@ function choicesOf(offers: DeviceOffer[]): Pick<Side, "choices" | "byStorage"> {
   return { byStorage: list.length > 1 && byStorage, choices: list.map((offer, index) => ({ offer, label: labels[index] })) };
 }
 
-// Ce qu'on a dans un état pour la couleur choisie, même un état que le filtre écarte. `null` : toutes les couleurs ensemble (un PC).
-export function sideOf({ offers, stock, budget }: Match, color: string | null, condition: JourneyCondition): Side {
-  const own = stock.filter((offer) => offer.condition === condition && (color === null || offer.options.Couleur === color)).toSorted((a, b) => a.price - b.price);
-  const fitting = own.filter(({ price }) => budget === null || inBudget(price, budget));
-  const shown = fitting.length > 0 ? fitting : own;
+// Ce qu'on a dans un état pour la couleur choisie, même un état que le filtre écarte.
+export function sideOf(match: Match, color: string | null, condition: JourneyCondition): Side {
+  const { units, fits } = unitsOf(match, color, condition);
+  const used = condition === "refurbished";
   return {
     condition,
-    ...choicesOf(shown),
-    fits: fitting.length > 0,
-    elsewhere: (shown.length === 0 && [...offers, ...stock].find((offer) => offer.condition === condition)?.options.Couleur) || null,
+    ...choicesOf(used ? units.slice(0, 1) : units),
+    from: used && units.length > 1,
+    storage: used ? storageRange(units) : null,
+    fits,
+    elsewhere: (units.length === 0 && [...match.offers, ...match.stock].find((offer) => offer.condition === condition)?.options.Couleur) || null,
   };
 }

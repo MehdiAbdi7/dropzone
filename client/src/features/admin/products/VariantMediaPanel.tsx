@@ -35,7 +35,7 @@ export default function VariantMediaPanel({ variant, productId }: { variant: Var
   const media = saved?.media ?? [];
   const state = mediaPanelState({ id: variant.id, stock: saved?.stock ?? variant.stock }, media);
   const busy = addState.isLoading || storyState.isLoading || removeState.isLoading || reorderState.isLoading;
-  const failure = addState.error ?? storyState.error ?? removeState.error ?? reorderState.error;
+  const failure = addState.error ?? removeState.error ?? reorderState.error;
 
   function onPhoto(file: File) {
     setProblem(null);
@@ -56,7 +56,7 @@ export default function VariantMediaPanel({ variant, productId }: { variant: Var
       await addStory({ productId, variantId: variant.id, url: storyInput.trim() }).unwrap();
       setStoryInput("");
     } catch {
-      // L'erreur de l'API s'affiche plus bas (`failure`) ; le lien reste dans le champ pour le corriger.
+      // L'erreur de l'API s'affiche sous le champ ; le lien y reste pour le corriger.
     }
   }
 
@@ -189,6 +189,12 @@ export default function VariantMediaPanel({ variant, productId }: { variant: Var
             {storyState.isLoading ? "Ajout…" : "Ajouter la story"}
           </button>
         </div>
+        {/* Juste sous le champ (25/12) : en bas de l'onglet, sur téléphone, le refus ne se voyait pas. */}
+        {storyState.error ? (
+          <p role="alert" className="field-error">
+            {errorMessage(storyState.error)}
+          </p>
+        ) : null}
         <p className="text-xs text-ink-muted">
           Dans Instagram, ouvre la story, touche l&apos;icône d&apos;envoi puis « Copier le lien », et colle-le ici. Sur le site, la tuile « Story »
           à côté des photos ouvre cette story sur Instagram. Une story disparaît après 24 h : remettez-en une et remplacez le lien.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries, DeviceOffer, SeriesDevice, SeriesSummary } from "@/types/api";
-import { allDevices, askedSearch, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, isSoldOut, nearestPrice, needFrom, nextSearch, emptySeriesTitle, NO_NEED, offerHref, ordersOf, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
+import { availableIn, allDevices, askedSearch, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, isSoldOut, nearestPrice, needFrom, nextSearch, emptySeriesTitle, NO_NEED, offerHref, ordersOf, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
 import type { Order } from "./results";
 
 const used = (price: number, reference = `R-${price}`, options = {}): DeviceOffer => ({ condition: "refurbished", price, reference, options });
@@ -149,6 +149,18 @@ describe("les filtres en cours", () => {
   });
 });
 
+// 25/12, demande de Mehdi : le modèle dit dans quel état on l'a.
+describe("availableIn", () => {
+  const model = (...states: ("new" | "refurbished")[]) => availableIn({ stock: states.map((condition) => ({ condition, price: 1, options: {} })) });
+
+  it("neuf, occasion, ou les deux ; épuisé, rien", () => {
+    expect(model("new", "new")).toBe("Disponible en neuf");
+    expect(model("refurbished")).toBe("Disponible en occasion");
+    expect(model("refurbished", "new")).toBe("Disponible en neuf et en occasion");
+    expect(model()).toBeNull();
+  });
+});
+
 describe("l'ordre des résultats", () => {
   const cards = (search: { order?: Order }) => findDevices(all, { ...none, ...search }).map((one) => one.offers[0].price);
 
@@ -171,12 +183,12 @@ describe("l'ordre des résultats", () => {
     expect(names(findDevices(pcs, { ...none, budget: { min: null, max: 345 } }))).toEqual(["Seul", "Bas", "Double"]);
   });
 
-  it("un téléphone se range sur la couleur qu'il montre en arrivant", () => {
+  it("un téléphone se range sur les couleurs qu'il montre en arrivant, une par état", () => {
     const colored = (name: string, ...offers: DeviceOffer[]) => ({ ...device(name, undefined, ...offers), colors: [{ name: "Noir" }, { name: "Rose" }] });
-    const phones = allDevices([{ ...groups[0], series: [series("iPhone", [colored("Noir seul", used(199, "a", { Couleur: "Noir" }), fresh(400, "b", { Couleur: "Rose" })), colored("Les deux", used(180, "c", { Couleur: "Noir" }), fresh(250, "d", { Couleur: "Noir" }))])] }], []);
-    // « Noir seul » s'ouvre sur son neuf rose (400) et non sur son occasion noire (199) : il passe devant.
-    expect(names(findDevices(phones, none))).toEqual(["Noir seul", "Les deux"]);
-    expect(names(findDevices(phones, { ...none, order: "price" }))).toEqual(["Les deux", "Noir seul"]);
+    const phones = allDevices([{ ...groups[0], series: [series("iPhone", [colored("Une chacun", used(170, "a", { Couleur: "Noir" }), fresh(400, "b", { Couleur: "Rose" })), colored("Les deux", used(180, "c", { Couleur: "Noir" }), fresh(250, "d", { Couleur: "Noir" }))])] }], []);
+    // « Une chacun » s'ouvre sur son neuf rose (400) et sur son occasion noire (170) : le plus haut et le plus bas prix à la fois.
+    expect(names(findDevices(phones, none))).toEqual(["Une chacun", "Les deux"]);
+    expect(names(findDevices(phones, { ...none, order: "price" }))).toEqual(["Une chacun", "Les deux"]);
   });
 
   it("une tablette n'a pas de ronds : toutes ses couleurs comptent pour la ranger", () => {

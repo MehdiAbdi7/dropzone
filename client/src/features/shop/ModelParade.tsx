@@ -1,46 +1,46 @@
 "use client";
 
-import { type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { ChevronDownIcon } from "@/components/ui/icons";
+import type { ProductKind } from "@/types/api";
 import type { Match } from "./deviceSearch";
 import ModelMoment from "./ModelMoment";
-import { placeOf, seriesAround } from "./parade";
-import { backToResults, RESULTS_TITLE } from "./ResultList";
+import { placeOf, stepName } from "./parade";
+import { RESULTS_TITLE } from "./ResultList";
 import { pagesOf } from "./results";
 
 // Le doigt a assez glissé, et plus sur le côté que vers le haut ou le bas : on passe au modèle suivant.
 const SWIPE = 40;
 
-// Les résultats un modèle à la fois (24/12, idée de Mehdi), dans l'ordre du tri : le prix qui les range est écrit sous leur nom. Les
-// flèches et le doigt passent d'un modèle à l'autre ; les deux boutons du bas ouvrent une série d'à côté (parade.ts). Le bloc reste fixe : un modèle s'efface et le suivant
-// apparaît à la même place (24/12, demande de Mehdi : tout ce qui traversait l'écran donnait le tournis).
+// Les résultats un modèle à la fois (24/12, idée de Mehdi), dans l'ordre du tri : le prix qui les range est écrit sous leur nom. Le
+// doigt et deux boutons passent d'un modèle à l'autre ; une autre série se choisit dans les filtres (25/12, demande de Mehdi). Le bloc
+// reste fixe : un modèle s'efface et le suivant apparaît à la même place (24/12, demande de Mehdi : tout ce qui traversait l'écran
+// donnait le tournis).
 export default function ModelParade({
   title,
+  kind,
   models,
   all,
   page: wanted,
   seriesName,
   onPage,
-  onSeries,
   children,
 }: {
   // Dit aux lecteurs d'écran.
   title: string;
-  // Les modèles où mènent les flèches : ceux de la série choisie dans les filtres, sinon tous.
+  kind: ProductKind;
+  // Les modèles où mènent les boutons : ceux de la série choisie dans les filtres, sinon tous.
   models: Match[];
-  // Tous, pour trouver les séries d'à côté.
+  // Tous : celui qu'on quitte peut être d'une autre série.
   all: Match[];
   page: number;
   seriesName: (device: Match) => string | undefined;
   onPage: (page: number) => void;
-  // Une autre série, par son premier modèle.
-  onSeries: (first: Match) => void;
   // Sa carte, neuf et occasion.
   children: (device: Match) => ReactNode;
 }) {
   const { page } = pagesOf(models.length, wanted, 1);
   const here = models[page - 1];
-  const { before, after } = seriesAround(all, here);
   // Celui qu'on vient de quitter reste dessiné le temps de s'effacer (`moment-out`, model-parade.css).
   const [trail, setTrail] = useState<{ here: Match; last: Match | null }>({ here, last: null });
   if (trail.here.slug !== here.slug) setTrail({ here, last: trail.here });
@@ -64,36 +64,37 @@ export default function ModelParade({
     if (models[to - 1]) onPage(to);
   }
 
-  // De chaque côté du bloc (24/12, demande de Mehdi : plus de pagination ici). Une flèche n'est là que s'il y a un modèle de son côté.
-  const arrow = (to: number, side: "before" | "after", label: string) =>
-    models[to - 1] ? (
-      <button type="button" className="parade-arrow" data-side={side} aria-label={label} onClick={() => onPage(to)}>
-        <ChevronDownIcon size={20} className={side === "before" ? "rotate-90" : "-rotate-90"} />
-      </button>
-    ) : null;
-  function openSeries(first: Match) {
-    onSeries(first);
-    backToResults();
+  // Sur téléphone, le bloc remplit la place entre l'en-tête et le menu du bas : le bouton l'y amène s'il n'y est pas en entier.
+  const stage = useRef<HTMLDivElement>(null);
+  function step(to: number) {
+    onPage(to);
+    stage.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
-  // Toujours les deux, grisé quand il n'y a rien de ce côté : aucun des deux ne vient se mettre sous le doigt à la place de l'autre.
-  const seriesButton = (first: Match | null, side: "before" | "after", label: string) => {
-    const name = first ? `Série ${seriesName(first) ?? "Autres"}` : label;
+
+  // Le nom du voisin est à côté de sa flèche (25/12, idée de Mehdi) : seule, elle ne disait pas qu'elle menait à un autre modèle. Au
+  // bout de la liste, il le dit en gris : la barre ne change ni de place ni de largeur (demande de Mehdi, qui ne veut pas de boucle).
+  const modelButton = (to: number, side: "before" | "after", label: string, end: string) => {
+    const model = models[to - 1];
+    const name = model ? stepName(model, here) : end;
     return (
-      <button type="button" className="series-step" data-side={side} disabled={!first} aria-label={first ? `${label} : ${name}` : label} onClick={() => first && openSeries(first)}>
-        <ChevronDownIcon size={16} className={side === "before" ? "rotate-90" : "-rotate-90"} />
-        <span>{name}</span>
+      <button type="button" className="model-step" data-side={side} disabled={!model} aria-label={model ? `Modèle ${label.toLowerCase()} : ${model.name}` : end} onClick={() => step(to)}>
+        <span className="model-step-arrow">
+          <ChevronDownIcon size={18} className={side === "before" ? "rotate-90" : "-rotate-90"} />
+        </span>
+        <span className="model-step-text" style={{ "--chars": name.length } as CSSProperties}>
+          {model ? <small>{label}</small> : null}
+          <b>{name}</b>
+        </span>
       </button>
     );
   };
 
   return (
-    <section aria-labelledby={RESULTS_TITLE} className="shop-results parade">
+    <section aria-labelledby={RESULTS_TITLE} className="shop-results parade" data-steps={models.length > 1 ? "" : undefined}>
       <h2 id={RESULTS_TITLE} aria-live="polite" className="sr-only">
         {title}
       </h2>
-      <div className="parade-stage">
-        {arrow(page - 1, "before", "Modèle précédent")}
-        {arrow(page + 1, "after", "Modèle suivant")}
+      <div ref={stage} className="parade-stage">
         <div className="parade-frame neon-deco">
           <ul
             className="parade-models"
@@ -104,17 +105,17 @@ export default function ModelParade({
           >
             {ready.map((device) => (
               <li key={device.slug} data-state={stateOf(device)} inert={device.slug !== here.slug} onAnimationEnd={({ animationName }) => animationName === "moment-in" && setSettled(device.slug)}>
-                <ModelMoment device={device} series={seriesName(device)} rank={placeOf(models, device.slug)} count={models.length}>
+                <ModelMoment device={device} kind={kind} series={seriesName(device)} rank={placeOf(models, device.slug)} count={models.length}>
                   {children(device)}
                 </ModelMoment>
               </li>
             ))}
           </ul>
         </div>
-        {before || after ? (
-          <div className="parade-series">
-            {seriesButton(before, "before", "Précédente")}
-            {seriesButton(after, "after", "Suivante")}
+        {models.length > 1 ? (
+          <div role="group" aria-label="Changer de modèle" className="parade-steps">
+            {modelButton(page - 1, "before", "Précédent", "Début de la liste")}
+            {modelButton(page + 1, "after", "Suivant", "Fin de la liste")}
           </div>
         ) : null}
       </div>

@@ -26,20 +26,22 @@ export function Stand() {
 // (stagePhoto) pour que le bas de l'appareil tombe sur le socle, sans le vide autour du détourage. Le cadre parent doit
 // être placé (`relative`) et avoir une taille : le socle la suit (voir `.stand` dans components.css). `backdrop` : un
 // décor derrière le socle et la photo (les néons du bandeau des occasions). `plinth={false}` : la même photo, sans socle
-// (étapes des modèles et de l'état dans la Boutique, 20/12). `fallback` : ce qui prend la place de la photo.
+// (étapes des modèles et de l'état dans la Boutique, 20/12). `fallback` : ce qui prend la place de la photo. `sharp` : une photo
+// montrée en petit, accentuée (stagePhoto).
 export default function StandPhoto({
   src,
   fallback,
   backdrop,
   plinth = true,
+  sharp,
   ...props
-}: Omit<ComponentProps<typeof ProductImage>, "src"> & { src: string | null; fallback?: ReactNode; backdrop?: ReactNode; plinth?: boolean }) {
+}: Omit<ComponentProps<typeof ProductImage>, "src"> & { src: string | null; fallback?: ReactNode; backdrop?: ReactNode; plinth?: boolean; sharp?: boolean }) {
   return (
     <div className={plinth ? "stand" : "stand stand-bare"}>
       {backdrop}
       {plinth ? <Stand /> : null}
       <div className="stand-photo">
-        {src ? <ProductImage {...props} src={stagePhoto(src)} /> : fallback}
+        {src ? <ProductImage {...props} src={stagePhoto(src, sharp)} /> : fallback}
       </div>
     </div>
   );

@@ -30,7 +30,7 @@ export default function StageBanner({
   return (
     <div className="card neon-deco relative grid items-center gap-6 overflow-hidden rounded-[var(--radius-block)] px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:py-6">
       <RiseOnView className="relative z-10 space-y-4 text-center md:text-left">
-        <p className="text-sm font-bold tracking-[0.14em] text-red uppercase">
+        <p className="text-sm font-bold tracking-[0.14em] text-red-ink uppercase">
           <span className="sr-only">{eyebrow}</span>
           <RisingWords text={eyebrow} />
         </p>

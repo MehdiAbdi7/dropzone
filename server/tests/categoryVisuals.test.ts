@@ -39,6 +39,12 @@ describe("GET /categories : ce que l'affichage lit", () => {
     expect((await bySlug("accessoires")).minPrice).toBe(1800);
   });
 
+  it("ignore un modèle épuisé sans aucune variante, enregistré à 0 DA", async () => {
+    // Vu sur la vraie base le 25/12 : « dès 0 DA » sur trois rayons de la Boutique.
+    await prisma.product.update({ where: { slug: "galaxy-z-flip6" }, data: { status: "published", minPrice: 0 } });
+    expect((await bySlug("smartphones")).minPrice).toBe(150000);
+  });
+
   it("n'a aucune composition au départ", async () => {
     expect((await bySlug("smartphones")).photos).toEqual([]);
   });

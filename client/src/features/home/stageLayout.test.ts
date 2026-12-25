@@ -38,8 +38,15 @@ describe("stagePhoto", () => {
     );
   });
 
+  // 25/12, demande de Mehdi : réduite par le navigateur, une petite photo perd ses détails.
+  it("accentue une photo montrée en petit, après la coupe", () => {
+    expect(stagePhoto("https://res.cloudinary.com/nscawk7d/image/upload/v1/dropzone/colors/a.webp", true)).toBe(
+      "https://res.cloudinary.com/nscawk7d/image/upload/e_trim/e_unsharp_mask:200/v1/dropzone/colors/a.webp",
+    );
+  });
+
   it("laisse les dessins et les autres adresses tels quels", () => {
-    expect(stagePhoto("/products/phone.svg")).toBe("/products/phone.svg");
+    expect(stagePhoto("/products/phone.svg", true)).toBe("/products/phone.svg");
     expect(stagePhoto("https://x/a.webp")).toBe("https://x/a.webp");
   });
 });

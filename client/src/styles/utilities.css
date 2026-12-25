@@ -352,36 +352,41 @@
   }
 
   /* Le socle du hero ci-dessus (.stage-plinth) ramené à la taille d'un produit, ici et dans les visionneuses. Le
-     dessus occupe les 60 % du haut : le bas de l'appareil tombe en son milieu, à 0,7 fois la hauteur du socle. */
+     dessus occupe les 60 % du haut : le bas de l'appareil tombe en son milieu, à 0,7 fois la hauteur du socle. `--plinth-most` et
+     `--stand-low` : un socle plus mince et plus bas, là où la hauteur manque (model-parade.css). */
   .stand > *,
   .viewer-frame > .stage-plinth,
   .viewer-frame > .viewer-neon,
   .viewer-frame .viewer-layer img {
     --stand: min(84cqw, 135cqh);
-    --plinth-h: min(calc(var(--stand) * 0.3), 30cqh);
-    --stand-bottom: 8px;
+    --plinth-h: min(calc(var(--stand) * 0.3), var(--plinth-most, 30cqh));
+    --stand-bottom: var(--stand-low, 8px);
   }
   /* Avec les grands traits de néon (19/12, demande de Mehdi : « comme le hero ») : la géométrie du hero. Le dessin occupe
      un cadre 5/4 (`--neon-w`), le socle en fait 82 % et remonte un peu : les traits sont entiers, autour du produit, qui
-     se cale sur la largeur du socle. `--wide-stand` : une photo large demande un socle plus large (model-parade.css). */
+     se cale sur la largeur du socle. `--wide-stand` : une photo large demande un socle plus large (model-parade.css). Le modèle de la
+     Boutique n'a plus ses traits (25/12), mais garde ce socle et cette taille de photo. */
   .stand:has(> .viewer-neon, > .card-neon) > *,
+  .moment-photo .stand > *,
   .viewer-frame:has(> .viewer-neon) > *,
   .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
     --neon-w: min(80cqw, 108cqh);
     --stand: max(calc(var(--neon-w) * 0.82), var(--wide-stand, 0px));
-    --plinth-h: min(calc(var(--stand) * 0.31), 30cqh);
-    --stand-bottom: calc(8px + var(--neon-w) * 0.05);
+    --plinth-h: min(calc(var(--stand) * 0.31), var(--plinth-most, 30cqh));
+    --stand-bottom: var(--stand-low, calc(8px + var(--neon-w) * 0.05));
   }
   /* Ordinateur (19/12, « un peu trop petit ») : le dessin, le socle et le produit plus grands. */
   @media (min-width: 1024px) {
     .stand:has(> .viewer-neon) > *,
+    .moment-photo .stand > *,
     .viewer-frame:has(> .viewer-neon) > *,
     .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
       --neon-w: min(92cqw, 115cqh);
       --stand: max(calc(var(--neon-w) * 0.82), var(--wide-stand, 0px));
     }
   }
-  .stand:has(> .viewer-neon, > .card-neon) > .stand-photo {
+  .stand:has(> .viewer-neon, > .card-neon) > .stand-photo,
+  .moment-photo .stand > .stand-photo {
     inset-inline: max(6px, calc((100cqw - var(--stand) * 0.92) / 2));
   }
   .viewer-frame.viewer-frame:has(> .viewer-neon) .viewer-layer img {
