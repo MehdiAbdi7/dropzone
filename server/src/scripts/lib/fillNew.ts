@@ -77,7 +77,7 @@ async function uniqueSlug(db: Tx, taken: Set<string>, name: string): Promise<str
 }
 
 // « Écran 6,9 pouces…, puce A19 Pro, appareil photo…, batterie… » : la phrase des caractéristiques.
-function describe(row: DeviceRow, kind: string, specs: Record<string, string>): string {
+export function describe(row: Pick<DeviceRow, "blurb" | "stock">, kind: string, specs: Record<string, string>): string {
   const parts: string[] = [];
   if (kind === "laptop") {
     if (specs.Écran) parts.push(`Écran ${withInches(specs.Écran)}.`);

@@ -35,7 +35,7 @@ const REMOVED_PRODUCTS = [
 // Les marques devenues vides une fois ces produits retirés.
 const REMOVED_BRANDS = [{ category: "smartphones", slug: "google" }, { category: "smartphones", slug: "xiaomi" }];
 
-const CATEGORIES: Record<Listing["kind"], { name: string; slug: string }> = {
+export const CATEGORIES: Record<Listing["kind"], { name: string; slug: string }> = {
   phone: { name: "Smartphones", slug: "smartphones" },
   tablet: { name: "Tablettes", slug: "tablettes" },
   laptop: { name: "Ordinateurs portables", slug: "ordinateurs-portables" },
@@ -43,7 +43,7 @@ const CATEGORIES: Record<Listing["kind"], { name: string; slug: string }> = {
 
 // Le nom de la marque dans chaque catégorie, d'après le fabricant (« iPhone » pour Apple
 // dans Smartphones, « MacBook » dans PC portables, « Surface » pour Microsoft).
-const BRAND_NAMES: Record<string, string> = {
+export const BRAND_NAMES: Record<string, string> = {
   "smartphones|Apple": "iPhone",
   "tablettes|Apple": "iPad",
   "ordinateurs-portables|Apple": "MacBook",
@@ -52,7 +52,7 @@ const BRAND_NAMES: Record<string, string> = {
 };
 
 // L'illustration de chaque type, en attendant les photos de Mehdi (rien de DropZone).
-const IMAGES: Record<Listing["kind"], string> = {
+export const IMAGES: Record<Listing["kind"], string> = {
   phone: "/products/phone.svg",
   tablet: "/products/tablet.svg",
   laptop: "/products/laptop.svg",
@@ -67,7 +67,7 @@ const PHOTOS: Record<string, string> = {
 };
 
 // La liste du back-office de chaque option de variante.
-const OPTION_GROUPS: Record<string, ChoiceGroup> = {
+export const OPTION_GROUPS: Record<string, ChoiceGroup> = {
   Stockage: "storage",
   RAM: "ram",
   Couleur: "color",
@@ -108,7 +108,7 @@ function laptopSpecs(listings: Listing[]): Record<string, string> {
   return specs;
 }
 
-async function uniqueProductSlug(db: Tx, name: string): Promise<string> {
+export async function uniqueProductSlug(db: Tx, name: string): Promise<string> {
   const base = slugify(name) || "produit";
   let slug = base;
   for (let n = 2; await db.product.findUnique({ where: { slug }, select: { id: true } }); n++) {
