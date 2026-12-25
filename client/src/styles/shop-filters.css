@@ -181,15 +181,24 @@
     /* Le titre caché (rien que pour les lecteurs d'écran) se place par rapport à cette ligne. */
     position: relative;
   }
-  /* Une seule page : la ligne n'a que le titre caché, elle ne prend pas de place au-dessus des cartes (24/12, remarque de Mehdi). */
+  /* Téléphone et tablette (25/12, demande de Mehdi) : la pagination sous les produits, là où l'on arrive en les parcourant. La ligne
+     s'efface, le titre reste en haut : c'est là qu'une page tournée ramène (backToResults). */
   @media (max-width: 1023px) {
-    .results-head:not(:has(.pagination, h2:not(.sr-only))) {
-      min-height: 0;
-      margin-bottom: -1rem;
+    .shop-results {
+      position: relative;
+    }
+    .results-head {
+      display: contents;
+    }
+    .shop-pages {
+      order: 1;
+      margin-inline: auto;
     }
   }
-  .shop-pages {
-    margin-inline-start: auto;
+  @media (min-width: 1024px) {
+    .shop-pages {
+      margin-inline-start: auto;
+    }
   }
   /* Un filtre changé plus bas dans la page repart d'ici, sous l'en-tête. */
   #results-title {
@@ -206,7 +215,7 @@
     }
   }
 
-  /* La rangée qui glisse (ProductSlides.tsx) : une page de 4 par arrêt. Le bord en plus laisse passer la lueur des cartes, que
+  /* La rangée qui glisse (ProductSlides.tsx) : une page par arrêt. Le bord en plus laisse passer la lueur des cartes, que
      `overflow` couperait ; l'écart entre deux pages est plus grand que lui, la suivante ne dépasse pas. */
   .product-slides {
     display: flex;
@@ -237,7 +246,13 @@
       --photo-ratio: 3 / 2;
     }
   }
+  /* Tablette : deux rangées de trois. */
   @media (min-width: 768px) {
+    .product-slides > ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
     .product-slides > ul {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
@@ -269,9 +284,17 @@
     grid-template-rows: subgrid;
     grid-template-columns: minmax(0, 1fr);
   }
-  /* Au téléphone et à la tablette debout, les deux rangées aussi ont la même hauteur : toutes les cartes sont de la même taille (24/12,
+  /* Au téléphone et à la tablette debout, les rangées aussi ont la même hauteur : toutes les cartes sont de la même taille (24/12,
      demande de Mehdi). Sur ordinateur, la hauteur du bloc s'en charge. */
   @media (max-width: 1023px) {
+    /* La rangée a la hauteur de la page qu'on voit : une dernière page de deux produits ne les étire pas et ne laisse pas de vide
+       au-dessus de la pagination. */
+    .product-slides {
+      align-items: flex-start;
+    }
+    .product-slides > ul:not([data-current]) {
+      margin-bottom: -300rem;
+    }
     .shop-panel .product-slides > ul {
       grid-auto-rows: 1fr;
     }
@@ -300,103 +323,126 @@
   .shop-transition-layer .product-slides > :not([data-current]) {
     display: none;
   }
-  /* La pagination de la Boutique : dans une capsule comme les filtres, la page affichée allumée comme un néon. */
+  /* La pagination de la Boutique (25/12, demande de Mehdi : plus soignée) : une capsule, la page affichée allumée comme un néon entre
+     deux flèches rondes et bleues, comme celles des variantes. Dessous, où l'on en est, et un trait de lumière qui avance avec les pages. */
   .shop-pages {
+    max-width: 100%;
+    flex-flow: column nowrap;
     justify-content: center;
+    gap: 0.625rem;
     padding: 0;
   }
   .shop-pages > .page-numbers {
     gap: 0.25rem;
-    padding: 4px;
-    border: 1px solid var(--line);
+    padding: 5px;
+    border: 1px solid color-mix(in srgb, var(--blue) 35%, var(--line));
     border-radius: 99px;
-    background: var(--surface);
+    background: color-mix(in srgb, var(--blue) 7%, var(--surface));
   }
   .shop-pages .page-number {
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 99px;
+    font-size: 0.9375rem;
     font-variant-numeric: tabular-nums;
+    transition:
+      background-color 150ms,
+      color 150ms,
+      box-shadow 150ms,
+      transform 150ms;
   }
+  .shop-pages .page-number:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+  /* La page affichée : un anneau de néon, les flèches gardent le bleu plein. */
   .shop-pages .page-number[aria-current="page"] {
-    box-shadow: 0 0 18px -2px color-mix(in srgb, var(--blue) 70%, transparent);
+    border-color: var(--blue-ink);
+    background: color-mix(in srgb, var(--blue) 22%, transparent);
+    box-shadow:
+      0 0 16px -3px color-mix(in srgb, var(--blue) 80%, transparent),
+      inset 0 0 10px -4px color-mix(in srgb, var(--blue) 80%, transparent);
+    color: var(--ink);
+    font-weight: 800;
   }
-  .shop-pages .page-arrow {
+  .shop-pages .page-arrow,
+  .shop-pages .page-arrow:hover:not(:disabled) {
     flex-shrink: 0;
     border-color: transparent;
-    background: var(--surface-2);
+    background: var(--blue);
+    color: var(--on-brand);
   }
-  /* Sur téléphone (24/12, demande de Mehdi) : en haut aussi, sur toute la largeur, sans les numéros. */
-  @media (max-width: 639px) {
-    .shop-pages .page-number:not(.page-arrow),
-    .shop-pages .page-numbers > [aria-hidden] {
-      display: none;
-    }
-    .shop-pages,
-    .shop-pages > .page-numbers {
-      width: 100%;
-    }
-    .shop-pages .page-arrow:last-child {
-      width: auto;
-      padding-inline: 1rem 0.75rem;
-    }
-    .shop-pages .page-arrow:last-child:not(:disabled) {
-      background: var(--blue);
-      color: var(--on-brand);
-    }
-    .shop-pages .page-arrow:active {
-      transform: scale(0.95);
-    }
+  .shop-pages .page-arrow:first-child {
+    margin-inline-end: 0.25rem;
   }
-  .page-jump {
-    position: relative;
-    display: grid;
-    min-width: 0;
-    flex: 1;
-    justify-items: center;
-    font-size: 0.875rem;
-    font-weight: 700;
-    line-height: 1.25;
-    font-variant-numeric: tabular-nums;
+  .shop-pages .page-arrow:last-child {
+    margin-inline-start: 0.25rem;
   }
-  .page-jump-page {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
+  /* Rien de ce côté : la flèche s'éteint. */
+  .shop-pages .page-arrow:disabled {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
     color: var(--ink-muted);
-    font-size: 0.75rem;
+    opacity: 0.6;
   }
-  /* Le vrai choix est celui du téléphone : il couvre le texte, sans se voir. 16 px, sinon un iPhone zoome. */
-  .page-jump > select {
-    position: absolute;
-    inset: -0.25rem 0;
-    opacity: 0;
-    font-size: 1rem;
-  }
-  .page-jump:focus-within {
-    border-radius: 12px;
-    outline: 2px solid var(--blue-ink);
-  }
-  @media (min-width: 640px) {
-    .page-jump {
-      order: -1;
-      padding-inline: 0.75rem 0.25rem;
-      white-space: nowrap;
+  @media (hover: hover) {
+    .shop-pages .page-arrow:hover:not(:disabled) {
+      box-shadow: 0 0 16px -2px color-mix(in srgb, var(--blue) 85%, transparent);
     }
-    .page-jump > :not(:first-child) {
+  }
+  /* Téléphone : beaucoup de pages (« 1 … 11 12 13 … 24 ») se partagent la largeur. */
+  @media (max-width: 639px) {
+    .shop-pages .page-number:not(.page-arrow) {
+      flex: 0 1 2.5rem;
+    }
+  }
+  .page-seen {
+    display: grid;
+    justify-items: center;
+    gap: 0.4375rem;
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .page-seen b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .page-seen::after {
+    content: "";
+    width: 8rem;
+    height: 3px;
+    border-radius: 99px;
+    background: linear-gradient(var(--blue-ink), var(--blue-ink)) no-repeat 0 / calc(var(--seen) * 100%) 100% color-mix(in srgb, var(--ink) 12%, transparent);
+    transition: background-size 300ms ease-out;
+  }
+  /* Ordinateur : tout sur une ligne, au-dessus des produits. */
+  @media (min-width: 1024px) {
+    .shop-pages {
+      flex-flow: row nowrap;
+      gap: 0.875rem;
+    }
+    .page-seen {
+      order: -1;
+    }
+    .page-seen::after {
       display: none;
     }
     .shop-pages > .page-numbers {
-      gap: 0.25rem;
       padding: 2px;
     }
     .shop-pages .page-number {
       width: 2rem;
       height: 2rem;
+      font-size: 0.875rem;
     }
     .shop-pages .page-arrow {
       width: auto;
       padding-inline: 0.75rem;
+    }
+    /* Deux mots en bleu plein attiraient plus l'œil que les produits : il n'arrive qu'au survol. */
+    .shop-pages .page-arrow:not(:hover, :disabled) {
+      background: color-mix(in srgb, var(--blue) 20%, transparent);
+      color: var(--ink);
     }
   }
   .filter-group {

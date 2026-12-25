@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Pagination from "@/components/ui/Pagination";
 import ProductSlides from "./ProductSlides";
 import { pagesOf } from "./results";
+import { usePerPage } from "./usePerPage";
 
 export const RESULTS_TITLE = "results-title";
 
@@ -14,8 +15,9 @@ export function backToResults() {
   if (title && title.getBoundingClientRect().top < parseFloat(getComputedStyle(title).scrollMarginTop) - 1) title.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
-// Les résultats d'une recherche de la Boutique (24/12), appareils ou accessoires : où l'on en est, et les produits 4 par 4. Le titre
+// Les résultats d'une recherche de la Boutique (24/12), appareils ou accessoires : où l'on en est, et les produits page par page. Le titre
 // n'est écrit que lorsqu'il n'y a rien (demande de Mehdi : le nombre est déjà dans « 1 à 4 sur 62 ») ; un lecteur d'écran le dit toujours.
+// La pagination est au-dessus sur ordinateur, sous les produits sur téléphone et tablette (25/12, demande de Mehdi : shop-filters.css).
 export default function ResultList<T extends { slug: string }>({
   title,
   note,
@@ -32,26 +34,24 @@ export default function ResultList<T extends { slug: string }>({
   onPage: (page: number) => void;
   children: (item: T) => ReactNode;
 }) {
-  const { page, pages, detail } = pagesOf(items.length, wanted);
+  const size = usePerPage();
+  const { page, pages, detail } = pagesOf(items.length, wanted, size);
+  // Une page tournée, au bouton ou au doigt : on la lit depuis ses premiers produits.
+  const turn = (next: number) => {
+    onPage(next);
+    backToResults();
+  };
   return (
     <section aria-labelledby={RESULTS_TITLE} className="shop-results">
       <div className="results-head">
         <h2 id={RESULTS_TITLE} aria-live="polite" className={items.length > 0 ? "sr-only" : `text-xl ${note ? "budget-ink" : ""}`}>
           {title}
         </h2>
-        <Pagination
-          page={page}
-          pages={pages}
-          detail={detail}
-          onChange={(next) => {
-            onPage(next);
-            backToResults();
-          }}
-        />
+        <Pagination page={page} pages={pages} detail={detail} onChange={turn} />
       </div>
       {note ? <p className="card budget-ink p-4">{note}</p> : null}
       {items.length > 0 ? (
-        <ProductSlides key={items.map(({ slug }) => slug).join()} items={items} page={page} onPage={onPage}>
+        <ProductSlides key={items.map(({ slug }) => slug).join()} items={items} page={page} size={size} onPage={turn}>
           {children}
         </ProductSlides>
       ) : null}

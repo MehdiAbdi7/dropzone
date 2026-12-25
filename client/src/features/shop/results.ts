@@ -37,8 +37,10 @@ export const isStartOrder = (order: Order | null, orders: Orders = ORDERS) => or
 // Un choix en cours : ce qu'il dit, et ce qu'il faut changer pour l'enlever.
 export type Applied<Filters> = { label: string; without: Partial<Filters> };
 
-// Jamais toute la liste d'un coup, et pas de défilement (24/12, demandes de Mehdi) : une rangée de 4 (ProductSlides.tsx).
+// Jamais toute la liste d'un coup (24/12, demandes de Mehdi ; ProductSlides.tsx). Sur ordinateur, une rangée de 4 : tout tient à
+// l'écran. Sur téléphone et tablette, 6 (25/12, demande de Mehdi). Le choix se fait dans usePerPage.ts.
 export const PER_PAGE = 4;
+export const PER_PAGE_TOUCH = 6;
 
 // La page lue dans l'adresse (`?page=2`) ; la première pour une valeur absente ou fausse.
 export const pageFrom = (text: string | null): number => Math.max(1, Math.floor(Number(text)) || 1);
@@ -53,7 +55,7 @@ export function pagesOf(count: number, wanted: number, size = PER_PAGE) {
   return { page, pages, detail: `${first < last ? `${first} à ${last}` : last} sur ${count}` };
 }
 
-export const itemsOf = <T>(items: T[], page: number): T[] => items.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+export const itemsOf = <T>(items: T[], page: number, size = PER_PAGE): T[] => items.slice((page - 1) * size, page * size);
 
 // « 11 PC », « 1 tablette ».
 const NOUNS: Partial<Record<ProductKind, [string, string]>> = {

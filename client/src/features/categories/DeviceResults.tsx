@@ -9,13 +9,14 @@ import { isParade } from "@/features/shop/parade";
 import { emptySeriesTitle, type FoundDevice, type Match, nearestPrice, type Search, searchQuery } from "@/features/shop/deviceSearch";
 import ResultList from "@/features/shop/ResultList";
 import { usePhotosAhead } from "@/features/shop/photosAhead";
-import { countLabel, pagesOf, PER_PAGE } from "@/features/shop/results";
+import { countLabel, pagesOf } from "@/features/shop/results";
 import { rememberResults } from "@/features/shop/shopMemory";
+import { usePerPage } from "@/features/shop/usePerPage";
 import { formatPrice } from "@/lib/format";
 import type { Category } from "@/types/api";
 
 // Les appareils qui répondent (24/12) : un modèle à la fois, sa carte neuf et occasion à côté de lui (ModelParade). Un seul état
-// choisi : les cartes simples, 4 par 4.
+// choisi : les cartes simples, page par page.
 export default function DeviceResults({
   category,
   found,
@@ -51,8 +52,9 @@ export default function DeviceResults({
   // Le prix le plus proche, dans la série choisie quand il y en a une.
   const nearest = found.length === 0 ? nearestPrice(chosenSeries ? devices.filter((device) => device.series === search.series) : devices, search) : null;
   const parade = found.length > 0 && isParade(search);
-  // Les couleurs de ce qu'on voit, prêtes avant le clic : un modèle, ou les quatre cartes de la page.
-  const size = parade ? 1 : PER_PAGE;
+  // Les couleurs de ce qu'on voit, prêtes avant le clic : un modèle, ou les cartes de la page.
+  const perPage = usePerPage();
+  const size = parade ? 1 : perPage;
   const shown = pagesOf(found.length, page, size).page;
   usePhotosAhead(found.slice((shown - 1) * size, shown * size));
   const open = (href: string) => rememberResults(href, from);
