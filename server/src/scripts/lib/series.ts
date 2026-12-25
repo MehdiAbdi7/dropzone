@@ -67,6 +67,7 @@ const RULES: Record<string, Partial<Record<ProductKind, Rule[]>>> = {
     phone: [
       [/^Xiaomi (\d+)/, (m) => `Xiaomi ${m[1]}`],
       [/^Redmi Note (\d+)/, (m) => `Redmi Note ${m[1]}`],
+      [/^Redmi (\d+)/, (m) => `Redmi ${m[1]}`],
       [/^Poco/, "Poco"],
     ],
   },
