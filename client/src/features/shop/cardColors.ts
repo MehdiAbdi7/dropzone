@@ -18,8 +18,8 @@ export const cardColors = ({ colors = [], stock }: Match, states: JourneyConditi
 
 // La couleur montrée d'abord : celle qu'on a dans le plus d'états ; à égalité, celle qui a le neuf, puis la moins chère, puis la
 // première des ronds. La moins chère d'abord cachait le neuf d'un modèle derrière une occasion seule (24/12 : l'iPhone 15 passait
-// avant le 15 Pro en prix décroissant).
-export function startColor({ colors = [], offers }: Match): string | null {
+// avant le 15 Pro en prix décroissant). Un modèle épuisé : la première des ronds.
+export function startColor({ colors = [], offers, stock }: Match): string | null {
   // `offers` est rangé du moins cher au plus cher.
   const of = (name: string) => offers.filter((offer) => offer.options.Couleur === name);
   const states = (name: string) => new Set(of(name).map((offer) => offer.condition)).size;
@@ -28,7 +28,7 @@ export function startColor({ colors = [], offers }: Match): string | null {
     .map(({ name }) => name)
     .filter((name) => of(name).length > 0)
     .toSorted((a, b) => states(b) - states(a) || hasNew(b) - hasNew(a) || of(a)[0].price - of(b)[0].price);
-  return first ?? offers[0]?.options.Couleur ?? null;
+  return first ?? (stock.length === 0 ? colors[0]?.name : offers[0]?.options.Couleur) ?? null;
 }
 
 export type Side = {

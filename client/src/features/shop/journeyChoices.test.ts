@@ -78,9 +78,9 @@ describe("modelChoices", () => {
     expect(list.map((choice) => choice.label)).toEqual(["P30"]);
   });
 
-  it("laisse de côté un modèle épuisé, sauf celui de la fiche", () => {
+  it("garde un modèle épuisé, et le dit", () => {
     const models = [{ name: "P30", productSlug: "p30", soldOut: true }, { name: "P30 Lite", productSlug: "p30-lite", soldOut: true }];
-    expect(modelChoices(poster(models), "p30").map((choice) => choice.label)).toEqual(["P30"]);
+    expect(modelChoices(poster(models), "p30").map((choice) => [choice.label, choice.detail])).toEqual([["P30", "Pas disponible"], ["P30 Lite", "Pas disponible"]]);
   });
 
   it("coche le modèle courant et donne le nombre de coloris", () => {

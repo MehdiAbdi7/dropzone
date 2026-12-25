@@ -27,6 +27,13 @@ describe("les états montrés", () => {
   });
 });
 
+describe("un modèle qu'on n'a plus", () => {
+  it("montre sa première couleur, toutes ses couleurs barrées", () => {
+    expect(startColor(phone([]))).toBe("Noir");
+    expect(cardColors(phone([]), both).every(({ off }) => off)).toBe(true);
+  });
+});
+
 describe("les ronds", () => {
   const crossed = (match: Match, states = both) => cardColors(match, states).filter(({ off }) => off).map(({ name }) => name);
 

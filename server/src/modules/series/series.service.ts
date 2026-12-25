@@ -234,19 +234,18 @@ export async function listSeries(category: string, brand: string) {
           fromPrice,
           soldOut: fromPrice === null,
           prices: stockPrices(models.flatMap((model) => model.prices)),
-          devices: onSale
-            .filter((model) => !model.soldOut)
-            .map((model) => ({
-              name: model.productName,
-              slug: model.productSlug,
-              maker: model.maker,
-              image: model.image,
-              ...(model.usage ? { usage: model.usage } : {}),
-              // Les mêmes que sur l'affiche de la série : la Boutique présente chaque modèle avec elles (24/12).
-              specs: model.specs,
-              offers: stockOffers(model),
-              colors: deviceColors(model),
-            })),
+          // Tous ceux qui ont une fiche, même épuisés, sans offre alors (25/12, demande de Mehdi : la Boutique est aussi une vitrine).
+          devices: onSale.map((model) => ({
+            name: model.productName,
+            slug: model.productSlug,
+            maker: model.maker,
+            image: model.image,
+            ...(model.usage ? { usage: model.usage } : {}),
+            // Les mêmes que sur l'affiche de la série : la Boutique présente chaque modèle avec elles (24/12).
+            specs: model.specs,
+            offers: stockOffers(model),
+            colors: deviceColors(model),
+          })),
           // La lueur de secours : celle du premier modèle en vente (un modèle pas en vente n'en a pas).
           fallback: { image: withImage?.image ?? null, color: onSale[0].posterColor },
         },
