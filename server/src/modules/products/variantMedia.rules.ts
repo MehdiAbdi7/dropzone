@@ -14,25 +14,38 @@ export function mediaKindOf(mimetype: string): MediaKindName | null {
   return mimetype.startsWith("image/") ? "photo" : null;
 }
 
+const INSTAGRAM_HOSTS = ["www.instagram.com", "instagram.com", "m.instagram.com"];
+
 // Le lien Instagram que le gérant a collé, ramené à sa forme propre, ou null si ce n'est pas un lien de ce genre (27/11,
 // décision de Mehdi : la vidéo n'est plus hébergée chez nous, un clic sur la tuile « Story » ouvre la story sur Instagram).
 // Sont acceptés une story (`/stories/<compte>/<numéro>/`, ou une story « À la une » : `/stories/highlights/<numéro>/`), un
 // Reel et une publication. Tout ce qui suit l'adresse (`?igsh=…`, `?utm_…`) est jeté : c'est du suivi, et deux liens de la
 // même vidéo doivent donner la même adresse.
+// L'application du téléphone ne copie pas la même adresse que l'ordinateur (25/12) : le numéro de la story peut être suivi de
+// celui du compte (`_6789`), une story « À la une » devient `/s/<code>`, un partage `/share/…`, et du texte peut venir avec.
 export function instagramUrlOf(input: string): string | null {
+  const link = input.split(/\s+/).find((word) => word.includes("instagram.com/"));
+  if (!link) return null;
   let url: URL;
   try {
-    url = new URL(input.trim());
+    url = new URL(link.includes("://") ? link : `https://${link}`);
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || !["www.instagram.com", "instagram.com"].includes(url.hostname)) {
+  if (url.protocol !== "https:" || !INSTAGRAM_HOSTS.includes(url.hostname)) {
     return null;
   }
   // Une story : l'adresse garde le compte (ou « highlights ») et le numéro de la story.
-  const story = url.pathname.match(/^\/stories\/([A-Za-z0-9._]+)\/(\d{5,25})\/?$/);
+  const story = url.pathname.match(/^\/stories\/([A-Za-z0-9._]+)\/(\d{5,25})(?:_\d+)?\/?$/);
   if (story) {
     return `https://www.instagram.com/stories/${story[1]}/${story[2]}/`;
+  }
+  // Un lien court du téléphone : gardé tel quel, car son code n'est pas celui du Reel (Instagram fait la redirection).
+  // `story_media_id` n'est pas du suivi : sans lui, une « À la une » s'ouvre à sa première story au lieu de la bonne.
+  const short = url.pathname.match(/^\/(?:s|share(?:\/(?:s|reel|p))?)\/[A-Za-z0-9_=-]{5,200}(?=\/?$)/);
+  if (short) {
+    const target = url.searchParams.get("story_media_id");
+    return `https://www.instagram.com${short[0]}${target && /^[\d_]+$/.test(target) ? `?story_media_id=${target}` : ""}`;
   }
   // Un lien copié depuis un profil peut être `/<compte>/reel/<code>/` : on cherche le mot « reel », « reels » ou « p » suivi du code.
   const match = url.pathname.match(/\/(reel|reels|p)\/([A-Za-z0-9_-]{5,20})\/?$/);

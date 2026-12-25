@@ -48,7 +48,8 @@ export const imageParamsSchema = idParamsSchema.extend({ imageId: z.coerce.numbe
 export const mediaParamsSchema = idParamsSchema.extend({ mediaId: z.coerce.number().int().positive() });
 export const mediaOrderBodySchema = z.object({ ids: z.array(z.number().int().positive()).max(9) });
 // La vidéo d'une variante (27/11) : le lien Instagram collé par le gérant. `instagramUrlOf` en vérifie la forme ensuite.
-export const storyBodySchema = z.object({ url: z.string().min(1).max(300) });
+// 1000 caractères : un téléphone peut coller du texte avec le lien.
+export const storyBodySchema = z.object({ url: z.string().min(1).max(1000) });
 
 // Un arrivage de neuf (27/11) : la quantité reçue et son prix d'achat unitaire (0 DA permis : un lot offert). Le prix
 // d'achat du stock actuel n'est demandé que s'il n'est pas connu (voir `addVariantArrival`).

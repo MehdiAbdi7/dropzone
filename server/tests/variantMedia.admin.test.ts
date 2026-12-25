@@ -149,6 +149,17 @@ describe("POST /admin/variants/:id/media/story (la vidéo : le lien d'un Reel In
     expect((await mediaOf(id))[0]).toMatchObject({ url: story, publicId: null });
   });
 
+  it("enregistre un lien copié au téléphone, avec le texte collé autour (25/12)", async () => {
+    const id = await variantId("IP-R-DEAL");
+    const { agent } = await loginAs("admin");
+    const link = "https://www.instagram.com/s/aGlnaGxpZ2h0OjE3OTEyMzQ1Njc4OTAxMjM0?story_media_id=3812345678901234567_6789012345";
+
+    const response = await postStory(agent, id, `${"Regarde cette story ".repeat(15)}${link}&igsh=abc123`);
+
+    expect(response.status).toBe(201);
+    expect((await mediaOf(id))[0]).toMatchObject({ url: link, publicId: null });
+  });
+
   it("refuse un autre site et ce qui n'est pas un lien (400), sans rien écrire", async () => {
     const id = await variantId("IP-R-DEAL");
     const { agent } = await loginAs("admin");
