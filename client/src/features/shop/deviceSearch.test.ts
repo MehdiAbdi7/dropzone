@@ -271,8 +271,8 @@ describe("le tri par gamme, au départ sur les smartphones", () => {
     expect(appliedFilters({ ...none, order: "price-desc" }, ordersOf(phones)).map(({ label }) => label)).toEqual(["Prix décroissant"]);
   });
 
-  it("les PC gardent le prix décroissant au départ", () => {
-    expect(ordersOf(allDevices(catalogue, [], "laptop"))[0].value).toBe("price-desc");
+  it("est aussi celui des PC au départ", () => {
+    expect(ordersOf(allDevices(groups, [], "laptop"))[0].value).toBe("range");
   });
 });
 
@@ -282,16 +282,16 @@ describe("un filtre changé sur les smartphones", () => {
   const chosen = { ...none, brand: "macbook", series: "S26" };
 
   it("garde la série choisie, même sans résultat, et le dit", () => {
-    const next = nextSearch(catalogue, phones, chosen, { condition: "refurbished" }, true);
+    const next = nextSearch(catalogue, phones, chosen, { condition: "refurbished" });
     expect([next.brand, next.series, findDevices(phones, next)]).toEqual(["macbook", "S26", []]);
     expect(seriesOptions(catalogue, phones, next).map(({ value, detail }) => [value, detail])).toContainEqual(["S26", "0"]);
     expect(emptySeriesTitle(next, "Galaxy S26")).toEqual({ title: "Pas d'occasion en Galaxy S26", accent: "pour le moment" });
   });
 
   it("ouvre une marque choisie sur sa série la plus récente, et garde « Toutes les séries »", () => {
-    expect(nextSearch(catalogue, phones, { ...none, condition: "refurbished" }, { brand: "macbook" }, true).series).toBe("S25");
-    expect(nextSearch(catalogue, phones, { ...chosen, series: null }, { condition: "refurbished" }, true).series).toBeNull();
-    expect(nextSearch(catalogue, phones, chosen, { series: null }, true).series).toBeNull();
+    expect(nextSearch(catalogue, phones, { ...none, condition: "refurbished" }, { brand: "macbook" }).series).toBe("S25");
+    expect(nextSearch(catalogue, phones, { ...chosen, series: null }, { condition: "refurbished" }).series).toBeNull();
+    expect(nextSearch(catalogue, phones, chosen, { series: null }).series).toBeNull();
   });
 });
 
@@ -302,8 +302,16 @@ describe("un modèle qu'on n'a plus (la Boutique est aussi une vitrine)", () => 
   ];
   const list = allDevices(phones, [], "phone");
 
-  it("se voit, après ceux qu'on a, dans tous les ordres", () => {
-    expect(names(findDevices(list, none))).toEqual(["iPhone 17 Pro", "iPhone 17", "iPhone 18 Pro Max", "iPhone 17 Pro Max", "Pixel 10"]);
+  it("garde sa place par gamme : le 17 Pro Max est le premier de sa série, même épuisé", () => {
+    expect(names(findDevices(list, none))).toEqual(["iPhone 18 Pro Max", "iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone 17", "Pixel 10"]);
+  });
+
+  it("garde aussi sa place sur les PC, et à gamme égale : le stock et le prix ne comptent pas", () => {
+    const airs: BrandSeries[] = [{ brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("MacBook Air", [device("MacBook Air 13 pouces M2", undefined, used(150_000)), device("MacBook Air 13 pouces M4", undefined), device("MacBook Air 13 pouces M3", undefined, used(140_000))])] }];
+    expect(names(findDevices(allDevices(airs, [], "laptop"), none))).toEqual(["MacBook Air 13 pouces M4", "MacBook Air 13 pouces M3", "MacBook Air 13 pouces M2"]);
+  });
+
+  it("passe après ceux qu'on a dans les autres ordres", () => {
     for (const order of ["price", "price-desc", "name", "name-desc"] as const) {
       const found = findDevices(list, { ...none, order });
       expect(found.map(isSoldOut)).toEqual([false, false, true, true, true]);
@@ -315,14 +323,28 @@ describe("un modèle qu'on n'a plus (la Boutique est aussi une vitrine)", () => 
     expect(names(findDevices(list, { ...none, budget: { min: null, max: 160_000 } }))).toEqual(["iPhone 17"]);
   });
 
-  it("n'est pas ce qu'on voit en arrivant : la page s'ouvre sur la série la plus récente qu'on a", () => {
-    expect(askedSearch(phones, NO_NEED, null, true).series).toBe("iPhone 17");
-    expect(nextSearch(phones, list, none, { brand: "pixel" }, true)).toMatchObject({ brand: "pixel", series: null });
+  it("ne change pas l'arrivée : toujours la série la plus récente, même épuisée", () => {
+    expect(askedSearch(phones, NO_NEED, null, true).series).toBe("iPhone 18");
+    expect(nextSearch(phones, list, none, { brand: "pixel" })).toMatchObject({ brand: "pixel", series: "Pixel 10" });
   });
 
   it("garde sa marque et sa série dans les filtres", () => {
     expect(lines(brandOptions(phones, list, none))).toEqual([["Toutes les marques", "5"], ["iPhone", "4"], ["Pixel", "1"]]);
     expect(lines(seriesOptions(phones, list, { ...none, brand: "iphone" }))).toEqual([["Toutes les séries", "4"], ["iPhone 18", "1"], ["iPhone 17", "3"]]);
+  });
+
+  it("met la puce Max avant la Pro, puis la simple", () => {
+    const pros: BrandSeries[] = [{ brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("MacBook Pro", ["M4", "M4 Pro", "M4 Max", "M3 Max"].map((chip) => device(`MacBook Pro 16 pouces ${chip}`, undefined)))] }];
+    expect(names(findDevices(allDevices(pros, [], "laptop"), none)).map((name) => name.slice(22))).toEqual(["M4 Max", "M4 Pro", "M4", "M3 Max"]);
+  });
+
+  it("ouvre une marque sur sa meilleure gamme : MacBook Pro avant MacBook Air, iPad Pro avant iPad", () => {
+    const macs: BrandSeries[] = [{ brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("MacBook Air", [device("MacBook Air 13 pouces M4", "Ultraportable", used(150_000))]), series("MacBook Pro", [device("MacBook Pro 14 pouces M4", "Création", used(250_000))])] }, groups[2]];
+    expect(askedSearch(macs, NO_NEED, null, true)).toMatchObject({ brand: "macbook", series: "MacBook Pro" });
+    // Un usage que cette série n'a pas : tous les PC qui y répondent, comme le dit son nombre.
+    const every = allDevices(macs, [], "laptop");
+    const gaming = nextSearch(macs, every, { ...none, brand: "macbook", series: "MacBook Pro" }, { usage: "gaming" });
+    expect([gaming.brand, gaming.series, names(findDevices(every, gaming))]).toEqual([null, null, ["Legion"]]);
   });
 
   it("compte aussi un produit sans marque", () => {
