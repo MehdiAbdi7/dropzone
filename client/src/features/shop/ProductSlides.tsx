@@ -9,22 +9,24 @@ const leftOf = (track: HTMLElement, page: number) => pagesIn(track)[page - 1].of
 // La page sur laquelle la rangée est arrêtée, ou la plus proche pendant qu'elle glisse.
 const pageAt = (track: HTMLElement) => (track.children.length > 1 ? Math.round(track.scrollLeft / leftOf(track, 2)) + 1 : 1);
 
-// Les produits 4 par 4, sur une rangée qui glisse sur le côté (24/12, demande de Mehdi : tout sur un écran, sans défiler) : au doigt,
-// aux flèches, aux numéros. Sur téléphone, deux rangées de deux. Le navigateur fait le glissement (scroll-snap, shop-filters.css).
+// Les produits page par page (`size`), sur une rangée qui glisse sur le côté (24/12, demande de Mehdi : tout sur un écran, sans défiler) : au doigt,
+// aux flèches, aux numéros. Sur téléphone, trois rangées de deux. Le navigateur fait le glissement (scroll-snap, shop-filters.css).
 // Chaque page a sa place dans la rangée, mais seules celle qu'on voit et ses voisines ont leurs cartes : 10 000 produits ne font
-// jamais plus de 24 cartes. `key` : à donner par la liste, une autre recherche repart sans glisser.
+// jamais plus de 6 pages de cartes. `key` : à donner par la liste, une autre recherche repart sans glisser.
 export default function ProductSlides<T extends { slug: string }>({
   items,
   page: wanted,
+  size,
   onPage,
   children,
 }: {
   items: T[];
   page: number;
+  size: number;
   onPage: (page: number) => void;
   children: (item: T) => ReactNode;
 }) {
-  const { page, pages } = pagesOf(items.length, wanted);
+  const { page, pages } = pagesOf(items.length, wanted, size);
   const [near, setNear] = useState(page);
   const track = useRef<HTMLDivElement>(null);
   const width = useRef(0);
@@ -93,7 +95,7 @@ export default function ProductSlides<T extends { slug: string }>({
         <ul key={one} inert={one !== near} data-current={one === near ? "" : undefined}>
           {Math.min(Math.abs(one - near), Math.abs(one - page)) > 1
             ? null
-            : itemsOf(items, one).map((item) => (
+            : itemsOf(items, one, size).map((item) => (
                 <li key={item.slug}>
                   {children(item)}
                 </li>

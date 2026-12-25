@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countLabel, inOrder, itemsOf, orderFrom, pageFrom, pagesOf } from "./results";
+import { countLabel, inOrder, itemsOf, orderFrom, pageFrom, pagesOf, PER_PAGE_TOUCH } from "./results";
 
 describe("les pages", () => {
   it("ne montre jamais toute la liste d'un coup : 4 par 4, sans rien oublier ni répéter", () => {
@@ -8,6 +8,13 @@ describe("les pages", () => {
     expect(pages).toBe(7);
     expect(itemsOf(items, 2)).toEqual([4, 5, 6, 7]);
     expect(Array.from({ length: pages }, (_, index) => itemsOf(items, index + 1)).flat()).toEqual(items);
+  });
+
+  it("6 par 6 sur téléphone et tablette, pareil", () => {
+    const items = Array.from({ length: 28 }, (_, index) => index);
+    const { pages, detail } = pagesOf(items.length, 5, PER_PAGE_TOUCH);
+    expect([pages, detail]).toEqual([5, "25 à 28 sur 28"]);
+    expect(Array.from({ length: pages }, (_, index) => itemsOf(items, index + 1, PER_PAGE_TOUCH)).flat()).toEqual(items);
   });
 
   it("dit où l'on est, la dernière page comprise", () => {
