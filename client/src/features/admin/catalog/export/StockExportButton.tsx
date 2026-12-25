@@ -4,6 +4,8 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { ExportIcon } from "@/components/ui/icons";
 import PrintCopy from "@/components/ui/PrintCopy";
+import { loadExportLogo } from "@/features/admin/export/excelTheme";
+import { preloadPaperLogo } from "@/features/admin/export/Paper";
 import HistoryPrintSheet from "@/features/admin/history/HistoryPrintSheet";
 import { pdfFileName, type Sheet } from "@/features/admin/history/historySheet";
 import { HeadButton } from "@/features/admin/PageSlots";
@@ -28,6 +30,7 @@ export default function StockExportButton({ scope = {} }: { scope?: ExportScope 
     setError(null);
     setOpen(true);
     void import("@/features/admin/history/historyPdf");
+    preloadPaperLogo();
   }
 
   async function run(work: () => Promise<void>) {
@@ -52,16 +55,16 @@ export default function StockExportButton({ scope = {} }: { scope?: ExportScope 
     run(async () => {
       const sheet = stockSheet(input);
       const { downloadHistoryPdf } = await import("@/features/admin/history/historyPdf");
-      downloadHistoryPdf(sheet, pdfFileName([sheet.title], "fiche"));
+      await downloadHistoryPdf(sheet, pdfFileName([sheet.title], "fiche"));
     });
 
   const excel = (input: ExcelInput) =>
     run(async () => {
       const [{ default: writeExcelFile }, { stockWorkbook }] = await Promise.all([import("write-excel-file/browser"), import("./stockExcel")]);
-      const sheets = stockWorkbook(input);
+      const sheets = stockWorkbook(input, await loadExportLogo());
       // Le nom du fichier reprend son titre : « stock-dropzone-smartphones-apple-au-17-12-2026.xlsx ».
-      const title = String(sheets[0].data[0][0]?.value ?? "stock");
-      await writeExcelFile(sheets).toFile(pdfFileName([title], "fiche").replace(/\.pdf$/, ".xlsx"));
+      const { title } = stockSheet(input);
+      await writeExcelFile(sheets, { fontFamily: "Calibri", fontSize: 11 }).toFile(pdfFileName([title], "fiche").replace(/\.pdf$/, ".xlsx"));
     });
 
   return (

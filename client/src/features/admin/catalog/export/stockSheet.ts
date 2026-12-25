@@ -1,11 +1,9 @@
 import type { Sheet, SheetTable } from "@/features/admin/history/historySheet";
 import { formatDate, formatPrice } from "@/lib/format";
-import { labelSpan, stockDocument, type Row, type StockInput, type Table, type Value } from "./stockTables";
+import { ALERT_HEADS, labelSpan, stockDocument, type Row, type StockInput, type Table, type Value } from "./stockTables";
 
 // La feuille PDF (et imprimée) du stock (refaite les 16 et 17/12) : elle dessine les tableaux de stockTables.ts, les mêmes
 // que l'Excel, avec les mêmes colonnes, les mêmes bandes et les mêmes totaux. Une partie du PDF par onglet de l'Excel.
-
-const plural = (value: number, word: string) => `${value} ${word}${value > 1 ? "s" : ""}`;
 
 // Un montant sans « DA » (l'en-tête le dit, comme dans l'Excel) : « 120 000 » tient sur une ligne.
 const show = (value: Value, money: boolean): string =>
@@ -21,6 +19,7 @@ function toTable(table: Table): SheetTable {
   const indexes = (keep: (row: Row) => boolean) => table.rows.flatMap((row, index) => (keep(row) ? [index] : []));
   return {
     title: table.title ?? undefined,
+    accent: table.accent,
     head: table.columns.map((column) => column.head),
     rows: table.rows.map((row) => row.cells.map((value, index) => (index === 0 && row.style === "part" ? "   " : "") + show(value, table.columns[index].kind === "money"))),
     numeric: table.columns.flatMap((column, index) => (column.kind === "text" ? [] : [index])),
@@ -29,6 +28,8 @@ function toTable(table: Table): SheetTable {
     widths: dense ? undefined : table.columns.map((column) => (column.width / total) * 100),
     boldRows: indexes((row) => BOLD.includes(row.style)),
     shadedRows: indexes((row) => SHADED.includes(row.style)),
+    alertColumns: table.columns.flatMap(({ head }, index) => (ALERT_HEADS.includes(head) ? [index] : [])),
+    totalRows: indexes((row) => row.style === "total"),
     spans: table.rows.map(labelSpan),
     dense,
   };
@@ -40,12 +41,13 @@ export function stockSheet(input: SheetInput): Sheet {
   const document = stockDocument(input);
   return {
     title: document.title,
-    subtitle: `${plural(document.units, "appareil")} · ${plural(document.variants, "variante")} · valeur à la vente ${formatPrice(document.sale)}`,
+    subtitle: `${document.units} en stock · valeur à la vente ${formatPrice(document.sale)}`,
     filters: document.choices,
     printedAt: formatDate(new Date().toISOString()),
     notes: [],
     blocks: document.pages.map((page, index) => ({
       title: index === 0 ? "Résumé" : page.title,
+      accent: page.tables.length === 1 ? page.tables[0].accent : undefined,
       tables: page.tables.map(toTable),
       notes: page.notes,
       empty: page.tables.length === 0 ? (page.notes[0] ?? null) : null,

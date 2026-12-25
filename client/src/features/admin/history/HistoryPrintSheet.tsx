@@ -1,19 +1,14 @@
+import { Paper, PaperBanner } from "@/features/admin/export/Paper";
 import type { Sheet, SheetTable } from "./historySheet";
 
-// Les styles du papier : noir sur blanc, quel que soit le thème de l'écran (comme la facture).
-const th = "border-b border-neutral-500 bg-neutral-100 px-1.5 py-1 text-left text-[9px] font-bold uppercase";
-const td = "border-b border-neutral-200 px-1.5 py-1 align-top whitespace-pre-line";
-const num = "whitespace-nowrap text-right tabular-nums";
 
 // Un tableau du modèle (historySheet.ts) : les colonnes de chiffres à droite, la ligne de total en gras. `whitespace-pre-line`
 // : une cellule à deux lignes (« n° 3 - 05/12 » puis « suivi 1042 ») passe à la ligne au « \n ».
 function Table({ table }: { table: SheetTable }) {
-  // Un tableau à titre (le catalogue) a des cellules plus aérées que ceux du Bilan.
-  const pad = table.title ? "px-3 py-2.5" : "py-1";
-  const cell = (index: number) => `${table.numeric.includes(index) ? num : ""} ${table.bold?.includes(index) ? "font-bold" : ""}`;
+  const cell = (index: number) => `${table.numeric.includes(index) ? "paper-number" : ""} ${table.bold?.includes(index) ? "font-bold" : ""}`;
   return (
-    <table className={`w-full border-collapse ${table.widths ? "table-fixed" : ""} ${table.dense ? "text-[7.5px] [&_th]:text-[6.5px] [&_th]:break-words [&_td]:break-words" : ""}`}>
-      {table.title ? <caption className="pb-2 text-left text-[12px] font-bold">{table.title}</caption> : null}
+    <table className={`paper-grid ${table.widths ? "table-fixed" : ""} ${table.dense ? "paper-dense" : ""}`}>
+      {table.title ? <caption>{table.title}</caption> : null}
       {table.widths ? (
         <colgroup>
           {table.widths.map((width, index) => (
@@ -24,7 +19,7 @@ function Table({ table }: { table: SheetTable }) {
       <thead>
         <tr>
           {table.head.map((label, index) => (
-            <th key={index} className={`${th} ${table.title ? "px-3 py-2" : ""} ${cell(index)}`}>
+            <th key={index} className={cell(index)}>
               {label}
             </th>
           ))}
@@ -35,10 +30,10 @@ function Table({ table }: { table: SheetTable }) {
           // Une première case étalée (`spans`) couvre les cases suivantes de sa ligne : elles ne sont pas écrites.
           const span = table.spans?.[rowIndex] ?? 1;
           return (
-            <tr key={rowIndex} className={`${table.boldRows?.includes(rowIndex) ? "font-bold" : ""} ${table.shadedRows?.includes(rowIndex) ? "bg-[#dce3ff]" : ""}`}>
+            <tr key={rowIndex} className={table.totalRows?.includes(rowIndex) ? "paper-total" : table.shadedRows?.includes(rowIndex) ? "paper-band" : table.boldRows?.includes(rowIndex) ? "font-bold" : ""}>
               {row.map((value, index) =>
                 index > 0 && index < span ? null : (
-                  <td key={index} colSpan={index === 0 && span > 1 ? span : undefined} className={`${td} ${pad} ${cell(index)}`}>
+                  <td key={index} colSpan={index === 0 && span > 1 ? span : undefined} className={`${cell(index)} ${table.alertColumns?.includes(index) ? "paper-alert" : ""}`}>
                     {value}
                   </td>
                 ),
@@ -49,9 +44,9 @@ function Table({ table }: { table: SheetTable }) {
       </tbody>
       {table.foot ? (
         <tfoot>
-          <tr className="font-bold">
+          <tr className="paper-total">
             {table.foot.map((value, index) => (
-              <td key={index} className={`${td} ${cell(index)}`}>
+              <td key={index} className={cell(index)}>
                 {value}
               </td>
             ))}
@@ -67,19 +62,14 @@ function Table({ table }: { table: SheetTable }) {
 // suivants (canaux, moyens de paiement) se rangent côte à côte.
 export default function HistoryPrintSheet({ sheet }: { sheet: Sheet }) {
   return (
-    <article className="history-sheet space-y-4 bg-white text-[10px] leading-snug text-black">
-      <header className="flex items-end justify-between gap-4 border-b-2 border-black pb-2">
-        <div>
-          <p className="text-[18px] font-extrabold tracking-wide">DropZone</p>
-          <h1 className="text-[14px] font-bold">{sheet.title}</h1>
-          <p>{sheet.subtitle}</p>
-          {sheet.filters ? <p className="text-neutral-700">Filtres : {sheet.filters}</p> : null}
-        </div>
-        <p className="text-right text-neutral-700">Imprimé le {sheet.printedAt}</p>
-      </header>
+    <Paper>
+      <PaperBanner title={sheet.title} aside={`Imprimé le ${sheet.printedAt}`}>
+        <p>{sheet.subtitle}</p>
+        {sheet.filters ? <p>Filtres : {sheet.filters}</p> : null}
+      </PaperBanner>
 
       {sheet.notes.map((note) => (
-        <p key={note} className="text-neutral-700">
+        <p key={note} className="paper-note">
           {note}
         </p>
       ))}
@@ -91,20 +81,20 @@ export default function HistoryPrintSheet({ sheet }: { sheet: Sheet }) {
         const first = stacked ? undefined : block.tables[0];
         const others = stacked ? block.tables : block.tables.slice(1);
         return (
-          <section key={block.title} className={stacked ? "space-y-3 pt-4" : "space-y-1.5"}>
-            <h2 className="border-b-2 border-black pb-0.5 text-[13px] font-extrabold">{block.title}</h2>
+          <section key={block.title} data-accent={block.accent} className="paper-block">
+            <h2 className="paper-title">{block.title}</h2>
             {block.empty ? (
               <p>{block.empty}</p>
             ) : (
               <>
                 {first ? <Table table={first} /> : null}
                 {stacked ? others.map((table, index) => (
-                  <div key={index} className="pb-10">
+                  <div key={index} data-accent={table.accent} className="pb-5">
                     <Table table={table} />
                   </div>
                 )) : null}
                 {block.notes.map((note) => (
-                  <p key={note} className="text-neutral-700">
+                  <p key={note} className="paper-note">
                     {note}
                   </p>
                 ))}
@@ -120,6 +110,6 @@ export default function HistoryPrintSheet({ sheet }: { sheet: Sheet }) {
           </section>
         );
       })}
-    </article>
+    </Paper>
   );
 }

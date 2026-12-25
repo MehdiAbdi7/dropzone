@@ -1,5 +1,6 @@
 import { CONDITION_LABELS, PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import type { History, HistoryOrder, HistoryRepair } from "@/features/admin/api/historyApi";
+import type { Accent } from "@/features/admin/export/excelTheme";
 import { formatDate, formatPrice } from "@/lib/format";
 import { tradeInLine } from "@/lib/tradeIn";
 import type { PaymentMethod } from "@/types/api";
@@ -63,6 +64,7 @@ export const PRINT_SECTIONS: { key: PrintSection; label: string }[] = [
 // `bold` : des COLONNES en gras ; `boldRows` et `shadedRows` : des LIGNES en gras ou sur fond clair (bandes et totaux du stock).
 // `spans` : pour chaque ligne, sur combien de colonnes s'étale sa première case (1 par défaut ; le titre d'une partie prend
 // toute la ligne, comme dans l'Excel). `dense` : un tableau à beaucoup de colonnes, écrit plus petit.
+// `totalRows` : les totaux, sur fond bleu nuit. `alertColumns` : ce qu'il faut signaler (les défauts), en rouge. `accent` : bleu pour les neufs, rouge pour les occasions.
 export type SheetTable = {
   title?: string;
   head: string[];
@@ -73,11 +75,14 @@ export type SheetTable = {
   widths?: number[];
   boldRows?: number[];
   shadedRows?: number[];
+  totalRows?: number[];
+  alertColumns?: number[];
+  accent?: Accent;
   spans?: number[];
   dense?: boolean;
 };
 // Une partie de la feuille : son titre, ses tableaux, ses notes, et la phrase à écrire quand elle est vide.
-export type SheetBlock = { title: string; tables: SheetTable[]; notes: string[]; empty: string | null };
+export type SheetBlock = { title: string; accent?: Accent; tables: SheetTable[]; notes: string[]; empty: string | null };
 export type Sheet = { title: string; subtitle: string; filters: string | null; printedAt: string; notes: string[]; blocks: SheetBlock[] };
 
 export type SheetInput = {

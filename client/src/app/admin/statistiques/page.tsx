@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { CloseIcon, PrinterIcon } from "@/components/ui/icons";
+import { CloseIcon, ExportIcon, PrinterIcon } from "@/components/ui/icons";
 import PrintCopy from "@/components/ui/PrintCopy";
 import { useHistoryQuery, type HistoryChannelType } from "@/features/admin/api/historyApi";
 import { useStatisticsQuery } from "@/features/admin/api/statisticsApi";
@@ -11,6 +11,7 @@ import { useCosts } from "@/features/admin/costs/CostGuard";
 import { CHANNEL_LABELS } from "@/features/admin/history/HistoryChannels";
 import HistoryOrdersPanel, { FIRST_LIST, type ListView } from "@/features/admin/history/HistoryOrdersPanel";
 import HistoryPrintDialog from "@/features/admin/history/HistoryPrintDialog";
+import { preloadPaperLogo } from "@/features/admin/export/Paper";
 import HistoryPrintSheet from "@/features/admin/history/HistoryPrintSheet";
 import { historySheet, pdfFileName, PRINT_SECTIONS, type PrintSection, type Sheet } from "@/features/admin/history/historySheet";
 import PeriodBar from "@/features/admin/history/PeriodBar";
@@ -20,6 +21,8 @@ import OrderWindow from "@/features/admin/orders/OrderWindow";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
 import { HeadButton, PageActions, PageTabs } from "@/features/admin/PageSlots";
 import Loading from "@/features/admin/ui/Loading";
+import SalesExcelDialog from "@/features/admin/statistics/SalesExcelDialog";
+import SalesPrintSheet from "@/features/admin/statistics/SalesPrintSheet";
 import Summary from "@/features/admin/statistics/Summary";
 import { algiersDate } from "@/lib/algiersTime";
 import { errorMessage } from "@/lib/errors";
@@ -70,6 +73,7 @@ function Statistics() {
   // pendant que les suivants arrivent.
   const found = useHistoryQuery({ from, to, type: view.type, q: search, full: "true" }, { skip: !search });
   const listData = search ? (found.data ?? data) : data;
+  const exported = search ? found.currentData : data;
   const statistics = useStatisticsQuery({ from, to, type: view.type });
   // La période d'avant, pour les écarts des chiffres clés (la recherche ne change pas les chiffres : elle n'y est pas).
   const previous = useHistoryQuery({ ...previousRange, type: view.type });
@@ -86,8 +90,9 @@ function Statistics() {
   const orderWindow = useOrderWindow();
   const { isVisible, reveal } = useCosts();
   const [printOpen, setPrintOpen] = useState(false);
+  const [excelOpen, setExcelOpen] = useState(false);
   // La dernière feuille imprimée, posée dans la page (voir `print`).
-  const [printJob, setPrintJob] = useState<Sheet | null>(null);
+  const [printJob, setPrintJob] = useState<ReactNode>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   // La liste complète (sans la coupe à 500) pour la feuille, chargée DÈS l'ouverture de la fenêtre Imprimer (correctif du
   // 06/12) : au clic, tout est prêt et l'impression part dans le clic lui-même. Avant, elle partait après ce chargement ;
@@ -128,8 +133,14 @@ function Statistics() {
   function print(sections: PrintSection[]) {
     const sheet = sheetFor(sections);
     if (!sheet) return;
+    printNow(<HistoryPrintSheet sheet={sheet} />);
+  }
+
+  // Une seule feuille à la fois dans la page : la dernière demandée, statistiques ou ventes détaillées.
+  function printNow(sheet: ReactNode) {
     flushSync(() => {
       setPrintOpen(false);
+      setExcelOpen(false);
       setPrintJob(sheet);
     });
     window.print();
@@ -144,7 +155,7 @@ function Statistics() {
     setPdfError(null);
     try {
       const { downloadHistoryPdf } = await import("@/features/admin/history/historyPdf");
-      downloadHistoryPdf(sheet, pdfFileName([sheet.subtitle, channelText]));
+      await downloadHistoryPdf(sheet, pdfFileName([sheet.subtitle, channelText]));
       setPrintOpen(false);
     } catch (failure) {
       setPdfError(errorMessage(failure));
@@ -155,6 +166,7 @@ function Statistics() {
     setPdfError(null);
     setPrintOpen(true);
     void import("@/features/admin/history/historyPdf");
+    preloadPaperLogo();
   }
 
   const details: { key: Detail; label: string; count?: number }[] = [
@@ -175,6 +187,7 @@ function Statistics() {
         </div>
       </PageTabs>
       <PageActions>
+        <HeadButton icon={ExportIcon} label="Excel" disabled={!data} onClick={() => setExcelOpen(true)} />
         <HeadButton icon={PrinterIcon} label="Imprimer" disabled={!data} onClick={openPrint} />
       </PageActions>
 
@@ -240,6 +253,19 @@ function Statistics() {
         <Loading />
       )}
 
+      {/* Les ventes de l'écran, avec la recherche en cours : `currentData`, jamais la liste d'avant pendant un rechargement. */}
+      {excelOpen ? (
+        <SalesExcelDialog
+          range={range}
+          period={viewTitle(view)}
+          choices={[channelText, ...filterParts].join(" · ")}
+          orders={exported ? filterOrders(exported, list) : null}
+          repairs={exported?.repairs ?? []}
+          onClose={() => setExcelOpen(false)}
+          onPrint={(sales) => printNow(<SalesPrintSheet sales={sales} />)}
+        />
+      ) : null}
+
       <HistoryPrintDialog
         choices={PRINT_SECTIONS}
         initial={["summary", "orders"]}
@@ -255,9 +281,7 @@ function Statistics() {
       />
 
       {printJob ? (
-        <PrintCopy>
-          <HistoryPrintSheet sheet={printJob} />
-        </PrintCopy>
+        <PrintCopy>{printJob}</PrintCopy>
       ) : null}
 
       <OrderWindow id={orderWindow.id} onClose={orderWindow.close} details />
