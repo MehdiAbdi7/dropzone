@@ -21,6 +21,8 @@ import type { DeviceKind, StockRow } from "./parseList.js";
 const DEVICE_KINDS: DeviceKind[] = ["phone", "tablet", "laptop"];
 // Une commande pas encore terminée peut rendre son stock (annulation, retour) : sa variante doit encore exister.
 const OPEN_ORDERS: OrderStatus[] = ["pending", "confirmed", "shipped", "delivered", "reserved"];
+// Une commande qui n'a pas abouti : son appareil n'a pas été vendu, sa référence peut revenir dans une liste.
+const UNSOLD_ORDERS: OrderStatus[] = ["cancelled", "expired", "returned"];
 
 export type StockReport = {
   removed: Record<DeviceKind, number>;
@@ -42,7 +44,16 @@ export class StockListError extends Error {
 }
 
 async function removeDeviceVariants(db: Tx): Promise<Pick<StockReport, "removed" | "removedMedia"> & { productIds: number[] }> {
-  const where = { product: { category: { kind: { in: DEVICE_KINDS } } } };
+  // Les lignes sont verrouillées AVANT de lire les commandes : un client qui commande au même moment passe soit avant (sa commande
+  // est vue juste après), soit après la suppression (« stock vient de changer »). Seules ces lignes sont ensuite supprimées.
+  const locked = await db.$queryRaw<{ id: number }[]>`
+    SELECT v.id FROM product_variants v
+    JOIN products p ON p.id = v.product_id
+    JOIN categories c ON c.id = p.category_id
+    WHERE c.kind::text = ANY(${DEVICE_KINDS})
+    ORDER BY v.reference
+    FOR UPDATE OF v`;
+  const where = { id: { in: locked.map((variant) => variant.id) } };
   const variants = await db.productVariant.findMany({
     where,
     select: { productId: true, reference: true, media: { select: { publicId: true, kind: true } }, product: { select: { category: { select: { kind: true } } } } },
@@ -84,7 +95,11 @@ export async function writeStock(db: Tx, rows: StockRow[], { replace }: { replac
   const known = await db.productVariant.findMany({
     select: { reference: true, product: { select: { category: { select: { kind: true } } } } },
   });
+  // Une vente garde la référence de son appareil, même quand la variante n'existe plus.
+  const ordered = await db.orderItem.findMany({ select: { reference: true, order: { select: { status: true } } } });
+  const sold = new Set(ordered.filter((item) => !UNSOLD_ORDERS.includes(item.order.status)).map((item) => item.reference));
   const nextReference = referencer([
+    ...ordered.flatMap(({ reference }) => DEVICE_KINDS.map((kind) => ({ kind, reference }))),
     ...known.map((variant) => ({ kind: variant.product.category.kind, reference: variant.reference })),
     ...rows.map((row) => ({ kind: row.kind, reference: row.reference })).filter((row) => row.reference !== null),
   ]);
@@ -106,6 +121,9 @@ export async function writeStock(db: Tx, rows: StockRow[], { replace }: { replac
   for (const row of rows) {
     for (const code of [row.reference, row.serialNumber]) {
       if (code && takenCodes.has(code)) errors.push({ line: row.line, message: `« ${code} » est déjà dans le stock` });
+    }
+    if (row.reference && sold.has(row.reference) && !takenCodes.has(row.reference)) {
+      errors.push({ line: row.line, message: `« ${row.reference} » est la référence d'un appareil déjà vendu` });
     }
   }
 

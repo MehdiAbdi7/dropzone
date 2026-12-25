@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { prisma } from "../src/config/db.js";
+import { prisma, type Tx } from "../src/config/db.js";
+import type { OrderStatus } from "../src/generated/prisma/client.js";
 import { parseStockList } from "../src/scripts/stock/parseList.js";
 import { StockListError, writeStock } from "../src/scripts/stock/writeStock.js";
 import { createCatalog, resetDb } from "./helpers.js";
@@ -69,6 +70,23 @@ describe("écriture du stock", () => {
     await resetDb();
     catalog = await createCatalog();
   });
+  const sell = (reference: string, status: OrderStatus, db: Tx = prisma) =>
+    db.order.create({
+      data: {
+        fullName: "Sara Benali",
+        phone: "0770112233",
+        wilaya: "Alger",
+        commune: "Hydra",
+        address: "1 rue des Tests",
+        dailyNumber: 1,
+        businessDate: new Date("2026-12-25"),
+        subtotal: 185000,
+        shippingFee: 0,
+        total: 185000,
+        status,
+        items: { create: [{ productId: catalog.phone.id, reference, name: "iPhone 15 Pro Max", condition: "refurbished", unitPrice: 185000, quantity: 1 }] },
+      },
+    });
   const write = (lines: string[], replace: boolean) => prisma.$transaction((tx) => writeStock(tx, list(...lines).rows, { replace }));
 
   it("remplace les appareils sans toucher aux accessoires ni à la fiche existante", async () => {
@@ -124,23 +142,36 @@ describe("écriture du stock", () => {
   });
 
   it("refuse de supprimer un appareil d'une commande en cours", async () => {
-    await prisma.order.create({
-      data: {
-        fullName: "Sara Benali",
-        phone: "0770112233",
-        wilaya: "Alger",
-        commune: "Hydra",
-        address: "1 rue des Tests",
-        dailyNumber: 1,
-        businessDate: new Date("2026-12-25"),
-        subtotal: 185000,
-        shippingFee: 0,
-        total: 185000,
-        status: "confirmed",
-        items: { create: [{ productId: catalog.phone.id, reference: "IP-R-DEAL", name: "iPhone 15 Pro Max", condition: "refurbished", unitPrice: 185000, quantity: 1 }] },
-      },
-    });
+    await sell("IP-R-DEAL", "confirmed");
     await expect(write([DEAL], true)).rejects.toThrow("IP-R-DEAL");
     expect(await prisma.productVariant.count({ where: { reference: "IP-R-DEAL" } })).toBe(1);
+  });
+
+  it("attend la commande qu'un client passe pendant l'import, et garde son appareil", async () => {
+    let importing: Promise<unknown> = Promise.resolve();
+    await prisma.$transaction(async (tx) => {
+      await tx.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { stock: 0 } });
+      importing = write([DEAL], true).then(
+        () => "écrit",
+        (error: Error) => error.message,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await sell("IP-R-DEAL", "pending", tx);
+    });
+    expect(await importing).toContain("IP-R-DEAL");
+    expect(await prisma.productVariant.count({ where: { reference: "IP-R-DEAL" } })).toBe(1);
+  });
+
+  it("ne redonne jamais la référence d'un appareil vendu, même effacé du stock", async () => {
+    await sell("SMART0500", "collected");
+    await sell("AFF-1", "picked_up");
+    await expect(write([DEAL], true)).rejects.toThrow("déjà vendu");
+    const report = await write([NEW], true);
+    expect(report.created[0].reference).toBe("SMART0501");
+  });
+
+  it("reprend la référence d'une commande annulée : l'appareil est toujours là", async () => {
+    await sell("AFF-1", "cancelled");
+    expect((await write([DEAL], true)).created[0].reference).toBe("AFF-1");
   });
 });
