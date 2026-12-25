@@ -238,7 +238,7 @@ function Form({ products, scope, day, onExcel, onPdf, onPrint, error }: Omit<Pro
         <p role="status" className="text-sm text-ink-muted">
           {lines.length === 0
             ? "Rien ne correspond : cochez au moins une case dans chaque partie."
-            : `${totals.units} appareil${totals.units > 1 ? "s" : ""} · ${totals.variants} variante${totals.variants > 1 ? "s" : ""} · ${formatPrice(totals.sale)}`}
+            : `${totals.units} en stock · valeur à la vente ${formatPrice(totals.sale)}`}
         </p>
         {error ? (
           <p role="alert" className="field-error">

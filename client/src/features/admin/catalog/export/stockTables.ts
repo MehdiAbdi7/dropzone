@@ -1,4 +1,5 @@
-import type { SheetProduct } from "@/features/admin/api/catalogSheetApi";
+import type { SheetProduct, SheetVariant } from "@/features/admin/api/catalogSheetApi";
+import type { Accent } from "@/features/admin/export/excelTheme";
 import {
   arrange,
   brandOf,
@@ -34,9 +35,10 @@ export type Value = string | number | null;
 // part : une partie dans le résumé (en retrait) ; subtotal : le sous-total d'une partie ; total : le total d'un tableau.
 export type RowStyle = "line" | "band" | "group" | "part" | "subtotal" | "total";
 export type Row = { style: RowStyle; cells: Value[] };
-export type Table = { title: string | null; columns: Column[]; rows: Row[] };
+// `accent` : bleu pour les neufs, rouge pour les occasions.
+export type Table = { title: string | null; accent: Accent; columns: Column[]; rows: Row[] };
 export type Page = { name: string; title: string; tables: Table[]; notes: string[] };
-export type StockDocument = { title: string; units: number; variants: number; sale: number; choices: string; pages: Page[] };
+export type StockDocument = { title: string; units: number; sale: number; choices: string; pages: Page[] };
 export type StockInput = { products: SheetProduct[]; filters: Filters; sortBy: SortBy; withPurchase: boolean; day: string };
 
 // Sur combien de colonnes s'étale la première case d'une ligne : toute la ligne pour la bande d'une partie, jusqu'au premier
@@ -59,11 +61,30 @@ const joined = (values: string[]) => (values.length > 0 ? values.join(", ") : nu
 type Field = Column & { value: (line: Line) => Value };
 const field = (head: string, width: number, value: Field["value"], kind: Kind = "text"): Field => ({ head, width, kind, value });
 
+// La fiche d'état d'un appareil, une colonne par information : la même dans l'export du stock et dans celui des ventes.
+type SheetField = Column & { value: (variant: SheetVariant) => Value };
+const sheetField = (head: string, width: number, value: SheetField["value"]): SheetField => ({ head, width, kind: "text", value });
+export const STATE_FIELDS: SheetField[] = [
+  sheetField("Note", 7, (variant) => (variant.grade === null ? null : `${variant.grade}/10`)),
+  sheetField("Batterie", 9, (variant) => (variant.batteryHealth === null ? null : `${variant.batteryHealth} %`)),
+  sheetField("Boîte", 8, (variant) => (variant.withBox === null ? null : variant.withBox ? "Avec" : "Sans")),
+  sheetField("Pièces changées", 20, (variant) =>
+    joined(variant.replacedParts.map((part) => (variant.compatibleParts?.includes(part) ? `${part} (compatible)` : `${part} (d'origine)`))),
+  ),
+  sheetField("Défauts visibles", 20, (variant) => joined(variant.defects)),
+  sheetField("Limitations", 16, (variant) => joined(variant.limitations)),
+  sheetField("Remarque", 22, (variant) => variant.details || null),
+  sheetField("IMEI / N° de série", 20, (variant) => variant.serialNumber ?? null),
+];
+
+// Ce qui se signale en rouge, dans l'Excel comme sur le papier.
+export const ALERT_HEADS = ["Pièces changées", "Défauts visibles", "Limitations"];
+
 // Toute la fiche d'une variante, une information par colonne, la référence d'abord : c'est le code de l'étiquette.
 function fieldsOf(lines: Line[], withPurchase: boolean): Field[] {
   const severalOf = (key: (line: Line) => string) => new Set(lines.map(key)).size > 1;
   const fields: Field[] = [
-    field("Référence", 13, ({ variant }) => variant.reference),
+    field("Référence", 16, ({ variant }) => variant.reference),
     // La marque et la série seulement quand la page en a plusieurs : sinon son titre les dit déjà.
     ...(severalOf((line) => brandOf(line.product)) ? [field("Marque", 12, ({ product }) => brandOf(product))] : []),
     ...(severalOf((line) => seriesOf(line.product)) ? [field("Série", 13, ({ product }) => seriesOf(product))] : []),
@@ -73,16 +94,7 @@ function fieldsOf(lines: Line[], withPurchase: boolean): Field[] {
     // Le pays d'origine (16/12 : la fiche technique du produit, écran ou appareil photo, n'a pas sa place ici).
     field("Pays d'origine", 12, ({ variant }) => variant.origin),
     field("État", 9, ({ variant }) => conditionText(variant)),
-    field("Note", 7, ({ variant }) => (variant.grade === null ? null : `${variant.grade}/10`)),
-    field("Batterie", 9, ({ variant }) => (variant.batteryHealth === null ? null : `${variant.batteryHealth} %`)),
-    field("Boîte", 8, ({ variant }) => (variant.withBox === null ? null : variant.withBox ? "Avec" : "Sans")),
-    field("Pièces changées", 20, ({ variant }) =>
-      joined(variant.replacedParts.map((part) => (variant.compatibleParts?.includes(part) ? `${part} (compatible)` : `${part} (d'origine)`))),
-    ),
-    field("Défauts visibles", 20, ({ variant }) => joined(variant.defects)),
-    field("Limitations", 16, ({ variant }) => joined(variant.limitations)),
-    field("Remarque", 22, ({ variant }) => variant.details || null),
-    field("IMEI / N° de série", 17, ({ variant }) => variant.serialNumber ?? null),
+    ...STATE_FIELDS.map((one) => field(one.head, one.width, ({ variant }) => one.value(variant))),
     field("Garantie", 10, ({ variant }) => (variant.warrantyMonths === null ? null : `${variant.warrantyMonths} mois`)),
     field("Prix (DA)", 12, ({ variant }) => variant.price, "money"),
     field("Stock", 7, ({ variant }) => variant.stock, "count"),
@@ -105,19 +117,19 @@ export function stockDocument({ products, filters, sortBy, withPurchase, day }: 
   const { level, sections } = arrange(lines, sortBy);
   const all = totalsOf(lines);
 
-  // Le résumé : variantes, appareils, valeur (et achat, marge) d'un ensemble de lignes.
+  // Le résumé : ce qu'il y a en stock, sa valeur (et achat, marge). Un seul nombre : « Variantes » à côté d'« Appareils » se
+  // confondaient (25/12, retour de Mehdi).
   const summaryColumns: Column[] = [
     { head: LEVEL_LABELS[level], width: 40, kind: "text" },
-    { head: "Variantes", width: 11, kind: "count" },
-    { head: "Appareils", width: 11, kind: "count" },
-    { head: "Valeur à la vente (DA)", width: 20, kind: "money" },
+    { head: "En stock", width: 20, kind: "count" },
+    { head: "Valeur à la vente (DA)", width: 32, kind: "money" },
     ...(withPurchase ? [{ head: "Valeur d'achat (DA)", width: 18, kind: "money" as const }, { head: "Marge (DA)", width: 16, kind: "money" as const }] : []),
   ];
   const figures = (part: Line[]): Value[] => {
     const totals = totalsOf(part);
     // Aucun prix d'achat connu : une case vide, pas un « 0 » qui ferait croire à un achat gratuit.
     const none = totals.unknown === totals.variants;
-    return [totals.variants, totals.units, totals.sale, ...(withPurchase ? (none ? [null, null] : [totals.cost, totals.margin]) : [])];
+    return [totals.units, totals.sale, ...(withPurchase ? (none ? [null, null] : [totals.cost, totals.margin]) : [])];
   };
   const summary: Page = {
     name: "Résumé",
@@ -126,6 +138,7 @@ export function stockDocument({ products, filters, sortBy, withPurchase, day }: 
       // Un tableau par état : chaque paquet en gras, ses parties en retrait, le total.
       ...sections.map((section): Table => ({
         title: section.label,
+        accent: section.condition,
         columns: summaryColumns,
         rows: [
           ...section.groups.flatMap((group): Row[] =>
@@ -144,6 +157,7 @@ export function stockDocument({ products, filters, sortBy, withPurchase, day }: 
         ? [
             {
               title: "Neufs et occasions",
+              accent: "neutral" as const,
               columns: summaryColumns,
               rows: [
                 ...sections.map((section): Row => ({ style: "part", cells: [section.label, ...figures(linesOfSection(section))] })),
@@ -155,7 +169,7 @@ export function stockDocument({ products, filters, sortBy, withPurchase, day }: 
     ],
     notes: [
       ...(lines.length === 0 ? ["Aucun produit ne correspond aux choix."] : []),
-      ...(withPurchase && all.unknown > 0 ? [`${plural(all.unknown, "variante")} sans prix d'achat : leur achat et leur marge ne sont pas comptés.`] : []),
+      ...(withPurchase && all.unknown > 0 ? [`${plural(all.unknown, "référence")} sans prix d'achat : leur achat et leur marge ne sont pas comptés.`] : []),
     ],
   };
 
@@ -184,6 +198,7 @@ export function stockDocument({ products, filters, sortBy, withPurchase, day }: 
         tables: [
           {
             title: null,
+            accent: section.condition,
             columns: fields.map(({ head, width, kind }) => ({ head, width, kind })),
             rows: [
               ...group.parts.flatMap((part): Row[] => {
@@ -200,5 +215,5 @@ export function stockDocument({ products, filters, sortBy, withPurchase, day }: 
     }),
   );
 
-  return { title: exportTitle(lines, day), units: all.units, variants: all.variants, sale: all.sale, choices: filtersText(products, filters, sortBy), pages: [summary, ...groupPages] };
+  return { title: exportTitle(lines, day), units: all.units, sale: all.sale, choices: filtersText(products, filters, sortBy), pages: [summary, ...groupPages] };
 }

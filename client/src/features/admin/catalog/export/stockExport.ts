@@ -177,13 +177,13 @@ export function totalsOf(lines: Line[]): Totals {
 export const optionsText = (variant: SheetVariant): string => Object.values(variant.options).join(", ") || "—";
 
 // Les noms de caractéristiques présents dans des lignes, dans l'ordre du catalogue (les inconnus à la fin, par nom).
-const keysIn = (records: Record<string, unknown>[], order: string[]): string[] => {
+export const keysIn = (records: Record<string, unknown>[], order: string[]): string[] => {
   const keys = unique(records.flatMap((record) => Object.keys(record ?? {})));
   const rank = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
   return keys.sort((a, b) => rank(a) - rank(b) || byText(a, b));
 };
 // Les caractéristiques des variantes (couleur, stockage, RAM, SIM…), une colonne chacune dans l'export.
-export const optionKeys = (lines: Line[]): string[] => keysIn(lines.map((line) => line.variant.options), OPTION_ORDER);
+export const optionKeys = (lines: { variant: { options: Record<string, unknown> } }[]): string[] => keysIn(lines.map((line) => line.variant.options), OPTION_ORDER);
 export const conditionText = (variant: SheetVariant): string => (variant.condition === "new" ? "Neuf" : "Occasion");
 
 const list = (values: string[]) => values.join(", ");

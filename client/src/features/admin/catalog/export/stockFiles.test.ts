@@ -30,16 +30,18 @@ const products = [
 ];
 const filters: Filters = { categories: ["Smartphones"], hidden: [], conditions: ["new", "refurbished"], stock: ["in"], statuses: ["published"] };
 const input = { products, filters, sortBy: "name" as const, withPurchase: false, day: "2026-12-17" };
+// Le titre vient après la place du logo.
+const titleOf = (sheet: { data: ({ value?: unknown } | null)[][] }) => sheet.data[0].find((cell) => cell?.value)?.value;
 const texts = (row: ({ value?: unknown } | null)[]) => row.map((cell) => cell?.value ?? "");
 
 describe("stockDocument", () => {
   it("un résumé, puis une page par paquet : les neufs d'abord, les occasions ensuite", () => {
     const document = stockDocument(input);
     expect(document.pages.map((page) => page.name)).toEqual(["Résumé", "iPhone neufs", "Samsung neufs", "iPhone occasions"]);
-    expect(document.pages[0].tables.map((table) => [table.title, table.rows.at(-1)?.cells.slice(0, 3)])).toEqual([
-      ["Neufs", ["Total neufs", 2, 3]],
-      ["Occasions", ["Total occasions", 1, 1]],
-      ["Neufs et occasions", ["Total neufs et occasions", 3, 4]],
+    expect(document.pages[0].tables.map((table) => [table.title, table.rows.at(-1)?.cells.slice(0, 2)])).toEqual([
+      ["Neufs", ["Total neufs", 3]],
+      ["Occasions", ["Total occasions", 1]],
+      ["Neufs et occasions", ["Total neufs et occasions", 4]],
     ]);
   });
 
@@ -103,7 +105,7 @@ describe("stockDocument", () => {
     const [table] = document.pages[1].tables;
     const at = (head: string) => table.columns.findIndex((column) => column.head === head);
     expect([table.rows[1].cells[at("Prix d'achat (DA)")], table.rows[1].cells[at("Marge du stock (DA)")]]).toEqual([80_000, 40_000]);
-    expect(document.pages[0].tables[1].rows.at(-1)?.cells.slice(4)).toEqual([null, null]);
+    expect(document.pages[0].tables[1].rows.at(-1)?.cells.slice(3)).toEqual([null, null]);
   });
 });
 
@@ -111,8 +113,8 @@ describe("Excel et PDF : les mêmes tableaux", () => {
   it("l'Excel : un onglet par page, titre, choix, en-têtes puis les lignes", () => {
     const [summary, apple] = stockWorkbook(input);
     expect(summary.sheet).toBe("Résumé");
-    expect(summary.data[0][0]?.value).toBe("Stock DropZone · Smartphones au 17/12/2026");
-    expect(apple.data[0][0]?.value).toBe("Stock DropZone · Smartphones · iPhone · iPhone 15 · iPhone 15 Pro · Neufs au 17/12/2026");
+    expect(titleOf(summary)).toBe("Stock DropZone · Smartphones au 17/12/2026");
+    expect(titleOf(apple)).toBe("Stock DropZone · Smartphones · iPhone · iPhone 15 · iPhone 15 Pro · Neufs au 17/12/2026");
     expect(texts(apple.data[2]).slice(0, 4)).toEqual(["Référence", "Produit", "Stockage", "Couleur"]);
     expect(apple.data[3][0]).toMatchObject({ value: "iPhone 15", columnSpan: apple.columns.length });
     expect(texts(apple.data[4]).slice(0, 4)).toEqual(["SMART0001", "iPhone 15 Pro", "128 Go", "Noir"]);
@@ -121,12 +123,21 @@ describe("Excel et PDF : les mêmes tableaux", () => {
   it("le PDF : les mêmes colonnes et les mêmes lignes que l'Excel", () => {
     const sheet = stockSheet(input);
     const sheets = stockWorkbook(input);
-    expect(sheet.blocks.map((block) => block.title)).toEqual(["Résumé", ...sheets.slice(1).map((one) => String(one.data[0][0]?.value))]);
+    expect(sheet.blocks.map((block) => block.title)).toEqual(["Résumé", ...sheets.slice(1).map((one) => String(titleOf(one)))]);
     const pdf = sheet.blocks[3].tables[0];
     const excel = sheets[3];
     expect(pdf.head).toEqual(texts(excel.data[2]));
     expect(pdf.rows.map((row) => row[0])).toEqual(excel.data.slice(3).map((row) => String(row[0]?.value ?? "")));
     expect(pdf.boldRows).toEqual([0, 2, 3]);
+  });
+
+  it("l'Excel : bleu pour les neufs, rouge pour les occasions, un défaut signalé", () => {
+    const sheets = stockWorkbook(input);
+    const heads = (index: number) => sheets[index].data[2][0]?.backgroundColor;
+    expect(heads(1)).not.toBe(heads(3));
+    const used = sheets[3].data;
+    const at = texts(used[2]).indexOf("Défauts visibles");
+    expect(used[4][at]).toMatchObject({ value: "Rayure légère", backgroundColor: "#FDE9ED" });
   });
 
   it("dit quand rien ne correspond", () => {

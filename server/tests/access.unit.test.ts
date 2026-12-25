@@ -66,7 +66,7 @@ describe("le contenu de la table", () => {
     expect(writesFor(role).sort()).toEqual([...expected].sort());
   });
 
-  it.each(["PUT /cost-pin", "GET /accounts", "PUT /store/hours", "PUT /invoice-settings", "DELETE /orders/:id", "DELETE /products/:id", "GET /history", "GET /statistics"])(
+  it.each(["PUT /cost-pin", "GET /accounts", "PUT /store/hours", "PUT /invoice-settings", "DELETE /orders/:id", "DELETE /products/:id", "GET /history", "GET /statistics", "GET /statistics/sales"])(
     "ne donne %s qu'au Gérant",
     (key) => {
       for (const role of ["technician", "seller", "order_manager", "store_manager"] as const) expect(openTo(role, key), role).toBe(false);

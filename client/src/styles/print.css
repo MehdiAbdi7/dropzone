@@ -31,18 +31,9 @@
   .no-print {
     display: none !important;
   }
-  /* La feuille de l'Historique (06/12) : sa propre page nommée, avec son numéro en bas à droite (les factures n'en ont pas). */
-  .history-sheet {
-    page: history;
-  }
-  @page history {
-    size: A4 landscape;
-    margin: 12mm 10mm 14mm;
-    @bottom-right {
-      content: "Page " counter(page) " sur " counter(pages);
-      font-size: 8pt;
-      color: #555;
-    }
+  /* Une feuille imprimée puis laissée dans la page ne sort pas avec le document suivant (une étiquette, un ticket). */
+  .print-only:has(> .history-sheet):has(~ .print-only) {
+    display: none;
   }
   /* L'en-tête des colonnes se répète en haut de chaque feuille d'un long tableau. */
   .history-sheet thead {
