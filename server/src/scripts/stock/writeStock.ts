@@ -95,7 +95,13 @@ export async function writeStock(db: Tx, rows: StockRow[], { replace }: { replac
   const known = await db.productVariant.findMany({
     select: { reference: true, product: { select: { category: { select: { kind: true } } } } },
   });
-  // Une vente garde la référence de son appareil, même quand la variante n'existe plus.
+  if (replace) {
+    const { productIds, ...removal } = await removeDeviceVariants(db);
+    Object.assign(report, removal);
+    touched.push(...productIds);
+  }
+  // Une vente garde la référence de son appareil, même quand la variante n'existe plus. Lu après le verrou de la suppression : une vente conclue
+  // pendant l'import est vue aussi.
   const ordered = await db.orderItem.findMany({ select: { reference: true, order: { select: { status: true } } } });
   const sold = new Set(ordered.filter((item) => !UNSOLD_ORDERS.includes(item.order.status)).map((item) => item.reference));
   const nextReference = referencer([
@@ -103,11 +109,6 @@ export async function writeStock(db: Tx, rows: StockRow[], { replace }: { replac
     ...known.map((variant) => ({ kind: variant.product.category.kind, reference: variant.reference })),
     ...rows.map((row) => ({ kind: row.kind, reference: row.reference })).filter((row) => row.reference !== null),
   ]);
-  if (replace) {
-    const { productIds, ...removal } = await removeDeviceVariants(db);
-    Object.assign(report, removal);
-    touched.push(...productIds);
-  }
   const taken = await db.productVariant.findMany({
     where: {
       OR: [

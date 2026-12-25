@@ -162,6 +162,21 @@ describe("écriture du stock", () => {
     expect(await prisma.productVariant.count({ where: { reference: "IP-R-DEAL" } })).toBe(1);
   });
 
+  it("ne remet pas en stock un appareil vendu au comptoir pendant l'import", async () => {
+    let importing: Promise<unknown> = Promise.resolve();
+    await prisma.$transaction(async (tx) => {
+      await tx.productVariant.update({ where: { reference: "IP-R-DEAL" }, data: { stock: 0 } });
+      importing = write([DEAL.replace("AFF-1", "IP-R-DEAL")], true).then(
+        () => "écrit",
+        (error: Error) => error.message,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await sell("IP-R-DEAL", "picked_up", tx);
+    });
+    expect(await importing).toContain("déjà vendu");
+    expect(await prisma.productVariant.count({ where: { reference: "IP-R-DEAL" } })).toBe(1);
+  });
+
   it("ne redonne jamais la référence d'un appareil vendu, même effacé du stock", async () => {
     await sell("SMART0500", "collected");
     await sell("AFF-1", "picked_up");
