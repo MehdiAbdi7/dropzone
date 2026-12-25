@@ -20,7 +20,7 @@ export type Search = { condition: JourneyCondition | null; usage: string | null;
 export type Need = Omit<Search, "brand">;
 export const NO_NEED: Need = { condition: null, usage: null, budget: null, series: null, order: null };
 // `allColors` : sa carte n'a pas de ronds, elle montre toutes ses couleurs ensemble (PC et tablettes).
-// `seriesRank` : la place de sa série dans le tri par gamme (smartphones et tablettes seulement).
+// `seriesRank` : la place de sa série dans le tri par gamme.
 export type FoundDevice = SeriesDevice & { brand: string; series: string | null; allColors?: boolean; seriesRank?: number };
 export const ordersOf = (devices: Pick<FoundDevice, "seriesRank">[]): Orders => (devices.some((device) => device.seriesRank !== undefined) ? RANGE_ORDERS : ORDERS);
 // L'usage, l'état et le prix le plus proche se jugent toutes marques ensemble : la marque et sa série affinent, elles passent après.
@@ -40,16 +40,16 @@ export const changeSearch = (search: Search, part: Partial<Search>): Search => (
 // `?serie=toutes` : toutes les marques, écrit dans l'adresse pour ne pas retomber sur la série d'arrivée.
 export const ALL_SERIES = "toutes";
 
-// Ce que demande l'adresse. Sur les smartphones (`newest`), la série la plus récente est choisie d'office (24/12, demandes de Mehdi :
-// triées, les séries se mélangeaient) : celle de la marque demandée, ou en arrivant sans rien demander celle de la première marque,
-// comme elles sont rangées au Catalogue. Une série dont on n'a plus rien n'accueille personne. `has` écarte une série sans résultat. La croix de la série, ou de la marque, montre le reste.
-export function askedSearch(groups: BrandSeries[], need: Need, brand: string | null, newest: boolean, has: (search: Search) => boolean = () => true): Search {
+// Ce que demande l'adresse. En arrivant (`arriving`), la meilleure série est choisie d'office (24/12, demandes de Mehdi : triées, les
+// séries se mélangeaient ; les PC et les tablettes aussi depuis le 25/12) : la plus haute gamme (MacBook Pro, iPad Pro), et à gamme égale
+// la plus récente. Celle de la marque demandée, ou sans rien demander celle de la première marque, comme elles sont rangées au Catalogue. `has` écarte une série sans résultat. La croix de la série, ou de la marque, montre le reste.
+export function askedSearch(groups: BrandSeries[], need: Need, brand: string | null, arriving: boolean, has: (search: Search) => boolean = () => true): Search {
   const asked = { ...need, brand, series: need.series === ALL_SERIES ? null : need.series };
   const bare = Object.values(need).every((value) => value === null);
-  if (!newest || need.series !== null || (brand === null && !bare)) return asked;
+  if (!arriving || need.series !== null || (brand === null && !bare)) return asked;
   const candidates = groups
     .filter((group) => brand === null || group.brand.slug === brand)
-    .flatMap((group) => group.series.filter((one) => one.devices?.some((device) => device.offers.length > 0)).map((one) => ({ ...asked, brand: group.brand.slug, series: one.slug })));
+    .flatMap((group) => group.series.filter((one) => one.devices?.length).toSorted((a, b) => tierOf(b.name) - tierOf(a.name)).map((one) => ({ ...asked, brand: group.brand.slug, series: one.slug })));
   return candidates.find(has) ?? asked;
 }
 
@@ -76,14 +76,13 @@ export function searchQuery({ condition, usage, budget, series, order }: Need, p
 // Tous les appareils d'une catégorie, épuisés compris, chacun avec sa marque et sa série. Un produit sans marque n'a que ses deux prix « dès ».
 export function allDevices(groups: BrandSeries[], others: Pick<ProductCard, "name" | "slug" | "image" | "newFrom" | "refurbishedFrom">[], kind?: ProductKind): FoundDevice[] {
   const allColors = kind !== undefined && byVariant(kind);
-  const ranged = kind === "phone" || kind === "tablet";
   const offer = (condition: DeviceOffer["condition"], price: number | null) => (price === null ? [] : [{ condition, price, options: {} }]);
   return [
     // Les séries par gamme : les marques comme au Catalogue, puis la meilleure série (iPad Pro avant iPad), puis leur ordre (la plus
     // récente d'abord).
     ...groups.flatMap(({ brand, series }, brandAt) =>
       series.flatMap((one, seriesAt) => {
-        const seriesRank = ranged ? brandAt * 10_000 + (10 - tierOf(one.name)) * 100 + seriesAt : undefined;
+        const seriesRank = kind ? brandAt * 10_000 + (10 - tierOf(one.name)) * 100 + seriesAt : undefined;
         return (one.devices ?? []).map((device) => ({ ...device, brand: brand.slug, series: one.slug, allColors, seriesRank }));
       }),
     ),
@@ -104,7 +103,8 @@ function shownPrices(device: Match): number[] {
 // Les appareils qui répondent, avec leurs seules offres dans cet état et ce budget, de la moins chère à la plus chère. Le tri par prix
 // suit ce qu'on lit (24/12, remarque de Mehdi) : du plus cher au moins cher, le plus haut des deux prix de la carte ; dans l'autre sens,
 // le plus bas. Rangé sur le seul prix de l'occasion, le neuf d'à côté remontait d'un modèle à l'autre.
-// Un modèle épuisé passe après tout le reste, quel que soit le tri ; il ne répond ni à un état ni à un budget.
+// Un modèle épuisé garde sa place par gamme (25/12, demande de Mehdi : le 17 Pro Max reste le premier de sa série) ; dans les autres
+// ordres il passe après tout le reste. Il ne répond ni à un état ni à un budget.
 export function findDevices(devices: FoundDevice[], { condition, usage, budget, brand, series, order }: Search): Match[] {
   const found = devices
     .filter((device) => matchesUsage(device.usage, usage) && (brand === null || device.brand === brand) && (series === null || device.series === series))
@@ -112,11 +112,13 @@ export function findDevices(devices: FoundDevice[], { condition, usage, budget, 
     .filter((device) => device.offers.length > 0 || (isSoldOut(device) && condition === null && budget === null));
   const price = (device: Match) => (order === "price" ? Math.min : Math.max)(...shownPrices(device));
   const orders = ordersOf(devices);
-  const stockFirst = (list: Match[]) => list.toSorted((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)));
-  if (orderOf(order, orders).value !== "range") return stockFirst(inOrder(found, order, price));
-  // Série par série, du meilleur modèle au plus simple ; dans la même gamme, le plus cher d'abord.
+  if (orderOf(order, orders).value !== "range") return inOrder(found, order, price).toSorted((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)));
+  // Série par série, du meilleur modèle au plus simple ; dans la même gamme, par le nom (M4 avant M3), jamais par le prix : un
+  // modèle épuisé n'en a pas, il perdrait sa place.
+  // Une puce Max passe avant une Pro, ce que l'alphabet ne sait pas.
+  const byName = (a: Match, b: Match) => b.name.replace(/\bMax\b/, "zMax").localeCompare(a.name.replace(/\bMax\b/, "zMax"), "fr", { numeric: true });
   const rank = (device: Match) => device.seriesRank ?? Number.MAX_SAFE_INTEGER;
-  return stockFirst(found.toSorted((a, b) => rank(a) - rank(b) || tierOf(b.name) - tierOf(a.name) || price(b) - price(a) || b.name.localeCompare(a.name, "fr", { numeric: true })));
+  return found.toSorted((a, b) => rank(a) - rank(b) || tierOf(b.name) - tierOf(a.name) || byName(a, b));
 }
 
 // Les filtres en cours, chacun avec ce qu'il faut changer pour l'enlever. L'ordre de départ ne filtre rien. La marque a son propre champ, toujours visible ; la série s'ajoute avec son nom (DeviceFilters).
@@ -137,12 +139,13 @@ export function settle(devices: FoundDevice[], search: Search): Search {
   return search.brand && findDevices(devices, brandOnly).length > 0 ? brandOnly : { ...search, ...EVERY_BRAND };
 }
 
-// Le client change un filtre. Sur les smartphones (`newest`), une marque qu'il choisit s'ouvre sur sa série la plus récente qui a un
-// résultat.
-export function nextSearch(groups: BrandSeries[], devices: FoundDevice[], search: Search, part: Partial<Search>, newest: boolean): Search {
+// Le client change un filtre. Une marque qu'il choisit s'ouvre sur sa meilleure série qui a un résultat. Un usage se compte toutes
+// marques ensemble : si la série ouverte n'en a pas, on montre tous les appareils qui y répondent.
+export function nextSearch(groups: BrandSeries[], devices: FoundDevice[], search: Search, part: Partial<Search>): Search {
   const next = changeSearch(search, part);
   const has = (one: Search) => findDevices(devices, one).length > 0;
-  return settle(devices, newest && part.brand ? askedSearch(groups, next, part.brand, true, has) : next);
+  if (part.brand) return settle(devices, askedSearch(groups, next, part.brand, true, has));
+  return settle(devices, part.usage && !has(next) ? { ...next, series: null } : next);
 }
 
 // Rien dans la série choisie : ce qui manque, dit en clair. `accent` : la fin de la phrase, en rouge à l'écran.

@@ -53,10 +53,8 @@ export default function DeviceBrowser({
   const pathname = usePathname();
   const devices = useMemo(() => allDevices(groups, others, category.kind), [groups, others, category.kind]);
   // Une marque ou une série sans aucun résultat s'efface.
-  // Seuls les smartphones ont des séries qui se suivent : ils arrivent sur la plus récente.
-  const newestFirst = category.kind === "phone";
   const has = (one: Search) => findDevices(devices, one).length > 0;
-  const search = settle(devices, askedSearch(groups, need, brandSlugFromPath(pathname, category.slug), newestFirst && !model && wanted === 1, has));
+  const search = settle(devices, askedSearch(groups, need, brandSlugFromPath(pathname, category.slug), !model && wanted === 1, has));
   const parade = isParade(search);
   const all = findDevices(devices, { ...search, series: null });
   const found = search.series ? all.filter(({ series }) => series === search.series) : all;
@@ -68,8 +66,8 @@ export default function DeviceBrowser({
 
   // La marque est dans le chemin, le reste derrière.
   function address(next: Search, nextPage = 1) {
-    // Sans série sur les smartphones : on l'écrit, sinon la plus récente reviendrait.
-    const filters = searchQuery(newestFirst && !next.series ? { ...next, series: ALL_SERIES } : next, nextPage);
+    // Sans série : on l'écrit, sinon celle de l'arrivée reviendrait.
+    const filters = searchQuery(!next.series ? { ...next, series: ALL_SERIES } : next, nextPage);
     return `/boutique/${category.slug}${next.brand ? `/${next.brand}` : ""}${filters ? `?${filters}` : ""}`;
   }
   function show(next: Search) {
@@ -77,7 +75,7 @@ export default function DeviceBrowser({
     backToResults();
   }
   // Un filtre change : on repart de la première page ; la marque et la série choisies restent si elles ont de quoi répondre.
-  const change = (part: Partial<Search>) => show(nextSearch(groups, devices, search, part, newestFirst));
+  const change = (part: Partial<Search>) => show(nextSearch(groups, devices, search, part));
   // Une page tournée remplace l'adresse : « précédent » défait le dernier filtre, pas chaque page.
   const turn = (next: number, among = search) => window.history.replaceState(null, "", address(among, next));
   // Les boutons du bas choisissent une série, comme son filtre : les flèches restent chez elle. Celle qui était choisie laisse sa place.

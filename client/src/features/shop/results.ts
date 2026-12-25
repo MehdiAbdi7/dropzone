@@ -10,7 +10,7 @@ export const ORDERS = [
   { value: "name", label: "A à Z", sentence: "De A à Z", step: "a-z" },
   { value: "name-desc", label: "Z à A", sentence: "De Z à A", step: "z-a" },
 ] as const;
-// Les smartphones et les tablettes ont en plus le tri par gamme, et c'est le leur au départ (24/12, demande de Mehdi). La Boutique le
+// Les appareils ont en plus le tri par gamme, et c'est le leur au départ (24/12, demande de Mehdi ; les PC aussi depuis le 25/12). La Boutique le
 // sait à ses appareils (deviceSearch.ts, ordersOf).
 export const RANGE_ORDERS = [{ value: "range", label: "Par gamme", sentence: "Du meilleur modèle au plus simple", step: "gamme" }, ...ORDERS] as const;
 export type Order = (typeof RANGE_ORDERS)[number]["value"];
