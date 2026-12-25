@@ -485,11 +485,20 @@ describe("les appareils d'une série", () => {
     expect(device.colors.map((color: { name: string }) => color.name)).toEqual(["Rose", "Noir", "Vert"]);
   });
 
-  it("un appareil épuisé n'y est pas", async () => {
+  it("un appareil épuisé y est aussi, sans offre : la Boutique le montre « Pas disponible »", async () => {
     const { product } = await addIphone15();
     await prisma.productVariant.updateMany({ where: { productId: product.id }, data: { stock: 0 } });
     await fillSeries(prisma);
     const list = await request(app).get("/series?category=smartphones&brand=iphone").expect(200);
-    expect(list.body.data[0].devices.map((one: { name: string }) => one.name)).not.toContain("iPhone 15");
+    const device = list.body.data[0].devices.find((one: { slug: string }) => one.slug === product.slug);
+    expect(device.offers).toEqual([]);
+  });
+
+  it("un modèle dont la fiche est en brouillon n'y est pas", async () => {
+    const { product } = await addIphone15();
+    await prisma.product.update({ where: { id: product.id }, data: { status: "draft" } });
+    await fillSeries(prisma);
+    const list = await request(app).get("/series?category=smartphones&brand=iphone").expect(200);
+    expect(list.body.data[0].devices.map((one: { slug: string }) => one.slug)).not.toContain(product.slug);
   });
 });

@@ -1,12 +1,12 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useState } from "react";
-import { SpecGlyph } from "@/components/ui/icons";
+import { CloseIcon, SpecGlyph } from "@/components/ui/icons";
 import StandPhoto from "@/components/ui/StandPhoto";
 import NeonLines from "@/features/home/NeonLines";
 import { specIcon } from "./series";
 import { shortSpecs } from "./shortSpecs";
-import type { Match } from "./deviceSearch";
+import { isSoldOut, type Match } from "./deviceSearch";
 
 // Un modèle seul dans le grand bloc (24/12, idée de Mehdi) : à gauche son nom, sa photo dans toutes ses couleurs sur le socle aux
 // néons, et ses caractéristiques ; à droite, la carte neuf et occasion (`children`). Sur téléphone, l'un sous l'autre.
@@ -26,6 +26,7 @@ export default function ModelMoment({
   children: ReactNode;
 }) {
   const specs = device.specs ?? [];
+  const soldOut = isSoldOut(device);
   // Largeur sur hauteur de sa photo : 8 téléphones côte à côte demandent un socle plus large (model-parade.css). Lue sur la photo
   // elle-même, dès qu'elle est chargée.
   const [ratio, setRatio] = useState(1);
@@ -34,7 +35,7 @@ export default function ModelMoment({
     if (image?.naturalWidth) setRatio(Math.round((image.naturalWidth / image.naturalHeight) * 100) / 100);
   }
   return (
-    <div className="moment" style={{ "--ratio": ratio } as CSSProperties}>
+    <div className="moment" data-sold-out={soldOut ? "" : undefined} style={{ "--ratio": ratio } as CSSProperties}>
       <div className="moment-model" style={{ "--chars": device.name.length } as CSSProperties}>
         <div className="moment-head">
           <p className="moment-series">
@@ -56,6 +57,12 @@ export default function ModelMoment({
                 </div>
               }
             />
+          ) : null}
+          {soldOut ? (
+            <p className="sold-out">
+              <CloseIcon size={16} />
+              Pas disponible
+            </p>
           ) : null}
         </div>
         {specs.length > 0 ? (

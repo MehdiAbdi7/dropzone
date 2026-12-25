@@ -6,7 +6,7 @@ import type { FoundDevice, Match, Search } from "./deviceSearch";
 // Le neuf et l'occasion ensemble : la carte est double, il y a la place d'un modèle. Un seul état choisi : les cartes, 4 par 4.
 export const isParade = ({ condition }: Pick<Search, "condition">) => condition === null;
 
-// La place d'un modèle demandé par un lien (`?modele=iphone-15-plus`, links.ts). Vendu entre-temps : le premier.
+// La place d'un modèle demandé par un lien (`?modele=iphone-15-plus`, links.ts). Écarté par un filtre, ou inconnu : le premier.
 export const placeOf = (models: Pick<Match, "slug">[], slug: string) => Math.max(models.findIndex((model) => model.slug === slug), 0) + 1;
 
 type Place = Pick<FoundDevice, "brand" | "series">;

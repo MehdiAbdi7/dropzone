@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/produits/[slug]">
 }
 
 // La fiche d'un accessoire : le choix des options et l'achat, directement. Un appareil n'a pas de page ici (24/12, demande de Mehdi) :
-// son ancienne adresse ouvre la page de sa catégorie sur lui, ou sa visionneuse s'il n'y est pas parce qu'il est épuisé.
+// son ancienne adresse ouvre la page de sa catégorie sur lui.
 export default async function ProductPage({ params }: PageProps<"/produits/[slug]">) {
   const { slug } = await params;
   const product = await getProduct(slug);
@@ -48,7 +48,7 @@ export default async function ProductPage({ params }: PageProps<"/produits/[slug
     notFound();
   }
   if (DEVICE_KINDS.includes(product.category.kind)) {
-    redirect(product.variants.some(({ stock }) => stock > 0) ? modelHref(product.category.slug, slug) : `/produits/${slug}/couleurs`);
+    redirect(modelHref(product.category.slug, slug));
   }
 
   // Les autres accessoires du même modèle. La palette : les pastilles des couleurs (NewPicker).

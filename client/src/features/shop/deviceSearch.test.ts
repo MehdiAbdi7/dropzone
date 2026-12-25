@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries, DeviceOffer, SeriesDevice, SeriesSummary } from "@/types/api";
-import { allDevices, askedSearch, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, nearestPrice, needFrom, nextSearch, emptySeriesTitle, NO_NEED, offerHref, ordersOf, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
+import { allDevices, askedSearch, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, isSoldOut, nearestPrice, needFrom, nextSearch, emptySeriesTitle, NO_NEED, offerHref, ordersOf, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
 import type { Order } from "./results";
 
 const used = (price: number, reference = `R-${price}`, options = {}): DeviceOffer => ({ condition: "refurbished", price, reference, options });
@@ -292,5 +292,40 @@ describe("un filtre changé sur les smartphones", () => {
     expect(nextSearch(catalogue, phones, { ...none, condition: "refurbished" }, { brand: "macbook" }, true).series).toBe("S25");
     expect(nextSearch(catalogue, phones, { ...chosen, series: null }, { condition: "refurbished" }, true).series).toBeNull();
     expect(nextSearch(catalogue, phones, chosen, { series: null }, true).series).toBeNull();
+  });
+});
+
+describe("un modèle qu'on n'a plus (la Boutique est aussi une vitrine)", () => {
+  const phones: BrandSeries[] = [
+    { brand: { name: "iPhone", slug: "iphone", logoUrl: null }, series: [series("iPhone 18", [device("iPhone 18 Pro Max", undefined)]), series("iPhone 17", [device("iPhone 17 Pro Max", undefined), device("iPhone 17 Pro", undefined, fresh(200_000)), device("iPhone 17", undefined, used(150_000))])] },
+    { brand: { name: "Pixel", slug: "pixel", logoUrl: null }, series: [series("Pixel 10", [device("Pixel 10", undefined)])] },
+  ];
+  const list = allDevices(phones, [], "phone");
+
+  it("se voit, après ceux qu'on a, dans tous les ordres", () => {
+    expect(names(findDevices(list, none))).toEqual(["iPhone 17 Pro", "iPhone 17", "iPhone 18 Pro Max", "iPhone 17 Pro Max", "Pixel 10"]);
+    for (const order of ["price", "price-desc", "name", "name-desc"] as const) {
+      const found = findDevices(list, { ...none, order });
+      expect(found.map(isSoldOut)).toEqual([false, false, true, true, true]);
+    }
+  });
+
+  it("ne répond ni à un budget, ni à un état : on n'a rien à y vendre", () => {
+    expect(names(findDevices(list, { ...none, condition: "new" }))).toEqual(["iPhone 17 Pro"]);
+    expect(names(findDevices(list, { ...none, budget: { min: null, max: 160_000 } }))).toEqual(["iPhone 17"]);
+  });
+
+  it("n'est pas ce qu'on voit en arrivant : la page s'ouvre sur la série la plus récente qu'on a", () => {
+    expect(askedSearch(phones, NO_NEED, null, true).series).toBe("iPhone 17");
+    expect(nextSearch(phones, list, none, { brand: "pixel" }, true)).toMatchObject({ brand: "pixel", series: null });
+  });
+
+  it("garde sa marque et sa série dans les filtres", () => {
+    expect(lines(brandOptions(phones, list, none))).toEqual([["Toutes les marques", "5"], ["iPhone", "4"], ["Pixel", "1"]]);
+    expect(lines(seriesOptions(phones, list, { ...none, brand: "iphone" }))).toEqual([["Toutes les séries", "4"], ["iPhone 18", "1"], ["iPhone 17", "3"]]);
+  });
+
+  it("compte aussi un produit sans marque", () => {
+    expect(names(findDevices(allDevices([], [{ ...others[0], refurbishedFrom: null }]), none))).toEqual(["Inconnu"]);
   });
 });

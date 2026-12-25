@@ -52,15 +52,14 @@ export function seriesChoices(
   }));
 }
 
-// Les modèles d'une série qu'on a en stock : un modèle épuisé ou pas encore en vente n'a pas de page où mener. Celui de la fiche y est
-// toujours.
+// Les modèles d'une série, épuisés compris (25/12). Un modèle sans fiche publiée n'a pas de page où mener.
 export function modelChoices(poster: SeriesPoster, current: string | null): JourneyChoice[] {
   return poster.models.flatMap((model) =>
-    model.productSlug && (!model.soldOut || model.productSlug === current)
+    model.productSlug
       ? [
           {
             label: model.name,
-            detail: model.colors.length > 0 ? `${model.colors.length} coloris` : "",
+            detail: model.soldOut ? "Pas disponible" : model.colors.length > 0 ? `${model.colors.length} coloris` : "",
             href: modelHref(poster.category.slug, model.productSlug),
             selected: model.productSlug === current,
           },

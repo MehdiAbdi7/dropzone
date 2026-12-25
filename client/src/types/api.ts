@@ -225,7 +225,8 @@ export type DeviceOffer = {
   withBox?: boolean;
 };
 
-// Un appareil en stock d'une série : ce que lit la recherche par usage et budget (24/12). `offers` va du moins cher au plus cher.
+// Un appareil d'une série : ce que lit la recherche par usage et budget (24/12). `offers` va du moins cher au plus cher ; vide, on n'en
+// a plus.
 export type SeriesDevice = {
   name: string;
   slug: string;
@@ -247,7 +248,7 @@ export type SeriesSummary = {
   coverUrl: string | null;
   // Tous les modèles de la série, dans l'ordre de l'affiche, ceux pas encore en vente compris.
   models: string[];
-  // Ses appareils en stock ; absent d'une API pas encore à jour.
+  // Ses appareils, épuisés compris ; absent d'une API pas encore à jour.
   devices?: SeriesDevice[];
   // Le plus bas en stock, neuf scellé ou affaire ; null = série épuisée.
   fromPrice: number | null;

@@ -29,6 +29,9 @@ const EVERY_BRAND = { brand: null, series: null };
 // y rentrent (cardColors.ts).
 export type Match = FoundDevice & { stock: DeviceOffer[]; budget: Budget | null };
 
+// On n'en a plus : la Boutique le montre quand même, « Pas disponible » (25/12, demande de Mehdi : on y vient aussi pour regarder).
+export const isSoldOut = ({ stock }: Pick<Match, "stock">) => stock.length === 0;
+
 export const conditionFrom = (step: string | null): JourneyCondition | null => (["new", "refurbished"] as const).find((state) => STATE_STEPS[state] === step) ?? null;
 
 // Un choix change. Une série appartient à sa marque : changer de marque l'enlève.
@@ -39,14 +42,14 @@ export const ALL_SERIES = "toutes";
 
 // Ce que demande l'adresse. Sur les smartphones (`newest`), la série la plus récente est choisie d'office (24/12, demandes de Mehdi :
 // triées, les séries se mélangeaient) : celle de la marque demandée, ou en arrivant sans rien demander celle de la première marque,
-// comme elles sont rangées au Catalogue. `has` écarte une série sans résultat. La croix de la série, ou de la marque, montre le reste.
+// comme elles sont rangées au Catalogue. Une série dont on n'a plus rien n'accueille personne. `has` écarte une série sans résultat. La croix de la série, ou de la marque, montre le reste.
 export function askedSearch(groups: BrandSeries[], need: Need, brand: string | null, newest: boolean, has: (search: Search) => boolean = () => true): Search {
   const asked = { ...need, brand, series: need.series === ALL_SERIES ? null : need.series };
   const bare = Object.values(need).every((value) => value === null);
   if (!newest || need.series !== null || (brand === null && !bare)) return asked;
   const candidates = groups
     .filter((group) => brand === null || group.brand.slug === brand)
-    .flatMap((group) => group.series.filter((one) => one.devices?.length).map((one) => ({ ...asked, brand: group.brand.slug, series: one.slug })));
+    .flatMap((group) => group.series.filter((one) => one.devices?.some((device) => device.offers.length > 0)).map((one) => ({ ...asked, brand: group.brand.slug, series: one.slug })));
   return candidates.find(has) ?? asked;
 }
 
@@ -70,7 +73,7 @@ export function searchQuery({ condition, usage, budget, series, order }: Need, p
   return budgetSearch(query.toString(), budget);
 }
 
-// Tous les appareils en stock d'une catégorie, chacun avec sa marque et sa série. Un produit sans marque n'a que ses deux prix « dès ».
+// Tous les appareils d'une catégorie, épuisés compris, chacun avec sa marque et sa série. Un produit sans marque n'a que ses deux prix « dès ».
 export function allDevices(groups: BrandSeries[], others: Pick<ProductCard, "name" | "slug" | "image" | "newFrom" | "refurbishedFrom">[], kind?: ProductKind): FoundDevice[] {
   const allColors = kind !== undefined && byVariant(kind);
   const ranged = kind === "phone" || kind === "tablet";
@@ -84,9 +87,7 @@ export function allDevices(groups: BrandSeries[], others: Pick<ProductCard, "nam
         return (one.devices ?? []).map((device) => ({ ...device, brand: brand.slug, series: one.slug, allColors, seriesRank }));
       }),
     ),
-    ...others
-      .map(({ name, slug, image, newFrom, refurbishedFrom }) => ({ name, slug, image, brand: OTHERS, series: null, maker: null, offers: [...offer("new", newFrom), ...offer("refurbished", refurbishedFrom)] }))
-      .filter((device) => device.offers.length > 0),
+    ...others.map(({ name, slug, image, newFrom, refurbishedFrom }) => ({ name, slug, image, brand: OTHERS, series: null, maker: null, offers: [...offer("new", newFrom), ...offer("refurbished", refurbishedFrom)] })),
   ];
 }
 
@@ -103,17 +104,19 @@ function shownPrices(device: Match): number[] {
 // Les appareils qui répondent, avec leurs seules offres dans cet état et ce budget, de la moins chère à la plus chère. Le tri par prix
 // suit ce qu'on lit (24/12, remarque de Mehdi) : du plus cher au moins cher, le plus haut des deux prix de la carte ; dans l'autre sens,
 // le plus bas. Rangé sur le seul prix de l'occasion, le neuf d'à côté remontait d'un modèle à l'autre.
+// Un modèle épuisé passe après tout le reste, quel que soit le tri ; il ne répond ni à un état ni à un budget.
 export function findDevices(devices: FoundDevice[], { condition, usage, budget, brand, series, order }: Search): Match[] {
   const found = devices
     .filter((device) => matchesUsage(device.usage, usage) && (brand === null || device.brand === brand) && (series === null || device.series === series))
     .map((device) => ({ ...device, budget, stock: device.offers, offers: device.offers.filter((offer) => (condition === null || offer.condition === condition) && (budget === null || inBudget(offer.price, budget))).sort((a, b) => a.price - b.price) }))
-    .filter((device) => device.offers.length > 0);
+    .filter((device) => device.offers.length > 0 || (isSoldOut(device) && condition === null && budget === null));
   const price = (device: Match) => (order === "price" ? Math.min : Math.max)(...shownPrices(device));
   const orders = ordersOf(devices);
-  if (orderOf(order, orders).value !== "range") return inOrder(found, order, price);
+  const stockFirst = (list: Match[]) => list.toSorted((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)));
+  if (orderOf(order, orders).value !== "range") return stockFirst(inOrder(found, order, price));
   // Série par série, du meilleur modèle au plus simple ; dans la même gamme, le plus cher d'abord.
   const rank = (device: Match) => device.seriesRank ?? Number.MAX_SAFE_INTEGER;
-  return found.toSorted((a, b) => rank(a) - rank(b) || tierOf(b.name) - tierOf(a.name) || price(b) - price(a) || b.name.localeCompare(a.name, "fr", { numeric: true }));
+  return stockFirst(found.toSorted((a, b) => rank(a) - rank(b) || tierOf(b.name) - tierOf(a.name) || price(b) - price(a) || b.name.localeCompare(a.name, "fr", { numeric: true })));
 }
 
 // Les filtres en cours, chacun avec ce qu'il faut changer pour l'enlever. L'ordre de départ ne filtre rien. La marque a son propre champ, toujours visible ; la série s'ajoute avec son nom (DeviceFilters).

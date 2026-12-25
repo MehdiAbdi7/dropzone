@@ -155,6 +155,23 @@
   .moment-photo .viewer-neon svg > g:nth-last-of-type(2) {
     translate: calc(-1 * var(--spread));
   }
+  /* Un modèle qu'on n'a plus (25/12, demande de Mehdi) : sa photo un peu sombre, pas floue, pour que ses couleurs restent belles à
+     voir, et le mot écrit dessus. */
+  .moment[data-sold-out] .moment-photo .stand-photo {
+    filter: brightness(0.75);
+  }
+  .moment-photo > .sold-out {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    margin: 0;
+    padding: 0.375rem 1rem;
+    background: color-mix(in srgb, var(--red) 18%, rgb(8 10 22 / 0.88));
+    color: #fff;
+    font-size: 1rem;
+    translate: -50% -50%;
+  }
   .moment-specs {
     display: none;
   }
