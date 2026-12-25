@@ -81,7 +81,7 @@ export default function HomePage() {
           <div className="hero-text space-y-8 text-center sm:space-y-6 sm:text-left">
             {/* Où est le magasin, dès la première ligne. Sur téléphone, un peu plus petit ; si la ligne ne tient pas,
                 elle se coupe entre les deux morceaux, jamais au milieu. */}
-            <p className="text-sm font-bold tracking-[0.14em] text-red uppercase max-sm:mb-4 max-sm:text-xs max-sm:tracking-[0.1em]">
+            <p className="text-sm font-bold tracking-[0.14em] text-red-ink uppercase max-sm:mb-4 max-sm:text-xs max-sm:tracking-[0.1em]">
               <span className="sr-only">{`${EYEBROW} ${EYEBROW_PLACE}`}</span>
               <span className="whitespace-nowrap">
                 <RisingWords text={EYEBROW} />
