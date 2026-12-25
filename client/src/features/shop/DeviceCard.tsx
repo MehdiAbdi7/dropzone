@@ -14,9 +14,11 @@ import ColorDots from "./ColorDots";
 import ColorPhoto from "./ColorPhoto";
 import { CARD_SIZES } from "./photosAhead";
 import { kindIcon } from "./colors";
+import { wrapIndex } from "./colorViewerRules";
 import { type Match, offerHref } from "./deviceSearch";
 import type { JourneyCondition } from "./journey";
 import { realSize } from "./realSize";
+import type { Delta } from "./turntable";
 import { configOf, unitChips } from "./variantNames";
 import { byVariant } from "./variantViewerRules";
 import VariantStepper from "./VariantStepper";
@@ -66,12 +68,22 @@ export default function DeviceCard({
   function photo(side: Side, state: JourneyCondition, chip?: ReactNode) {
     const chosen = chosenOf(side);
     const color = colorOf(state);
-    const name = byColor ? color : chosen?.offer.options.Couleur;
-    const own = device.colors?.find((one) => one.name === name);
-    const index = byColor ? (device.colors ?? []).findIndex((one) => one === own) : side.choices.indexOf(chosen);
+    const colors = device.colors ?? [];
+    const photoOf = (name: string | null | undefined) => colors.find((one) => one.name === name)?.image ?? (!byColor || name === startOf(state) ? device.image : null) ?? kindIcon(category.kind);
+    const at = colors.findIndex(({ name }) => name === color);
+    const beside = (delta: Delta) => wrapIndex(colors.length, at, delta);
+    // Plusieurs couleurs : le socle tourne sous le pouce (25/12, idée de Mehdi), en boucle comme sur la page des couleurs. Pas dans une
+    // liste de cartes : le pouce y change de page (ProductSlides).
+    const turn = !single && byColor && colors.length > 1 && {
+      beside: (delta: Delta) => ({ src: photoOf(colors[beside(delta)].name), index: beside(delta) }),
+      onTurn: (delta: Delta) => pick(state, colors[beside(delta)].name),
+      peekAfter: state === "new" ? 600 : 900,
+      href: chosen ? offerHref(device.slug, chosen.offer) : null,
+      onOpen,
+    };
     return (
       <div className="card-photo">
-        <ColorPhoto src={own?.image ?? (color === startOf(state) ? device.image : null) ?? kindIcon(category.kind)} index={index} sizes={CARD_SIZES}>
+        <ColorPhoto src={photoOf(byColor ? color : chosen?.offer.options.Couleur)} index={byColor ? at : side.choices.indexOf(chosen)} sizes={CARD_SIZES} turn={turn || undefined}>
           {chip}
         </ColorPhoto>
       </div>
@@ -82,7 +94,7 @@ export default function DeviceCard({
     if (!color) return null;
     const colors = cardColors(device, state);
     return (
-      <div className="device-colors">
+      <div className="device-colors" style={{ "--count": colors.length } as CSSProperties}>
         {single ? (
           <p className="max-w-full truncate text-[0.7rem] text-ink-muted sm:text-xs" aria-live="polite">
             <span className="max-sm:sr-only">Couleur : </span>
@@ -133,7 +145,7 @@ export default function DeviceCard({
     const shown = show(colorOf(state), state);
     const { side } = shown;
     return (
-      <article className={`${CARD_CLASS} neon-deco device-card`} data-off={isOff(side)} style={{ "--size": realSize(device, category.kind) } as CSSProperties}>
+      <article className={`${CARD_CLASS} neon-deco device-card`} style={{ "--size": realSize(device, category.kind) } as CSSProperties}>
         {photo(side, state)}
         <div className="device-body">
           <span className={`badge ${BADGES[side.condition]}`}>{CONDITION_LABELS[side.condition]}</span>
@@ -151,7 +163,7 @@ export default function DeviceCard({
         const shown = show(colorOf(state), state);
         const color = byColor ? colorOf(state) : chosenOf(shown.side)?.offer.options.Couleur;
         return (
-          <section key={state} aria-label={CONDITION_LABELS[state]} className="duo-side" data-state={state} data-off={isOff(shown.side)}>
+          <section key={state} aria-label={CONDITION_LABELS[state]} className="duo-side" data-state={state}>
             {photo(
               shown.side,
               state,
@@ -183,9 +195,6 @@ function ColorName({ name, palette }: { name: string; palette: Palette }) {
     </span>
   );
 }
-
-// `data-off` : on n'en a pas dans cette couleur, la photo est un peu assombrie. Trop cher pour le budget ne l'assombrit pas : on l'a.
-const isOff = ({ choices }: Side) => (choices.length > 0 ? undefined : "");
 
 // Ce qu'on a dans un état : l'essentiel de l'appareil, son prix et le bouton. Le bouton est le vrai lien, il réagit donc à la souris ;
 // un second lien, caché aux lecteurs d'écran et au clavier, rend cliquable le reste de la carte ou de sa moitié. On n'en a pas : la

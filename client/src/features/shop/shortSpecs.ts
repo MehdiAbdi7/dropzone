@@ -4,6 +4,10 @@ import { USAGE_GROUPS } from "./usage";
 
 export type ShortSpec = { key: string; label: string; value: string };
 
+// « Snapdragon 8 Elite Gen 5 » : la marque de la puce passe dans le petit mot du dessous, sa colonne n'est pas plus large que les autres
+// (25/12, demande de Mehdi). Une puce d'Apple n'a pas de marque : « A20 Pro », « Puce ».
+const CHIP_MAKERS = /^(Snapdragon|Exynos|Dimensity|Helio|Tensor|Kirin|Unisoc) (?=\S)/;
+
 const SHORT: { key: string; label: string; read: (text: string) => string | undefined }[] = [
   { key: "Écran", label: "Écran", read: (text) => text.match(/^([\d,]+)(?: |$)/)?.[1]?.concat("″") },
   // « Exynos 2600 (Europe) ou Snapdragon… » : la première. Sans la marque ni « Bionic », qui n'aident pas à choisir.
@@ -22,5 +26,8 @@ const SHORT: { key: string; label: string; read: (text: string) => string | unde
 export const shortSpecs = (specs: [string, string][]): ShortSpec[] =>
   SHORT.flatMap(({ key, label, read }) => {
     const text = specs.find(([name]) => name === key)?.[1];
-    return text ? [{ key, label, value: read(text) || text }] : [];
+    if (!text) return [];
+    const value = read(text) || text;
+    const maker = key === "Puce" ? value.match(CHIP_MAKERS)?.[1] : undefined;
+    return [maker ? { key, label: maker, value: value.slice(maker.length + 1) } : { key, label, value }];
   });
