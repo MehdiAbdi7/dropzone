@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { shortSpecs } from "./shortSpecs";
 
 const values = (specs: [string, string][]) => shortSpecs(specs).map(({ value }) => value);
+const chip = (text: string) => shortSpecs([["Puce", text]]).flatMap(({ value, label }) => [value, label]);
 
 describe("shortSpecs", () => {
   it("résume un iPhone, prise comprise", () => {
@@ -27,10 +28,16 @@ describe("shortSpecs", () => {
   });
 
   it("garde la première puce, sans le détail des régions", () => {
-    expect(values([["Puce", "Exynos 2600 (Europe / International) ou Snapdragon 8 Elite Gen 5 (selon les régions)"]])).toEqual(["Exynos 2600"]);
-    expect(values([["Puce", "Snapdragon 8 Elite for Galaxy"]])).toEqual(["Snapdragon 8 Elite"]);
-    expect(values([["Puce", "MediaTek Helio G99 (LTE) ou Dimensity 6100+ (5G)"]])).toEqual(["Helio G99"]);
-    expect(values([["Puce", "A16 Bionic"]])).toEqual(["A16"]);
+    expect(chip("Exynos 2600 (Europe / International) ou Snapdragon 8 Elite Gen 5 (selon les régions)")).toEqual(["2600", "Exynos"]);
+    expect(chip("MediaTek Helio G99 (LTE) ou Dimensity 6100+ (5G)")).toEqual(["G99", "Helio"]);
+    expect(chip("A16 Bionic")).toEqual(["A16", "Puce"]);
+  });
+
+  it("met la marque de la puce dessous, pour des colonnes de la même largeur", () => {
+    expect(chip("Snapdragon 8 Elite Gen 5")).toEqual(["8 Elite Gen 5", "Snapdragon"]);
+    expect(chip("Snapdragon 8 Elite for Galaxy")).toEqual(["8 Elite", "Snapdragon"]);
+    expect(chip("A20 Pro")).toEqual(["A20 Pro", "Puce"]);
+    expect(chip("Snapdragon")).toEqual(["Snapdragon", "Puce"]);
   });
 
   it("garde le capteur principal et la batterie en mAh", () => {

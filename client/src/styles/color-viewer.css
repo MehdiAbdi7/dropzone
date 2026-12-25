@@ -240,7 +240,6 @@
     padding: 12px 0 34px;
     object-fit: contain;
     filter: drop-shadow(0 16px 20px var(--panel-photo-shadow));
-    transition: filter 0.26s;
   }
   /* Le socle sous le produit (18/12) : il suit la taille du cadre, et le bas de l'appareil tombe en son milieu. */
   .viewer-frame {
@@ -250,7 +249,6 @@
     padding: 8px 8px calc(var(--stand-bottom) + var(--plinth-h) * 0.7);
     object-position: bottom;
   }
-  /* Une couleur indisponible : un peu assombrie, sa teinte reste bien lisible (demande de Mehdi). */
   /* Ordinateur : de l'air au-dessus et au-dessous du téléphone (l'ombre et le reflet ne sont plus coupés
      par le cadre), et le cadre un peu plus haut pour que le téléphone ne rapetisse pas. */
   @media (min-width: 768px) {
@@ -260,9 +258,6 @@
     .viewer-layer img {
       padding: 24px 0 52px;
     }
-  }
-  .viewer-layer[data-dim] img {
-    filter: drop-shadow(0 16px 20px var(--panel-photo-shadow)) brightness(0.8);
   }
   /* Ordinateur : le cadre se resserre autour du téléphone (largeur proportionnelle à la hauteur), donc les
      flèches, collées aux bords du cadre, restent près de lui au lieu de partir aux extrémités de la colonne. */
@@ -356,12 +351,9 @@
     border-color: var(--on-panel-solid);
     box-shadow: 0 0 0 3px rgb(51 88 255 / 0.7);
   }
-  /* Indisponible : un peu assombrie, comme la photo, et barrée (14/12). Le trait blanc bordé de noir se voit sur toutes
-     les teintes. */
-  .viewer-dot[data-dim] {
-    filter: brightness(0.85);
-  }
-  .viewer-dot[data-dim]::after {
+  /* Indisponible : barrée (14/12), jamais assombrie, on voit toujours sa vraie couleur (25/12, demande de Mehdi). Le trait blanc bordé
+     de noir se voit sur toutes les teintes. */
+  .viewer-dot[data-off]::after {
     content: "";
     position: absolute;
     top: 50%;

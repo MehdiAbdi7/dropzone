@@ -33,15 +33,14 @@ import ViewerOffers from "./ViewerOffers";
 // La visionneuse de couleurs (25/11, demande de Mehdi) : l'étape Couleur n'est pas qu'une étape d'achat,
 // c'est une référence. Un grand téléphone qui change de couleur en fondu, le nom de la couleur toujours
 // visible, des pastilles, et dessous la disponibilité : une information, jamais un blocage. Toutes les
-// couleurs du modèle sont montrées ; une couleur indisponible est seulement un peu assombrie.
-// Neuf scellé ou Occasion se choisit avant cette page (18/12, demande de Mehdi) : les couleurs assombries et la
+// couleurs du modèle sont montrées, dans leur vraie teinte ; une couleur indisponible a seulement sa pastille barrée.
+// Neuf scellé ou Occasion se choisit avant cette page (18/12, demande de Mehdi) : les pastilles barrées et la
 // disponibilité suivent l'état de l'adresse.
 // La logique (couleurs, texte, indices) est dans colorViewerRules.ts ; ici, le geste et le fondu.
 // Une seule étape (23/12, demande de Mehdi) : les ronds de couleur sont sous la photo, et à côté on a directement les offres de
 // la couleur (ViewerOffers), ou « pas disponible » et les couleurs en stock. Avant, il fallait choisir la couleur, puis ouvrir ses offres.
 
-// `index` : la couleur que porte la couche, pour assombrir la photo selon l'état choisi (qui change sans refaire le fondu).
-type Layer = { src: string; alt: string; index: number };
+type Layer = { src: string; alt: string };
 
 export default function ColorViewer({
   product,
@@ -67,13 +66,7 @@ export default function ColorViewer({
   const layerOf = (index: number): Layer => ({
     src: photoOf(index),
     alt: `${product.name}, ${colors[index]?.name ?? ""}`,
-    index,
   });
-  // Une couleur indisponible dans l'état choisi est assombrie ; une icône de secours (couleur sans photo) ne l'est pas.
-  const isDim = (layer: Layer) => {
-    const one = colors[layer.index];
-    return Boolean(one?.photoUrl) && !isAvailable(one, condition);
-  };
 
   const [start] = useState(() =>
     startIndex(colors, condition, params, (name) => !budget || offerVariants(product, name, condition).some((variant) => inBudget(variant.price, budget))),
@@ -200,7 +193,6 @@ export default function ColorViewer({
                 className={`viewer-layer ${!flipped || waiting === layer ? "" : front === layer ? "color-enters" : "color-leaves"}`}
                 data-side={direction === 1 ? "right" : "left"}
                 data-front={front === layer ? "" : undefined}
-                data-dim={isDim(layers[layer]) ? "" : undefined}
                 aria-hidden={front === layer ? undefined : true}
               >
                 {/* `key` = l'adresse de la photo : chaque photo a son propre élément. `next/image` ignore un

@@ -29,7 +29,7 @@ export default function ModelMoment({
   count: number;
   children: ReactNode;
 }) {
-  const specs = device.specs ?? [];
+  const short = shortSpecs(device.specs ?? []);
   const available = availableIn(device);
   // Largeur sur hauteur de sa photo : 8 téléphones côte à côte demandent un socle plus large (model-parade.css). Lue sur la photo
   // elle-même, dès qu'elle est chargée.
@@ -39,7 +39,7 @@ export default function ModelMoment({
     if (image?.naturalWidth) setRatio(Math.round((image.naturalWidth / image.naturalHeight) * 100) / 100);
   }
   return (
-    <div className="moment" data-sold-out={available ? undefined : ""} style={{ "--ratio": ratio, "--size": realSize(device, kind) } as CSSProperties}>
+    <div className="moment" style={{ "--ratio": ratio, "--size": realSize(device, kind) } as CSSProperties}>
       <div className="moment-model" style={{ "--chars": device.name.length } as CSSProperties}>
         <div className="moment-head">
           <p className="moment-series">
@@ -64,12 +64,12 @@ export default function ModelMoment({
             </p>
           )}
         </div>
-        {specs.length > 0 ? (
-          <ul className="moment-specs">
-            {shortSpecs(specs).map(({ key, label, value }) => (
+        {short.length > 0 ? (
+          <ul className="moment-specs" style={{ "--count": short.length } as CSSProperties}>
+            {short.map(({ key, label, value }) => (
               <li key={key}>
                 <SpecGlyph icon={specIcon(key)} size={18} />
-                <b>{value}</b>
+                <b style={{ "--chars": value.length } as CSSProperties}>{value}</b>
                 <span>{label}</span>
               </li>
             ))}

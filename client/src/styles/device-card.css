@@ -153,10 +153,10 @@
   /* À sa vraie taille à côté des autres (25/12, idée de Mehdi ; realSize.ts), toujours posé sur le socle. Par sa largeur et sa hauteur,
      pas par `scale` : Chrome redessinait la photo en flou. `!important` : next/image écrit les siennes sur l'élément. */
   :is(.moment, .device-card) .stand-photo img {
-    inset: auto auto 0 calc(50% * (1 - var(--size, 1))) !important;
-    width: calc(100% * var(--size, 1)) !important;
+    inset: auto auto 0 calc(50% * (1 - var(--size, 1) * var(--fit, 1))) !important;
+    width: calc(100% * var(--size, 1) * var(--fit, 1)) !important;
     max-width: none;
-    height: calc(100% * var(--size, 1)) !important;
+    height: calc(100% * var(--size, 1) * var(--fit, 1)) !important;
   }
   /* On l'a, mais pas dans ce budget : le côté reste allumé, cette étiquette verte dit pourquoi il est là (24/12, demande de Mehdi :
      ne pas le confondre avec un appareil qu'on n'a pas). */
@@ -183,24 +183,20 @@
     flex-direction: column;
     align-items: center;
     gap: 0.375rem;
-  }
-  .device-colors {
-    --dot: 20px;
-    /* Le nombre de variantes dépasse du rond : l'écart lui laisse sa place, et se resserre pour que six ronds tiennent sur une ligne. */
-    --dot-gap: clamp(4px, calc((100cqi - 6 * var(--dot) - 16px) / 5), 11px);
+    /* Toutes les couleurs sur une ligne, épuisées comprises : de vrais ronds, plus petits quand il y en a beaucoup (25/12, demandes de
+       Mehdi). `--count` : leur nombre (DeviceCard). `--text` : le texte du bloc rétrécit sur un petit téléphone, pas eux. */
+    --dot-most: calc(22px / var(--text, 1));
+    --dot: min(var(--dot-most), calc(100cqi / (var(--count) * 1.28)));
+    --dot-gap: clamp(3px, calc((100cqi - 8px - var(--count) * var(--dot)) / (var(--count) - 1)), 12px);
   }
   .device-colors .viewer-dots {
     position: relative;
     z-index: 3;
+    flex-wrap: nowrap;
     justify-content: center;
-    gap: 9px var(--dot-gap);
+    gap: var(--dot-gap);
     margin: 0;
     padding-block: 5px 3px;
-  }
-  /* Sept ou huit couleurs : des ronds un peu plus petits, sur la même ligne (25/12) ; une deuxième ligne prenait la place de la photo. */
-  .device-colors:has(> .viewer-dots > :nth-child(7)) {
-    --dot: clamp(12px, calc((100cqi - 65px) / 8), 20px);
-    --dot-gap: clamp(4px, calc((100cqi - 8 * var(--dot) - 16px) / 7), 11px);
   }
   .device-colors .viewer-dot {
     width: var(--dot);
@@ -215,11 +211,24 @@
     font-size: 0.625rem;
     line-height: 14px;
   }
+  @media (max-width: 1279px), (hover: none) {
+    /* Au milieu : dans un coin, il couvrait la couleur d'à côté. */
+    .device-colors .viewer-dot-count {
+      top: -10px;
+      right: 50%;
+      translate: 50% 0;
+    }
+  }
+  /* Le trait d'une couleur épuisée ne touche pas la voisine. */
+  .device-colors .viewer-dot[data-off]::after {
+    right: -2px;
+    left: -2px;
+  }
+  /* Au doigt, une pastille se touche plus haut qu'elle n'est dessinée, et jusqu'à la moitié de l'écart avec sa voisine. */
   .device-colors .viewer-dot::before {
     content: "";
     position: absolute;
-    inset: -7px;
-    border-radius: 50%;
+    inset: -10px calc(var(--dot-gap) / -2 - 2px);
   }
   .device-colors .viewer-dot[aria-checked="true"] {
     box-shadow: 0 0 0 2px rgb(51 88 255 / 0.8);
@@ -282,14 +291,6 @@
       line-height: 1.15;
     }
   }
-  .card-photo {
-    transition: filter 0.3s;
-  }
-  /* Une couleur qu'on n'a pas : à peine assombrie, comme sur la page des couleurs, sa teinte reste lisible (24/12, demande de Mehdi).
-     C'est l'étiquette dessous qui le dit. */
-  [data-off] .card-photo {
-    filter: brightness(0.85);
-  }
 
   /* Un état choisi : les cartes simples, quatre par quatre. Elles étaient trop longues, et leur photo écrasée sur un petit portable
      (24/12, demande de Mehdi) : les puces s'écrivent à la suite. */
@@ -326,7 +327,6 @@
       gap: 0.1875rem;
     }
     .device-colors {
-      --dot: 16px;
       gap: 0.25rem;
     }
   }
@@ -373,12 +373,88 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* Le manège des couleurs (25/12, idée de Mehdi ; ColorPhoto) : l'appareil tourne sur le socle, posé sur son pied. */
+  .turn-layer {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 100%;
+    will-change: transform, opacity;
+  }
+  /* Ce qu'on attrape : toute la place de la photo, devant le lien de la carte. Le doigt défile toujours la page vers le haut ou le bas. */
+  .card-photo:has(.turn-rail) {
+    z-index: 3;
+  }
+  /* Devant l'ombre du socle, qui l'assombrissait (25/12, remarque de Mehdi). */
+  .duo-side .badge {
+    position: relative;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .turn-rail {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Jusqu'en bas du socle. */
+  .turn-rail::before,
+  .turn-rail > a {
+    content: "";
+    position: absolute;
+    inset: -6px -6px calc((var(--stand-bottom) + var(--plinth-h)) * -1);
+  }
+  .turn-rail:active {
+    cursor: grabbing;
+  }
+  /* Une seule flèche, en rond, à droite de l'appareil : il part vers elle (25/12, demandes de Mehdi). Au doigt seulement : une souris a les
+     ronds. Son dessin est derrière la photo, l'appareil qui tourne passe devant ; ce qu'on touche, `.turn-next`, est bien plus grand.
+     `.turn-orbit` a la taille exacte de l'appareil au repos : la flèche le suit, étroit ou large. */
+  .turn-orbit {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    max-width: 100%;
+    height: calc(100% * var(--size, 1) * var(--fit, 1));
+    pointer-events: none;
+    translate: -50% 0;
+  }
+  .turn-orbit > svg {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.25rem);
+    width: 1.625rem;
+    color: var(--blue-ink);
+    translate: 0 -50%;
+  }
+  /* Une tablette : l'appareil prend toute la largeur, il en laisse un peu à la flèche. */
+  @media (min-width: 768px) and (hover: none) {
+    .card-photo:has(.turn-rail) {
+      --fit: 0.9;
+    }
+  }
+  .turn-next {
+    position: absolute;
+    top: calc(50% - 1.5rem);
+    left: calc(100% - 0.625rem);
+    width: 2.375rem;
+    height: 3rem;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  @media (min-width: 768px) and (hover: hover) {
+    :is(.turn-orbit, .turn-next) {
+      display: none;
+    }
+  }
   /* La couleur montrée, en haut à droite, juste au-dessus de l'appareil quelle que soit sa taille (25/12, demandes de Mehdi : rien sur la
      photo, et la puce restait loin d'elle sur grand écran). */
   .color-chip {
     position: absolute;
     right: 0;
-    bottom: calc(100% * var(--size, 1) + 0.25rem);
+    bottom: calc(100% * var(--size, 1) * var(--fit, 1) + 0.25rem);
     max-width: 100%;
     overflow: hidden;
     padding: 0.125rem 0.5rem;

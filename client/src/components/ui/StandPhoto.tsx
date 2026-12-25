@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { stagePhoto } from "@/features/home/stageLayout";
 import ProductImage from "./ProductImage";
 
@@ -27,20 +27,21 @@ export function Stand() {
 // être placé (`relative`) et avoir une taille : le socle la suit (voir `.stand` dans components.css). `backdrop` : un
 // décor derrière le socle et la photo (les néons du bandeau des occasions). `plinth={false}` : la même photo, sans socle
 // (étapes des modèles et de l'état dans la Boutique, 20/12). `fallback` : ce qui prend la place de la photo. `sharp` : une photo
-// montrée en petit, accentuée (stagePhoto).
+// montrée en petit, accentuée (stagePhoto). `shape` : largeur sur hauteur de l'appareil, pour un cadre qui en dépend (model-parade.css).
 export default function StandPhoto({
   src,
   fallback,
   backdrop,
   plinth = true,
   sharp,
+  shape,
   ...props
-}: Omit<ComponentProps<typeof ProductImage>, "src"> & { src: string | null; fallback?: ReactNode; backdrop?: ReactNode; plinth?: boolean; sharp?: boolean }) {
+}: Omit<ComponentProps<typeof ProductImage>, "src"> & { src: string | null; fallback?: ReactNode; backdrop?: ReactNode; plinth?: boolean; sharp?: boolean; shape?: number }) {
   return (
     <div className={plinth ? "stand" : "stand stand-bare"}>
       {backdrop}
       {plinth ? <Stand /> : null}
-      <div className="stand-photo">
+      <div className="stand-photo" style={shape ? ({ "--shape": shape } as CSSProperties) : undefined}>
         {src ? <ProductImage {...props} src={stagePhoto(src, sharp)} /> : fallback}
       </div>
     </div>

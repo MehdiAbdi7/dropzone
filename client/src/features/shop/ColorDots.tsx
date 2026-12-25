@@ -48,7 +48,7 @@ export default function ColorDots({
           aria-label={`${name}${off ? ", indisponible" : ""}${count ? `, ${count} variante${count > 1 ? "s" : ""}` : ""}`}
           title={name}
           tabIndex={index === Math.max(0, current) ? 0 : -1}
-          data-dim={off ? "" : undefined}
+          data-off={off ? "" : undefined}
           className="viewer-dot"
           style={{ backgroundColor: swatchOf(name, palette) ?? "#888888" }}
           onClick={() => onPick(index)}

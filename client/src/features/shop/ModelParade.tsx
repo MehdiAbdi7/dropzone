@@ -64,7 +64,11 @@ export default function ModelParade({
     if (models[to - 1]) onPage(to);
   }
 
-  // Sur téléphone, le bloc remplit la place entre l'en-tête et le menu du bas : le bouton l'y amène s'il n'y est pas en entier.
+  const forget = () => {
+    touch.current = null;
+  };
+
+  // Sur téléphone, le bloc est un peu plus haut que la place entre l'en-tête et le menu du bas : le bouton amène son haut sous l'en-tête.
   const stage = useRef<HTMLDivElement>(null);
   function step(to: number) {
     onPage(to);
@@ -102,6 +106,9 @@ export default function ModelParade({
               touch.current = pointerType === "mouse" ? null : { x, y };
             }}
             onPointerMove={follow}
+            // Levé sans avoir glissé : le geste suivant, sur la photo d'une couleur, ne repart pas de là.
+            onPointerUp={forget}
+            onPointerCancel={forget}
           >
             {ready.map((device) => (
               <li key={device.slug} data-state={stateOf(device)} inert={device.slug !== here.slug} onAnimationEnd={({ animationName }) => animationName === "moment-in" && setSettled(device.slug)}>
