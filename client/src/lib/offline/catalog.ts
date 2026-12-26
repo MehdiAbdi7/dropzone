@@ -2,6 +2,7 @@ import { canAccess } from "@/features/admin/access";
 import type { Role } from "@/types/api";
 import type { PosterModel, SeriesSummary } from "@/types/api";
 import { DELIVERY_PATHS, PART_PATHS, catalogKey, createGeneration, isVariantsKey, searchKept, searchRepairs, variantQuery } from "./catalogKeys";
+import { LOCAL_SEARCH, searchHistory, searchLocally } from "./localSearch";
 import { askIfChanged } from "./conditional";
 import { viewWithPending } from "./overlay";
 import { forgetVersions } from "./versions";
@@ -47,9 +48,32 @@ async function readCached(key: string): Promise<unknown | null> {
     const stage = await cache.match(REQUEST(`/admin/repairs?stage=${params.get("stage")}`));
     return stage ? searchRepairs(await stage.json(), params.get("q")!) : null;
   }
+  if (path === "/admin/history" && params.get("q")) {
+    const q = params.get("q")!;
+    params.delete("q");
+    const period = await cache.match(REQUEST(`${path}?${params}`));
+    return period ? { data: searchHistory((await period.json()).data, q) } : null;
+  }
+  if (LOCAL_SEARCH[path]) {
+    const rows = await keptRows(cache, LOCAL_SEARCH[path]);
+    return rows ? searchLocally(key, rows) : null;
+  }
   if (!isVariantsKey(key)) return null;
   const entries = await keptSearches();
   return entries.length > 0 ? searchKept(entries, variantQuery(key)) : null;
+}
+
+// Toutes les lignes d'une liste gardée page par page, ou null si une page manque (rien de partiel à l'écran).
+async function keptRows(cache: Cache, first: string): Promise<unknown[] | null> {
+  const rows: unknown[] = [];
+  for (let page = 1, pages = 1; page <= pages; page++) {
+    const kept = await cache.match(REQUEST(first.replace("page=1", `page=${page}`)));
+    if (!kept) return null;
+    const body = (await kept.json()) as { data: unknown[]; pagination: { pages: number } };
+    rows.push(...body.data);
+    pages = body.pagination.pages;
+  }
+  return rows;
 }
 
 // Toutes les recherches d'appareils gardées : pour chercher hors ligne, et pour nommer les articles d'une vente en attente.
@@ -246,9 +270,13 @@ export async function keepOrders(role: Role): Promise<number> {
   const keep = <Body>(url: string) => fetchOne<Body>(url, seen).catch((error) => (console.warn("[hors ligne] non gardé :", error), failed++, null));
   // Le Magasin n'est pas dérangé par les commandes du site : ses ventes du jour à la place.
   const orders = canAccess(role, "/admin/commandes");
-  const own = orders ? DELIVERY_PATHS : ["/admin/sales/today"];
-  await Promise.all(["/admin/cash/today", "/admin/invoice-settings", ...own].map(keep));
+  await Promise.all(["/admin/cash/today", "/admin/invoice-settings", ...(orders ? DELIVERY_PATHS : [])].map(keep));
   const open = new Set<number>();
+  if (!orders) {
+    // Ses ventes du jour s'ouvrent aussi sans réseau.
+    const today = await keep<{ data: { orders: { id: number }[] } }>("/admin/sales/today");
+    for (const { id } of today?.data.orders ?? []) open.add(id);
+  }
   for (const url of orders ? ORDER_LISTS : []) {
     const list = await keep<{ data: { id: number; status: string }[] }>(url);
     // Les fiches : seulement des commandes qui peuvent encore avancer.

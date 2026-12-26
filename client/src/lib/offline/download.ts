@@ -19,7 +19,10 @@ const SCREENS = [
   "/admin/statistiques",
   "/admin/clients",
   "/admin/catalogue",
+  "/admin/catalogue/modeles",
   "/admin/produits",
+  "/admin/vitrine",
+  "/admin/notifications",
   "/admin/reprises",
   "/admin/accueil",
   "/admin/listes",
@@ -52,6 +55,8 @@ export function readsFor(role: Role, today: string): string[] {
   when(canAccess(role, "/admin/clients"), "/admin/customers?page=1");
   // Le mois en cours et le précédent : la page compare les deux.
   when(canAccess(role, "/admin/statistiques"), `${history(month)}&full=true`, history(before), `/admin/statistics?from=${month.from}&to=${month.to}`);
+  // L'export des ventes (Excel, A4) lit les articles vendus de la période.
+  when(canAccess(role, "/admin/statistiques"), ...[month, before].map((range) => `/admin/statistics/sales?from=${range.from}&to=${range.to}`));
   when(canAccess(role, "/admin/catalogue"), "/admin/catalog", "/admin/catalog/sheet");
   when(
     canAccess(role, "/admin/produits"),
@@ -65,7 +70,8 @@ export function readsFor(role: Role, today: string): string[] {
     "/admin/choices",
     "/admin/gift-options",
   );
-  when(canAccess(role, "/admin/reprises"), "/admin/trade-ins?status=pending");
+  // Les reprises et leurs couleurs : le technicien les voit sans avoir le catalogue (warmCatalog les prend pour les autres).
+  when(canAccess(role, "/admin/reprises"), "/admin/trade-ins?status=pending", "/colors");
   when(role === "admin", "/stage", "/admin/accounts", "/admin/store/reservation");
   return reads;
 }
@@ -99,8 +105,20 @@ export function followUps(url: string, body: unknown): Followed {
     found.reads.push(...nextPage(url, list.pagination));
     level(list.data, (id) => `/admin/products/${id}`, (id) => `/admin/produits/${id}`);
     for (const { image } of list.data) if (image) found.photos.push(image);
+  } else if (/^\/admin\/products\/\d+$/.test(path)) {
+    // La fiche : les couleurs et les photos de son modèle (« Couleurs et photos » restait sur « Chargement… »).
+    const model = (body as { data: { deviceModel: { id: number } | null } }).data.deviceModel;
+    if (model) found.reads.push(`/admin/models/${model.id}/colors`);
+  } else if (path === "/admin/trade-ins") {
+    // Chaque reprise en attente propose les couleurs de son modèle.
+    for (const { deviceModel } of (body as { data: { deviceModel: { id: number } | null }[] }).data) {
+      if (deviceModel) found.reads.push(`/admin/models/${deviceModel.id}/colors`);
+    }
   } else if (path === "/admin/customers") {
-    found.reads.push(...nextPage(url, (body as Listed).pagination));
+    const list = body as Listed;
+    found.reads.push(...nextPage(url, list.pagination));
+    // La fenêtre d'un client : ses commandes, et celles sans compte avec son numéro.
+    found.reads.push(...list.data.map(({ id }) => `/admin/customers/${id}/orders`));
   } else if (path === "/admin/catalog") {
     level((body as { data: Ids }).data, (id) => `/admin/catalog/categories/${id}`, (id) => `/admin/catalogue/${id}`);
   } else if (/^\/admin\/catalog\/categories\/\d+$/.test(path)) {
@@ -112,4 +130,17 @@ export function followUps(url: string, body: unknown): Followed {
     level((body as { data: { series: Ids } }).data.series, (id) => `/admin/catalog/series/${id}`, (id) => `/admin/catalogue/series/${id}`);
   }
   return found;
+}
+
+// Lit tout l'ensemble, `parallel` à la fois, y compris ce que les lectures y ajoutent. Par vagues : un parcours de
+// `Set` arrivé au bout ne voit plus les ajouts, ce qui était découvert par les dernières lectures était oublié.
+export async function drain<T>(items: Set<T>, parallel: number, work: (item: T) => Promise<void>): Promise<void> {
+  for (let taken = 0; taken < items.size; ) {
+    const wave = [...items].slice(taken).values();
+    taken = items.size;
+    const lane = async () => {
+      for (const item of wave) await work(item);
+    };
+    await Promise.all(Array.from({ length: parallel }, lane));
+  }
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { catalogKey } from "./catalogKeys";
-import { followUps, readsFor, screensFor } from "./download";
+import { drain, followUps, readsFor, screensFor } from "./download";
 
 const TODAY = "2026-12-10";
-const ROLES = ["admin", "order_manager", "seller", "technician"] as const;
+const ROLES = ["admin", "store_manager", "order_manager", "seller", "technician"] as const;
 
 describe("les écrans à télécharger", () => {
   it("l'admin a tous les écrans de travail et de gestion", () => {
@@ -46,8 +46,8 @@ describe("ce qu'une réponse ajoute", () => {
     expect(next.screens).toEqual(["/admin/produits/7"]);
     expect(next.photos).toEqual(["https://exemple/photo.webp"]);
   });
-  it("les clients : seulement la page suivante", () => {
-    expect(followUps("/admin/customers?page=2", { data: [{ id: 1 }], pagination: { page: 2, pages: 2 } }).reads).toEqual([]);
+  it("les clients : la page suivante et les commandes de chaque client", () => {
+    expect(followUps("/admin/customers?page=2", { data: [{ id: 1 }], pagination: { page: 2, pages: 2 } }).reads).toEqual(["/admin/customers/1/orders"]);
   });
   it("le catalogue descend jusqu'aux séries", () => {
     expect(followUps("/admin/catalog", { data: [{ id: 3 }] }).screens).toEqual(["/admin/catalogue/3"]);
@@ -60,5 +60,19 @@ describe("ce qu'une réponse ajoute", () => {
     const category = followUps("/admin/catalog/categories/4", { data: { category: { kind: "accessory" }, brands: [{ id: 8 }] } });
     expect(category.screens).toEqual(["/admin/catalogue/types/8"]);
     expect(category.reads).toEqual(["/admin/products?brand=8&limit=50&page=1"]);
+  });
+});
+
+describe("la file de lectures", () => {
+  it("lit aussi ce qui est découvert en route, même par la dernière lecture", async () => {
+    const reads = new Set(["a", "b", "c"]);
+    const seen: string[] = [];
+    await drain(reads, 3, async (read) => {
+      if (read === "c") await new Promise((resolve) => setTimeout(resolve, 5));
+      seen.push(read);
+      if (read === "c") reads.add("d");
+      if (read === "d") reads.add("e");
+    });
+    expect(seen.sort()).toEqual(["a", "b", "c", "d", "e"]);
   });
 });
