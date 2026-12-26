@@ -6,6 +6,7 @@ import { createCatalog, loginAs, resetDb } from "./helpers.js";
 // Cloudinary simulé : l'envoi rend une adresse sans quitter le PC.
 vi.mock("../src/config/cloudinary.js", () => ({
   uploadToCloudinary: vi.fn(async () => ({ url: "https://x/nouvelle.webp", publicId: "dropzone/products/nouvelle" })),
+  isCloudinaryReady: vi.fn(() => true),
   deleteFromCloudinary: vi.fn(async () => undefined),
 }));
 
@@ -42,7 +43,7 @@ describe("PUT /admin/products/:id/main-image", () => {
       ["https://x/nouvelle.webp", 0],
       ["https://x/deuxieme.webp", 1],
     ]);
-    expect(deleteFromCloudinary).toHaveBeenCalledWith("dropzone/products/ancienne");
+    expect(deleteFromCloudinary).toHaveBeenCalledWith("dropzone/products/ancienne", "photo");
     expect(uploadToCloudinary).toHaveBeenCalledTimes(1);
   });
 

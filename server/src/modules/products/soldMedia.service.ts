@@ -33,6 +33,12 @@ export async function destroyMediaFiles(files: MediaFile[]): Promise<void> {
   );
 }
 
+// Des photos remplacées ou supprimées (produit, couleur, logo, affiche…) : la même suppression, avec sa trace et ses nouveaux
+// essais. Une photo sans nom Cloudinary (image d'exemple, logo de la bibliothèque) n'a pas de fichier chez nous.
+export function destroyPhotos(publicIds: (string | null | undefined)[]): Promise<void> {
+  return destroyMediaFiles(publicIds.flatMap((publicId) => (publicId ? [{ publicId, kind: "photo" as const }] : [])));
+}
+
 // Réessaie la suppression des fichiers dont un essai a échoué ; rend le nombre de fichiers enfin supprimés. Un fichier
 // qui résiste garde sa trace pour le balayage d'après. Sans clés Cloudinary, rien n'est tenté et aucune trace n'est
 // effacée : une instance sans clés branchée sur la vraie base ne doit pas vider celles de la production.

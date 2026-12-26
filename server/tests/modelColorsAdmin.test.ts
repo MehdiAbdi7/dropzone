@@ -7,6 +7,7 @@ import { createCatalog, loginAs, resetDb } from "./helpers.js";
 // Cloudinary simulé : l'envoi rend une adresse sans quitter le PC.
 vi.mock("../src/config/cloudinary.js", () => ({
   uploadToCloudinary: vi.fn(async () => ({ url: "https://x/envoyee.webp", publicId: "dropzone/colors/envoyee" })),
+  isCloudinaryReady: vi.fn(() => true),
   deleteFromCloudinary: vi.fn(async () => undefined),
 }));
 

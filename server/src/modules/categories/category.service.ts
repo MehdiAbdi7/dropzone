@@ -1,6 +1,7 @@
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { slugify } from "../../utils/slugify.js";
+import { releaseLogos } from "../brands/logoFiles.js";
 import { compositions, removeComposition } from "../stage/stage.service.js";
 import type { CategoryBody, CategoryPatch } from "./category.schema.js";
 
@@ -129,10 +130,11 @@ export async function updateCategory(id: number, body: CategoryPatch) {
 }
 
 // ON DELETE RESTRICT : une catégorie utilisée est refusée par la base (P2003 → 409). Une fois
-// supprimée, sa composition de photos part aussi, et celles des types que la base emporte avec elle.
+// supprimée, sa composition de photos part aussi, et celles des types que la base emporte avec elle, logos compris.
 export async function deleteCategory(id: number) {
-  const types = await prisma.brand.findMany({ where: { categoryId: id }, select: { id: true } });
+  const types = await prisma.brand.findMany({ where: { categoryId: id }, select: { id: true, logoUrl: true, makers: { select: { logoUrl: true } } } });
   await prisma.category.delete({ where: { id } });
   await removeComposition("category", id);
   await Promise.all(types.map((type) => removeComposition("type", type.id)));
+  await releaseLogos(types.flatMap((type) => [type.logoUrl, ...type.makers.map((maker) => maker.logoUrl)]));
 }

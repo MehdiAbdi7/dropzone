@@ -1,5 +1,5 @@
 import { prisma } from "../../config/db.js";
-import { deleteFromCloudinary, uploadToCloudinary } from "../../config/cloudinary.js";
+import { uploadToCloudinary } from "../../config/cloudinary.js";
 import type { Prisma, ProductKind } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { escapeLike } from "../../utils/escapeLike.js";
@@ -12,7 +12,7 @@ import { newReferences } from "./reference.js";
 import type { AdminProductListQuery, ProductBody } from "./product.schema.js";
 import { addMissingModelColors, alignVariantColors, variantColors } from "../models/modelColors.js";
 import { DEVICE_KINDS, SELLABLE, computeMinNewPrice, computeMinPrice, refreshMinPrice } from "./product.service.js";
-import { destroyMediaFiles, mediaFilesOfVariants } from "./soldMedia.service.js";
+import { destroyMediaFiles, destroyPhotos, mediaFilesOfVariants } from "./soldMedia.service.js";
 import { toMediaView } from "./variantMedia.service.js";
 
 const MAX_IMAGES = 6;
@@ -94,9 +94,9 @@ async function pageByPrice(where: Prisma.ProductWhereInput, sort: PriceSort, { c
   return priced.slice(skip, skip + take).map(({ id }) => id);
 }
 
-// Le tri « Par gamme » (26/12, demande de Mehdi), le même que la Boutique : par rayon et par marque, du meilleur modèle au plus
-// simple, puis la série la plus récente. Il se lit dans le nom (modelTier.ts) : la base ne peut pas trier dessus. Le stock et le
-// prix n'y comptent pas.
+// Le tri « Par gamme » (26/12, demande de Mehdi), le même que la Boutique (allDevices et findDevices) : par rayon et par marque,
+// série par série (l'iPad Pro avant l'iPad, puis la plus récente), et dans chaque série du meilleur modèle au plus simple. La gamme
+// se lit dans le nom (modelTier.ts) : la base ne peut pas trier dessus. Le stock et le prix n'y comptent pas.
 async function pageByRange(where: Prisma.ProductWhereInput, { page, limit }: AdminProductListQuery): Promise<number[]> {
   const [products, series] = await prisma.$transaction([
     prisma.product.findMany({
@@ -105,7 +105,8 @@ async function pageByRange(where: Prisma.ProductWhereInput, { page, limit }: Adm
     }),
     prisma.series.findMany({ select: { id: true, name: true, models: { select: { releaseYear: true } } } }),
   ]);
-  const seriesAt = new Map(sortSeries(series, ({ name, models }) => ({ name, years: models.map((model) => model.releaseYear) })).map(({ id }, at) => [id, at]));
+  const inOrder = sortSeries(series, ({ name, models }) => ({ name, years: models.map((model) => model.releaseYear) })).sort((a, b) => tierOf(b.name) - tierOf(a.name));
+  const seriesAt = new Map(inOrder.map(({ id }, at) => [id, at]));
   const ranked = products.map((product) => {
     const at = seriesAt.get(product.deviceModel?.seriesId ?? 0);
     // Sans série (accessoires, fiche libre) : après les autres de sa marque, par le nom.
@@ -118,8 +119,8 @@ async function pageByRange(where: Prisma.ProductWhereInput, { page, limit }: Adm
       a.categoryId - b.categoryId ||
       (a.brand?.position ?? Number.MAX_SAFE_INTEGER) - (b.brand?.position ?? Number.MAX_SAFE_INTEGER) ||
       (a.brand?.name ?? "").localeCompare(b.brand?.name ?? "", "fr") ||
-      b.tier - a.tier ||
       a.seriesAt - b.seriesAt ||
+      b.tier - a.tier ||
       sortName(b.name).localeCompare(sortName(a.name), "fr", { numeric: true }) ||
       a.id - b.id,
   );
@@ -591,7 +592,7 @@ export async function deleteProduct(id: number) {
     where: { id },
     select: { images: { select: { publicId: true } } },
   });
-  await Promise.allSettled(product.images.map((image) => deleteFromCloudinary(image.publicId)));
+  await destroyPhotos(product.images.map((image) => image.publicId));
   await destroyMediaFiles(variantMedia);
 }
 
@@ -611,8 +612,8 @@ export async function addImage(productId: number, file: Express.Multer.File | un
 
 // Changer la photo principale d'un produit d'un clic (24/11) : la nouvelle photo prend la place de l'ancienne (même
 // position), qui est supprimée ; le nombre de photos ne change pas, donc la limite n'est pas en jeu. Sans photo, la
-// nouvelle devient la première. L'ancienne est retirée de Cloudinary après coup : un échec là laisserait seulement une
-// image orpheline, pas une fiche cassée.
+// nouvelle devient la première. L'ancienne est retirée de Cloudinary après coup : un échec là ne casse pas la
+// fiche, il est réessayé plus tard.
 export async function replaceMainImage(productId: number, file: Express.Multer.File | undefined) {
   if (!file) {
     throw new AppError(400, "Aucune image reçue (champ « image »)");
@@ -631,9 +632,7 @@ export async function replaceMainImage(productId: number, file: Express.Multer.F
       data: { productId, url: uploaded.url, publicId: uploaded.publicId, position: main?.position ?? 0 },
     });
   });
-  if (main) {
-    await deleteFromCloudinary(main.publicId).catch(() => undefined);
-  }
+  await destroyPhotos([main?.publicId]);
   return created;
 }
 
@@ -643,7 +642,7 @@ export async function removeImage(productId: number, imageId: number) {
     throw new AppError(404, "Image introuvable");
   }
   await prisma.productImage.delete({ where: { id: image.id } });
-  await deleteFromCloudinary(image.publicId);
+  await destroyPhotos([image.publicId]);
 }
 
 // Les variantes qu'on peut offrir dans une affaire : les accessoires neufs. Avec leur type (Coques, Verres incassables…),
