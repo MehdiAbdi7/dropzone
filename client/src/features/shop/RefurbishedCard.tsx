@@ -12,6 +12,8 @@ import { diagramKindOf } from "./diagramShapes";
 import { zonesOf } from "./diagramZones";
 import CardTabs from "./CardTabs";
 import FactSheet from "./FactSheet";
+import FitHeight from "./FitHeight";
+import IncludedList from "./IncludedList";
 import { deliverySheet, type FactRow, type KeyFact, paperRows, technicalSheet } from "./factSheets";
 import SpecList from "./SpecList";
 import { specIcon } from "./series";
@@ -94,11 +96,14 @@ export default function RefurbishedCard({
   );
   // Ce que montre le schéma, en toutes lettres : un carré bleu par pièce changée, un rond jaune par défaut. `named` : la case s'appelle
   // déjà « Pièces changées », on ne le répète pas à chaque ligne.
+  // La même origine pour toutes les pièces : écrite une seule fois, à côté du titre, et la liste tient sur moins de lignes.
+  const origins = new Set(variant.replacedParts.map((part) => partOrigin(variant, part)));
+  const commonOrigin = variant.replacedParts.length > 1 && origins.size === 1 ? [...origins][0] : undefined;
   const partList = (named: boolean) =>
     variant.replacedParts.length > 0 ? (
       <ul className="space-y-1">
         {variant.replacedParts.map((part) => {
-          const origin = partOrigin(variant, part);
+          const origin = commonOrigin ? undefined : partOrigin(variant, part);
           const words = [named ? null : ": pièce changée", origin].filter(Boolean).join(", ");
           return (
             <li key={part} className="flex items-baseline gap-2">
@@ -160,7 +165,7 @@ export default function RefurbishedCard({
     {
       label: "État et garantie",
       content: (
-        <div className="state-sheet">
+        <FitHeight className="state-sheet">
           {/* Le schéma et ce qu'il montre restent collés, sur tous les écrans (26/12, demande de Mehdi). */}
           <div className="state-board">
             <div className="state-scan">
@@ -179,7 +184,7 @@ export default function RefurbishedCard({
                   <div key={label} data-tone={tone}>
                     <dt>
                       <SpecGlyph icon={specIcon(label)} size={15} />
-                      {label}
+                      {tone === "part" && commonOrigin ? `${label}, ${commonOrigin}` : label}
                     </dt>
                     <dd>{value}</dd>
                   </div>
@@ -188,11 +193,17 @@ export default function RefurbishedCard({
             </div>
           </div>
           <FactSheet groups={stateRows.length > 0 ? [{ title: "Son état", rows: stateRows }] : []} />
-        </div>
+        </FitHeight>
       ),
     },
     ...(own.length + modelRows.length > 0 ? [{ label: "Fiche technique", content: <FactSheet {...technical} /> }] : []),
-    { label: "Livraison et paiement", content: <FactSheet {...deliverySheet(variant.price, kind)} /> },
+    // « Fourni avec » est ici : le premier onglet tient juste dans l'écran d'un ordinateur.
+    { label: "Livraison et paiement", content: (
+      <div className="flex flex-col gap-4">
+        <IncludedList items={variant.included} />
+        <FactSheet {...deliverySheet(variant.price, kind)} />
+      </div>
+    ) },
   ];
 
   return (

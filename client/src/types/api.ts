@@ -114,6 +114,8 @@ export type Variant = {
   condition: Condition;
   grade: number | null;
   batteryHealth: number | null;
+  // « Fourni avec » : chargeur, câble… Absent d'une API pas encore déployée.
+  included?: string[];
   replacedParts: string[];
   // Les pièces changées qui ne sont pas d'origine (les autres le sont).
   compatibleParts: string[];

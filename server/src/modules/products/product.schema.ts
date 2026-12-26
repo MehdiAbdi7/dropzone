@@ -182,6 +182,8 @@ export const variantSchema = z
     status: z.enum(["draft", "published"]).default("published"),
     condition: z.enum(["new", "refurbished"]).default("new"),
     ...sheetFields,
+    // « Fourni avec » : neuf scellé comme occasion.
+    included: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
     // Le code de la variante (« SMART0893 », « 51057 »), unique dans tout le catalogue : celui de l'étiquette, de la douchette
     // et du lien d'une story. Laissé vide, le serveur donne le numéro suivant de la famille (SMART0157…).
     reference: optionalText(20)

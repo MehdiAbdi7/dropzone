@@ -383,6 +383,7 @@ export async function getProductBySlug(slug: string) {
           limitations: true,
           compatibleParts: true,
           withBox: true,
+          included: true,
           details: true,
           warrantyMonths: true,
           origin: true,

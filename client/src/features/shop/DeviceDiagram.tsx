@@ -13,6 +13,10 @@ type Style = { fill: string; stroke: string; strokeWidth: number; strokeOpacity?
 const NORMAL: Style = { fill: "var(--surface-2)", stroke: "var(--line)", strokeWidth: 1.5 };
 // Un bleu plein et son halo (26/12, remarque de Mehdi : transparente, la pièce changée se remarquait mal).
 const CHANGED: Style = { fill: "var(--blue)", stroke: "var(--blue)", strokeWidth: 2 };
+// Une grande surface changée (cache arrière, écran, cadre) : bleu léger et contour bleu. En plein, elle noyait tout le dessin et on
+// ne voyait plus les autres pièces (26/12, capture de Mehdi : « tout est devenu bleu »).
+const SURFACE: Style = { fill: "color-mix(in srgb, var(--blue) 24%, var(--surface))", stroke: "var(--blue)", strokeWidth: 3 };
+const SURFACES: readonly Zone[] = ["screen", "back", "frame", "lid", "palmRest", "case"];
 const HALO: Style = { fill: "none", stroke: "var(--blue)", strokeWidth: 10, strokeOpacity: 0.28 };
 
 function draw(shape: Shape, style: Style): ReactNode {
@@ -118,13 +122,21 @@ export default function DeviceDiagram({
       focusable="false"
     >
       {OUTLINES[kind]}
-      {zones.map(([zone, { shape }]) => (
-        <g key={zone}>
-          {replaced.includes(zone) ? draw(shape, HALO) : null}
-          {draw(shape, replaced.includes(zone) ? CHANGED : NORMAL)}
-        </g>
-      ))}
-      {defects.map((zone) => {
+      {/* Les surfaces d'abord : les petites pièces se posent dessus. */}
+      {[...zones]
+        .sort(([a], [b]) => Number(SURFACES.includes(b)) - Number(SURFACES.includes(a)))
+        .map(([zone, { shape }]) => {
+          const changed = replaced.includes(zone);
+          const surface = SURFACES.includes(zone);
+          return (
+            <g key={zone}>
+              {changed && !surface ? draw(shape, HALO) : null}
+              {draw(shape, changed ? (surface ? SURFACE : CHANGED) : NORMAL)}
+            </g>
+          );
+        })}
+      {/* Deux défauts au même endroit (rayures et pixel mort) : un seul point. */}
+      {[...new Set(defects)].map((zone) => {
         const dot = dotOf(zone);
         return dot ? <Mark key={zone} x={dot[0]} y={dot[1]} color="var(--gold)" /> : null;
       })}

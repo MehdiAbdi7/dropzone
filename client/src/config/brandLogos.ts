@@ -57,7 +57,6 @@ const ALIASES: Record<string, string> = {
   airpods: "apple",
   galaxy: "samsung",
   pixel: "google",
-  redmi: "xiaomi",
   poco: "xiaomi",
   surface: "microsoft",
 };
