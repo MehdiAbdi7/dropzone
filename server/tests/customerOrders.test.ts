@@ -61,3 +61,21 @@ describe("les commandes d'un client", () => {
     await agent.get(`/admin/customers/${user.id}/orders`).expect(404);
   });
 });
+
+describe("la liste des clients", () => {
+  it("montre aussi ceux du comptoir, un par numéro, retrouvés par numéro de commande", async () => {
+    const amine = await createUser("customer", "amine@test.dz");
+    await prisma.user.update({ where: { id: amine.id }, data: { phone: "0555123456" } });
+    await order({ phone: "0555123456", type: "in_store", status: "picked_up", total: 100 });
+    await order({ phone: "0666000000", type: "in_store", status: "picked_up", total: 200 });
+    const last = await order({ phone: "0666000000", type: "exchange", status: "picked_up", total: 300 });
+
+    const { agent } = await loginAs("admin");
+    const all = await agent.get("/admin/customers").expect(200);
+    expect(all.body.pagination.total).toBe(2);
+    const found = await agent.get(`/admin/customers?q=${last.reference}`).expect(200);
+    expect(found.body.data).toMatchObject([{ id: -last.id, firstName: "Amine Test", withoutAccount: true, _count: { orders: 2 } }]);
+    const orders = await agent.get(`/admin/customers/${-last.id}/orders`).expect(200);
+    expect(orders.body.data.orders.map((o: { total: number }) => o.total).sort()).toEqual([200, 300]);
+  });
+});

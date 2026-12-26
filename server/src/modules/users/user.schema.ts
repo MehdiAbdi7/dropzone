@@ -11,3 +11,5 @@ export const customerListQuerySchema = z.object({
 });
 export type CustomerListQuery = z.infer<typeof customerListQuerySchema>;
 
+// Négatif : un client sans compte (user.service.ts).
+export const customerParamsSchema = z.object({ id: z.coerce.number().int() });

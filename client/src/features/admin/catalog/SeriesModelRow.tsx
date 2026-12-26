@@ -65,7 +65,7 @@ export default function SeriesModelRow({
     >
       <div className="grid grid-cols-[64px_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
-          <ProductImage src={product?.image ?? null} alt="" sizes="88px" />
+          <ProductImage offline src={product?.image ?? null} alt="" sizes="88px" />
         </div>
 
         <div className="min-w-0 space-y-3">

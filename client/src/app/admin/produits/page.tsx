@@ -267,7 +267,7 @@ function Products() {
                 <li key={product.id} className="card flex flex-col overflow-hidden rounded-xl">
                   <button type="button" className="flex flex-1 flex-col text-left" onClick={() => setOpened(product.id)}>
                     <span className="relative block aspect-[4/3] w-full bg-surface-2/40">
-                      <StandPhoto src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" />
+                      <StandPhoto offline src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" />
                     </span>
                     <span className="flex flex-1 flex-col gap-1 p-2.5">
                       <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
@@ -445,7 +445,7 @@ function Select({ label, value, options, onChange }: { label: string; value: str
 function Thumbnail({ src }: { src: string | null }) {
   return (
     <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-surface-2">
-      <ProductImage src={src} alt="" sizes="56px" className="p-0.5" />
+      <ProductImage offline src={src} alt="" sizes="56px" className="p-0.5" />
     </span>
   );
 }

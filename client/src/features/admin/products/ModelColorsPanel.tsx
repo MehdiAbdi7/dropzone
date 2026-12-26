@@ -61,7 +61,7 @@ export default function ModelColorsPanel({
                   }`}
                 >
                   {row.photoUrl ? (
-                    <ProductImage src={row.photoUrl} alt={`Photo en ${row.name}`} sizes="80px" />
+                    <ProductImage offline src={row.photoUrl} alt={`Photo en ${row.name}`} sizes="80px" />
                   ) : (
                     <span className="flex h-full items-center justify-center px-1 text-center text-xs text-ink-muted">Aucune photo</span>
                   )}

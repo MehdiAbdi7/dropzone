@@ -15,7 +15,7 @@ export type ProductHit = {
   refurbishedAvailable: number;
   stockedAt?: string;
 };
-export type CustomerHit = { id: number; firstName: string | null; lastName: string | null; email: string; phone: string | null; createdAt: string; _count: { orders: number } };
+export type CustomerHit = { id: number; firstName: string | null; lastName: string | null; email: string; phone: string | null; createdAt: string; _count: { orders: number }; references?: string[] };
 
 export const LOCAL_SEARCH: Record<string, string> = {
   "/admin/products": "/admin/products?page=1&sort=recent",
@@ -56,10 +56,10 @@ function filterProducts(rows: ProductHit[], params: URLSearchParams): ProductHit
 
 function filterCustomers(rows: CustomerHit[], params: URLSearchParams): CustomerHit[] {
   const q = params.get("q");
-  const found = rows.filter((row) => !q || matchesText(q, [row.email, row.lastName, row.phone]));
+  const found = rows.filter((row) => !q || matchesText(q, [`${row.firstName ?? ""} ${row.lastName ?? ""}`, row.email, row.phone, ...(row.references ?? [])]));
   const orders: Record<string, (a: CustomerHit, b: CustomerHit) => number> = {
     oldest: (a, b) => a.createdAt.localeCompare(b.createdAt),
-    name: (a, b) => (a.lastName ?? "").localeCompare(b.lastName ?? "", "fr"),
+    name: (a, b) => (a.lastName || a.firstName || "").localeCompare(b.lastName || b.firstName || "", "fr"),
     orders: (a, b) => b._count.orders - a._count.orders,
   };
   const order = orders[params.get("sort") ?? ""];

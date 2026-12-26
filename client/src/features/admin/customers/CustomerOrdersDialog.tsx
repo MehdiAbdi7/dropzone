@@ -41,7 +41,7 @@ export default function CustomerOrdersDialog({ customer, onClose, onOpen }: { cu
                 <button type="button" className="card flex w-full flex-col gap-1.5 p-3 text-left hover:border-blue" onClick={() => onOpen(order.id)}>
                   <span className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold">
-                      N° {order.number} <span className="text-sm font-semibold text-ink-muted">· {formatDate(order.createdAt)}</span>
+                      N° {order.reference ?? order.number} <span className="text-sm font-semibold text-ink-muted">· {formatDate(order.createdAt)}</span>
                     </span>
                     <span className="font-bold tabular-nums">{formatPrice(order.total)}</span>
                   </span>

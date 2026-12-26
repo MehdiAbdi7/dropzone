@@ -1,4 +1,4 @@
-import { algiersDate } from "@/lib/algiersTime";
+import { addDays, algiersDate } from "@/lib/algiersTime";
 import type { Role } from "@/types/api";
 import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, changeCount, fetchOne, noteChange, keepOrders, keepParts, keepRepairs, readKept, warmCatalog, warmState } from "./catalog";
 import { canAccess } from "@/features/admin/access";
@@ -115,10 +115,12 @@ export async function downloadBackOffice(role: Role): Promise<void> {
     const screens = new Set(screensFor(role));
     const photos = await caches.open(PHOTO_CACHE);
     let done = 0;
+    // Les ventes d'aujourd'hui et des deux jours d'avant s'ouvriront sans réseau.
+    const since = addDays(algiersDate(new Date()), -2);
     await drain(reads, 3, async (url) => {
       if (forgotten()) return;
       try {
-        const found = followUps(url, await fetchOne(url, seen, skip));
+        const found = followUps(url, await fetchOne(url, seen, skip), since);
         found.reads.filter((read) => stale.has(areaOf(read))).forEach((read) => reads.add(read));
         found.screens.forEach((screen) => screens.add(screen));
         for (const photo of found.photos) {

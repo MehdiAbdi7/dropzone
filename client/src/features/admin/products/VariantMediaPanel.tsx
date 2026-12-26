@@ -106,7 +106,7 @@ export default function VariantMediaPanel({ variant, productId }: { variant: Var
                   </a>
                 ) : (
                   <>
-                    <ProductImage src={item.posterUrl ?? item.url} alt={item.kind === "video" ? "Vidéo de la variante" : "Photo de la variante"} sizes="160px" />
+                    <ProductImage offline src={item.posterUrl ?? item.url} alt={item.kind === "video" ? "Vidéo de la variante" : "Photo de la variante"} sizes="160px" />
                     {item.kind === "video" ? (
                       <span className="absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 text-xs font-semibold text-white">▶ Vidéo</span>
                     ) : null}

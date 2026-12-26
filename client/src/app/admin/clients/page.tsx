@@ -13,7 +13,7 @@ import SearchField from "@/features/admin/ui/SearchField";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 
-// La liste des clients, en lecture seule ; un clic sur un client montre ses commandes. Depuis le 13/12 (demande de Mehdi), on la trie : les plus récents (par défaut), les
+// La liste des clients (inscrits, et ceux qui ont commandé sans compte), en lecture seule ; un clic sur un client montre ses commandes. Depuis le 13/12 (demande de Mehdi), on la trie : les plus récents (par défaut), les
 // plus anciens, par nom de A à Z, ou les fidèles (le plus de commandes d'abord).
 const SORTS: { value: CustomerSort; label: string }[] = [
   { value: "recent", label: "Récents" },
@@ -60,7 +60,7 @@ function Customers() {
         </div>
         <SearchField
           label="Chercher un client"
-          placeholder="Nom, email ou téléphone…"
+          placeholder="Nom, téléphone ou n° de commande…"
           value={q}
           onChange={(value) => {
             setQ(value);
@@ -78,8 +78,8 @@ function Customers() {
       ) : data.data.length === 0 ? (
         <EmptyState
           icon={q ? SearchIcon : UsersIcon}
-          title={q ? "Aucun client trouvé" : "Aucun client inscrit"}
-          text={q ? "Essayez le nom, l'email ou le téléphone." : "Un client qui crée son compte sur la boutique s'affichera ici."}
+          title={q ? "Aucun client trouvé" : "Aucun client pour le moment"}
+          text={q ? "Essayez le nom, le téléphone ou le numéro de commande." : "Un client s'affichera ici dès sa première commande ou son inscription."}
         />
       ) : (
         <>
@@ -95,7 +95,7 @@ function Customers() {
                   <span className="block truncate font-bold">
                     {customer.firstName} {customer.lastName}
                   </span>
-                  <span className="block truncate text-xs text-ink-muted">{customer.email}</span>
+                  <span className="block truncate text-xs text-ink-muted">{customer.email || "Sans compte"}</span>
                   <span className="block text-xs text-ink-muted">
                     {[customer.phone, customer.addressWilaya].filter(Boolean).join(" · ")}
                   </span>
@@ -113,7 +113,7 @@ function Customers() {
                   <th scope="col">Client</th>
                   <th scope="col">Téléphone</th>
                   <th scope="col">Wilaya</th>
-                  <th scope="col">Inscrit le</th>
+                  <th scope="col">Client depuis</th>
                   <th scope="col" className="text-right">
                     Commandes
                   </th>
@@ -132,7 +132,7 @@ function Customers() {
                           <button type="button" className="block text-left font-bold hover:text-blue-ink">
                             {customer.firstName} {customer.lastName}
                           </button>
-                          <span className="block text-xs text-ink-muted">{customer.email}</span>
+                          <span className="block text-xs text-ink-muted">{customer.email || "Sans compte"}</span>
                         </span>
                       </span>
                     </td>

@@ -383,7 +383,7 @@ export default function ProductForm({
         photos ? (photos.count > 0 ? `${photos.count} photo${photos.count > 1 ? "s" : ""}` : "Aucune photo") : (coverPhoto?.name ?? "À choisir")
       }
       state={(photos ? photos.count > 0 : coverPhoto) ? "done" : "todo"}
-      preview={photos?.cover ? <ProductImage src={photos.cover} alt="" sizes="40px" /> : <GridIcon size={20} />}
+      preview={photos?.cover ? <ProductImage offline src={photos.cover} alt="" sizes="40px" /> : <GridIcon size={20} />}
       onClick={() => setOpen("photos")}
     />
   );
@@ -513,7 +513,7 @@ export default function ProductForm({
                   state={modelColors ? colorsInfo.state : "optional"}
                   preview={
                     modelColors?.colors.find((color) => color.photoUrl)?.photoUrl ? (
-                      <ProductImage src={modelColors.colors.find((color) => color.photoUrl)?.photoUrl ?? null} alt="" sizes="40px" />
+                      <ProductImage offline src={modelColors.colors.find((color) => color.photoUrl)?.photoUrl ?? null} alt="" sizes="40px" />
                     ) : (
                       <GridIcon size={20} />
                     )

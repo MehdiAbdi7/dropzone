@@ -52,6 +52,7 @@ export type CustomerOrders = {
   orders: {
     id: number;
     number: number;
+    reference?: string;
     type: OrderType;
     status: OrderStatus;
     total: number;
@@ -165,6 +166,9 @@ export type Customer = {
   addressWilaya: string | null;
   createdAt: string;
   _count: { orders: number };
+  // Un client qui n'a pas de compte : un email vide et un `id` négatif.
+  withoutAccount?: boolean;
+  references?: string[];
 };
 
 const ordersApi = api.injectEndpoints({

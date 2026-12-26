@@ -48,7 +48,7 @@ export default function SlotRow({
       {/* Un damier sous la photo : on voit si le fond est bien transparent. */}
       <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[repeating-conic-gradient(var(--surface-2)_0_25%,var(--surface)_0_50%)] bg-[length:16px_16px] sm:size-[4.5rem]">
         {url ? (
-          <ProductImage src={url} alt={label} sizes="72px" />
+          <ProductImage offline src={url} alt={label} sizes="72px" />
         ) : (
           <span className="flex h-full items-center justify-center text-xs text-ink-muted">Vide</span>
         )}
