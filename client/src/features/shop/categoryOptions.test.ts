@@ -13,6 +13,14 @@ describe("les catégories de la fenêtre du titre", () => {
     ]);
   });
 
+  it("gardent « Occasion », avec leur nombre d'occasions, là où il y en a", () => {
+    const [first, second] = categoryOptions([phones, extras], [{ ...phones, productCount: 27 }]);
+    expect(first.deals?.href).toBe("/boutique/smartphones?etat=occasion");
+    expect(first.deals?.count).toMatch(/^27 /);
+    expect(first.count).toMatch(/^70 /);
+    expect(second.deals).toBeUndefined();
+  });
+
   it("disent leur nombre et n'envoient que leurs photos", () => {
     const [option] = categoryOptions([phones]);
     expect(option.count).toMatch(/^70 /);

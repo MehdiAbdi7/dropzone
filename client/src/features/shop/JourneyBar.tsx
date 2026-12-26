@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, type KeyboardEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import BrandName from "@/components/ui/BrandName";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, RestartIcon } from "@/components/ui/icons";
 import { type JourneyStep, type JourneyStepKey, journeyBackHref } from "./journey";
 import JourneyChoiceList, { type JourneyContext } from "./JourneyChoiceList";
@@ -31,7 +32,7 @@ function StepText({ step }: { step: JourneyStep }) {
   return (
     <span className="journey-text">
       <span className="journey-k">{step.label}</span>
-      <span className="journey-v">{step.value ?? "À choisir"}</span>
+      <span className="journey-v">{step.brand && step.value ? <BrandName name={step.brand} beside={step.value} /> : (step.value ?? "À choisir")}</span>
     </span>
   );
 }

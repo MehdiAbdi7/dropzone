@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import BrandName from "@/components/ui/BrandName";
 import Field from "@/components/ui/Field";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
@@ -56,7 +57,7 @@ export default function ModelPicker({
         Modèle choisi :{" "}
         {selected ? (
           <strong>
-            {selected.brand} {selected.name}
+            <BrandName name={selected.brand} /> {selected.name}
           </strong>
         ) : (
           <span className="text-red">aucun</span>
@@ -87,7 +88,7 @@ export default function ModelPicker({
                   setSearch("");
                 }}
               >
-                <span className="text-ink-muted">{model.brand}</span> {model.name}
+                <BrandName name={model.brand} /> {model.name}
               </button>
             ))}
           </div>

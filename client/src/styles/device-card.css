@@ -409,6 +409,10 @@
   .turn-rail:active {
     cursor: grabbing;
   }
+  /* Un clic y ouvre la fiche, mais la souris montre d'abord qu'on peut l'attraper (26/12, remarque de Mehdi). */
+  .turn-rail > a {
+    cursor: inherit;
+  }
   /* Une seule flèche, en rond, à droite de l'appareil : il part vers elle (25/12, demandes de Mehdi). Au doigt seulement : une souris a les
      ronds. Son dessin est derrière la photo, l'appareil qui tourne passe devant ; ce qu'on touche, `.turn-next`, est bien plus grand.
      `.turn-orbit` a la taille exacte de l'appareil au repos : la flèche le suit, étroit ou large. */

@@ -5,6 +5,13 @@ import type { JourneyCondition } from "./journey";
 // L'état dans l'adresse (`?etat=neuf`), le même mot partout.
 export const STATE_STEPS: Record<JourneyCondition, "neuf" | "occasion"> = { new: "neuf", refurbished: "occasion" };
 
+// Le choix du rayon, en occasion seulement (26/12).
+export const DEALS_HOME = "/boutique/occasions";
+
+// Un rayon ou une de ses marques, dans un état s'il est choisi.
+export const shelfHref = (category: string, brand?: string, condition?: JourneyCondition) =>
+  `/boutique/${category}${brand ? `/${brand}` : ""}${condition ? `?etat=${STATE_STEPS[condition]}` : ""}`;
+
 export const modelHref = (category: string, slug: string) => `/boutique/${category}?modele=${slug}`;
 export const seriesHref = (category: string, brand: string, series: string) => `/boutique/${category}/${brand}?serie=${series}`;
 

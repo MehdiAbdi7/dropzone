@@ -4,7 +4,8 @@ import { type CSSProperties, useRef, useState } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { CheckIcon, ChevronDownIcon } from "@/components/ui/icons";
 import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
-import type { PickerOption } from "./filterOptions";
+import { brandLook } from "@/config/brandLogos";
+import { type PickerOption, plural } from "./filterOptions";
 import RemoveFilter from "./RemoveFilter";
 import { useListDismiss } from "./useListDismiss";
 
@@ -20,6 +21,7 @@ export default function FilterPicker({
   value,
   clearable = false,
   lockedText,
+  unit,
   onChange,
 }: {
   label: string;
@@ -35,6 +37,8 @@ export default function FilterPicker({
   clearable?: boolean;
   // Grisé, avec ce qu'il faut faire d'abord (« Choisissez une marque »).
   lockedText?: string;
+  // Ce que compte `detail` quand c'est un nombre seul (« modèle »), écrit sur les tuiles.
+  unit?: string;
   onChange: (value: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -43,8 +47,10 @@ export default function FilterPicker({
   const listRef = useRef<HTMLDivElement>(null);
   const removable = clearable && value != null;
   const chosen = options.find((option) => option.value === value);
-  // Une liste avec au moins un logo garde la même case sur chaque ligne : les noms restent alignés (19/12).
-  const hasLogos = options.some((option) => option.logoUrl);
+  // Des marques : des tuiles, avec leur vrai logo (26/12, demande de Mehdi).
+  const tiles = options.some((option) => option.logoUrl);
+  const lookOf = (option: PickerOption | undefined) => (option?.logoUrl ? brandLook(option.label, option.logoUrl) : null);
+  const chosenNamed = lookOf(chosen)?.named;
 
   // La fermeture et le clavier (Échap, flèches) : voir useListDismiss.
   const { close, onKeyDown } = useListDismiss({ open, popover: false, rootRef, triggerRef, listRef, setOpen });
@@ -63,9 +69,26 @@ export default function FilterPicker({
   }
 
   const list = (
-    <div ref={listRef} role="listbox" aria-label={label} className="filter-list">
+    <div ref={listRef} role="listbox" aria-label={label} className={tiles ? "brand-tiles" : "filter-list"} data-many={options.length > 8 ? "" : undefined}>
       {options.map((option) => {
         const selected = option.value === value;
+        if (tiles && option.value !== null) {
+          const look = lookOf(option);
+          return (
+            <button key={option.value} type="button" role="option" aria-selected={selected} aria-label={`${option.label}, ${option.detail}`} data-current={selected ? "" : undefined} data-deep={look?.deep} style={{ "--brand": look?.color } as CSSProperties} onClick={() => choose(option.value)} className="brand-tile">
+              <span>
+                {option.logoUrl ? <BrandLogo name={option.label} url={option.logoUrl} /> : null}
+                {look?.named ? null : <span className="min-w-0 truncate">{option.label}</span>}
+              </span>
+              <small className={option.outOfBudget ? "budget-ink" : undefined}>{unit ? plural(Number(option.detail), unit) : option.detail}</small>
+              {selected ? (
+                <span className="filter-check">
+                  <CheckIcon size={16} />
+                </span>
+              ) : null}
+            </button>
+          );
+        }
         return (
           <button
             key={option.value ?? "tous"}
@@ -77,11 +100,6 @@ export default function FilterPicker({
             className={`filter-option ${option.value === null ? "filter-option-all" : ""}`}
           >
             <span className="filter-check">{selected ? <CheckIcon size={16} /> : null}</span>
-            {hasLogos && option.value !== null ? (
-              <span className="flex w-[34px] shrink-0 justify-center">
-                <BrandLogo url={option.logoUrl} size={16} width={option.logoUrl?.startsWith("/brands/") ? 34 : 16} />
-              </span>
-            ) : null}
             <span className="min-w-0 flex-1 truncate">{option.label}</span>
             <span className={`filter-detail ${option.outOfBudget ? "budget-ink" : ""}`}>{option.detail}</span>
           </button>
@@ -106,13 +124,14 @@ export default function FilterPicker({
       >
         <span className="filter-label">{label}</span>
         <span className="flex min-w-0 items-center gap-2">
-          <BrandLogo url={chosen?.logoUrl ?? null} size={16} width={chosen?.logoUrl?.startsWith("/brands/") ? 34 : 16} />
+          {chosen?.logoUrl ? <BrandLogo name={chosen.label} url={chosen.logoUrl} /> : null}
           {/* Sur téléphone, le texte rétrécit juste assez pour s'écrire en entier : il connaît son nombre de lettres et la
               place du logo (components.css, `.filter-value`). */}
-          <span
-            className="filter-value truncate"
-            style={{ "--chars": chosen && value != null ? chosen.label.length : label.length, "--logo": !chosen?.logoUrl ? "0px" : chosen.logoUrl.startsWith("/brands/") ? "34px" : "16px" } as CSSProperties}
-          >{chosen && value != null ? chosen.label : <span className="filter-long">{lockedText ?? emptyText}</span>}</span>
+          {chosenNamed ? null : (
+            <span className="filter-value truncate" style={{ "--chars": chosen && value != null ? chosen.label.length : label.length, "--logo": chosen?.logoUrl ? "1.875rem" : "0px" } as CSSProperties}>
+              {chosen && value != null ? chosen.label : <span className="filter-long">{lockedText ?? emptyText}</span>}
+            </span>
+          )}
           {value == null ? <span className="filter-short">{mobileEmptyText ?? label}</span> : null}
         </span>
         {removable ? null : <ChevronDownIcon size={16} className="filter-chevron" />}

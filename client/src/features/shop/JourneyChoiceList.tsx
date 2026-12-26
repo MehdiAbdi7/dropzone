@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type RefObject, useEffect, useRef } from "react";
+import BrandName from "@/components/ui/BrandName";
 import { CheckIcon } from "@/components/ui/icons";
 import type { JourneyStep, JourneyStepKey } from "./journey";
 import {
@@ -121,7 +122,7 @@ export default function JourneyChoiceList({
           className="filter-option"
         >
           <span className="filter-check">{choice.selected ? <CheckIcon size={16} /> : null}</span>
-          <span className="min-w-0 flex-1 truncate">{choice.label}</span>
+          <span className="min-w-0 flex-1 truncate">{step.key === "brand" ? <BrandName name={choice.label} /> : choice.label}</span>
           <span className="filter-detail">{choice.detail}</span>
         </Link>
       ))}

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DEVICE_KINDS } from "@/config/catalog";
 import DevicePage from "@/features/categories/DevicePage";
-import { categoryOptions } from "@/features/shop/categoryOptions";
 import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import { accessoryRedirect } from "@/lib/legacyRedirect";
 import { publicFetch } from "@/lib/publicFetch";
@@ -62,7 +61,7 @@ export default async function ShopBrandPage({
   if (DEVICE_KINDS.includes(category.kind)) {
     return (
       <ShopBackdrop contentMax={1200} fill>
-        <DevicePage category={category} categories={categoryOptions(categories)} />
+        <DevicePage category={category} categories={categories} />
       </ShopBackdrop>
     );
   }

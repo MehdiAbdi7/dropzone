@@ -1,8 +1,10 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useState } from "react";
+import BrandLogo from "@/components/ui/BrandLogo";
 import { CheckIcon, CloseIcon, SpecGlyph } from "@/components/ui/icons";
 import StandPhoto from "@/components/ui/StandPhoto";
+import { brandLook, withoutBrand } from "@/config/brandLogos";
 import type { ProductKind } from "@/types/api";
 import { realSize } from "./realSize";
 import { specIcon } from "./series";
@@ -31,6 +33,9 @@ export default function ModelMoment({
 }) {
   const short = shortSpecs(device.specs ?? []);
   const available = availableIn(device);
+  // Le logo de sa marque à côté du nom ; un logo écrit en toutes lettres (SAMSUNG) n'a pas besoin du même mot derrière lui.
+  const look = brandLook(device.brand ?? "");
+  const name = look?.named && device.maker ? withoutBrand(device.name, device.maker) : device.name;
   // Largeur sur hauteur de sa photo : 8 téléphones côte à côte demandent un socle plus large (model-parade.css). Lue sur la photo
   // elle-même, dès qu'elle est chargée.
   const [ratio, setRatio] = useState(1);
@@ -40,13 +45,17 @@ export default function ModelMoment({
   }
   return (
     <div className="moment" style={{ "--ratio": ratio, "--size": realSize(device, kind) } as CSSProperties}>
-      <div className="moment-model" style={{ "--chars": device.name.length } as CSSProperties}>
-        <div className="moment-head">
+      <div className="moment-model" style={{ "--chars": name.length } as CSSProperties}>
+        <div className="moment-head" data-brand={look ? device.brand : undefined} style={look ? ({ "--wide": look.wide } as CSSProperties) : undefined}>
+          <BrandLogo name={device.brand ?? ""} />
           <p className="moment-series">
             {[count > 1 ? `${rank} sur ${count}` : null, series ? `Série ${series}` : device.maker].filter(Boolean).join(" · ")}
           </p>
           {/* Pas de lien (24/12, demande de Mehdi) : on ouvre un neuf ou une occasion, par sa carte. */}
-          <h3 className="moment-name">{device.name}</h3>
+          <h3 className="moment-name">
+            {name === device.name ? null : <span className="sr-only">{device.maker} </span>}
+            {name}
+          </h3>
         </div>
         <div ref={measure} className="moment-photo" onLoadCapture={(event) => measure(event.currentTarget)}>
           {device.image ? (

@@ -117,8 +117,8 @@ function BrandRow({
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-ink" title={brand.logoUrl ? "Logo" : "Pas de logo"}>
-          {brand.logoUrl ? <BrandLogo url={brand.logoUrl} size={18} /> : <span className="text-xs text-ink-muted">—</span>}
+        <span className="grid h-9 w-18 shrink-0 place-items-center rounded-lg bg-surface text-ink" title={brand.logoUrl ? "Logo" : "Pas de logo"}>
+          {brand.logoUrl ? <BrandLogo name={brand.name} url={brand.logoUrl} size={17} /> : <span className="text-xs text-ink-muted">—</span>}
         </span>
         <label className="min-w-32 flex-1">
           <span className="sr-only">{isDevice ? "Nom de la marque" : "Nom du type"}</span>

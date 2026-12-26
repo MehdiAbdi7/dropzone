@@ -18,7 +18,7 @@ export type PickerOption = {
 // ici (et non dans DeviceBrowser) pour que la liste et la page parlent de la même valeur.
 export const OTHERS = "autres";
 
-const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
+export const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
 
 // Les marques d'une catégorie d'appareils (smartphones, tablettes, PC portables…), chacune avec
 // son nombre de séries. « Autres » arrive en dernier, seulement s'il y a des produits sans marque.

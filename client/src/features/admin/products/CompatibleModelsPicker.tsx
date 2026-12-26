@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import BrandName from "@/components/ui/BrandName";
 import Field from "@/components/ui/Field";
 import { KIND_LABELS } from "@/config/catalog";
 import { useModelsQuery } from "@/features/admin/api/catalogApi";
@@ -33,7 +34,7 @@ export default function CompatibleModelsPicker({
         {selected.length === 0 ? <p className="text-sm text-ink-muted">Aucun modèle coché.</p> : null}
         {selected.map((model) => (
           <button key={model.id} type="button" className="chip" aria-pressed onClick={() => toggle(model.id)}>
-            {model.brand} {model.name} <span aria-hidden="true">×</span>
+            <BrandName name={model.brand} /> {model.name} <span aria-hidden="true">×</span>
             <span className="sr-only">(retirer)</span>
           </button>
         ))}
@@ -54,7 +55,7 @@ export default function CompatibleModelsPicker({
             <li key={model.id}>
               <label className="flex items-center gap-2 py-1">
                 <input type="checkbox" checked={value.includes(model.id)} onChange={() => toggle(model.id)} className="size-4" />
-                {model.brand} {model.name} <span className="text-ink-muted">({KIND_LABELS[model.kind]})</span>
+                <BrandName name={model.brand} /> {model.name} <span className="text-ink-muted">({KIND_LABELS[model.kind]})</span>
               </label>
             </li>
           ))}

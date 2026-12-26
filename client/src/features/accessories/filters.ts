@@ -7,7 +7,7 @@ import type { PickerOption } from "@/features/shop/filterOptions";
 import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf } from "@/features/shop/results";
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
 
-// `null` : pas choisi. Sans aucun choix, la page montre tous les accessoires.
+// `null` : pas choisi. Le type l'est toujours (readFilters), sauf si la catégorie est vide.
 export type AccessoryFilters = { type: string | null; maker: string | null; budget: Budget | null; order: Order | null };
 export const NO_FILTER: AccessoryFilters = { type: null, maker: null, budget: null, order: null };
 
@@ -21,9 +21,13 @@ export function findAccessories(catalog: AccessoryCatalog, { type, maker, budget
 export const keptMaker = (catalog: AccessoryCatalog, filters: AccessoryFilters): AccessoryFilters =>
   filters.maker && findAccessories(catalog, filters).length === 0 ? { ...filters, maker: null } : filters;
 
-// Les filtres de l'adresse (`?type=coques&marque=samsung`). Un type inconnu du catalogue est ramené à « Tous ».
+const shownTypes = ({ types, products }: AccessoryCatalog) => types.filter(({ slug }) => products.some((item) => item.type === slug));
+
+// Les filtres de l'adresse (`?type=coques&marque=samsung`). Il n'y a pas de « Tous les types » (25/12, demande de Mehdi) : à l'arrivée le
+// premier est ouvert, et les puces au-dessus disent qu'il y en a d'autres.
 export function readFilters(address: URLSearchParams, catalog: AccessoryCatalog): AccessoryFilters {
-  const type = catalog.types.find(({ slug }) => slug === address.get("type"))?.slug ?? null;
+  const types = shownTypes(catalog);
+  const type = (types.find(({ slug }) => slug === address.get("type")) ?? types[0])?.slug ?? null;
   return keptMaker(catalog, { type, maker: address.get("marque"), budget: budgetFrom(address), order: orderFrom(address.get("tri")) });
 }
 
@@ -50,13 +54,12 @@ export function appliedFilters(catalog: AccessoryCatalog, { maker, budget, order
   ];
 }
 
-// Les listes ne proposent que ce qui a un résultat, avec son nombre. Le type passe avant la marque : elle ne change pas ses nombres.
-export function typeOptions(catalog: AccessoryCatalog, filters: AccessoryFilters): PickerOption[] {
-  const line = (value: string | null, label: string) => ({ value, label, detail: String(findAccessories(catalog, { ...filters, type: value, maker: null }).length), logoUrl: null });
-  return [line(null, "Tous les types"), ...catalog.types.map(({ slug, name }) => line(slug, name)).filter((option) => option.detail !== "0" || option.value === filters.type)];
-}
+// Une puce par type, avec son nombre d'articles. Elles ne bougent jamais : un budget change seulement les nombres. Le type passe avant la
+// marque, qui n'y change rien.
+export const typeChips = (catalog: AccessoryCatalog, filters: AccessoryFilters) =>
+  shownTypes(catalog).map(({ slug, name }) => ({ value: slug, label: name, count: findAccessories(catalog, { ...filters, type: slug, maker: null }).length }));
 
-// Vide quand aucun accessoire n'a de marque (les verres incassables) : le champ ne s'affiche pas.
+// Seulement les marques qui ont un résultat, avec leur nombre. Vide quand aucun accessoire n'a de marque (les verres incassables) : le champ ne s'affiche pas.
 export function makerOptions(catalog: AccessoryCatalog, filters: AccessoryFilters): PickerOption[] {
   const count = (maker: string | null) => String(findAccessories(catalog, { ...filters, maker }).length);
   const makers = makersOf(catalog)
@@ -94,7 +97,7 @@ export function accessoryHint(item: AccessoryItem): string {
   }
   const keys = Object.keys(item.options);
   if (keys.length > 1) {
-    return `${keys.map((key, index) => (index === 0 ? key : key.toLowerCase())).join(" et ")} au choix`;
+    return `${new Intl.ListFormat("fr").format(keys.map((key, index) => (index === 0 ? key : key.toLowerCase())))} au choix`;
   }
   const values = keys.length ? item.options[keys[0]] : [];
   if (values.length === 0) return "";

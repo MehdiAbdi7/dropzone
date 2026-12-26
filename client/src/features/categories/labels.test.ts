@@ -31,9 +31,22 @@ describe("topBrands", () => {
   const brand = (slug: string, productCount: number) => ({ name: slug, slug, logoUrl: null, productCount });
 
   it("garde les marques les plus fournies et compte les autres", () => {
-    const result = topBrands([brand("hp", 4), brand("asus", 30), brand("acer", 0), brand("lenovo", 12), brand("dell", 9)], 3);
+    const result = topBrands([brand("hp", 4), brand("asus", 30), brand("acer", 0), brand("lenovo", 12), brand("dell", 9), brand("msi", 2)], 3);
     expect(result.shown.map((b) => b.slug)).toEqual(["asus", "lenovo", "dell"]);
-    expect(result.more).toBe(1);
+    expect(result.more).toBe(2);
+  });
+
+  it("écrit la dernière au lieu de « +1 »", () => {
+    expect(topBrands([brand("HP", 9), brand("Dell", 8), brand("Acer", 7), brand("MSI", 6)], 3)).toMatchObject({ shown: [{}, {}, {}, {}], more: 0 });
+  });
+
+  it("tient sur une ligne, même avec beaucoup de longs noms", () => {
+    const names = ["Chargeurs", "Incassable Écran", "Coques", "Écouteurs sans fil", "Supports de voiture magnétiques", "Câbles", "Batteries externes", "Montres connectées"];
+    const result = topBrands(names.map((name, index) => brand(name, 20 - index)), 3);
+    expect(result.shown.map((b) => b.name)).toEqual(["Chargeurs", "Incassable Écran"]);
+    expect(result.more).toBe(6);
+    // Un nom trop long pour la ligne : lui seul, plutôt que rien.
+    expect(topBrands([brand("x".repeat(60), 3), brand("Coques", 2)], 3)).toMatchObject({ shown: [{}], more: 1 });
   });
 
   it("ne montre jamais une marque sans produit", () => {

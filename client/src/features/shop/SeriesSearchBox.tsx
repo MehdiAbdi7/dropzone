@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type KeyboardEvent } from "react";
+import BrandName from "@/components/ui/BrandName";
 import { SearchIcon } from "@/components/ui/icons";
+import type { JourneyCondition } from "./journey";
 import { useLazyJourneyBrandsQuery, useLazyJourneyCategoriesQuery } from "./journeyApi";
+import { STATE_STEPS } from "./links";
 import { type SeriesEntry, matchSeries, seriesEntries } from "./seriesSearch";
 
 type Load = "idle" | "loading" | "ready" | "error";
@@ -16,6 +19,7 @@ type Load = "idle" | "loading" | "ready" | "error";
 // d'appareils ; les accessoires n'ont pas de séries).
 export default function SeriesSearchBox({
   category,
+  condition,
   autoFocus = false,
   onDone,
   className = "",
@@ -23,6 +27,8 @@ export default function SeriesSearchBox({
 }: {
   // Une page de catégorie ne cherche que dans ses séries.
   category?: string;
+  // L'état que gardent les liens (« Nos occasions »).
+  condition?: JourneyCondition;
   autoFocus?: boolean;
   // Appelé après le choix d'une série ou Échap (l'en-tête referme sa fenêtre).
   onDone?: () => void;
@@ -55,7 +61,7 @@ export default function SeriesSearchBox({
     }
   }
 
-  const results = matchSeries(entries, value, 6, category);
+  const results = matchSeries(entries, value, 6, category).map((entry) => (condition ? { ...entry, href: `${entry.href}&etat=${STATE_STEPS[condition]}` } : entry));
   const showPanel = open && value.trim().length > 0;
   const current = Math.min(active, Math.max(results.length - 1, 0));
 
@@ -120,7 +126,7 @@ export default function SeriesSearchBox({
         <div
           // mousedown avant le blur du champ : sans ça, la liste disparaît avant le clic sur une série.
           onMouseDown={(event) => event.preventDefault()}
-          className="search-drop absolute inset-x-0 top-full z-40 mt-2 rounded-2xl border border-line bg-surface p-2 shadow-[var(--shadow)]"
+          className="search-drop absolute text-start inset-x-0 top-full z-40 mt-2 rounded-2xl border border-line bg-surface p-2 shadow-[var(--shadow)]"
         >
           {load === "loading" || load === "idle" ? (
             <p className="px-3 py-2 text-sm text-ink-muted">Chargement des séries…</p>
@@ -143,7 +149,7 @@ export default function SeriesSearchBox({
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{entry.name}</span>
                       <span className="block truncate text-xs text-ink-muted">
-                        {entry.brand} · {entry.category}
+                        <BrandName name={entry.brand} /> · {entry.category}
                       </span>
                     </span>
                     <span aria-hidden="true" className="text-blue-ink">

@@ -43,22 +43,6 @@ export const conditionFrom = (step: string | null): JourneyCondition | null => (
 // Un choix change. Une série appartient à sa marque : changer de marque l'enlève.
 export const changeSearch = (search: Search, part: Partial<Search>): Search => ({ ...search, ...("brand" in part ? { series: null } : {}), ...part });
 
-// `?serie=toutes` : toutes les marques, écrit dans l'adresse pour ne pas retomber sur la série d'arrivée.
-export const ALL_SERIES = "toutes";
-
-// Ce que demande l'adresse. En arrivant (`arriving`), la meilleure série est choisie d'office (24/12, demandes de Mehdi : triées, les
-// séries se mélangeaient ; les PC et les tablettes aussi depuis le 25/12) : la plus haute gamme (MacBook Pro, iPad Pro), et à gamme égale
-// la plus récente. Celle de la marque demandée, ou sans rien demander celle de la première marque, comme elles sont rangées au Catalogue. `has` écarte une série sans résultat. La croix de la série, ou de la marque, montre le reste.
-export function askedSearch(groups: BrandSeries[], need: Need, brand: string | null, arriving: boolean, has: (search: Search) => boolean = () => true): Search {
-  const asked = { ...need, brand, series: need.series === ALL_SERIES ? null : need.series };
-  const bare = Object.values(need).every((value) => value === null);
-  if (!arriving || need.series !== null || (brand === null && !bare)) return asked;
-  const candidates = groups
-    .filter((group) => brand === null || group.brand.slug === brand)
-    .flatMap((group) => group.series.filter((one) => one.devices?.length).toSorted((a, b) => tierOf(b.name) - tierOf(a.name)).map((one) => ({ ...asked, brand: group.brand.slug, series: one.slug })));
-  return candidates.find(has) ?? asked;
-}
-
 // Tout vit dans l'adresse (`?etat=neuf&usage=gaming&min=…`) : un lien copié rouvre la recherche, « précédent » la défait, et une
 // autre catégorie repart de zéro.
 export const needFrom = (address: URLSearchParams): Need => ({
@@ -138,20 +122,20 @@ export function appliedFilters({ condition, usage, budget, order }: Need, orders
 }
 
 // Une série choisie reste, même sans résultat : la page dit qu'il n'y en a pas (24/12, demande de Mehdi). Sans série, la marque reste
-// tant qu'elle a de quoi répondre. Une série sans sa marque (adresse recopiée) ne compte pas.
+// tant qu'elle a de quoi répondre. Une série sans sa marque (adresse recopiée) ou inconnue (`?serie=toutes`, un ancien lien) ne
+// compte pas.
 export function settle(devices: FoundDevice[], search: Search): Search {
   if (search.series && devices.some((device) => device.brand === search.brand && device.series === search.series)) return search;
   const brandOnly = { ...search, series: null };
   return search.brand && findDevices(devices, brandOnly).length > 0 ? brandOnly : { ...search, ...EVERY_BRAND };
 }
 
-// Le client change un filtre. Une marque qu'il choisit s'ouvre sur sa meilleure série qui a un résultat. Un usage se compte toutes
-// marques ensemble : si la série ouverte n'en a pas, on montre tous les appareils qui y répondent.
-export function nextSearch(groups: BrandSeries[], devices: FoundDevice[], search: Search, part: Partial<Search>): Search {
+// Le client change un filtre. Une marque choisie montre toutes ses séries (26/12, demande de Mehdi : rien n'est choisi d'office) ; le tri
+// par gamme commence déjà par son meilleur modèle. Un usage se compte toutes marques ensemble : si la série choisie n'en a pas, on montre
+// tous les appareils qui y répondent.
+export function nextSearch(devices: FoundDevice[], search: Search, part: Partial<Search>): Search {
   const next = changeSearch(search, part);
-  const has = (one: Search) => findDevices(devices, one).length > 0;
-  if (part.brand) return settle(devices, askedSearch(groups, next, part.brand, true, has));
-  return settle(devices, part.usage && !has(next) ? { ...next, series: null } : next);
+  return settle(devices, part.usage && findDevices(devices, next).length === 0 ? { ...next, series: null } : next);
 }
 
 // Rien dans la série choisie : ce qui manque, dit en clair. `accent` : la fin de la phrase, en rouge à l'écran.

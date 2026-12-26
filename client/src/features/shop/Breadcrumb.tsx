@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandName from "@/components/ui/BrandName";
 
 export type Crumb = { label: string; href?: string };
 
@@ -14,7 +15,7 @@ export default function Breadcrumb({ items }: { items: Crumb[] }) {
             <li key={`${item.label}-${index}`} className="flex items-center gap-1.5">
               {item.href && !last ? (
                 <Link href={item.href} className="hover:text-ink">
-                  {item.label}
+                  <BrandName name={item.label} />
                 </Link>
               ) : (
                 <span aria-current={last ? "page" : undefined} className={last ? "font-semibold text-ink" : undefined}>

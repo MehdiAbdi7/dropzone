@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries, DeviceOffer, SeriesDevice, SeriesSummary } from "@/types/api";
-import { availableIn, allDevices, askedSearch, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, isSoldOut, nearestPrice, needFrom, nextSearch, emptySeriesTitle, NO_NEED, offerHref, ordersOf, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
+import { availableIn, allDevices, appliedFilters, brandOptions, changeSearch, conditionFrom, countDevices, findDevices, hasCondition, hasUsages, isSoldOut, nearestPrice, needFrom, nextSearch, emptySeriesTitle, NO_NEED, offerHref, ordersOf, searchQuery, seriesOptions, settle, usageCounts } from "./deviceSearch";
 import type { Order } from "./results";
 
 const used = (price: number, reference = `R-${price}`, options = {}): DeviceOffer => ({ condition: "refurbished", price, reference, options });
@@ -197,17 +197,16 @@ describe("l'ordre des résultats", () => {
     expect(names(findDevices(allDevices(groupsOf, [], "tablet"), none))).toEqual(["Noir seul", "Les deux"]);
   });
 
-  it("choisit la série la plus récente, à l'arrivée et pour la marque demandée", () => {
-    const newest = { brand: groups[0].brand.slug, series: groups[0].series[0].slug };
-    expect(askedSearch(groups, NO_NEED, null, true)).toEqual({ ...NO_NEED, ...newest });
-    expect(askedSearch(groups, NO_NEED, null, false)).toEqual({ ...NO_NEED, brand: null });
-    expect(askedSearch(groups, NO_NEED, "hp", true)).toEqual({ ...NO_NEED, brand: "hp", series: "Pavilion" });
-    expect(askedSearch(groups, { ...NO_NEED, condition: "new" }, "hp", true).series).toBe("Pavilion");
-    // Sans résultat dans la première, la suivante.
-    expect(askedSearch(groups, NO_NEED, "hp", true, (search) => search.series === "Omen").series).toBe("Omen");
-    expect(askedSearch(groups, { ...NO_NEED, series: "toutes" }, "hp", true).series).toBeNull();
-    expect(askedSearch(groups, { ...NO_NEED, condition: "new" }, null, true).brand).toBeNull();
-    expect(askedSearch(groups, { ...NO_NEED, series: "toutes" }, null, true)).toEqual({ ...NO_NEED, brand: null });
+  it("ne choisit ni marque ni série à l'arrivée : le tri par gamme commence déjà par le meilleur de la première marque", () => {
+    expect(settle(all, { ...NO_NEED, brand: null })).toEqual({ ...NO_NEED, brand: null });
+    const macs: BrandSeries[] = [{ ...groups[0], series: [series("MacBook Air", [device("MacBook Air 15 pouces M4", undefined, used(9))]), series("MacBook Pro", [device("MacBook Pro 14 pouces M4", undefined)])] }, groups[2]];
+    expect(names(findDevices(allDevices(macs, [], "laptop"), none))).toEqual(["MacBook Pro 14 pouces M4", "MacBook Air 15 pouces M4", "Legion"]);
+  });
+
+  it("ouvre la marque demandée sur toutes ses séries, même par un ancien lien `?serie=toutes`", () => {
+    expect(settle(all, { ...NO_NEED, brand: "hp" })).toEqual({ ...NO_NEED, brand: "hp" });
+    expect(settle(all, { ...NO_NEED, brand: "hp", series: "toutes" })).toEqual({ ...NO_NEED, brand: "hp" });
+    expect(settle(all, { ...NO_NEED, brand: "hp", series: "Omen" }).series).toBe("Omen");
   });
 
   it("range par nom dans les deux sens, les nombres comme des nombres", () => {
@@ -294,16 +293,17 @@ describe("un filtre changé sur les smartphones", () => {
   const chosen = { ...none, brand: "macbook", series: "S26" };
 
   it("garde la série choisie, même sans résultat, et le dit", () => {
-    const next = nextSearch(catalogue, phones, chosen, { condition: "refurbished" });
+    const next = nextSearch(phones, chosen, { condition: "refurbished" });
     expect([next.brand, next.series, findDevices(phones, next)]).toEqual(["macbook", "S26", []]);
     expect(seriesOptions(catalogue, phones, next).map(({ value, detail }) => [value, detail])).toContainEqual(["S26", "0"]);
     expect(emptySeriesTitle(next, "Galaxy S26")).toEqual({ title: "Pas d'occasion en Galaxy S26", accent: "pour le moment" });
   });
 
-  it("ouvre une marque choisie sur sa série la plus récente, et garde « Toutes les séries »", () => {
-    expect(nextSearch(catalogue, phones, { ...none, condition: "refurbished" }, { brand: "macbook" }).series).toBe("S25");
-    expect(nextSearch(catalogue, phones, { ...chosen, series: null }, { condition: "refurbished" }).series).toBeNull();
-    expect(nextSearch(catalogue, phones, chosen, { series: null }).series).toBeNull();
+  it("ne choisit aucune série quand on prend une marque, et garde « Toutes les séries »", () => {
+    expect(nextSearch(phones, none, { brand: "macbook" })).toEqual({ ...none, brand: "macbook" });
+    expect(nextSearch(phones, { ...none, condition: "refurbished" }, { brand: "macbook" }).series).toBeNull();
+    expect(nextSearch(phones, { ...chosen, series: null }, { condition: "refurbished" }).series).toBeNull();
+    expect(nextSearch(phones, chosen, { series: null }).series).toBeNull();
   });
 });
 
@@ -335,9 +335,8 @@ describe("un modèle qu'on n'a plus (la Boutique est aussi une vitrine)", () => 
     expect(names(findDevices(list, { ...none, budget: { min: null, max: 160_000 } }))).toEqual(["iPhone 17"]);
   });
 
-  it("ne change pas l'arrivée : toujours la série la plus récente, même épuisée", () => {
-    expect(askedSearch(phones, NO_NEED, null, true).series).toBe("iPhone 18");
-    expect(nextSearch(phones, list, none, { brand: "pixel" })).toMatchObject({ brand: "pixel", series: "Pixel 10" });
+  it("garde une marque choisie, même toute épuisée", () => {
+    expect(nextSearch(list, none, { brand: "pixel" })).toEqual({ ...none, brand: "pixel" });
   });
 
   it("garde sa marque et sa série dans les filtres", () => {
@@ -350,12 +349,12 @@ describe("un modèle qu'on n'a plus (la Boutique est aussi une vitrine)", () => 
     expect(names(findDevices(allDevices(pros, [], "laptop"), none)).map((name) => name.slice(22))).toEqual(["M4 Max", "M4 Pro", "M4", "M3 Max"]);
   });
 
-  it("ouvre une marque sur sa meilleure gamme : MacBook Pro avant MacBook Air, iPad Pro avant iPad", () => {
+  it("montre d'abord la meilleure gamme d'une marque : MacBook Pro avant MacBook Air", () => {
     const macs: BrandSeries[] = [{ brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("MacBook Air", [device("MacBook Air 13 pouces M4", "Ultraportable", used(150_000))]), series("MacBook Pro", [device("MacBook Pro 14 pouces M4", "Création", used(250_000))])] }, groups[2]];
-    expect(askedSearch(macs, NO_NEED, null, true)).toMatchObject({ brand: "macbook", series: "MacBook Pro" });
-    // Un usage que cette série n'a pas : tous les PC qui y répondent, comme le dit son nombre.
     const every = allDevices(macs, [], "laptop");
-    const gaming = nextSearch(macs, every, { ...none, brand: "macbook", series: "MacBook Pro" }, { usage: "gaming" });
+    expect(names(findDevices(every, nextSearch(every, none, { brand: "macbook" })))[0]).toBe("MacBook Pro 14 pouces M4");
+    // Un usage que cette série n'a pas : tous les PC qui y répondent, comme le dit son nombre.
+    const gaming = nextSearch(every, { ...none, brand: "macbook", series: "MacBook Pro" }, { usage: "gaming" });
     expect([gaming.brand, gaming.series, names(findDevices(every, gaming))]).toEqual([null, null, ["Legion"]]);
   });
 

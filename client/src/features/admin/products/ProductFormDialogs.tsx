@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BrandLogo from "@/components/ui/BrandLogo";
+import BrandName from "@/components/ui/BrandName";
 import Field from "@/components/ui/Field";
 import type { AdminBrand, AdminMaker, DeviceModel } from "@/features/admin/api/catalogApi";
 import type { Category, ProductKind } from "@/types/api";
@@ -101,8 +101,7 @@ export function CategoryFields({
                   // Les marques d'accessoires sont rangées par type : changer de type vide la marque.
                   onClick={() => set({ brandId: brand.id, makerId: brand.id === draft.brandId ? draft.makerId : null })}
                 >
-                  <BrandLogo url={brand.logoUrl} />
-                  {brand.name}
+                  <BrandName name={brand.name} url={brand.logoUrl} />
                 </button>
               ))}
             </div>
@@ -140,8 +139,7 @@ export function CategoryFields({
                 aria-pressed={draft.makerId === maker.id}
                 onClick={() => set({ makerId: maker.id })}
               >
-                <BrandLogo url={maker.logoUrl} />
-                {maker.name}
+                <BrandName name={maker.name} url={maker.logoUrl} />
               </button>
             ))}
           </div>

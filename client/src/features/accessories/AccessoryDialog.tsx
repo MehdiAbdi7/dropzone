@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import BrandName from "@/components/ui/BrandName";
 import { CloseIcon } from "@/components/ui/icons";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { OPTION_ORDER_BY_KIND } from "@/config/catalog";
@@ -114,9 +115,9 @@ function AccessoryChoices({ product, onAdded }: { product: ProductDetail; onAdde
       <div className="space-y-4 p-5 sm:p-6">
         <div className="space-y-1.5 pe-10">
           {product.maker ? (
-            <span className="inline-block rounded-full border border-line px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-muted uppercase">
-              {product.maker.name}
-            </span>
+            <p className="card-brand">
+              <BrandName name={product.maker.name} />
+            </p>
           ) : null}
           <h2 id="accessory-dialog-title" className="text-xl leading-tight sm:text-2xl">
             {product.name}

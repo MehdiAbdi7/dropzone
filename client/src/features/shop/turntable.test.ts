@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glide, pose, reachOf, sideOfDrag } from "./turntable";
+import { glide, handMove, pose, reachOf, sideOfDrag, turnsOf } from "./turntable";
 
 const stand = { radius: 60, depth: 10 };
 
@@ -35,9 +35,34 @@ describe("reachOf", () => {
   });
 });
 
+describe("handMove", () => {
+  it("attend une main qui part de travers, au lieu d'abandonner son geste", () => {
+    // Un arrondi : d'abord vers le bas, puis sur le côté.
+    const arc: [number, number][] = [[-3, 2], [-3, 7], [-20, 12], [-50, 14]];
+    expect(arc.map(([across, down]) => handMove(across, down, true))).toEqual(["rest", "moves", "turns", "turns"]);
+    expect(arc.map(([across, down]) => handMove(across, down, false))).toEqual(["rest", "moves", "turns", "turns"]);
+  });
+
+  it("laisse défiler la page sous le doigt, jamais sous la souris", () => {
+    expect(handMove(12, 40, false)).toBe("moves");
+    expect(handMove(12, 40, true)).toBe("turns");
+  });
+});
+
 describe("sideOfDrag", () => {
-  it("avance dans les couleurs quand le pouce tourne vers la droite, comme la flèche", () => {
-    expect([sideOfDrag(30), sideOfDrag(-30)]).toEqual([1, -1]);
+  it("découvre la puce de droite quand le pouce va à gauche, celle de gauche quand il va à droite", () => {
+    expect([sideOfDrag(-30), sideOfDrag(30)]).toEqual([1, -1]);
+  });
+});
+
+describe("turnsOf", () => {
+  it("fait entrer une couleur du côté où elle est dans les puces, et partir l'appareil de l'autre", () => {
+    expect(turnsOf(0.25, 1)).toEqual([-0.25, 0.75]);
+    expect(turnsOf(0.25, -1)).toEqual([0.25, -0.75]);
+  });
+
+  it("garde l'appareil avec le pouce", () => {
+    for (const across of [-30, 30]) expect(Math.sign(turnsOf(0.25, sideOfDrag(across))[0])).toBe(Math.sign(across));
   });
 });
 

@@ -31,7 +31,7 @@ describe("productJourney", () => {
   });
 
   it("sans série, l'étape est la marque ; sans marque, « Autres »", () => {
-    expect(productJourney(product({ series: null }), "new", null)[1]).toEqual({ key: "brand", label: "Marque", value: "Huawei", href: "/boutique/smartphones" });
+    expect(productJourney(product({ series: null }), "new", null)[1]).toEqual({ key: "brand", label: "Marque", value: "Huawei", href: "/boutique/smartphones", brand: "Huawei" });
     expect(productJourney(product({ series: null, brand: null }), "new", null)[1].value).toBe("Autres");
   });
 

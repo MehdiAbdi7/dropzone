@@ -1,46 +1,24 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
+import { brandLook } from "@/config/brandLogos";
 
-// Le logo d'une marque, dans une puce. Les logos de la bibliothèque (/brands/*.svg,
-// Simple Icons) sont d'une seule couleur : on s'en sert comme d'un masque peint avec
-// la couleur du texte, donc ils suivent le thème et l'état sélectionné de la puce.
-// Un logo envoyé (Cloudinary) garde ses couleurs, sur un petit fond blanc.
+// Le vrai logo d'une marque, à ses proportions et dans ses couleurs (brandLogos.ts, brand-look.css). À côté d'un nom écrit : BrandName.
+// Une marque que la bibliothèque ne connaît pas montre l'image envoyée par le gérant (`url`), sur un petit fond blanc.
 export default function BrandLogo({
-  url,
-  size = 16,
-  width = size,
-  className = "",
+  name,
+  url = null,
+  size,
 }: {
-  url: string | null;
+  name: string;
+  url?: string | null;
+  // La hauteur d'un symbole, en pixels. Sans elle, celle de l'endroit (`--mark`).
   size?: number;
-  // La largeur de la case du logo, quand elle diffère de sa hauteur : un logo large (Lenovo,
-  // Samsung) tient dans une case plus large que haute et reste lisible. Par défaut, carrée.
-  width?: number;
-  className?: string;
 }) {
-  if (!url) {
-    return null;
+  const mark = size ? { "--mark": `${size}px` } : undefined;
+  const look = brandLook(name, url);
+  if (look) {
+    const colors = { "--brand": look.color, "--paint": look.paint, "--holes": look.holes };
+    return <span aria-hidden="true" className="brand-mark" data-deep={look.deep} data-holes={look.holes ? "" : undefined} style={{ ...mark, ...colors, "--drawing": `url(${look.file})`, "--wide": look.wide, "--tall": look.tall } as CSSProperties} />;
   }
-  if (url.startsWith("/brands/")) {
-    return (
-      <span
-        aria-hidden="true"
-        className={`inline-block shrink-0 bg-current ${className}`}
-        style={{
-          width,
-          height: size,
-          mask: `url(${url}) center / contain no-repeat`,
-          WebkitMask: `url(${url}) center / contain no-repeat`,
-        }}
-      />
-    );
-  }
-  return (
-    <Image
-      src={url}
-      alt=""
-      width={size + 4}
-      height={size + 4}
-      className="shrink-0 rounded-sm bg-white object-contain p-0.5"
-    />
-  );
+  return url && !url.startsWith("/brands/") ? <Image src={url} alt="" width={96} height={96} className="brand-photo" style={mark as CSSProperties} /> : null;
 }

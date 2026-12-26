@@ -83,7 +83,7 @@ export function Brands({ categoryId, category }: { categoryId: number; category:
             href={vitrineHref({ category, brand: brand.id })}
             name={brand.name}
             meta={plural(brand.seriesCount, "série")}
-            image={brand.logoUrl ? <span className="grid h-full place-items-center"><BrandLogo url={brand.logoUrl} size={48} /></span> : <NoImage />}
+            image={brand.logoUrl ? <span className="brand-stage"><BrandLogo name={brand.name} url={brand.logoUrl} /></span> : <NoImage />}
             edit={<PhotoPencil label={brand.name} empty={!brand.logoUrl} onPick={(file) => upload({ id: brand.id, file })} />}
           />
         ))}
@@ -239,7 +239,7 @@ export function Makers({ category, categoryId, typeId, makerId, here }: { catego
               href={vitrineHref({ category, brand: typeId, maker: maker.id })}
               name={maker.name}
               meta={plural(maker.productCount, "article")}
-              image={maker.logoUrl ? <span className="grid h-full place-items-center"><BrandLogo url={maker.logoUrl} size={48} /></span> : <NoImage />}
+              image={maker.logoUrl ? <span className="brand-stage"><BrandLogo name={maker.name} url={maker.logoUrl} /></span> : <NoImage />}
               edit={<PhotoPencil label={maker.name} empty={!maker.logoUrl} onPick={(file) => upload({ id: maker.id, file })} />}
             />
           ))}

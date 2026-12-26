@@ -54,7 +54,7 @@ export default async function ShopCategoryPage({
   if (DEVICE_KINDS.includes(category.kind)) {
     return (
       <ShopBackdrop contentMax={1200} fill>
-        <DevicePage category={category} categories={categoryOptions(categories)} />
+        <DevicePage category={category} categories={categories} />
       </ShopBackdrop>
     );
   }
