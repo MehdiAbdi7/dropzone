@@ -2,7 +2,7 @@ import { algiersDate } from "@/lib/algiersTime";
 import type { Role } from "@/types/api";
 import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, changeCount, fetchOne, noteChange, keepOrders, keepParts, keepRepairs, readKept, warmCatalog, warmState } from "./catalog";
 import { canAccess } from "@/features/admin/access";
-import { followUps, readsFor, screensFor } from "./download";
+import { drain, followUps, readsFor, screensFor } from "./download";
 import { ORDER_LISTS } from "./overlayOrders";
 import { PHOTO_CACHE, keepPhoto, photoUsage } from "./photos";
 import { isUntouched, parseChanges } from "./targeted";
@@ -114,29 +114,24 @@ export async function downloadBackOffice(role: Role): Promise<void> {
     const reads = new Set(readsFor(role, algiersDate(new Date())).filter((read) => stale.has(areaOf(read))));
     const screens = new Set(screensFor(role));
     const photos = await caches.open(PHOTO_CACHE);
-    // Un `Set` qui grandit pendant qu'on le parcourt : les trois files prennent aussi ce que les réponses font découvrir.
-    const queue = reads.values();
     let done = 0;
-    const readAll = async () => {
-      for (let next = queue.next(); !next.done && !forgotten(); next = queue.next()) {
-        const url = next.value;
-        try {
-          const found = followUps(url, await fetchOne(url, seen, skip));
-          found.reads.filter((read) => stale.has(areaOf(read))).forEach((read) => reads.add(read));
-          found.screens.forEach((screen) => screens.add(screen));
-          for (const photo of found.photos) {
-            await keepPhoto(photos, photo, () => !forgotten())
-              .then((result) => (result === "kept" ? noteChange() : undefined))
-              .catch((error) => console.warn("[hors ligne] photo non gardée :", error));
-          }
-        } catch (error) {
-          failed++;
-          console.warn("[hors ligne] non téléchargé :", error);
+    await drain(reads, 3, async (url) => {
+      if (forgotten()) return;
+      try {
+        const found = followUps(url, await fetchOne(url, seen, skip));
+        found.reads.filter((read) => stale.has(areaOf(read))).forEach((read) => reads.add(read));
+        found.screens.forEach((screen) => screens.add(screen));
+        for (const photo of found.photos) {
+          await keepPhoto(photos, photo, () => !forgotten())
+            .then((result) => (result === "kept" ? noteChange() : undefined))
+            .catch((error) => console.warn("[hors ligne] photo non gardée :", error));
         }
-        setState({ step: "données", done: ++done, total: reads.size, failed });
+      } catch (error) {
+        failed++;
+        console.warn("[hors ligne] non téléchargé :", error);
       }
-    };
-    await Promise.all([readAll(), readAll(), readAll()]);
+      setState({ step: "données", done: ++done, total: reads.size, failed });
+    });
 
     for (const screen of await orderScreens()) screens.add(screen);
     const wanted = await missingScreens([...screens]);

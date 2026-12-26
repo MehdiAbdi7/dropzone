@@ -162,21 +162,25 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
         brandId: true,
         newPrice: true,
         stockedAt: true,
+        // La série et les références : la recherche et les filtres sans réseau du back-office en ont besoin.
+        deviceModel: { select: { seriesId: true } },
         description: true,
         specs: true,
         _count: { select: { images: true } },
         category: { select: { name: true, slug: true, kind: true } },
         maker: { select: { id: true, name: true } },
         images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
-        variants: { select: { condition: true, stock: true, price: true, status: true } },
+        variants: { select: { condition: true, stock: true, price: true, status: true, reference: true, serialNumber: true } },
       },
     }),
   ]);
   // La base rend les lignes désignées dans son ordre à elle : on remet le nôtre.
   const order = picked;
   if (order) products.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  const data = products.map(({ variants, images, description, specs, _count, ...product }) => ({
+  const data = products.map(({ variants, images, description, specs, _count, deviceModel, ...product }) => ({
     ...product,
+    seriesId: deviceModel?.seriesId ?? null,
+    references: variants.flatMap(({ reference, serialNumber }) => [reference, ...(serialNumber ? [serialNumber] : [])]),
     // Ce qui manque à la vitrine du produit (20/12), pour l'onglet Vitrine : sans le texte entier dans la liste.
     missing: [
       ...(_count.images === 0 ? ["photo"] : []),
