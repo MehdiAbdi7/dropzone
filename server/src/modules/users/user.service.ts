@@ -48,3 +48,37 @@ export async function listCustomers(query: CustomerListQuery) {
   return { users, pagination: paginationMeta(query.page, query.limit, total) };
 }
 
+// Une commande aboutie : remise au client ou encaissée.
+const BOUGHT = ["delivered", "collected", "picked_up"] as const;
+
+// Les commandes d'un client : celles de son compte, et celles passées sans compte (sur le site ou par téléphone) avec son
+// numéro. Celles d'un autre compte qui a le même numéro restent à ce compte. Les 100 dernières ; les totaux les comptent toutes.
+export async function listCustomerOrders(id: number) {
+  const customer = await prisma.user.findFirst({ where: { id, role: "customer" }, select: { phone: true } });
+  if (!customer) throw new AppError(404, "Client introuvable");
+  const where: Prisma.OrderWhereInput = {
+    OR: [{ userId: id }, ...(customer.phone ? [{ userId: null, phone: customer.phone }] : [])],
+  };
+  const [orders, bought] = await prisma.$transaction([
+    prisma.order.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 100,
+      select: {
+        id: true,
+        number: true,
+        userId: true,
+        type: true,
+        status: true,
+        total: true,
+        createdAt: true,
+        items: { select: { name: true, quantity: true }, orderBy: { id: "asc" } },
+      },
+    }),
+    prisma.order.aggregate({ where: { ...where, status: { in: [...BOUGHT] } }, _count: true, _sum: { total: true } }),
+  ]);
+  return {
+    orders: orders.map(({ userId, ...order }) => ({ ...order, withoutAccount: userId === null })),
+    bought: { count: bought._count, total: bought._sum.total ?? 0 },
+  };
+}

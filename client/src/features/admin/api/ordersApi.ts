@@ -48,6 +48,21 @@ export type AdminOrderRow = OrderReception & {
 };
 
 // Le tri de la liste des clients (13/12). Absent = « recent », ce qui garde l'adresse gardée pour le hors ligne.
+export type CustomerOrders = {
+  orders: {
+    id: number;
+    number: number;
+    type: OrderType;
+    status: OrderStatus;
+    total: number;
+    createdAt: string;
+    items: { name: string; quantity: number }[];
+    // Passée sans compte avec le numéro du client.
+    withoutAccount: boolean;
+  }[];
+  bought: { count: number; total: number };
+};
+
 export type CustomerSort = "recent" | "oldest" | "name" | "orders";
 
 export type AdminOrder = OrderReception & {
@@ -141,7 +156,7 @@ export type Stats = {
   refurbishedSold: number;
 };
 
-type Customer = {
+export type Customer = {
   id: number;
   firstName: string;
   lastName: string;
@@ -261,6 +276,11 @@ const ordersApi = api.injectEndpoints({
       query: (params) => ({ url: "/admin/customers", params }),
       providesTags: ["Customers"],
     }),
+    customerOrders: build.query<CustomerOrders, number>({
+      query: (id) => `/admin/customers/${id}/orders`,
+      transformResponse: data<CustomerOrders>,
+      providesTags: ["Orders"],
+    }),
   }),
 });
 
@@ -284,4 +304,5 @@ export const {
   useEditOrderMutation,
   useDeleteOrderMutation,
   useCustomersQuery,
+  useCustomerOrdersQuery,
 } = ordersApi;

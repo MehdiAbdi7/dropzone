@@ -54,6 +54,8 @@ const CONSULTATION: AccessRule[] = [
   { method: "GET", path: "/deliveries/summary", roles: ORDER_LIST },
   // Le Magasin n'ouvre qu'une vente du jour ou une réservation à remettre : le contrôleur le vérifie.
   { method: "GET", path: "/orders/:id", roles: CLIENT_DESK },
+  // Les commandes d'un client, ouvertes depuis la page Clients.
+  { method: "GET", path: "/customers/:id/orders", roles: CLIENT_DESK },
   { method: "GET", path: "/trade-ins", roles: STAFF },
 ];
 

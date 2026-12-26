@@ -21,6 +21,8 @@ export type VariantDraft = {
   loadedStock?: number;
   grade: string;
   batteryHealth: string;
+  // « Fourni avec » : chargeur, câble…
+  included: string[];
   replacedParts: string[];
   // Pour chaque pièce changée, le choix du gérant. Une pièce absente n'a pas encore
   // été choisie : pas de valeur par défaut, « d'origine » par erreur serait une fausse
@@ -86,6 +88,7 @@ export function emptyVariant(condition: Condition = "new", kind?: ProductKind): 
     stock: condition === "refurbished" ? "1" : "",
     grade: "",
     batteryHealth: "",
+    included: [],
     replacedParts: [],
     partOrigins: {},
     defects: [],
@@ -260,6 +263,7 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       loadedStock: variant.stock,
       grade: variant.grade === null ? "" : String(variant.grade),
       batteryHealth: variant.batteryHealth === null ? "" : String(variant.batteryHealth),
+      included: variant.included ?? [],
       replacedParts: variant.replacedParts,
       // Une pièce enregistrée a déjà été choisie : compatible si elle est dans la liste,
       // sinon d'origine.
@@ -344,6 +348,7 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
     diagramMarks: deal ? keepMarks(variant).diagramMarks : noMarks(),
     limitations: variant.limitations,
     // Un neuf scellé n'a ni boîte à dire, ni pièce, ni détails : l'API les refuserait.
+    included: variant.included,
     compatibleParts: deal ? variant.replacedParts.filter((part) => variant.partOrigins[part] === "compatible") : [],
     withBox: deal ? variant.withBox : null,
     // Un champ vide part tel quel : l'API le range comme « pas de détails » (null).

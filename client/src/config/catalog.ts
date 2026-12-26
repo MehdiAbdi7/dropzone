@@ -1,6 +1,10 @@
 import type { Condition, OrderStatus, OrderType, PaymentMethod, ProductKind } from "@/types/api";
 
 // Les listes à cocher du back-office (table `choices` de l'API).
+// Les listes « Fourni avec (téléphone) », « Fourni avec (PC portable) »… (page Listes) : leurs valeurs sont cochées dans le
+// champ `included` de la variante, pas dans ses options. La même règle que l'API (choiceRename.ts).
+export const INCLUDED_PREFIX = "Fourni avec";
+
 export type ChoiceGroup =
   | "storage"
   | "color"

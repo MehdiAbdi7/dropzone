@@ -39,12 +39,19 @@ async function renameInOptions(tx: Tx, key: string, prev: string, next: string) 
       AND options -> ${key}::text @> to_jsonb(ARRAY[${prev}::text])`;
 }
 
+export const INCLUDED_PREFIX = "Fourni avec";
+
 export async function renameChoiceEverywhere(
   tx: Tx,
   choice: { group: ChoiceGroup | null; listName: string | null },
   prev: string,
   next: string,
 ) {
+  // Une liste « Fourni avec … » : ses valeurs sont cochées dans `included`, pas dans les options.
+  if (!choice.group && choice.listName?.startsWith(INCLUDED_PREFIX)) {
+    await tx.$executeRaw`UPDATE product_variants SET included = array_replace(included, ${prev}, ${next}) WHERE ${prev} = ANY(included)`;
+    return;
+  }
   // Une liste personnalisée : son nom est la clé de `options`.
   const key = choice.group ? OPTION_KEY[choice.group] : choice.listName;
   if (key) {

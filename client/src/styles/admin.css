@@ -144,6 +144,18 @@
       background-color 150ms,
       color 150ms;
   }
+  /* Grand écran (26/12, remarque de Mehdi : les noms des pages étaient petits). Sous 1280 px la barre est étroite et le
+     texte garde sa taille, sinon « Pièces et réparations » serait coupé. */
+  @media (min-width: 1280px) {
+    .admin-sidebar .admin-nav-link {
+      min-height: 46px;
+      font-size: 1rem;
+    }
+    .admin-sidebar .admin-nav-title {
+      font-size: 0.875rem;
+    }
+  }
+
   .admin-nav-icon {
     display: grid;
     flex-shrink: 0;

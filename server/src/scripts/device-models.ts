@@ -121,6 +121,11 @@ export const DEVICE_MODELS = [
     ["Xiaomi 14T Pro", 2024],
     ["Xiaomi 15", 2025],
     ["Xiaomi 15 Ultra", 2025],
+    ["Poco X6 Pro", 2024],
+    ["Poco F6", 2024],
+  ]),
+  // Marque à part de Xiaomi (26/12).
+  ...list("Redmi", "phone", [
     ["Redmi Note 12", 2023],
     ["Redmi Note 12 Pro", 2023],
     ["Redmi Note 13", 2024],
@@ -129,8 +134,6 @@ export const DEVICE_MODELS = [
     ["Redmi Note 14", 2025],
     ["Redmi Note 14 Pro", 2025],
     ["Redmi Note 14 Pro+", 2025],
-    ["Poco X6 Pro", 2024],
-    ["Poco F6", 2024],
   ]),
   ...list("Apple", "laptop", [
     ["MacBook Air 13 pouces M1", 2020],

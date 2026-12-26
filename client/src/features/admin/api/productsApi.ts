@@ -56,6 +56,7 @@ export type AdminVariant = {
   condition: Condition;
   grade: number | null;
   batteryHealth: number | null;
+  included?: string[];
   replacedParts: string[];
   compatibleParts: string[];
   defects: string[];

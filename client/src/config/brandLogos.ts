@@ -1,6 +1,6 @@
 // La vraie identité des marques (26/12, demande de Mehdi) : leur logo, dans leurs couleurs, partout où leur nom est écrit.
 // Les dessins (client/public/brands/) viennent de Simple Icons 16.36.0 (licence CC0), avec leurs couleurs ; Gigabyte est redessiné
-// d'après l'image du magasin. Les marques restent la propriété de leurs détenteurs. Une marque absente d'ici reçoit le logo envoyé
+// d'après l'image du magasin ; Redmi vient de Wikimedia Commons (« REDMI logo (red) »). Les marques restent la propriété de leurs détenteurs. Une marque absente d'ici reçoit le logo envoyé
 // par le gérant, ou aucun.
 type Drawing = {
   // Largeur sur hauteur du dessin, comme son `viewBox`.
@@ -40,6 +40,7 @@ const LOGOS: Record<string, Drawing> = {
   oneplus: { ratio: 1, color: "#f5010c" },
   oppo: { ratio: 4.207, color: "#2d683d", deep: true },
   razer: { ratio: 1, color: "#44d62c" },
+  redmi: { ratio: 4.31, color: "#e60042" },
   samsung: { ratio: 6.543, color: "#1428a0", deep: true },
   sony: { ratio: 5.682 },
   toshiba: { ratio: 6.565, color: "#ff0000" },
@@ -57,7 +58,6 @@ const ALIASES: Record<string, string> = {
   airpods: "apple",
   galaxy: "samsung",
   pixel: "google",
-  redmi: "xiaomi",
   poco: "xiaomi",
   surface: "microsoft",
 };

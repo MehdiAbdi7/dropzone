@@ -360,6 +360,8 @@ model ProductVariant {
   // listes : { parts: { "Verre de l'écran": { x, y } }, defects: { … } }, dans le repère du dessin (220 sur 200).
   diagramMarks     Json          @default("{}") @map("diagram_marks")
   limitations      String[]      @default([])
+  // « Fourni avec » (26/12) : chargeur, câble… ce qui accompagne l'appareil, neuf ou d'occasion.
+  included         String[]      @default([])
   // Avec (true) ou sans (false) sa boîte d'origine. Une affaire importée d'une annonce
   // qui n'en parle pas reste à null (« Boîte non précisée ») ; un neuf scellé est
   // toujours à null, il l'a par définition (CHECK dans la migration).

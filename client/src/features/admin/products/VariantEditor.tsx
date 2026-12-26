@@ -5,7 +5,7 @@ import DocumentButtons from "@/features/admin/documents/DocumentButtons";
 import { labelDoc } from "@/lib/documents/documents";
 import { useState, type KeyboardEvent } from "react";
 import Field from "@/components/ui/Field";
-import { CONDITION_LABELS, OPTION_FIELDS, type ChoiceGroup } from "@/config/catalog";
+import { CONDITION_LABELS, INCLUDED_PREFIX, OPTION_FIELDS, type ChoiceGroup } from "@/config/catalog";
 import type { ProductKind } from "@/types/api";
 import { formatPrice } from "@/lib/format";
 import { useChoicesQuery } from "@/features/admin/api/choicesApi";
@@ -90,8 +90,10 @@ export default function VariantEditor({
   const { data: choiceData } = useChoicesQuery();
   const shown = (key: string) => !optionKeys || optionKeys.includes(key);
   const fields = OPTION_FIELDS[kind].filter((field) => shown(field.key));
-  const customLists =
-    choiceData?.lists.filter((list) => list.group === null && list.kinds.includes(kind) && shown(list.name)) ?? [];
+  const ownLists = choiceData?.lists.filter((list) => list.group === null && list.kinds.includes(kind)) ?? [];
+  const customLists = ownLists.filter((list) => !list.name.startsWith(INCLUDED_PREFIX) && shown(list.name));
+  // Proposé pour chaque variante : deux exemplaires du même modèle ne viennent pas toujours avec la même chose.
+  const includedList = ownLists.find((list) => list.name.startsWith(INCLUDED_PREFIX));
 
   const tabs = variantTabs(variant, { lockedColor: Boolean(lockedColor) });
   // Une affaire repassée en neuf n'a plus d'onglet État : on retombe sur le premier onglet.
@@ -224,6 +226,11 @@ export default function VariantEditor({
                 {renderPicker({ key: list.name, listId: list.id, multiple: list.multiple })}
               </div>
             ))}
+            {includedList ? (
+              <div className="py-3 last:pb-0">
+                <ChoicePicker multiple row listId={includedList.id} label="Fourni avec" value={variant.included} onChange={(included) => set({ included })} />
+              </div>
+            ) : null}
           </div>
 
           {/* Une taille d'écran (un verre) : ses téléphones. Une coque garde la compatibilité de sa fiche. */}

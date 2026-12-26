@@ -105,6 +105,117 @@
     font-size: 0.875rem;
   }
 
+  /* Plusieurs pièces, défauts ou limites (26/12, capture de Mehdi : une colonne haute et étroite) : la ligne prend toute la largeur,
+     après les autres, et ses éléments se suivent côte à côte. */
+  .state-list.state-list > div:has(li + li) {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .state-summary.state-summary:has(li + li) .fact-keys > div {
+    grid-column: 1 / -1;
+  }
+  .state-list > div:has(li + li) ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .state-list > div:has(li + li) li {
+    margin: 0;
+  }
+
+  /* L'état sur ordinateur (26/12, captures de Mehdi : jamais de barre de défilement) : la batterie, les défauts et les limites sur
+     une ligne, les pièces en dessous, puis la garantie et les papiers en petites cases. */
+  @media (min-width: 1024px) and (orientation: landscape) {
+    /* Un onglet caché ne compte pas dans la hauteur : le plus long faisait défiler les autres. */
+    .viewer-offers .card-tabs-panels > :not([data-shown]) {
+      height: 0;
+      overflow: hidden;
+    }
+    .viewer-offers .state-summary.state-summary {
+      --tile: 2rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 8px;
+    }
+    .viewer-offers .state-summary.state-summary .fact-keys > div {
+      grid-column: auto;
+    }
+    .viewer-offers .state-summary.state-summary :is(.fact-keys > div, .state-list > div) {
+      column-gap: 7px;
+      line-height: 1.2;
+    }
+    .viewer-offers .state-list > div[data-tone="part"] {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+    .viewer-offers .state-board.state-board {
+      grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
+      align-content: center;
+      padding-block: 6px;
+    }
+    .viewer-offers .state-sheet.state-sheet {
+      gap: 8px;
+    }
+    .viewer-offers .state-sheet > .fact-sheet .fact-groups dl {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 12px;
+    }
+    .viewer-offers .state-sheet > .fact-sheet .fact-groups dl > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 6px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .viewer-offers .state-sheet > .fact-sheet .fact-groups dd {
+      margin: 0;
+    }
+    .viewer-offers .state-sheet > .fact-sheet .fact-groups dt svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 4px;
+    }
+  }
+  /* Fenêtre très basse : le titre et le dessin rendent la place. */
+  @media (min-width: 1024px) and (orientation: landscape) and (max-height: 669px) {
+    .viewer.viewer.viewer:has(.viewer-offers) .viewer-head {
+      margin-bottom: 8px;
+      padding-top: 0;
+    }
+    .viewer-offers .state-scan svg {
+      max-height: 8rem;
+    }
+  }
+
+  /* « Fourni avec » (26/12) : une étiquette par élément, la coche verte devant. */
+  .included h4 {
+    margin-bottom: 8px;
+    color: var(--blue-ink);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .included ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .included li {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .included li > svg {
+    color: var(--green);
+  }
+
   /* « En bref », sous la fiche (26/12, captures de Mehdi : un texte et trois lignes perdues dans un grand bloc) : un filet sous la
      présentation, puis une tuile par point fort, qui se partagent toute la largeur. */
   .model-story h2 {
