@@ -11,7 +11,6 @@ import {
   returnDelivery,
   findPickup,
   getAdminOrder,
-  storeCanRead,
   getMyOrder,
   listAdminOrders,
   listMyOrders,
@@ -64,11 +63,7 @@ export async function getAdminOrders(_req: Request, res: Response) {
 }
 
 export async function getAdminOrderOne(req: Request, res: Response) {
-  const id = Number(req.params.id);
-  if (res.locals.user!.role === "store_manager" && !(await storeCanRead(id))) {
-    throw new AppError(403, "Accès refusé");
-  }
-  res.json({ data: await getAdminOrder(id) });
+  res.json({ data: await getAdminOrder(Number(req.params.id)) });
 }
 
 export async function getPickupByNumber(_req: Request, res: Response) {

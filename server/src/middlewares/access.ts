@@ -52,7 +52,7 @@ const CONSULTATION: AccessRule[] = [
   ].map((path): AccessRule => ({ method: "GET", path, roles: CLIENT_DESK })),
   { method: "GET", path: "/orders", roles: ORDER_LIST },
   { method: "GET", path: "/deliveries/summary", roles: ORDER_LIST },
-  // Le Magasin n'ouvre qu'une vente du jour ou une réservation à remettre : le contrôleur le vérifie.
+  // Le Magasin lit toutes les commandes (27/12, demande de Mehdi) : il retrouve un client et sa garantie.
   { method: "GET", path: "/orders/:id", roles: CLIENT_DESK },
   // Les commandes d'un client, ouvertes depuis la page Clients.
   { method: "GET", path: "/customers/:id/orders", roles: CLIENT_DESK },

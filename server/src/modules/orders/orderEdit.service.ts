@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import { receivedDevice } from "../exchanges/received.js";
 import { prisma, type Tx } from "../../config/db.js";
 import type { OrderStatus, PaymentMethod } from "../../generated/prisma/client.js";
@@ -290,73 +291,76 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
 // un mouvement négatif du jour, par moyen de paiement ; la trace garde de quoi retrouver la
 // commande (numéro, client, total) puisque la commande elle-même disparaît.
 export async function deleteOrder(id: number, userId: number, now: Date = new Date()) {
-  return prisma.$transaction(async (tx) => {
-    await lockOrder(tx, id);
-    await refuseIfReplacement(tx, id);
-    const order = await tx.order.findUniqueOrThrow({ where: { id }, include: { items: true } });
-    // La reprise d'un échange disparaît avec lui (cascade), sauf si son affaire existe encore dans le
-    // catalogue (en vente, ou déjà vendue) : la supprimer à la place de l'admin serait une surprise.
-    // Une affaire retirée du catalogue ne bloque plus.
-    if (order.type === "exchange") {
-      // Démontée pour pièces (14/12) : les pièces sont au stock et la perte est comptée, l'échange reste.
-      if (await tx.tradeIn.findFirst({ where: { orderId: id, dismantledAt: { not: null } }, select: { id: true } })) {
-        throw new AppError(409, "Une reprise de cet échange a été démontée pour pièces : l'échange ne se supprime plus");
-      }
-      // Plusieurs téléphones repris possibles (30/11) : un seul encore en vente suffit à bloquer.
-      const tradeIns = await tx.tradeIn.findMany({ where: { orderId: id, listedVariantId: { not: null } }, select: { listedVariantId: true } });
-      const stillListed = await tx.productVariant.findFirst({
-        where: { id: { in: tradeIns.map((tradeIn) => tradeIn.listedVariantId!) } },
-        select: { id: true },
-      });
-      if (stillListed) {
-        throw new AppError(
-          409,
-          "Une reprise de cet échange est déjà en vente : retirez l'occasion du catalogue avant de supprimer l'échange",
-        );
-      }
-    }
-    const money = await paidByMethod(tx, id);
-    const refunds = (Object.entries(money.paid) as [PaymentMethod, number][]).filter(([, amount]) => amount !== 0);
-    if (refunds.length > 0 && order.type !== "delivery") {
-      await ensureCashDay(tx, now);
-    }
+  return prisma.$transaction((tx) => deleteOrderIn(tx, id, userId, now));
+}
 
-    if (!STOCK_ALREADY_RETURNED.includes(order.status)) {
-      await restockItems(tx, order.items);
+// La même suppression dans une transaction déjà ouverte : un client s'efface avec toutes ses commandes ou pas du tout.
+export async function deleteOrderIn(tx: Prisma.TransactionClient, id: number, userId: number, now: Date = new Date()) {
+  await lockOrder(tx, id);
+  await refuseIfReplacement(tx, id);
+  const order = await tx.order.findUniqueOrThrow({ where: { id }, include: { items: true } });
+  // La reprise d'un échange disparaît avec lui (cascade), sauf si son affaire existe encore dans le
+  // catalogue (en vente, ou déjà vendue) : la supprimer à la place de l'admin serait une surprise.
+  // Une affaire retirée du catalogue ne bloque plus.
+  if (order.type === "exchange") {
+    // Démontée pour pièces (14/12) : les pièces sont au stock et la perte est comptée, l'échange reste.
+    if (await tx.tradeIn.findFirst({ where: { orderId: id, dismantledAt: { not: null } }, select: { id: true } })) {
+      throw new AppError(409, "Une reprise de cet échange a été démontée pour pièces : l'échange ne se supprime plus");
     }
-    for (const [method, amount] of refunds) {
-      await tx.moneyMovement.create({
-        data: {
-          businessDate: asDay(now),
-          amount: -amount,
-          method,
-          kind: "correction",
-          orderType: order.type,
-          orderId: id,
-          userId,
-          note: `Suppression de la commande n° ${order.reference}`,
-        },
-      });
-    }
-    // La reprise part avec la commande (cascade) : la trace garde l'appareil repris et son prix.
-    const taken = await tx.tradeIn.findMany({ where: { orderId: id }, orderBy: { id: "asc" }, include: { deviceModel: { select: { brand: true, name: true } } } });
-    const takenText = taken.map((tradeIn) => {
-      const { color, options } = receivedDevice(tradeIn);
-      return `, repris : ${[tradeIn.deviceModel.brand, tradeIn.deviceModel.name, color, ...Object.values(options ?? {})].join(" ")} à ${groupThousands(tradeIn.price)} DA`;
+    // Plusieurs téléphones repris possibles (30/11) : un seul encore en vente suffit à bloquer.
+    const tradeIns = await tx.tradeIn.findMany({ where: { orderId: id, listedVariantId: { not: null } }, select: { listedVariantId: true } });
+    const stillListed = await tx.productVariant.findFirst({
+      where: { id: { in: tradeIns.map((tradeIn) => tradeIn.listedVariantId!) } },
+      select: { id: true },
     });
-    await tx.order.delete({ where: { id } });
-    await tx.orderEvent.create({
+    if (stillListed) {
+      throw new AppError(
+        409,
+        "Une reprise de cet échange est déjà en vente : retirez l'occasion du catalogue avant de supprimer l'échange",
+      );
+    }
+  }
+  const money = await paidByMethod(tx, id);
+  const refunds = (Object.entries(money.paid) as [PaymentMethod, number][]).filter(([, amount]) => amount !== 0);
+  if (refunds.length > 0 && order.type !== "delivery") {
+    await ensureCashDay(tx, now);
+  }
+
+  if (!STOCK_ALREADY_RETURNED.includes(order.status)) {
+    await restockItems(tx, order.items);
+  }
+  for (const [method, amount] of refunds) {
+    await tx.moneyMovement.create({
       data: {
-        kind: "deleted",
-        orderId: id,
+        businessDate: asDay(now),
+        amount: -amount,
+        method,
+        kind: "correction",
         orderType: order.type,
-        orderNumber: order.number,
-        reference: order.reference,
+        orderId: id,
         userId,
-        summary: `Commande supprimée : ${order.fullName}, ${groupThousands(order.total)} DA, ${order.items.length} ligne(s)${takenText.join("")}`,
-        amountDelta: -money.total,
+        note: `Suppression de la commande n° ${order.reference}`,
       },
     });
-    return { id, refunded: money.total };
+  }
+  // La reprise part avec la commande (cascade) : la trace garde l'appareil repris et son prix.
+  const taken = await tx.tradeIn.findMany({ where: { orderId: id }, orderBy: { id: "asc" }, include: { deviceModel: { select: { brand: true, name: true } } } });
+  const takenText = taken.map((tradeIn) => {
+    const { color, options } = receivedDevice(tradeIn);
+    return `, repris : ${[tradeIn.deviceModel.brand, tradeIn.deviceModel.name, color, ...Object.values(options ?? {})].join(" ")} à ${groupThousands(tradeIn.price)} DA`;
   });
+  await tx.order.delete({ where: { id } });
+  await tx.orderEvent.create({
+    data: {
+      kind: "deleted",
+      orderId: id,
+      orderType: order.type,
+      orderNumber: order.number,
+      reference: order.reference,
+      userId,
+      summary: `Commande supprimée : ${order.fullName}, ${groupThousands(order.total)} DA, ${order.items.length} ligne(s)${takenText.join("")}`,
+      amountDelta: -money.total,
+    },
+  });
+  return { id, refunded: money.total };
 }

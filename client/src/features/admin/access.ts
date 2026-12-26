@@ -23,7 +23,7 @@ const EDITS: Record<StaffRole, string[]> = {
 // Les pages qu'il regarde sans pouvoir les modifier.
 const CATALOGUE = ["/admin/catalogue", "/admin/produits", "/admin/reprises"];
 const VIEWS: Record<StaffRole, string[]> = {
-  store_manager: ["/admin/catalogue", "/admin/produits", "/admin/pieces"],
+  store_manager: ["/admin/catalogue", "/admin/produits", "/admin/pieces", "/admin/clients"],
   seller: [...CATALOGUE, "/admin/livraisons", "/admin/commandes", "/admin/pieces", "/admin/clients"],
   order_manager: [...CATALOGUE, "/admin/echange", "/admin/reparations", "/admin/pieces", "/admin/clients"],
   technician: ["/admin/pieces"],

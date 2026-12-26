@@ -280,6 +280,11 @@ const ordersApi = api.injectEndpoints({
       query: (params) => ({ url: "/admin/customers", params }),
       providesTags: ["Customers"],
     }),
+    deleteCustomer: build.mutation<{ orders: number }, number>({
+      query: (id) => ({ url: `/admin/customers/${id}`, method: "DELETE" }),
+      transformResponse: data<{ orders: number }>,
+      invalidatesTags: ["Customers", "Orders", "Stats", "Cash", "Products", "History"],
+    }),
     customerOrders: build.query<CustomerOrders, number>({
       query: (id) => `/admin/customers/${id}/orders`,
       transformResponse: data<CustomerOrders>,
@@ -289,6 +294,7 @@ const ordersApi = api.injectEndpoints({
 });
 
 export const {
+  useDeleteCustomerMutation,
   useStatsQuery,
   useAdminOrdersQuery,
   useAdminOrderQuery,

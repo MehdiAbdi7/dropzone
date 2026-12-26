@@ -79,3 +79,21 @@ describe("la liste des clients", () => {
     expect(orders.body.data.orders.map((o: { total: number }) => o.total).sort()).toEqual([200, 300]);
   });
 });
+
+describe("supprimer un client", () => {
+  it("efface le compte et ses commandes, et le Magasin ne peut pas", async () => {
+    const amine = await createUser("customer", "amine@test.dz");
+    await prisma.user.update({ where: { id: amine.id }, data: { phone: "0555123456" } });
+    await order({ userId: amine.id, phone: "0555123456", total: 1000 });
+    await order({ phone: "0555123456", total: 2000 });
+    await order({ phone: "0666000000", total: 3000 });
+
+    const store = await loginAs("store_manager", "magasin@test.dz");
+    await store.agent.delete(`/admin/customers/${amine.id}`).expect(403);
+    const { agent } = await loginAs("admin");
+    const { body } = await agent.delete(`/admin/customers/${amine.id}`).expect(200);
+    expect(body.data).toEqual({ orders: 2 });
+    expect(await prisma.user.count({ where: { id: amine.id } })).toBe(0);
+    expect(await prisma.order.count()).toBe(1);
+  });
+});
