@@ -21,7 +21,7 @@ export default function ImageManager({ product }: { product: AdminProduct }) {
         {product.images.map((image) => (
           <li key={image.id} className="space-y-1">
             <div className="relative aspect-square overflow-hidden rounded-lg bg-surface-2">
-              <ProductImage src={image.url} alt="" sizes="120px" />
+              <ProductImage offline src={image.url} alt="" sizes="120px" />
             </div>
             <button
               type="button"

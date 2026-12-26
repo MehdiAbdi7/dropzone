@@ -10,7 +10,7 @@ export type ViewKind = "day" | "week" | "month" | "year" | "custom";
 export type HistoryView = { kind: ViewKind; anchor: string; from?: string; type: HistoryChannelType | undefined };
 
 const KINDS: ViewKind[] = ["day", "week", "month", "year", "custom"];
-const TYPES: HistoryChannelType[] = ["delivery", "pickup", "in_store", "exchange", "repair"];
+export const TYPES: HistoryChannelType[] = ["delivery", "pickup", "in_store", "exchange", "repair"];
 
 // Un vrai jour « AAAA-MM-JJ » : « 2026-02-30 » a le bon format mais n'existe pas.
 // « 2026-13-01 » a le bon format mais donne une date invalide, dont `toISOString()` lève une

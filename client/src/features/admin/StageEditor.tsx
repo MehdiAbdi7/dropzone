@@ -183,7 +183,7 @@ export default function StageEditor({
                   }`}
                   onClick={() => setSelected(slot)}
                 >
-                  <ProductImage src={src} alt="" sizes="112px" />
+                  <ProductImage offline src={src} alt="" sizes="112px" />
                 </button>
               </li>
             ))}

@@ -76,3 +76,30 @@ describe("la file de lectures", () => {
     expect(seen.sort()).toEqual(["a", "b", "c", "d", "e"]);
   });
 });
+
+describe("les Statistiques et les ventes sans réseau", () => {
+  it("garde Jour, 7 jours, Mois, Année et les canaux", () => {
+    const reads = readsFor("admin", TODAY);
+    for (const read of [
+      "/admin/history?from=2026-12-10&to=2026-12-10&full=true",
+      "/admin/history?from=2026-12-04&to=2026-12-10&full=true",
+      "/admin/history?from=2026-01-01&to=2026-12-31&full=true",
+      "/admin/statistics?from=2026-12-01&to=2026-12-31&type=delivery",
+    ]) expect(reads).toContain(read);
+  });
+  it("ouvre chaque vente listée, ticket et garantie compris", () => {
+    expect(followUps("/admin/history?from=a&to=b", { data: { orders: [{ id: 4 }] } }).reads).toEqual(["/admin/orders/4"]);
+    expect(followUps("/admin/customers/1/orders", { data: { orders: [{ id: 9 }] } }).reads).toEqual(["/admin/orders/9"]);
+  });
+});
+
+describe("la fenêtre de trois jours", () => {
+  it("ne télécharge que les ventes récentes", () => {
+    const orders = [
+      { id: 1, createdAt: "2026-12-07T10:00:00.000Z" },
+      { id: 2, createdAt: "2026-12-08T10:00:00.000Z" },
+      { id: 3, createdAt: "2026-12-01T10:00:00.000Z", saleAt: "2026-12-10T10:00:00.000Z" },
+    ];
+    expect(followUps("/admin/history?from=a&to=b", { data: { orders } }, "2026-12-08").reads).toEqual(["/admin/orders/2", "/admin/orders/3"]);
+  });
+});

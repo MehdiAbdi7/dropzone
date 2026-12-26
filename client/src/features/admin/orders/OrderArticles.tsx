@@ -39,7 +39,7 @@ export function ArticlesCard({ order }: { order: AdminOrder }) {
       {order.items.map((item) => (
         <button key={item.id} type="button" onClick={() => setOpenId(item.id)} className="card flex w-full items-center gap-3.5 p-2.5 pr-4 text-left text-sm">
           <span className="stage-photo size-20">
-            <ProductImage src={item.image ?? null} alt="" sizes="80px" />
+            <ProductImage offline src={item.image ?? null} alt="" sizes="80px" />
           </span>
           <span className="min-w-0 flex-1 space-y-0.5">
             <span className="admin-title block font-display font-bold">
@@ -82,7 +82,7 @@ function ArticleSheet({ item }: { item: Item }) {
     <>
       {item.image ? (
         <div className="stage-photo h-52 w-full">
-          <ProductImage src={item.image} alt={item.name} sizes="500px" />
+          <ProductImage offline src={item.image} alt={item.name} sizes="500px" />
         </div>
       ) : null}
       <dl className="facts">

@@ -107,7 +107,7 @@ export function SeriesList({ category, brandId }: { category: string; brandId: n
             href={vitrineHref({ category, brand: brandId, series: series.id })}
             name={series.name}
             meta={plural(series.modelCount, "modèle")}
-            image={series.coverUrl ? <ProductImage src={series.coverUrl} alt="" sizes="(min-width: 640px) 240px, 45vw" /> : <NoImage />}
+            image={series.coverUrl ? <ProductImage offline src={series.coverUrl} alt="" sizes="(min-width: 640px) 240px, 45vw" /> : <NoImage />}
             edit={<PhotoPencil label={series.name} empty={!series.coverUrl} onPick={(file) => upload({ id: series.id, file })} />}
           />
         ))}
@@ -138,7 +138,7 @@ export function Models({ seriesId, here }: { seriesId: number; here: string }) {
             href={product ? ficheHref(product.id, here) : newHref({ id, name })}
             name={name}
             meta={product ? undefined : <span className="font-semibold text-blue-ink">+ Ajouter au stock</span>}
-            image={product?.image ? <ProductImage src={product.image} alt="" sizes="(min-width: 640px) 240px, 45vw" className="p-1" /> : <NoImage />}
+            image={product?.image ? <ProductImage offline src={product.image} alt="" sizes="(min-width: 640px) 240px, 45vw" className="p-1" /> : <NoImage />}
             edit={product ? <PhotoPencil label={name} empty={!product.image} onPick={(file) => replace({ id: product.id, file })} /> : null}
           />
         ))}
@@ -162,7 +162,7 @@ export function Products({ products, here }: { products: AdminProductRow[]; here
               href={ficheHref(product.id, here)}
               name={product.name}
               meta={missing.length > 0 ? <span className="text-amber">Sans {missing.join(", ")}</span> : undefined}
-              image={<ProductImage src={product.image} alt="" sizes="(min-width: 640px) 240px, 45vw" className="p-1" />}
+              image={<ProductImage offline src={product.image} alt="" sizes="(min-width: 640px) 240px, 45vw" className="p-1" />}
               edit={<PhotoPencil label={product.name} empty={!product.image} onPick={(file) => replace({ id: product.id, file })} />}
             />
           );
@@ -198,7 +198,7 @@ export function Types({ categoryId, category }: { categoryId: number; category: 
             meta={plural(type.productCount, "article")}
             image={
               type.coverUrl ? (
-                <ProductImage src={type.coverUrl} alt="" sizes="(min-width: 640px) 240px, 45vw" />
+                <ProductImage offline src={type.coverUrl} alt="" sizes="(min-width: 640px) 240px, 45vw" />
               ) : (
                 <TypeArt photos={photosOf(type.id)} image={shop.get(type.slug) ?? null} sizes="240px" />
               )

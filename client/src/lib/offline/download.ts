@@ -1,4 +1,6 @@
 import { canAccess, canEdit } from "@/features/admin/access";
+import { TYPES, parseHistoryView, shiftView, viewRange, type HistoryView } from "@/features/admin/history/historyView";
+import { algiersDate } from "@/lib/algiersTime";
 import { periodRange, shiftPeriod } from "@/lib/period";
 import type { Role } from "@/types/api";
 
@@ -33,6 +35,25 @@ const SCREENS = [
 
 export const screensFor = (role: Role): string[] => SCREENS.filter((screen) => canAccess(role, screen));
 
+// Les périodes des Statistiques (26/12) : Jour, 7 jours, Mois et Année, hier et le mois d'avant, et chaque canal sur le mois.
+// Pour chacune, ce que la page demande : la période, celle d'avant (les écarts) et les graphiques.
+function statisticsReads(today: string): string[] {
+  const month = parseHistoryView({ get: () => null }, today);
+  const day = { ...month, kind: "day" as const };
+  const views: HistoryView[] = [day, shiftView(day, -1), { ...month, kind: "week" }, { ...month, kind: "year" }, month, shiftView(month, -1)];
+  views.push(...TYPES.map((type) => ({ ...month, type })));
+  return views.flatMap((view) => {
+    const tab = view.type ? `&type=${view.type}` : "";
+    const range = ({ from, to }: { from: string; to: string }) => `from=${from}&to=${to}`;
+    const shown = viewRange(view);
+    return [
+      `/admin/history?${range(shown)}&full=true${tab}`,
+      `/admin/history?${range(viewRange(shiftView(view, -1)))}${tab}`,
+      `/admin/statistics?${range(shown)}${tab}`,
+    ];
+  });
+}
+
 // Les commandes, les réparations, la caisse du jour et le sélecteur de produits ont leur propre tournée (catalog.ts) :
 // ici, seulement ce que les autres écrans demandent. `today` : « AAAA-MM-JJ », l'heure d'Alger.
 export function readsFor(role: Role, today: string): string[] {
@@ -42,7 +63,6 @@ export function readsFor(role: Role, today: string): string[] {
   };
   const month = periodRange("month", today);
   const before = periodRange("month", shiftPeriod("month", today, -1));
-  const history = (range: { from: string; to: string }) => `/admin/history?from=${range.from}&to=${range.to}`;
 
   // La barre du haut.
   reads.push("/store/online-orders");
@@ -53,8 +73,7 @@ export function readsFor(role: Role, today: string): string[] {
   // La vente (formulaire de commande).
   when(canEdit(role, "/admin/vente"), "/store/hours", "/store/reservation");
   when(canAccess(role, "/admin/clients"), "/admin/customers?page=1");
-  // Le mois en cours et le précédent : la page compare les deux.
-  when(canAccess(role, "/admin/statistiques"), `${history(month)}&full=true`, history(before), `/admin/statistics?from=${month.from}&to=${month.to}`);
+  when(canAccess(role, "/admin/statistiques"), ...statisticsReads(today));
   // L'export des ventes (Excel, A4) lit les articles vendus de la période.
   when(canAccess(role, "/admin/statistiques"), ...[month, before].map((range) => `/admin/statistics/sales?from=${range.from}&to=${range.to}`));
   when(canAccess(role, "/admin/catalogue"), "/admin/catalog", "/admin/catalog/sheet");
@@ -73,7 +92,7 @@ export function readsFor(role: Role, today: string): string[] {
   // Les reprises et leurs couleurs : le technicien les voit sans avoir le catalogue (warmCatalog les prend pour les autres).
   when(canAccess(role, "/admin/reprises"), "/admin/trade-ins?status=pending", "/colors");
   when(role === "admin", "/stage", "/admin/accounts", "/admin/store/reservation");
-  return reads;
+  return [...new Set(reads)];
 }
 
 type Followed = { reads: string[]; screens: string[]; photos: string[] };
@@ -90,7 +109,8 @@ function nextPage(url: string, { page, pages }: Listed["pagination"]): string[] 
 }
 
 // Ce qu'une réponse fait découvrir : la page suivante, les fiches, les niveaux du catalogue et leurs photos.
-export function followUps(url: string, body: unknown): Followed {
+// `since` (« AAAA-MM-JJ ») : les ventes plus anciennes ne sont pas téléchargées une par une.
+export function followUps(url: string, body: unknown, since = ""): Followed {
   const found: Followed = { reads: [], screens: [], photos: [] };
   const path = url.split("?")[0];
   const level = (ids: Ids, read: (id: number) => string, screen: (id: number) => string) => {
@@ -106,9 +126,25 @@ export function followUps(url: string, body: unknown): Followed {
     level(list.data, (id) => `/admin/products/${id}`, (id) => `/admin/produits/${id}`);
     for (const { image } of list.data) if (image) found.photos.push(image);
   } else if (/^\/admin\/products\/\d+$/.test(path)) {
-    // La fiche : les couleurs et les photos de son modèle (« Couleurs et photos » restait sur « Chargement… »).
-    const model = (body as { data: { deviceModel: { id: number } | null } }).data.deviceModel;
-    if (model) found.reads.push(`/admin/models/${model.id}/colors`);
+    // La fiche : ses photos, et les couleurs de son modèle (« Couleurs et photos » restait sur « Chargement… »).
+    const { deviceModel, images = [] } = (body as { data: { deviceModel: { id: number } | null; images?: { url: string }[] } }).data;
+    if (deviceModel) found.reads.push(`/admin/models/${deviceModel.id}/colors`);
+    found.photos.push(...images.map((image) => image.url));
+  } else if (/^\/admin\/models\/\d+\/colors$/.test(path)) {
+    const { colors = [] } = (body as { data: { colors?: { photoUrl: string | null }[] } }).data;
+    for (const { photoUrl } of colors ?? []) if (photoUrl) found.photos.push(photoUrl);
+  } else if (path === "/admin/history" || /^\/admin\/customers\/-?\d+\/orders$/.test(path)) {
+    // Les ventes des derniers jours s'ouvrent : leur fenêtre porte le ticket et la garantie. Au-delà, il faut du réseau
+    // (26/12, demande de Mehdi : un téléchargement court). Les commandes en cours sont gardées à part (catalog.ts).
+    const { orders = [] } = (body as { data: { orders?: { id: number; createdAt?: string; saleAt?: string | null }[] } }).data;
+    const recent = orders.filter(({ saleAt, createdAt }) => {
+      const sold = saleAt ?? createdAt;
+      return !sold || algiersDate(new Date(sold)) >= since;
+    });
+    found.reads.push(...recent.map(({ id }) => `/admin/orders/${id}`));
+  } else if (/^\/admin\/orders\/\d+$/.test(path)) {
+    const { items = [] } = (body as { data: { items?: { image?: string | null }[] } }).data;
+    for (const { image } of items) if (image) found.photos.push(image);
   } else if (path === "/admin/trade-ins") {
     // Chaque reprise en attente propose les couleurs de son modèle.
     for (const { deviceModel } of (body as { data: { deviceModel: { id: number } | null }[] }).data) {
