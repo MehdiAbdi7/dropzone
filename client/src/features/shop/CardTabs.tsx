@@ -6,15 +6,11 @@ import { wrapIndex } from "./colorViewerRules";
 
 export type CardTab = {
   label: string;
-  // Un nom plus court pour un téléphone, quand le vrai est long.
-  short?: string;
-  // Sur téléphone et tablette, pas d'onglet : le contenu suit directement les autres (26/12, demande de Mehdi, pour la livraison).
-  follows?: boolean;
   content: ReactNode;
 };
 
-// Les détails d'une fiche en onglets (26/12, demande de Mehdi : « un truc pro » à la place d'un long tableau qui faisait défiler),
-// avec la pastille qui glisse des derniers arrivages. Les panneaux cachés restent dans la page (CSS) : un lecteur d'écran les relie à
+// Les détails d'une fiche : en onglets sur ordinateur (26/12, demande de Mehdi), avec la pastille qui glisse des derniers
+// arrivages ; sur téléphone et tablette debout, aucun onglet, tout se suit sur une page, chaque partie sous son titre. Les panneaux cachés restent dans la page (CSS) : un lecteur d'écran les relie à
 // leur onglet, et la recherche Google lit toute la fiche.
 export default function CardTabs({ tabs }: { tabs: CardTab[] }) {
   const id = useId();
@@ -22,8 +18,6 @@ export default function CardTabs({ tabs }: { tabs: CardTab[] }) {
   const [picked, setPicked] = useState(labels[0]);
   // Un autre appareil peut ne pas avoir l'onglet choisi : on revient au premier.
   const chosen = labels.includes(picked) ? picked : labels[0];
-  // Un seul onglet resterait sur téléphone : pas de choix à faire, son nom devient un titre.
-  const single = tabs.filter((tab) => !tab.follows).length === 1;
   const { direction, row, pill } = useTabSwitch(labels, chosen);
 
   // Les flèches passent d'un onglet à l'autre, comme le veut la norme d'accessibilité des onglets.
@@ -37,10 +31,10 @@ export default function CardTabs({ tabs }: { tabs: CardTab[] }) {
   }
 
   return (
-    <div className="card-tabs" data-single={single ? "" : undefined}>
+    <div className="card-tabs">
       <div ref={row} role="tablist" aria-label="Détails de l'appareil" className="segmented arrival-tabs">
         <span ref={pill} className="arrival-pill" aria-hidden="true" />
-        {tabs.map(({ label, short, follows }, index) => (
+        {tabs.map(({ label }, index) => (
           <button
             key={label}
             type="button"
@@ -48,34 +42,25 @@ export default function CardTabs({ tabs }: { tabs: CardTab[] }) {
             id={`${id}-tab-${index}`}
             aria-controls={`${id}-panel-${index}`}
             aria-selected={label === chosen}
-            data-follows={follows ? "" : undefined}
             tabIndex={label === chosen ? 0 : -1}
             onClick={() => setPicked(label)}
             onKeyDown={onKeyDown}
           >
-            {short ? (
-              <>
-                <span className="sm:hidden">{short}</span>
-                <span className="max-sm:hidden">{label}</span>
-              </>
-            ) : (
-              label
-            )}
+            {label}
           </button>
         ))}
       </div>
       <div className="card-tabs-panels" style={{ "--from": direction } as CSSProperties}>
-        {tabs.map(({ label, follows, content }, index) => (
+        {tabs.map(({ label, content }, index) => (
           <div
             key={label}
             role="tabpanel"
             id={`${id}-panel-${index}`}
             aria-labelledby={`${id}-tab-${index}`}
             data-shown={label === chosen ? "" : undefined}
-            data-follows={follows ? "" : undefined}
           >
-            {/* Seulement sur téléphone et tablette, quand le nom n'est plus dans les onglets (card-tabs.css). */}
-            {follows || single ? <h3>{label}</h3> : null}
+            {/* Seulement sur téléphone et tablette, où il n'y a plus d'onglets (card-tabs.css). */}
+            <h3>{label}</h3>
             {content}
           </div>
         ))}

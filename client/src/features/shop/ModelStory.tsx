@@ -10,11 +10,14 @@ export default function ModelStory({ product, condition }: { product: ProductDet
   const points = highlights(modelSpecs(product, condition === "new"));
   return (
     <section aria-labelledby="model-story" className="model-story card neon-deco space-y-4 p-4 lg:p-6">
-      <div className="space-y-2">
-        <h2 id="model-story" className="text-xl lg:text-2xl">
-          {product.name}, en bref
+      {/* Trois niveaux bien distincts (26/12, « le titre et le texte se ressemblent ») : « En bref » en petit bleu, le nom en grand,
+          la présentation en gris plus fin. */}
+      <div>
+        <h2 id="model-story">
+          <span className="model-story-kicker">En bref</span>
+          {product.name}
         </h2>
-        <p className="max-w-3xl leading-relaxed lg:text-lg">{presentation(product.description)}</p>
+        <p className="model-story-text">{presentation(product.description)}</p>
       </div>
       {points.length > 0 ? <FactSheet groups={[{ title: "", rows: points }]} /> : null}
     </section>

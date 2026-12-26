@@ -269,6 +269,14 @@
     }
   }
 
+  /* Tablette : le cadre garde les proportions du téléphone, sinon le produit cachait ses néons (26/12). */
+  @media (min-width: 768px) and (orientation: portrait) {
+    .viewer .viewer-cols .viewer-left .viewer-frame {
+      height: auto;
+      aspect-ratio: 1.3;
+    }
+  }
+
   .viewer-name {
     margin-top: 6px;
     font-family: var(--font-display);
@@ -548,12 +556,12 @@
     /* La carte porte toutes les caractéristiques (05/12, demande de Mehdi) : sa colonne devient la plus large, et le bloc
        reste entier à l'arrivée. Sur une fenêtre basse, les lignes défilent dans la carte et le bouton d'achat reste visible
        (23.5rem : tout ce qu'il y a au-dessus et au-dessous de la carte). */
-    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) {
+    .viewer:has(.viewer-offers) .viewer-cols {
       grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     }
     /* Écran large (18/12) : la carte prend plus de place, pour que ses deux colonnes et ses blocs respirent. */
     @media (min-width: 1280px) {
-      .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) {
+      .viewer:has(.viewer-offers) .viewer-cols {
         grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
       }
     }
@@ -596,7 +604,7 @@
     .viewer:has(.viewer-offers) .poster-headline {
       font-size: 2.1rem;
     }
-    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
+    .viewer:has(.viewer-offers) .viewer-cols article.card {
       max-height: max(15rem, calc(100svh - 20rem));
     }
     /* PC et tablettes (19/12) : le nom garde sa place, l'état dessous. Ce sont les deux blocs (photo et fiche) qui
@@ -628,7 +636,7 @@
   /* Écran large (18/12, « ça dépasse ») : la fiche a toute la hauteur de sa colonne (23/12 : plus de lien « Changer de couleur »
      au-dessus d'elle), et tout tient dans l'écran. */
   @media (min-width: 1280px) {
-    .viewer:has(.viewer-offers) .viewer-cols:not([data-variants]) article.card {
+    .viewer:has(.viewer-offers) .viewer-cols article.card {
       max-height: max(15rem, calc(100svh - 21rem));
     }
   }
@@ -737,10 +745,6 @@
   @media (max-width: 767px) {
     .viewer:has(.viewer-cols[data-variants]) {
       --viewer-photo-h: 16rem;
-    }
-    /* Une occasion a ses pastilles d'état en plus : la photo rend cette hauteur, pour que le prix reste à l'écran à l'arrivée. */
-    .viewer:has(.viewer-cols[data-variants] .condition-pills) {
-      --viewer-photo-h: 14rem;
     }
   }
   /* Ordinateur : la photo est le sujet (05/12, capture de Mehdi : le PC était minuscule). Elle prend toute la largeur de sa
@@ -881,23 +885,30 @@
   .viewer.viewer.viewer:has(.viewer-offers) .viewer-left:has(.viewer-media) .viewer-frame {
     height: clamp(10rem, calc(100svh - 29.75rem), 30rem);
   }
-  /* Un PC ou une tablette : sa photo est large et basse, posée en bas du cadre. Un cadre aussi haut que le bloc laissait tout le
-     vide au-dessus et le socle collé en bas : sa hauteur suit sa largeur, et le bloc le centre. */
-  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols[data-variants] .viewer-left .viewer-frame {
+  /* Le téléphone et ses néons comme sur mobile (26/12, « les néons derrière la photo ne sont pas bien mis ») : le cadre étroit
+     bridait le dessin à la largeur de l'appareil, les traits se cachaient derrière lui. Le cadre prend toute la colonne, et le
+     dessin suit sa hauteur avec les proportions du téléphone (utilities.css). Un PC ou une tablette aussi : sa photo large
+     ne dépasse plus le socle. */
+  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols .viewer-left .viewer-frame {
     width: 100%;
     height: auto;
-    max-height: calc(100svh - 20.5rem);
-    aspect-ratio: 1.12;
+    max-height: clamp(17rem, calc(100svh - 21rem), 36rem);
+    aspect-ratio: 1.2;
   }
-  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols[data-variants] .viewer-left:has(.viewer-media) .viewer-frame {
-    max-height: calc(100svh - 29.75rem);
+  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols .viewer-left:has(.viewer-media) .viewer-frame {
+    max-height: clamp(10rem, calc(100svh - 29.75rem), 30rem);
   }
-  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols[data-variants] .viewer-layer img {
-    padding-inline: 1.5rem;
+  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols .viewer-frame > *,
+  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols .viewer-frame .viewer-layer img {
+    --neon-w: min(84cqw, 108cqh);
   }
-  /* Les pointes des néons restent dans le bloc de la photo. */
-  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols[data-variants] .viewer-neon {
-    width: calc(var(--neon-w) * 0.9);
+  /* Un PC ou une tablette, large : un peu plus que le socle, sinon il paraît petit (26/12). Les traits restent visibles autour. */
+  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols[data-variants] .viewer-frame.viewer-frame .viewer-layer img {
+    padding-inline: max(8px, calc((100cqw - var(--stand) * 1.06) / 2));
+  }
+  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols .viewer-frame .viewer-layer::before {
+    --stand: calc(min(84cqw, 108cqh) * 0.82);
+    bottom: calc(8px + min(84cqw, 108cqh) * 0.05 + var(--plinth-h) * 0.7);
   }
   /* La fiche remplit la hauteur à côté de la photo (26/12, « le bloc est devenu minuscule ») ; ses onglets
      prennent toute la place (card-tabs.css), les boutons sont calés en bas. */

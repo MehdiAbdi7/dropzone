@@ -31,18 +31,18 @@
   .card-tabs-panels h3 {
     display: none;
   }
-  /* Téléphone, et tablette debout : on défile de toute façon, la livraison suit la fiche au lieu d'attendre dans un onglet. */
+  /* Téléphone, et tablette debout : aucun onglet (26/12, demande de Mehdi), tout se suit sur une page. */
   @media (max-width: 1023px), (orientation: portrait) {
-    .card-tabs[data-single] > .segmented,
-    .card-tabs > .segmented > [data-follows] {
+    .card-tabs {
+      grid-template-rows: auto;
+    }
+    .card-tabs > .segmented {
       display: none;
     }
-    .card-tabs-panels > [data-follows],
-    /* L'onglet choisi vient de disparaître (une tablette qu'on redresse) : le premier reprend la place. */
-    .card-tabs-panels:has(> [data-follows][data-shown]) > :first-child {
+    .card-tabs-panels > * {
       display: grid;
     }
-    .card-tabs-panels > :not(:first-child)[data-follows] {
+    .card-tabs-panels > :not(:first-child) {
       margin-top: 22px;
       border-top: 1px solid color-mix(in srgb, var(--blue) 24%, var(--line));
       padding-top: 18px;
@@ -53,6 +53,134 @@
       font-size: 1.125rem;
       line-height: 1.25;
     }
+  }
+
+  /* Les caractéristiques à la façon des cases de l'état, sur tous les écrans (26/12, capture et demande de Mehdi) : l'icône dans
+     son rond à gauche, le nom et la valeur à côté ; un filet prolonge le titre de chaque famille. */
+  .card-tabs .fact-groups {
+    gap: 24px;
+  }
+  .card-tabs .fact-groups h4 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .card-tabs .fact-groups h4::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: color-mix(in srgb, var(--blue) 28%, var(--line));
+  }
+  .card-tabs .fact-groups dl {
+    gap: 16px 10px;
+  }
+  .card-tabs .fact-groups dl > div {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 10px;
+    align-content: start;
+    line-height: 1.3;
+  }
+  .card-tabs .fact-groups dt {
+    display: contents;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+  }
+  .card-tabs .fact-groups dt svg {
+    box-sizing: border-box;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 9px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--blue) 14%, transparent);
+    color: var(--blue-ink);
+  }
+  .card-tabs .fact-groups dd {
+    grid-column: 2;
+    margin-top: 2px;
+    font-size: 0.875rem;
+  }
+
+  /* « En bref », sous la fiche (26/12, captures de Mehdi : un texte et trois lignes perdues dans un grand bloc) : un filet sous la
+     présentation, puis une tuile par point fort, qui se partagent toute la largeur. */
+  .model-story h2 {
+    font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+    font-weight: 800;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .model-story-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    color: var(--blue-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  /* Un trait aux couleurs du logo devant « En bref ». */
+  .model-story-kicker::before {
+    content: "";
+    width: 28px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--brand-blue), var(--brand-red));
+  }
+  .model-story-text {
+    max-width: 48rem;
+    margin-top: 10px;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+  .model-story .fact-sheet {
+    border-top: 1px solid color-mix(in srgb, var(--blue) 28%, var(--line));
+    padding-top: 16px;
+  }
+  .model-story .fact-groups dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 10px;
+  }
+  .model-story .fact-groups dl > div {
+    display: grid;
+    grid-column: auto;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 12px;
+    align-content: center;
+    padding: 12px 14px;
+    border: 1px solid color-mix(in srgb, var(--blue) 22%, var(--line));
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--ink) 3%, transparent);
+    line-height: 1.3;
+  }
+  .model-story .fact-groups dt {
+    display: contents;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+  }
+  .model-story .fact-groups dt svg {
+    box-sizing: border-box;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 10px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--blue) 14%, transparent);
+    color: var(--blue-ink);
+  }
+  .model-story .fact-groups dd {
+    grid-column: 2;
+    margin-top: 2px;
   }
 
   /* L'essentiel en grand, un filet aux couleurs de la marque, puis les familles. Rien autour de chaque chose (26/12, remarque de
@@ -221,26 +349,153 @@
   }
   @media (min-width: 640px) {
     .state-sheet {
-      grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-rows: minmax(0, 1fr);
     }
+  }
+  /* Un seul bloc : le schéma et ce qu'il montre (26/12, demande de Mehdi). Un fond uni, sans reflet, avec les traits
+     néon dans les coins et le filet aux couleurs de la marque en bas. */
+  .state-board {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid color-mix(in srgb, var(--blue) 38%, var(--line));
+    border-radius: 16px;
+    background:
+      linear-gradient(90deg, transparent 4%, var(--blue) 30%, var(--red) 70%, transparent 96%) 50% 100% / 100% 2px no-repeat,
+      var(--neon-lines-left) left top / 4.5rem auto no-repeat,
+      var(--neon-lines-right) right bottom / 4.5rem auto no-repeat,
+      color-mix(in srgb, var(--ink) 3%, var(--surface));
+  }
+  .state-summary {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  /* Ce qu'il y a sur cet appareil, juste sous le schéma (26/12, demandes de Mehdi) : quatre cases pareilles en deux colonnes,
+     la batterie et les trois lignes, chacune « icône à gauche, nom et valeur à côté ». Toujours à la même place : d'un appareil à
+     l'autre, la différence saute aux yeux. */
+  .state-summary {
+    --tile: 2.25rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 18px 10px;
+  }
+  /* Les blocs de la batterie et de la liste s'effacent : leurs quatre cases se rangent dans la même grille. */
+  .state-summary > .fact-sheet,
+  .state-summary .fact-keys,
+  .state-list {
+    display: contents;
+  }
+  .state-summary.state-summary .fact-keys > div,
+  .state-list > div {
+    grid-column: auto;
+    line-height: 1.25;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: var(--tile) minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    column-gap: 8px;
+    border: 0;
+    padding: 0;
+    text-align: start;
+  }
+  .state-summary.state-summary.state-summary .fact-keys dd:not(.fact-detail),
+  .state-list dt {
+    display: contents;
+  }
+  .state-summary.state-summary.state-summary .fact-icon,
+  .state-list dt svg {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: var(--tile);
+    height: var(--tile);
+    margin: 0;
+  }
+  /* La batterie a son rond, vert comme sa jauge. */
+  .state-summary.state-summary.state-summary .fact-icon {
+    display: grid;
+    background: color-mix(in srgb, var(--green) 18%, transparent);
+    color: var(--green);
+  }
+  .state-summary.state-summary.state-summary .fact-icon svg {
+    width: 56%;
+  }
+  /* Les trois autres : le même rond, chacun à sa couleur, celle du schéma. */
+  .state-list dt svg {
+    box-sizing: border-box;
+    padding: calc(var(--tile) * 0.25);
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    color: var(--blue-ink);
+  }
+  .state-list [data-tone="defect"] dt svg {
+    color: var(--gold);
+  }
+  .state-list [data-tone="limit"] dt svg {
+    color: var(--red);
+  }
+  .state-list dt,
+  .state-summary .fact-keys dt {
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+  .state-summary .fact-keys dt {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+  .state-summary .fact-keys dd > div {
+    grid-column: 2;
+    grid-row: 2;
+    max-width: 8rem;
+  }
+  .state-summary .fact-keys [role="meter"] {
+    width: 100%;
+  }
+  .state-summary .fact-keys .fact-detail {
+    grid-column: 2;
+    text-align: start;
+  }
+  @media (max-width: 429px) {
+    .state-summary {
+      --tile: 2rem;
+      column-gap: 6px;
+    }
+    /* La place du trait néon du coin, sous la dernière case. */
+    .state-board {
+      padding-inline: 8px;
+      padding-bottom: 22px;
+    }
+    .state-summary .fact-keys > div,
+    .state-list > div {
+      column-gap: 6px;
+    }
+    .state-list dt,
+    .state-summary .fact-keys dt {
+      font-size: 0.6875rem;
+    }
+  }
+  .state-list dd {
+    grid-column: 2;
+    margin-top: 2px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: break-word;
   }
   .state-grade {
     display: none;
   }
-  /* Un fond uni, éclairé d'en bas comme le socle de la photo : l'appareil en gris dessus, et une seule chose en couleur, ce qui a été
-     changé ou abîmé (26/12, remarque de Mehdi : sur des carreaux et des traits bleus, la pièce changée ne se voyait pas). */
   .state-scan {
     display: grid;
     place-items: center;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background:
-      linear-gradient(90deg, transparent 8%, var(--blue) 32%, var(--red) 68%, transparent 92%) 50% 100% / 100% 2px no-repeat,
-      radial-gradient(46% 34% at 32% 104%, color-mix(in srgb, var(--blue) 26%, transparent), transparent),
-      radial-gradient(46% 34% at 68% 104%, color-mix(in srgb, var(--red) 22%, transparent), transparent),
-      color-mix(in srgb, var(--ink) 3%, var(--surface));
+    padding-block: 2px;
   }
   /* Les traits de l'appareil : du gris, assez clair pour se détacher du fond dans les deux thèmes. */
   .state-scan [stroke="var(--ink-muted)"] {
@@ -278,8 +533,46 @@
     .viewer-offers header > fieldset {
       justify-content: center;
     }
+    /* La fiche est large et basse : le dessin et sa liste côte à côte dans le même bloc, pour qu'il reste grand (26/12,
+       remarque de Mehdi), puis la garantie et les papiers sur une rangée. */
     .viewer-offers .state-sheet {
-      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 18px;
+    }
+    .viewer-offers .state-board {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(9rem, 1fr);
+      align-content: stretch;
+      min-height: 0;
+    }
+    /* Deux moitiés égales : le dessin, puis les quatre cases (26/12, capture de Mehdi : le bloc penchait à gauche). */
+    .viewer-offers .state-summary {
+      --tile: 2.75rem;
+      align-content: center;
+      align-self: stretch;
+      gap: clamp(16px, 4svh, 36px) 16px;
+      border-top: 0;
+      border-inline-start: 1px solid var(--line);
+      padding: 0 0 0 24px;
+    }
+    .viewer-offers .state-summary .fact-keys > div,
+    .viewer-offers .state-list > div {
+      column-gap: 12px;
+    }
+    .viewer-offers .state-list dt,
+    .viewer-offers .state-summary .fact-keys dt {
+      font-size: 0.8125rem;
+    }
+    .viewer-offers .state-sheet > .fact-sheet .fact-groups dl {
+      grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+      gap: 14px 24px;
+    }
+    .viewer-offers .state-sheet > .fact-sheet {
+      padding: 0 6px 6px;
+    }
+    .viewer-offers .state-sheet > .fact-sheet .fact-groups dl > div {
+      grid-column: auto;
     }
     .viewer-offers .state-scan {
       /* La taille du dessin suit la case, sans jamais la faire grandir. */
@@ -296,7 +589,7 @@
       --air: clamp(0px, calc((100svh - 46rem) * 0.07), 18px);
     }
     /* À côté du schéma, au milieu de sa hauteur. */
-    .viewer-offers .state-sheet .fact-sheet {
+    .viewer-offers .state-sheet > .fact-sheet {
       align-content: center;
     }
     .viewer-offers .fact-keys dd {
@@ -342,13 +635,6 @@
       font-size: calc(0.9375rem + var(--air) * 0.08);
     }
     /* « En bref », sous la fiche : ses quatre points forts sur une ligne. */
-    .model-story .fact-groups dl {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 24px;
-    }
-    .model-story .fact-groups dl > div {
-      grid-column: auto;
-    }
     .state-grade {
       display: block;
       position: absolute;

@@ -178,11 +178,22 @@
       }
     }
   }
-  /* Au téléphone et à la tablette, le néon du coin passait derrière le logo : il ne reste que celui du bas, comme sur les cartes qui
-     ont déjà des néons (19/12). */
+  /* Au téléphone et à la tablette aussi, les deux coins (26/12, « il manque la déco en haut à gauche ») : plus petits, ils restent
+     au bord, derrière le logo sans le gêner. Le bloc des filtres a les mêmes, dessinés dans son fond (un calque `neon-deco`
+     enfermerait ses listes). */
   @media (max-width: 1023px) {
-    .parade-frame:has(> ul > :is([data-state="here"], [data-state="enters"]) .moment-head[data-brand])::after {
-      background: var(--neon-lines-right) right bottom / min(65%, 11.25rem) auto no-repeat;
+    .shop-panel .parade-frame::after {
+      background-size:
+        4.5rem auto,
+        4.5rem auto,
+        auto,
+        auto;
+    }
+    .shop-panel .filters-bar.filter-capsule {
+      background:
+        var(--neon-lines-left) left top / 3.5rem auto no-repeat,
+        var(--neon-lines-right) right bottom / 3.5rem auto no-repeat,
+        color-mix(in srgb, var(--surface) 90%, transparent);
     }
   }
   /* Sur ordinateur, les deux coins (26/12, demande de Mehdi), à la taille de ceux des filtres : ils s'arrêtent avant le logo. */
