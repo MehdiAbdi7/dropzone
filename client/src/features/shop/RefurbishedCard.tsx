@@ -157,10 +157,10 @@ export default function RefurbishedCard({
     typeof variant.batteryHealth === "number"
       ? [{ label: "Santé batterie", value: <BatteryGauge value={variant.batteryHealth} bare />, detail: cycles ? `${cycles} cycles de charge` : undefined }]
       : [];
-  // Plus bas : la garantie, le mot du gérant, puis les papiers.
+  // Plus bas : la garantie, les papiers, puis le mot du gérant : souvent long, il ne bouscule pas les autres en dernier.
   const stateRows: FactRow[] = papers.filter(([label]) => label === "Garantie");
-  if (details) stateRows.push(["Le mot du magasin", details]);
   stateRows.push(...papers.filter(([label]) => label !== "Garantie"));
+  if (details) stateRows.push(["Le mot du magasin", details]);
   const tabs = [
     {
       label: "État et garantie",

@@ -158,8 +158,8 @@
     .viewer-offers .state-sheet > .fact-sheet .fact-groups dl {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 6px 12px;
+      /* Alignés à gauche : écartés jusqu'aux bords, une deuxième ligne envoyait la référence seule à droite. */
+      gap: 6px 28px;
     }
     .viewer-offers .state-sheet > .fact-sheet .fact-groups dl > div {
       display: flex;
