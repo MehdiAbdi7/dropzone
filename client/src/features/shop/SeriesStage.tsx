@@ -120,7 +120,7 @@ export default function SeriesStage({
   // Animations réduites : simple fondu, sans onde.
   function show(one: StageItem, thumb: HTMLElement) {
     if (!active) return;
-    // Déjà en grand : on clique le vrai lien, pour garder la transition de page (ShopPageTransition n'écoute que les liens).
+    // Déjà en grand : on clique le vrai lien, pour garder la transition de page (PageLoader n’écoute que les liens).
     if (one === active) {
       big.current?.click();
       return;

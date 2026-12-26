@@ -21,7 +21,7 @@ const others = [{ name: "Inconnu", slug: "inconnu", image: null, newFrom: null, 
 const all = allDevices(groups, []);
 const names = (list: { name: string }[]) => list.map((one) => one.name);
 const lines = (options: { label: string; detail: string }[]) => options.map((option) => [option.label, option.detail]);
-const none = { ...NO_NEED, brand: null as string | null };
+const none = { ...NO_NEED, available: false, brand: null as string | null };
 const usages = (search: Parameters<typeof usageCounts>[1]) => usageCounts(all, search).map(({ short, count }) => [short, count]);
 
 describe("la recherche par usage et budget", () => {
@@ -74,8 +74,8 @@ describe("neuf scellé, occasion ou les deux", () => {
   });
 
   it("s'écrit dans l'adresse", () => {
-    expect(searchQuery({ ...none, condition: "refurbished", usage: "gaming", budget: { min: null, max: 80_000 } })).toBe("etat=occasion&usage=gaming&max=80000");
-    expect(searchQuery(none)).toBe("");
+    expect(searchQuery({ ...NO_NEED, condition: "refurbished", usage: "gaming", budget: { min: null, max: 80_000 } })).toBe("etat=occasion&usage=gaming&max=80000");
+    expect(searchQuery(NO_NEED)).toBe("");
     expect([conditionFrom("neuf"), conditionFrom("occasion"), conditionFrom("tous"), conditionFrom("autre"), conditionFrom(null)]).toEqual(["new", "refurbished", null, null, null]);
   });
 
@@ -217,13 +217,13 @@ describe("l'ordre des résultats", () => {
   });
 
   it("s'écrit dans l'adresse", () => {
-    expect(searchQuery({ ...none, usage: "gaming", order: "price-desc" })).toBe("usage=gaming&tri=decroissant");
-    expect(searchQuery({ ...none, usage: "gaming", order: "name" })).toBe("usage=gaming&tri=a-z");
-    expect(searchQuery({ ...none, order: "name-desc" })).toBe("tri=z-a");
+    expect(searchQuery({ ...NO_NEED, usage: "gaming", order: "price-desc" })).toBe("usage=gaming&tri=decroissant");
+    expect(searchQuery({ ...NO_NEED, usage: "gaming", order: "name" })).toBe("usage=gaming&tri=a-z");
+    expect(searchQuery({ ...NO_NEED, order: "name-desc" })).toBe("tri=z-a");
   });
 
   it("toute la recherche se relit dans son adresse ; une adresse sans filtre (une autre catégorie) repart de zéro", () => {
-    const need = { condition: "refurbished" as const, usage: "gaming", budget: { min: 100_000, max: 200_000 }, series: "Pavilion", order: "name" as const };
+    const need = { condition: "refurbished" as const, usage: "gaming", budget: { min: 100_000, max: 200_000 }, series: "Pavilion", order: "name" as const, available: true };
     expect(needFrom(new URLSearchParams(searchQuery(need, 3)))).toEqual(need);
     expect(searchQuery(need, 3)).toContain("page=3");
     expect(searchQuery(need)).not.toContain("page");
@@ -360,5 +360,25 @@ describe("un modèle qu'on n'a plus (la Boutique est aussi une vitrine)", () => 
 
   it("compte aussi un produit sans marque", () => {
     expect(names(findDevices(allDevices([], [{ ...others[0], refurbishedFrom: null }]), none))).toEqual(["Inconnu"]);
+  });
+});
+
+describe("le bouton « Dispo » (26/12)", () => {
+  const devices = [
+    { name: "En stock", slug: "en-stock", image: null, brand: "a", series: null, maker: null, offers: [{ condition: "new" as const, price: 10, options: {} }] },
+    { name: "Épuisé", slug: "epuise", image: null, brand: "a", series: null, maker: null, offers: [] },
+  ];
+  const names = (available: boolean) => findDevices(devices, { ...NO_NEED, brand: null, available }).map((device) => device.name);
+
+  it("est allumé d'office : seuls les appareils en stock", () => {
+    expect(needFrom(new URLSearchParams()).available).toBe(true);
+    expect(names(true)).toEqual(["En stock"]);
+  });
+
+  it("éteint, tout se voit, et l'adresse le garde", () => {
+    expect(names(false)).toEqual(["En stock", "Épuisé"]);
+    expect(searchQuery({ ...NO_NEED, available: false })).toBe("dispo=0");
+    expect(needFrom(new URLSearchParams("dispo=0")).available).toBe(false);
+    expect(searchQuery(NO_NEED)).toBe("");
   });
 });

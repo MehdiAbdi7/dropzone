@@ -9,6 +9,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { DialogFooter } from "@/components/ui/DialogFooter";
 import { GridIcon, ImageIcon, ListIcon, PackageIcon, PlusIcon, SearchIcon, TrashIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
+import AvailableToggle from "@/features/shop/AvailableToggle";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery, useDeleteProductMutation, type AdminProductFilters, type AdminProductRow } from "@/features/admin/api/productsApi";
@@ -16,6 +17,7 @@ import StockExportButton from "@/features/admin/catalog/export/StockExportButton
 import Pagination from "@/components/ui/Pagination";
 import { HeadButton, PageActions } from "@/features/admin/PageSlots";
 import EditDialog from "@/features/admin/products/EditDialog";
+import ModelsWithoutSheet from "@/features/admin/products/ModelsWithoutSheet";
 import StockVariants, { Chevron } from "@/features/admin/products/StockVariants";
 import VariantQuickEdit from "@/features/admin/products/VariantQuickEdit";
 import RayonHeader from "@/features/admin/rayons/RayonHeader";
@@ -54,6 +56,7 @@ const SORTS = [
   ["name-asc", "De A à Z"],
   ["price-asc", "Prix croissant"],
   ["price-desc", "Prix décroissant"],
+  ["range", "Par gamme"],
 ] as const;
 
 export default function AdminProductsPage() {
@@ -72,6 +75,9 @@ function Products() {
   const [q, setQ] = useState(params.get("q") ?? "");
   const [view, setView] = useState<string>(VIEWS.find(([value]) => value === params.get("vue"))?.[0] ?? "");
   const [condition, setCondition] = useState<(typeof CONDITIONS)[number][0]>(CONDITIONS.find(([value]) => value === params.get("etat"))?.[0] ?? "");
+  // Le bouton « Dispo » (26/12, demande de Mehdi) : allumé d'office, sur « Tous les produits » seulement, les autres vues
+  // cherchent justement ce qui manque.
+  const [available, setAvailable] = useState(params.get("dispo") !== "0");
   const [selection, setSelection] = useState(() => readSelection(params));
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>(SORTS.find(([value]) => value === params.get("tri"))?.[0] ?? "recent");
   // Le produit dont on regarde le détail du stock.
@@ -81,7 +87,7 @@ function Products() {
   const [layout, setLayout] = useState<(typeof LAYOUTS)[number][0]>(params.get("affichage") === "cards" ? "cards" : "table");
 
   const query = new URLSearchParams(
-    Object.entries({ q, vue: view, etat: condition, ...selectionParams(selection), tri: sort === "recent" ? "" : sort, affichage: layout === "cards" ? "cards" : "", page: page > 1 ? page : "", detail: opened })
+    Object.entries({ q, vue: view, etat: condition, ...selectionParams(selection), tri: sort === "recent" ? "" : sort, dispo: available ? "" : "0", affichage: layout === "cards" ? "cards" : "", page: page > 1 ? page : "", detail: opened })
       .filter(([, value]) => value)
       .map(([key, value]) => [key, String(value)]),
   ).toString();
@@ -100,6 +106,7 @@ function Products() {
     series: selection.series ?? undefined,
     condition: condition || undefined,
     ...VIEWS.find(([value]) => value === view)?.[2],
+    ...(view === "" && available ? { stock: "in" as const } : {}),
     sort,
     ...(selection.maker ? { limit: 50, page: 1 } : { page }),
   });
@@ -214,6 +221,15 @@ function Products() {
                     setPage(1);
                   }}
                 />
+                {view === "" ? (
+                  <AvailableToggle
+                    on={available}
+                    onChange={(next) => {
+                      setAvailable(next);
+                      setPage(1);
+                    }}
+                  />
+                ) : null}
                 <div role="group" aria-label="Affichage de la liste" className="segmented w-auto! shrink-0">
                   {LAYOUTS.map(([value, label, LayoutIcon]) => (
                     <button key={value} type="button" aria-label={label} title={label} aria-pressed={layout === value} onClick={() => setLayout(value)}>
@@ -238,7 +254,7 @@ function Products() {
             <EmptyState
               icon={q ? SearchIcon : PackageIcon}
               title={q ? "Aucun produit trouvé" : view === "out" ? "Aucune rupture" : view === "incomplete" ? "Tous les prix sont remplis" : "Aucun produit ici"}
-              text={q ? "Essayez un nom plus court, ou choisissez un autre rayon." : "Choisissez un autre rayon, ou changez les filtres."}
+              text={view === "" && available ? "Éteignez « Dispo » pour voir aussi les produits sans stock." : q ? "Essayez un nom plus court, ou choisissez un autre rayon." : "Choisissez un autre rayon, ou changez les filtres."}
             />
           ) : null}
 
@@ -348,6 +364,11 @@ function Products() {
           )}
 
           {data && !selection.maker ? <Pagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} /> : null}
+          {view === "" && !available && !condition && !selection.maker ? (
+            <CanEdit>
+              <ModelsWithoutSheet shelf={{ categoryId: category?.id ?? null, brandId: selection.brand, seriesId: selection.series, q }} />
+            </CanEdit>
+          ) : null}
       </div>
 
       <EditDialog open={choosing} title="Choisir un rayon" size="md" done="Voir les produits" onClose={() => setChoosing(false)}>

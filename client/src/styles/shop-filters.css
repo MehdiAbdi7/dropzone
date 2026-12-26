@@ -15,23 +15,19 @@
     padding: 1rem var(--pad);
     border: 1px solid var(--line);
     border-radius: 28px;
-    /* Le même fond que la fiche d'un appareil, avec ses circuits dans les coins (24/12, demande de Mehdi). */
+    /* Le même fond que la fiche d'un appareil. Sans néons de coins (26/12, demande de Mehdi) : ils sont sur les blocs qu'il contient. */
     background: var(--panel-bg);
     box-shadow: var(--panel-shadow);
   }
-  /* Ses blocs ont le fond et les circuits de ceux de la fiche d'un appareil (24/12, demande de Mehdi). Un bloc posé dans un bloc
-     décoré n'a pas de circuits d'ordinaire (components.css) : ici on les rend. */
+  /* Ses blocs ont le fond et les circuits de ceux de la fiche d'un appareil (24/12, demande de Mehdi). */
   .shop-panel .filter-block {
     border-color: var(--line);
     background: var(--surface);
   }
-  .shop-panel .neon-deco::after {
-    display: block;
-  }
   .shop-panel .filter-block::after {
     background-size:
-      5.5rem auto,
-      5.5rem auto,
+      7.75rem auto,
+      7.75rem auto,
       auto,
       auto;
   }
@@ -86,8 +82,18 @@
     line-height: 1.2;
     text-align: start;
     cursor: pointer;
+    /* Une capsule cernée de bleu (26/12, demande de Mehdi) : on voit que la catégorie se change. */
+    padding: 0.25rem 0.375rem 0.25rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 55%, var(--line));
+    border-radius: 999px;
+    background: var(--blue-soft);
+    box-shadow: 0 6px 16px -10px var(--blue);
+    transition: border-color 0.2s;
   }
-  /* Plus petite que le bouton retour, et sans contour (25/12, remarque de Mehdi) : à taille égale, son cercle bleu paraissait plus gros. */
+  .results-category:hover {
+    border-color: var(--blue);
+  }
+  /* La flèche, pleine dans la capsule. Plus petite que le bouton retour (25/12, remarque de Mehdi). */
   .results-chevron {
     display: grid;
     width: 1.5rem;
@@ -95,13 +101,26 @@
     flex: none;
     place-items: center;
     border-radius: 50%;
-    background: var(--blue-soft);
-    color: var(--blue-ink);
-    transition: background-color 0.2s, color 0.2s;
-  }
-  .results-category:hover > .results-chevron {
     background: var(--blue);
     color: var(--on-brand);
+  }
+
+  /* Sous l'ordinateur, la catégorie et sa flèche au milieu de la barre (26/12, demande de Mehdi). Le vide à droite a la largeur
+     du bouton retour : le nom est au vrai centre. */
+  @media (max-width: 1023px) {
+    .shop-panel > .results-title::after {
+      content: "";
+      flex: none;
+      width: 2.5rem;
+    }
+    .shop-panel .results-category {
+      margin-inline: auto;
+    }
+  }
+  @media (max-width: 639px) {
+    .shop-panel > .results-title::after {
+      width: 2rem;
+    }
   }
 
   /* La fenêtre des catégories : leurs photos, deux par ligne, le nom en entier. */
@@ -330,10 +349,6 @@
     display: block;
     aspect-ratio: var(--photo-ratio, 1);
   }
-  /* La copie de la page qui s'efface (ShopPageTransition) ne garde pas la position de la rangée : elle ne montre que la page vue. */
-  .shop-transition-layer .product-slides > :not([data-current]) {
-    display: none;
-  }
   /* La pagination de la Boutique (25/12, demande de Mehdi : plus soignée) : une capsule, la page affichée allumée comme un néon entre
      deux flèches rondes et bleues, comme celles des variantes. Dessous, où l'on en est, et un trait de lumière qui avance avec les pages. */
   .shop-pages {
@@ -492,12 +507,76 @@
     flex: 1 1 0;
     padding-inline: 12px;
   }
+  /* L'interrupteur « Dispo » : vert comme le « Disponible » des cartes, son rond glisse. */
+  .available-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 36px;
+    padding-inline: 0.625rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--surface);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 200ms,
+      border-color 200ms,
+      box-shadow 200ms;
+  }
+  .available-knob {
+    position: relative;
+    width: 1.75rem;
+    height: 1rem;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+    transition: background-color 200ms;
+  }
+  .available-knob::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: #fff;
+    transition: translate 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .available-toggle[aria-checked="true"] {
+    border-color: #3fae7a;
+    background: color-mix(in srgb, #3fae7a 16%, var(--surface));
+    box-shadow: 0 0 16px -4px #3fae7a;
+  }
+  .available-toggle[aria-checked="true"] > .available-knob {
+    background: #2f8f62;
+  }
+  .available-toggle[aria-checked="true"] > .available-knob::after {
+    translate: 0.75rem 0;
+  }
+  /* Au back-office, à la hauteur des listes déroulantes voisines. */
+  .admin-select ~ .available-toggle {
+    min-height: 44px;
+  }
+  .filter-block-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
   /* La marque et la série ont leur ligne, sous le bouton (24/12, demande de Mehdi). */
   .filters-bar:has(> .filter-picker ~ .filter-picker) {
     flex-wrap: wrap;
   }
+  /* Le bouton et « Dispo » se partagent la première ligne. */
   .filters-bar:has(> .filter-picker ~ .filter-picker) > .filters-bar-open {
-    flex-basis: 100%;
+    flex-basis: 60%;
+  }
+  .filters-bar:has(> .filter-picker ~ .filter-picker) > .filter-picker {
+    flex-basis: calc(50% - 8px);
   }
   .filters-bar-count {
     display: grid;
@@ -544,6 +623,10 @@
     }
     .filters-capsule > .filter-picker {
       grid-column: span 3;
+    }
+    .filters-capsule > .available-toggle {
+      grid-column: span 6;
+      justify-self: end;
     }
     .filters-capsule:has(> .filter-picker ~ .filter-picker ~ .filter-picker) > .filter-picker {
       grid-column: span 2;
@@ -666,7 +749,7 @@
       min-height: 0;
     }
     .shop-panel .results-category {
-      min-height: 2rem;
+      min-height: 2.25rem;
       font-size: 1.0625rem;
     }
     .shop-panel .filters-bar {
@@ -675,10 +758,12 @@
       padding: 6px;
       border-radius: 18px;
     }
+    /* Les quatre à la même hauteur (26/12, remarque de Mehdi) : le bouton des filtres, « Dispo », la marque et la série. */
     .shop-panel .filters-bar > .filters-bar-open,
+    .shop-panel .filters-bar > .available-toggle,
     .shop-panel .filters-bar > .filter-picker > .filter-trigger {
-      min-height: 36px;
-      font-size: 0.75rem;
+      min-height: 44px;
+      font-size: 0.8125rem;
     }
     .shop-panel .filters-bar .segmented > button {
       min-height: 32px;

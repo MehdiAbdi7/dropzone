@@ -53,7 +53,9 @@ export default function DeviceBrowser({
   const pathname = usePathname();
   const devices = useMemo(() => allDevices(groups, others, category.kind), [groups, others, category.kind]);
   // Une marque ou une série sans aucun résultat s'efface.
-  const search = settle(devices, { ...need, brand: brandSlugFromPath(pathname, category.slug) });
+  // Un lien vers un modèle épuisé (`?modele=`) le montre quand même : « Dispo » s'éteint pour lui.
+  const soldOutLink = model !== null && devices.some((device) => device.slug === model && device.offers.length === 0);
+  const search = settle(devices, { ...need, ...(soldOutLink ? { available: false } : {}), brand: brandSlugFromPath(pathname, category.slug) });
   const parade = isParade(search);
   const all = findDevices(devices, { ...search, series: null });
   const found = search.series ? all.filter(({ series }) => series === search.series) : all;

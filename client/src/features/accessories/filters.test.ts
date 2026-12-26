@@ -36,7 +36,7 @@ const names = (filters: Partial<typeof NO_FILTER>) => findAccessories(catalog, {
 
 describe("l'adresse", () => {
   it("garde tous les filtres, et se relit pareil", () => {
-    const filters = { type: "chargeurs", maker: "anker", budget: { min: 2000, max: 5000 }, order: "name" as const };
+    const filters = { type: "chargeurs", maker: "anker", budget: { min: 2000, max: 5000 }, order: "name" as const, available: true };
     const href = filtersHref("accessoires", filters, 2);
     expect(href).toBe("/boutique/accessoires?type=chargeurs&marque=anker&tri=a-z&page=2&min=2000&max=5000");
     expect(readFilters(params(href.split("?")[1]), catalog)).toEqual(filters);
@@ -77,7 +77,9 @@ describe("findAccessories", () => {
 
   it("met une rupture après tout le reste", () => {
     const products = [item({ name: "Épuisé", minPrice: 42_000, inStock: false }), item({ name: "En stock" })];
-    expect(findAccessories({ ...catalog, products }, NO_FILTER).map((one) => one.name)).toEqual(["En stock", "Épuisé"]);
+    expect(findAccessories({ ...catalog, products }, { ...NO_FILTER, available: false }).map((one) => one.name)).toEqual(["En stock", "Épuisé"]);
+    // « Dispo », allumé d'office, l'écarte.
+    expect(findAccessories({ ...catalog, products }, NO_FILTER).map((one) => one.name)).toEqual(["En stock"]);
   });
 });
 

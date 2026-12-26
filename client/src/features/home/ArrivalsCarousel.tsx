@@ -81,7 +81,7 @@ export default function ArrivalsCarousel({ products, kind, palette = {} }: { pro
               >
                 {/* eager : les trois copies partagent les mêmes images (un seul téléchargement chacune) ; « à la demande », celles
                   des copies latérales arrivaient après un grand coup de doigt et laissaient des cartes blanches. */}
-                <ProductCard product={product} sizes="(min-width: 640px) 270px, 46vw" tabIndex={tabIndex} eager deco palette={palette} chips={arrivalChips(product, kind)} />
+                <ProductCard product={product} sizes="(min-width: 640px) 270px, 46vw" tabIndex={tabIndex} eager deco even palette={palette} chips={arrivalChips(product, kind)} />
               </div>
             ));
           })}

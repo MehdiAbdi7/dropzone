@@ -55,6 +55,8 @@ export function readsFor(role: Role, today: string): string[] {
   when(canAccess(role, "/admin/catalogue"), "/admin/catalog", "/admin/catalog/sheet");
   when(
     canAccess(role, "/admin/produits"),
+    // La page Stock s'ouvre avec « Dispo » allumé (26/12) ; la liste entière reste pour « Dispo » éteint et les fiches épuisées.
+    "/admin/products?page=1&sort=recent&stock=in",
     "/admin/products?page=1&sort=recent",
     "/admin/brands",
     "/admin/accessory-makers",

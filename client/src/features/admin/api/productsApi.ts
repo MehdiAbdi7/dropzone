@@ -42,7 +42,7 @@ export type AdminProductFilters = {
   incomplete?: "1";
   // L'onglet Vitrine (20/12) : les fiches à compléter ou les complètes.
   showcase?: "incomplete" | "complete";
-  sort?: "recent" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stocked-desc";
+  sort?: "recent" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stocked-desc" | "range";
 };
 
 export type AdminVariant = {

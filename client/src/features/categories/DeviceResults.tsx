@@ -66,7 +66,7 @@ export default function DeviceResults({
         {...emptySeriesTitle(search, chosenSeries)}
         note={nearest === null ? null : `Le prix le plus proche est à ${formatPrice(nearest)}.`}
         image={best?.image ?? null}
-        onSeries={() => onFilter({ condition: null, budget: null, usage: null })}
+        onSeries={() => onFilter({ condition: null, budget: null, usage: null, available: false })}
         onOthers={() => onFilter({ series: null })}
       />
     );

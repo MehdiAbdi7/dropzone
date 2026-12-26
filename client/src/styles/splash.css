@@ -1,4 +1,5 @@
-/* L'animation d'ouverture (components/ui/Splash.tsx) : fond sombre dans les deux thèmes, comme une enseigne. */
+/* L'animation d'ouverture (components/ui/Splash.tsx) : le fond du site dans le thème choisi et les néons du hero, avec sa
+   lumière (26/12, demande de Mehdi). Le thème est posé avant par ThemeScript. */
 
 .splash {
   display: none;
@@ -16,7 +17,12 @@ html[data-splash="on"] .splash {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #05060a;
+  /* Le même empilement que le fond du site (base.css). */
+  background:
+    var(--ice),
+    linear-gradient(to right, var(--ice-blue), transparent, var(--ice-red)),
+    var(--veil),
+    var(--bg);
   /* Fondu de sortie juste avant que l'attribut soit retiré. */
   animation: splash-out 0.3s calc(var(--splash-time) - 0.3s) ease-in forwards;
 }
@@ -47,7 +53,7 @@ html[data-splash="on"] .splash {
   height: 5px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.12);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .splash-bar-fill {
@@ -60,14 +66,22 @@ html[data-splash="on"] .splash-bar-fill {
   animation: splash-fill calc(var(--splash-time) - 0.3s) cubic-bezier(0.4, 0.1, 0.3, 1) both;
 }
 
-/* Le logo et les néons rouges et bleus respirent ensemble (10/12) : la lumière baisse puis remonte en douceur, sans
-   jamais s'éteindre. Le clignotement d'avant fatiguait les yeux. */
-html[data-splash="on"] .splash svg > g {
-  animation: splash-breathe 1.6s ease-in-out infinite;
-}
-
-html[data-splash="on"] .splash-logo {
-  animation: splash-glow 1.6s ease-in-out infinite;
+/* Les néons : exactement ceux du hero (hero-intro.css). Les traits se dessinent faibles, puis leur lumière monte, et le logo
+   s'éclaire avec eux. NeonSync les cale sur la même horloge que ceux de la page, qui continuent donc sans saut. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-splash="on"] .splash-stage svg:not(.neon-light) path {
+    stroke-dasharray: 1 1;
+    animation: neon-draw 0.9s ease-out both;
+  }
+  html[data-splash="on"] .splash-stage > svg {
+    animation: neon-pulse var(--neon-breath);
+  }
+  html[data-splash="on"] .splash-stage > svg.neon-light {
+    animation-name: neon-light;
+  }
+  html[data-splash="on"] .splash-logo {
+    animation: splash-glow var(--neon-breath);
+  }
 }
 
 /* L'ouverture du hero (titre, néons, appareils) attend que le rideau soit levé, sinon elle se jouerait derrière. */
@@ -92,26 +106,13 @@ html[data-splash="on"] .neon-deco::after {
   }
 }
 
-@keyframes splash-breathe {
-  0%,
-  100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
 /* Le logo reste lisible au plus bas, et son halo grandit avec la lumière. */
 @keyframes splash-glow {
-  0%,
-  100% {
-    opacity: 0.75;
+  from {
     filter: drop-shadow(0 0 2px rgb(51 88 255 / 0.25));
   }
-  50% {
-    opacity: 1;
-    filter: drop-shadow(0 0 16px rgb(51 88 255 / 0.7)) drop-shadow(0 0 28px rgb(255 46 77 / 0.45));
+  to {
+    filter: drop-shadow(0 0 16px rgb(51 88 255 / 0.55)) drop-shadow(0 0 28px rgb(255 46 77 / 0.35));
   }
 }
 
