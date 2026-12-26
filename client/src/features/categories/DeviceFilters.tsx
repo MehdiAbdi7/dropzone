@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
+import AvailableToggle from "@/features/shop/AvailableToggle";
 import BudgetPicker from "@/features/shop/BudgetPicker";
 import { appliedFilters, countDevices, type FoundDevice, hasCondition, hasUsages, ordersOf, type Search, usageCounts } from "@/features/shop/deviceSearch";
 import FilterPanel from "@/features/shop/FilterPanel";
@@ -66,6 +67,7 @@ export default function DeviceFilters({
     <FilterPanel
       applied={applied.map(({ label, without }) => ({ label, budget: "budget" in without, remove: () => onChange(without) }))}
       title="État, tri et budget"
+      toggle={<AvailableToggle on={search.available ?? true} onChange={(available) => onChange({ available })} />}
       outside={
         <>
           {brandField}

@@ -28,13 +28,18 @@ export async function listModels(query: ModelListQuery) {
       releaseYear: true,
       colors: true,
       // Le formulaire d'un accessoire coche une série entière d'un coup (05/12).
-      series: { select: { name: true } },
+      series: { select: { id: true, name: true, brandId: true, brand: { select: { categoryId: true } } } },
       _count: { select: { products: true, compatibleProducts: true } },
     },
   });
   return models.map(({ _count, series, ...model }) => ({
     ...model,
     series: series?.name ?? null,
+    // Où il est rangé, et s'il a sa fiche (26/12) : la page Produits liste ceux qui ne l'ont pas encore.
+    seriesId: series?.id ?? null,
+    brandId: series?.brandId ?? null,
+    categoryId: series?.brand.categoryId ?? null,
+    products: _count.products,
     usage: _count.products + _count.compatibleProducts,
   }));
 }

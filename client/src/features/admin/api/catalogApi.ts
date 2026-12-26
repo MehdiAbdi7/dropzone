@@ -41,6 +41,11 @@ export type DeviceModel = {
   colors: string[];
   // Le nom de sa série (05/12) ; absent tant que l'API en ligne est plus ancienne que le site.
   series?: string | null;
+  // Où il est rangé et son nombre de fiches (26/12) ; absents tant que l'API en ligne est plus ancienne que le site.
+  seriesId?: number | null;
+  brandId?: number | null;
+  categoryId?: number | null;
+  products?: number;
 };
 
 type Stock = { newStock: number; dealCount: number };

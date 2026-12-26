@@ -147,6 +147,21 @@ describe("Derniers arrivages", () => {
     expect((await arrivals())[0]).toBe("Galaxy S24 Ultra");
   });
 
+  it("une variante remise en ligne après un brouillon passe en tête des arrivages", async () => {
+    await setArrival(catalog.phone.id, new Date("2026-03-01T00:00:00Z"));
+    const body = galaxyBody({ stock: 2 });
+    const variant = body.variants[0] as (typeof body.variants)[number] & { status?: string };
+    await admin.patch(`/admin/products/${galaxy.id}`).send({ ...body, variants: [{ ...variant, status: "draft" }] }).expect(200);
+    await admin.patch(`/admin/products/${galaxy.id}`).send({ ...body, variants: [{ ...variant, status: "published" }] }).expect(200);
+    expect((await arrivals())[0]).toBe("Galaxy S24 Ultra");
+  });
+
+  it("une variante déjà publiée et réenregistrée ne remonte pas", async () => {
+    await setArrival(catalog.phone.id, new Date("2026-03-01T00:00:00Z"));
+    await admin.patch(`/admin/products/${galaxy.id}`).send(galaxyBody({ stock: 2 })).expect(200);
+    expect((await arrivals())[0]).toBe("iPhone 15 Pro Max");
+  });
+
   it("n'inclut ni les accessoires ni les appareils épuisés", async () => {
     await prisma.product.update({ where: { id: catalog.charger.id }, data: { stockedAt: new Date("2026-06-01T00:00:00Z") } });
     await prisma.productVariant.updateMany({ where: { productId: galaxy.id }, data: { stock: 0 } });

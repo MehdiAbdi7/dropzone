@@ -14,6 +14,7 @@ import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 export default function FilterPanel({
   title = "Filtres et tri",
   applied,
+  toggle = null,
   outside = null,
   always = null,
   block,
@@ -25,6 +26,8 @@ export default function FilterPanel({
   title?: string;
   // Les choix en cours, sans ceux des champs `outside`.
   applied: { label: string; budget: boolean; remove: () => void }[];
+  // L'interrupteur « Dispo » (26/12) : à côté du bouton, et en tête du bloc sur PC.
+  toggle?: ReactNode;
   // Les champs toujours visibles à côté du bouton : la marque et la série d'un appareil.
   outside?: ReactNode;
   // Un choix à ne jamais cacher dans la fenêtre : l'usage d'un PC, le type d'un accessoire.
@@ -56,12 +59,14 @@ export default function FilterPanel({
             {title}
             {applied.length > 0 ? <span className="filters-bar-count">{applied.length}</span> : null}
           </button>
+          {toggle}
           {outside}
           {always}
         </div>
         <div className="filter-capsule filters-capsule">
           {always}
           {children(false)}
+          {toggle}
         </div>
         {applied.length > 0 ? (
           <ul className="filters-chips" aria-label="Filtres en cours">
@@ -80,7 +85,10 @@ export default function FilterPanel({
         <div className="filter-block neon-deco">
           <div className="filter-block-head">
             <p className="window-title">Filtres et tri</p>
-            {clear}
+            <div className="filter-block-actions">
+              {clear}
+              {toggle}
+            </div>
           </div>
           <div className="filter-stack">{block ?? children(false)}</div>
         </div>

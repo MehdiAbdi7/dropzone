@@ -39,6 +39,7 @@ export default function ProductCard({
   priceLabel = product.arrivalVariantId ? "Prix" : "À partir de",
   chips = arrivalChips(product),
   onOpen,
+  even = false,
 }: {
   product: Omit<ProductCardData, "id" | "newFrom" | "refurbishedFrom" | "newStock" | "refurbishedCount">;
   sizes: string;
@@ -55,12 +56,14 @@ export default function ProductCard({
   chips?: string[];
   // Un accessoire (24/12) : la carte ouvre sa fenêtre d'achat au lieu de mener à la fiche.
   onOpen?: () => void;
+  // Les arrivages (26/12, demande de Mehdi) : la même taille d'une catégorie à l'autre, chaque ligne garde sa place même vide.
+  even?: boolean;
 }) {
   const swatch = product.arrivalColor ? swatchOf(product.arrivalColor, palette) : null;
   // Un arrivage ouvre la fiche dans son état et sa couleur.
   const productHref = product.arrivalVariantId ? deviceHref(product.slug, product.hasRefurbished ? "refurbished" : "new", product.arrivalColor) : `/produits/${product.slug}`;
 
-  const className = `${CARD_CLASS} ${deco ? "neon-deco" : ""}`;
+  const className = `${CARD_CLASS} ${deco ? "neon-deco" : ""} ${even ? "card-even" : ""}`;
   const content = (
     <>
       {/* « Notre sélection » (20/12) : la photo est posée sur la carte elle-même, sans rectangle d'une autre teinte. Sans découpe non
@@ -86,15 +89,23 @@ export default function ProductCard({
           {product.name}
         </h3>
         {product.arrivalColor ? (
-          <p className="max-w-full truncate text-[0.7rem] text-ink-muted sm:text-xs">
+          <p className="card-color max-w-full truncate text-[0.7rem] text-ink-muted sm:text-xs">
             <span className="max-sm:sr-only">Couleur : </span>
             {swatch ? (
               <span aria-hidden="true" className="me-1 inline-block size-3 rounded-full border border-white/40 align-[-0.125rem]" style={{ background: swatch }} />
             ) : null}
             <span className="font-semibold text-ink">{product.arrivalColor}</span>
           </p>
+        ) : even ? (
+          <p className="card-color text-[0.7rem] sm:text-xs" aria-hidden="true" />
         ) : null}
-        <CardChips chips={chips} centered={deco} />
+        {even ? (
+          <div className="card-chips">
+            <CardChips chips={chips} centered={deco} />
+          </div>
+        ) : (
+          <CardChips chips={chips} centered={deco} />
+        )}
         {/* Le prix, séparé par un trait et toujours en bas : les cartes d'une rangée s'alignent. */}
         <div className={`mt-auto pt-1.5 sm:pt-2 ${deco ? "w-full" : ""}`}>
           <div className="border-t border-line pt-1.5 sm:pt-2">

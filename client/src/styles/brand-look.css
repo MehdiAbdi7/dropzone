@@ -120,6 +120,15 @@
     font-weight: 600;
   }
 
+  /* Sur un téléphone, les logos des cartes clignotaient pendant qu'on faisait défiler la page (26/12, signalé par Mehdi) : le
+     masque était redessiné avec la bande qui bouge. Avec sa propre couche, le logo est dessiné une fois puis seulement déplacé. */
+  @media (hover: none) {
+    .card-brand .brand-mark {
+      transform: translateZ(0);
+      backface-visibility: hidden;
+    }
+  }
+
   /* Le grand bloc : le logo à côté du nom, un trait entre les deux. Il ne prend rien aux photos. */
   .moment-head[data-brand] {
     --mark: 1.75rem;
@@ -169,9 +178,22 @@
       }
     }
   }
-  /* Le néon du coin passait derrière le logo : il ne reste que celui du bas, comme sur les cartes qui ont déjà des néons (19/12). */
-  .parade-frame:has(> ul > :is([data-state="here"], [data-state="enters"]) .moment-head[data-brand])::after {
-    background: var(--neon-lines-right) right bottom / min(65%, 11.25rem) auto no-repeat;
+  /* Au téléphone et à la tablette, le néon du coin passait derrière le logo : il ne reste que celui du bas, comme sur les cartes qui
+     ont déjà des néons (19/12). */
+  @media (max-width: 1023px) {
+    .parade-frame:has(> ul > :is([data-state="here"], [data-state="enters"]) .moment-head[data-brand])::after {
+      background: var(--neon-lines-right) right bottom / min(65%, 11.25rem) auto no-repeat;
+    }
+  }
+  /* Sur ordinateur, les deux coins (26/12, demande de Mehdi), à la taille de ceux des filtres : ils s'arrêtent avant le logo. */
+  @media (min-width: 1024px) {
+    .shop-panel .parade-frame::after {
+      background-size:
+        7.75rem auto,
+        7.75rem auto,
+        auto,
+        auto;
+    }
   }
 
   /* Les marques en tuiles (FilterPicker), chacune sur la lumière de sa couleur. */

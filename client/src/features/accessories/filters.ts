@@ -8,12 +8,12 @@ import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf } f
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
 
 // `null` : pas choisi. Le type l'est toujours (readFilters), sauf si la catégorie est vide.
-export type AccessoryFilters = { type: string | null; maker: string | null; budget: Budget | null; order: Order | null };
-export const NO_FILTER: AccessoryFilters = { type: null, maker: null, budget: null, order: null };
+export type AccessoryFilters = { type: string | null; maker: string | null; budget: Budget | null; order: Order | null; available?: boolean };
+export const NO_FILTER: AccessoryFilters = { type: null, maker: null, budget: null, order: null, available: true };
 
 // Les accessoires qui répondent. Le budget et l'ordre jugent le prix écrit sur la carte ; une rupture passe après tout le reste.
-export function findAccessories(catalog: AccessoryCatalog, { type, maker, budget, order }: AccessoryFilters): AccessoryItem[] {
-  const found = catalog.products.filter((item) => (!type || item.type === type) && (!maker || item.maker?.slug === maker) && (!budget || inBudget(item.minPrice, budget)));
+export function findAccessories(catalog: AccessoryCatalog, { type, maker, budget, order, available }: AccessoryFilters): AccessoryItem[] {
+  const found = catalog.products.filter((item) => (!type || item.type === type) && (!maker || item.maker?.slug === maker) && (!budget || inBudget(item.minPrice, budget)) && (!available || item.inStock));
   return inOrder(found, order, (item) => item.minPrice).toSorted((a, b) => Number(b.inStock) - Number(a.inStock));
 }
 
@@ -28,14 +28,15 @@ const shownTypes = ({ types, products }: AccessoryCatalog) => types.filter(({ sl
 export function readFilters(address: URLSearchParams, catalog: AccessoryCatalog): AccessoryFilters {
   const types = shownTypes(catalog);
   const type = (types.find(({ slug }) => slug === address.get("type")) ?? types[0])?.slug ?? null;
-  return keptMaker(catalog, { type, maker: address.get("marque"), budget: budgetFrom(address), order: orderFrom(address.get("tri")) });
+  return keptMaker(catalog, { type, maker: address.get("marque"), budget: budgetFrom(address), order: orderFrom(address.get("tri")), available: address.get("dispo") !== "0" });
 }
 
-export function filtersHref(categorySlug: string, { type, maker, budget = null, order }: Partial<AccessoryFilters>, page = 1): string {
+export function filtersHref(categorySlug: string, { type, maker, budget = null, order, available }: Partial<AccessoryFilters>, page = 1): string {
   const query = new URLSearchParams({
     ...(type ? { type } : {}),
     ...(maker ? { marque: maker } : {}),
     ...(order ? { tri: orderOf(order).step } : {}),
+    ...(available === false ? { dispo: "0" } : {}),
     ...(page > 1 ? { page: String(page) } : {}),
   });
   const filters = budgetSearch(query.toString(), budget);

@@ -460,6 +460,19 @@ describe("Produits", () => {
   });
 });
 
+describe("Le tri par gamme du back-office (26/12)", () => {
+  it("range le meilleur modèle d'abord, sans regarder le stock ni la date", async () => {
+    const series = await prisma.series.create({ data: { brandId: catalog.iphoneBrand.id, name: "iPhone 27", slug: "iphone-27" } });
+    for (const name of ["iPhone 27", "iPhone 27 Pro Max", "iPhone 27 Plus", "iPhone 27 Pro"]) {
+      const slug = name.toLowerCase().replaceAll(" ", "-");
+      const model = await prisma.deviceModel.create({ data: { brand: "Apple", name, slug: `gamme-${slug}`, kind: "phone", seriesId: series.id } });
+      await prisma.product.create({ data: { name: `${name} (gamme)`, slug: `gamme-${slug}`, categoryId: catalog.phones.id, brandId: catalog.iphoneBrand.id, deviceModelId: model.id, status: "draft", minPrice: 0, description: "" } });
+    }
+    const names = (await admin.get("/admin/products?status=draft&sort=range")).body.data.map((p: { name: string }) => p.name).filter((name: string) => name.endsWith("(gamme)"));
+    expect(names).toEqual(["iPhone 27 Pro Max (gamme)", "iPhone 27 Pro (gamme)", "iPhone 27 Plus (gamme)", "iPhone 27 (gamme)"]);
+  });
+});
+
 describe("Modèles, listes et catégories", () => {
   it("ajoute un modèle, refuse le doublon, refuse la suppression d'un modèle utilisé", async () => {
     const s20 = { brand: "Samsung", name: "Galaxy S20+", kind: "phone", releaseYear: 2020 };

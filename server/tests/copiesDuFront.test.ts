@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { findLibraryLogo, isLibraryLogo } from "../src/config/brandLogos.js";
 import { WILAYAS } from "../src/config/wilayas.js";
 import { defaultWarrantyMonths } from "../src/modules/products/warranty.js";
+import { tierOf } from "../src/modules/products/modelTier.js";
+import { tierOf as frontTierOf } from "../../client/src/features/shop/modelTier.js";
 import { findLibraryLogo as frontFindLibraryLogo } from "../../client/src/config/brandLogos.js";
 import { defaultWarrantyMonths as frontDefaultWarrantyMonths } from "../../client/src/config/warranty.js";
 import { WILAYAS as FRONT_WILAYAS } from "../../client/src/config/wilayas.js";
@@ -14,11 +16,17 @@ import {
 } from "../../client/src/lib/algiersTime.js";
 import { addDays, algiersDate, pickupDays, pickupSlots } from "../src/utils/algiersTime.js";
 
-// Trois règles existent en deux exemplaires, un dans client/ et un dans server/ : les deux
+// Des règles existent en deux exemplaires, un dans client/ et un dans server/ : les deux
 // dossiers se déploient chacun de leur côté (Vercel et Render), donc un paquet partagé
 // compliquerait la mise en ligne. Le prix de cette simplicité : ces tests. Ils échouent si
 // une copie change sans l'autre, au lieu de laisser le front et l'API se contredire.
 describe("Les règles écrites des deux côtés (client/ et server/) restent identiques", () => {
+  it("la gamme d'un modèle, lue dans son nom", () => {
+    for (const name of ["Galaxy S24 Ultra", "iPhone 17 Pro Max", "Galaxy Z Fold6", "iPhone 17 Pro", "Galaxy S24+", "iPhone Air", "Galaxy Z Flip6", "iPhone 16e", "iPhone 16", "iPad (10e génération)"]) {
+      expect(frontTierOf(name), name).toBe(tierOf(name));
+    }
+  });
+
   it("les 69 wilayas", () => {
     expect(FRONT_WILAYAS).toEqual(WILAYAS);
   });

@@ -1,5 +1,6 @@
 // Les caractéristiques d'un modèle en quelques lettres (24/12, demande de Mehdi) : sur téléphone, elles tiennent sur une ligne à côté des
 // autres (« 6,9″ », « A20 Pro », « 48 Mpx », « 45 h »). Le texte en entier est sur la fiche. Sans React.
+import { cameraZoom } from "./cameraZoom";
 import { USAGE_GROUPS } from "./usage";
 
 export type ShortSpec = { key: string; label: string; value: string };
@@ -23,11 +24,13 @@ const SHORT: { key: string; label: string; read: (text: string) => string | unde
 ];
 
 // Un texte écrit autrement dans le Catalogue reste entier : on ne perd rien, il prend juste plus de place.
-export const shortSpecs = (specs: [string, string][]): ShortSpec[] =>
+export const shortSpecs = (specs: [string, string][], name = ""): ShortSpec[] =>
   SHORT.flatMap(({ key, label, read }) => {
     const text = specs.find(([name]) => name === key)?.[1];
     if (!text) return [];
     const value = read(text) || text;
     const maker = key === "Puce" ? value.match(CHIP_MAKERS)?.[1] : undefined;
-    return [maker ? { key, label: maker, value: value.slice(maker.length + 1) } : { key, label, value }];
+    if (maker) return [{ key, label: maker, value: value.slice(maker.length + 1) }];
+    // Sous les mégapixels d’un iPhone, son zoom à la place du mot « Photo » : l’icône le dit déjà.
+    return [{ key, label: (key === "Appareil photo" && cameraZoom(name)) || label, value }];
   });

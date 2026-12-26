@@ -15,10 +15,10 @@ import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf, OR
 import { matchesUsage, USAGE_GROUPS, usageFrom } from "./usage";
 
 // Partout, `null` : le client n'a rien choisi. Sans état choisi, on voit le neuf et l'occasion ensemble.
-export type Search = { condition: JourneyCondition | null; usage: string | null; budget: Budget | null; brand: string | null; series: string | null; order: Order | null };
+export type Search = { condition: JourneyCondition | null; usage: string | null; budget: Budget | null; brand: string | null; series: string | null; order: Order | null; available?: boolean };
 // Sans la marque : elle est dans le chemin de l'adresse.
 export type Need = Omit<Search, "brand">;
-export const NO_NEED: Need = { condition: null, usage: null, budget: null, series: null, order: null };
+export const NO_NEED: Need = { condition: null, usage: null, budget: null, series: null, order: null, available: true };
 // `allColors` : sa carte n'a pas de ronds, elle montre toutes ses couleurs ensemble (PC et tablettes).
 // `seriesRank` : la place de sa série dans le tri par gamme.
 export type FoundDevice = SeriesDevice & { brand: string; series: string | null; allColors?: boolean; seriesRank?: number };
@@ -51,13 +51,16 @@ export const needFrom = (address: URLSearchParams): Need => ({
   budget: budgetFrom(address),
   series: address.get("serie") || null,
   order: orderFrom(address.get("tri")),
+  // Le bouton « Dispo » (26/12, demande de Mehdi) : allumé d'office, `?dispo=0` l'éteint.
+  available: address.get("dispo") !== "0",
 });
-export function searchQuery({ condition, usage, budget, series, order }: Need, page = 1): string {
+export function searchQuery({ condition, usage, budget, series, order, available }: Need, page = 1): string {
   const query = new URLSearchParams({
     ...(condition ? { etat: STATE_STEPS[condition] } : {}),
     ...(usage ? { usage } : {}),
     ...(series ? { serie: series } : {}),
     ...(order ? { tri: orderOf(order, RANGE_ORDERS).step } : {}),
+    ...(available === false ? { dispo: "0" } : {}),
     ...(page > 1 ? { page: String(page) } : {}),
   });
   return budgetSearch(query.toString(), budget);
@@ -95,11 +98,11 @@ const shownPrices = (device: Match): number[] =>
 // le plus bas. Rangé sur le seul prix de l'occasion, le neuf d'à côté remontait d'un modèle à l'autre.
 // Un modèle épuisé garde sa place par gamme (25/12, demande de Mehdi : le 17 Pro Max reste le premier de sa série) ; dans les autres
 // ordres il passe après tout le reste. Il ne répond ni à un état ni à un budget.
-export function findDevices(devices: FoundDevice[], { condition, usage, budget, brand, series, order }: Search): Match[] {
+export function findDevices(devices: FoundDevice[], { condition, usage, budget, brand, series, order, available }: Search): Match[] {
   const found = devices
     .filter((device) => matchesUsage(device.usage, usage) && (brand === null || device.brand === brand) && (series === null || device.series === series))
     .map((device) => ({ ...device, budget, stock: device.offers, offers: device.offers.filter((offer) => (condition === null || offer.condition === condition) && (budget === null || inBudget(offer.price, budget))).sort((a, b) => a.price - b.price) }))
-    .filter((device) => device.offers.length > 0 || (isSoldOut(device) && condition === null && budget === null));
+    .filter((device) => device.offers.length > 0 || (!available && isSoldOut(device) && condition === null && budget === null));
   const price = (device: Match) => (order === "price" ? Math.min : Math.max)(...shownPrices(device));
   const orders = ordersOf(devices);
   if (orderOf(order, orders).value !== "range") return inOrder(found, order, price).toSorted((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)));

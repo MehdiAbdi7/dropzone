@@ -307,19 +307,10 @@
     content: "·";
     margin-inline: 0.3rem;
   }
-  /* Une couleur qui n'existe que dans l'autre état : ses puces tiennent sur une ligne, et ses variantes se choisissent sur la fiche. La
-     carte réserve la place de ce texte, même quand elle montre une autre couleur : en entier, il laissait un grand vide. */
+  /* Une couleur qui n'existe que dans l'autre état : ses variantes se choisissent sur la fiche. La carte réserve la place de ce texte,
+     même quand elle montre une autre couleur : en entier, il laissait un grand vide. */
   .device-card .offer-text:has(> .offer-note) > .variant-stepper {
     display: none;
-  }
-  .device-card .offer-text:has(> .offer-note) > ul {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .device-card .offer-text:has(> .offer-note) > ul > li {
-    display: inline;
   }
   /* Une carte étroite : les ronds sur une ligne. Au téléphone, la photo moins haute. */
   @media (max-width: 1279px) {
@@ -331,8 +322,13 @@
     }
   }
   @media (max-width: 639px) {
+    /* Une grande photo, la même d'un tri à l'autre (26/12, Mehdi préfère les grandes) : avant, elle restait petite et ne
+       s'étirait que quand le texte d'une carte voisine était plus long. Le socle a la même limite : la place en trop l'entoure. */
     .device-card .card-photo {
-      --photo-ratio: 1.45;
+      --photo-ratio: 1.1;
+    }
+    .shop-panel .device-card .card-photo .stand {
+      max-height: 91cqi;
     }
   }
 

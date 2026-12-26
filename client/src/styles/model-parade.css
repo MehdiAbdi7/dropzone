@@ -239,8 +239,9 @@
     margin: 0;
     padding: 0.25rem 0.75rem;
     font-size: 0.8rem;
-    background: color-mix(in srgb, var(--tone) 18%, rgb(8 10 22 / 0.88));
-    color: #fff;
+    /* Le fond du thème, à peine teinté (26/12) : le fond nuit fixe faisait une tache en clair, et le rouge d'« occasion » s'y lisait mal. */
+    background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+    color: var(--ink);
     translate: -50% 0;
   }
   /* Des colonnes de la même largeur, et chaque valeur sur une ligne (25/12, demande de Mehdi : trop de largeurs différentes). `--cell` : la
@@ -538,10 +539,8 @@
     }
     .moment-photo > :is(.sold-out, .in-stock) {
       bottom: var(--lift, 0px);
-      padding: 0;
-      border: 0;
-      background: none;
-      color: var(--ink);
+      /* La capsule aussi (26/12, demande de Mehdi), plus fine qu'au-delà. */
+      padding: 0.125rem 0.625rem;
       font-size: 0.7rem;
     }
     /* La même hauteur avec un prix ou « Aucun neuf en stock ». */

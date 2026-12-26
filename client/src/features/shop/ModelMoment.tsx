@@ -14,6 +14,8 @@ import { availableIn, type Match } from "./deviceSearch";
 // Un modèle seul dans le grand bloc (24/12, idée de Mehdi) : à gauche son nom, sa photo dans toutes ses couleurs sur le socle, sans
 // traits de néon derrière (25/12, demande de Mehdi), et ses caractéristiques ; à droite, la carte neuf et occasion (`children`). Sur
 // téléphone, l'un sous l'autre.
+const STATE_INKS: Record<string, string> = { neuf: "text-blue-ink", occasion: "text-red-ink" };
+
 export default function ModelMoment({
   device,
   kind,
@@ -31,7 +33,7 @@ export default function ModelMoment({
   count: number;
   children: ReactNode;
 }) {
-  const short = shortSpecs(device.specs ?? []);
+  const short = shortSpecs(device.specs ?? [], device.name);
   const available = availableIn(device);
   // Le logo de sa marque à côté du nom ; un logo écrit en toutes lettres (SAMSUNG) n'a pas besoin du même mot derrière lui.
   const look = brandLook(device.brand ?? "");
@@ -64,7 +66,19 @@ export default function ModelMoment({
           {available ? (
             <p className="in-stock">
               <CheckIcon size={14} />
-              {available}
+              {/* « neuf » en bleu et « occasion » en rouge, comme partout (26/12, demande de Mehdi). Un seul <span> : sans lui,
+                  l'écart de la mention s'ajouterait entre les mots. */}
+              <span>
+                {available.split(/(neuf|occasion)/).map((part) =>
+                  STATE_INKS[part] ? (
+                    <span key={part} className={STATE_INKS[part]}>
+                      {part}
+                    </span>
+                  ) : (
+                    part
+                  ),
+                )}
+              </span>
             </p>
           ) : (
             <p className="sold-out">

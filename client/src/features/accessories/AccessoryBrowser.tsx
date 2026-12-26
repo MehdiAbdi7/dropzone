@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Budget } from "@/features/shop/budget";
+import AvailableToggle from "@/features/shop/AvailableToggle";
 import BudgetPicker from "@/features/shop/BudgetPicker";
 import type { CategoryOption } from "@/features/shop/categoryOptions";
 import ChoiceHelp, { type ShelfArt } from "@/features/shop/ChoiceHelp";
@@ -85,6 +86,7 @@ export default function AccessoryBrowser({
             <FilterPanel
               applied={applied.map(({ label, without }) => ({ label, budget: "budget" in without, remove: () => change(without) }))}
               always={typeField}
+              toggle={<AvailableToggle on={filters.available ?? true} onChange={(available) => change({ available })} />}
               // Deux champs et le tri laissaient ce bloc à moitié vide (25/12, remarque de Mehdi) : leurs choix s'y voient directement.
               block={
                 <>
@@ -117,7 +119,7 @@ export default function AccessoryBrowser({
             </FilterPanel>
 
             <ResultList
-              title={found.length === 0 ? "Rien entre ces prix pour le moment" : count(found.length)}
+              title={found.length === 0 ? `Rien ${filters.budget ? "entre ces prix" : "de disponible"} pour le moment` : count(found.length)}
               note={nearest === null ? null : `Le prix le plus proche est à ${formatPrice(nearest)}.`}
               items={found}
               page={pageFrom(address.get("page"))}

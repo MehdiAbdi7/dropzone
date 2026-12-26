@@ -8,7 +8,7 @@ import ScreenFitScript from "@/components/ui/ScreenFitScript";
 import Splash from "@/components/ui/Splash";
 import SplashScript from "@/components/ui/SplashScript";
 import ThemeScript from "@/components/ui/ThemeScript";
-import ShopPageTransition from "@/features/shop/ShopPageTransition";
+import PageLoader from "@/features/shop/PageLoader";
 import { SITE_INDEXABLE, SITE_URL } from "@/config/site";
 import { STORE_INFO } from "@/config/storeInfo";
 import "./globals.css";
@@ -76,7 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Splash />
         <NeonSync />
         <StoreProvider>
-          <ShopPageTransition>{children}</ShopPageTransition>
+          <PageLoader>{children}</PageLoader>
         </StoreProvider>
       </body>
     </html>

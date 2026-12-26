@@ -17,12 +17,3 @@ export function isSwitchWithinPath(current: URL, destination: URL): boolean {
   }
   return false;
 }
-
-// La durée et le mouvement d'un passage (02/12, « le passage de page en page est parfois un peu lent »). Avant, l'ancienne
-// page sortait pendant 420 ms puis la nouvelle entrait pendant 620 ms : environ 1 s pour une page déjà prête. Maintenant
-// les deux se croisent dès le premier instant (pas de vide, donc pas de clignotement) et tout tient en un quart de seconde.
-// Dans le back-office, un outil de travail : un fondu seul, plus court, sans glissement.
-export function pageMotion(path: string): { enterMs: number; exitMs: number; shiftPx: number } {
-  const admin = path === "/admin" || path.startsWith("/admin/");
-  return admin ? { enterMs: 150, exitMs: 100, shiftPx: 0 } : { enterMs: 220, exitMs: 130, shiftPx: 12 };
-}

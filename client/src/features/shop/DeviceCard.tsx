@@ -350,8 +350,15 @@ function OfferText({
           Couleur : <ColorName name={offer.options.Couleur} palette={palette} />
         </p>
       ) : null}
-      <CardChips chips={chips} />
-      {note ? <p className="offer-note text-xs font-semibold text-ink">{note}</p> : null}
+      {/* La mention sur la ligne des puces (26/12) : sur sa propre ligne, elle rétrécissait les photos de toute la rangée, même cachée. */}
+      {note ? (
+        <p className="offer-note max-w-full truncate text-xs text-ink-muted">
+          <span className="font-semibold text-ink">{note}</span>
+          {chips.map((chip) => ` · ${chip}`)}
+        </p>
+      ) : (
+        <CardChips chips={chips} />
+      )}
       <div className="device-price">
         <CardPrice label={from ? "Dès" : "Prix"} price={offer.price} />
       </div>
