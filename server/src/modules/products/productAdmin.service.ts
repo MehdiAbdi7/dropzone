@@ -6,6 +6,8 @@ import { escapeLike } from "../../utils/escapeLike.js";
 import { paginate, paginationMeta } from "../../utils/pagination.js";
 import { slugify } from "../../utils/slugify.js";
 import { keepMarksOf, NO_MARKS } from "./diagramMarks.js";
+import { tierOf } from "./modelTier.js";
+import { sortSeries } from "../series/seriesOrder.js";
 import { newReferences } from "./reference.js";
 import type { AdminProductListQuery, ProductBody } from "./product.schema.js";
 import { addMissingModelColors, alignVariantColors, variantColors } from "../models/modelColors.js";
@@ -20,7 +22,7 @@ const ADMIN_PRODUCT_SORTS = {
   "name-asc": [{ name: "asc" }, { id: "asc" }],
   "name-desc": [{ name: "desc" }, { id: "desc" }],
   "stocked-desc": [{ stockedAt: "desc" }, { id: "desc" }],
-} satisfies Record<Exclude<AdminProductListQuery["sort"], PriceSort>, Prisma.ProductOrderByWithRelationInput[]>;
+} satisfies Record<Exclude<AdminProductListQuery["sort"], PriceSort | "range">, Prisma.ProductOrderByWithRelationInput[]>;
 type PriceSort = "price-asc" | "price-desc";
 
 // Les filtres qui disent QUELS produits on regarde (recherche, rayon, état). La liste y ajoute le statut, le stock ou
@@ -92,6 +94,39 @@ async function pageByPrice(where: Prisma.ProductWhereInput, sort: PriceSort, { c
   return priced.slice(skip, skip + take).map(({ id }) => id);
 }
 
+// Le tri « Par gamme » (26/12, demande de Mehdi), le même que la Boutique : par rayon et par marque, du meilleur modèle au plus
+// simple, puis la série la plus récente. Il se lit dans le nom (modelTier.ts) : la base ne peut pas trier dessus. Le stock et le
+// prix n'y comptent pas.
+async function pageByRange(where: Prisma.ProductWhereInput, { page, limit }: AdminProductListQuery): Promise<number[]> {
+  const [products, series] = await prisma.$transaction([
+    prisma.product.findMany({
+      where,
+      select: { id: true, name: true, categoryId: true, brand: { select: { position: true, name: true } }, deviceModel: { select: { seriesId: true } } },
+    }),
+    prisma.series.findMany({ select: { id: true, name: true, models: { select: { releaseYear: true } } } }),
+  ]);
+  const seriesAt = new Map(sortSeries(series, ({ name, models }) => ({ name, years: models.map((model) => model.releaseYear) })).map(({ id }, at) => [id, at]));
+  const ranked = products.map((product) => {
+    const at = seriesAt.get(product.deviceModel?.seriesId ?? 0);
+    // Sans série (accessoires, fiche libre) : après les autres de sa marque, par le nom.
+    return { ...product, tier: at === undefined ? 0 : tierOf(product.name), seriesAt: at ?? series.length };
+  });
+  // Une puce Max passe avant une Pro, ce que l'alphabet ne sait pas.
+  const sortName = (name: string) => name.replace(/\bMax\b/, "zMax");
+  ranked.sort(
+    (a, b) =>
+      a.categoryId - b.categoryId ||
+      (a.brand?.position ?? Number.MAX_SAFE_INTEGER) - (b.brand?.position ?? Number.MAX_SAFE_INTEGER) ||
+      (a.brand?.name ?? "").localeCompare(b.brand?.name ?? "", "fr") ||
+      b.tier - a.tier ||
+      a.seriesAt - b.seriesAt ||
+      sortName(b.name).localeCompare(sortName(a.name), "fr", { numeric: true }) ||
+      a.id - b.id,
+  );
+  const { skip, take } = paginate(page, limit);
+  return ranked.slice(skip, skip + take).map(({ id }) => id);
+}
+
 export async function listAdminProducts(query: AdminProductListQuery, seesCosts = false) {
   const where: Prisma.ProductWhereInput = {
     ...scopeWhere(query),
@@ -103,12 +138,12 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
     ],
   };
   const { sort } = query;
-  // Les lignes de la page : désignées une par une quand le prix les a rangées, sinon rangées et découpées par la base.
-  let byPrice: number[] | null = null;
+  // Les lignes de la page : désignées une par une quand le prix ou la gamme les a rangées, sinon rangées et découpées par la base.
+  let picked: number[] | null = null;
   let rows: Pick<Prisma.ProductFindManyArgs, "where" | "orderBy" | "skip" | "take">;
-  if (sort === "price-asc" || sort === "price-desc") {
-    byPrice = await pageByPrice(where, sort, query);
-    rows = { where: { id: { in: byPrice } } };
+  if (sort === "price-asc" || sort === "price-desc" || sort === "range") {
+    picked = sort === "range" ? await pageByRange(where, query) : await pageByPrice(where, sort, query);
+    rows = { where: { id: { in: picked } } };
   } else {
     rows = { where, orderBy: ADMIN_PRODUCT_SORTS[sort], ...paginate(query.page, query.limit) };
   }
@@ -136,8 +171,8 @@ export async function listAdminProducts(query: AdminProductListQuery, seesCosts 
       },
     }),
   ]);
-  // La base rend les lignes désignées dans son ordre à elle : on remet celui du prix.
-  const order = byPrice;
+  // La base rend les lignes désignées dans son ordre à elle : on remet le nôtre.
+  const order = picked;
   if (order) products.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const data = products.map(({ variants, images, description, specs, _count, ...product }) => ({
     ...product,
@@ -439,7 +474,7 @@ export async function createProduct(input: ProductBody) {
 export async function updateProduct(id: number, input: ProductBody, { keepCosts = false } = {}) {
   const existing = await prisma.product.findUnique({
     where: { id },
-    select: { variants: { select: { id: true, stock: true, reference: true, serialNumber: true, condition: true, withBox: true } } },
+    select: { variants: { select: { id: true, stock: true, reference: true, serialNumber: true, condition: true, withBox: true, status: true } } },
   });
   if (!existing) {
     throw new AppError(404, "Produit introuvable");
@@ -454,7 +489,11 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
   // Un arrivage (12/11) : une variante nouvelle, ou une variante dont le stock augmente. Le produit
   // remonte alors en tête des derniers arrivages de l'accueil.
   const oldStock = new Map(existing.variants.map((variant) => [variant.id, variant.stock]));
-  const arrived = rules.variants.some((variant) => !variant.id || variant.stock > (oldStock.get(variant.id) ?? 0));
+  // Une variante remise en ligne après un brouillon en est un aussi (26/12, demande de Mehdi).
+  const drafts = new Set(existing.variants.filter((variant) => variant.status === "draft").map((variant) => variant.id));
+  const isArrival = (variant: { id?: number; stock: number; status: string }) =>
+    !variant.id || variant.stock > (oldStock.get(variant.id) ?? 0) || (variant.status === "published" && drafts.has(variant.id));
+  const arrived = rules.variants.some(isArrival);
   const stockedAt = arrived ? new Date() : undefined;
   // Les variantes retirées du formulaire : leurs fichiers Cloudinary se lisent AVANT, la cascade de la base efface les lignes.
   const removedMedia = await mediaFilesOfVariants({ productId: id, id: { notIn: keptIds } });
@@ -497,13 +536,12 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
     }
     for (const variant of rules.variants) {
       if (variant.id) {
-        const stockIncreased = variant.stock > (oldStock.get(variant.id) ?? 0);
         await tx.productVariant.update({
           where: { id: variant.id },
           data: {
             ...variantData(variant),
             ...(keepCosts && variant.purchasePrice === null ? { purchasePrice: undefined } : {}),
-            ...(stockIncreased && stockedAt ? { stockedAt } : {}),
+            ...(isArrival(variant) && stockedAt ? { stockedAt } : {}),
             gifts: { deleteMany: {}, create: variant.gifts },
             compatibleModels: { set: variant.compatibleModelIds.map((modelId) => ({ id: modelId })) },
           },

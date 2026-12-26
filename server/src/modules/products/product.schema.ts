@@ -64,7 +64,7 @@ export const adminProductListQuerySchema = z.object({
   q: z.string().trim().min(1).max(100).optional(),
   status: z.enum(["draft", "published"]).optional(),
   category: slug.optional(),
-  sort: z.enum(["recent", "name-asc", "name-desc", "price-asc", "price-desc", "stocked-desc"]).default("recent"),
+  sort: z.enum(["recent", "name-asc", "name-desc", "price-asc", "price-desc", "stocked-desc", "range"]).default("recent"),
   // Les produits d'une marque, ou d'un type d'accessoires (page d'un type du Catalogue).
   brand: z.coerce.number().int().positive().optional(),
   // Les produits des modèles d'une série (page « Produits », 20/12).
