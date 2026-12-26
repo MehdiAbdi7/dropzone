@@ -13,6 +13,7 @@
     "seed": "tsx src/scripts/seed.ts",
     "create-admin": "tsx src/scripts/createAdmin.ts",
     "photos": "tsx src/scripts/productPhotos.ts",
+    "cloudinary:clean": "tsx src/scripts/cloudinaryClean.ts",
     "series:fill": "tsx src/scripts/fillSeries.ts",
     "import:dropzone": "tsx src/scripts/importDropzone.ts",
     "fill:new": "tsx src/scripts/fillNew.ts",

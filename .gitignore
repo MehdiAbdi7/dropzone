@@ -5,5 +5,7 @@ dist
 .env.*
 !.env.example
 server/src/generated
+# Le ménage de Cloudinary : la liste et les copies des fichiers effacés.
+server/cloudinary-menage/
 # Les images d'origine (lourdes), gardées en local : le site sert leurs versions WebP de client/public.
 client/design-sources/
