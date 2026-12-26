@@ -1,7 +1,9 @@
 "use client";
 
 import { ORDER_TYPE_LABELS, STATUS_LABELS } from "@/config/catalog";
-import { useCustomerOrdersQuery, type Customer } from "@/features/admin/api/ordersApi";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { useAdminRole } from "@/features/admin/AdminRoleContext";
+import { useCustomerOrdersQuery, useDeleteCustomerMutation, type Customer } from "@/features/admin/api/ordersApi";
 import EditDialog from "@/features/admin/products/EditDialog";
 import Loading from "@/features/admin/ui/Loading";
 import { errorMessage } from "@/lib/errors";
@@ -10,7 +12,17 @@ import { formatDate, formatPrice } from "@/lib/format";
 // Les commandes d'un client (26/12, demande de Mehdi) : ce qu'il a acheté, puis chaque commande, de la plus récente à la plus
 // ancienne. Un clic ouvre la commande dans sa fenêtre habituelle, par-dessus celle-ci.
 export default function CustomerOrdersDialog({ customer, onClose, onOpen }: { customer: Customer; onClose: () => void; onOpen: (orderId: number) => void }) {
-  const { data, error } = useCustomerOrdersQuery(customer.id);
+  const [deleteCustomer, deletion] = useDeleteCustomerMutation();
+  // Effacé : plus rien à relire, la fenêtre se ferme.
+  const { data, error } = useCustomerOrdersQuery(customer.id, { skip: deletion.isLoading || deletion.isSuccess });
+  // Seul le Gérant supprime (le serveur le vérifie) ; le Magasin consulte.
+  const owner = useAdminRole() === "admin";
+  const count = customer._count.orders;
+
+  async function remove() {
+    // Un refus reste affiché dans la fenêtre.
+    if (await deleteCustomer(customer.id).unwrap().then(() => true, () => false)) onClose();
+  }
 
   return (
     <EditDialog
@@ -63,6 +75,20 @@ export default function CustomerOrdersDialog({ customer, onClose, onOpen }: { cu
           </ul>
         </>
       )}
+      {owner ? (
+        <div className="space-y-2 pt-3">
+          {deletion.error ? (
+            <p role="alert" className="field-error">
+              {errorMessage(deletion.error)}
+            </p>
+          ) : null}
+          <ConfirmDialog trigger="Supprimer ce client" title="Supprimer ce client ?" confirmLabel="Tout supprimer" onConfirm={remove}>
+            {customer.withoutAccount ? "" : "Son compte et "}
+            {count > 1 ? `ses ${count} commandes` : count === 1 ? "sa commande" : "aucune commande"} : la garantie disparaît, les produits reviennent en
+            stock et l&apos;argent encaissé est retiré. La suppression ne se défait pas.
+          </ConfirmDialog>
+        </div>
+      ) : null}
     </EditDialog>
   );
 }

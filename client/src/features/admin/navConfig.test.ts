@@ -11,7 +11,7 @@ describe("bottomBarFor", () => {
   it.each([
     ["seller", ["accueil", "commandes", "vente", "catalogue"], "vente", ["atelier", "clients"]],
     ["order_manager", ["accueil", "vente", "commandes", "catalogue"], "commandes", ["atelier", "clients"]],
-    ["store_manager", ["magasin", "vente", "atelier", "catalogue"], "vente", []],
+    ["store_manager", ["magasin", "vente", "atelier", "catalogue"], "vente", ["clients"]],
     ["technician", [], "", []],
     ["admin", ["accueil", "vente", "commandes", "catalogue"], "commandes", ["atelier", "statistiques", "clients"]],
   ] as const)("%s", (role, items, featured, more) => {
@@ -43,7 +43,7 @@ describe("visibleSections", () => {
   });
 
   it("le Magasin : le comptoir, ses ventes du jour, le catalogue et l'atelier", () => {
-    expect(keys("store_manager")).toEqual(["vente", "catalogue", "magasin", "atelier"]);
+    expect(keys("store_manager")).toEqual(["vente", "catalogue", "magasin", "atelier", "clients"]);
   });
 
   it("le technicien n'a qu'une page : l'atelier, avec Réparations, Pièces et Reprises", () => {

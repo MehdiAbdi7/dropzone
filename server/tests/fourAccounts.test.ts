@@ -86,12 +86,12 @@ describe("ce que le Magasin peut relire", () => {
     expect(Object.keys(response.body.data).sort()).toEqual(["date", "orders", "repairs"]);
   });
 
-  it("une livraison reste fermée, par sa fiche comme par sa facture", async () => {
+  it("une livraison se lit, mais sa facture reste fermée", async () => {
     const order = await prisma.order.create({
       data: { fullName: "Karim Benali", phone: "0550123456", type: "delivery", status: "pending", wilaya: "Alger", commune: "Hydra", address: "1 rue des Oliviers", dailyNumber: 1, businessDate: new Date("2026-11-18"), subtotal: 1000, shippingFee: 0, total: 1000 },
     });
     const { agent } = await loginAs("store_manager", "magasin3@test.dz");
-    await agent.get(`/admin/orders/${order.id}`).expect(403);
+    await agent.get(`/admin/orders/${order.id}`).expect(200);
     await agent.post(`/admin/orders/${order.id}/invoice`).expect(403);
   });
 

@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../../config/db.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { deleteOrderIn } from "../orders/orderEdit.service.js";
 import { AppError } from "../../utils/AppError.js";
 import { normalizeText } from "../../utils/normalizeText.js";
 import { numberFilters } from "../../utils/reference.js";
@@ -95,20 +96,23 @@ export async function listCustomers(query: CustomerListQuery) {
 // Une commande aboutie : remise au client ou encaissée.
 const BOUGHT = ["delivered", "collected", "picked_up"] as const;
 
-// Les commandes d'un client : celles de son compte, et celles passées sans compte (sur le site ou par téléphone) avec son
-// numéro. Celles d'un autre compte qui a le même numéro restent à ce compte. Les 100 dernières ; les totaux les comptent toutes.
-export async function listCustomerOrders(id: number) {
-  let where: Prisma.OrderWhereInput;
+// Les commandes d'un client (`id` négatif : sans compte) : celles de son compte, et celles passées sans compte avec son
+// numéro. Celles d'un autre compte qui a le même numéro restent à ce compte.
+async function customerOrdersWhere(id: number): Promise<Prisma.OrderWhereInput> {
   if (id > 0) {
     const customer = await prisma.user.findFirst({ where: { id, role: "customer" }, select: { phone: true } });
     if (!customer) throw new AppError(404, "Client introuvable");
-    where = { OR: [{ userId: id }, ...(customer.phone ? [{ userId: null, phone: customer.phone }] : [])] };
-  } else {
-    // Sans compte : toutes les commandes au numéro de celle qui le désigne.
-    const order = await prisma.order.findFirst({ where: { id: -id, userId: null }, select: { phone: true } });
-    if (!order) throw new AppError(404, "Client introuvable");
-    where = { userId: null, phone: order.phone };
+    return { OR: [{ userId: id }, ...(customer.phone ? [{ userId: null, phone: customer.phone }] : [])] };
   }
+  // Sans compte : toutes les commandes au numéro de celle qui le désigne.
+  const order = await prisma.order.findFirst({ where: { id: -id, userId: null }, select: { phone: true } });
+  if (!order) throw new AppError(404, "Client introuvable");
+  return { userId: null, phone: order.phone };
+}
+
+// Les 100 dernières ; les totaux les comptent toutes.
+export async function listCustomerOrders(id: number) {
+  const where = await customerOrdersWhere(id);
   const [orders, bought] = await prisma.$transaction([
     prisma.order.findMany({
       where,
@@ -132,4 +136,24 @@ export async function listCustomerOrders(id: number) {
     orders: orders.map(({ userId, ...order }) => ({ ...order, withoutAccount: userId === null })),
     bought: { count: bought._count, total: bought._sum.total ?? 0 },
   };
+}
+
+// Supprimer un client (27/12, demande de Mehdi), réservé au Gérant : toutes ses commandes, puis son compte. Chaque commande
+// part comme depuis sa fenêtre (stock remis, argent corrigé). Une seule transaction : un refus n'efface rien.
+export async function deleteCustomer(id: number, adminId: number) {
+  const where = await customerOrdersWhere(id);
+  return prisma.$transaction(
+    async (tx) => {
+      const orders = await tx.order.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true } });
+      for (const order of orders) await deleteOrderIn(tx, order.id, adminId);
+      if (id > 0) {
+        const { email } = await tx.user.findUniqueOrThrow({ where: { id }, select: { email: true } });
+        await tx.pendingRegistration.deleteMany({ where: { email } });
+        await tx.passwordReset.deleteMany({ where: { email } });
+        await tx.user.delete({ where: { id } });
+      }
+      return { orders: orders.length };
+    },
+    { timeout: 60_000 },
+  );
 }
