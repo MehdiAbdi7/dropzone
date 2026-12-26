@@ -1,16 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { SearchIcon, UsersIcon } from "@/components/ui/icons";
-import { useCustomersQuery, type CustomerSort } from "@/features/admin/api/ordersApi";
+import { useCustomersQuery, type Customer, type CustomerSort } from "@/features/admin/api/ordersApi";
 import Pagination from "@/components/ui/Pagination";
+import CustomerOrdersDialog from "@/features/admin/customers/CustomerOrdersDialog";
+import OrderWindow from "@/features/admin/orders/OrderWindow";
+import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
 import EmptyState from "@/features/admin/ui/EmptyState";
 import Loading from "@/features/admin/ui/Loading";
 import SearchField from "@/features/admin/ui/SearchField";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 
-// La liste des clients, en lecture seule. Depuis le 13/12 (demande de Mehdi), on la trie : les plus récents (par défaut), les
+// La liste des clients, en lecture seule ; un clic sur un client montre ses commandes. Depuis le 13/12 (demande de Mehdi), on la trie : les plus récents (par défaut), les
 // plus anciens, par nom de A à Z, ou les fidèles (le plus de commandes d'abord).
 const SORTS: { value: CustomerSort; label: string }[] = [
   { value: "recent", label: "Récents" },
@@ -20,6 +23,17 @@ const SORTS: { value: CustomerSort; label: string }[] = [
 ];
 
 export default function CustomersPage() {
+  // La commande ouverte vit dans l'adresse (useOrderWindow) : il faut un <Suspense>.
+  return (
+    <Suspense fallback={<Loading />}>
+      <Customers />
+    </Suspense>
+  );
+}
+
+function Customers() {
+  const [opened, setOpened] = useState<Customer | null>(null);
+  const orderWindow = useOrderWindow();
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<CustomerSort>("recent");
@@ -72,7 +86,8 @@ export default function CustomersPage() {
           {/* Téléphone et tablette : une carte par client ; le tableau dès 1024 px. */}
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
             {data.data.map((customer) => (
-              <li key={customer.id} className="card flex items-center gap-3 p-3.5">
+              <li key={customer.id}>
+                <button type="button" className="card flex w-full items-center gap-3 p-3.5 text-left hover:border-blue" onClick={() => setOpened(customer)}>
                 <span className="admin-avatar" aria-hidden="true">
                   {initials(customer)}
                 </span>
@@ -86,6 +101,7 @@ export default function CustomersPage() {
                   </span>
                 </span>
                 <OrderCount count={customer._count.orders} />
+                </button>
               </li>
             ))}
           </ul>
@@ -105,16 +121,17 @@ export default function CustomersPage() {
               </thead>
               <tbody>
                 {data.data.map((customer) => (
-                  <tr key={customer.id}>
+                  // Toute la ligne s'ouvre à la souris ; au clavier, c'est le nom.
+                  <tr key={customer.id} className="cursor-pointer" onClick={() => setOpened(customer)}>
                     <td>
                       <span className="flex items-center gap-3">
                         <span className="admin-avatar" aria-hidden="true">
                           {initials(customer)}
                         </span>
                         <span className="min-w-0">
-                          <span className="block font-bold">
+                          <button type="button" className="block text-left font-bold hover:text-blue-ink">
                             {customer.firstName} {customer.lastName}
-                          </span>
+                          </button>
                           <span className="block text-xs text-ink-muted">{customer.email}</span>
                         </span>
                       </span>
@@ -133,6 +150,8 @@ export default function CustomersPage() {
           <Pagination page={data.pagination.page} pages={data.pagination.pages} onChange={setPage} />
         </>
       )}
+      {opened ? <CustomerOrdersDialog customer={opened} onClose={() => setOpened(null)} onOpen={orderWindow.open} /> : null}
+      <OrderWindow id={orderWindow.id} onClose={orderWindow.close} />
     </div>
   );
 }
