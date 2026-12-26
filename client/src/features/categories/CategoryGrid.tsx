@@ -1,5 +1,8 @@
 import Link from "next/link";
+import BrandName from "@/components/ui/BrandName";
 import type { ReactNode } from "react";
+import type { JourneyCondition } from "@/features/shop/journey";
+import { shelfHref } from "@/features/shop/links";
 import type { Category } from "@/types/api";
 import CategoryArt from "./CategoryArt";
 import { categoryCaption, topBrands } from "./labels";
@@ -11,7 +14,9 @@ import { categoryCaption, topBrands } from "./labels";
 //   le deuxième le haut à droite, les suivants une colonne chacun. Hors de la grande tuile, la photo est à droite du texte :
 //   au-dessus, elle était minuscule (sur 4 colonnes, remarque de Mehdi).
 // - Téléphone : des bandes toutes de la même hauteur (demande de Mehdi, pas de grande et de petite), le texte à gauche et
-//   la photo à droite, pour que les quatre rayons tiennent sur un écran. Trois marques au plus partout, sur une seule ligne.
+//   la photo à droite, pour que les quatre rayons tiennent sur un écran. Les marques sont sur une seule ligne, puis « +3 » : en bas, sur
+//   toute la largeur de la carte, sauf dans les deux grandes sur ordinateur (26/12, remarques de Mehdi : il en manquait, puis elles
+//   s'empilaient ; topBrands).
 // Sur chaque rayon, ses marques les plus fournies mènent directement à la page de la marque : une étape de moins.
 //
 // Un lien ne peut pas en contenir un autre : la carte n'est donc pas un <a>. Le lien du rayon est étiré sur toute la carte
@@ -21,25 +26,30 @@ import { categoryCaption, topBrands } from "./labels";
 // Au back-office (23/12), la même mosaïque s'ouvre dans une fenêtre : avec `onPick`, les liens deviennent des boutons, et la page
 // ne change pas. `evenEmpty` : l'appareil d'un client (réparation, reprise) n'a rien à voir avec ce qui est en vente, un rayon
 // vide se choisit aussi, et ni les prix ni les quantités ne s'affichent.
+//
+// `condition` : l'état déjà choisi, que chaque lien garde (« Nos occasions », 26/12).
 type Pick = (category: Category, brand?: string) => void;
 
-export default function CategoryGrid({ categories, onPick, evenEmpty = false }: { categories: Category[]; onPick?: Pick; evenEmpty?: boolean }) {
+export default function CategoryGrid({ categories, condition, onPick, evenEmpty = false }: { categories: Category[]; condition?: JourneyCondition; onPick?: Pick; evenEmpty?: boolean }) {
   return (
-    <ul className="grid gap-2.5 sm:grid-cols-2 sm:gap-4 lg:auto-rows-[clamp(9.5rem,calc((100svh-21rem)/2),15rem)] lg:grid-cols-[1.25fr_1fr_1fr]">
-      {categories.map((category, index) => (
-        <li key={category.slug} className={`flex ${tileSpan(index)}`}>
-          <CategoryTile category={category} layout={index === 0 ? "large" : index === 1 ? "wide" : "small"} onPick={onPick} evenEmpty={evenEmpty} />
-        </li>
-      ))}
+    <ul className="grid gap-2.5 max-sm:auto-rows-fr sm:grid-cols-2 sm:gap-4 lg:auto-rows-[minmax(clamp(9.5rem,calc((100svh-21rem)/2),15rem),auto)] lg:grid-cols-[1.25fr_1fr_1fr]">
+      {categories.map((category, index) => {
+        const { layout, span } = tilePlace(index, categories.length);
+        return (
+          <li key={category.slug} className={`flex sm:max-lg:odd:last:col-span-2 ${span}`}>
+            <CategoryTile category={category} condition={condition} layout={layout} onPick={onPick} evenEmpty={evenEmpty} />
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-// La place d'une tuile dans la mosaïque d'ordinateur.
-function tileSpan(index: number) {
-  if (index === 0) return "lg:row-span-2";
-  if (index === 1) return "lg:col-span-2";
-  return "";
+// La place d'une tuile dans la mosaïque d'ordinateur. La dernière prend ce qui reste : trois rayons ne laissent pas de trou (26/12).
+function tilePlace(index: number, total: number): { layout: "large" | "wide" | "small"; span: string } {
+  if (index === 0) return { layout: "large", span: total === 1 ? "lg:col-span-3 lg:row-span-2" : "lg:row-span-2" };
+  if (index === 1) return { layout: "wide", span: total === 2 ? "lg:col-span-2 lg:row-span-2" : "lg:col-span-2" };
+  return total === 3 ? { layout: "wide", span: "lg:col-span-2" } : { layout: "small", span: "" };
 }
 
 // Le dernier mot et la flèche ne se séparent jamais : la flèche seule à la ligne faisait désordre.
@@ -71,16 +81,16 @@ function Go({ href, onClick, className, children }: { href: string; onClick?: ()
   );
 }
 
-function CategoryTile({ category, layout, onPick, evenEmpty }: { category: Category; layout: "large" | "wide" | "small"; onPick?: Pick; evenEmpty: boolean }) {
+function CategoryTile({ category, condition, layout, onPick, evenEmpty }: { category: Category; condition?: JourneyCondition; layout: "large" | "wide" | "small"; onPick?: Pick; evenEmpty: boolean }) {
   const large = layout === "large";
   const empty = category.productCount === 0 && !evenEmpty;
   const caption = evenEmpty ? null : categoryCaption(category);
   const { shown, more } = topBrands(category.brands, 3);
-  const href = `/boutique/${category.slug}`;
+  const tags = !empty && shown.length > 0;
 
   return (
     <div
-      className={`category-card neon-deco max-sm:[--art-scale:1] ${large ? "lg:[--art-scale:0.82] lg:[--art-shift:0.1]" : "lg:[--art-scale:1.2]"} group relative flex h-[8.25rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:h-40 lg:h-auto ${large ? "lg:flex-col" : ""} ${
+      className={`category-card neon-deco max-sm:[--art-scale:1] ${large ? "lg:[--art-scale:0.82] lg:[--art-shift:0.1]" : "lg:[--art-scale:1.2]"} group relative flex min-h-[8.25rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:min-h-40 lg:min-h-0 ${large ? "lg:flex-col" : ""} ${
         empty
           ? "opacity-45"
           : "transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg has-[:focus-visible]:-translate-y-1 has-[:focus-visible]:border-blue-ink"
@@ -91,7 +101,7 @@ function CategoryTile({ category, layout, onPick, evenEmpty }: { category: Categ
       {/* La photo : à droite sur téléphone, en haut sur ordinateur, où elle prend toute la place libre.
           `pointer-events-none` (remarque de Mehdi, 12/12) : les appareils, empilés au-dessus du lien étiré, prenaient le
           clic pour eux ; seul le nom menait au rayon. Le clic traverse maintenant la photo jusqu'au lien. */}
-      <span className={`pointer-events-none relative block w-[46%] shrink-0 transition-transform duration-300 group-hover:scale-[1.04] ${large ? "lg:w-auto lg:flex-1" : layout === "wide" ? "lg:w-[55%]" : "lg:w-1/2"}`}>
+      <span className={`pointer-events-none relative block w-[46%] shrink-0 transition-transform duration-300 group-hover:scale-[1.04] ${tags ? "mb-9" : ""} ${large ? "lg:mb-0 lg:w-auto lg:flex-1" : layout === "wide" ? "lg:mb-0 lg:w-[55%]" : "lg:mb-9 lg:w-[44%]"}`}>
         <CategoryArt
           category={{ kind: category.kind, photos: category.photos, fallbackImage: category.fallbackImage }}
           className={`absolute inset-1 sm:inset-2 ${large ? "lg:inset-4" : "lg:inset-2"}`}
@@ -100,12 +110,12 @@ function CategoryTile({ category, layout, onPick, evenEmpty }: { category: Categ
         />
       </span>
 
-      <div className={`flex min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-2 ${large ? "lg:flex-none lg:p-6 lg:pt-1" : "lg:p-5"}`}>
+      <div className={`flex min-w-0 flex-1 flex-col justify-center gap-1 pt-2 ps-4 ${tags ? "pb-11" : "pb-2"} ${large ? "lg:flex-none lg:p-6 lg:pt-1" : layout === "wide" ? "lg:p-5" : "lg:justify-end lg:ps-5 lg:pt-4 lg:pb-[3.25rem]"}`}>
         <h2 className={`font-display font-bold ${large ? "text-lg lg:text-2xl" : "text-lg"} ${empty ? "line-through" : ""}`}>
           {empty ? (
             category.name
           ) : (
-            <Go href={href} onClick={onPick && (() => onPick(category))} className="outline-none after:absolute after:inset-0 after:content-['']">
+            <Go href={shelfHref(category.slug, undefined, condition)} onClick={onPick && (() => onPick(category))} className="outline-none after:absolute after:inset-0 after:content-['']">
               {/* Sur téléphone, « Ordinateurs portables » passait sur deux lignes et cassait le rythme des bandes (19/12). */}
               {category.kind === "laptop" ? (
                 <>
@@ -129,21 +139,21 @@ function CategoryTile({ category, layout, onPick, evenEmpty }: { category: Categ
             {caption.from ? <span className="hidden sm:inline">{` · ${caption.count}`}</span> : null}
           </p>
         ) : null}
-        {!empty && shown.length > 0 ? (
-          <ul aria-label={`Marques de ${category.name}`} className="mt-1 flex h-6 flex-wrap gap-1.5 overflow-hidden">
+        {tags ? (
+          <ul aria-label={`Marques de ${category.name}`} className={`absolute inset-x-4 bottom-3 flex items-center gap-1.5 ${layout === "small" ? "lg:inset-x-5 lg:bottom-4" : "lg:static lg:mt-1"}`}>
             {shown.map((brand) => (
               <li key={brand.slug}>
                 <Go
-                  href={`${href}/${brand.slug}`}
+                  href={shelfHref(category.slug, brand.slug, condition)}
                   onClick={onPick && (() => onPick(category, brand.slug))}
-                  className="relative z-10 inline-block rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs font-medium transition-colors hover:border-blue-ink hover:text-blue-ink"
+                  className="relative z-10 flex h-6 items-center rounded-full border border-line bg-surface-2 px-2.5 text-xs font-medium whitespace-nowrap transition-colors hover:border-blue-ink hover:text-blue-ink"
                 >
-                  {brand.name}
+                  <BrandName name={brand.name} url={brand.logoUrl} />
                 </Go>
               </li>
             ))}
             {more > 0 ? (
-              <li className="px-1 py-0.5 text-xs text-ink-muted" aria-label={`et ${more} autres`}>
+              <li className="px-1 text-xs text-ink-muted" aria-label={`et ${more} autres`}>
                 +{more}
               </li>
             ) : null}

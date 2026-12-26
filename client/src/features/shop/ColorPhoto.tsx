@@ -7,15 +7,15 @@ import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { request } from "./photosAhead";
-import { type Circle, type Delta, glide, pose, reachOf, sideOfDrag } from "./turntable";
+import { type Circle, type Delta, glide, handMove, pose, reachOf, sideOfDrag, turnsOf } from "./turntable";
 
+// La flèche est à droite et l'appareil part vers elle : la couleur de gauche arrive, comme avec le pouce vers la droite.
+const ARROW: Delta = -1;
 // Le temps d'un pas entier du manège.
 const TURN_MS = 380;
 // Le pouce a tourné jusque-là : l'autre couleur prend la place, même s'il est encore posé. Lâché avant, un petit geste franc suffit.
 const TAKEN = 0.5;
 const LET_GO = 0.2;
-// En dessous, ce n'est pas encore un geste.
-const SLOP = 6;
 // À l'arrivée, une fois par visite, le neuf puis l'occasion tournent un peu et reviennent : la couleur d'à côté dépasse, on comprend que
 // l'appareil se glisse (25/12, demande de Mehdi : « indique bien ça »).
 const PEEK = 0.26;
@@ -58,26 +58,25 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
   const running = useRef<Animation[]>([]);
   const circle = useRef<Circle>({ radius: 0, depth: 0 });
   const drag = useRef<{ x: number; y: number; side: Delta | null; part: number } | null>(null);
+  // La flèche touchée pendant qu'il tourne : le pas suivant part aussi de son côté, même quand on repasse de la première puce à la dernière.
+  const byArrow = useRef(false);
   // Un glissement à la souris finit par un clic : il n'ouvre pas la fiche.
   const moved = useRef(false);
 
   const bring = (shot: Shot, side: Delta, move: Move) => setStage({ here, coming: { ...shot, id: here.id + 1, side, move } });
   const settle = (arrived: boolean) => setStage(({ here: old, coming: next }) => ({ here: arrived && next ? { src: next.src, index: next.index, id: next.id } : old, coming: null }));
 
-  // Les deux appareils tournent ensemble, à un pas d'écart.
-  const turnsOf = (part: number, side: Delta) => [
-    { layer: hereLayer.current, turn: part * side },
-    { layer: comingLayer.current, turn: (part - 1) * side },
-  ];
+  const layers = () => [hereLayer.current, comingLayer.current];
   function hold(part: number, side: Delta) {
-    for (const { layer, turn: at } of turnsOf(part, side)) if (layer) Object.assign(layer.style, pose(at, circle.current));
+    const turned = turnsOf(part, side);
+    layers().forEach((layer, one) => layer && Object.assign(layer.style, pose(turned[one], circle.current)));
   }
   // D'arrêt en arrêt, jusqu'au bout (1) ou au départ (0).
   function play(stops: number[], side: Delta, ms: number) {
     const paths = stops.map((part) => turnsOf(part, side));
-    running.current = paths[0].flatMap(({ layer }, one) =>
+    running.current = layers().flatMap((layer, one) =>
       layer
-        ? [layer.animate(glide(paths.map((path) => path[one].turn), circle.current), { duration: matchMedia(CALM).matches ? 1 : ms, easing: "cubic-bezier(0.3, 0.5, 0.3, 1)", fill: "forwards" })]
+        ? [layer.animate(glide(paths.map((path) => path[one]), circle.current), { duration: matchMedia(CALM).matches ? 1 : ms, easing: "cubic-bezier(0.3, 0.5, 0.3, 1)", fill: "forwards" })]
         : [],
     );
     const [last] = running.current;
@@ -106,11 +105,14 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
   // Une autre couleur choisie ailleurs (un rond, une variante) : le manège l'amène, du côté où l'on va dans les ronds. S'il tourne déjà,
   // il finit d'abord : rien ne saute quand on touche plusieurs ronds de suite.
   useEffect(() => {
-    if (coming || src === here.src) return;
+    if (coming) return;
+    const side = byArrow.current ? ARROW : index < here.index ? -1 : 1;
+    byArrow.current = false;
+    if (src === here.src) return;
     // Une autre choisie pendant le chargement : cette photo arrive trop tard, on ne la montre pas.
     let late = false;
     const show = () => {
-      if (!late) setStage({ here, coming: { src, index, id: here.id + 1, side: index < here.index ? -1 : 1, move: "comes" } });
+      if (!late) setStage({ here, coming: { src, index, id: here.id + 1, side, move: "comes" } });
     };
     request(src, sizes).decode().then(show, show);
     return () => {
@@ -123,7 +125,7 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
   const peek = useEffectEvent(() => {
     if (peeksLeft === 0 || coming || !turn || rail.current?.closest("[inert]")) return;
     peeksLeft -= 1;
-    bring(turn.beside(1), 1, "peeks");
+    bring(turn.beside(ARROW), ARROW, "peeks");
   });
   const turns = turn !== undefined;
   const delay = turn?.peekAfter ?? 0;
@@ -166,19 +168,16 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
     drag.current = null;
     turn?.onTurn(delta);
   }
-  function follow({ clientX, clientY, currentTarget, pointerId }: PointerEvent) {
+  function follow({ clientX, clientY, currentTarget, pointerId, pointerType }: PointerEvent) {
     const hand = drag.current;
     if (!hand || !turn) return;
     const [across, down] = [clientX - hand.x, clientY - hand.y];
     if (hand.side === null) {
-      if (Math.max(Math.abs(across), Math.abs(down)) < SLOP) return;
-      // Vers le haut ou le bas : la page défile.
-      if (Math.abs(down) > Math.abs(across)) {
-        drag.current = null;
-        return;
-      }
+      const move = handMove(across, down, pointerType === "mouse");
+      if (move === "rest") return;
       moved.current = true;
       currentTarget.setPointerCapture(pointerId);
+      if (move === "moves") return;
     }
     const side = sideOfDrag(across);
     hand.part = Math.min(1, Math.abs(across) / reachOf(circle.current));
@@ -203,8 +202,10 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
   }
 
   function next() {
-    if (!coming && turn) bring(turn.beside(1), 1, "comes");
-    turn?.onTurn(1);
+    if (!turn) return;
+    if (coming) byArrow.current = true;
+    else bring(turn.beside(ARROW), ARROW, "comes");
+    turn.onTurn(ARROW);
   }
 
   return (
@@ -224,7 +225,7 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
             <div ref={rail} className="turn-rail" onPointerDown={grab} onPointerMove={follow} onPointerUp={() => letGo(true)} onPointerCancel={() => letGo(false)}>
               {turn.href ? <Link href={turn.href} onClick={open} draggable={false} aria-hidden="true" tabIndex={-1} /> : null}
               <span className="turn-orbit" style={{ aspectRatio: ratio }}>
-                <button type="button" aria-label="Couleur suivante" className="turn-next" onClick={next} />
+                <button type="button" aria-label="Changer de couleur" className="turn-next" onClick={next} />
               </span>
             </div>
           ) : null}

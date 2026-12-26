@@ -14,8 +14,9 @@ import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 export default function FilterPanel({
   title = "Filtres et tri",
   applied,
-  outside,
+  outside = null,
   always = null,
+  block,
   action,
   onClear,
   children,
@@ -24,10 +25,12 @@ export default function FilterPanel({
   title?: string;
   // Les choix en cours, sans ceux des champs `outside`.
   applied: { label: string; budget: boolean; remove: () => void }[];
-  // Les champs toujours visibles à côté du bouton : la marque et la série d'un appareil, le type d'un accessoire.
-  outside: ReactNode;
-  // Un choix à ne jamais cacher dans la fenêtre : l'usage d'un PC.
+  // Les champs toujours visibles à côté du bouton : la marque et la série d'un appareil.
+  outside?: ReactNode;
+  // Un choix à ne jamais cacher dans la fenêtre : l'usage d'un PC, le type d'un accessoire.
   always?: ReactNode;
+  // Les champs du bloc de gauche quand ils ont la place de montrer leurs choix (les accessoires) ; sans rien dire, les autres champs.
+  block?: ReactNode;
   // Le bouton de la fenêtre : « Voir 12 PC ».
   action: string;
   // Tout effacer ; `null` : rien à effacer.
@@ -79,7 +82,7 @@ export default function FilterPanel({
             <p className="window-title">Filtres et tri</p>
             {clear}
           </div>
-          <div className="filter-stack">{children(false)}</div>
+          <div className="filter-stack">{block ?? children(false)}</div>
         </div>
 
         <Window open={open} label={title} size="sm" onClose={close}>

@@ -19,10 +19,10 @@ body:has(#click-wave) {
     auto;
 }
 /* Hors des couches (`@layer`), pour passer devant les `cursor: pointer` des composants. Même liste que base.css, plus les liens ;
-   la photo à agrandir garde sa loupe, et le fond d'une fenêtre la flèche. */
+   la photo à agrandir garde sa loupe, le fond d'une fenêtre la flèche, et la photo qui tourne la main qui attrape. */
 body:has(#click-wave)
   :is(
-    a[href],
+    a[href]:not(.turn-rail > a),
     .btn:not(:disabled),
     button:not(:disabled, .viewer-zoom, .picker-backdrop),
     select:not(:disabled),

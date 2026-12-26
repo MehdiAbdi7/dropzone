@@ -174,7 +174,7 @@ export default function ColorViewer({
       className="viewer neon-deco"
       aria-label={`Couleurs du ${product.name}`}
     >
-      <ViewerHeader title={product.name} condition={condition} />
+      <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} />
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}

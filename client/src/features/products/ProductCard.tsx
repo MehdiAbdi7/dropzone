@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { type Palette, swatchOf } from "@/config/colors";
+import BrandName from "@/components/ui/BrandName";
 import CardPrice from "@/components/ui/CardPrice";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -78,7 +79,9 @@ export default function ProductCard({
           ) : null}
           {product.hasNew ? <span className="badge badge-new">{CONDITION_LABELS.new}</span> : null}
         </div>
-        <p className="text-[0.7rem] font-semibold text-ink-muted sm:text-xs">{product.brand ?? product.category.name}</p>
+        <p className="card-brand">
+          <BrandName name={product.brand ?? product.category.name} />
+        </p>
         <h3 className="line-clamp-3 text-[0.8rem] leading-snug sm:text-[0.95rem] sm:group-hover:text-blue-ink">
           {product.name}
         </h3>

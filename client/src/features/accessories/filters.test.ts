@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccessoryCatalog, AccessoryItem } from "@/types/api";
-import { accessoryHint, appliedFilters, filtersHref, findAccessories, makerOptions, nearestPrice, NO_FILTER, readFilters, typeOptions, typeTiles } from "./filters";
+import { accessoryHint, appliedFilters, filtersHref, findAccessories, makerOptions, nearestPrice, NO_FILTER, readFilters, typeChips, typeTiles } from "./filters";
 
 const item = (over: Partial<AccessoryItem>): AccessoryItem => ({
   name: "Produit",
@@ -45,13 +45,20 @@ describe("l'adresse", () => {
   it("n'écrit que ce qui est choisi", () => {
     expect(filtersHref("accessoires", { type: "coques" })).toBe("/boutique/accessoires?type=coques");
     expect(filtersHref("accessoires", NO_FILTER)).toBe("/boutique/accessoires");
-    expect(readFilters(params(""), catalog)).toEqual(NO_FILTER);
   });
 
-  it("ramène à Tous un type inconnu, à Toutes une marque inconnue ou que le type n'a pas", () => {
-    expect(readFilters(params("type=montres&marque=anker"), catalog)).toEqual({ ...NO_FILTER, maker: "anker" });
+  it("ouvre le premier type à l'arrivée, ou à la place d'un type inconnu", () => {
+    const first = { ...NO_FILTER, type: "chargeurs" };
+    expect(readFilters(params(""), catalog)).toEqual(first);
+    expect(readFilters(params("type=montres&marque=anker"), catalog)).toEqual({ ...first, maker: "anker" });
+    // Un type sans aucun article n'a rien à montrer.
+    expect(readFilters(params(""), { ...catalog, products: catalog.products.slice(2) }).type).toBe("cables");
+    expect(readFilters(params(""), { ...catalog, products: [] })).toEqual(NO_FILTER);
+  });
+
+  it("ramène à Toutes une marque inconnue ou que le type n'a pas", () => {
     expect(readFilters(params("type=cables&marque=apple"), catalog)).toEqual({ ...NO_FILTER, type: "cables" });
-    expect(readFilters(params("marque=xiaomi"), catalog)).toEqual(NO_FILTER);
+    expect(readFilters(params("marque=xiaomi"), catalog).maker).toBeNull();
   });
 });
 
@@ -77,9 +84,15 @@ describe("findAccessories", () => {
 describe("les listes et les choix en cours", () => {
   const lines = (options: { label: string; detail: string }[]) => options.map(({ label, detail }) => [label, detail]);
 
-  it("ne proposent que ce qui a un résultat, avec son nombre", () => {
-    expect(lines(typeOptions(catalog, NO_FILTER))).toEqual([["Tous les types", "4"], ["Chargeurs", "2"], ["Câbles", "1"], ["Incassable Écran", "1"]]);
-    expect(lines(typeOptions(catalog, { ...NO_FILTER, budget: { min: 5000, max: null } }))).toEqual([["Tous les types", "1"], ["Chargeurs", "1"]]);
+  it("donnent une puce à chaque type qui a des articles, toujours à la même place", () => {
+    const chips = (filters: Partial<typeof NO_FILTER>, products = catalog.products) => typeChips({ ...catalog, products }, { ...NO_FILTER, ...filters }).map(({ value, label, count }) => [value, label, count]);
+    expect(chips({ type: "cables", maker: "anker" })).toEqual([["chargeurs", "Chargeurs", 2], ["cables", "Câbles", 1], ["incassable-ecran", "Incassable Écran", 1]]);
+    // Un budget change les nombres, pas les puces : elles servent à se repérer.
+    expect(chips({ budget: { min: 5000, max: null } }).map(([, , count]) => count)).toEqual([1, 0, 0]);
+    expect(chips({}, catalog.products.slice(2)).map(([value]) => value)).toEqual(["cables", "incassable-ecran"]);
+  });
+
+  it("ne proposent que les marques qui ont un résultat, avec leur nombre", () => {
     expect(lines(makerOptions(catalog, NO_FILTER))).toEqual([["Toutes les marques", "4"], ["Anker", "2"], ["Apple", "1"]]);
     expect(lines(makerOptions(catalog, { ...NO_FILTER, type: "cables" }))).toEqual([["Toutes les marques", "1"], ["Anker", "1"]]);
   });
@@ -127,6 +140,7 @@ describe("accessoryHint", () => {
 
   it("nomme les options quand il y en a plusieurs", () => {
     expect(accessoryHint(item({ options: { Câble: ["Lightning", "USB-C"], Puissance: ["20 W", "30 W"] } }))).toBe("Câble et puissance au choix");
+    expect(accessoryHint(item({ options: { Câble: ["Lightning", "USB-C"], Format: ["A", "B"], Couleur: ["Noir", "Blanc"] } }))).toBe("Câble, format et couleur au choix");
   });
 
   it("écrit la seule valeur, ou rien", () => {

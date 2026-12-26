@@ -71,7 +71,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
     <>
       <ProductJourney product={product} condition={condition} choice={title} />
       <section className="viewer neon-deco" aria-label={`Variantes du ${product.name}`} style={{ "--viewer-dir": view.direction } as CSSProperties}>
-        <ViewerHeader title={product.name} condition={condition} />
+        <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} />
         <div className="viewer-cols" data-variants="">
           <div className="viewer-left neon-deco">
             {/* La couleur est posée à côté du PC (06/12, « la couleur à côté du PC ») ; sur ordinateur la fiche la donne déjà. */}

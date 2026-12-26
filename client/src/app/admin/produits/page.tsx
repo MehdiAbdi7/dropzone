@@ -4,6 +4,7 @@ import ConditionBadge, { ConditionDot } from "@/features/admin/ui/ConditionBadge
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import BrandName from "@/components/ui/BrandName";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { DialogFooter } from "@/components/ui/DialogFooter";
 import { GridIcon, ImageIcon, ListIcon, PackageIcon, PlusIcon, SearchIcon, TrashIcon } from "@/components/ui/icons";
@@ -254,7 +255,9 @@ function Products() {
                     </span>
                     <span className="flex flex-1 flex-col gap-1 p-2.5">
                       <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
-                      <span className="truncate text-xs text-ink-muted">{product.maker?.name ?? product.category.name}</span>
+                      <span className="truncate text-xs text-ink-muted">
+                        <BrandName name={product.maker?.name ?? product.category.name} />
+                      </span>
                       <span className="mt-auto space-y-0.5 pt-1 text-xs tabular-nums">
                         {shown.map(([value]) => (
                           <span key={value} className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
@@ -312,7 +315,7 @@ function Products() {
                             ) : null,
                           )}
                           <span className="hidden truncate text-xs text-ink-muted sm:block">
-                            {[product.maker?.name ?? product.category.name, `${product.variantCount} variante${product.variantCount > 1 ? "s" : ""}`].join(" · ")}
+                            <BrandName name={product.maker?.name ?? product.category.name} /> · {product.variantCount} variante{product.variantCount > 1 ? "s" : ""}
                           </span>
                         </span>
                       </span>

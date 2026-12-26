@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import BrandLogo from "@/components/ui/BrandLogo";
+import BrandName from "@/components/ui/BrandName";
 import ProductImage from "@/components/ui/ProductImage";
 import type { GiftOption } from "@/features/admin/api/productsApi";
 import SearchField from "@/features/admin/ui/SearchField";
@@ -83,7 +83,9 @@ export default function GiftPicker({
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm leading-snug font-semibold">{product.name}</span>
-                      {product.maker ? <span className="text-xs text-ink-muted">{product.maker.name}</span> : null}
+                      {product.maker ? <span className="text-xs text-ink-muted">
+                          <BrandName name={product.maker.name} />
+                        </span> : null}
                     </span>
                   </div>
                   <ul className="divide-y divide-line">
@@ -152,8 +154,7 @@ function PillRow({
           className={pill(value === choice.slug)}
           onClick={() => onChange(choice.slug)}
         >
-          {choice.logoUrl ? <BrandLogo url={choice.logoUrl} size={16} width={choice.logoUrl.startsWith("/brands/") ? 34 : 16} /> : null}
-          {choice.name} <span className="text-ink-muted tabular-nums">{choice.count}</span>
+          <BrandName name={choice.name} url={choice.logoUrl} /> <span className="text-ink-muted tabular-nums">{choice.count}</span>
         </button>
       ))}
     </div>

@@ -1,7 +1,6 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
+import BrandName from "@/components/ui/BrandName";
 import ProductImage from "@/components/ui/ProductImage";
-import { findLibraryLogo } from "@/config/brandLogos";
 import { filtersHref } from "@/features/accessories/filters";
 import type { ProductDetail } from "@/types/api";
 import Breadcrumb, { type Crumb } from "./Breadcrumb";
@@ -19,8 +18,6 @@ function crumbsOf({ category, brand, maker, name }: ProductDetail): Crumb[] {
 
 // La fiche d'un accessoire : le fil d'Ariane, la photo à gauche, le nom et l'achat (`children`) à droite. Un appareil a la visionneuse.
 export default function ProductHeader({ product, children }: { product: ProductDetail; children: ReactNode }) {
-  const brandLogo = findLibraryLogo(product.brand?.name ?? "");
-
   return (
     <div className="space-y-5">
       <Breadcrumb items={crumbsOf(product)} />
@@ -28,15 +25,6 @@ export default function ProductHeader({ product, children }: { product: ProductD
         <div className="mx-auto w-full max-w-sm lg:sticky lg:top-24 lg:max-w-none">
           <div className="card product-stage relative aspect-square overflow-hidden rounded-3xl lg:aspect-[1/0.92]">
             <div aria-hidden="true" className="product-stage-glow" />
-            <div className="absolute left-4 top-4 z-20 grid size-11 place-items-center rounded-full border border-line bg-surface/80 p-2.5  sm:left-5 sm:top-5 sm:size-12">
-              <Image
-                src={brandLogo ?? "/brands/unknown.svg"}
-                alt={product.brand?.name ?? "Marque inconnue"}
-                fill
-                sizes="48px"
-                className="object-contain p-2.5 brightness-0 opacity-75 dark:invert"
-              />
-            </div>
             <div className="product-stage-image absolute inset-[14%] z-10 sm:inset-[16%]">
               <ProductImage
                 src={product.images[0]?.url ?? null}
@@ -49,9 +37,10 @@ export default function ProductHeader({ product, children }: { product: ProductD
         </div>
         <div className="min-w-0 space-y-5 lg:pt-2">
           <header className="space-y-3 border-b border-line pb-5">
-            {product.deviceModel || product.brand ? (
-              <p className="text-xs font-bold tracking-[0.16em] text-blue-ink uppercase">
-                {product.deviceModel?.brand ?? product.brand?.name}
+            {product.brand ? <p className="text-xs font-bold tracking-[0.16em] text-blue-ink uppercase">{product.brand.name}</p> : null}
+            {product.maker ? (
+              <p className="card-brand h-8 text-base text-ink [--brand-size:1.875rem]">
+                <BrandName name={product.maker.name} />
               </p>
             ) : null}
             <h1 className="text-3xl leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem]">

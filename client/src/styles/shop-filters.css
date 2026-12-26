@@ -286,6 +286,8 @@
     display: grid !important;
     grid-row: 1 / -1;
     grid-template-rows: subgrid;
+    /* Une longue étiquette (« Câble et format et couleur au choix ») se coupe au lieu d'élargir la carte. */
+    grid-template-columns: minmax(0, 1fr);
   }
   .shop-panel .duo-side {
     display: grid;
@@ -551,6 +553,10 @@
     .filters-capsule:has(> .filter-group ~ .filter-group) > .filter-group {
       grid-column: span 3;
     }
+    /* Les types d'accessoires ont toute la largeur, le tri aussi : il est seul sur sa ligne. */
+    .filters-capsule:has(> .filter-group > [data-roomy]) > .filter-group {
+      grid-column: 1 / -1;
+    }
   }
   /* L'usage d'un PC (24/12, question de Mehdi) : le premier choix, il en écarte plus de la moitié d'un geste. Il est toujours visible,
      sur toute la largeur : sous les deux boutons du téléphone, en haut de la capsule d'une tablette, au-dessus des produits sur PC. */
@@ -559,6 +565,60 @@
   }
   .filter-group:has(> .segmented > :nth-child(5)) {
     grid-column: 1 / -1 !important;
+  }
+  /* Une rangée trop longue défile de côté (25/12, demande de Mehdi ; SegmentedFilter) : elle s'efface du côté où il en reste. */
+  .filter-group .segmented[data-hidden] {
+    --start: 0rem;
+    --end: 0rem;
+    /* `--clear` : la place de la flèche, sans texte dessous. */
+    mask-image: linear-gradient(
+      to right,
+      transparent calc(var(--start) * var(--clear, 0)),
+      #000 var(--start),
+      #000 calc(100% - var(--end)),
+      transparent calc(100% - var(--end) * var(--clear, 0))
+    );
+  }
+  .segmented[data-hidden~="start"] {
+    --start: 3rem !important;
+  }
+  .segmented[data-hidden~="end"] {
+    --end: 3rem !important;
+  }
+  /* À la souris, une flèche posée sur ce fondu ; au doigt, on fait glisser. */
+  .filter-group:has(> .row-arrow) {
+    position: relative;
+  }
+  .row-arrow {
+    position: absolute;
+    bottom: 0;
+    display: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 100%;
+    max-height: 44px;
+    color: var(--blue-ink);
+    cursor: pointer;
+  }
+  .row-arrow[data-side="start"] {
+    left: 0;
+  }
+  .row-arrow[data-side="end"] {
+    right: 0;
+  }
+  .row-arrow[data-side="start"] > svg {
+    rotate: 90deg;
+  }
+  .row-arrow[data-side="end"] > svg {
+    rotate: -90deg;
+  }
+  @media (hover: hover) {
+    .row-arrow {
+      display: grid;
+    }
+    .filter-group .segmented[data-hidden] {
+      --clear: 0.6;
+    }
   }
   .segmented-count {
     color: color-mix(in srgb, currentColor 65%, transparent);
@@ -623,6 +683,11 @@
     .shop-panel .filters-bar .segmented > button {
       min-height: 32px;
       font-size: clamp(0.625rem, 2.9vw, 0.75rem);
+    }
+    .shop-panel .filters-bar .segmented[data-roomy] > button {
+      min-height: 36px;
+      padding-inline: 0.875rem;
+      font-size: 0.8125rem;
     }
     .filters-bar-count {
       min-width: 18px;
@@ -766,7 +831,7 @@
     /* Quatre cartes : moins la ligne des pages, plus la place que prennent les boutons des modèles. Leurs photos prennent ce que le texte
        laisse. */
     .shop-panel .product-slides > ul {
-      height: calc(var(--block-h) - 1.875rem);
+      height: calc(var(--block-h) - 1.875rem + var(--spare, 0rem));
       grid-template-rows: minmax(0, 1fr) auto;
     }
     .shop-panel .product-slides .card-photo {
@@ -801,8 +866,23 @@
     }
     .shop-panel > .filters-always {
       display: block;
-      grid-column: 2;
+      grid-area: 1 / 2;
       margin: 0 !important;
+    }
+    /* L'usage ou le type tout en haut, toujours à la même place, puis les pages (25/12, demande de Mehdi : les puces en haut). */
+    .shop-panel > .filters-always ~ .shop-results > .results-head {
+      grid-row: 2;
+    }
+    /* Rien trouvé : le titre au-dessus de son message. */
+    .shop-panel > .filters-always ~ .shop-results:not(:has(.shop-pages)) > .results-head {
+      justify-self: start;
+    }
+    /* Une seule page : sa ligne s'efface, les produits la prennent. Le bloc garde sa hauteur. */
+    .filters-always ~ .shop-results:has(> .product-slides):is(.with-arrows, :not(:has(.shop-pages))) {
+      --spare: var(--pages-line, 3.125rem);
+    }
+    .filters-always ~ .shop-results:has(> .product-slides):is(.with-arrows, :not(:has(.shop-pages))) > .results-head {
+      position: absolute;
     }
     .filters-always .filter-group-head {
       display: none;
@@ -814,6 +894,9 @@
     /* Les pages et l'usage ont chacun leur ligne. */
     .shop-panel > .filters-always ~ .shop-filters {
       grid-row: 1 / span 3;
+    }
+    .shop-panel:has(> .shop-results:is(.with-arrows, :not(:has(.shop-pages))) > .product-slides) > .filters-always ~ .shop-filters {
+      grid-row: 1 / span 2;
     }
     /* La place du titre. */
     .shop-panel .filter-block {
@@ -835,6 +918,156 @@
       margin-bottom: 4px;
     }
   }
+  /* Les accessoires (25/12, demandes de Mehdi). Dans le bloc de gauche, les marques et les fourchettes de prix se voient directement. Les
+     produits remplissent toujours la largeur : quatre, trois plus larges, ou deux couchés, la photo à côté du texte. */
+  .turn-arrow {
+    display: none;
+  }
+  .budget-quick {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .budget-quick > [role="group"] {
+    display: grid;
+    gap: 0.375rem;
+  }
+  /* À côté de plusieurs lignes de marques : deux par ligne. */
+  .filter-stack:has(> .filter-group:first-child > .segmented > :nth-child(3)) > .budget-quick > [role="group"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .budget-quick .chip {
+    justify-content: center;
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+  .budget-quick .chip:hover {
+    border-color: #4f9274;
+  }
+  .budget-quick .chip[aria-pressed="true"] {
+    border-color: #2f6b4f;
+    background: #2f6b4f;
+    color: #fff;
+  }
+  @media (min-width: 1024px) {
+    /* Chaque rubrique a sa part du bloc, entre deux traits, et de grands boutons : rien ne flotte, avec ou sans marques. */
+    .accessories-light .filter-stack {
+      gap: 0;
+    }
+    .accessories-light .filter-stack::before {
+      display: none;
+    }
+    .accessories-light .filter-stack > * {
+      display: flex;
+      max-height: none;
+      flex: 1 1 auto;
+      flex-direction: column;
+      justify-content: center;
+      margin: 0;
+      padding-block: 0.375rem;
+      border-top: 1px solid var(--line);
+    }
+    .accessories-light .filter-stack > :last-child {
+      padding-bottom: 0;
+    }
+    .accessories-light .filter-stack .filter-trigger {
+      min-height: 3.25rem;
+    }
+    .accessories-light .filter-stack .segmented > button,
+    .budget-quick .chip {
+      min-height: 2.375rem;
+    }
+    .with-arrows .shop-pages {
+      display: none;
+    }
+    .with-arrows > .product-slides > ul {
+      grid-template-columns: repeat(auto-fit, minmax(calc((100% - 3.1rem) / 4), 1fr));
+    }
+    /* Un peu plus petites que la place qu'elles ont (25/12, demande de Mehdi), toujours posées sur le socle. */
+    .with-arrows .stand-photo {
+      scale: 0.88;
+      transform-origin: bottom;
+    }
+    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .stand {
+      max-height: min(112cqi, 86%);
+    }
+    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .card {
+      align-items: center;
+      column-gap: 1rem;
+      grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+      padding: 1rem 1.5rem;
+    }
+    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .card-photo {
+      align-self: stretch;
+    }
+    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) h3 {
+      /* Devant la taille ordinaire du nom (utilities). */
+      font-size: 1.375rem !important;
+    }
+    /* Pas de numéros de page : une grosse flèche à droite montre la suite, une autre arrive à gauche pour revenir. À cheval sur le bord
+       des cartes, à la hauteur de « Neuf scellé » : rien sur les photos ni sur le texte. */
+    .shop-panel > .with-arrows > .turn-arrow {
+      --turn: 3.5rem;
+      display: grid;
+      z-index: 2;
+      grid-row: 2;
+      width: var(--turn);
+      height: var(--turn);
+      place-items: center;
+      place-self: end;
+      margin: 0 -1.5rem var(--turn-up, 11.5rem);
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 24px -2px color-mix(in srgb, var(--blue) 80%, transparent);
+      color: var(--on-brand);
+      cursor: pointer;
+      transition: scale 0.2s;
+    }
+    .shop-panel > .with-arrows > .turn-arrow[data-side="start"] {
+      justify-self: start;
+    }
+    .shop-panel > .with-arrows > .product-slides {
+      grid-row: 2;
+    }
+    .turn-arrow:hover {
+      scale: 1.08;
+    }
+    .turn-arrow:active {
+      scale: 0.94;
+    }
+  }
+  /* Des cartes étroites : les noms vont presque d'un bord à l'autre, et prennent une ligne de plus. */
+  @media (min-width: 1024px) and (max-width: 1365px) {
+    .shop-panel > .with-arrows > .turn-arrow {
+      --turn: 3rem;
+      --turn-up: 12.25rem;
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    .shop-panel > .with-arrows > .turn-arrow {
+      --turn: 2.75rem;
+      --turn-up: 14.75rem;
+      margin-inline: -1.375rem;
+    }
+    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .card {
+      column-gap: 0.5rem;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      padding-inline: 0.75rem;
+    }
+    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) h3 {
+      font-size: 1.125rem !important;
+    }
+    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .card li {
+      white-space: normal !important;
+    }
+  }
+  /* À l'arrivée, un bout de « Vous hésitez encore ? » dépassait en bas de l'écran (25/12, remarque de Mehdi) : le titre et le grand bloc
+     prennent toute la fenêtre, la suite commence dessous. Pas sur un écran très haut : elle s'y voit presque en entier. */
+  @media (min-width: 1024px) and (max-height: 70rem) {
+    .first-screen {
+      min-height: calc(100svh - var(--spacing-header) - 1rem);
+    }
+  }
   /* Quatre produits par ligne, et de grandes cartes (24/12, demande de Mehdi) : les deux colonnes prennent la place libre sur les
      côtés. */
   @media (min-width: 80rem) {
@@ -853,6 +1086,7 @@
   @media (min-width: 1024px) and (max-height: 53rem) {
     .shop-results {
       --intro: 0.5rem;
+      --pages-line: 2.875rem;
     }
     .results-intro {
       margin-top: -0.5rem;
@@ -881,7 +1115,7 @@
       min-height: 36px;
     }
   }
-  /* Plus bas encore (un petit portable, une fenêtre réduite) : le titre et sa phrase sur une ligne, les filtres plus serrés. Tout le bloc
+  /* Plus bas encore (un petit portable, une fenêtre réduite) : un titre plus petit, les filtres plus serrés. Tout le bloc
      tient à l'écran dès l'arrivée (24/12, demande de Mehdi). 48rem : plus haut, les filtres ordinaires tiennent (25/12 : entre 46 et
      48rem, ils poussaient le bas du bloc hors de l'écran). */
   @media (min-width: 1024px) and (max-height: 48rem) {
@@ -893,16 +1127,18 @@
     .filters-always ~ .shop-results {
       --most: 29.5rem;
     }
+    /* `--air` : la place libre sous le bloc, rendue au titre, au-dessus, avant la phrase et avant le bloc (26/12, demande de Mehdi). */
     .results-intro {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 1rem;
-      margin-block: -0.375rem 0.5rem !important;
+      --air: clamp(0rem, 100svh - 45.6rem, 1.5rem);
+      margin-block: calc(var(--air) * 0.4 - 0.375rem) calc(var(--air) * 0.4 + 0.5rem) !important;
     }
     .results-intro h1 {
       font-size: 1.75rem !important;
       line-height: 2rem !important;
+    }
+    .results-intro > p {
+      margin-top: calc(var(--air) * 0.2);
+      line-height: 1.25rem;
     }
     .filter-block {
       padding-block: 6px 8px;
@@ -919,6 +1155,16 @@
     }
     .filter-block .segmented > button {
       min-height: 32px;
+    }
+  }
+  /* La phrase passe à côté du titre quand il n'y a plus de place sous le bloc (26/12, demande de Mehdi : l'un sur l'autre dès qu'il
+     en reste). */
+  @media (min-width: 1024px) and (max-height: 45.4rem) {
+    .results-intro {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
     }
   }
   /* Une fenêtre très basse (un petit portable avec la barre des favoris) : la place va aux filtres et aux produits. « Boutique » reste

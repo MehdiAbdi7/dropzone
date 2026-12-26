@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import BrandName from "@/components/ui/BrandName";
 import Field from "@/components/ui/Field";
 import { TrashIcon } from "@/components/ui/icons";
 import { DEVICE_KINDS, KIND_LABELS } from "@/config/catalog";
@@ -88,7 +89,7 @@ export default function ModelsSection() {
         {shown.map((model) => (
           <li key={model.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm">
             <span>
-              <span className="text-ink-muted">{model.brand}</span> <strong>{model.name}</strong>
+              <BrandName name={model.brand} /> <strong>{model.name}</strong>
             </span>
             <YearField model={model} />
             {model.usage > 0 ? (

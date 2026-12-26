@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import BrandName from "@/components/ui/BrandName";
 import ProductImage from "@/components/ui/ProductImage";
 import { PhoneIcon } from "@/components/ui/icons";
 import ColorTag from "@/features/admin/ColorTag";
@@ -19,7 +20,9 @@ export default function ChosenDevice({ draft, children }: { draft: TradeInDraft;
           <PhoneIcon className="absolute inset-0 m-auto h-20 w-auto text-ink-muted/40" />
         )}
       </div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{draft.model.brand}</p>
+      <p className="card-brand">
+        <BrandName name={draft.model.brand} />
+      </p>
       <p className="font-display text-lg font-bold">{draft.model.name}</p>
       {/* Au comptoir, la couleur se lit et se change juste en dessous : l'étiquette ne sert qu'à une reprise déjà enregistrée. */}
       {children ? null : <ColorTag color={draft.variant.options.Couleur} />}

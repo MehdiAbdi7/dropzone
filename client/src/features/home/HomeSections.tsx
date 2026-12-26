@@ -4,6 +4,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import Spinner from "@/components/ui/Spinner";
 import { ARRIVAL_TYPES, arrivalsShown } from "./arrivalTypes";
 import LatestTabs from "./LatestTabs";
+import { DEALS_HOME } from "@/features/shop/links";
 import { publicFetch, publicFetchPage } from "@/lib/publicFetch";
 import type { ProductCard, ProductDetail } from "@/types/api";
 import DeviceStage from "./DeviceStage";
@@ -78,7 +79,7 @@ export function DealsBanner({ stage }: { stage: ReactNode }) {
         accent="pièce par pièce"
         text={"Note, batterie, pièces d'origine ou compatibles, avec ou sans boîte\u00a0: chaque occasion a sa radiographie, et certaines ont des accessoires offerts."}
         action={
-          <Link href="/boutique" className="btn btn-primary btn-deal">
+          <Link href={DEALS_HOME} className="btn btn-primary btn-deal">
             Voir les occasions
             <ArrowRightIcon size={18} />
           </Link>

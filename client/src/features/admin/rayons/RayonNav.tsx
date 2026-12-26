@@ -1,5 +1,6 @@
 "use client";
 
+import BrandName from "@/components/ui/BrandName";
 import { DEVICE_KINDS } from "@/config/catalog";
 import { useCatalogBrandQuery, useCatalogCategoryQuery, useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
 import { ALL, type Selection } from "./selection";
@@ -72,7 +73,7 @@ function Row({ label, choices, onSelect }: { label: string; choices: Choice[]; o
           onClick={() => onSelect(choice.pick)}
           className={`min-h-9 shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors ${choice.active ? "border-blue bg-blue font-bold text-white" : "border-line bg-surface text-ink-muted hover:border-blue-ink hover:text-ink"}`}
         >
-          {choice.label}
+          <BrandName name={choice.label} />
         </button>
       ))}
       </div>

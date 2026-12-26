@@ -27,6 +27,7 @@ export default function BudgetPicker({
   value,
   count,
   clearable = false,
+  quick = false,
   onApply,
 }: {
   // Les fourchettes toutes prêtes ; sans rien dire, celles des appareils.
@@ -35,6 +36,8 @@ export default function BudgetPicker({
   count: (budget: Budget | null) => number;
   // Une croix enlève le budget d'un geste, sans ouvrir la fenêtre.
   clearable?: boolean;
+  // Les fourchettes toutes prêtes se choisissent aussi sous le bouton, sans ouvrir la fenêtre : le bloc de gauche des accessoires.
+  quick?: boolean;
   onApply: (budget: Budget | null) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -66,7 +69,9 @@ export default function BudgetPicker({
     dialog.current?.showModal();
   }
 
-  return (
+  const useful = presets.filter((preset) => count(preset) > 0);
+  const same = (budget: Budget | null, { min, max }: Budget) => budget?.min === min && budget?.max === max;
+  const picker = (
     <div className="filter-picker">
       <button type="button" aria-haspopup="dialog" aria-label={name} data-active={value ? "" : undefined} onClick={open} className="filter-trigger budget-trigger">
         <span className="filter-label">Budget</span>
@@ -90,12 +95,12 @@ export default function BudgetPicker({
         <form onSubmit={submit} className="contents">
           <div className="window-body">
           <div className="grid grid-cols-2 gap-2 text-sm">
-            {presets.filter((preset) => count(preset) > 0).map((preset) => (
+            {useful.map((preset) => (
               <button
                 key={presetLabel(preset)}
                 type="button"
                 className="chip justify-center text-center"
-                aria-pressed={draft?.min === preset.min && draft?.max === preset.max}
+                aria-pressed={same(draft, preset)}
                 onClick={() => fill(preset)}
               >
                 {presetLabel(preset)}
@@ -123,6 +128,19 @@ export default function BudgetPicker({
           </div>
         </form>
       </dialog>
+    </div>
+  );
+  if (!quick || useful.length < 2) return picker;
+  return (
+    <div className="budget-quick">
+      {picker}
+      <div role="group" aria-label="Fourchettes de prix">
+        {useful.map((preset) => (
+          <button key={presetLabel(preset)} type="button" className="chip" aria-pressed={same(value, preset)} onClick={() => apply(same(value, preset) ? null : preset)}>
+            {presetLabel(preset)}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -211,7 +211,7 @@
   }
   /* En entier : un nom long rétrécit avant de passer à la ligne. */
   .moment-name {
-    font-size: clamp(0.75rem, calc(100cqw / var(--chars) * 1.62), 1.5rem);
+    font-size: clamp(0.75rem, calc(var(--name-room, 100cqw) / var(--chars) * 1.62), 1.5rem);
     font-weight: 800;
     line-height: 1.2;
     text-wrap: balance;
@@ -447,7 +447,7 @@
       letter-spacing: 0.16em;
     }
     .moment-name {
-      font-size: clamp(0.75rem, calc(100cqw / var(--chars) * 1.62), 1.875rem);
+      font-size: clamp(0.75rem, calc(var(--name-room, 100cqw) / var(--chars) * 1.62), 1.875rem);
     }
     .moment-photo {
       min-height: 0;

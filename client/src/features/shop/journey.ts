@@ -9,7 +9,8 @@ import { usesVariantViewer } from "./variantViewerRules";
 export type JourneyCondition = "new" | "refurbished";
 export type JourneyStepKey = "category" | "brand" | "series" | "model" | "condition" | "color";
 // La dernière étape est la fiche elle-même : pas de lien, et `value` est `null` tant que rien n'y est choisi.
-export type JourneyStep = { key: JourneyStepKey; label: string; value: string | null; href: string | null };
+// `brand` : la marque dont le logo s'écrit devant la valeur.
+export type JourneyStep = { key: JourneyStepKey; label: string; value: string | null; href: string | null; brand?: string };
 
 type JourneyProduct = Pick<ProductDetail, "name" | "slug" | "category" | "brand" | "series" | "colors">;
 
@@ -21,8 +22,8 @@ export function productJourney(product: JourneyProduct, condition: JourneyCondit
     { key: "category", label: "Catégorie", value: category.name, href: "/boutique" },
     // La marque et la série font une seule étape (11/12, remarque de Mehdi) ; la marque seule quand il n'y a pas de série.
     series && brand
-      ? { key: "series", label: "Marque et série", value: series.name, href: `${categoryPage}/${brand.slug}` }
-      : { key: "brand", label: "Marque", value: brand?.name ?? "Autres", href: categoryPage },
+      ? { key: "series", label: "Marque et série", value: series.name, href: `${categoryPage}/${brand.slug}`, brand: brand.name }
+      : { key: "brand", label: "Marque", value: brand?.name ?? "Autres", href: categoryPage, brand: brand?.name },
     { key: "model", label: "Modèle", value: product.name, href: series && brand ? seriesHref(category.slug, brand.slug, series.slug) : categoryPage },
     { key: "condition", label: "État", value: CONDITION_LABELS[condition], href: model },
     { key: "color", label: usesVariantViewer(product) ? "Votre appareil" : "Couleur et offres", value: choice, href: null },

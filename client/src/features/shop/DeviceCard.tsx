@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useState } from "react";
+import BrandName from "@/components/ui/BrandName";
 import CardPrice from "@/components/ui/CardPrice";
 import { CashIcon, CheckIcon, CloseIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -149,7 +150,9 @@ export default function DeviceCard({
         {photo(side, state)}
         <div className="device-body">
           <span className={`badge ${BADGES[side.condition]}`}>{CONDITION_LABELS[side.condition]}</span>
-          <p className="text-[0.7rem] font-semibold text-ink-muted max-sm:hidden sm:text-xs">{device.maker ?? category.name}</p>
+          <p className="card-brand">
+            <BrandName name={device.maker ?? category.name} />
+          </p>
           <h3 className="line-clamp-3 text-[0.8rem] leading-snug sm:text-[0.95rem]">{device.name}</h3>
           {choice(state)}
           {offer(shown, state, "btn-primary")}
