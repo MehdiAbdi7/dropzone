@@ -1,12 +1,13 @@
 import { slugify } from "../utils/slugify.js";
 
 // Les logos tout prêts, copiés de Simple Icons 16.36.0 (licence CC0) dans
-// client/public/brands/. Les marques restent la propriété de leurs détenteurs.
+// client/public/brands/ ; Gigabyte est redessiné. Les marques restent la propriété de leurs détenteurs.
+// La même liste que le front (client/src/config/brandLogos.ts), vérifiée par copiesDuFront.test.ts.
 // Une marque absente de cette liste reçoit un logo envoyé par le gérant, ou aucun.
 const LIBRARY = new Set([
   "anker", "apple", "samsung", "google", "xiaomi", "oppo", "oneplus", "huawei", "honor", "vivo",
   "motorola", "nokia", "hp", "acer", "msi", "asus", "lenovo", "dell", "razer", "garmin",
-  "fitbit", "jbl", "sony", "bose", "beats", "dji",
+  "fitbit", "jbl", "sony", "bose", "beats", "dji", "gigabyte", "microsoft", "toshiba",
 ]);
 
 // Les noms de gamme qui portent le logo de leur fabricant : « iPhone » dans
@@ -21,6 +22,7 @@ const ALIASES: Record<string, string> = {
   pixel: "google",
   redmi: "xiaomi",
   poco: "xiaomi",
+  surface: "microsoft",
 };
 
 // « iPhone » → « /brands/apple.svg » ; « Realme » → null.
