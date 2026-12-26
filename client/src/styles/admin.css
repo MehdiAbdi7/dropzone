@@ -11,6 +11,8 @@
     --admin-bar: rgb(255 255 255 / 0.78);
     /* Le vert de « c'est fini », lisible en petit texte (5,4:1 sur blanc). */
     --ok: var(--green-deep);
+    /* Le bord d'un champ (26/12, remarque de Mehdi : recherche et listes se perdaient dans la page). Juste en clair et en sombre. */
+    --field-line: color-mix(in srgb, var(--blue-ink) 45%, var(--line));
   }
   [data-theme="dark"] .admin-skin {
     --admin-line: rgb(255 255 255 / 0.08);
@@ -383,8 +385,8 @@
   .admin-search > input {
     padding-left: 2.6rem;
     border-radius: 12px;
-    background: var(--surface-2);
-    border-color: transparent;
+    background: var(--surface);
+    border-color: var(--field-line);
   }
   .admin-search > input:focus {
     background: var(--surface);
@@ -428,14 +430,14 @@
     background: color-mix(in srgb, var(--blue) 6%, transparent);
   }
 
-  /* La liste déroulante du grand graphique (20/11) : le même rail gris que les onglets, une flèche dessinée à la
+  /* La liste déroulante (20/11), sur fond blanc avec un vrai bord (`--field-line`, comme la recherche) ; une flèche dessinée à la
      place de celle du navigateur (qui change d'un navigateur à l'autre), 44 px de haut pour le doigt. */
   .admin-select {
     min-height: 44px;
     padding: 0 2.25rem 0 0.9rem;
-    border: 1px solid transparent;
+    border: 1px solid var(--field-line);
     border-radius: 12px;
-    background-color: var(--surface-2);
+    background-color: var(--surface);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 0.75rem center;
     background-repeat: no-repeat;
@@ -450,7 +452,7 @@
       box-shadow 150ms;
   }
   .admin-select:hover {
-    border-color: color-mix(in srgb, var(--blue) 45%, transparent);
+    border-color: var(--blue-ink);
   }
   .admin-select:focus-visible {
     border-color: var(--blue-ink);
@@ -627,6 +629,9 @@
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
+  }
+  .tools .btn-secondary {
+    border-color: var(--field-line);
   }
   @media (min-width: 640px) {
     .tools {
