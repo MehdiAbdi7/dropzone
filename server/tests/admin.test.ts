@@ -461,15 +461,20 @@ describe("Produits", () => {
 });
 
 describe("Le tri par gamme du back-office (26/12)", () => {
-  it("range le meilleur modèle d'abord, sans regarder le stock ni la date", async () => {
-    const series = await prisma.series.create({ data: { brandId: catalog.iphoneBrand.id, name: "iPhone 27", slug: "iphone-27" } });
-    for (const name of ["iPhone 27", "iPhone 27 Pro Max", "iPhone 27 Plus", "iPhone 27 Pro"]) {
-      const slug = name.toLowerCase().replaceAll(" ", "-");
-      const model = await prisma.deviceModel.create({ data: { brand: "Apple", name, slug: `gamme-${slug}`, kind: "phone", seriesId: series.id } });
-      await prisma.product.create({ data: { name: `${name} (gamme)`, slug: `gamme-${slug}`, categoryId: catalog.phones.id, brandId: catalog.iphoneBrand.id, deviceModelId: model.id, status: "draft", minPrice: 0, description: "" } });
+  // Une série puis la suivante, et dans chacune du meilleur modèle au plus simple. Avec une seule série, le test ne voyait pas que
+  // tous les Pro Max passaient avant tous les Pro (remarque de Mehdi).
+  it("range série par série, le meilleur modèle d'abord, sans regarder le stock ni la date", async () => {
+    for (const [number, releaseYear] of [[26, 2036], [27, 2037]]) {
+      const series = await prisma.series.create({ data: { brandId: catalog.iphoneBrand.id, name: `iPhone ${number}`, slug: `iphone-${number}` } });
+      for (const range of ["", " Pro Max", " Plus", " Pro"]) {
+        const name = `iPhone ${number}${range}`;
+        const slug = `gamme-${name.toLowerCase().replaceAll(" ", "-")}`;
+        const model = await prisma.deviceModel.create({ data: { brand: "Apple", name, slug, kind: "phone", seriesId: series.id, releaseYear } });
+        await prisma.product.create({ data: { name: `${name} (gamme)`, slug, categoryId: catalog.phones.id, brandId: catalog.iphoneBrand.id, deviceModelId: model.id, status: "draft", minPrice: 0, description: "" } });
+      }
     }
     const names = (await admin.get("/admin/products?status=draft&sort=range")).body.data.map((p: { name: string }) => p.name).filter((name: string) => name.endsWith("(gamme)"));
-    expect(names).toEqual(["iPhone 27 Pro Max (gamme)", "iPhone 27 Pro (gamme)", "iPhone 27 Plus (gamme)", "iPhone 27 (gamme)"]);
+    expect(names).toEqual([27, 26].flatMap((number) => [" Pro Max", " Pro", " Plus", ""].map((range) => `iPhone ${number}${range} (gamme)`)));
   });
 });
 

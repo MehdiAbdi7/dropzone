@@ -101,7 +101,7 @@ export function zonesOf(
   const defects = variant.defects.flatMap((label) => {
     const zone = table[label];
     if (zone) return [zone];
-    // Un défaut ajouté à la main : un point rouge exactement où le gérant l'a posé.
+    // Un défaut ajouté à la main : un point jaune exactement où le gérant l'a posé.
     const mark = variant.diagramMarks?.defects?.[label];
     if (mark) {
       defectDots.push(mark);

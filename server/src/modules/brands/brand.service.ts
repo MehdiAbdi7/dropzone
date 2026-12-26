@@ -5,6 +5,7 @@ import { AppError } from "../../utils/AppError.js";
 import { requireSlug } from "../../utils/slugify.js";
 import type { BrandPatch } from "./brand.schema.js";
 import { removeComposition } from "../stage/stage.service.js";
+import { releaseLogos } from "./logoFiles.js";
 
 // Le slug sert dans l'URL de la Boutique (/boutique/smartphones/samsung).
 const brandSlug = (name: string) => requireSlug(name, "Le nom de la marque doit contenir des lettres latines ou des chiffres");
@@ -43,10 +44,14 @@ export async function createBrand(categoryId: number, input: { name: string; mak
 }
 
 export async function updateBrand(id: number, input: BrandPatch) {
-  return prisma.brand.update({
+  // Le logo d'avant, seulement si l'on en change (ranger les marques passe aussi par ici).
+  const previous = input.logoUrl === undefined ? null : await prisma.brand.findUnique({ where: { id }, select: { logoUrl: true } });
+  const brand = await prisma.brand.update({
     where: { id },
     data: { ...input, slug: input.name ? brandSlug(input.name) : undefined },
   });
+  await releaseLogos([previous?.logoUrl]);
+  return brand;
 }
 
 // Le logo à soi d'une marque absente de la bibliothèque, envoyé sur Cloudinary.
@@ -54,17 +59,20 @@ export async function setBrandLogo(id: number, file: Express.Multer.File | undef
   if (!file) {
     throw new AppError(400, "Choisissez une image");
   }
-  const brand = await prisma.brand.findUnique({ where: { id }, select: { id: true } });
-  if (!brand) {
+  const previous = await prisma.brand.findUnique({ where: { id }, select: { logoUrl: true } });
+  if (!previous) {
     throw new AppError(404, "Marque introuvable");
   }
   const uploaded = await uploadToCloudinary(file.buffer, "dropzone/brands");
-  return prisma.brand.update({ where: { id }, data: { logoUrl: uploaded.url } });
+  const brand = await prisma.brand.update({ where: { id }, data: { logoUrl: uploaded.url } });
+  await releaseLogos([previous.logoUrl]);
+  return brand;
 }
 
 // ON DELETE RESTRICT : une marque utilisée par un produit est refusée par la base (P2003 → 409).
 export async function deleteBrand(id: number) {
-  await prisma.brand.delete({ where: { id } });
-  // Un type d'accessoires emporte la composition de sa tuile (sans effet pour une marque d'appareils).
+  const { logoUrl, makers } = await prisma.brand.delete({ where: { id }, select: { logoUrl: true, makers: { select: { logoUrl: true } } } });
+  // Un type d'accessoires emporte ses marques et la composition de sa tuile (sans effet pour une marque d'appareils).
+  await releaseLogos([logoUrl, ...makers.map((maker) => maker.logoUrl)]);
   await removeComposition("type", id);
 }

@@ -214,6 +214,7 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
       alt=""
       sizes={sizes}
       shape={ratio}
+      waiting={!coming && src !== here.src}
       fallback={
         <>
           {turn ? <Orbit ref={(arrow) => measure(arrow?.nextElementSibling?.querySelector("img"))} ratio={ratio} /> : null}

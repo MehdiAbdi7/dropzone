@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import PhotoSpinner from "@/components/ui/PhotoSpinner";
 import { Stand } from "@/components/ui/StandPhoto";
 import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
@@ -74,7 +75,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
         <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} />
         <div className="viewer-cols" data-variants="">
           <div className="viewer-left neon-deco">
-            {/* La couleur est posée à côté du PC (06/12, « la couleur à côté du PC ») ; sur ordinateur la fiche la donne déjà. */}
+            {/* La couleur, en pastille sous la photo (26/12, demande de Mehdi : son nom et son rond sur tous les écrans). */}
             <div className="viewer-photo">
               <div
                 className="viewer-frame"
@@ -101,6 +102,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
                     sizes="(min-width: 768px) 340px, 90vw"
                   />
                 </div>
+                <PhotoSpinner />
                 {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
               </div>
               {color ? (
@@ -127,7 +129,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
               </div>
             )}
 
-            <VariantMediaStrip media={media} label={mediaLabel} onOpen={() => setZoom(main ? 1 : 0)} />
+            <VariantMediaStrip media={media} label={mediaLabel} onOpen={(index) => setZoom(main ? index + 1 : index)} />
             {zoom !== null ? <MediaLightbox media={gallery} start={zoom} label={mediaLabel} onClose={() => setZoom(null)} /> : null}
           </div>
 
@@ -135,7 +137,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
             {current ? (
               <div className="viewer-offers">
                 {condition === "new" ? (
-                  <NewCard variant={current} palette={palette} specs={specs} options={options} />
+                  <NewCard variant={current} kind={product.category.kind} specs={specs} options={options} />
                 ) : (
                   <RefurbishedCard variant={current} kind={product.category.kind} palette={palette} specs={specs} options={options} />
                 )}

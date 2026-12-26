@@ -22,7 +22,7 @@ import { addDays, algiersDate, pickupDays, pickupSlots } from "../src/utils/algi
 // une copie change sans l'autre, au lieu de laisser le front et l'API se contredire.
 describe("Les règles écrites des deux côtés (client/ et server/) restent identiques", () => {
   it("la gamme d'un modèle, lue dans son nom", () => {
-    for (const name of ["Galaxy S24 Ultra", "iPhone 17 Pro Max", "Galaxy Z Fold6", "iPhone 17 Pro", "Galaxy S24+", "iPhone Air", "Galaxy Z Flip6", "iPhone 16e", "iPhone 16", "iPad (10e génération)"]) {
+    for (const name of ["Galaxy S24 Ultra", "iPhone 17 Pro Max", "Galaxy Z Fold6", "iPhone 17 Pro", "Galaxy S24+", "iPhone Air", "Galaxy Z Flip6", "iPhone 16e", "iPhone 16", "iPad (10e génération)", "Galaxy Tab S6 Lite", "EliteBook 840 G8"]) {
       expect(frontTierOf(name), name).toBe(tierOf(name));
     }
   });

@@ -3,6 +3,7 @@ import { uploadToCloudinary } from "../../config/cloudinary.js";
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { requireSlug } from "../../utils/slugify.js";
+import { releaseLogos } from "../brands/logoFiles.js";
 import type { AccessoryMakerPatch } from "./accessoryMaker.schema.js";
 
 // Le slug sert dans l'adresse de la Boutique (/boutique/accessoires/chargeurs/anker).
@@ -46,10 +47,14 @@ export async function createMaker(typeId: number, input: { name: string }) {
 }
 
 export async function updateMaker(id: number, input: AccessoryMakerPatch) {
-  return prisma.accessoryMaker.update({
+  // Le logo d'avant, seulement si l'on en change (ranger les marques passe aussi par ici).
+  const previous = input.logoUrl === undefined ? null : await prisma.accessoryMaker.findUnique({ where: { id }, select: { logoUrl: true } });
+  const maker = await prisma.accessoryMaker.update({
     where: { id },
     data: { ...input, slug: input.name ? makerSlug(input.name) : undefined },
   });
+  await releaseLogos([previous?.logoUrl]);
+  return maker;
 }
 
 // Le logo à soi d'une marque absente de la bibliothèque, envoyé sur Cloudinary.
@@ -57,15 +62,18 @@ export async function setMakerLogo(id: number, file: Express.Multer.File | undef
   if (!file) {
     throw new AppError(400, "Choisissez une image");
   }
-  const maker = await prisma.accessoryMaker.findUnique({ where: { id }, select: { id: true } });
-  if (!maker) {
+  const previous = await prisma.accessoryMaker.findUnique({ where: { id }, select: { logoUrl: true } });
+  if (!previous) {
     throw new AppError(404, "Marque introuvable");
   }
   const uploaded = await uploadToCloudinary(file.buffer, "dropzone/brands");
-  return prisma.accessoryMaker.update({ where: { id }, data: { logoUrl: uploaded.url } });
+  const maker = await prisma.accessoryMaker.update({ where: { id }, data: { logoUrl: uploaded.url } });
+  await releaseLogos([previous.logoUrl]);
+  return maker;
 }
 
 // ON DELETE RESTRICT : une marque utilisée par un produit est refusée par la base (P2003 → 409).
 export async function deleteMaker(id: number) {
-  await prisma.accessoryMaker.delete({ where: { id } });
+  const { logoUrl } = await prisma.accessoryMaker.delete({ where: { id }, select: { logoUrl: true } });
+  await releaseLogos([logoUrl]);
 }

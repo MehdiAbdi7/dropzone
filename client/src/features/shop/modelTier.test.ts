@@ -16,5 +16,6 @@ describe("la gamme d'un modèle", () => {
   it("ne prend pas une génération pour un modèle d'entrée", () => {
     expect(tierOf("iPad (10e génération)")).toBe(tierOf("iPad (A16)"));
     expect(tierOf("iPhone SE (3e génération)")).toBeLessThan(tierOf("iPhone XR"));
+    expect(tierOf("Galaxy Tab S6 Lite")).toBeLessThan(tierOf("EliteBook 840 G8"));
   });
 });

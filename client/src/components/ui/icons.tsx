@@ -234,7 +234,13 @@ export const EyeOffIcon = (props: IconProps) => (
 
 // Les icônes des caractéristiques sur l'affiche d'une série (voir specIcon).
 const SPEC_PATHS: Record<string, ReactNode> = {
-  screen: <rect x="7" y="2" width="10" height="20" rx="2" />,
+  // Un écran et sa diagonale : le même pour un téléphone, une tablette ou un PC.
+  screen: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M8 15l8-6M12.5 9H16v3.2M11.5 15H8v-3.2" />
+    </>
+  ),
   chip: (
     <>
       <rect x="6" y="6" width="12" height="12" rx="1" />
@@ -286,6 +292,64 @@ const SPEC_PATHS: Record<string, ReactNode> = {
       <path d="M8 21h8M12 17v4" />
     </>
   ),
+  keyboard: (
+    <>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+    </>
+  ),
+  wrench: <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z" />,
+  eye: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  shield: <path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6zM8.5 12l2.5 2.5 4.5-5" />,
+  truck: (
+    <>
+      <path d="M2 6h12v10H2zM14 9h4l4 4v3h-8" />
+      <circle cx="7" cy="18" r="2" />
+      <circle cx="18" cy="18" r="2" />
+    </>
+  ),
+  tag: <path d="M3 11V4a1 1 0 0 1 1-1h7l10 10-8 8zM7.5 7.5h.01" />,
+  cash: (
+    <>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.8" />
+      <path d="M6 12h.01M18 12h.01" />
+    </>
+  ),
+  sim: (
+    <>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M9 12h6v6H9zM12 12v6" />
+    </>
+  ),
+  wifi: <path d="M2.5 9a14 14 0 0 1 19 0M5.7 12.5a9.2 9.2 0 0 1 12.6 0M9 16a4.4 4.4 0 0 1 6 0M12 19.5h.01" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  cycle: <path d="M20 11a8 8 0 0 0-14.3-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14.3 4L21 14M21 20v-6h-6" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z" />
+    </>
+  ),
+  box: <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
+  store: <path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9.5 20v-5h5v5" />,
+  phone: <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" />,
+  note: <path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5" />,
+  bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
+  ruler: <path d="M2 8h20v8H2zM6 8v3M10 8v4M14 8v3M18 8v4" />,
+  layers: <path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5" />,
+  color: <path d="M12 3s6.5 6.4 6.5 11a6.5 6.5 0 0 1-13 0C5.5 9.4 12 3 12 3zM9 14.5a3 3 0 0 0 3 3" />,
+  check: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.8" />,
   dot: <circle cx="12" cy="12" r="3" />,
 };
 

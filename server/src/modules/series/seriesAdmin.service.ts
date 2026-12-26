@@ -1,10 +1,12 @@
 import { uploadToCloudinary } from "../../config/cloudinary.js";
+import { uploadedPhotoId } from "../../config/cloudinaryUrl.js";
 import { prisma } from "../../config/db.js";
 import type { Condition } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
 import { requireSlug } from "../../utils/slugify.js";
 import { typeCovers } from "../stage/stage.service.js";
 import { colorsOf, resolvePosterColor } from "./series.service.js";
+import { destroyPhotos } from "../products/soldMedia.service.js";
 import { sortSeries } from "./seriesOrder.js";
 
 // ---------- Les compteurs du Catalogue ----------
@@ -240,17 +242,20 @@ export async function setSeriesCover(id: number, file: Express.Multer.File | und
   if (!file) {
     throw new AppError(400, "Choisissez une image");
   }
-  const series = await prisma.series.findUnique({ where: { id }, select: { id: true } });
-  if (!series) {
+  const previous = await prisma.series.findUnique({ where: { id }, select: { coverUrl: true } });
+  if (!previous) {
     throw new AppError(404, "Série introuvable");
   }
   const uploaded = await uploadToCloudinary(file.buffer, "dropzone/series");
-  return prisma.series.update({ where: { id }, data: { coverUrl: uploaded.url } });
+  const series = await prisma.series.update({ where: { id }, data: { coverUrl: uploaded.url } });
+  await destroyPhotos([uploadedPhotoId(previous.coverUrl)]);
+  return series;
 }
 
 // ON DELETE SET NULL : les modèles de la série redeviennent « sans série ».
 export async function deleteSeries(id: number) {
-  await prisma.series.delete({ where: { id } });
+  const { coverUrl } = await prisma.series.delete({ where: { id }, select: { coverUrl: true } });
+  await destroyPhotos([uploadedPhotoId(coverUrl)]);
 }
 
 // La liste complète des modèles de la série, dans l'ordre de l'affiche. Un modèle absent

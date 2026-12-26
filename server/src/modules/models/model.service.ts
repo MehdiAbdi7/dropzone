@@ -2,6 +2,7 @@ import { prisma, type Tx } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { escapeLike } from "../../utils/escapeLike.js";
 import { screenSize } from "../../utils/screenSize.js";
+import { destroyPhotos } from "../products/soldMedia.service.js";
 import { sameColor } from "./modelColors.js";
 import type { ModelBody, ModelListQuery, ModelPatch } from "./model.schema.js";
 import { modelSlug } from "./modelSlug.js";
@@ -57,7 +58,7 @@ export async function createModel({ brand, name, kind, releaseYear }: ModelBody)
 export async function updateModel(id: number, body: ModelPatch) {
   const current = await prisma.deviceModel.findUnique({
     where: { id },
-    select: { colors: true, posterColor: true },
+    select: { colors: true, posterColor: true, colorPhotos: { select: { id: true, color: true, publicId: true } } },
   });
   if (!current) {
     throw new AppError(404, "Modèle introuvable");
@@ -102,15 +103,23 @@ export async function updateModel(id: number, body: ModelPatch) {
         ? null
         : undefined;
 
-  return prisma.deviceModel.update({
-    where: { id },
-    data: { releaseYear: body.releaseYear, colors, posterColor },
-  });
+  // Une couleur retirée emporte sa photo : plus aucune page ne la montre.
+  const orphans = colors ? current.colorPhotos.filter((photo) => !colors.some((kept) => sameColor(kept, photo.color))) : [];
+  const [model] = await prisma.$transaction([
+    prisma.deviceModel.update({
+      where: { id },
+      data: { releaseYear: body.releaseYear, colors, posterColor },
+    }),
+    prisma.modelColorPhoto.deleteMany({ where: { id: { in: orphans.map((photo) => photo.id) } } }),
+  ]);
+  await destroyPhotos(orphans.map((photo) => photo.publicId));
+  return model;
 }
 
 // ON DELETE RESTRICT depuis products : un modèle encore vendu est refusé (P2003 → 409).
 export async function deleteModel(id: number) {
-  await prisma.deviceModel.delete({ where: { id } });
+  const { colorPhotos } = await prisma.deviceModel.delete({ where: { id }, select: { colorPhotos: { select: { publicId: true } } } });
+  await destroyPhotos(colorPhotos.map((photo) => photo.publicId));
 }
 
 // Les téléphones groupés par taille d'écran (back-office, 12/11) : le bouton « Ajouter les

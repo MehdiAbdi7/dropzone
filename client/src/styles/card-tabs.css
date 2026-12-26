@@ -1,0 +1,490 @@
+/* La fiche d'un appareil en onglets (CardTabs, FactSheet, 26/12) : des familles, côte à côte sur ordinateur, l'une sous l'autre sur
+   téléphone. */
+@layer components {
+  .card-tabs {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+  }
+  .card-tabs > .segmented {
+    width: 100%;
+    max-width: none;
+  }
+  .card-tabs > .segmented > button {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
+  }
+  .card-tabs-panels {
+    display: grid;
+    overflow-x: clip;
+  }
+  /* Chaque onglet a sa propre hauteur : étirées jusqu'à la plus longue liste, quatre cases faisaient un grand vide. Sur ordinateur,
+     c'est la fiche d'un appareil qui fixe la hauteur (color-viewer.css). */
+  .card-tabs-panels > * {
+    display: none;
+    min-width: 0;
+  }
+  .card-tabs-panels > [data-shown] {
+    display: grid;
+  }
+  .card-tabs-panels h3 {
+    display: none;
+  }
+  /* Téléphone, et tablette debout : on défile de toute façon, la livraison suit la fiche au lieu d'attendre dans un onglet. */
+  @media (max-width: 1023px), (orientation: portrait) {
+    .card-tabs[data-single] > .segmented,
+    .card-tabs > .segmented > [data-follows] {
+      display: none;
+    }
+    .card-tabs-panels > [data-follows],
+    /* L'onglet choisi vient de disparaître (une tablette qu'on redresse) : le premier reprend la place. */
+    .card-tabs-panels:has(> [data-follows][data-shown]) > :first-child {
+      display: grid;
+    }
+    .card-tabs-panels > :not(:first-child)[data-follows] {
+      margin-top: 22px;
+      border-top: 1px solid color-mix(in srgb, var(--blue) 24%, var(--line));
+      padding-top: 18px;
+    }
+    .card-tabs-panels h3 {
+      display: block;
+      margin-bottom: 14px;
+      font-size: 1.125rem;
+      line-height: 1.25;
+    }
+  }
+
+  /* L'essentiel en grand, un filet aux couleurs de la marque, puis les familles. Rien autour de chaque chose (26/12, remarque de
+     Mehdi : « pas fan de puce partout ») : l'allure de bouton est gardée pour ce qui se clique. */
+  .fact-sheet {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+  }
+  .fact-sheet dt {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+  /* Les icônes : le trait bleu de la marque, sans rien autour. */
+  .fact-sheet dt svg {
+    flex: none;
+    color: var(--blue-ink);
+  }
+  /* L'essentiel : l'icône dans son rond, la valeur, son nom, puis ce qui la précise. Deux par ligne sur un téléphone, une seule rangée
+     dès une tablette ; un mur bleu entre deux voisins, comme sur la page du modèle. */
+  .fact-keys {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+  .fact-keys > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-inline: 4px;
+    text-align: center;
+  }
+  .fact-keys > :nth-child(even) {
+    border-inline-start: 1.5px solid var(--blue);
+  }
+  .fact-keys > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  /* Son nom ressort plus que ce qui le précise, juste dessous. */
+  .fact-keys dt {
+    order: 1;
+    margin-top: 2px;
+    color: color-mix(in srgb, var(--ink) 82%, transparent);
+    font-weight: 600;
+  }
+  /* La taille suit l'écran : « Snapdragon » tient encore dans une demi-largeur sur le plus petit téléphone. */
+  .fact-keys dd {
+    max-width: 100%;
+    font-family: var(--font-display);
+    font-size: clamp(0.95rem, 4.8vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .fact-keys dd small {
+    font-size: 0.76em;
+    font-weight: 600;
+  }
+  .fact-icon {
+    --ring: 2.5rem;
+    display: grid;
+    width: var(--ring);
+    height: var(--ring);
+    place-items: center;
+    margin: 0 auto 6px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--blue) 16%, transparent);
+    color: var(--blue-ink);
+  }
+  .fact-icon svg {
+    width: calc(var(--ring) * 0.5);
+    height: auto;
+  }
+  .fact-keys [role="meter"] {
+    width: 7rem;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .fact-keys .fact-detail {
+    order: 2;
+    margin-top: 1px;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: 0;
+    color: var(--ink-muted);
+  }
+  /* Le filet : bleu à gauche, rouge à droite, comme les néons du site. */
+  .fact-keys + .fact-groups::before {
+    content: "";
+    grid-column: 1 / -1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--blue), color-mix(in srgb, var(--blue) 30%, var(--line)) 35%, color-mix(in srgb, var(--red) 30%, var(--line)) 65%, var(--red));
+  }
+  .fact-groups {
+    display: grid;
+    gap: 18px;
+  }
+  .fact-groups h4 {
+    margin-bottom: 8px;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--blue-ink);
+  }
+  /* Deux courtes côte à côte, une longue sur toute la largeur : jamais un texte de trois lignes à côté d'un mot. */
+  .fact-groups dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 12px 16px;
+  }
+  .fact-groups dl > :not([data-size="short"]) {
+    grid-column: 1 / -1;
+  }
+  .fact-groups dd {
+    margin-top: 2px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
+  @media (min-width: 640px) {
+    /* Des colonnes de la même largeur ; seul un nom trop long pour la sienne (« Intel Core i7-11800H ») l'élargit. */
+    .fact-keys {
+      grid-template-columns: repeat(var(--keys), 1fr);
+    }
+    .fact-keys > div {
+      padding-inline: 10px;
+    }
+    .fact-keys > div + div {
+      border-inline-start: 1.5px solid var(--blue);
+    }
+    .fact-keys > :last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+    .fact-keys dd {
+      font-size: 1.25rem;
+      white-space: nowrap;
+    }
+    /* Ce qui précise une valeur n'élargit rien : il passe à la ligne. */
+    .fact-keys .fact-detail {
+      width: 0;
+      min-width: 100%;
+      white-space: normal;
+    }
+    /* Une seule famille : ses valeurs moyennes tiennent à deux de front. */
+    .fact-sheet:not(.state-sheet *) .fact-groups[data-groups="1"] dl > [data-size="medium"] {
+      grid-column: auto;
+    }
+  }
+
+  /* L'état d'une occasion : le schéma, puis ce qu'il montre et la garantie. Dessous sur un téléphone, à côté dès qu'il y a la
+     place : côte à côte sur 390 px, les textes étaient trop étroits pour se lire (26/12, remarque de Mehdi). */
+  .state-sheet {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px 24px;
+  }
+  @media (min-width: 640px) {
+    .state-sheet {
+      grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+  }
+  .state-grade {
+    display: none;
+  }
+  /* Un fond uni, éclairé d'en bas comme le socle de la photo : l'appareil en gris dessus, et une seule chose en couleur, ce qui a été
+     changé ou abîmé (26/12, remarque de Mehdi : sur des carreaux et des traits bleus, la pièce changée ne se voyait pas). */
+  .state-scan {
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background:
+      linear-gradient(90deg, transparent 8%, var(--blue) 32%, var(--red) 68%, transparent 92%) 50% 100% / 100% 2px no-repeat,
+      radial-gradient(46% 34% at 32% 104%, color-mix(in srgb, var(--blue) 26%, transparent), transparent),
+      radial-gradient(46% 34% at 68% 104%, color-mix(in srgb, var(--red) 22%, transparent), transparent),
+      color-mix(in srgb, var(--ink) 3%, var(--surface));
+  }
+  /* Les traits de l'appareil : du gris, assez clair pour se détacher du fond dans les deux thèmes. */
+  .state-scan [stroke="var(--ink-muted)"] {
+    stroke: color-mix(in srgb, var(--ink) 62%, var(--surface));
+  }
+  .state-scan [stroke="var(--line)"] {
+    stroke: color-mix(in srgb, var(--ink) 30%, var(--surface));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .card-tabs-panels > [data-shown] {
+      animation: card-tab-in 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+  }
+  @keyframes card-tab-in {
+    from {
+      opacity: 0;
+      translate: calc(var(--from) * 28px) 0;
+    }
+  }
+
+  /* À côté de la photo, sur ordinateur : les onglets prennent toute la hauteur de la fiche. */
+  @media (min-width: 1024px) and (orientation: landscape) {
+    /* Une fenêtre vraiment trop basse : c'est le texte de l'onglet qui défile, la barre d'achat reste à sa place. */
+    .viewer-offers .card-tabs {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    .viewer-offers .card-tabs-panels {
+      min-height: 0;
+      overflow: hidden auto;
+    }
+    /* Le choix au milieu, au-dessus des onglets : à gauche, son titre passait sur le néon du coin. */
+    .viewer-offers header > div > fieldset,
+    .viewer-offers header > fieldset {
+      justify-content: center;
+    }
+    .viewer-offers .state-sheet {
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+    }
+    .viewer-offers .state-scan {
+      /* La taille du dessin suit la case, sans jamais la faire grandir. */
+      position: relative;
+    }
+    /* Plus l'écran est haut, plus la fiche respire et plus l'essentiel est grand. */
+    .viewer-offers .fact-sheet {
+      --air: clamp(0px, calc((100svh - 46rem) * 0.1), 26px);
+      gap: calc(16px + var(--air));
+      padding-top: calc(4px + var(--air) / 2);
+    }
+    /* Un PC a plus à dire : ses blancs grandissent moins vite. */
+    .viewer-offers .fact-sheet:has([data-groups="3"]) {
+      --air: clamp(0px, calc((100svh - 46rem) * 0.07), 18px);
+    }
+    /* À côté du schéma, au milieu de sa hauteur. */
+    .viewer-offers .state-sheet .fact-sheet {
+      align-content: center;
+    }
+    .viewer-offers .fact-keys dd {
+      font-size: calc(1.25rem + var(--air) * 0.3);
+    }
+    .viewer-offers .fact-keys .fact-detail {
+      font-size: 0.8125rem;
+    }
+    /* À côté du schéma, la place est comptée. */
+    .viewer-offers .state-sheet .fact-keys > div {
+      padding-inline: 4px;
+    }
+    .viewer-offers .state-sheet .fact-keys dd {
+      font-size: calc(1.125rem + var(--air) * 0.2);
+    }
+    /* Les familles côte à côte. À trois (un PC), celle des prises, la plus longue, prend toute la place que les autres laissent. */
+    .viewer-offers .fact-groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(14px + var(--air)) 32px;
+    }
+    .viewer-offers .fact-groups[data-groups="1"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .viewer-offers .fact-groups[data-groups="3"] {
+      grid-template-columns: fit-content(12rem) minmax(0, 1fr) fit-content(10rem);
+    }
+    .viewer-offers .fact-groups[data-groups="3"] dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* Sur un écran assez large, celle du milieu met ses valeurs à deux de front ; les prises gardent toute la largeur. */
+    @media (min-width: 1280px) {
+      .viewer-offers .fact-groups[data-groups="3"] > :nth-child(2) dl {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .viewer-offers .fact-groups[data-groups="3"] dl > [data-size="medium"] {
+        grid-column: auto;
+      }
+    }
+    .viewer-offers .fact-groups dl {
+      row-gap: calc(8px + var(--air) * 0.7);
+    }
+    .viewer-offers .fact-groups dd {
+      font-size: calc(0.9375rem + var(--air) * 0.08);
+    }
+    /* « En bref », sous la fiche : ses quatre points forts sur une ligne. */
+    .model-story .fact-groups dl {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .model-story .fact-groups dl > div {
+      grid-column: auto;
+    }
+    .state-grade {
+      display: block;
+      position: absolute;
+      top: 10px;
+      right: 10px;
+    }
+    /* Fenêtre basse : les mêmes textes, plus serrés. */
+    @media (max-height: 859px) {
+      .viewer-offers .fact-sheet {
+        gap: 12px;
+        padding-top: 2px;
+      }
+      .viewer-offers .fact-groups {
+        row-gap: 11px;
+      }
+      .viewer-offers .fact-groups h4 {
+        margin-bottom: 4px;
+      }
+      .viewer-offers .fact-icon {
+        --ring: 2rem;
+        margin-bottom: 3px;
+      }
+      .viewer-offers .card-tabs {
+        gap: 8px;
+      }
+      .viewer-offers .card-tabs > .segmented > button {
+        min-height: 2.125rem;
+      }
+      .viewer-offers .fact-groups dt {
+        line-height: 1.2;
+      }
+      .viewer-offers .fact-groups dd {
+        line-height: 1.25;
+      }
+    }
+    /* Un cadeau prend une ligne de plus : les blancs grandissent plus tard, et sous 980 px l'icône passe à côté de sa valeur. Tout
+       reste visible sans défiler. */
+    .viewer-offers article:has(.gift-strip) .fact-sheet {
+      --air: clamp(0px, calc((100svh - 61rem) * 0.12), 20px);
+    }
+    @media (max-height: 979px) {
+      .viewer-offers article:has(.gift-strip) .fact-keys dd:has(> .fact-icon) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .viewer-offers article:has(.gift-strip) .fact-icon {
+        --ring: 1.125rem;
+        flex-shrink: 0;
+        margin: 0;
+        background: none;
+      }
+      .viewer-offers article:has(.gift-strip) .fact-icon svg {
+        width: 100%;
+      }
+      .viewer-offers article:has(.gift-strip) .fact-sheet {
+        gap: 9px;
+      }
+      .viewer-offers article:has(.gift-strip) .fact-groups {
+        row-gap: 8px;
+      }
+      .viewer-offers article:has(.gift-strip) .fact-groups dl {
+        row-gap: 5px;
+      }
+    }
+    /* Fenêtre vraiment basse : les blancs se resserrent en dernier. */
+    @media (max-height: 699px) {
+      .viewer-offers .fact-sheet,
+      .viewer-offers .fact-groups {
+        row-gap: 8px;
+      }
+      .viewer-offers .fact-groups dl {
+        row-gap: 6px;
+      }
+      .viewer-offers .fact-groups h4 {
+        margin-bottom: 3px;
+      }
+      /* L'icône seule, sans son rond. */
+      .viewer-offers .fact-icon {
+        --ring: 1.125rem;
+        background: none;
+      }
+      .viewer-offers .fact-icon svg {
+        width: 100%;
+      }
+      .viewer-offers article:has(.gift-strip) .fact-sheet {
+        gap: 6px;
+      }
+      .viewer-offers article:has(.gift-strip) .fact-groups {
+        row-gap: 5px;
+      }
+      .viewer-offers article:has(.gift-strip) .fact-groups dl {
+        row-gap: 3px;
+      }
+      .viewer-offers article:has(.gift-strip) .fact-keys .fact-detail {
+        line-height: 1.2;
+      }
+    }
+  }
+}
+
+/* Les deux grands blocs, la photo et la fiche (26/12, remarque de Mehdi : « fade ») : la lumière de la marque les éclaire, bleue en
+   haut à gauche, rouge en bas à droite, du côté de leurs coins de néon. Hors des couches, pour passer après color-viewer.css. */
+@media (min-width: 1024px) {
+  .viewer:has(.card-tabs) .viewer-cols :is(.viewer-left, article.card) {
+    border-color: color-mix(in srgb, var(--blue) 34%, var(--line));
+    background:
+      var(--neon-lines-left) left top / 5rem auto no-repeat,
+      var(--neon-lines-right) right bottom / 5rem auto no-repeat,
+      radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--blue) 14%, transparent), transparent),
+      radial-gradient(70% 60% at 100% 100%, color-mix(in srgb, var(--red) 10%, transparent), transparent),
+      var(--surface);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
+      0 18px 40px -28px color-mix(in srgb, var(--blue) 80%, transparent);
+  }
+}
+
+/* Hors des couches : le dessin porte les classes de taille du back-office, qui gagneraient. */
+@media (max-width: 639px) {
+  .state-scan > svg {
+    max-width: 10rem;
+  }
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+  .viewer-offers .state-scan > svg {
+    position: absolute;
+    inset: 16px;
+    margin: 0;
+    width: calc(100% - 32px);
+    max-width: none;
+    height: calc(100% - 32px);
+  }
+  /* La place de la note, à droite du dessin. */
+  .viewer-offers .state-scan:has(.state-grade) > svg {
+    width: calc(100% - 100px);
+  }
+}

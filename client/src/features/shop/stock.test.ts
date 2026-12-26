@@ -5,6 +5,7 @@ import {
   initialSelection,
   optionChoices,
   optionKeys,
+  pickerKeys,
   requestedSelection,
   selectOption,
   withOriginOption,
@@ -230,5 +231,32 @@ describe("fixedOptions", () => {
   it("un PC à configuration unique : tout va dans les caractéristiques", () => {
     const pc = [variant({ Processeur: "Intel Core i7-11800H", RAM: "16 Go", Stockage: "1 To" }, 3)];
     expect(fixedOptions(pc)).toEqual({ Processeur: "Intel Core i7-11800H", RAM: "16 Go", Stockage: "1 To" });
+  });
+});
+
+describe("pickerKeys : ce que le client peut vraiment choisir", () => {
+  // Son iPhone 17 (26/12) : la SIM et la RAM ne sont renseignées que sur les Brume.
+  const brume = [
+    variant({ Couleur: "Brume", Stockage: "256 Go", SIM: "Une SIM + eSIM", RAM: "8 Go" }, 1),
+    variant({ Couleur: "Brume", Stockage: "512 Go", SIM: "Une SIM + eSIM", RAM: "8 Go" }, 1, 240000),
+  ];
+  const model = [...brume, variant({ Couleur: "Sauge", Stockage: "256 Go" }, 1)];
+
+  it("ne demande pas de choisir une SIM ou une RAM qui n'ont qu'une valeur dans la couleur montrée", () => {
+    expect(pickerKeys(brume, model, "phone", true)).toEqual(["Stockage"]);
+  });
+
+  it("dans la visionneuse, montre le stockage même seul", () => {
+    expect(pickerKeys([model[2]], model, "phone", true)).toEqual(["Stockage"]);
+  });
+
+  it("garde un vrai choix : deux RAM dans la couleur montrée", () => {
+    const two = [...brume, variant({ Couleur: "Brume", Stockage: "256 Go", SIM: "Une SIM + eSIM", RAM: "12 Go" }, 1)];
+    expect(pickerKeys(two, two, "phone", true)).toEqual(["Stockage", "RAM"]);
+  });
+
+  it("sur un accessoire, laisse la couleur même seule", () => {
+    const cable = [variant({ Couleur: "Noir" }, 3)];
+    expect(pickerKeys(cable, cable, "accessory", false)).toEqual(["Couleur"]);
   });
 });

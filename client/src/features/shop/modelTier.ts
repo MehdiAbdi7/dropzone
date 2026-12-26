@@ -8,7 +8,8 @@ const TIERS: [RegExp, number][] = [
   [/plus\b|\+/, 5],
   [/\bair\b/, 4],
   [/edge|flip/, 3],
-  [/\bfe\b|mini|\bse\b|lite|\d[ea]\b/, 1],
+  // « lite » en mot entier : un EliteBook n'est pas un modèle allégé.
+  [/\bfe\b|mini|\bse\b|\blite\b|\d[ea]\b/, 1],
 ];
 const SIMPLE = 2;
 

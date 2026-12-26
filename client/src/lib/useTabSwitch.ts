@@ -6,7 +6,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "
 const SLIDE_MS = 480;
 
 // Le passage d'un onglet à l'autre (26/12, demande de Mehdi : « plus fluide ») : la bande quittée et la nouvelle glissent
-// ENSEMBLE, sans vide entre les deux, et une pastille glisse sous les onglets.
+// ENSEMBLE, sans vide entre les deux, et une pastille glisse sous les onglets. Aussi les onglets d'une fiche (CardTabs).
 export function useTabSwitch(slugs: string[], chosen: string) {
   // La pastille part au toucher ; la nouvelle bande se construit juste après, sans le retarder.
   const deferred = useDeferredValue(chosen);
@@ -27,7 +27,7 @@ export function useTabSwitch(slugs: string[], chosen: string) {
     const zone = row.current;
     if (!zone) return;
     const place = () => {
-      const tab = zone.querySelector<HTMLElement>('[aria-pressed="true"]');
+      const tab = zone.querySelector<HTMLElement>(':is([aria-pressed="true"], [aria-selected="true"])');
       if (!tab || !pill.current) return;
       pill.current.style.width = `${tab.offsetWidth}px`;
       pill.current.style.translate = `${tab.offsetLeft}px 0`;

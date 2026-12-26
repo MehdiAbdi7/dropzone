@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import PhotoSpinner from "@/components/ui/PhotoSpinner";
 import { Stand } from "@/components/ui/StandPhoto";
 import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ViewerHeader from "./ViewerHeader";
-import type { Palette } from "@/config/colors";
+import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import {
   alternatives,
@@ -164,6 +165,7 @@ export default function ColorViewer({
 
   const color = colors[index];
   const others = alternatives(colors, condition, index);
+  const swatch = swatchOf(color.name, palette);
   // Les photos et la story sous le téléphone sont celles d'UN appareil : la variante choisie (`shownReference`).
   const main = color.photoUrl ? stagePhoto(color.photoUrl) : null;
   const media = shownMedia(product.variants, shownReference);
@@ -179,41 +181,49 @@ export default function ColorViewer({
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
         <div className="viewer-left neon-deco">
-          <div className="viewer-frame">
-            <div className="viewer-neon">
-              <NeonLines id="couleurs" halo />
-            </div>
-            <Stand />
-            {([0, 1] as const).map((layer) => (
-              <div
-                key={layer}
-                ref={(element) => {
-                  layerRefs.current[layer] = element;
-                }}
-                className={`viewer-layer ${!flipped || waiting === layer ? "" : front === layer ? "color-enters" : "color-leaves"}`}
-                data-side={direction === 1 ? "right" : "left"}
-                data-front={front === layer ? "" : undefined}
-                aria-hidden={front === layer ? undefined : true}
-              >
-                {/* `key` = l'adresse de la photo : chaque photo a son propre élément. `next/image` ignore un
-                    `load` quand l'élément retrouve l'adresse qu'il avait déjà chargée (revenir à la couleur
-                    d'avant pendant un chargement) : la photo ne passait jamais devant, le nom changeait mais
-                    pas le téléphone. Un élément neuf appelle toujours `onLoad`, même depuis le cache. */}
-                <Image
-                  key={layers[layer].src}
-                  src={layers[layer].src}
-                  alt={front === layer ? layers[layer].alt : ""}
-                  fill
-                  unoptimized
-                  loading="eager"
-                  draggable={false}
-                  sizes="(min-width: 768px) 340px, 90vw"
-                  onLoad={(event) => loaded(layer, event.currentTarget)}
-                  onError={(event) => loaded(layer, event.currentTarget)}
-                />
+          <div className="viewer-photo">
+            <div className="viewer-frame">
+              <div className="viewer-neon">
+                <NeonLines id="couleurs" halo />
               </div>
-            ))}
-            {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
+              <Stand />
+              {([0, 1] as const).map((layer) => (
+                <div
+                  key={layer}
+                  ref={(element) => {
+                    layerRefs.current[layer] = element;
+                  }}
+                  className={`viewer-layer ${!flipped || waiting === layer ? "" : front === layer ? "color-enters" : "color-leaves"}`}
+                  data-side={direction === 1 ? "right" : "left"}
+                  data-front={front === layer ? "" : undefined}
+                  aria-hidden={front === layer ? undefined : true}
+                >
+                  {/* `key` = l'adresse de la photo : chaque photo a son propre élément. `next/image` ignore un
+                      `load` quand l'élément retrouve l'adresse qu'il avait déjà chargée (revenir à la couleur
+                      d'avant pendant un chargement) : la photo ne passait jamais devant, le nom changeait mais
+                      pas le téléphone. Un élément neuf appelle toujours `onLoad`, même depuis le cache. */}
+                  <Image
+                    key={layers[layer].src}
+                    src={layers[layer].src}
+                    alt={front === layer ? layers[layer].alt : ""}
+                    fill
+                    unoptimized
+                    loading="eager"
+                    draggable={false}
+                    sizes="(min-width: 768px) 340px, 90vw"
+                    onLoad={(event) => loaded(layer, event.currentTarget)}
+                    onError={(event) => loaded(layer, event.currentTarget)}
+                  />
+                </div>
+              ))}
+              <PhotoSpinner />
+              {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
+            </div>
+            {/* Le nom de la couleur et son rond (26/12, demande de Mehdi), sous la photo : posé dessus, il cachait l'appareil. */}
+            <p className="viewer-unit-color viewer-photo-color">
+              <span aria-hidden="true" data-unknown={swatch ? undefined : ""} style={swatch ? { background: swatch } : undefined} />
+              {color.name}
+            </p>
           </div>
 
           {/* Les couleurs, toujours sous la photo. Une seule couleur : rien à choisir. */}
@@ -228,7 +238,7 @@ export default function ColorViewer({
           ) : null}
 
           {/* Sous le téléphone : les photos et la story de la variante. */}
-          <VariantMediaStrip media={media} label={mediaLabel} onOpen={() => setZoom(main ? 1 : 0)} />
+          <VariantMediaStrip media={media} label={mediaLabel} onOpen={(index) => setZoom(main ? index + 1 : index)} />
           {zoom !== null ? <MediaLightbox media={galleryOf(main, media)} start={zoom} label={mediaLabel} onClose={() => setZoom(null)} /> : null}
         </div>
 

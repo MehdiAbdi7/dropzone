@@ -8,6 +8,7 @@ import { createCatalog, loginAs, resetDb } from "./helpers.js";
 // Cloudinary simulé : l'envoi rend une adresse sans quitter le PC.
 vi.mock("../src/config/cloudinary.js", () => ({
   uploadToCloudinary: vi.fn(async () => ({ url: "https://x/socle.webp", publicId: "dropzone/stage/socle" })),
+  isCloudinaryReady: vi.fn(() => true),
   deleteFromCloudinary: vi.fn(async () => undefined),
 }));
 
@@ -106,7 +107,7 @@ describe("La composition d'une catégorie", () => {
     await send(`category-${empty.id}`, "extra-1");
     expect((await admin.delete(`/admin/categories/${empty.id}`)).status).toBe(204);
     expect(await prisma.stageSlot.count()).toBe(0);
-    expect(deleteFromCloudinary).toHaveBeenCalledWith("dropzone/stage/socle");
+    expect(deleteFromCloudinary).toHaveBeenCalledWith("dropzone/stage/socle", "photo");
   });
 
   it("est réservé à l'admin", async () => {

@@ -1,13 +1,14 @@
 // Les pages Couleur du Catalogue (étape Couleur, 05/11) : Catalogue › modèle › couleur. Le
 // gérant y voit le stock de chaque couleur, change sa photo, et ajoute un exemplaire avec le
 // modèle et la couleur déjà remplis.
-import { deleteFromCloudinary, uploadToCloudinary } from "../../config/cloudinary.js";
+import { uploadToCloudinary } from "../../config/cloudinary.js";
 import { prisma, type Tx } from "../../config/db.js";
 import { OFFICIAL_SPECS } from "../../scripts/import/official-specs.js";
 import { AppError } from "../../utils/AppError.js";
 import { refreshMinPrice } from "../products/product.service.js";
 import { uniqueSlug, withoutDealSheet } from "../products/productAdmin.service.js";
 import { newReferences } from "../products/reference.js";
+import { destroyPhotos } from "../products/soldMedia.service.js";
 import type { UnitBody } from "./modelColors.schema.js";
 import { addMissingModelColors, alignVariantColors, sameColor } from "./modelColors.js";
 
@@ -118,7 +119,7 @@ export async function setColorPhoto(id: number, color: string, file: Express.Mul
     create: { deviceModelId: id, color: name, url: uploaded.url, publicId: uploaded.publicId },
     update: { url: uploaded.url, publicId: uploaded.publicId },
   });
-  await deleteFromCloudinary(previous?.publicId ?? null);
+  await destroyPhotos([previous?.publicId]);
   return { photoUrl: uploaded.url };
 }
 
@@ -131,7 +132,7 @@ export async function removeColorPhoto(id: number, color: string) {
   await prisma.modelColorPhoto.delete({
     where: { deviceModelId_color: { deviceModelId: id, color: photo.color } },
   });
-  await deleteFromCloudinary(photo.publicId);
+  await destroyPhotos([photo.publicId]);
 }
 
 // Un exemplaire ajouté dans une couleur : dans la fiche du modèle, créée et publiée s'il n'en

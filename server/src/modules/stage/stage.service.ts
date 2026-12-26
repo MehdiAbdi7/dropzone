@@ -1,6 +1,7 @@
-import { deleteFromCloudinary, uploadToCloudinary } from "../../config/cloudinary.js";
+import { uploadToCloudinary } from "../../config/cloudinary.js";
 import { prisma } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
+import { destroyPhotos } from "../products/soldMedia.service.js";
 import type { StageLayout } from "./stage.schema.js";
 import {
   COVER_SLOT,
@@ -82,7 +83,7 @@ export async function removeComposition(kind: CompositionKind, id: number) {
   const stage = compositionStageName(kind, id);
   const rows = await prisma.stageSlot.findMany({ where: { stage }, select: { publicId: true } });
   await prisma.stageSlot.deleteMany({ where: { stage } });
-  await Promise.all(rows.map((row) => deleteFromCloudinary(row.publicId)));
+  await destroyPhotos(rows.map((row) => row.publicId));
 }
 
 // La disposition réglée dans l'éditeur du back-office, en une transaction. Un emplacement
@@ -122,7 +123,7 @@ export async function setStagePhoto(stage: string, slot: string, file: Express.M
     create: { stage, slot, url: uploaded.url, publicId: uploaded.publicId },
     update: { url: uploaded.url, publicId: uploaded.publicId },
   });
-  await deleteFromCloudinary(previous?.publicId ?? null);
+  await destroyPhotos([previous?.publicId]);
   return { url: uploaded.url };
 }
 
@@ -139,7 +140,7 @@ export async function removeStagePhoto(stage: string, slot: string) {
   } else {
     await prisma.stageSlot.delete({ where: { id: previous.id } });
   }
-  await deleteFromCloudinary(previous.publicId);
+  await destroyPhotos([previous.publicId]);
 }
 
 export async function updateStageLabel(stage: string, slot: string, label: string) {

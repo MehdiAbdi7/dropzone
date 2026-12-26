@@ -9,7 +9,7 @@ import { arrivalChips } from "@/features/products/arrivalChips";
 import type { ProductCard } from "@/types/api";
 import ArrivalsCarousel from "./ArrivalsCarousel";
 import { type ArrivalType, stripOn } from "./arrivalTypes";
-import { useTabSwitch } from "./useTabSwitch";
+import { useTabSwitch } from "@/lib/useTabSwitch";
 
 // `memo` : quand seul l'onglet change de couleur, les 36 cartes de la bande ne sont pas recalculées.
 const Strip = memo(ArrivalsCarousel);

@@ -14,7 +14,7 @@ const itemKey = (item: Item) => `${item.group}:${item.label}`;
 // Placer sur le dessin les pièces et les défauts ajoutés à la main (27/11, demande de Mehdi). Une valeur de la liste
 // (« Écran », « Pixel mort ») a sa zone connue sur le dessin de la boutique ; une valeur tapée à la main n'en a aucune et
 // n'était donc pas dessinée. Ici le gérant choisit la valeur, puis clique sur le dessin à l'endroit voulu : un défaut devient
-// un point rouge à cet endroit, une pièce colore en bleu la zone sous le clic (l'écran entier s'il clique sur l'écran, que ce
+// un point jaune à cet endroit, une pièce colore en bleu la zone sous le clic (l'écran entier s'il clique sur l'écran, que ce
 // soit l'afficheur ou le verre), ou devient un point bleu s'il clique hors de toute zone. Rien ne s'affiche quand toutes les
 // valeurs de la fiche sont dans les listes.
 export default function MarkPlacer({
@@ -78,7 +78,7 @@ export default function MarkPlacer({
       <p className="text-xs text-ink-muted">
         {current.group === "parts"
           ? `Cliquez sur le dessin pour « ${current.label} » : la zone touchée devient bleue (l'écran entier si vous cliquez sur l'écran, afficheur ou verre).`
-          : `Cliquez sur le dessin à l'endroit du défaut « ${current.label} » : un point rouge s'y pose. Cliquez ailleurs pour le déplacer.`}
+          : `Cliquez sur le dessin à l'endroit du défaut « ${current.label} » : un point jaune s'y pose. Cliquez ailleurs pour le déplacer.`}
       </p>
     </div>
   );

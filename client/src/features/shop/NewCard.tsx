@@ -1,78 +1,66 @@
 import type { ReactNode } from "react";
-import { type Palette, swatchOf } from "@/config/colors";
 import AddToCartButton from "@/features/cart/AddToCartButton";
 import GiftList from "@/features/products/GiftList";
-import type { Variant } from "@/types/api";
-import BuyAssurances from "./BuyAssurances";
-import BuyDock from "./BuyDock";
-import SpecList from "./SpecList";
+import type { ProductKind, Variant } from "@/types/api";
+import CardTabs from "./CardTabs";
+import FactSheet from "./FactSheet";
+import { deliverySheet, paperRows, technicalSheet } from "./factSheets";
 import { type SpecRow, unitRows, withoutRows } from "./specRows";
 
 // La fiche d'un neuf scellé : la même mise en page que la carte d'une occasion (RefurbishedCard), fusionnée avec les
-// caractéristiques. Le prix et la pastille « Neuf scellé » (à la place de la note d'état), les détails du gérant, UN tableau de
-// caractéristiques, les articles offerts, puis l'ajout au panier tout en bas. Pas de phrase d'explication : des titres seulement.
-export default function NewCard({ variant, palette, specs = [], options }: { variant: Variant; palette: Palette; specs?: SpecRow[]; options?: ReactNode }) {
-  const color = variant.options.Couleur;
-  const swatch = color ? swatchOf(color, palette) : null;
+// caractéristiques. Les choix (stockage), les détails du gérant, les onglets, les articles offerts, puis l'ajout au panier tout en
+// bas. Pas de phrase d'explication : des titres seulement.
+export default function NewCard({
+  variant,
+  kind,
+  specs = [],
+  options,
+  alone = false,
+}: {
+  variant: Variant;
+  kind: ProductKind;
+  specs?: SpecRow[];
+  options?: ReactNode;
+  // La fiche d'un accessoire : sa page n'écrit ni la couleur sous la photo ni « Neuf scellé » à côté du titre, la carte le fait.
+  alone?: boolean;
+}) {
   const own = unitRows(variant);
-  const colorRow: [string, ReactNode][] = color
-    ? [
-        [
-          "Couleur",
-          <span key="color" className="inline-flex items-center gap-1.5">
-            {swatch ? (
-              <span aria-hidden="true" className="size-3.5 rounded-full border border-black/20" style={{ background: swatch }} />
-            ) : null}
-            {color}
-          </span>,
-        ],
-      ]
-    : [];
-  // Un seul tableau, sur tous les écrans (05/12) : les lignes de l'appareil, puis celles du modèle qu'elles ne disent pas déjà.
-  const ownRows: [string, ReactNode][] = [...colorRow, ...own];
-  const modelRows = withoutRows(specs, own);
-  const title = (
-    <p className="shrink-0 font-display text-xl font-bold">
-      Neuf <span className="text-sm font-semibold text-ink-muted">scellé</span>
-    </p>
-  );
+  const color: SpecRow[] = alone && variant.options.Couleur ? [["Couleur", variant.options.Couleur]] : [];
+  // Les lignes de l'appareil, puis celles du modèle qu'elles ne disent pas déjà.
+  const rows = [...color, ...own, ...withoutRows(specs, own)];
+  const technical = technicalSheet(rows, kind);
+  const tabs = [
+    ...(rows.length > 0 && (technical.keys?.length || technical.groups.length) ? [{ label: "Fiche technique", content: <FactSheet {...technical} /> }] : []),
+    // Un neuf n'a pas d'état à raconter : sa garantie va avec la livraison.
+    { label: "Garantie et livraison", follows: true, content: <FactSheet {...deliverySheet(variant.price, kind, paperRows(rows))} /> },
+  ];
   // Le texte libre du gérant, souvent absent.
   const details = variant.details ? <p className="min-w-0 break-words font-semibold">{variant.details}</p> : null;
 
   return (
     <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-4 lg:py-3">
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est en clair sur le bouton d'ajout au panier. */}
-      {options ? (
-        // Les choix (stockage…) dans le coin haut gauche, en face de « Neuf scellé ».
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0 flex-1 basis-64 space-y-2">
-            {options}
-            {details}
-          </div>
-          {title}
-        </header>
-      ) : (
-        // Rien à choisir : le titre à gauche, comme les autres (23/12, remarque de Mehdi : à droite, il laissait un vide).
-        <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          {title}
+      {options || details || alone ? (
+        <header className="space-y-2">
+          {alone ? (
+            <p className="font-display text-xl font-bold">
+              Neuf <span className="text-sm font-semibold text-ink-muted">scellé</span>
+            </p>
+          ) : null}
+          {options}
           {details}
         </header>
-      )}
+      ) : null}
 
-      {/* Sur ordinateur, la barre d'achat (`.buy-dock`) reste en bas de la fiche ; sur téléphone et tablette, voir BuyDock. */}
+      {/* La barre d'achat (`.buy-dock`) reste en bas de la fiche sur ordinateur ; sur téléphone et tablette, elle suit l'écran tant
+          que la fiche est affichée (components.css). */}
       <div className="flex flex-col gap-4 lg:contents">
-        {ownRows.length + modelRows.length > 0 ? (
-          <section aria-label="Caractéristiques de cet appareil" className="border-t border-line pt-3 lg:pt-1.5">
-            <h3 className="sr-only">Caractéristiques</h3>
-            <SpecList rows={[...ownRows, ...modelRows]} compact />
-          </section>
-        ) : null}
+        <CardTabs tabs={tabs} />
 
         <GiftList gifts={variant.gifts} />
-        <BuyDock>
+        <div className="buy-dock">
           <AddToCartButton variant={variant} />
-        </BuyDock>
-        <BuyAssurances warrantyMonths={variant.warrantyMonths} />
+        </div>
       </div>
     </article>
   );
