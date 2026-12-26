@@ -25,7 +25,7 @@ const DESCRIPTION = "Démo non officielle d'une boutique en ligne pour DropZone.
 
 // metadataBase : les images et adresses relatives (Open Graph, canonical) deviennent absolues.
 // L'aperçu d'un lien partagé (WhatsApp, Instagram, Facebook) vient d'openGraph, l'image
-// d'app/opengraph-image.tsx ; une fiche produit la remplace par sa propre photo.
+// d'app/opengraph-image.jpg ; une fiche produit la remplace par sa propre photo.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "DropZone (démo)", template: "%s · DropZone (démo)" },
