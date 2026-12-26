@@ -37,6 +37,27 @@ type SpecIcon =
   | "gpu"
   | "usage"
   | "system"
+  | "keyboard"
+  | "wrench"
+  | "eye"
+  | "shield"
+  | "truck"
+  | "tag"
+  | "cash"
+  | "sim"
+  | "wifi"
+  | "sun"
+  | "cycle"
+  | "globe"
+  | "box"
+  | "store"
+  | "phone"
+  | "note"
+  | "bolt"
+  | "ruler"
+  | "layers"
+  | "color"
+  | "check"
   | "dot";
 
 const SPEC_ICONS: Record<string, SpecIcon> = {
@@ -53,6 +74,64 @@ const SPEC_ICONS: Record<string, SpecIcon> = {
   "Carte graphique": "gpu",
   Usage: "usage",
   Système: "system",
+  // Les autres caractéristiques d'une fiche (FactSheet).
+  "Détail du processeur": "chip",
+  Technologie: "chip",
+  "Type de mémoire": "memory",
+  "Mémoire vidéo (VRAM)": "memory",
+  "Graphique intégré": "gpu",
+  "Taille de l'écran": "screen",
+  Bords: "screen",
+  Luminosité: "sun",
+  Vidéo: "camera",
+  Webcam: "camera",
+  Charge: "bolt",
+  "Charge rapide": "bolt",
+  Puissance: "bolt",
+  Courant: "bolt",
+  "Cycle de charge": "cycle",
+  Clavier: "keyboard",
+  "Type de clavier": "keyboard",
+  Connecteurs: "plug",
+  Port: "plug",
+  Câble: "plug",
+  "Câble inclus": "plug",
+  Réseau: "wifi",
+  Réseaux: "wifi",
+  Connectivité: "wifi",
+  "Connectivité sans fil": "wifi",
+  SIM: "sim",
+  Taille: "ruler",
+  Longueur: "ruler",
+  Matière: "layers",
+  Collage: "layers",
+  Boîtier: "layers",
+  Couleur: "color",
+  Modèle: "system",
+  Contenu: "box",
+  Format: "box",
+  Dureté: "shield",
+  Protection: "shield",
+  Étanchéité: "shield",
+  Confidentialité: "eye",
+  Compatibilité: "check",
+  MagSafe: "check",
+  Certification: "check",
+  // L'état, la garantie et la livraison.
+  "Pièces changées": "wrench",
+  "Défauts visibles": "eye",
+  "Santé batterie": "battery",
+  "Le mot du magasin": "note",
+  Garantie: "shield",
+  Origine: "globe",
+  Boîte: "box",
+  Référence: "tag",
+  Livraison: "truck",
+  "Frais de livraison": "tag",
+  Paiement: "cash",
+  "Retrait au magasin": "store",
+  Annulation: "cycle",
+  "Une question ?": "phone",
 };
 
 export function specIcon(key: string): SpecIcon {

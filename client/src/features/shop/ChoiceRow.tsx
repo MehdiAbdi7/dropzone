@@ -5,9 +5,10 @@ import { CheckIcon } from "@/components/ui/icons";
 // Le neuf (NewPicker) et, depuis le 24/12 (demande de Mehdi : « le même concept sur l'occasion »), les appareils d'occasion (UnitPicker).
 export function ChoiceRow({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-blue/45 bg-blue/10 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]">
+    <fieldset className="flex w-full flex-wrap items-center gap-x-3 gap-y-2">
       <legend className="sr-only">{title}</legend>
-      <span aria-hidden className="spec-group-title !mb-0 !border-0 !pb-0 max-sm:basis-full">
+      {/* Le même titre que dans la fiche dessous (card-tabs.css). Pas de cadre autour (26/12) : seules les puces se cliquent. */}
+      <span aria-hidden className="text-sm font-semibold text-blue-ink max-sm:basis-full">
         {title}
       </span>
       <div className="flex flex-wrap gap-2 max-sm:w-full">{children}</div>

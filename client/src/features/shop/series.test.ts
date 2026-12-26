@@ -67,6 +67,8 @@ describe("specIcon", () => {
     ["Carte graphique", "gpu"],
     ["Usage", "usage"],
     ["Système", "system"],
+    ["Type de clavier", "keyboard"],
+    ["Garantie", "shield"],
     ["Poids", "dot"],
   ])("%s → %s", (key, icon) => {
     expect(specIcon(key)).toBe(icon);

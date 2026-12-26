@@ -4,15 +4,16 @@ import { DIAGRAM_HEIGHT, DIAGRAM_WIDTH, DIAGRAM_ZONES, type DiagramKind, type Sh
 import type { Zone } from "./diagramZones";
 
 // La « radiographie » d'un reconditionné : un dessin de l'appareil, en bleu les pièces
-// changées, un point rouge à l'endroit de chaque défaut. Décoratif pour un lecteur
+// changées, un point jaune à l'endroit de chaque défaut. L'appareil lui-même reste gris : le bleu ne dit qu'une chose. Décoratif pour un lecteur
 // d'écran (aria-hidden) : la légende en texte, à côté, porte l'information.
 // Les couleurs viennent des variables du thème : justes en clair et en sombre.
 // La forme de chaque zone est dans diagramShapes.ts.
 
-type Style = { fill: string; fillOpacity?: number; stroke: string; strokeWidth: number };
+type Style = { fill: string; stroke: string; strokeWidth: number; strokeOpacity?: number };
 const NORMAL: Style = { fill: "var(--surface-2)", stroke: "var(--line)", strokeWidth: 1.5 };
-// Un bleu franc, mais transparent : la pièce changée se voit d'un coup d'œil.
-const CHANGED: Style = { fill: "var(--blue)", fillOpacity: 0.3, stroke: "var(--blue)", strokeWidth: 2.5 };
+// Un bleu plein et son halo (26/12, remarque de Mehdi : transparente, la pièce changée se remarquait mal).
+const CHANGED: Style = { fill: "var(--blue)", stroke: "var(--blue)", strokeWidth: 2 };
+const HALO: Style = { fill: "none", stroke: "var(--blue)", strokeWidth: 10, strokeOpacity: 0.28 };
 
 function draw(shape: Shape, style: Style): ReactNode {
   if (shape?.type === "rect") {
@@ -24,7 +25,8 @@ function draw(shape: Shape, style: Style): ReactNode {
         height={shape.h}
         rx={shape.r}
         {...style}
-        strokeDasharray={shape.dashed ? "4 3" : undefined}
+        // En pointillé, une pièce cachée sous le capot : un simple contour, pour ne pas trouer un cache changé.
+        {...(shape.dashed && style === NORMAL ? { fill: "none", strokeDasharray: "4 3" } : {})}
       />
     );
   }
@@ -33,6 +35,14 @@ function draw(shape: Shape, style: Style): ReactNode {
   }
   return null;
 }
+
+// Un point posé sur le dessin, avec son halo.
+const Mark = ({ x, y, color }: DiagramPoint & { color: string }) => (
+  <>
+    <circle cx={x} cy={y} r={11} fill={color} fillOpacity={0.28} />
+    <circle cx={x} cy={y} r={6} fill={color} stroke="var(--surface)" strokeWidth={2} />
+  </>
+);
 
 const OUTLINES: Record<DiagramKind, ReactNode> = {
   phone: (
@@ -98,19 +108,20 @@ export default function DeviceDiagram({
     >
       {OUTLINES[kind]}
       {zones.map(([zone, { shape }]) => (
-        <g key={zone}>{draw(shape, replaced.includes(zone) ? CHANGED : NORMAL)}</g>
+        <g key={zone}>
+          {replaced.includes(zone) ? draw(shape, HALO) : null}
+          {draw(shape, replaced.includes(zone) ? CHANGED : NORMAL)}
+        </g>
       ))}
       {defects.map((zone) => {
         const dot = dotOf(zone);
-        return dot ? (
-          <circle key={zone} cx={dot[0]} cy={dot[1]} r={6} fill="var(--gold)" stroke="var(--surface)" strokeWidth={2} />
-        ) : null;
+        return dot ? <Mark key={zone} x={dot[0]} y={dot[1]} color="var(--gold)" /> : null;
       })}
       {replacedDots.map((dot) => (
-        <circle key={`part-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={6} fill="var(--blue)" stroke="var(--surface)" strokeWidth={2} />
+        <Mark key={`part-${dot.x}-${dot.y}`} {...dot} color="var(--blue)" />
       ))}
       {defectDots.map((dot) => (
-        <circle key={`defect-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={6} fill="var(--gold)" stroke="var(--surface)" strokeWidth={2} />
+        <Mark key={`defect-${dot.x}-${dot.y}`} {...dot} color="var(--gold)" />
       ))}
       {activeDot ? (
         <circle cx={activeDot.x} cy={activeDot.y} r={10} fill="none" stroke="var(--ink)" strokeWidth={2} strokeDasharray="3 2" />

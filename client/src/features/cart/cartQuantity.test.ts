@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Variant } from "@/types/api";
-import { clampQuantity, quantityLimit, showCartBar } from "./cartQuantity";
+import { FREE_SHIPPING_FROM } from "@/config/shipping";
+import { buyNote, clampQuantity, quantityLimit, showCartBar } from "./cartQuantity";
 
 const variant = (stock: number, condition: Variant["condition"] = "new") => ({ stock, condition }) as Variant;
 
@@ -44,7 +45,6 @@ describe("clampQuantity", () => {
 
 describe("showCartBar", () => {
   it("montre la barre dans la boutique, pas sur la commande", () => {
-    expect(showCartBar("/produits/iphone-17-pro-max")).toBe(true);
     expect(showCartBar("/boutique")).toBe(true);
     expect(showCartBar("/commande")).toBe(false);
     expect(showCartBar("/panier")).toBe(false);
@@ -55,5 +55,30 @@ describe("showCartBar", () => {
     expect(showCartBar("/conditions-generales-de-vente")).toBe(false);
     expect(showCartBar("/mentions-legales")).toBe(false);
     expect(showCartBar("/suivi")).toBe(false);
+  });
+
+  it("ne recouvre pas le bouton « Commander » d'une fiche produit", () => {
+    expect(showCartBar("/produits/iphone-17-pro-max/couleurs")).toBe(false);
+    expect(showCartBar("/produits/air-pods-5")).toBe(false);
+  });
+});
+
+describe("buyNote", () => {
+  const note = (patch: Partial<Parameters<typeof buyNote>[0]>) =>
+    buyNote({ price: FREE_SHIPPING_FROM, quantity: 1, limit: 3, inCart: 0, ...patch }).replaceAll(/[\u00a0\u202f]/g, " ");
+
+  it("annonce la livraison, offerte ou non", () => {
+    expect(note({})).toBe("Livraison offerte");
+    expect(note({ price: FREE_SHIPPING_FROM - 1 })).toMatch(/^\+ 600 DA de livraison$/);
+  });
+
+  it("détaille un prix multiplié, et dit quand c'est le maximum", () => {
+    expect(note({ price: 2000, quantity: 2 })).toBe("2 × 2 000 DA");
+    expect(note({ price: 2000, quantity: 3 })).toBe("3 × 2 000 DA, le maximum");
+  });
+
+  it("dit d'abord ce qui est déjà au panier", () => {
+    expect(note({ inCart: 1, limit: 2 })).toBe("1 déjà au panier, encore 2 possibles");
+    expect(note({ inCart: 3, limit: 0, quantity: 0 })).toBe("3 au panier, c'est le maximum");
   });
 });

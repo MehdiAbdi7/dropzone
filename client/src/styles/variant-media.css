@@ -22,127 +22,86 @@
     font-size: 0.75rem;
     color: rgb(var(--on-panel) / 0.62);
   }
+  /* Un titre entre deux filets, puis les photos et la story, toutes de la même taille, au milieu comme l'appareil au-dessus. */
   .viewer-media {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
+    display: grid;
+    gap: 10px;
     margin-top: 12px;
-    padding: 10px 8px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
   }
-  /* Un titre, puis les pastilles côte à côte (06/12, « améliorer le bloc photos et story »). */
   .viewer-media-title {
-    flex-basis: 100%;
-    text-align: center;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: rgb(var(--on-panel) / 0.62);
-  }
-  .viewer-media-item {
     display: flex;
-    flex: 1 1 auto;
-  }
-  .viewer-media-item .viewer-chip {
-    flex: 1;
-    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: rgb(var(--on-panel) / 0.8);
     white-space: nowrap;
   }
-  @media (min-width: 768px) {
-    /* Aligné sur la largeur du cadre du téléphone. */
-    .viewer-media {
-      width: min(100%, calc(var(--viewer-photo-h) * 1.1));
-      margin-inline: auto;
-    }
+  .viewer-media-title::before,
+  .viewer-media-title::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: linear-gradient(90deg, transparent, var(--blue));
   }
-  /* Ordinateur (23/12) : toute la largeur de la colonne. Les ronds de couleur sont au-dessus : l'une sous l'autre, les deux
-     pastilles faisaient dépasser la colonne. */
-  @media (min-width: 1024px) {
-    .viewer-media {
-      width: 100%;
-    }
+  .viewer-media-title::after {
+    background: linear-gradient(90deg, var(--red), transparent);
   }
-  /* Les tuiles (06/12, « on peut mieux faire ») : coins arrondis comme les cartes, miniatures carrées qui se chevauchent
-     et deux lignes de texte (quoi, puis ce qui se passe au clic). 56 px de haut, bien plus qu'un doigt. */
-  .viewer-chip {
-    display: inline-flex;
-    align-items: center;
+  .viewer-media ul {
+    display: flex;
+    justify-content: center;
     gap: 10px;
-    min-height: 56px;
-    padding: 8px 10px 8px 8px;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: var(--surface);
-    color: var(--on-panel-solid);
-    text-align: left;
-    text-decoration: none;
+  }
+  /* Des carrés, tous pareils (26/12, demande de Mehdi). À quatre sur un petit téléphone, ils rapetissent ensemble. */
+  .viewer-media li {
+    flex: 0 1 6.25rem;
+    min-width: 0;
+  }
+  .viewer-shot {
+    position: relative;
+    display: grid;
+    width: 100%;
+    aspect-ratio: 1;
+    place-content: center;
+    place-items: center;
+    gap: 2px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--line));
+    border-radius: 14px;
+    background: var(--surface-2);
+    font-size: 0.875rem;
+    font-weight: 700;
     cursor: pointer;
-    transition:
-      border-color 0.15s,
-      transform 0.15s;
+    transition: border-color 0.15s;
   }
-  .viewer-chip:hover {
+  .viewer-shot:hover {
     border-color: var(--blue-ink);
-    transform: translateY(-1px);
   }
-  .viewer-chip:focus-visible {
+  .viewer-shot:focus-visible {
     outline: 2px solid var(--on-panel-solid);
     outline-offset: 2px;
   }
-  .viewer-chip-text {
-    display: grid;
-    gap: 1px;
-    line-height: 1.2;
-  }
-  .viewer-chip-text strong {
-    font-size: 0.875rem;
-    font-weight: 800;
-  }
-  .viewer-chip-text small {
-    font-size: 0.72rem;
-    color: rgb(var(--on-panel) / 0.62);
-  }
-  /* Les aperçus des photos, en carrés arrondis qui se chevauchent. */
-  .viewer-chip-stack {
-    display: flex;
-  }
-  .viewer-chip-stack > span {
-    position: relative;
-    width: 34px;
-    height: 34px;
-    overflow: hidden;
-    border: 2px solid var(--surface);
-    border-radius: 10px;
-    background: var(--surface-2);
-  }
-  .viewer-chip-stack > span + span {
-    margin-left: -20px;
-  }
-  .viewer-chip-stack img {
+  .viewer-shot img {
     object-fit: cover;
+    transition: scale 0.25s;
   }
-  /* Petit écran : deux miniatures seulement, pour que la tuile photos et la tuile story tiennent côte à côte. */
-  @media (max-width: 479px) {
-    .viewer-chip-stack > span:nth-child(3) {
-      display: none;
-    }
-    .viewer-chip {
-      gap: 8px;
-    }
+  .viewer-shot:hover img {
+    scale: 1.06;
   }
-  /* La story : un carré arrondi aux couleurs d'Instagram. */
-  .viewer-chip-ring {
+  /* « +4 » sur la dernière photo, ou la lecture d'une vidéo. */
+  .viewer-shot > span {
+    position: absolute;
+    inset: 0;
     display: grid;
-    width: 34px;
-    height: 34px;
-    flex: none;
     place-items: center;
-    border-radius: 10px;
-    background: linear-gradient(145deg, #3358ff, #8a3dff 55%, #ff3d8a);
+    background: rgb(6 8 20 / 0.62);
     color: #fff;
-    font-size: 0.8rem;
+    font-size: 1.125rem;
+  }
+  .viewer-story {
+    border-color: transparent;
+    background: linear-gradient(145deg, #3358ff, #8a3dff 55%, #ff3d8a) border-box;
+    color: #fff;
   }
 
   /* Le média en grand. */

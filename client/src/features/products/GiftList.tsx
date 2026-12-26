@@ -8,11 +8,12 @@ export default function GiftList({ gifts }: { gifts: Gift[] }) {
     return null;
   }
   return (
-    <div className="rounded-lg border border-red/40 bg-red-soft p-3">
+    // Sur ordinateur, tout à la suite : la fiche tient dans l'écran, une ligne par cadeau la faisait défiler.
+    <div className="gift-strip rounded-lg border border-red/40 bg-red-soft p-3 lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-4 lg:py-1.5">
       <p className="text-sm font-bold text-red">Offert avec cet appareil</p>
-      <ul className="mt-2 space-y-1 text-sm">
+      <ul className="mt-2 space-y-1 text-sm lg:mt-0 lg:flex lg:flex-wrap lg:gap-x-4 lg:space-y-0">
         {gifts.map((gift) => (
-          <li key={gift.reference} className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <li key={gift.reference} className="flex flex-wrap items-baseline justify-between gap-x-3 lg:gap-x-1.5">
             <span className={gift.available ? "" : "text-ink-muted line-through"}>
               {gift.quantity > 1 ? `${gift.quantity} × ` : ""}
               {gift.name}

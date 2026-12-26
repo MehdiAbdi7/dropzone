@@ -1,0 +1,130 @@
+/* La barre d'achat (AddToCartButton, 26/12) : le prix en grand, la quantité, puis le panier et « Commander ». Hors des couches : elle
+   passe après les règles des boutons et celles de la fiche. */
+.buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.buy-price {
+  flex: 1 1 auto;
+  line-height: 1.25;
+}
+.buy-price > p:first-child {
+  font-size: 1.375rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+/* Le petit texte prend la largeur du prix, jamais l'inverse : un long message passe à la ligne au lieu de pousser les boutons. */
+.buy-price > p:last-child {
+  width: 0;
+  min-width: 100%;
+  font-size: 0.8125rem;
+  text-wrap: balance;
+}
+/* « Commander » prend presque toute la place libre, sur la même ligne que le prix ou dessous. */
+.buy-main {
+  display: flex;
+  flex: 100 1 auto;
+  gap: 10px;
+}
+.buy .btn {
+  min-height: 3rem;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+.buy .buy-order {
+  flex: 1 1 auto;
+  width: auto;
+  padding-inline: 1.375rem;
+}
+.buy .buy-cart:not(.btn-added) {
+  border-color: color-mix(in srgb, var(--blue) 60%, var(--line));
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  color: var(--ink);
+}
+.buy .buy-cart:not(.btn-added, :disabled):hover {
+  border-color: var(--blue-ink);
+  background: color-mix(in srgb, var(--blue) 20%, transparent);
+}
+/* Avec une quantité à régler : le prix et la quantité, puis les boutons sur toute la largeur. */
+.buy:has(> [role="group"]) .buy-main {
+  flex-basis: 100%;
+}
+@media (max-width: 639px) {
+  .buy-price > p:first-child {
+    font-size: clamp(1rem, 5vw, 1.25rem);
+  }
+  /* Sans quantité à côté, le petit texte se met à droite du prix au lieu de laisser un vide. */
+  .buy:not(:has(> [role="group"])) .buy-price {
+    display: flex;
+    flex-basis: 100%;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .buy:not(:has(> [role="group"])) .buy-price > p:last-child {
+    width: auto;
+    min-width: 0;
+    text-align: right;
+  }
+  .buy .buy-cart {
+    flex: none;
+    width: 3rem;
+    padding: 0;
+  }
+  .buy .buy-order {
+    padding-inline: 0.875rem;
+  }
+}
+@media (max-width: 429px) {
+  .buy {
+    column-gap: 10px;
+  }
+  .buy .buy-order > svg {
+    display: none;
+  }
+}
+/* À côté de la photo, sur ordinateur : tout sur une ligne, sans passer sur le néon rouge du coin de la fiche. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  /* Plus de fond plein : la barre ne passe plus par-dessus le texte, il faisait un rectangle sur la lumière de la fiche. */
+  .viewer.viewer .viewer-offers .buy-dock {
+    position: static;
+    background: none;
+  }
+  .viewer-offers .buy {
+    flex-wrap: nowrap;
+    gap: 20px;
+    padding-right: 2.75rem;
+  }
+  .viewer-offers .buy-price {
+    flex: 0 0 auto;
+  }
+  .viewer-offers .buy-price > p:first-child {
+    font-size: 1.5rem;
+  }
+  .viewer-offers .buy .buy-main {
+    flex: 0 1 30rem;
+    margin-left: auto;
+  }
+  .viewer-offers .buy .btn {
+    min-height: 2.875rem;
+  }
+}
+/* Les plus petits téléphones : le prix et la quantité restent sur la même ligne. */
+@media (max-width: 359px) {
+  .buy-dock {
+    padding-inline: 0.5rem;
+  }
+  .buy {
+    column-gap: 8px;
+  }
+  .buy > [role="group"] button {
+    width: 2rem;
+  }
+  .buy > [role="group"] output {
+    min-width: 1.5rem;
+  }
+}

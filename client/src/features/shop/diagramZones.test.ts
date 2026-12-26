@@ -52,7 +52,7 @@ describe("zonesOf, valeurs ajoutées à la main", () => {
     defects,
   });
 
-  it("un défaut ajouté à la main devient un point rouge exactement où le gérant l'a posé", () => {
+  it("un défaut ajouté à la main devient un point jaune exactement où le gérant l'a posé", () => {
     const point = { x: 73.5, y: 140.2 };
     expect(
       zonesOf({ replacedParts: [], defects: ["Bouton volume cassé"], diagramMarks: marks({}, { "Bouton volume cassé": point }) }, "phone"),

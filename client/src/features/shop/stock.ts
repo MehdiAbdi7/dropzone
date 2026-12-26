@@ -46,6 +46,19 @@ export function fixedOptions(variants: Variant[]): Record<string, string> {
   return fixed;
 }
 
+// Les options proposées en puces : des vrais choix seulement. `shown` : les variantes affichées (une couleur dans la visionneuse),
+// `model` : toutes celles du produit. Une option doit avoir au moins deux valeurs renseignées parmi les affichées (26/12 : la SIM et
+// la RAM remplies sur une seule couleur devenaient un « choix » à une réponse). La couleur d'un accessoire reste, et dans la
+// visionneuse (`colorChosen`) le stockage aussi (23/12, demande de Mehdi).
+export function pickerKeys(shown: Variant[], model: Variant[], kind: ProductKind, colorChosen: boolean): string[] {
+  const fixed = fixedOptions(model);
+  return optionKeys(shown, kind, colorChosen ? "Couleur" : undefined).filter((key) => {
+    if (colorChosen && key === "Stockage") return true;
+    if (key in fixed) return false;
+    return key === "Couleur" || new Set(shown.map((variant) => variant.options[key]).filter(Boolean)).size > 1;
+  });
+}
+
 // Le même neuf (même couleur, même stockage) peut venir de deux pays : « Europe » et
 // « Japon ». L'origine devient alors un choix comme les autres, le dernier. Quand tous les
 // neufs ont la même origine (ou aucune), rien ne change : elle reste une simple information.

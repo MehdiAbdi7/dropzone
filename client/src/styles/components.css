@@ -409,7 +409,7 @@
   }
 
   /* Les onglets de « Nos derniers arrivages » (26/12) : le bleu n'est plus sur le bouton, c'est une pastille qui glisse
-     jusqu'à lui (useTabSwitch). */
+     jusqu'à lui (useTabSwitch). Les mêmes sur une fiche produit (CardTabs). */
   .arrival-tabs {
     position: relative;
     isolation: isolate;
@@ -423,7 +423,7 @@
   .arrival-tabs > button:active {
     transform: scale(0.94);
   }
-  .arrival-tabs > button[aria-pressed="true"] {
+  .arrival-tabs > button:is([aria-pressed="true"], [aria-selected="true"]) {
     background: transparent;
   }
   .arrival-pill {
@@ -913,29 +913,17 @@
     }
   }
 
-  /* Le bouton d'achat d'une fiche, sur téléphone et tablette (BuyDock) : un bloc au bas de sa fiche, qui flotte au-dessus de
-     la barre du bas (68 px, plus le disque qui dépasse) tant que sa place n'est pas atteinte. */
+  /* La barre d'achat d'une fiche, sur téléphone et tablette. Elle apparaît avec la fiche, après la photo et les vraies photos (26/12,
+     demande de Mehdi), suit l'écran juste au-dessus de la barre du bas (68 px, plus le disque qui dépasse), puis se pose à sa
+     place au bas de la fiche. `sticky` fait tout ça seul : il ne quitte jamais la fiche, sans JavaScript. */
   @media (max-width: 1023px) {
-    /* Sans le flou de la carte ni le glissement des offres : un parent flouté ou déplacé retiendrait la barre chez lui. */
-    .card:has(.buy-dock) {
-      backdrop-filter: none;
-    }
-    .viewer-offers:has(.buy-dock) {
-      animation: none;
-    }
-    /* La barre est enfermée dans la couche de sa fiche : sans ce rang, les images des blocs du dessous passaient devant elle. */
-    .viewer:has(.buy-dock) {
-      z-index: 5;
-    }
-    .buy-dock[data-floating] {
-      position: fixed;
-      inset-inline: 0.75rem;
+    .buy-dock {
+      position: sticky;
       bottom: calc(6rem + env(safe-area-inset-bottom));
       z-index: 10;
+      align-self: center;
+      width: calc(100% + 1rem);
       max-width: 32rem;
-      margin-inline: auto;
-    }
-    .buy-dock {
       margin-inline: -0.5rem;
       padding: 0.625rem 0.75rem;
       /* Une barre en verre (21/12) : le texte de la fiche passe dessous, flouté, au lieu de buter contre un bloc plein.
@@ -946,20 +934,8 @@
       -webkit-backdrop-filter: blur(14px) saturate(1.5);
       backdrop-filter: blur(14px) saturate(1.5);
       box-shadow:
-        0 -12px 28px -12px rgb(0 0 0 / 0.6),
-        0 0 20px -8px color-mix(in oklab, var(--color-blue) 60%, transparent),
+        0 0 24px -8px color-mix(in oklab, var(--color-blue) 60%, transparent),
         inset 0 1px 0 rgb(255 255 255 / 0.06);
-    }
-    /* Marges réduites : « Commander » et « + panier » tiennent sur une ligne à 375 px. */
-    .buy-dock .btn-primary {
-      padding-inline: 0.75rem;
-    }
-  }
-
-  /* Sur ordinateur, la barre reste collée dans la fiche qui défile : sa place ne doit pas la retenir. */
-  @media (min-width: 1024px) {
-    .buy-slot {
-      display: contents;
     }
   }
 

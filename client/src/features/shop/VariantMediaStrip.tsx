@@ -3,62 +3,51 @@
 import Image from "next/image";
 import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { InstagramIcon } from "@/components/ui/icons";
 import { Stand } from "@/components/ui/StandPhoto";
 import NeonLines from "@/features/home/NeonLines";
 import type { VariantMedia } from "@/types/api";
 import { useSwipe } from "./useSwipe";
 import { type GalleryItem, isInstagramLink, loupePlace, mediaSummary } from "./variantMediaRules";
 
-// Les photos et la vidéo de la variante choisie, sous le téléphone (26/11, demande de Mehdi : la story Instagram d'un
-// téléphone, à revoir, et d'autres photos du même exemplaire). Depuis le 05/12 (« les blocs sont trop grands ») : deux
-// pastilles basses au lieu d'une rangée de tuiles. La première montre des aperçus superposés et ouvre les photos en grand.
-// La vidéo est la story Instagram (27/11 : le lecteur d'Instagram ne lit pas la vidéo dans la page sur téléphone) : sa
-// pastille est un lien qui l'ouvre dans un nouvel onglet. Sans médias, rien n'est rendu
-// (23/12 : plus de cases vides « s'afficheront ici », presque aucune occasion n'a encore ses photos).
-const PREVIEWS = 3;
+// Les photos et la story de la variante choisie, sous sa photo (26/11). Depuis le 26/12 (« j'aime pas trop comment c'est ») : les
+// vraies photos, au milieu sous l'appareil, chacune s'ouvre en grand, au lieu d'une tuile qui les annonçait. La story a la même
+// taille, aux couleurs d'Instagram : un lien vers un nouvel onglet (27/11 : le lecteur d'Instagram ne lit pas la vidéo
+// dans la page sur téléphone). Sans médias, rien n'est rendu.
+const SHOWN = 3;
 
-// La fenêtre en grand est ouverte par la page (`onOpen`) : la grande photo et la pastille ouvrent la même (18/12).
-export default function VariantMediaStrip({ media, label, onOpen }: { media: VariantMedia[]; label: string; onOpen: () => void }) {
+// La fenêtre en grand est ouverte par la page (`onOpen`, avec le rang de la photo touchée) : la grande photo ouvre la même (18/12).
+export default function VariantMediaStrip({ media, label, onOpen }: { media: VariantMedia[]; label: string; onOpen: (index: number) => void }) {
   if (media.length === 0) return null;
   // Ce qui s'ouvre dans la fenêtre : tout sauf la story (un lien).
   const viewable = media.filter((item) => !isInstagramLink(item.url));
   const stories = media.filter((item) => isInstagramLink(item.url));
+  const hidden = viewable.length - SHOWN;
   return (
-    <ul className="viewer-media neon-deco" aria-label={`Photos et vidéo : ${label}`}>
-        <li className="viewer-media-title" aria-hidden="true">
-          Photos et story de cet appareil
-        </li>
-        {viewable.length > 0 ? (
-          <li className="viewer-media-item">
-            <button type="button" className="viewer-chip" aria-label={`Voir ${mediaSummary(viewable)}`} onClick={onOpen}>
-              <span className="viewer-chip-stack" aria-hidden="true">
-                {viewable.slice(0, PREVIEWS).map((item) => (
-                  <span key={item.url}>
-                    <Image src={item.posterUrl ?? item.url} alt="" fill unoptimized sizes="36px" />
-                  </span>
-                ))}
-              </span>
-              <span className="viewer-chip-text" aria-hidden="true">
-                <strong>{mediaSummary(viewable)}</strong>
-                <small>Voir en grand</small>
-              </span>
-            </button>
-          </li>
-        ) : null}
+    <section className="viewer-media" aria-label={`${label} : ${mediaSummary(media)}`}>
+      <p className="viewer-media-title">Cet appareil en vrai</p>
+      <ul>
+        {viewable.slice(0, SHOWN).map((item, index) => {
+          const more = index === SHOWN - 1 && hidden > 0;
+          return (
+            <li key={item.url}>
+              <button type="button" className="viewer-shot" aria-label={`Voir ${item.kind === "video" ? "la vidéo" : `la photo ${index + 1}`} en grand`} onClick={() => onOpen(index)}>
+                <Image src={item.posterUrl ?? item.url} alt="" fill unoptimized sizes="100px" />
+                {more || item.kind === "video" ? <span aria-hidden="true">{more ? `+${hidden}` : "▶"}</span> : null}
+              </button>
+            </li>
+          );
+        })}
         {stories.map((item) => (
-          <li key={item.url} className="viewer-media-item">
-            <a className="viewer-chip" href={item.url} target="_blank" rel="noopener noreferrer" aria-label="Voir la story sur Instagram (nouvel onglet)">
-              <span className="viewer-chip-ring" aria-hidden="true">
-                ▶
-              </span>
-              <span className="viewer-chip-text" aria-hidden="true">
-                <strong>Story</strong>
-                <small>Sur Instagram</small>
-              </span>
+          <li key={item.url}>
+            <a className="viewer-shot viewer-story" href={item.url} target="_blank" rel="noopener noreferrer" aria-label="Voir la story sur Instagram (nouvel onglet)">
+              <InstagramIcon size={26} />
+              Story
             </a>
           </li>
         ))}
-    </ul>
+      </ul>
+    </section>
   );
 }
 
