@@ -1346,6 +1346,8 @@
 
   .filter-list {
     display: grid;
+    /* Sans colonne bornée, un nom long élargissait la liste et faisait défiler de côté (26/12, capture de Mehdi). */
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
   /* Dans une fenêtre, deux colonnes : toutes les marques se voient sans défiler. Le petit menu du parcours n'en a qu'une. */
@@ -1652,7 +1654,32 @@
   .journey-pop {
     inset-inline-start: 0;
     inset-inline-end: auto;
-    width: 280px;
+    width: 340px;
+    /* Les marques puis leurs séries : la liste prend la hauteur de l'écran. */
+    max-height: min(470px, calc(100dvh - 180px));
+    /* Seule la liste défile, de haut en bas. */
+    overflow-x: hidden;
+  }
+  /* Les marques en haut de la liste des séries : en toucher une montre ses séries, sans quitter la fiche. */
+  .journey-brands {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2px 4px 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .journey-brands button {
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .journey-brands button[aria-pressed="true"] {
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 16%, transparent);
   }
   .journey-head {
     padding: 6px 8px;

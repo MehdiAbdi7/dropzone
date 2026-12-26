@@ -45,14 +45,15 @@ export default function ModelCard({
             </p>
           ) : null}
         </div>
+        {/* Couchée : un bouton pour remplir la carte, sous les prix (26/12, capture de Mehdi : à côté, il écrasait le nom et les
+            prix sur un écran moyen). Toute la carte est le lien. */}
+        {wide ? (
+          <span aria-hidden="true" className="btn btn-primary mt-2 gap-2 self-start whitespace-nowrap max-md:hidden">
+            Voir le modèle
+            <ArrowRightIcon size={16} />
+          </span>
+        ) : null}
       </div>
-      {/* Couchée et large : sans lui, la droite de la carte restait vide. Toute la carte est le lien. */}
-      {wide ? (
-        <span aria-hidden="true" className="btn btn-primary mr-2 shrink-0 gap-2 max-md:hidden">
-          Voir le modèle
-          <ArrowRightIcon size={16} />
-        </span>
-      ) : null}
     </Link>
   );
 }

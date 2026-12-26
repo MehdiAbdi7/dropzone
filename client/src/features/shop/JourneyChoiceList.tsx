@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import BrandName from "@/components/ui/BrandName";
 import { CheckIcon } from "@/components/ui/icons";
 import type { JourneyStep, JourneyStepKey } from "./journey";
@@ -33,7 +33,8 @@ const ALL_LABELS: Partial<Record<JourneyStepKey, string>> = {
 // Les choix d'une étape. L'état : déjà là, la page l'a lu sur le produit. Les autres se chargent à la première ouverture
 // (cette liste n'est montée qu'à ce moment), et RTK Query garde la réponse pour les ouvertures
 // suivantes. Les marques et les séries viennent du même appel.
-function useStepChoices(step: JourneyStep, context: JourneyContext, conditions: JourneyChoice[]) {
+// `shownBrand` : la marque dont on regarde les séries, celle de la fiche tant qu'on n'en a pas touché une autre.
+function useStepChoices(step: JourneyStep, context: JourneyContext, conditions: JourneyChoice[], shownBrand: string | null) {
   const [loadCategories, categories] = useLazyJourneyCategoriesQuery();
   const [loadBrands, brands] = useLazyJourneyBrandsQuery();
   const [loadModels, models] = useLazyJourneyModelsQuery();
@@ -67,7 +68,9 @@ function useStepChoices(step: JourneyStep, context: JourneyContext, conditions: 
       };
     case "series":
       return {
-        choices: brands.data && brand ? seriesChoices(brands.data, category, brand, series) : [],
+        // L'étape « Marque et série » change aussi de marque (26/12, « on n'arrive pas à choisir la marque »).
+        brands: brands.data && brands.data.length > 1 ? brands.data.map((group) => group.brand) : [],
+        choices: brands.data && shownBrand ? seriesChoices(brands.data, category, shownBrand, shownBrand === brand ? series : null) : [],
         status: brands.isError ? ("error" as const) : brands.data ? ("ready" as const) : ("loading" as const),
       };
     case "model":
@@ -94,7 +97,11 @@ export default function JourneyChoiceList({
   listRef?: RefObject<HTMLDivElement | null>;
   onNavigate: () => void;
 }) {
-  const { choices, status } = useStepChoices(step, context, conditions);
+  const [picked, setPicked] = useState<string | null>(null);
+  const shownBrand = picked ?? context.brand;
+  const result = useStepChoices(step, context, conditions, shownBrand);
+  const { choices, status } = result;
+  const brandTabs = "brands" in result ? (result.brands ?? []) : [];
   const ownRef = useRef<HTMLDivElement>(null);
   const ref = listRef ?? ownRef;
 
@@ -111,6 +118,15 @@ export default function JourneyChoiceList({
     <div ref={ref} role="list" aria-label={`Changer de ${step.label.toLowerCase()}`} className="filter-list">
       {status === "loading" ? <p className="journey-note">Chargement…</p> : null}
       {status === "error" ? <p className="journey-note">Impossible de charger la liste.</p> : null}
+      {brandTabs.length > 0 ? (
+        <div role="group" aria-label="Marque" className="journey-brands">
+          {brandTabs.map((one) => (
+            <button key={one.slug} type="button" aria-pressed={one.slug === shownBrand} onClick={() => setPicked(one.slug)}>
+              <BrandName name={one.name} />
+            </button>
+          ))}
+        </div>
+      ) : null}
       {choices.map((choice) => (
         <Link
           key={choice.href}
@@ -122,7 +138,7 @@ export default function JourneyChoiceList({
           className="filter-option"
         >
           <span className="filter-check">{choice.selected ? <CheckIcon size={16} /> : null}</span>
-          <span className="min-w-0 flex-1 truncate">{step.key === "brand" ? <BrandName name={choice.label} /> : choice.label}</span>
+          <span className="min-w-0 flex-1 break-words">{step.key === "brand" ? <BrandName name={choice.label} /> : choice.label}</span>
           <span className="filter-detail">{choice.detail}</span>
         </Link>
       ))}

@@ -32,7 +32,7 @@ export default function NewCard({
   const tabs = [
     ...(rows.length > 0 && (technical.keys?.length || technical.groups.length) ? [{ label: "Fiche technique", content: <FactSheet {...technical} /> }] : []),
     // Un neuf n'a pas d'état à raconter : sa garantie va avec la livraison.
-    { label: "Garantie et livraison", follows: true, content: <FactSheet {...deliverySheet(variant.price, kind, paperRows(rows))} /> },
+    { label: "Garantie et livraison", content: <FactSheet {...deliverySheet(variant.price, kind, paperRows(rows))} /> },
   ];
   // Le texte libre du gérant, souvent absent.
   const details = variant.details ? <p className="min-w-0 break-words font-semibold">{variant.details}</p> : null;

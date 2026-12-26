@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRightIcon, CartIcon, CheckIcon, PlusIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, CartIcon, CheckIcon, PlusIcon, TruckIcon } from "@/components/ui/icons";
 import { formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { useHydrated } from "@/lib/useHydrated";
@@ -56,6 +56,7 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
   }
 
   const now = hydrated ? inCart : 0;
+  const note = buyNote({ price: variant.price, quantity, limit, inCart: now });
   return (
     // Le prix, la quantité, puis les deux boutons (26/12, refonte de la barre demandée par Mehdi) : le prix était noyé dans
     // « Commander », et deux boutons du même bleu ne disaient pas lequel est le principal. La mise en page est dans buy-bar.css.
@@ -68,8 +69,14 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
             <Link href="/panier" className="font-semibold text-blue-ink underline">
               Ajouté. Voir le panier
             </Link>
+          ) : note === "Livraison offerte" ? (
+            // La livraison offerte se voit d'un coup d'œil (26/12) : une étiquette verte avec son camion.
+            <span className="buy-free">
+              <TruckIcon size={14} aria-hidden />
+              {note}
+            </span>
           ) : (
-            buyNote({ price: variant.price, quantity, limit, inCart: now })
+            note
           )}
         </p>
       </div>

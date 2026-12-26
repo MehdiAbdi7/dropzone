@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CheckIcon } from "@/components/ui/icons";
+import { CheckIcon, SpecGlyph } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import AddToCartButton from "@/features/cart/AddToCartButton";
@@ -10,20 +10,22 @@ import { partOrigin } from "./dealLabels";
 import DeviceDiagram from "./DeviceDiagram";
 import { diagramKindOf } from "./diagramShapes";
 import { zonesOf } from "./diagramZones";
-import ConditionPills from "./ConditionPills";
 import CardTabs from "./CardTabs";
 import FactSheet from "./FactSheet";
 import { deliverySheet, type FactRow, type KeyFact, paperRows, technicalSheet } from "./factSheets";
 import SpecList from "./SpecList";
+import { specIcon } from "./series";
 import { type SpecRow, chargeCycles, unitRows, withoutRows } from "./specRows";
 import GradeBadge from "./GradeBadge";
 
-// « Aucune », avec une coche verte : la bonne nouvelle se voit d'un coup d'œil.
+// « Aucune », avec la même rondelle verte que sur le schéma : la bonne nouvelle se voit d'un coup d'œil.
 function NothingToReport({ children }: { children: ReactNode }) {
   return (
-    <span className="all-good inline-flex items-center gap-1.5">
+    <span className="all-good inline-flex items-center gap-2.5">
       {children}
-      <CheckIcon size={18} className="text-green" />
+      <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-green text-white ring-3 ring-green/20">
+        <CheckIcon size={13} />
+      </span>
     </span>
   );
 }
@@ -80,9 +82,6 @@ export default function RefurbishedCard({
   const ownRows: [string, ReactNode][] = [...colorRow, ...own];
   const modelRows = withoutRows(specs, own);
 
-  // À côté de la note quand il y en a une : sur une ligne à elles, les pastilles poussaient le prix derrière la barre du bas.
-  const state = action ? null : <ConditionPills variant={variant} />;
-
   const diagram = (
     <DeviceDiagram
       kind={diagramKind}
@@ -90,6 +89,7 @@ export default function RefurbishedCard({
       defects={zones.defects}
       replacedDots={zones.replacedDots}
       defectDots={zones.defectDots}
+      intact={pristine && variant.limitations.length === 0}
     />
   );
   // Ce que montre le schéma, en toutes lettres : un carré bleu par pièce changée, un rond jaune par défaut. `named` : la case s'appelle
@@ -128,42 +128,71 @@ export default function RefurbishedCard({
   const technical = technicalSheet([...own.filter(([label]) => label !== "Cycle de charge"), ...modelRows], kind);
   const parts = partList(true);
   const papers = paperRows(own);
-  // En grand : ce qui rassure (rien de changé, aucun défaut, la batterie, la garantie). Une pièce changée : « Aucun défaut » serait
-  // trompeur à côté (24/12, remarque de Mehdi). Dessous, en toutes lettres : le mot du gérant, les pièces, les défauts, les papiers.
-  const stateKeys: KeyFact[] = [];
-  if (!parts) stateKeys.push({ label: "Pièces changées", value: <NothingToReport>Aucune</NothingToReport> });
-  if (!parts && !defects) stateKeys.push({ label: "Défauts visibles", value: <NothingToReport>Aucun</NothingToReport> });
-  if (typeof variant.batteryHealth === "number") {
-    const cycles = chargeCycles(variant.details);
-    stateKeys.push({ label: "Santé batterie", value: <BatteryGauge value={variant.batteryHealth} bare />, detail: cycles ? `${cycles} cycles de charge` : undefined });
-  }
-  for (const [label, value] of papers) if (label === "Garantie") stateKeys.push({ label, value });
-  const stateRows: FactRow[] = [];
+  const limitations =
+    variant.limitations.length > 0 ? (
+      <ul className="space-y-1">
+        {variant.limitations.map((limitation) => (
+          <li key={limitation} className="flex items-baseline gap-2">
+            <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full bg-red" />
+            <span>{limitation}</span>
+          </li>
+        ))}
+      </ul>
+    ) : null;
+  // Sous le schéma, ce qu'il y a sur l'appareil (26/12, demande de Mehdi) : les trois lignes sont toujours là, pour comparer d'un
+  // coup d'œil deux appareils.
+  // Chacune a sa couleur, la même que sur le schéma : bleu, jaune, rouge.
+  const condition: [label: string, tone: "part" | "defect" | "limit", value: ReactNode][] = [
+    ["Pièces changées", "part", parts ?? <NothingToReport>Aucune</NothingToReport>],
+    ["Défauts visibles", "defect", defects ?? <NothingToReport>Aucun</NothingToReport>],
+    ["Limites", "limit", limitations ?? <NothingToReport>Aucune</NothingToReport>],
+  ];
+  const cycles = chargeCycles(variant.details);
+  const battery: KeyFact[] =
+    typeof variant.batteryHealth === "number"
+      ? [{ label: "Santé batterie", value: <BatteryGauge value={variant.batteryHealth} bare />, detail: cycles ? `${cycles} cycles de charge` : undefined }]
+      : [];
+  // Plus bas : la garantie, le mot du gérant, puis les papiers.
+  const stateRows: FactRow[] = papers.filter(([label]) => label === "Garantie");
   if (details) stateRows.push(["Le mot du magasin", details]);
-  if (parts) stateRows.push(["Pièces changées", parts]);
-  if (defects) stateRows.push(["Défauts visibles", defects]);
   stateRows.push(...papers.filter(([label]) => label !== "Garantie"));
   const tabs = [
     {
       label: "État et garantie",
-      short: "État",
       content: (
         <div className="state-sheet">
-          <div className="state-scan">
-            {diagram}
-            {/* Sur ordinateur, la note est sur le schéma ; sur téléphone, elle est en tête de fiche. */}
-            {typeof variant.grade === "number" ? (
-              <div className="state-grade">
-                <GradeBadge key={variant.reference} grade={variant.grade} />
-              </div>
-            ) : null}
+          {/* Le schéma et ce qu'il montre restent collés, sur tous les écrans (26/12, demande de Mehdi). */}
+          <div className="state-board">
+            <div className="state-scan">
+              {diagram}
+              {/* Sur ordinateur, la note est sur le schéma ; sur téléphone, elle est en tête de fiche. */}
+              {typeof variant.grade === "number" ? (
+                <div className="state-grade">
+                  <GradeBadge key={variant.reference} grade={variant.grade} />
+                </div>
+              ) : null}
+            </div>
+            <div className="state-summary">
+              {battery.length > 0 ? <FactSheet keys={battery} groups={[]} /> : null}
+              <dl className="state-list">
+                {condition.map(([label, tone, value]) => (
+                  <div key={label} data-tone={tone}>
+                    <dt>
+                      <SpecGlyph icon={specIcon(label)} size={15} />
+                      {label}
+                    </dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </div>
-          <FactSheet keys={stateKeys} groups={stateRows.length > 0 ? [{ title: "Son état", rows: stateRows }] : []} />
+          <FactSheet groups={stateRows.length > 0 ? [{ title: "Son état", rows: stateRows }] : []} />
         </div>
       ),
     },
     ...(own.length + modelRows.length > 0 ? [{ label: "Fiche technique", content: <FactSheet {...technical} /> }] : []),
-    { label: "Livraison et paiement", follows: true, content: <FactSheet {...deliverySheet(variant.price, kind)} /> },
+    { label: "Livraison et paiement", content: <FactSheet {...deliverySheet(variant.price, kind)} /> },
   ];
 
   return (
@@ -183,7 +212,6 @@ export default function RefurbishedCard({
                 est déjà en pastille sous le nom du modèle), puis son résumé.
                 Sur ordinateur, le schéma remonte à cet endroit. */}
             {options ? null : <p className="font-display font-bold leading-tight lg:hidden">{summary || CONDITION_LABELS.refurbished}</p>}
-            {state}
             {roomy && details ? <p className="break-words font-semibold max-lg:mt-1">{details}</p> : null}
           </div>
           {typeof variant.grade === "number" ? (
@@ -192,22 +220,6 @@ export default function RefurbishedCard({
             </div>
           ) : null}
         </header>
-      ) : (
-        state
-      )}
-
-      {variant.limitations.length > 0 ? (
-        // Sur ordinateur, tout sur une ligne : la place va aux onglets.
-        <div role="note" className="rounded-lg border border-red bg-red-soft p-3 text-sm lg:flex lg:flex-wrap lg:gap-x-2.5 lg:py-1.5">
-          <p className="font-bold text-red">
-            {variant.limitations.length > 1 ? "Limitations de cet appareil" : "Limitation de cet appareil"}
-          </p>
-          <ul className="mt-1 list-disc pl-5 lg:mt-0 lg:list-none lg:pl-0">
-            {variant.limitations.map((limitation) => (
-              <li key={limitation}>{limitation}</li>
-            ))}
-          </ul>
-        </div>
       ) : null}
 
       {/* La barre d'achat (`.buy-dock`) reste en bas de la fiche sur ordinateur ; sur téléphone et tablette, elle suit l'écran tant
@@ -220,12 +232,13 @@ export default function RefurbishedCard({
             <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] lg:gap-5">
               {diagram}
               <div className="space-y-3 text-sm">
-                {pristine ? (
+                {pristine && !limitations ? (
                   <p className="font-semibold">Aucune pièce changée, aucun défaut.</p>
                 ) : (
                   <div className="space-y-1.5">
                     {partList(false)}
                     {defects}
+                    {limitations}
                   </div>
                 )}
                 {typeof variant.batteryHealth === "number" ? <BatteryGauge value={variant.batteryHealth} /> : null}

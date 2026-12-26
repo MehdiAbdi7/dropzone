@@ -224,27 +224,10 @@ function CompactSlide({
             defects={zones.defects}
             replacedDots={zones.replacedDots}
             defectDots={zones.defectDots}
+            intact={unit.replacedParts.length + unit.defects.length + unit.limitations.length === 0}
           />
         </div>
       </div>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-display text-base font-bold leading-snug">
-            {slide.name}
-          </h3>
-          <p className="text-sm text-ink-muted">
-            {[unit.options.Couleur, unit.options.Stockage]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-        {typeof unit.grade === "number" ? (
-          <GradeBadge grade={unit.grade} />
-        ) : null}
-      </div>
-      {typeof unit.batteryHealth === "number" ? (
-        <BatteryGauge value={unit.batteryHealth} />
-      ) : null}
       <ul className="space-y-1.5 text-sm">
         {slideFacts(unit).map((fact) => (
           <li
@@ -266,6 +249,24 @@ function CompactSlide({
           </li>
         ))}
       </ul>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-display text-base font-bold leading-snug">
+            {slide.name}
+          </h3>
+          <p className="text-sm text-ink-muted">
+            {[unit.options.Couleur, unit.options.Stockage]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        {typeof unit.grade === "number" ? (
+          <GradeBadge grade={unit.grade} />
+        ) : null}
+      </div>
+      {typeof unit.batteryHealth === "number" ? (
+        <BatteryGauge value={unit.batteryHealth} />
+      ) : null}
       <Link href={href} className="btn btn-primary w-full">
         {slide.count > 1
           ? `${formatPrice(unit.price)} · ${slide.count} appareils`

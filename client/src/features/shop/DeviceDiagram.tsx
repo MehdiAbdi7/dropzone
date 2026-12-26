@@ -61,6 +61,14 @@ const OUTLINES: Record<DiagramKind, ReactNode> = {
   watch: <circle cx={160} cy={100} r={48} fill="var(--surface)" stroke="var(--ink-muted)" strokeWidth={2} />,
 };
 
+// Où poser la coche verte d'un appareil intact : une au milieu de chaque face dessinée.
+const INTACT_SPOTS: Record<DiagramKind, [number, number][]> = {
+  phone: [[55, 101], [165, 101]],
+  tablet: [[55, 100], [165, 100]],
+  laptop: [[110, 56], [110, 150]],
+  watch: [[60, 100], [160, 100]],
+};
+
 // Un dixième près : assez fin pour un clic, et des nombres courts à ranger.
 const tenth = (value: number) => Math.round(value * 10) / 10;
 
@@ -72,6 +80,7 @@ export default function DeviceDiagram({
   defectDots = [],
   onPick,
   activeDot,
+  intact = false,
 }: {
   kind: DiagramKind;
   replaced: Zone[];
@@ -83,6 +92,8 @@ export default function DeviceDiagram({
   onPick?: (point: DiagramPoint) => void;
   // Le point en cours de placement, entouré pour le repérer parmi les autres.
   activeDot?: DiagramPoint;
+  // Rien de changé, aucun défaut, aucune limite (26/12, demande de Mehdi) : une coche verte le dit sur le dessin.
+  intact?: boolean;
 }) {
   const zones = DIAGRAM_ZONES[kind];
   const dotOf = (zone: Zone) => zones.find(([name]) => name === zone)?.[1].dot;
@@ -123,6 +134,15 @@ export default function DeviceDiagram({
       {defectDots.map((dot) => (
         <Mark key={`defect-${dot.x}-${dot.y}`} {...dot} color="var(--gold)" />
       ))}
+      {intact
+        ? INTACT_SPOTS[kind].map(([x, y]) => (
+            <g key={`${x}-${y}`} data-intact="">
+              <circle cx={x} cy={y} r={20} fill="var(--green)" fillOpacity={0.2} />
+              <circle cx={x} cy={y} r={14} fill="var(--green)" />
+              <path d={`M${x - 6.5} ${y} l4.5 4.5 l9 -9`} fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          ))
+        : null}
       {activeDot ? (
         <circle cx={activeDot.x} cy={activeDot.y} r={10} fill="none" stroke="var(--ink)" strokeWidth={2} strokeDasharray="3 2" />
       ) : null}

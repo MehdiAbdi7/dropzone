@@ -39,6 +39,7 @@ type SpecIcon =
   | "system"
   | "keyboard"
   | "wrench"
+  | "alert"
   | "eye"
   | "shield"
   | "truck"
@@ -120,6 +121,7 @@ const SPEC_ICONS: Record<string, SpecIcon> = {
   // L'état, la garantie et la livraison.
   "Pièces changées": "wrench",
   "Défauts visibles": "eye",
+  Limites: "alert",
   "Santé batterie": "battery",
   "Le mot du magasin": "note",
   Garantie: "shield",
