@@ -14,15 +14,12 @@ import GiftEditor from "./GiftEditor";
 import MarkPlacer from "./MarkPlacer";
 import { type VariantDraft, withDefects, withReplacedParts } from "./productDraft";
 
-// La feuille d'un appareil, la même à l'ajout (LotCreator) et à la modification (DeviceEditor) : à gauche les lignes à
-// remplir, à droite ce qui va avec. Ce qui diffère (les couleurs comptées, les références déjà en stock) est passé en
-// propriétés.
+// La feuille d'un appareil, la même à l'ajout (LotCreator) et à la modification (DeviceEditor) : à gauche le produit
+// (couleur, stock, prix, boutique), à droite des cartes titrées (27/12). Ce qui diffère (les couleurs comptées, les
+// références déjà en stock) est passé en propriétés.
 
-// Les choix montrés d'office, en puces ; les autres sont des tuiles « Facultatif ». La carte graphique en fait partie :
-// pour un PC, ce n'est pas un détail (27/12).
-const CHIP_KEYS = ["Processeur", "RAM", "Stockage", "Carte graphique"];
-
-const LONG_NAMES = ["Processeur", "Carte graphique"];
+// Les caractéristiques montrées en premier. La carte graphique en fait partie : pour un PC, ce n'est pas un détail (27/12).
+const MAIN_KEYS = ["Processeur", "RAM", "Stockage", "Carte graphique"];
 
 export type SheetItem = { name: string; value: string; empty?: string; content: ReactNode };
 
@@ -35,11 +32,11 @@ type Props = {
   revealKey: string;
   // En consultation : on lit, on ne change rien.
   locked?: boolean;
-  // Au-dessus des lignes : `open` ouvre une des fenêtres par son nom.
+  // En haut de la colonne produit : `open` ouvre une des fenêtres par son nom.
   top: (open: (name: string) => void) => ReactNode;
-  // Sous la ligne Prix (la marge).
+  // Sous le prix (la marge).
   underPrice?: ReactNode;
-  // Des tuiles « Facultatif » en plus, et des fenêtres sans tuile (ouvertes par `top`).
+  // Des tuiles d'identification en plus, et des fenêtres sans tuile (ouvertes par `top`).
   more?: SheetItem[];
   windows?: SheetItem[];
   bottom?: ReactNode;
@@ -55,7 +52,7 @@ export default function DeviceSheet({ kind, variant, update, giftOptions, reveal
   const id = (name: string) => `${revealKey}-${name}`;
   const refurbished = variant.condition === "refurbished";
   const fields = OPTION_FIELDS[kind].filter((field) => field.group !== "color");
-  const chipFields = fields.filter((field) => CHIP_KEYS.includes(field.key));
+  const mainFields = fields.filter((field) => MAIN_KEYS.includes(field.key));
   const ownLists = choices?.lists.filter((list) => list.group === null && list.kinds.includes(kind)) ?? [];
   const customLists = ownLists.filter((list) => !list.name.startsWith(INCLUDED_PREFIX));
   const includedList = ownLists.find((list) => list.name.startsWith(INCLUDED_PREFIX));
@@ -71,8 +68,13 @@ export default function DeviceSheet({ kind, variant, update, giftOptions, reveal
     ) : (
       <ChoicePicker {...source} label={key} value={option(key)} onChange={(value) => setOption(key, value)} />
     );
-  const extras: SheetItem[] = [
-    ...(refurbished
+  // Les tuiles, rangées par sujet : chaque ligne de la fiche a son titre (27/12, demande de Mehdi).
+  const specs: SheetItem[] = [
+    ...mainFields.map((field) => ({ name: field.key, value: option(field.key), empty: "+ Choisir", content: picker(field.key, { group: field.group }, isMultiple(field.group)) })),
+    ...fields.filter((field) => !MAIN_KEYS.includes(field.key)).map((field) => ({ name: field.key, value: option(field.key), content: picker(field.key, { group: field.group }, isMultiple(field.group)) })),
+    ...customLists.map((list) => ({ name: list.name, value: option(list.name), content: picker(list.name, { listId: list.id }, list.multiple) })),
+  ];
+  const grade: SheetItem[] = refurbished
       ? [{
           name: "Note d'état",
           value: variant.grade ? `${variant.grade}/10` : "",
@@ -85,22 +87,44 @@ export default function DeviceSheet({ kind, variant, update, giftOptions, reveal
             </select>
           ),
         }]
-      : []),
-    ...fields.filter((field) => !CHIP_KEYS.includes(field.key)).map((field) => ({ name: field.key, value: option(field.key), content: picker(field.key, { group: field.group }, isMultiple(field.group)) })),
-    ...customLists.map((list) => ({ name: list.name, value: option(list.name), content: picker(list.name, { listId: list.id }, list.multiple) })),
-    ...(includedList
-      ? [{ name: "Fourni avec", value: variant.included.join(", "), content: <ChoicePicker multiple listId={includedList.id} label="Fourni avec" value={variant.included} onChange={(included) => set({ included })} /> }]
-      : []),
+      : [];
+  const battery = variant.batteryHealth ? `${variant.batteryHealth}${variant.batteryHealthMax ? ` à ${variant.batteryHealthMax}` : ""} %` : "";
+  const wear: SheetItem[] = refurbished
+    ? [
+        { name: "Batterie", value: battery, content: <BatteryField variant={variant} idOf={id} set={set} bare /> },
+        {
+          name: "Boîte",
+          value: variant.withBox === null ? "" : variant.withBox ? "Avec" : "Sans",
+          empty: "+ Choisir",
+          content: (
+            <div role="group" aria-label="Boîte d'origine" className="segmented">
+              {([true, false] as const).map((withBox) => (
+                <button key={String(withBox)} type="button" aria-pressed={variant.withBox === withBox} onClick={() => set({ withBox })}>
+                  {withBox ? "Avec" : "Sans"}
+                </button>
+              ))}
+            </div>
+          ),
+        },
+      ]
+    : [];
+  const details: SheetItem[] = refurbished
+    ? [{ name: "Texte client", value: variant.details ? "Rédigé" : "", content: <textarea aria-label="Texte pour le client" className="input" rows={3} maxLength={200} value={variant.details} onChange={(event) => set({ details: event.target.value })} /> }]
+    : [];
+  const offers: SheetItem[] = [
     {
       name: "Garantie",
       value: variant.warrantyMonths ? `${variant.warrantyMonths} mois` : "",
       content: <input aria-label="Garantie en mois" className="input" inputMode="numeric" value={variant.warrantyMonths} onChange={(event) => set({ warrantyMonths: digits(event.target.value).slice(0, 2) })} />,
     },
     { name: "Cadeaux", value: variant.gifts.length ? `${variant.gifts.length} offert${variant.gifts.length > 1 ? "s" : ""}` : "", content: <GiftEditor variant={variant} giftOptions={giftOptions} onChange={(gifts) => set({ gifts })} /> },
-    { name: "Origine", value: variant.origin, content: <ChoicePicker group="origin" label="Origine" value={variant.origin} onChange={(origin) => set({ origin })} /> },
-    ...(refurbished
-      ? [{ name: "Texte client", value: variant.details, content: <textarea aria-label="Texte pour le client" className="input" rows={3} maxLength={200} value={variant.details} onChange={(event) => set({ details: event.target.value })} /> }]
+    ...(includedList
+      ? [{ name: "Fourni avec", value: variant.included.join(", "), content: <ChoicePicker multiple listId={includedList.id} label="Fourni avec" value={variant.included} onChange={(included) => set({ included })} /> }]
       : []),
+  ];
+  const identity: SheetItem[] = [
+    { name: "Origine", value: variant.origin, content: <ChoicePicker group="origin" label="Origine" value={variant.origin} onChange={(origin) => set({ origin })} /> },
+    ...more,
   ];
 
   // L'état : trois tuiles, chacune sa couleur, la même que sur le schéma.
@@ -126,95 +150,56 @@ export default function DeviceSheet({ kind, variant, update, giftOptions, reveal
     ) },
   ];
 
-  const chips = (key: string, group: ChoiceGroup) => {
-    const labels = (choices?.[group] ?? []).map((choice) => choice.label);
-    const shown = option(key) && !labels.includes(option(key)) ? [...labels, option(key)] : labels;
-    // Une longue liste aux noms longs (processeurs, cartes graphiques) reste dans sa fenêtre. Stockage et RAM, des noms
-    // courts, restent en puces : un toucher suffit.
-    if (LONG_NAMES.includes(key) && shown.length > 6) {
-      return (
-        <button type="button" className="lot-pick" data-empty={option(key) ? undefined : true} aria-haspopup="dialog" aria-label={`${key} : ${option(key) || "choisir"}`} onClick={() => setAsked(key)}>
-          <span>{option(key) || "+ Choisir"}</span>
-          <span aria-hidden="true">›</span>
-        </button>
-      );
-    }
-    return (
-      <div className="lot-line" role="group" aria-label={key}>
-        {shown.map((value) => (
-          <button key={value} type="button" className="chip" aria-pressed={option(key) === value} onClick={() => setOption(key, option(key) === value ? "" : value)}>
-            {value}
-          </button>
-        ))}
-        <button type="button" className="chip" aria-label={`Une autre valeur : ${key}`} onClick={() => setAsked(key)}>+</button>
-      </div>
-    );
-  };
-
-  const tiles = [...extras, ...more];
-  const windows = [...tiles, ...states, ...chipFields.map((field) => ({ name: field.key, content: picker(field.key, { group: field.group }, isMultiple(field.group)) })), ...extraWindows];
+  const windows = [...specs, ...wear, ...grade, ...states, ...details, ...offers, ...identity, ...extraWindows];
+  const tiles = (items: SheetItem[]) =>
+    items.map((item) => <Tile key={item.name} name={item.name} value={item.value} empty={item.empty} onClick={() => setAsked(item.name)} />);
   const opened = windows.find((item) => item.name === asked);
 
   return (
     <>
-      <div className="lot">
-        <div>
+      <div className="lot-sheet">
+        <div className="lot-side">
           {top(setAsked)}
-          <div className="lot-rows">
-              {chipFields.map((field) => (
-                <Row key={field.key} label={field.key}><fieldset disabled={locked} className="min-w-0">{chips(field.key, field.group)}</fieldset></Row>
-              ))}
-              {refurbished ? (
-                <>
-                  <Row label="Batterie">
-                    <fieldset disabled={locked} className="flex min-w-0 flex-col items-start gap-2 md:flex-row md:flex-wrap md:items-center md:gap-x-6">
-                      <BatteryField variant={variant} idOf={id} set={set} bare />
-                      <div className="flex items-center gap-2">
-                        <span className="label mb-0">Boîte</span>
-                        <div role="group" aria-label="Boîte d'origine" className="segmented">
-                          {([true, false] as const).map((withBox) => (
-                            <button key={String(withBox)} type="button" aria-pressed={variant.withBox === withBox} onClick={() => set({ withBox })}>
-                              {withBox ? "Avec" : "Sans"}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </fieldset>
-                  </Row>
-                  <Row label="État">
-                    <div className="lot-tiles">
-                      {states.map((item) => (
-                        <Tile key={item.name} name={item.name} tone={item.tone} value={item.value} empty={item.none} onClick={() => setAsked(item.name)} />
-                      ))}
-                    </div>
-                  </Row>
-                </>
-              ) : null}
-              <Row label="Prix">
-                <fieldset disabled={locked} className="lot-prices">
-                  <label className="lot-money">
-                    Vente TTC
-                    <input inputMode="numeric" value={variant.price} onChange={(event) => set({ price: digits(event.target.value) })} />
-                    DA
-                  </label>
-                  <div className="lot-money">
-                    <label htmlFor={id("purchase")}>Achat</label>
-                    <CostInput id={id("purchase")} revealKey={revealKey} value={variant.purchasePrice} onChange={(purchasePrice) => set({ purchasePrice })} />
-                  </div>
-                </fieldset>
-                {underPrice}
-              </Row>
-              <Row label="Facultatif">
-                <div className="lot-tiles">
-                  {tiles.map((item) => (
-                    <Tile key={item.name} name={item.name} value={item.value} empty={item.empty} onClick={() => setAsked(item.name)} />
-                  ))}
-                </div>
-              </Row>
-              {bottom}
-          </div>
+          <fieldset disabled={locked} className="lot-prices">
+            <label className="lot-money">
+              Vente TTC
+              <input inputMode="numeric" value={variant.price} onChange={(event) => set({ price: digits(event.target.value) })} />
+              DA
+            </label>
+            <div className="lot-money">
+              <label htmlFor={id("purchase")}>Achat</label>
+              <CostInput id={id("purchase")} revealKey={revealKey} value={variant.purchasePrice} onChange={(purchasePrice) => set({ purchasePrice })} />
+            </div>
+          </fieldset>
+          {underPrice}
+          <div className="lot-site">{aside}</div>
         </div>
-        <aside className="lot-receipt">{aside}</aside>
+        <div className="lot-cards">
+          {/* Un bouton par information, qui ouvre sa fenêtre : des rangées de puces chargeaient l'écran. */}
+          {specs.length > 0 ? (
+            <Card title="Caractéristiques">
+              <div className="lot-tiles">{tiles(specs)}</div>
+            </Card>
+          ) : null}
+          {refurbished ? (
+            <Card title="État">
+              <div className="lot-tiles">
+                {tiles([...wear, ...grade])}
+                {states.map((item) => (
+                  <Tile key={item.name} name={item.name} tone={item.tone} value={item.value} empty={item.none} onClick={() => setAsked(item.name)} />
+                ))}
+                {tiles(details)}
+              </div>
+            </Card>
+          ) : null}
+          <Card title="Garantie et offres">
+            <div className="lot-tiles">{tiles(offers)}</div>
+          </Card>
+          <Card title="Identification">
+            <div className="lot-tiles">{tiles(identity)}</div>
+            {bottom}
+          </Card>
+        </div>
       </div>
       {opened ? (
         <EditDialog open title={opened.name} size="md" done="Terminé" locked={locked} onClose={() => setAsked(null)}>
@@ -224,6 +209,13 @@ export default function DeviceSheet({ kind, variant, update, giftOptions, reveal
     </>
   );
 }
+
+const Card = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="lot-card">
+    <h3>{title}</h3>
+    {children}
+  </section>
+);
 
 export const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="lot-row">

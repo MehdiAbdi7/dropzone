@@ -5,7 +5,7 @@ export default function DealToggle({ on, onChange }: { on: boolean; onChange: (o
       <span className="deal-toggle-mark" aria-hidden="true">★</span>
       <span className="min-w-0 text-left">
         <span className="block font-semibold">Bonne affaire</span>
-        <span className="block text-xs text-ink-muted">En tête des derniers arrivages, avec son bandeau.</span>
+        <span className="block text-xs text-ink-muted [@media(min-width:768px)_and_(max-height:830px)]:hidden">En tête des derniers arrivages, avec son bandeau.</span>
       </span>
     </button>
   );

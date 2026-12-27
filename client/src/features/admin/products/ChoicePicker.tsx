@@ -34,6 +34,8 @@ type Props = Selector & {
 const SHORT_LIST = 8;
 // Les propositions affichées sous le champ.
 const SUGGESTIONS = 8;
+// Moins dans une fenêtre, où la liste prend de la place au lieu de flotter.
+const WINDOW_SUGGESTIONS = 5;
 
 // Une liste du formulaire produit : les valeurs de la table `choices`, et l'ajout d'une valeur
 // qui manque (elle entre dans la liste pour les produits suivants, et se choisit tout de suite).
@@ -62,6 +64,10 @@ export default function ChoicePicker(props: Props) {
   const [hue, setHue] = useState(DEFAULT_HUE);
   const [listOpen, setListOpen] = useState(false);
   const [active, setActive] = useState(0);
+  // Dans une fenêtre, la liste ne flotte jamais (27/12, capture de Mehdi) : le corps de la fenêtre coupe ce qui dépasse,
+  // et une petite fenêtre n'a de place ni dessus ni dessous. Elle s'ouvre sous le champ et la fenêtre grandit.
+  const [inWindow, setInWindow] = useState(false);
+  const expands = inline || inWindow;
   const isColor = group === "color";
 
   const selected = props.multiple ? props.value : props.value ? [props.value] : [];
@@ -124,7 +130,7 @@ export default function ChoicePicker(props: Props) {
 
   // Les propositions : sans ce qui est déjà choisi, ni les puces des couleurs du modèle.
   const pool = all.filter((value) => !selected.includes(value) && !only.includes(value));
-  const suggestions = matchChoices(pool, draft, inline ? pool.length : SUGGESTIONS);
+  const suggestions = matchChoices(pool, draft, inline ? pool.length : inWindow ? WINDOW_SUGGESTIONS : SUGGESTIONS);
   const canAdd = draft.trim().length > 0 && !exactChoice(all, draft);
   // Les lignes de la liste, dans l'ordre des flèches : les valeurs, puis « Ajouter ».
   const rows = [...suggestions, ...(canAdd ? [null] : [])];
@@ -135,13 +141,18 @@ export default function ChoicePicker(props: Props) {
   const fieldRef = useRef<HTMLDivElement>(null);
   const [placement, setPlacement] = useState<DropdownPlacement>({ direction: "down", maxHeight: 288 });
   useLayoutEffect(() => {
-    if (inline || !showList || !fieldRef.current) return;
+    if (!showList || !fieldRef.current) return;
     const field = fieldRef.current;
+    // Sous le champ : la fenêtre défile au besoin pour montrer la liste qui vient de s'ouvrir.
+    if (expands) {
+      field.scrollIntoView({ block: "nearest" });
+      return;
+    }
     const measure = () => setPlacement(dropdownPlacement(spaceAround(field)));
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [inline, showList, rows.length]);
+  }, [expands, showList, rows.length]);
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -270,7 +281,10 @@ export default function ChoicePicker(props: Props) {
             className="input min-h-9 py-1 text-sm"
             placeholder={`Rechercher ou ajouter (${all.length} valeurs)…`}
             value={draft}
-            onFocus={() => setListOpen(true)}
+            onFocus={(event) => {
+              setInWindow(event.currentTarget.closest("dialog") !== null);
+              setListOpen(true);
+            }}
             onBlur={() => setListOpen(false)}
             onChange={(event) => {
               setDraft(event.target.value);
@@ -288,9 +302,9 @@ export default function ChoicePicker(props: Props) {
             aria-label={label}
             // Ouverte vers le haut quand il n'y a pas la place dessous (champ tout en bas de la fenêtre), et jamais plus
             // haute que la place disponible : elle défile au lieu d'être coupée par le cadre de la fenêtre.
-            style={inline ? undefined : { maxHeight: placement.maxHeight }}
+            style={expands ? undefined : { maxHeight: placement.maxHeight }}
             className={`overflow-y-auto rounded-xl border border-line bg-surface p-1 ${
-              inline ? "mt-2 max-h-[22rem]" : `absolute inset-x-0 z-20 shadow-[var(--shadow)] ${placement.direction === "up" ? "bottom-full mb-1" : "top-full mt-1"}`
+              expands ? "mt-2 max-h-[min(22rem,40dvh)]" : `absolute inset-x-0 z-20 shadow-[var(--shadow)] ${placement.direction === "up" ? "bottom-full mb-1" : "top-full mt-1"}`
             }`}
           >
             {rows.map((row, index) => (

@@ -13,7 +13,6 @@ import DealToggle from "./DealToggle";
 import DeviceSheet from "./DeviceSheet";
 import { lotProblems, lotTotal, lotVariants, type ColorCounts } from "./lot";
 import { emptyVariant, type VariantDraft, withCondition } from "./productDraft";
-import { variantFacts } from "./variantFacts";
 import { usePalette } from "../usePalette";
 
 type Props = {
@@ -50,7 +49,6 @@ export default function LotCreator({ kind, condition, modelColors, colorPhotos =
   const digits = (value: string) => value.replace(/\D/g, "");
   const colorCount = (name: string) => counts[name] ?? 0;
   const setCount = (name: string, value: number) => setCounts((current) => ({ ...current, [name]: Math.max(0, Math.min(value, 999)) }));
-  const facts = variantFacts(kind, template);
 
   function create() {
     setTried(true);
@@ -122,29 +120,10 @@ export default function LotCreator({ kind, condition, modelColors, colorPhotos =
                 </li>
               ))}
             </ul>
-
             </>
           )}
           aside={
             <>
-            <h3>Sera créé</h3>
-            <p className="text-sm text-ink-muted">{facts}</p>
-            {total > 0 ? (
-              <ul>
-                {colors.filter((name) => colorCount(name) > 0).map((name) => (
-                  <li key={name || "quantite"}>
-                    {name ? <span className="lot-swatch" style={{ background: swatchOf(name, palette) ?? "transparent" }} aria-hidden="true" /> : null}
-                    {name || "Appareils"}
-                    <span className="ml-auto tabular-nums">× {colorCount(name)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <p className="border-t border-line pt-3 text-sm text-ink-muted">
-              <strong className="block text-base text-ink">{total > 0 ? `${total} référence${total > 1 ? "s" : ""}` : "Pas encore de référence"}</strong>
-              Une par appareil, donnée automatiquement.
-            </p>
-            <div className="lot-site">
               <DealToggle on={template.featured} onChange={(featured) => set({ featured })} />
               <div role="group" aria-label="Statut" className="segmented">
                 {(["published", "draft"] as ProductStatus[]).map((status) => (
@@ -153,7 +132,6 @@ export default function LotCreator({ kind, condition, modelColors, colorPhotos =
                   </button>
                 ))}
               </div>
-            </div>
             </>
           }
         />
