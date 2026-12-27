@@ -398,6 +398,65 @@ export const PhoneIcon = (props: IconProps) => (
   </Icon>
 );
 
+// Les autres catégories de la Boutique, à côté de leur nom (27/12).
+export const TabletIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="4" y="3" width="16" height="18" rx="2.5" />
+    <path d="M11 18h2" />
+  </Icon>
+);
+
+export const WatchIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="6" y="6.5" width="12" height="11" rx="3.5" />
+    <path d="M8.5 6.5 9 3h6l.5 3.5M8.5 17.5 9 21h6l.5-3.5" />
+  </Icon>
+);
+
+export const HeadphonesIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3" y="14" width="4" height="6" rx="1.5" />
+    <rect x="17" y="14" width="4" height="6" rx="1.5" />
+  </Icon>
+);
+
+export const ScreenIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="3" y="5" width="18" height="12" rx="1.5" />
+    <path d="M8 20h8" />
+  </Icon>
+);
+
+// Les sous-catégories d'accessoires (27/12).
+export const PlugIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8ZM12 17v4" />
+  </Icon>
+);
+
+export const MouseIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="7" y="3" width="10" height="18" rx="5" />
+    <path d="M12 7v4" />
+  </Icon>
+);
+
+export const KeyboardIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="2.5" y="6" width="19" height="12" rx="2" />
+    <path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8" />
+  </Icon>
+);
+
+// Un verre incassable : un écran et les deux traits d'un reflet.
+export const ScreenGuardIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="5" y="2.5" width="14" height="19" rx="2.5" />
+    <path d="M9 12 15 6M9 17l6-6" />
+  </Icon>
+);
+
 export const ListIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M9 6h11M9 12h11M9 18h11" />

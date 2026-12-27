@@ -8,6 +8,8 @@ import type { BrandSeries } from "@/types/api";
 export type PickerOption = {
   value: string | null;
   label: string;
+  // Sur le bouton, quand le nom entier n'y tient pas ; la liste garde le nom entier.
+  short?: string;
   detail: string;
   // Rien dans le budget choisi : `detail` le dit, en vert.
   outOfBudget?: boolean;

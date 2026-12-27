@@ -1,48 +1,37 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
-import { DialogFooter } from "@/components/ui/DialogFooter";
-import { CloseIcon, SettingsIcon } from "@/components/ui/icons";
-import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
+import type { ReactNode } from "react";
+import { CloseIcon } from "@/components/ui/icons";
 
 // Les filtres d'une catégorie de la Boutique (24/12, demande de Mehdi : que le client trouve facilement ce qu'il cherche), les mêmes
-// pour les appareils et les accessoires. Les mêmes champs à trois places, une seule visible à la fois (shop-filters.css) :
-// - PC : un bloc à gauche, qui suit le défilement ;
-// - tablette : une capsule au-dessus ;
-// - téléphone : une fenêtre, ouverte par un bouton. `outside` reste dehors à côté de lui.
-// `always` se voit toujours : sous ces boutons, en haut de la capsule, au-dessus des produits sur PC.
+// pour les appareils et les accessoires. Deux places, une seule visible à la fois (shop-filters.css) :
+// - PC et tablette couchée : un bloc à gauche, qui suit le défilement ;
+// - téléphone et tablette debout : une case par filtre (27/12).
+// `always` se voit toujours : avec les cases, et au-dessus des produits sur PC.
 export default function FilterPanel({
-  title = "Filtres et tri",
   applied,
   toggle = null,
-  outside = null,
+  fields,
   always = null,
   block,
-  action,
   onClear,
   children,
 }: {
-  // Le nom du bouton du téléphone et de sa fenêtre : ce qu'on y trouve.
-  title?: string;
-  // Les choix en cours, sans ceux des champs `outside`.
+  // Les choix en cours.
   applied: { label: string; budget: boolean; remove: () => void }[];
-  // L'interrupteur « Dispo » (26/12) : à côté du bouton, et en tête du bloc sur PC.
+  // L'interrupteur « En stock uniquement » (26/12) : avec les cases, et en tête du bloc sur PC.
   toggle?: ReactNode;
-  // Les champs toujours visibles à côté du bouton : la marque et la série d'un appareil.
-  outside?: ReactNode;
-  // Un choix à ne jamais cacher dans la fenêtre : l'usage d'un PC, le type d'un accessoire.
+  // Les cases du téléphone et de la tablette debout.
+  fields: ReactNode;
+  // Un choix toujours visible : l'usage d'un PC, le type d'un accessoire.
   always?: ReactNode;
   // Les champs du bloc de gauche quand ils ont la place de montrer leurs choix (les accessoires) ; sans rien dire, les autres champs.
   block?: ReactNode;
-  // Le bouton de la fenêtre : « Voir 12 PC ».
-  action: string;
   // Tout effacer ; `null` : rien à effacer.
   onClear: (() => void) | null;
   // Les autres champs.
-  children: (inWindow: boolean) => ReactNode;
+  children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
   const clear = onClear ? (
     <button type="button" className="filter-clear" onClick={onClear}>
       Tout effacer
@@ -53,19 +42,9 @@ export default function FilterPanel({
     <>
       {always ? <div className="filters-always">{always}</div> : null}
       <div className="shop-filters">
-        <div className="filter-capsule filters-bar">
-          <button type="button" className="filter-trigger filters-bar-open" aria-haspopup="dialog" data-active={applied.length > 0 ? "" : undefined} onClick={() => setOpen(true)}>
-            <SettingsIcon size={18} />
-            {title}
-            {applied.length > 0 ? <span className="filters-bar-count">{applied.length}</span> : null}
-          </button>
-          {toggle}
-          {outside}
+        <div className="filter-capsule filters-bar" data-fields="">
+          {fields}
           {always}
-        </div>
-        <div className="filter-capsule filters-capsule">
-          {always}
-          {children(false)}
           {toggle}
         </div>
         {applied.length > 0 ? (
@@ -90,25 +69,9 @@ export default function FilterPanel({
               {toggle}
             </div>
           </div>
-          <div className="filter-stack">{block ?? children(false)}</div>
+          <div className="filter-stack">{block ?? children}</div>
         </div>
 
-        <Window open={open} label={title} size="sm" onClose={close}>
-          <WindowHead title={title} onClose={close} />
-          <WindowBody>
-            <div className="filter-stack">{children(true)}</div>
-          </WindowBody>
-          <DialogFooter>
-            {onClear ? (
-              <button type="button" className="btn btn-secondary" onClick={onClear}>
-                Tout effacer
-              </button>
-            ) : null}
-            <button type="button" className="btn btn-primary" onClick={close}>
-              {action}
-            </button>
-          </DialogFooter>
-        </Window>
       </div>
     </>
   );

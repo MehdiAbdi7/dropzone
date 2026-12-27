@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { Budget } from "@/features/shop/budget";
-import AvailableToggle from "@/features/shop/AvailableToggle";
 import BudgetPicker from "@/features/shop/BudgetPicker";
 import type { CategoryOption } from "@/features/shop/categoryOptions";
 import ChoiceHelp, { type ShelfArt } from "@/features/shop/ChoiceHelp";
@@ -11,6 +10,8 @@ import ResultsTitle from "@/features/shop/ResultsTitle";
 import FilterPanel from "@/features/shop/FilterPanel";
 import FilterPicker from "@/features/shop/FilterPicker";
 import OrderFilter from "@/features/shop/OrderFilter";
+import OrderPicker from "@/features/shop/OrderPicker";
+import { typeIcon } from "./typeIcon";
 import ResultList, { backToResults } from "@/features/shop/ResultList";
 import { countLabel, pageFrom } from "@/features/shop/results";
 import SegmentedFilter from "@/features/shop/SegmentedFilter";
@@ -68,7 +69,10 @@ export default function AccessoryBrowser({
   const change = (part: Partial<AccessoryFilters>) => show(keptMaker(catalog, { ...filters, ...part }));
 
   // Un seul type : rien à choisir.
-  const typeField = filters.type && types.length > 1 ? <SegmentedFilter label="Type" name="Type d'accessoire" roomy value={filters.type} options={types} onChange={(type) => change({ type })} /> : null;
+  const typeField = filters.type && types.length > 1 ? <SegmentedFilter label="Type" name="Type d'accessoire" roomy value={filters.type} options={types.map((type) => {
+    const Icon = typeIcon(type.label);
+    return { ...type, icon: <Icon size={16} className="shrink-0" /> };
+  })} onChange={(type) => change({ type })} /> : null;
 
   const makerField = makers.length > 0 ? <FilterPicker label="Marque" emptyText="Toutes les marques" mobileEmptyText="Toutes les marques" options={makers} value={filters.maker} clearable unit="article" onChange={(maker) => change({ maker })} /> : null;
   const budgetField = (quick: boolean) => (
@@ -86,7 +90,6 @@ export default function AccessoryBrowser({
             <FilterPanel
               applied={applied.map(({ label, without }) => ({ label, budget: "budget" in without, remove: () => change(without) }))}
               always={typeField}
-              toggle={<AvailableToggle on={filters.available ?? true} onChange={(available) => change({ available })} />}
               // Deux champs et le tri laissaient ce bloc à moitié vide (25/12, remarque de Mehdi) : leurs choix s'y voient directement.
               block={
                 <>
@@ -106,16 +109,21 @@ export default function AccessoryBrowser({
                   {orderField}
                 </>
               }
-              action={`Voir ${count(found.length)}`}
+              // Sur téléphone et tablette debout, une case par filtre, comme les appareils (27/12, demande de Mehdi).
+              fields={
+                <>
+                  <div className="filter-pair">
+                    <OrderPicker order={filters.order} onChange={(order) => change({ order })} />
+                    {budgetField(false)}
+                  </div>
+                  {makerField}
+                </>
+              }
               onClear={applied.length > 0 ? () => show({ ...NO_FILTER, type: filters.type }) : null}
             >
-              {() => (
-                <>
-                  {makerField}
-                  {budgetField(false)}
-                  {orderField}
-                </>
-              )}
+              {makerField}
+              {budgetField(false)}
+              {orderField}
             </FilterPanel>
 
             <ResultList

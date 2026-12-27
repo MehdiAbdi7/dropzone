@@ -36,9 +36,6 @@ export default function AccessoryDialog({ slug, onClose }: { slug: string | null
     <dialog
       ref={dialog}
       onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
       aria-labelledby="accessory-dialog-title"
       className="accessory-window mx-auto mt-auto mb-0 max-h-[94dvh] w-full max-w-3xl overflow-hidden rounded-t-3xl p-0 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-[2px] sm:my-auto sm:max-h-[90dvh] sm:rounded-3xl"
     >

@@ -93,7 +93,6 @@ export default function DeviceBrowser({
           {devices.length > 0 ? (
             <>
               <DeviceFilters
-                category={category}
                 devices={devices}
                 search={search}
                 series={seriesOptions(groups, devices, search)}

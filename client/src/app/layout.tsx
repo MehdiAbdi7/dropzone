@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Montserrat } from "next/font/google";
 import StoreProvider from "./StoreProvider";
+import DialogDismiss from "@/components/ui/DialogDismiss";
 import InstallEventScript from "@/components/ui/InstallEventScript";
 import NeonSync from "@/components/ui/NeonSync";
 import OldDeviceScript from "@/components/ui/OldDeviceScript";
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <Splash />
         <NeonSync />
+        <DialogDismiss />
         <StoreProvider>
           <PageLoader>{children}</PageLoader>
         </StoreProvider>

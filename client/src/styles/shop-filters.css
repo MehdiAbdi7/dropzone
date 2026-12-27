@@ -510,13 +510,8 @@
 
   /* Téléphone : « Filtres et tri » et la marque, à la même taille. Dessous, sur téléphone et tablette, les choix en cours, chacun
      avec sa croix ; sur PC, les croix sont dans le bloc. */
-  .shop-filters > .filters-capsule,
   .filter-block {
     display: none;
-  }
-  .filters-bar-open {
-    flex: 1 1 0;
-    padding-inline: 12px;
   }
   /* L'interrupteur « Dispo » : vert comme le « Disponible » des cartes, son rond glisse. */
   .available-toggle {
@@ -578,28 +573,6 @@
     align-items: center;
     gap: 0.625rem;
   }
-  /* La marque et la série ont leur ligne, sous le bouton (24/12, demande de Mehdi). */
-  .filters-bar:has(> .filter-picker ~ .filter-picker) {
-    flex-wrap: wrap;
-  }
-  /* Le bouton et « Dispo » se partagent la première ligne. */
-  .filters-bar:has(> .filter-picker ~ .filter-picker) > .filters-bar-open {
-    flex-basis: 60%;
-  }
-  .filters-bar:has(> .filter-picker ~ .filter-picker) > .filter-picker {
-    flex-basis: calc(50% - 8px);
-  }
-  .filters-bar-count {
-    display: grid;
-    place-items: center;
-    min-width: 20px;
-    height: 20px;
-    margin-inline-start: auto;
-    border-radius: 99px;
-    background: var(--blue);
-    color: var(--on-brand);
-    font-size: 0.75rem;
-  }
   .filters-chips {
     display: flex;
     flex-wrap: wrap;
@@ -614,42 +587,6 @@
   @media (min-width: 640px) {
     .shop-filters > .filters-bar {
       display: none;
-    }
-    .filters-capsule .filter-group-head {
-      display: none;
-    }
-    .filters-capsule .segmented > button {
-      min-height: 38px;
-      font-size: 0.8125rem;
-    }
-    /* Deux lignes : l'état et le tri, puis les champs. */
-    .shop-filters > .filters-capsule {
-      display: grid;
-      grid-auto-flow: row;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-    .filters-capsule > .filter-group {
-      grid-column: span 6;
-      order: -1;
-    }
-    .filters-capsule > .filter-picker {
-      grid-column: span 3;
-    }
-    .filters-capsule > .available-toggle {
-      grid-column: span 6;
-      justify-self: end;
-    }
-    .filters-capsule:has(> .filter-picker ~ .filter-picker ~ .filter-picker) > .filter-picker {
-      grid-column: span 2;
-    }
-  }
-  @media (min-width: 768px) {
-    .filters-capsule:has(> .filter-group ~ .filter-group) > .filter-group {
-      grid-column: span 3;
-    }
-    /* Les types d'accessoires ont toute la largeur, le tri aussi : il est seul sur sa ligne. */
-    .filters-capsule:has(> .filter-group > [data-roomy]) > .filter-group {
-      grid-column: 1 / -1;
     }
   }
   /* L'usage d'un PC (24/12, question de Mehdi) : le premier choix, il en écarte plus de la moitié d'un geste. Il est toujours visible,
@@ -769,8 +706,6 @@
       padding: 6px;
       border-radius: 18px;
     }
-    /* Les quatre à la même hauteur (26/12, remarque de Mehdi) : le bouton des filtres, « Dispo », la marque et la série. */
-    .shop-panel .filters-bar > .filters-bar-open,
     .shop-panel .filters-bar > .available-toggle,
     .shop-panel .filters-bar > .filter-picker > .filter-trigger {
       min-height: 44px;
@@ -785,11 +720,6 @@
       padding-inline: 0.875rem;
       font-size: 0.8125rem;
     }
-    .filters-bar-count {
-      min-width: 18px;
-      height: 18px;
-      font-size: 0.6875rem;
-    }
     .shop-panel .filters-chips {
       gap: 6px;
       margin-bottom: 0.5rem;
@@ -802,16 +732,7 @@
   }
   /* Tant que la place est comptée, le nom du champ s'efface : « Tous les usages » dit déjà de quoi il parle. */
   @media (max-width: 1199px) {
-    .filters-capsule .filter-label {
-      display: none;
-    }
     /* Grisé, il dit juste son nom : la consigne serait coupée. */
-    .filters-capsule .filter-trigger:disabled .filter-long {
-      display: none;
-    }
-    .filters-capsule .filter-trigger:disabled .filter-short {
-      display: inline;
-    }
   }
 
   /* Les champs l'un sous l'autre, dans le bloc et dans la fenêtre du téléphone : le nom au-dessus de la valeur, en entier. */
@@ -957,7 +878,7 @@
       flex: 1 0 auto;
       max-height: 4.75rem;
     }
-    .shop-panel > .shop-filters > :is(.filters-capsule, .filters-chips) {
+    .shop-panel > .shop-filters > .filters-chips {
       display: none;
     }
     .shop-panel > .filters-always {
@@ -1473,28 +1394,25 @@
   }
 }
 
-/* Téléphone et tablette debout (27/12, captures de Mehdi) : le choix de la catégorie prend la largeur de sa ligne, en grand, et le
-   vide sous lui disparaît. */
+/* Téléphone et tablette debout (27/12, captures de Mehdi) : le choix de la catégorie, plus grand qu'avant sans remplir sa ligne, à la
+   hauteur du bouton retour, avec de l'air sous lui. */
 @media (max-width: 1023px), (orientation: portrait) {
   .shop-layout.shop-panel > .results-title {
-    margin-bottom: 0;
+    margin-bottom: 0.875rem;
     padding-bottom: 0;
-  }
-  .shop-layout.shop-panel > .results-title + * {
-    margin-top: 0.625rem;
   }
   .shop-layout.shop-panel > .results-title > h2 {
     display: flex;
   }
   .shop-layout.shop-panel .results-category {
-    width: 100%;
-    min-height: 3.25rem;
+    width: min(100%, 15rem);
+    min-height: 2.75rem;
     justify-content: center;
-    font-size: clamp(1.125rem, 6vw, 1.5rem);
+    font-size: clamp(1.0625rem, 5vw, 1.25rem);
   }
   .shop-layout.shop-panel .results-chevron {
-    width: 1.875rem;
-    height: 1.875rem;
+    width: 1.625rem;
+    height: 1.625rem;
   }
   /* Le bloc d'un modèle prend la hauteur qu'il lui faut (27/12, demande de Mehdi : « que tout respire », la longueur n'est pas un
      problème) : avant, les caractéristiques d'un PC ne laissaient que quelques dizaines de pixels aux photos Neuf et Occasion. Les
@@ -1554,4 +1472,234 @@
   .shop-panel .moment .device-duo:not([data-dots]) .card-photo {
     height: 13rem;
   }
+}
+
+/* Les cases du téléphone et de la tablette debout (27/12, demandes de Mehdi) : l'état sur sa ligne ; le tri et le budget dans un même cadre, la marque et la
+   série dans un autre, un mur entre les deux ; puis l'usage d'un PC avec « En stock uniquement ».
+   Chaque cadre se voit bien. */
+@media (max-width: 1023px), (orientation: portrait) {
+  /* La barre se voit aussi sur une tablette. */
+  .shop-panel .shop-filters > .filters-bar[data-fields] {
+    display: flex;
+  }
+  .shop-panel .filters-bar[data-fields] :is(.filter-group-head, .segmented-count, .filter-label) {
+    display: none;
+  }
+  .shop-panel .filters-bar[data-fields] > .filter-group {
+    flex: 1 0 100%;
+    order: -1;
+    min-width: 0;
+  }
+  /* Les sous-catégories d'un accessoire, tout en bas (27/12, demande de Mehdi). */
+  .shop-panel .filters-bar[data-fields] > .filter-group:has(> [data-roomy]) {
+    order: 1;
+  }
+  .shop-panel .filters-bar[data-fields] > .filter-picker > .filter-trigger {
+    height: 46px;
+    border: 1.5px solid var(--edge);
+    font-size: 0.8125rem;
+  }
+  /* Les noms courts, comme sur téléphone : « Marque », « Série ». */
+  .shop-panel .filters-bar[data-fields] .filter-long {
+    display: none;
+  }
+  .shop-panel .filters-bar[data-fields] .filter-short {
+    display: inline;
+  }
+  .shop-panel .filters-bar[data-fields] {
+    --edge: color-mix(in srgb, var(--blue) 65%, var(--surface));
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .shop-panel .filters-bar[data-fields] .segmented {
+    border: 1.5px solid var(--edge);
+  }
+  .shop-panel .filters-bar[data-fields] > .filter-pair {
+    display: flex;
+    flex: 1 0 100%;
+    min-width: 0;
+    border: 1.5px solid var(--edge);
+    border-radius: 15px;
+    background: var(--surface);
+  }
+  .shop-panel .filter-pair > .filter-picker {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .shop-panel .filter-pair > .filter-picker + .filter-picker {
+    border-inline-start: 1.5px solid var(--edge);
+  }
+  /* Le cadre est celui de la paire : la case n'a plus le sien. */
+  .shop-panel .filters-bar[data-fields] .filter-pair .filter-picker > .filter-trigger {
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0.8125rem;
+  }
+  /* L'usage d'un PC et « En stock uniquement » (27/12) : une ligne, deux moitiés égales. Sans usage, le bouton est à sa taille, au
+     milieu. */
+  .shop-panel .filters-bar[data-fields] > .available-toggle {
+    flex: 0 0 auto;
+    margin-inline: auto;
+    padding-inline: 1.25rem 1.5rem;
+  }
+  .shop-panel .filters-bar[data-fields] > :is(.usage-field, .usage-field ~ .available-toggle) {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-inline: 0;
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+  /* Tous les champs à la même hauteur, bordure comprise (27/12, demande de Mehdi). */
+  .shop-panel .filters-bar[data-fields] .segmented,
+  .shop-panel .filters-bar[data-fields] > .filter-pair,
+  .shop-panel .filters-bar[data-fields] > .usage-field,
+  .shop-panel .filters-bar[data-fields] > .available-toggle {
+    box-sizing: border-box;
+    height: 46px;
+    min-height: 46px;
+  }
+  .shop-panel .filters-bar[data-fields] .segmented {
+    align-items: stretch;
+  }
+  /* Le tri à la taille de ses voisins ; l'usage sans son mot « Usage », pour écrire sa valeur en entier. */
+  .shop-panel .filters-bar[data-fields] .filter-value {
+    font-size: 0.8125rem;
+  }
+  .shop-panel .filters-bar[data-fields] > .usage-field > span:nth-child(2) {
+    display: none;
+  }
+}
+/* Très petit téléphone : le budget choisi et sa croix, sans le billet. */
+@media (max-width: 359px) {
+  /* « En stock » seul prend peu : l'usage garde le reste de la ligne, pour s'écrire en entier. */
+  .shop-panel .filters-bar[data-fields] > .usage-field ~ .available-toggle {
+    flex: 0 0 auto;
+  }
+  .shop-panel .filters-bar[data-fields] .budget-trigger[data-active] svg {
+    display: none;
+  }
+  .shop-panel .filters-bar[data-fields] .budget-trigger[data-active] {
+    padding-inline-start: 10px;
+  }
+}
+
+/* Neuf en bleu, occasion en rouge, jusque dans le choix de l'état (27/12, demande de Mehdi) : le mot d'abord, puis la pilule. */
+.shop-panel .segmented > button[data-value="new"] {
+  color: var(--blue-ink);
+}
+.shop-panel .segmented > button[data-value="refurbished"] {
+  color: var(--red-ink);
+}
+.shop-panel .segmented > button[data-value="new"][aria-pressed="true"] {
+  background: var(--blue);
+  color: var(--on-brand);
+}
+.shop-panel .segmented > button[data-value="refurbished"][aria-pressed="true"] {
+  background: var(--red);
+  color: var(--on-red);
+}
+
+/* De l'air entre les filtres et le bloc des produits, sur téléphone et tablette debout (27/12, demande de Mehdi). */
+@media (max-width: 1023px), (orientation: portrait) {
+  .shop-panel .parade {
+    margin-top: 0.875rem;
+  }
+}
+
+/* L'en-tête d'un modèle sur téléphone et tablette debout (27/12, demandes de Mehdi) : la série au milieu, puis le logo collé au nom,
+   à sa taille. `--title` : la taille du nom, pour que logo et nom tiennent sur une ligne (`0.62` : la largeur d'une lettre, `1.15` :
+   la hauteur du logo, `0.5` : l'écart, le tout en tailles de ce texte). */
+@media (max-width: 1023px), (orientation: portrait) {
+  .shop-panel .moment-head[data-brand] {
+    --title: clamp(0.8125rem, calc(100cqw / (var(--chars) * 0.63 + 1.15 * var(--wide) + 0.5)), 1.625rem);
+    --mark: calc(var(--title) * 1.15);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    align-items: center;
+    column-gap: calc(var(--title) * 0.4);
+    row-gap: 0.375rem;
+    text-align: center;
+  }
+  .shop-panel .moment-head[data-brand] > .moment-series {
+    display: block;
+    order: -1;
+    flex-basis: 100%;
+    padding: 0;
+    border: 0;
+  }
+  .shop-panel .moment-head[data-brand] > .moment-name {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    font-size: var(--title);
+    white-space: nowrap;
+  }
+}
+/* Sa hauteur, sur téléphone : les boutons « Précédent » et « Suivant » se placent d'après elle. */
+@media (max-width: 767px) {
+  .shop-panel .parade.parade {
+    --head: 4.25rem;
+  }
+}
+
+/* Sur ordinateur, la catégorie tient dans sa colonne étroite, sur une ligne (27/12, capture de Mehdi : avec son icône, « PC
+   portables » passait à la ligne, par-dessus « Filtres et tri »). */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .shop-layout.shop-panel > .results-title {
+    gap: 0.5rem;
+  }
+  .shop-layout.shop-panel > .results-title .results-category {
+    gap: 0.375rem;
+    padding-inline: 0.75rem 0.375rem;
+    font-size: 1.0625rem;
+    white-space: nowrap;
+  }
+  .shop-layout.shop-panel > .results-title .results-category > svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+/* Une tablette debout a la largeur : les deux cadres côte à côte, et un texte à sa taille. */
+@media (min-width: 640px) and (max-width: 1023px), (min-width: 640px) and (orientation: portrait) {
+  .shop-panel .filters-bar[data-fields] > .filter-pair {
+    flex: 1 1 calc(50% - 8px);
+  }
+  .shop-panel .filters-bar[data-fields] :is(.segmented > button, .filter-pair .filter-picker > .filter-trigger, .filter-value, .usage-field, .available-toggle) {
+    font-size: 0.9375rem;
+  }
+  .shop-layout.shop-panel > .results-title .results-category {
+    width: min(100%, 19rem);
+    min-height: 3.25rem;
+    font-size: 1.5rem;
+  }
+}
+
+/* Chaque sous-catégorie d'un accessoire a sa case (27/12, demande de Mehdi) : le cadre commun disparaît. */
+.shop-panel .segmented[data-roomy],
+.shop-panel .filters-bar[data-fields] .segmented[data-roomy] {
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+.shop-panel .segmented[data-roomy] > button {
+  border: 1.5px solid color-mix(in srgb, var(--blue) 65%, var(--surface));
+  border-radius: 99px;
+}
+.shop-panel .segmented[data-roomy] > button[aria-pressed="true"] {
+  border-color: var(--blue);
+}
+.shop-panel .segmented[data-roomy] > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
 }

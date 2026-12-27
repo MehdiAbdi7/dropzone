@@ -9,17 +9,15 @@ import FilterPanel from "@/features/shop/FilterPanel";
 import FilterPicker from "@/features/shop/FilterPicker";
 import type { PickerOption } from "@/features/shop/filterOptions";
 import OrderFilter from "@/features/shop/OrderFilter";
-import { countLabel } from "@/features/shop/results";
+import OrderPicker from "@/features/shop/OrderPicker";
 import SegmentedFilter from "@/features/shop/SegmentedFilter";
 import UsagePicker from "@/features/shop/UsagePicker";
-import type { Category } from "@/types/api";
 
 // Aucun choix, dans un sélecteur dont chaque valeur a son bouton.
 const ALL = "all";
 
 // Les filtres d'une catégorie d'appareils : l'usage (PC), l'état, le budget, la marque, sa série et le tri.
 export default function DeviceFilters({
-  category,
   devices,
   search,
   found,
@@ -28,7 +26,6 @@ export default function DeviceFilters({
   onChange,
   onClear,
 }: {
-  category: Category;
   devices: FoundDevice[];
   search: Search;
   // Combien d'appareils répondent.
@@ -59,43 +56,45 @@ export default function DeviceFilters({
   const usageField = hasUsages(devices) ? (
     <UsagePicker value={usage} usages={usages} count={(wanted) => findDevices(devices, { ...search, brand: null, series: null, usage: wanted }).length} onPick={(next) => onChange({ usage: next })} />
   ) : null;
+  const stateField = (
+    <SegmentedFilter
+      label="État"
+      name="Neuf scellé ou occasion"
+      value={condition ?? ALL}
+      // Un état sans aucun résultat ne se choisit pas : il mènerait à une page vide.
+      options={[{ value: ALL, label: "Tous les états" }, ...(["new", "refurbished"] as const).map((state) => ({ value: state, label: CONDITION_LABELS[state], disabled: state !== condition && !hasCondition(devices, search, state) }))]}
+      onChange={(next) => onChange({ condition: next === ALL ? null : next })}
+      onRemove={condition ? () => onChange({ condition: null }) : undefined}
+    />
+  );
+  const budgetField = <BudgetPicker value={budget} count={(next) => countDevices(devices, { ...search, budget: next })} clearable onApply={(next) => onChange({ budget: next })} />;
   return (
     <FilterPanel
       applied={applied.map(({ label, without }) => ({ label, budget: "budget" in without, remove: () => onChange(without) }))}
-      title="État, tri et budget"
       toggle={<AvailableToggle on={search.available ?? true} onChange={(available) => onChange({ available })} />}
-      outside={
+      // Sur téléphone, une case par filtre (27/12, demande de Mehdi). Le tri y est une liste : ses quatre ou cinq noms ne tiennent pas
+      // côte à côte sur un petit écran.
+      fields={
         <>
-          {brandField}
-          {seriesField}
+          {stateField}
+          <div className="filter-pair">
+            <OrderPicker order={order} orders={orders} onChange={(next) => onChange({ order: next })} />
+            {budgetField}
+          </div>
+          <div className="filter-pair">
+            {brandField}
+            {seriesField}
+          </div>
         </>
       }
       always={usageField}
-      action={`Voir ${countLabel(category.kind, found)}`}
       onClear={applied.length > 0 ? onClear : null}
     >
-      {(inWindow) => (
-        <>
-          <SegmentedFilter
-            label="État"
-            name="Neuf scellé ou occasion"
-            value={condition ?? ALL}
-            // Un état sans aucun résultat ne se choisit pas : il mènerait à une page vide.
-            options={[{ value: ALL, label: "Les deux" }, ...(["new", "refurbished"] as const).map((state) => ({ value: state, label: CONDITION_LABELS[state], disabled: state !== condition && !hasCondition(devices, search, state) }))]}
-            onChange={(next) => onChange({ condition: next === ALL ? null : next })}
-            onRemove={condition ? () => onChange({ condition: null }) : undefined}
-          />
-          <BudgetPicker value={budget} count={(next) => countDevices(devices, { ...search, budget: next })} clearable onApply={(next) => onChange({ budget: next })} />
-          {/* Sur téléphone, la marque et la série restent dehors, à côté du bouton. */}
-          {inWindow ? null : (
-            <>
-              {brandField}
-              {seriesField}
-            </>
-          )}
-          <OrderFilter order={order} found={found} orders={orders} onChange={(next) => onChange({ order: next })} />
-        </>
-      )}
+      {stateField}
+      {budgetField}
+      {brandField}
+      {seriesField}
+      <OrderFilter order={order} found={found} orders={orders} onChange={(next) => onChange({ order: next })} />
     </FilterPanel>
   );
 }
