@@ -24,12 +24,12 @@ async function main() {
     orderBy: { id: "asc" },
   });
 
-  // 1. On calcule tout, sans rien ecrire. 2. Avec --apply, on envoie les mises a jour en un seul lot : un lot (tableau) est
-  // atomique comme une transaction, mais n'a pas le delai de 5 s des transactions interactives, trop court vers Neon (P2028).
+  // 1. On calcule tout, sans rien ecrire. 2. Avec --apply, on ecrit dans une seule transaction, avec un delai de 2 minutes : les
+  // 5 s par defaut sont trop courtes vers Neon, meme pour un lot (P2028, 27/12).
   let linesAdded = 0;
   const untouched: string[] = [];
   const tooLong: string[] = [];
-  const updates: ReturnType<typeof prisma.product.update>[] = [];
+  const updates: { id: number; specs: Record<string, string> }[] = [];
   for (const product of products) {
     const sheet = product.deviceModel ? sheets.get(product.deviceModel.name) : undefined;
     if (!sheet) {
@@ -46,12 +46,17 @@ async function main() {
       tooLong.push(product.name);
       continue;
     }
-    updates.push(prisma.product.update({ where: { id: product.id }, data: { specs: next } }));
+    updates.push({ id: product.id, specs: next });
     linesAdded += added.length;
   }
   const updated = updates.length;
   if (apply) {
-    await prisma.$transaction(updates);
+    await prisma.$transaction(
+      async (tx) => {
+        for (const { id, specs } of updates) await tx.product.update({ where: { id }, data: { specs } });
+      },
+      { timeout: 120_000 },
+    );
   }
 
   console.log(`${apply ? "ECRIT" : "ESSAI A BLANC (rien n'est ecrit)"} : ${updated} PC completes, ${linesAdded} lignes ajoutees`);

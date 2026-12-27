@@ -19,7 +19,7 @@ async function main() {
   });
 
   const rows: string[][] = [];
-  const updates: ReturnType<typeof prisma.productVariant.update>[] = [];
+  const updates: { id: number; usage: string }[] = [];
   const missing: string[] = [];
   let kept = 0;
   for (const variant of variants) {
@@ -39,7 +39,7 @@ async function main() {
       if (!tier) missing.push(`${variant.product.name} (${variant.reference}) : ${usage}`);
     }
     rows.push([variant.product.name, variant.reference ?? "", config.cpu ?? "?", config.ram ?? "?", config.gpu ?? "intégrée", ...[proposed.map(({ usage, tier }) => `${usage} : ${tier ?? "à choisir"}`).join(" · ")]]);
-    if (value) updates.push(prisma.productVariant.update({ where: { id: variant.id }, data: { usage: value } }));
+    if (value) updates.push({ id: variant.id, usage: value });
   }
 
   const head = ["PC", "Référence", "Processeur", "RAM", "Carte graphique", "Gammes proposées"];
@@ -49,7 +49,13 @@ async function main() {
     for (const row of rows) console.log(row.join(" | "));
   }
   if (apply) {
-    await prisma.$transaction(updates);
+    // Délai de 2 minutes : les 5 s par défaut sont trop courtes vers Neon (P2028).
+    await prisma.$transaction(
+      async (tx) => {
+        for (const { id, usage } of updates) await tx.productVariant.update({ where: { id }, data: { usage } });
+      },
+      { timeout: 120_000 },
+    );
   }
   console.log(`${apply ? "ÉCRIT" : "ESSAI À BLANC (rien n'est écrit)"} : ${updates.length} configurations, ${kept} déjà réglées, ${missing.length} usages sans proposition`);
   if (missing.length > 0) console.log(missing.join("\n"));
