@@ -34,7 +34,7 @@ export default function NewCard({
   const rows = [...color, ...own, ...withoutRows(specs, own)];
   const technical = technicalSheet(rows, kind);
   const tabs = [
-    ...(rows.length > 0 && (technical.keys?.length || technical.groups.length) ? [{ label: "Fiche technique", content: <FactSheet {...technical} /> }] : []),
+    ...(rows.length > 0 && (technical.keys?.length || technical.groups.length) ? [{ label: "Fiche technique", content: <FactSheet {...technical} plain /> }] : []),
     ...performanceTab(rows, variant.runs),
     // Un neuf n'a pas d'état à raconter : sa garantie va avec la livraison.
     { label: "Garantie et livraison", content: (

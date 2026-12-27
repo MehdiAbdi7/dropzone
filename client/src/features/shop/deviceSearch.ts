@@ -11,7 +11,7 @@ import { OTHERS, type PickerOption } from "./filterOptions";
 import type { JourneyCondition } from "./journey";
 import { STATE_STEPS } from "./links";
 import { tierOf } from "./modelTier";
-import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf, ORDERS, type Orders, RANGE_ORDERS } from "./results";
+import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf, ORDERS, type Orders, RANGE_ORDERS, RANGE_SECOND } from "./results";
 import { matchesUsage, pickedUsages, USAGE_TIERS, usageFrom, type UsageGroup, usageGroups, usageSlug, usageText, variantUsage } from "./usage";
 
 // Partout, `null` : le client n'a rien choisi. Sans état choisi, on voit le neuf et l'occasion ensemble.
@@ -22,10 +22,13 @@ export const NO_NEED: Need = { condition: null, usage: null, budget: null, serie
 // `allColors` : sa carte n'a pas de ronds, elle montre toutes ses couleurs ensemble (PC et tablettes).
 // `seriesRank` : la place de sa série dans le tri par gamme.
 export type FoundDevice = SeriesDevice & { brand: string; series: string | null; allColors?: boolean; seriesRank?: number };
-// Le tri par gamme n'existe qu'avec un usage ou une marque choisis (27/12, demandes de Mehdi) : sans l'un ni l'autre, on part du prix
-// décroissant.
-export const ordersOf = (devices: Pick<FoundDevice, "brand" | "seriesRank">[], brand: string | null, usage: string | null): Orders =>
-  usage || devices.some((device) => device.brand === brand && device.seriesRank !== undefined) ? RANGE_ORDERS : ORDERS;
+// Le tri proposé, le premier étant celui de départ (27/12, demandes de Mehdi). Sans usage ni marque : le prix décroissant, sans tri par
+// gamme. Un usage sans gamme : le prix décroissant aussi, le tri par gamme à côté. Un usage avec sa gamme, ou une marque seule : par
+// gamme d'office.
+export function ordersOf(devices: Pick<FoundDevice, "brand" | "seriesRank">[], brand: string | null, usage: string | null): Orders {
+  if (usage) return usage.includes(".") ? RANGE_ORDERS : RANGE_SECOND;
+  return devices.some((device) => device.brand === brand && device.seriesRank !== undefined) ? RANGE_ORDERS : ORDERS;
+}
 // L'usage, l'état et le prix le plus proche se jugent toutes marques ensemble : la marque et sa série affinent, elles passent après.
 const EVERY_BRAND = { brand: null, series: null };
 // Un appareil qui répond : `offers` n'a plus que ses offres dans cet état et ce budget, `stock` les a toutes ; `budget` dit lesquelles

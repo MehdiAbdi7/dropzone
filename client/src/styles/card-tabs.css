@@ -1068,3 +1068,49 @@
     grid-template-rows: auto;
   }
 }
+
+/* Tablette debout (27/12) : cinq cases sur une ligne débordaient et l'écran était coupé. Deux par deux, comme sur téléphone
+   (demande de Mehdi), la dernière au milieu. */
+@media (min-width: 640px) and (orientation: portrait) {
+  .fact-sheet .fact-keys.fact-keys:has(> :nth-child(4)) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .fact-sheet .fact-keys.fact-keys:has(> :nth-child(4)) > div {
+    flex: 0 0 50%;
+    min-width: 0;
+  }
+  .fact-sheet .fact-keys.fact-keys:has(> :nth-child(4)) > div:nth-child(2n + 1) {
+    border-inline-start: 0;
+  }
+  .fact-sheet .fact-keys.fact-keys:has(> :nth-child(4)) dd {
+    white-space: normal;
+  }
+}
+
+/* La fiche technique en lignes (27/12) : icône, nom, valeur, au milieu. */
+.fact-lines {
+  display: grid;
+  gap: 8px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+.fact-lines dt,
+.fact-lines dd {
+  display: inline;
+}
+.fact-lines dt {
+  color: var(--ink-muted);
+}
+.fact-lines dt svg {
+  display: inline-block;
+  margin-inline-end: 6px;
+  vertical-align: -3px;
+  color: var(--blue-ink);
+}
+.fact-lines dd {
+  font-weight: 700;
+}

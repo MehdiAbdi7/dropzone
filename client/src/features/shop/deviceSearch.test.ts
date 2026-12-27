@@ -299,18 +299,20 @@ describe("le tri par gamme, au départ d'une marque", () => {
     // La série la mieux placée a le bronze : la gamme passe avant la série.
     const hp: BrandSeries[] = [{ ...groups[0], series: [series("Omen", [pc("Bronze", "entrée de gamme")]), series("Victus", [pc("Or", "haut de gamme"), pc("Argent", "milieu de gamme")])] }];
     const pcs = allDevices(hp, [], "laptop");
-    expect(names(findDevices(pcs, { ...apple, usage: "gaming" }))).toEqual(["Or", "Argent", "Bronze"]);
+    expect(names(findDevices(pcs, { ...apple, usage: "gaming", order: "range" }))).toEqual(["Or", "Argent", "Bronze"]);
     // Sans or dans ce qui répond, l'argent ouvre la liste.
-    expect(names(findDevices(pcs.filter((one) => one.name !== "Or"), { ...apple, usage: "gaming" }))).toEqual(["Argent", "Bronze"]);
+    expect(names(findDevices(pcs.filter((one) => one.name !== "Or"), { ...apple, usage: "gaming", order: "range" }))).toEqual(["Argent", "Bronze"]);
   });
 
-  it("un usage choisi met « Par gamme » d'office, même sans marque, et à gamme égale le plus cher d'abord", () => {
+  it("un usage sans gamme part du prix décroissant, « Par gamme » à côté ; à gamme égale le plus cher d'abord", () => {
     const pc = (name: string, price: number) => device(name, "Gaming", { ...used(price), usage: "Gaming : milieu de gamme" });
     const hp: BrandSeries[] = [{ ...groups[0], series: [series("Omen", [pc("Petit", 90)]), series("Victus", [pc("Grand", 300)])] }];
     const pcs = allDevices(hp, [], "laptop");
-    expect(ordersOf(pcs, null, "gaming")[0].value).toBe("range");
-    expect(names(findDevices(pcs, { ...none, usage: "gaming" }))).toEqual(["Grand", "Petit"]);
-    expect(names(findDevices(pcs, { ...apple, usage: "gaming" }))).toEqual(["Grand", "Petit"]);
+    expect(ordersOf(pcs, null, "gaming").map(({ value }) => value).slice(0, 2)).toEqual(["price-desc", "range"]);
+    expect(ordersOf(pcs, "hp", "gaming")[0].value).toBe("price-desc");
+    expect(ordersOf(pcs, null, "gaming.milieu")[0].value).toBe("range");
+    expect(names(findDevices(pcs, { ...none, usage: "gaming", order: "range" }))).toEqual(["Grand", "Petit"]);
+    expect(names(findDevices(pcs, { ...apple, usage: "gaming", order: "range" }))).toEqual(["Grand", "Petit"]);
     // Choisir un usage remet ce tri, même après en avoir choisi un autre.
     expect(changeSearch({ ...none, order: "name" }, { usage: "gaming" }).order).toBeNull();
   });

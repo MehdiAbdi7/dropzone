@@ -133,7 +133,7 @@ export default function JourneyBar({
     <nav ref={navRef} aria-label="Parcours d'achat" className="journey neon-deco journey-poster">
       {back && headerSlot
         ? createPortal(
-            <Link href={back} className="icon-btn border border-line lg:hidden" aria-label="Retour">
+            <Link href={back} className="icon-btn bg-blue text-white shadow-none lg:hidden" aria-label="Retour">
               <ChevronRightIcon size={26} className="rotate-180" />
             </Link>,
             headerSlot,
