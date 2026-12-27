@@ -5,25 +5,23 @@ import BrandLogo from "@/components/ui/BrandLogo";
 import BrandName from "@/components/ui/BrandName";
 import Field from "@/components/ui/Field";
 import ProductImage from "@/components/ui/ProductImage";
-import { useModelColorsQuery } from "@/features/admin/api/colorsApi";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
 import { useCreateModelMutation, useModelsQuery, type DeviceModel } from "@/features/admin/api/catalogApi";
+import BrandField from "./BrandField";
+import { bySeries } from "./seriesGroups";
 
 const MAX_SHOWN = 12;
 
-// La carte d'un modèle : sa photo (celle d'une de ses couleurs, quand le magasin l'a mise), son nom.
+// La carte d'un modèle : la photo principale de sa fiche (la même que dans la Boutique), sinon le logo de sa marque.
 function ModelCard({ model, selected, onChoose }: { model: DeviceModel; selected: boolean; onChoose: () => void }) {
-  const { data } = useModelColorsQuery(model.id);
-  const photo = data?.colors.find((color) => color.photoUrl)?.photoUrl;
   return (
     <button type="button" className="model-card" aria-pressed={selected} onClick={onChoose}>
       <span className="model-card-photo">
-        {photo ? <ProductImage offline src={photo} alt="" sizes="140px" className="p-0" /> : <BrandLogo name={model.brand} size={32} />}
+        {model.image ? <ProductImage offline src={model.image} alt="" sizes="140px" className="p-0" /> : <BrandLogo name={model.brand} size={32} />}
       </span>
-      <span>
-        {model.name.startsWith(model.brand) ? model.name : `${model.brand} ${model.name}`}
-      </span>
+      <span>{model.name.startsWith(model.brand) ? model.name : `${model.brand} ${model.name}`}</span>
+      {model.productId ? <span className="text-xs font-medium text-ink-muted">Déjà une fiche</span> : null}
     </button>
   );
 }
@@ -49,6 +47,7 @@ export default function ModelPicker({
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [brand, setBrand] = useState("");
+  const [newBrand, setNewBrand] = useState(false);
   const [name, setName] = useState("");
   // L'année de sortie, obligatoire : elle range le modèle dans la Boutique.
   const [year, setYear] = useState("");
@@ -61,7 +60,15 @@ export default function ModelPicker({
   const found = ofKind.filter(
     (model) => (maker === null || model.brand === maker) && words.every((word) => `${model.brand} ${model.name}`.toLowerCase().includes(word)),
   );
-  const matches = browse ? [...found].sort((a, b) => (b.releaseYear ?? 0) - (a.releaseYear ?? 0)) : found;
+  // En cartes : les modèles n'apparaissent qu'avec une marque touchée ou une recherche, alors tous, rangés par série.
+  const listing = browse && (maker !== null || words.length > 0);
+  const brands = [...new Set(ofKind.map((model) => model.brand))];
+  // Le formulaire d'ajout s'ouvre sur la marque qu'on regardait, ou sur « Nouvelle marque ».
+  const openAdd = (name: string, typing: boolean) => {
+    setBrand(name);
+    setNewBrand(typing);
+    setAdding(true);
+  };
   const choose = (model: DeviceModel) => {
     onChange(model);
     setSearch("");
@@ -73,6 +80,7 @@ export default function ModelPicker({
       onChange(model);
       setAdding(false);
       setBrand("");
+      setNewBrand(false);
       setName("");
       setYear("");
     } catch {
@@ -103,22 +111,40 @@ export default function ModelPicker({
       {browse ? (
         <>
           <div role="group" aria-label="Marque" className="flex flex-wrap gap-2">
-            {[null, ...new Set(ofKind.map((model) => model.brand))].map((name) => (
-              <button key={name ?? "toutes"} type="button" className="chip" aria-pressed={maker === name} onClick={() => setMaker(name)}>
-                {name ? <BrandName name={name} /> : "Toutes"}
+            {brands.map((name) => (
+              <button key={name} type="button" className="chip" aria-pressed={maker === name} onClick={() => setMaker(maker === name ? null : name)}>
+                <BrandName name={name} />
               </button>
             ))}
+            <button type="button" className="chip add-new" onClick={() => openAdd("", true)}>
+              + Nouvelle marque
+            </button>
           </div>
-          <div className="model-cards">
-            {matches.slice(0, MAX_SHOWN).map((model) => (
-              <ModelCard key={model.id} model={model} selected={model.id === value} onChoose={() => choose(model)} />
-            ))}
-          </div>
+          {/* Le « + » avant les modèles : on voit tout de suite qu'on peut en créer un. */}
+          <button type="button" className="chip add-new self-start" onClick={() => openAdd(maker ?? "", brands.length === 0)}>
+            + Nouveau modèle
+          </button>
+          {listing ? (
+            bySeries(found).map((group) => (
+              <section key={group.name} className="space-y-2">
+                <h3 className="text-sm font-bold text-blue-ink">
+                  {group.name} <span className="font-medium text-ink-muted">· {group.models.length}</span>
+                </h3>
+                <div className="model-cards">
+                  {group.models.map((model) => (
+                    <ModelCard key={model.id} model={model} selected={model.id === value} onChoose={() => choose(model)} />
+                  ))}
+                </div>
+              </section>
+            ))
+          ) : (
+            <p className="text-sm text-ink-muted">Touche une marque pour voir ses modèles, ou tape son nom dans la recherche.</p>
+          )}
         </>
       ) : words.length > 0 ? (
         /* Rien tant qu'on ne tape pas (06/11) : la liste complète chargeait la fenêtre. */
         <div className="flex flex-wrap gap-2 rounded-lg border border-line p-2">
-          {matches.slice(0, MAX_SHOWN).map((model) => (
+          {found.slice(0, MAX_SHOWN).map((model) => (
             <button key={model.id} type="button" className="chip" aria-pressed={model.id === value} onClick={() => choose(model)}>
               <BrandName name={model.brand} /> {model.name}
             </button>
@@ -127,18 +153,26 @@ export default function ModelPicker({
       ) : (
         <p className="text-xs text-ink-muted">{ofKind.length} modèles : tapez quelques lettres pour les trouver.</p>
       )}
-      {(browse || words.length > 0) && matches.length > MAX_SHOWN ? (
-        <p className="text-xs text-ink-muted">{matches.length - MAX_SHOWN} autres modèles : précisez la recherche.</p>
+      {!browse && words.length > 0 && found.length > MAX_SHOWN ? (
+        <p className="text-xs text-ink-muted">{found.length - MAX_SHOWN} autres modèles : précisez la recherche.</p>
       ) : null}
-      {(browse || words.length > 0) && matches.length === 0 ? <p className="text-sm text-ink-muted">Aucun modèle trouvé.</p> : null}
+      {(listing || (!browse && words.length > 0)) && found.length === 0 ? <p className="text-sm text-ink-muted">Aucun modèle trouvé.</p> : null}
 
       {adding ? (
-        <div className="grid gap-3 rounded-lg border border-line p-3 sm:grid-cols-[1fr_2fr_7rem_auto] sm:items-end">
-          <Field id="new-brand" label="Marque">
-            <input id="new-brand" className="input" value={brand} onChange={(event) => setBrand(event.target.value)} />
-          </Field>
+        <div className="grid gap-3 rounded-lg border border-line p-3 sm:grid-cols-[1fr_7rem_auto] sm:items-end">
+          <div className="sm:col-span-3">
+            <BrandField
+              brands={brands}
+              value={brand}
+              typing={newBrand}
+              onChange={(name, typing) => {
+                setBrand(name);
+                setNewBrand(typing);
+              }}
+            />
+          </div>
           <Field id="new-name" label="Nom du modèle">
-            <input id="new-name" className="input" value={name} onChange={(event) => setName(event.target.value)} />
+            <input id="new-name" className="input" autoFocus={!newBrand} value={name} onChange={(event) => setName(event.target.value)} />
           </Field>
           <Field id="new-year" label="Année de sortie">
             <input
@@ -158,11 +192,11 @@ export default function ModelPicker({
           >
             Ajouter
           </button>
-          {error ? <p className="field-error sm:col-span-4">{errorMessage(error)}</p> : null}
+          {error ? <p className="field-error sm:col-span-3">{errorMessage(error)}</p> : null}
         </div>
-      ) : (
-        <button type="button" className="text-sm font-semibold text-blue-ink underline" onClick={() => setAdding(true)}>
-          Le modèle n&apos;est pas dans la liste ? L&apos;ajouter
+      ) : browse ? null : (
+        <button type="button" className="chip add-new" onClick={() => openAdd("", brands.length === 0)}>
+          + Nouveau modèle
         </button>
       )}
     </div>

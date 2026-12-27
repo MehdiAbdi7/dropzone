@@ -37,6 +37,10 @@ export type DeviceModel = {
   // L'année de sortie : la Boutique range les modèles du plus récent au plus ancien.
   releaseYear: number | null;
   usage: number;
+  // La photo principale de sa fiche ; absente tant que l'API en ligne est plus ancienne que le site.
+  image?: string | null;
+  // Sa fiche, s'il en a une (27/12).
+  productId?: number | null;
   // Les couleurs officielles du modèle (pastilles de l'affiche, choix de la Couleur d'une variante).
   colors: string[];
   // Le nom de sa série (05/12) ; absent tant que l'API en ligne est plus ancienne que le site.
