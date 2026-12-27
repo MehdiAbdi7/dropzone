@@ -165,6 +165,14 @@ export default function NotchNav({
     frameRef.current = requestAnimationFrame(step);
   }, [target, size, count]);
 
+  // Le disque et l'icône choisie flottent ensemble : une animation commence quand son élément la reçoit, l'icône serait
+  // donc à contretemps. On leur donne à toutes le même départ, celui de la page.
+  useEffect(() => {
+    barRef.current?.getAnimations({ subtree: true }).forEach((animation) => {
+      if ("animationName" in animation && animation.animationName === "bottom-nav-float") animation.startTime = 0;
+    });
+  }, [target]);
+
   // La barre disparaît (autre page, autre rôle) : on arrête le calcul.
   useEffect(
     () => () => {

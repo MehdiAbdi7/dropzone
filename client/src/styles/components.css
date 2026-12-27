@@ -817,13 +817,14 @@
       inset 0 2px 0 rgb(255 255 255 / 0.22);
     animation: bottom-nav-float 3.2s ease-in-out infinite;
   }
+  /* `translate`, pas `transform` : il s'ajoute à la montée de l'icône dans le disque au lieu de la remplacer. */
   @keyframes bottom-nav-float {
     0%,
     100% {
-      transform: translateY(0);
+      translate: 0 0;
     }
     50% {
-      transform: translateY(-3px);
+      translate: 0 -3px;
     }
   }
   .bottom-nav__item {
@@ -869,6 +870,8 @@
   /* L'icône est au milieu du bouton (34 px du haut) ; le centre du disque est à 10 px : elle monte de 24 px. */
   .bottom-nav__item[data-on="true"] .bottom-nav__icon {
     transform: translateY(-1.5rem);
+    /* Elle flotte avec le disque (27/12, remarque de Mehdi) ; NotchNav cale les deux sur le même départ. */
+    animation: bottom-nav-float 3.2s ease-in-out infinite;
   }
   /* Avec les noms (la barre du site, 02/12) : l'icône au repos remonte un peu, le nom se pose en bas du bouton. L'icône
      choisie monte dans le disque comme avant (centre à 10 px) ; son nom reste en bas, sous l'encoche. */
