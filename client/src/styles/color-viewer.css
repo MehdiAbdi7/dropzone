@@ -346,13 +346,16 @@
     text-align: center;
     pointer-events: none;
   }
-  /* Sur la page d'un appareil, le nombre est sous le rond, au milieu (27/12) : en haut à droite, il tirait la rangée d'un
-     côté et les ronds paraissaient décentrés sous le téléphone. */
+  /* Sur la page d'un appareil, une petite pastille au coin du rond, en haut à droite (27/12, captures de Mehdi : au milieu,
+     dessous comme dessus, elle avait l'air posée à côté). Le liseré la détache de la couleur. */
   .viewer .viewer-dot-count {
-    top: auto;
-    bottom: -11px;
-    right: 50%;
-    translate: 50% 0;
+    top: -7px;
+    right: -7px;
+    min-width: 16px;
+    height: 16px;
+    box-shadow: 0 0 0 2px var(--surface);
+    font-size: 0.625rem;
+    line-height: 16px;
   }
   /* Sur téléphone le nom de la couleur est juste au-dessus : la pastille ne doit pas le toucher. */
   @media (max-width: 767px) {
