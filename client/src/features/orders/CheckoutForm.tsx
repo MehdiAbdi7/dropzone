@@ -3,11 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import Field from "@/components/ui/Field";
-import { StoreIcon, TruckIcon } from "@/components/ui/icons";
+import { CallIcon, GlobeIcon, HomeIcon, PackageIcon, RouteIcon, StoreIcon, TruckIcon, UserIcon } from "@/components/ui/icons";
 import { clearCart, setFulfillment } from "@/features/cart/cartSlice";
 import CartSummary from "@/features/cart/CartSummary";
 import { WILAYAS } from "@/config/wilayas";
@@ -19,7 +19,7 @@ import type { User } from "@/types/api";
 import { useCartPreview } from "@/features/cart/useCartPreview";
 import { checkoutBody } from "./checkoutBody";
 import CheckoutDock from "./CheckoutDock";
-import { CheckoutBlock, ChoiceTile } from "./CheckoutLayout";
+import { CheckoutPart, ChoiceTile, WithIcon } from "./CheckoutLayout";
 import CheckoutRecap from "./CheckoutRecap";
 import { useCreateOrderMutation, useOnlineOrdersQuery, useReservationOfferQuery } from "./ordersApi";
 import { saveLastOrder } from "./lastOrder";
@@ -65,7 +65,9 @@ export default function CheckoutForm({ user }: { user: User | null }) {
   // La pause des commandes (09/12) : relue chaque minute, pour qu'une page restée ouverte le sache. Le serveur la refuse de toute façon.
   const { data: online } = useOnlineOrdersQuery(undefined, { pollingInterval: 60_000 });
   const paused = online?.paused === true;
-  const validation = useRef<HTMLElement>(null);
+  const validation = useRef<HTMLDivElement>(null);
+  // La remarque est rare : son champ ne prend la place que si le client la demande.
+  const [noteOpen, setNoteOpen] = useState(false);
 
   // Loi 18-05, art. 12 : aucune case cochée d'avance, aucune wilaya choisie d'avance.
   // Un client connecté retrouve seulement ses propres informations.
@@ -167,69 +169,76 @@ export default function CheckoutForm({ user }: { user: User | null }) {
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="checkout-form grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8"
+      className="checkout-form grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-5"
     >
-      {/* Sur téléphone : le résumé replié, les trois blocs, puis le total. `order` les range ; sur ordinateur, les blocs
-          sont à gauche et le récapitulatif avec le total restent collés à droite. */}
-      <div className="order-2 min-w-0 space-y-4 lg:order-none lg:space-y-6">
-        <CheckoutBlock number={1} id="reception" title="Réception">
+      {/* Sur téléphone : le résumé replié, le formulaire, puis le total. `order` les range ; sur ordinateur, le formulaire
+          est à gauche, le récapitulatif et le total dans un seul bloc à droite. */}
+      <div className="glass-panel neon-deco order-2 min-w-0 divide-y divide-line p-4 lg:order-none lg:p-5">
+        <CheckoutPart id="reception" title="Comment la recevoir ?" icon={<PackageIcon size={16} />}>
           <fieldset>
-            <legend className="mb-3 text-sm text-ink-muted">Comment recevoir votre commande ?</legend>
-            <div className="grid grid-cols-2 gap-3">
-              <ChoiceTile checked={fulfillment === "delivery"} title="Livraison" text="Payée à la réception." icon={<TruckIcon size={24} />}>
+            <legend className="sr-only">Comment recevoir votre commande ?</legend>
+            <div className="grid gap-2 min-[26rem]:grid-cols-2">
+              <ChoiceTile checked={fulfillment === "delivery"} title="Livraison" text="Payée à la réception." icon={<TruckIcon size={22} />}>
                 <input type="radio" value="delivery" {...register("fulfillment")} />
               </ChoiceTile>
-              <ChoiceTile
-                checked={fulfillment === "pickup"}
-                title="Réservation au magasin"
-                text="Avance demandée, le reste au magasin."
-                icon={<StoreIcon size={24} />}
-              >
+              <ChoiceTile checked={fulfillment === "pickup"} title="Au magasin" text="Avec une avance." icon={<StoreIcon size={22} />}>
                 <input type="radio" value="pickup" {...register("fulfillment")} />
               </ChoiceTile>
             </div>
           </fieldset>
-        </CheckoutBlock>
+        </CheckoutPart>
 
-        <CheckoutBlock number={2} id="contact" title="Vos coordonnées">
-          <div className="grid items-start gap-4 sm:grid-cols-2">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] items-start gap-4 sm:col-span-2">
+        <CheckoutPart id="contact" title="Qui reçoit ?" icon={<UserIcon size={16} />}>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] items-start gap-2.5">
             <Field id="firstName" label="Prénom" error={errors.firstName?.message}>
-              <input {...register("firstName")} {...fieldProps("firstName")} className="input" autoComplete="given-name" placeholder="Amine" />
+              <WithIcon icon={<UserIcon size={18} />}>
+                <input {...register("firstName")} {...fieldProps("firstName")} className="input" autoComplete="given-name" placeholder="Amine" />
+              </WithIcon>
             </Field>
             <Field id="lastName" label="Nom" error={errors.lastName?.message}>
-              <input {...register("lastName")} {...fieldProps("lastName")} className="input" autoComplete="family-name" placeholder="Benali" />
+              <WithIcon icon={<UserIcon size={18} />}>
+                <input {...register("lastName")} {...fieldProps("lastName")} className="input" autoComplete="family-name" placeholder="Benali" />
+              </WithIcon>
             </Field>
-            </div>
-            <Field
-              id="phone"
-              label="Téléphone"
-              error={errors.phone?.message}
-              hint={fulfillment === "delivery" ? "Le magasin vous appelle pour confirmer." : "Le magasin vous appelle pour confirmer."}
-            >
-              <input {...register("phone")} {...fieldProps("phone")} className="input" type="tel" autoComplete="tel" inputMode="tel" placeholder="0555 12 34 56" />
+            <Field id="phone" label="Téléphone" error={errors.phone?.message}>
+              <WithIcon icon={<CallIcon size={18} />}>
+                <input {...register("phone")} {...fieldProps("phone")} className="input" type="tel" autoComplete="tel" inputMode="tel" placeholder="0555 12 34 56" />
+              </WithIcon>
             </Field>
           </div>
+          <p className="field-hint">Le magasin vous appelle pour confirmer.</p>
+        </CheckoutPart>
 
+        <CheckoutPart
+          id="destination"
+          title={fulfillment === "delivery" ? "Où livrer ?" : "La réservation"}
+          icon={fulfillment === "delivery" ? <TruckIcon size={16} /> : <StoreIcon size={16} />}
+        >
           {fulfillment === "delivery" ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="wilaya" label="Wilaya" error={errors.wilaya?.message}>
-                  <select {...register("wilaya")} {...fieldProps("wilaya")} className="input">
-                    <option value="">Choisir…</option>
-                    {WILAYAS.map((wilaya, index) => (
-                      <option key={wilaya} value={wilaya}>
-                        {String(index + 1).padStart(2, "0")} {wilaya}
-                      </option>
-                    ))}
-                  </select>
+                  <WithIcon icon={<GlobeIcon size={18} />}>
+                    <select {...register("wilaya")} {...fieldProps("wilaya")} className="input">
+                      <option value="">Choisir…</option>
+                      {WILAYAS.map((wilaya, index) => (
+                        <option key={wilaya} value={wilaya}>
+                          {String(index + 1).padStart(2, "0")} {wilaya}
+                        </option>
+                      ))}
+                    </select>
+                  </WithIcon>
                 </Field>
                 <Field id="commune" label="Commune" error={errors.commune?.message}>
-                  <input {...register("commune")} {...fieldProps("commune")} className="input" autoComplete="address-level2" placeholder="Kouba" />
+                  <WithIcon icon={<RouteIcon size={18} />}>
+                    <input {...register("commune")} {...fieldProps("commune")} className="input" autoComplete="address-level2" placeholder="Kouba" />
+                  </WithIcon>
                 </Field>
               </div>
               <Field id="address" label="Adresse" error={errors.address?.message}>
-                <input {...register("address")} {...fieldProps("address")} className="input" autoComplete="street-address" placeholder="Rue, numéro, bâtiment, repère" />
+                <WithIcon icon={<HomeIcon size={18} />}>
+                  <input {...register("address")} {...fieldProps("address")} className="input" autoComplete="street-address" placeholder="Rue, numéro, bâtiment, repère" />
+                </WithIcon>
               </Field>
             </>
           ) : unlimitedAdvance === null ? (
@@ -238,32 +247,32 @@ export default function CheckoutForm({ user }: { user: User | null }) {
             </p>
           ) : (
             // La réservation (20/12) : une seule façon, avec une avance. Les numéros ne sont donnés qu'après l'appel.
-            <div className="space-y-2 rounded-lg border border-blue-ink bg-blue-soft p-4 text-sm">
+            <div className="space-y-1 rounded-lg border border-blue-ink bg-blue-soft p-3 text-sm">
               <p className="font-display text-base font-bold">
                 Avance à verser pour valider : {formatPrice(Math.min(unlimitedAdvance, preview.total))}
               </p>
-              <ol className="list-decimal space-y-1 pl-5">
-                <li>Vous confirmez votre commande.</li>
-                <li>Le magasin vous appelle.</li>
-                <li>Les numéros BaridiMob et CCP apparaissent sur la page de suivi de votre commande.</li>
-                <li>
-                  <strong>Vous avez 1 jour</strong> pour verser l&apos;avance et envoyer la photo du reçu, sinon l&apos;appareil est remis en
-                  vente.
-                </li>
-                <li>Le magasin vérifie et valide votre réservation. Vous payez le reste en venant chercher l&apos;appareil.</li>
-              </ol>
+              <p>
+                Le magasin vous appelle, puis les numéros BaridiMob et CCP apparaissent sur la page de suivi de votre commande.{" "}
+                <strong>Vous avez 1 jour</strong> pour verser l&apos;avance et envoyer la photo du reçu, sinon l&apos;appareil est remis en
+                vente. Le reste se paie en venant chercher l&apos;appareil.
+              </p>
             </div>
           )}
-        </CheckoutBlock>
 
-        <CheckoutBlock number={3} id="validation" title={needsLimitations ? "Remarque et limitations" : "Remarque"} ref={validation}>
-          <Field
-            id="note"
-            label={fulfillment === "delivery" ? "Remarque pour le livreur (facultatif)" : "Remarque pour le magasin (facultatif)"}
-            error={errors.note?.message}
-          >
-            <textarea {...register("note")} id="note" className="input min-h-20" rows={3} placeholder="Par exemple : appelez-moi après 17 h" />
-          </Field>
+          {noteOpen || errors.note ? (
+            <Field
+              id="note"
+              label={fulfillment === "delivery" ? "Remarque pour le livreur (facultatif)" : "Remarque pour le magasin (facultatif)"}
+              error={errors.note?.message}
+            >
+              <textarea {...register("note")} id="note" className="input min-h-16" rows={2} placeholder="Par exemple : appelez-moi après 17 h" autoFocus />
+            </Field>
+          ) : (
+            <button type="button" className="min-h-9 text-sm font-semibold text-blue-ink" onClick={() => setNoteOpen(true)}>
+              + Ajouter une remarque
+            </button>
+          )}
+        </CheckoutPart>
 
           {needsLimitations ? (
             <section aria-labelledby="limits" className="space-y-3 rounded-lg border border-red bg-red-soft p-4">
@@ -284,13 +293,12 @@ export default function CheckoutForm({ user }: { user: User | null }) {
               {errors.acceptLimitations ? <p className="field-error">{errors.acceptLimitations.message}</p> : null}
             </section>
           ) : null}
-        </CheckoutBlock>
       </div>
 
-      <div className="contents lg:sticky lg:top-22 lg:block lg:space-y-4">
+      <div className="checkout-side contents lg:sticky lg:top-22 lg:block lg:space-y-3">
         <CheckoutRecap preview={preview} />
 
-        <div className="order-3 lg:order-none">
+        <div ref={validation} className="order-3 scroll-mt-20 lg:order-none">
           <CartSummary preview={preview} fulfillment={fulfillment}>
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" {...register("acceptTerms")} className="mt-1 size-5 accent-[var(--blue)]" />

@@ -1,4 +1,5 @@
 import { OPTION_ORDER, SPEC_ORDER } from "@/config/catalog";
+import { shownReference } from "./dealLabels";
 import { orderedEntries } from "@/lib/format";
 import type { ProductDetail, Variant } from "@/types/api";
 import { fixedOptions } from "./stock";
@@ -41,8 +42,9 @@ export function unitRows(variant: Variant): SpecRow[] {
   if (variant.origin) {
     rows.push(["Origine", variant.origin]);
   }
-  if (variant.reference) {
-    rows.push(["Référence", variant.reference]);
+  const reference = shownReference(variant);
+  if (reference) {
+    rows.push(["Référence", reference]);
   }
   return rows;
 }

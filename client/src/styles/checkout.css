@@ -1,4 +1,4 @@
-/* La page Commander (03/12) : fil des étapes, blocs « verre » numérotés, tuiles de choix et barre du bas sur téléphone.
+/* La page Commander (03/12) : fil des étapes, bloc « verre », tuiles de choix et barre du bas sur téléphone.
    Tailles en rem, aucune unité de hauteur d'écran (voir le défilement sur téléphone, 25/11). */
 
 @layer components {
@@ -101,18 +101,6 @@
     }
   }
 
-  .checkout-number {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 0.75rem;
-    background: var(--blue);
-    color: var(--on-brand);
-    font-size: 1rem;
-    box-shadow: 0 8px 20px -8px var(--brand-blue);
-  }
 
   /* Les champs (20/12) : plus hauts, sur un fond qui se détache du bloc, avec un halo bleu au focus. Les cases et les
      listes du navigateur suivent le thème sombre au lieu de rester blanches. */
@@ -120,7 +108,7 @@
     color-scheme: dark;
   }
   .checkout-form .input {
-    min-height: 3rem;
+    min-height: 2.75rem;
     padding-inline: 0.875rem;
     background: var(--surface-2);
     border-color: color-mix(in srgb, var(--ink-muted) 35%, var(--line));
@@ -138,10 +126,12 @@
 
   .checkout-tile {
     position: relative;
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
     min-width: 0;
     cursor: pointer;
-    padding: 0.875rem;
+    padding: 0.625rem 1.75rem 0.625rem 0.625rem;
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
     background: color-mix(in srgb, var(--surface) 70%, transparent);
@@ -190,10 +180,10 @@
   }
   .checkout-tile__icon {
     display: grid;
+    flex: none;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    margin-bottom: 0.625rem;
+    width: 2.5rem;
+    height: 2.5rem;
     border-radius: 0.875rem;
     background: var(--blue-soft);
     color: var(--blue-ink);
@@ -250,4 +240,69 @@
 /* Hors des couches : la marge intérieure de ProductImage (p-4) ne laisserait rien d'une vignette. */
 .checkout-thumb img {
   padding: 0.25rem;
+}
+
+/* Ordinateur (27/12) : le récapitulatif et le total dans un seul bloc, comme le formulaire à côté. */
+@media (min-width: 1024px) {
+  .checkout-side {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--panel-bg);
+    box-shadow: var(--panel-shadow);
+  }
+  .checkout-side .card {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .checkout-side .card::after {
+    display: none;
+  }
+  .checkout-side aside.card {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .checkout-side aside.card > * + * {
+    margin-top: 0.625rem;
+  }
+}
+
+/* Le fil des étapes sur la ligne du titre : serré pour tenir sur un téléphone. */
+@media (max-width: 26rem) {
+  .checkout-steps,
+  .checkout-steps li {
+    gap: 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* L'icône d'un champ, à gauche (27/12). Hors des couches, pour passer devant la marge de .input. */
+.with-icon {
+  position: relative;
+  display: block;
+}
+.with-icon > span[aria-hidden] {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  color: var(--blue-ink);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.checkout-form .with-icon > .input {
+  padding-left: 2.5rem;
+}
+@media (max-width: 22.5rem) {
+  .checkout-steps,
+  .checkout-steps li {
+    gap: 0.125rem;
+    font-size: 0.6875rem;
+  }
+  .checkout-steps li + li::before {
+    min-width: 0.25rem;
+  }
 }

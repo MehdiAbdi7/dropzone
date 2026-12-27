@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AlertIcon, CallIcon, CheckIcon, ClipboardCheckIcon, HomeIcon, RouteIcon, PackageIcon, StoreIcon, TruckIcon, WalletIcon } from "@/components/ui/icons";
 import { formatDate, formatPrice } from "@/lib/format";
 import { pickupLabel } from "@/lib/pickupLabel";
 import type { OrderDetail, OrderPhoto, ReceiptState } from "@/types/api";
@@ -7,9 +8,11 @@ import FreshShopOnStop from "./FreshShopOnStop";
 import OrderLine from "./OrderLine";
 import OrderPhotoGallery from "./OrderPhotoGallery";
 import OrderSlipSection from "./OrderSlipSection";
-import OrderSnake from "./OrderSnake";
+import OrderSteps from "./OrderSteps";
+import { statusTone, TONE_GLOW, TONE_SOLID, TONE_TEXT, type Tone } from "./orderTone";
 import ReceiptUpload from "./ReceiptUpload";
 import SlipDialog from "./SlipDialog";
+import { storePhones } from "./repairTrack";
 import { slipAvailable } from "./slipRows";
 
 // Le détail d'une commande, partagé par le suivi invité et l'espace client.
@@ -36,7 +39,7 @@ export default function OrderDetailView({
   const split = advanceSplit(order);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
+    <div className="mx-auto w-full max-w-4xl space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h2 className="text-2xl">Commande {order.reference}</h2>
@@ -54,8 +57,10 @@ export default function OrderDetailView({
         </div>
       </header>
 
-      <div className="space-y-4">
+      {/* Un seul bloc (27/12, demande de Mehdi) : l'état, les étapes, puis l'article et le paiement. */}
+      <div className="card neon-deco overflow-hidden">
         <ProgressCard progress={progress} />
+        <div className="space-y-4 border-t border-line p-4 empty:hidden sm:px-5">
         {progress.kind === "stopped" ? <FreshShopOnStop /> : null}
 
         {pickup && order.pickupDate && order.pickupTime ? (
@@ -68,25 +73,36 @@ export default function OrderDetailView({
           <BaridiBlock order={order} sendReceipt={sendReceipt} />
         ) : null}
 
-        <OrderPhotoGallery photos={photos} />
+        </div>
 
-        <section aria-label="Articles" className="card neon-deco divide-y divide-line">
-          {order.items.map((item) => (
-            <OrderLine key={item.reference} item={item} total={order.total} />
-          ))}
-          <dl className="space-y-1 p-4 text-sm">
-            {pickup ? null : (
-              <div className="flex justify-between">
-                <dt className="text-ink-muted">Livraison ({order.wilaya})</dt>
-                <dd>{order.shippingFee === 0 ? "Offerte" : formatPrice(order.shippingFee)}</dd>
-              </div>
-            )}
-            <div className="flex justify-between text-base">
-              <dt className="font-semibold">{totalLabel(order)}</dt>
-              <dd className="font-display font-bold">{formatPrice(order.total)}</dd>
-            </div>
+        {/* Ce qu'on a commandé à gauche, ce qu'on paie à droite ; sur téléphone, l'un sous l'autre. */}
+        <div className="grid border-t border-line lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="min-w-0">
+            <section aria-label="Articles" className="divide-y divide-line">
+              {order.items.map((item) => (
+                <OrderLine key={item.reference} item={item} total={order.total} />
+              ))}
+            </section>
+            <OrderPhotoGallery photos={photos} />
+          </div>
+
+          <aside className="space-y-4 border-t border-line p-4 sm:p-5 lg:border-t-0 lg:border-l" aria-label="Paiement et contact">
+            <dl className="space-y-1">
+              <dt className="flex items-center gap-2 text-sm text-ink-muted">
+                <span aria-hidden="true" className="text-green">
+                  <WalletIcon size={18} />
+                </span>
+                {totalLabel(order)}
+              </dt>
+              <dd className="font-display text-2xl font-extrabold tabular-nums">{formatPrice(order.total)}</dd>
+              {pickup ? null : (
+                <dd className="text-sm text-ink-muted">
+                  {order.shippingFee === 0 ? "Livraison offerte" : `Livraison comprise : ${formatPrice(order.shippingFee)}`}
+                </dd>
+              )}
+            </dl>
             {split ? (
-              <>
+              <dl className="space-y-1 border-t border-line pt-3 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">{split.advanceLabel}</dt>
                   <dd className="whitespace-nowrap">{formatPrice(split.advance)}</dd>
@@ -95,39 +111,88 @@ export default function OrderDetailView({
                   <dt>{split.restLabel}</dt>
                   <dd className="whitespace-nowrap">{formatPrice(split.rest)}</dd>
                 </div>
-              </>
+              </dl>
             ) : null}
-          </dl>
-        </section>
+            {!pickup && order.wilaya ? (
+              <p className="flex items-center gap-2.5 border-t border-line pt-3 text-sm">
+                <span aria-hidden="true" className="shrink-0 text-blue-ink">
+                  <RouteIcon size={20} />
+                </span>
+                <span>
+                  <span className="block text-ink-muted">Livraison vers</span>
+                  <strong>{[order.commune, order.wilaya].filter(Boolean).join(", ")}</strong>
+                </span>
+              </p>
+            ) : null}
+            <div className="space-y-2 border-t border-line pt-3">
+              <p className="text-sm text-ink-muted">Une question ? Appelez le magasin</p>
+              {storePhones().map((phone) => (
+                <a key={phone.label} className="btn btn-secondary w-full justify-start gap-3" href={`tel:${phone.number.replace(/\s/g, "")}`}>
+                  <span aria-hidden="true" className="text-green">
+                    <CallIcon size={20} />
+                  </span>
+                  <span className="text-left leading-tight">
+                    <span className="block text-xs text-ink-muted">{phone.label}</span>
+                    <span className="block tabular-nums">{phone.number}</span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   );
 }
 
-// L'avancement : le serpent des étapes ; terminée, un grand bandeau vert qui le dit ; arrêtée, un message rouge.
+// Le titre en grand et l'icône de chaque étape.
+const LOOK = {
+  pending: { headline: "Commande reçue", icon: ClipboardCheckIcon },
+  confirmed: { headline: "Votre colis se prépare", icon: PackageIcon },
+  shipped: { headline: "Votre colis est en route", icon: TruckIcon },
+  delivered: { headline: "Colis livré", icon: HomeIcon },
+  reserved: { headline: "Votre appareil est réservé", icon: StoreIcon },
+  picked_up: { headline: "Appareil récupéré", icon: WalletIcon },
+} as const;
+const lookOf = (status: string) => LOOK[status as keyof typeof LOOK] ?? LOOK.pending;
+
+// L'avancement : où en est la commande en grand, puis la barre des étapes ; arrêtée, un message rouge.
 function ProgressCard({ progress }: { progress: OrderProgress }) {
   if (progress.kind === "stopped") {
-    return <p className="rounded-lg border border-red bg-red-soft p-4 font-semibold text-red">{progress.message}</p>;
+    return (
+      <p className="flex items-center gap-3 bg-red-soft p-4 font-semibold text-red">
+        <AlertIcon size={22} />
+        {progress.message}
+      </p>
+    );
   }
   const finished = progress.kind === "finished";
-  const current = progress.steps.find((step) => step.state === "current");
+  const index = progress.steps.findIndex((step) => step.state === "current");
+  const current = progress.steps[index];
+  const next = progress.steps[index + 1];
+  const tone: Tone = finished || !current ? "green" : statusTone(current.status);
+  const Icon = finished || !current ? CheckIcon : lookOf(current.status).icon;
+  // Réservation avec avance : « Confirmée » reste « réservée » pour l'API, son titre la distingue.
+  const headline = finished ? progress.title : current?.title === "Confirmée" ? "Votre réservation est confirmée" : lookOf(current?.status ?? "").headline;
+
   return (
-    <section aria-label="Avancement de la commande" className={`card neon-deco space-y-3 p-4 ${finished ? "!border-green" : ""}`}>
-      {finished ? (
-        <div className="flex items-center gap-3 rounded-lg border border-green bg-green/15 p-3">
-          <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-green text-2xl font-bold text-black">
-            ✓
-          </span>
-          <div>
-            <p className="font-display text-lg font-bold">{progress.title}</p>
-            <p className="text-sm text-ink-muted">Il n&apos;y a plus rien à faire. Merci pour votre confiance !</p>
-          </div>
+    <section aria-label="Avancement de la commande" className={`space-y-5 bg-linear-to-b to-transparent p-4 sm:p-5 ${TONE_GLOW[tone]}`}>
+      <div className="flex items-center gap-4">
+        <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-full sm:size-14 ${TONE_SOLID[tone]}`}>
+          <Icon size={28} />
+        </span>
+        <div className="min-w-0">
+          {finished ? null : (
+            <p className="text-sm text-ink-muted">
+              Étape {index + 1} sur {progress.steps.length}
+            </p>
+          )}
+          <p className={`font-display text-xl font-extrabold sm:text-2xl ${TONE_TEXT[tone]}`}>{headline}</p>
+          <p className="text-sm">{finished ? "Il n'y a plus rien à faire. Merci pour votre confiance !" : current?.text}</p>
+          {next && !finished ? <p className="text-sm text-ink-muted">Étape suivante : {next.title.toLowerCase()}.</p> : null}
         </div>
-      ) : null}
-      <OrderSnake steps={progress.steps} finished={finished} />
-      {current ? (
-        <p className="rounded-lg border border-red bg-red-soft p-3 text-center text-sm font-semibold">{current.text}</p>
-      ) : null}
+      </div>
+      <OrderSteps tone={tone} steps={progress.steps.map((step) => ({ label: step.title, state: step.state, icon: lookOf(step.status).icon }))} />
     </section>
   );
 }

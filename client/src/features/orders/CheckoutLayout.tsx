@@ -1,8 +1,8 @@
 import Link from "next/link";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/ui/icons";
 
-// L'habillage de la page Commander (03/12) : le fil des étapes, les blocs numérotés et les tuiles de choix.
+// L'habillage de la page Commander (03/12) : le fil des étapes, les parties du formulaire et les tuiles de choix.
 
 export function CheckoutSteps() {
   return (
@@ -29,29 +29,28 @@ export function CheckoutSteps() {
   );
 }
 
-export function CheckoutBlock({
-  number,
-  title,
-  id,
-  ref,
-  children,
-}: {
-  number: number;
-  title: string;
-  id: string;
-  ref?: Ref<HTMLElement>;
-  children: ReactNode;
-}) {
+// Une partie du formulaire : un titre, ses champs. Les parties partagent un seul bloc (27/12) pour tenir à l'écran.
+export function CheckoutPart({ title, id, icon, children }: { title: string; id: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <section ref={ref} aria-labelledby={id} className="glass-panel neon-deco scroll-mt-20 space-y-4 p-4 sm:p-6">
-      <h2 id={id} className="flex items-center gap-3 text-xl">
-        <span className="checkout-number" aria-hidden="true">
-          {number}
+    <section aria-labelledby={id} className="space-y-2.5 py-3 first:pt-0 last:pb-0">
+      <h2 id={id} className="flex items-center gap-2 text-base">
+        <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-blue text-on-brand">
+          {icon}
         </span>
         {title}
       </h2>
       {children}
     </section>
+  );
+}
+
+// Une icône dans le champ, à gauche (27/12, demande de Mehdi).
+export function WithIcon({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className="with-icon">
+      <span aria-hidden="true">{icon}</span>
+      {children}
+    </span>
   );
 }
 
@@ -81,8 +80,10 @@ export function ChoiceTile({
           {icon}
         </span>
       ) : null}
-      <span className="block leading-snug font-semibold">{title}</span>
-      <span className="block text-sm text-ink-muted">{text}</span>
+      <span className="min-w-0">
+        <span className="block leading-snug font-semibold">{title}</span>
+        <span className="block text-xs text-ink-muted">{text}</span>
+      </span>
     </label>
   );
 }

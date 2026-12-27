@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildConditionReport, computeMinPrice } from "../src/modules/products/product.service.js";
+import { perUnit } from "../src/modules/products/variantUnits.js";
 import { defaultWarrantyMonths } from "../src/modules/products/warranty.js";
 
 describe("defaultWarrantyMonths : la garantie proposée par DropZone", () => {
@@ -102,5 +103,15 @@ describe("buildConditionReport", () => {
     expect(buildConditionReport({ ...deal, withBox: true, details: "Comme neuf" })).toBe(
       "Note 10/10 · Batterie 80 % · Remplacé : rien · Défauts : aucun · Limitations : aucune · Avec sa boîte d'origine · Détails : Comme neuf",
     );
+  });
+});
+
+describe("perUnit", () => {
+  it("écrit sur chaque ligne et dans sa fiche la référence de l'appareil attribué", () => {
+    const line = { reference: "A", quantity: 2, conditionReport: "Note 9/10 · Sans boîte · Réf. A · Détails : Comme neuf" };
+    expect(perUnit([line], [["B", "C"]])).toEqual([
+      { reference: "B", quantity: 1, conditionReport: "Note 9/10 · Sans boîte · Réf. B · Détails : Comme neuf" },
+      { reference: "C", quantity: 1, conditionReport: "Note 9/10 · Sans boîte · Réf. C · Détails : Comme neuf" },
+    ]);
   });
 });

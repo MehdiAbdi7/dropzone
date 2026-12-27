@@ -11,7 +11,7 @@ import { lockOrder } from "./orderLock.js";
 import { correctionMovements, describeEdit, groupThousands, stockDeltas } from "./orderMath.js";
 import { restockItems } from "./reservations.js";
 import { refuseIfReplacement } from "../repairs/replacementGuard.js";
-import { ownerReferences, perUnit, returnVariantStock, takeVariantStock } from "../products/variantUnits.js";
+import { forUnit, ownerReferences, perUnit, returnVariantStock, takeVariantStock } from "../products/variantUnits.js";
 
 // Modifier et supprimer une commande après coup (15/11, lot 2). Deux règles tiennent tout :
 //  - le stock et l'argent suivent : la différence de stock est appliquée, et l'argent déjà
@@ -226,7 +226,7 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
       if (extra.length > 0) {
         const { id: _id, ...copy } = item;
         await tx.orderItem.createMany({
-          data: extra.map((reference) => ({ ...copy, options: copy.options ?? {}, reference, quantity: 1, unitPrice: line.unitPrice })),
+          data: extra.map((reference) => forUnit({ ...copy, options: copy.options ?? {}, unitPrice: line.unitPrice }, reference)),
         });
       }
       await tx.orderItem.update({
