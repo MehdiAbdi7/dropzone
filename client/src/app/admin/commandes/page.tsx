@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { ListIcon } from "@/components/ui/icons";
 import { useAcknowledged } from "@/features/admin/alerts/acknowledged";
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import { ordersHref } from "@/features/admin/navConfig";
@@ -10,8 +11,11 @@ import { reservationColumns } from "@/features/admin/orders/boardColumns";
 import OrderBoard from "@/features/admin/orders/OrderBoard";
 import OrdersToolbar, { NO_FILTER } from "@/features/admin/orders/OrdersToolbar";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
+import { HeadButton, PageActions } from "@/features/admin/PageSlots";
+import EditDialog from "@/features/admin/products/EditDialog";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
 import Loading from "@/features/admin/ui/Loading";
+import SessionLists from "@/features/admin/sales/SessionLists";
 import { errorMessage } from "@/lib/errors";
 
 // Les réservations, second onglet de la section Commandes ; les livraisons ont leur page (/admin/livraisons), et une vente au
@@ -31,6 +35,7 @@ function OrdersList() {
   const rawType = params.get("type");
   const pickups = rawType === "pickup";
   const [filter, setFilter] = useState(NO_FILTER);
+  const [listOpen, setListOpen] = useState(false);
   const orderWindow = useOrderWindow();
   const acknowledged = useAcknowledged();
   const q = filter.q.trim();
@@ -50,6 +55,9 @@ function OrdersList() {
 
   return (
     <div className="space-y-4">
+      <PageActions>
+        <HeadButton icon={ListIcon} label="Liste des réservations" onClick={() => setListOpen(true)} />
+      </PageActions>
       <PendingList scope="pickup" />
       <OrdersToolbar filter={filter} onChange={setFilter} searchLabel="Chercher une réservation" />
       {error ? (
@@ -66,6 +74,9 @@ function OrdersList() {
           onOpen={orderWindow.open}
         />
       )}
+      <EditDialog open={listOpen} title="Liste des réservations" size="md" onClose={() => setListOpen(false)}>
+        <SessionLists scope="pickup" type="pickup" />
+      </EditDialog>
       <OrderWindow id={orderWindow.id} onClose={orderWindow.close} />
     </div>
   );

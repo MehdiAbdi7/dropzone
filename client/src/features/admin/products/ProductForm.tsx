@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent, type
 import { ClipboardCheckIcon, DocumentIcon, GridIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS, SPEC_SUGGESTIONS } from "@/config/catalog";
-import { useBrandsQuery, useCategoriesQuery, useMakersQuery, useModelsQuery, type DeviceModel } from "@/features/admin/api/catalogApi";
+import { useBrandsQuery, useCreateBrandMutation, useCategoriesQuery, useMakersQuery, useModelsQuery, type DeviceModel } from "@/features/admin/api/catalogApi";
 import { useModelColorsQuery } from "@/features/admin/api/colorsApi";
 import { colorRows, colorsSummary } from "@/features/admin/catalog/modelCard";
 import {
@@ -145,13 +145,13 @@ export default function ProductForm({
   // Le premier pas de la création (24/11, demande de Mehdi : la catégorie et le modèle se choisissent AVANT la fiche).
   // Déjà fait quand on arrive depuis la carte d'un modèle ou la page d'un type (catégorie et modèle, ou type, remplis) ;
   // une fiche existante n'y repasse pas.
-  const [started, setStarted] = useState(isEdit || Boolean(draft.categoryId && (draft.deviceModelId || draft.brandId)));
-  // Une question par écran (27/12) : la catégorie, puis le modèle (ou le type d'un accessoire).
-  const [asking, setAsking] = useState<"category" | "details">(draft.categoryId ? "details" : "category");
+  const [started, setStarted] = useState(isEdit || Boolean(initial.categoryId && (initial.deviceModelId || initial.brandId)));
+  // Une question par écran (27/12) : la catégorie, puis le modèle (ou le type d'un accessoire). La catégorie se demande
+  // toujours, même avec une saisie retrouvée (elle y est déjà allumée), sauf si on arrive avec un modèle (Vitrine).
+  const [asking, setAsking] = useState<"category" | "details">(initial.deviceModelId ? "details" : "category");
   // À la création, le bouton retour de la barre du haut recule d'un écran (ce qui est déjà rempli est gardé).
   const backToChoice = useCallback(() => setStarted(false), []);
   const backToCategory = useCallback(() => setAsking("category"), []);
-  useAnnounceBackStep(isEdit ? null : started ? backToChoice : asking === "details" ? backToCategory : null);
   // La liste ouverte, Neuf scellé ou Occasion (24/11) : une fenêtre à part, qui reste ouverte derrière la fenêtre d'une
   // variante (on en ouvre une depuis la liste, on ferme, on revient à la liste).
   const [listOpen, setListOpen] = useState<"new" | "used" | "colors" | null>(
@@ -175,6 +175,9 @@ export default function ProductForm({
   // Une erreur du formulaire lui-même au moment d'envoyer (pas une réponse de l'API).
   const [sendError, setSendError] = useState<string | null>(null);
   const [createProduct, createState] = useCreateProductMutation();
+  const [createBrand, brandState] = useCreateBrandMutation();
+  // La catégorie ne s'allume qu'une fois touchée (27/12) : une saisie retrouvée présélectionnait « Smartphones ».
+  const [picked, setPicked] = useState(false);
   const [uploadImage, uploadState] = useUploadImageMutation();
   const [updateProduct, updateState] = useUpdateProductMutation();
   const { error } = productId ? updateState : createState;
@@ -224,12 +227,16 @@ export default function ProductForm({
 
   function chooseCategory(id: number) {
     const next = categories.find((item) => item.id === id);
+    setPicked(true);
     const device = isDeviceKind(next?.kind);
+    // Un modèle ne suit que vers sa sorte (27/12) : un iPhone resté « choisi » chez les PC faisait revenir la marque et « Continuer ».
+    const model = models.find((item) => item.id === draft.deviceModelId);
+    const keepModel = device && (!model || model.kind === next?.kind);
     set({
       categoryId: id,
-      deviceModelId: device ? draft.deviceModelId : null,
-      // Le nom venu d'un modèle ne suit pas vers un accessoire.
-      name: !device && draft.name === models.find((model) => model.id === draft.deviceModelId)?.name ? "" : draft.name,
+      deviceModelId: keepModel ? draft.deviceModelId : null,
+      // Le nom venu d'un modèle part avec lui.
+      name: !keepModel && draft.name === model?.name ? "" : draft.name,
       // Les marques sont rangées par catégorie : en changer vide la marque.
       brandId: id === draft.categoryId ? draft.brandId : null,
       makerId: id === draft.categoryId ? draft.makerId : null,
@@ -256,8 +263,8 @@ export default function ProductForm({
     // Un nom venu de l'ancien modèle suit le nouveau ; un nom écrit à la main reste.
     const previous = models.find((item) => item.id === draft.deviceModelId)?.name;
     set({ deviceModelId: model.id, name: !draft.name || draft.name === previous ? model.name : draft.name, brandId: maker?.id ?? null });
-    // Sans marque dans la boutique, on la demande d'abord : « Continuer » ouvre alors la fenêtre.
-    if (creating && maker) setLot({ condition: "new" });
+    // La fenêtre s'ouvre même sans rayon à ce nom dans la catégorie : il est créé à l'enregistrement (addLot).
+    if (creating) setLot({ condition: "new" });
   }
 
   // La fenêtre d'ajout se ferme sans rien créer. Venu avec un modèle (Vitrine), on y retourne.
@@ -428,6 +435,13 @@ export default function ProductForm({
     const next = { ...draft, variants: [...kept, ...made] };
     if (!productId) {
       try {
+        // Pas encore de rayon à la marque du modèle (un premier iPad, par exemple) : on le crée ici, pour que le produit soit
+        // rangé avec les autres. Regarder des modèles ne crée donc rien.
+        const model = isDevice && next.brandId === null ? models.find((item) => item.id === next.deviceModelId) : undefined;
+        if (model && next.categoryId) {
+          next.brandId = (await createBrand({ categoryId: next.categoryId, name: model.brand, makerName: model.brand }).unwrap()).id;
+          set({ brandId: next.brandId });
+        }
         const { id } = await createProduct(bodyFromDraft(next)).unwrap();
         const href = `/admin/produits?q=${encodeURIComponent(next.name)}&detail=${id}`;
         try {
@@ -532,7 +546,10 @@ export default function ProductForm({
 
   // À la création d'un appareil, le choix reste à l'écran et la fenêtre d'ajout s'ouvre par-dessus.
   const choosing = !isEdit && (!started || isDevice);
-  const lotError = (productId ? updateState.error : createState.error) as { data?: { error?: { message?: string } } } | undefined;
+  const lotError = (productId ? updateState.error : (brandState.error ?? createState.error)) as { data?: { error?: { message?: string } } } | undefined;
+
+  // Le choix d'un appareil annonce lui-même son retour (marque, série, modèle) : deux annonces se marcheraient dessus.
+  useAnnounceBackStep(isEdit ? null : !choosing ? backToChoice : asking === "details" && !isDevice ? backToCategory : null);
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -543,6 +560,8 @@ export default function ProductForm({
           </h2>
           <CategoryFields
             only={asking}
+            highlight={picked || Boolean(initial.categoryId)}
+            onBack={backToCategory}
             draft={draft}
             categories={categories}
             brands={brands}

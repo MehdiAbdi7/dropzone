@@ -26,6 +26,8 @@ export function CategoryFields({
   onChooseModel,
   set,
   only,
+  onBack,
+  highlight = true,
 }: {
   draft: ProductDraft;
   categories: Category[];
@@ -41,9 +43,14 @@ export function CategoryFields({
   // À la création (27/12), une question par écran : la catégorie seule, puis le reste. Sans ce réglage (fenêtre de
   // modification), tout est montré ensemble.
   only?: "category" | "details";
+  // L'écran d'avant, à la création : le choix du modèle s'en sert pour le bouton retour.
+  onBack?: () => void;
+  // Faux tant qu'on n'a pas touché de catégorie dans cette visite : aucune n'est allumée.
+  highlight?: boolean;
 }) {
   // La marque d'un appareil vient avec son modèle : on ne la demande que si le modèle n'en donne pas.
-  const askBrand = kind === "accessory" || (isDevice && draft.deviceModelId !== null && draft.brandId === null);
+  // Créé pas à pas (`only`), le rayon manquant d'un appareil se crée tout seul.
+  const askBrand = kind === "accessory" || (!only && isDevice && draft.deviceModelId !== null && draft.brandId === null);
   const marks = (title: string, list: { id: number; name: string; logoUrl: string | null }[], value: number | null, none: string, choose: (id: number | null) => void) => (
     <div role="group" aria-label={title} className="lot-line">
       <button type="button" className="chip" aria-pressed={value === null} onClick={() => choose(null)}>
@@ -63,9 +70,9 @@ export function CategoryFields({
         <button
           key={item.id}
           type="button"
-          aria-pressed={item.id === draft.categoryId}
+          aria-pressed={highlight && item.id === draft.categoryId}
           onClick={() => onChooseCategory(item.id)}
-          className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border bg-surface p-2 text-center text-sm font-semibold leading-tight transition-colors ${item.id === draft.categoryId ? "border-blue-ink bg-blue-soft text-blue-ink" : "border-line hover:border-blue-ink"}`}
+          className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border bg-surface p-2 text-center text-sm font-semibold leading-tight transition-colors ${highlight && item.id === draft.categoryId ? "border-blue-ink bg-blue-soft text-blue-ink" : "border-line hover:border-blue-ink"}`}
         >
           <span className={`relative block w-full ${only ? "h-24 sm:h-40" : "h-14 sm:h-20"}`}>
             <CategoryArt category={item} className="absolute inset-0" sizes="220px" />
@@ -89,7 +96,7 @@ export function CategoryFields({
             // Créé pas à pas, le titre de l'écran dit déjà « Quel modèle ? ».
             only ? (
               <div className="py-3">
-                <ModelPicker kind={kind} value={draft.deviceModelId} onChange={onChooseModel} browse />
+                <ModelPicker kind={kind} value={draft.deviceModelId} onChange={onChooseModel} browse onBack={onBack} />
               </div>
             ) : (
               <Row label="Modèle">

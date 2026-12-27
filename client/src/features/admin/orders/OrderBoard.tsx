@@ -43,7 +43,7 @@ export default function OrderBoard({
     <div className="board" aria-busy={busy}>
       <div role="group" aria-label="Étape à voir" className="board-steps">
         {columns.map((column) => (
-          <button key={column.key} type="button" data-tone={column.orders.length > 0 ? column.tone : "muted"} aria-pressed={column === shown} onClick={() => setChosen(column.key)}>
+          <button key={column.key} type="button" data-tone={column.tone} aria-pressed={column === shown} onClick={() => setChosen(column.key)}>
             <span className="board-count">{column.orders.length}</span>
             {column.label}
           </button>
