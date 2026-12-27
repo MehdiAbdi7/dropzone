@@ -63,7 +63,7 @@ describe("la casse d'une adresse ne contourne pas les droits", () => {
   });
 
   it("le vendeur garde la recherche de garantie, quelle que soit la casse", async () => {
-    const { agent } = await loginAs("seller", "seller3@test.dz");
+    const { agent } = await loginAs("store_manager", "seller3@test.dz");
     for (const path of ["/admin/repairs/warranty", "/admin/repairs/WARRANTY"]) {
       expect((await agent.get(path).query({ phone: "0550123456" })).status, path).toBe(200);
     }

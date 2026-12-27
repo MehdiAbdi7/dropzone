@@ -65,7 +65,7 @@ describe("GET /admin/catalog/sheet", () => {
 
   it("le vendeur la voit, mais sans aucun prix d'achat", async () => {
     await seed();
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("store_manager");
     const response = await agent.get("/admin/catalog/sheet").expect(200);
     expect(JSON.stringify(response.body)).not.toContain("purchasePrice");
     expect(JSON.stringify(response.body)).toContain("180000");

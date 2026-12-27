@@ -317,7 +317,7 @@ describe("POST /admin/repairs/:id/replace", () => {
     const repair = await warrantyRepair(admin, sale.itemId);
     const technician = (await loginAs("technician", "tech@test.dz")).agent;
     expect((await replace(technician, repair.id, body("IP-NEW-256"))).status).toBe(403);
-    const seller = (await loginAs("seller", "vendeur@test.dz")).agent;
+    const seller = (await loginAs("store_manager", "vendeur@test.dz")).agent;
     expect((await replace(seller, repair.id, body("IP-NEW-256"))).status).toBe(201);
   });
 });
@@ -393,7 +393,7 @@ describe("GET /admin/repairs/:id : l'article d'origine", () => {
     const admin = await adminAgent();
     const sale = await originalSale(200_000);
     const repair = await warrantyRepair(admin, sale.itemId);
-    const seller = (await loginAs("seller", "vendeur@test.dz")).agent;
+    const seller = (await loginAs("store_manager", "vendeur@test.dz")).agent;
     const asSeller = (await seller.get(`/admin/repairs/${repair.id}`).expect(200)).body.data;
     expect(asSeller.origin).toEqual({ unitPrice: 200_000, productId: catalog.phone.id, storage: "256 Go" });
     expect(asSeller.replacementOrderNumber).toBeNull();

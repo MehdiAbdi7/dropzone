@@ -188,7 +188,7 @@ describe("les droits des pièces", () => {
     ["get", "/admin/parts/1/movements", {}],
   ];
 
-  it.each(["seller", "order_manager"] as const)("le %s reçoit 403 sur chaque route sauf la liste", async (role) => {
+  it.each(["order_manager"] as const)("le %s reçoit 403 sur chaque route sauf la liste", async (role) => {
     const { agent } = await loginAs(role, `${role}@test.dz`);
     for (const [method, url, body] of routes) {
       const response = await (agent as unknown as Record<string, (path: string) => request.Test>)[method](url).send(body);

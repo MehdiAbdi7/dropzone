@@ -44,7 +44,7 @@ describe("Versions du hors ligne", () => {
   });
 
   it("la route est ouverte à tout le personnel, pas aux clients", async () => {
-    const { agent } = await loginAs("seller", "vendeur-v@test.dz");
+    const { agent } = await loginAs("store_manager", "vendeur-v@test.dz");
     const response = await agent.get("/admin/offline/versions");
     expect(response.status).toBe(200);
     expect(Object.keys(response.body.data).sort()).toEqual(["catalog", "data", "orders", "repairs"]);

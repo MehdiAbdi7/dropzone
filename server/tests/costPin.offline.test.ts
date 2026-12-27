@@ -25,7 +25,7 @@ describe("l'empreinte du code des prix d'achat", () => {
 
   it("est donnée au Gérant seul", async () => {
     await admin.put("/admin/cost-pin").send({ pin: "4821" }).expect(200);
-    for (const role of ["seller", "order_manager", "store_manager", "technician"] as const) {
+    for (const role of ["order_manager", "store_manager", "technician"] as const) {
       const { agent } = await loginAs(role, `${role}@test.dz`);
       await agent.get("/admin/cost-pin").expect(403);
     }

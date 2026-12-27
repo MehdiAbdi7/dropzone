@@ -29,7 +29,7 @@ describe("safeNext", () => {
   });
 
   it("une adresse refusée ramène aussi sur la première page du rôle, jamais sur un autre site", () => {
-    expect(safeNext("https://pirate.example", homeFor("seller"), ORIGIN)).toBe("/admin");
+    expect(safeNext("https://pirate.example", homeFor("order_manager"), ORIGIN)).toBe("/admin");
   });
 
   // Une « redirection ouverte » : un lien de connexion piégé qui, une fois connecté,

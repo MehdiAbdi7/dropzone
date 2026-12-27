@@ -23,7 +23,7 @@ describe("les prix d'achat hors du compte du Gérant", () => {
 
   it("ne sortent du serveur que pour le Gérant", async () => {
     expect((await firstPart(admin)).purchasePrice).toBe(1500);
-    for (const role of ["seller", "order_manager", "store_manager", "technician"] as const) {
+    for (const role of ["order_manager", "store_manager", "technician"] as const) {
       const { agent } = await loginAs(role, `${role}@test.dz`);
       expect((await firstPart(agent)).purchasePrice, role).toBeUndefined();
       expect((await firstPart(agent)).salePrice, role).toBe(3000);

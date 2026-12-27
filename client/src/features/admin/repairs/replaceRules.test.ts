@@ -102,7 +102,7 @@ describe("une fiche rendue par un remplacement", () => {
   });
   it("le vendeur, le responsable magasin et le Gérant remplacent ; le technicien et les commandes non", () => {
     expect(repairCapabilities("admin").replacesDevice).toBe(true);
-    expect(repairCapabilities("seller").replacesDevice).toBe(true);
+    expect(repairCapabilities("store_manager").replacesDevice).toBe(true);
     expect(repairCapabilities("store_manager").replacesDevice).toBe(true);
     expect(repairCapabilities("order_manager").replacesDevice).toBe(false);
     expect(repairCapabilities("technician").replacesDevice).toBe(false);

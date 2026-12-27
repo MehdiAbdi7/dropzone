@@ -133,7 +133,7 @@ describe("les droits des catégories", () => {
   it("le technicien et le vendeur lisent la liste, seul l'admin crée, renomme et supprime", async () => {
     const admin1 = await admin();
     const created = await category(admin1);
-    for (const role of ["technician", "seller"] as const) {
+    for (const role of ["technician"] as const) {
       const { agent } = await loginAs(role, `${role}${Math.random()}@test.dz`);
       await agent.get("/admin/part-categories").expect(200);
       expect((await agent.post("/admin/part-categories").send({ name: "Caméra" })).status).toBe(403);

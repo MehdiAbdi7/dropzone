@@ -46,7 +46,7 @@ describe("PATCH /auth/password", () => {
   });
 
   // Décision du 02/12 : l'administrateur est le seul à donner ou changer le mot de passe du personnel.
-  it.each(["seller", "order_manager", "technician"] as const)("est refusé à un compte %s : l'admin s'en charge", async (role) => {
+  it.each(["order_manager", "technician"] as const)("est refusé à un compte %s : l'admin s'en charge", async (role) => {
     const { agent, user } = await loginAs(role, "employe@test.dz");
     const response = await agent.patch("/auth/password").send({ currentPassword: PASSWORD, newPassword: "nouveaumotdepasse" });
     expect(response.status).toBe(403);

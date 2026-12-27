@@ -7,12 +7,11 @@ import type { Role } from "@/types/api";
 export type StaffRole = Exclude<Role, "customer">;
 
 // Du plus haut au plus bas. Le libellé est ce que l'écran affiche ; la valeur est celle de la base.
-export const STAFF_ROLES: StaffRole[] = ["admin", "store_manager", "order_manager", "seller", "technician"];
+export const STAFF_ROLES: StaffRole[] = ["admin", "store_manager", "order_manager", "technician"];
 export const ROLE_LABELS: Record<StaffRole, string> = {
   admin: "Gérant",
   store_manager: "Magasin",
   order_manager: "Commandes",
-  seller: "Vendeur",
   technician: "Technicien",
 };
 
@@ -21,12 +20,10 @@ export const ROLE_HINTS: Record<StaffRole, string> = {
   admin: "Tout le back-office, les prix d'achat et les comptes.",
   store_manager: "La caisse : vendre, échanger, prendre une réparation, remettre une réservation.",
   order_manager: "Les commandes du site : appeler, expédier, encaisser.",
-  seller: "Vendre au comptoir et suivre les réparations.",
   technician: "L'atelier : réparer, et remettre en état les reprises.",
 };
 
 // Les rôles qu'on peut donner à un compte : jamais « admin », il n'y a qu'un Gérant (13/12).
-// `seller` n'est plus proposé (16/12) : quatre comptes, Gérant, Magasin, Commandes, Technicien.
 export const NEW_ROLES = ["store_manager", "order_manager", "technician"] as const;
 
 // Vers quel rôle on peut changer un compte déjà créé, sauf le sien.

@@ -19,7 +19,7 @@ describe("PATCH /auth/me : le thème", () => {
   });
 
   it("vaut aussi pour le personnel", async () => {
-    const { agent } = await loginAs("seller", "vendeur@test.dz");
+    const { agent } = await loginAs("store_manager", "vendeur@test.dz");
     expect((await agent.patch("/auth/me").send({ theme: "dark" })).body.data.theme).toBe("dark");
   });
 
@@ -86,7 +86,7 @@ describe("DELETE /auth/me", () => {
     expect((await request(app).delete("/auth/me").send({ password: PASSWORD })).status).toBe(401);
   });
 
-  it.each(["admin", "seller", "order_manager", "technician"] as const)("est refusé à un compte %s", async (role) => {
+  it.each(["admin", "order_manager", "technician"] as const)("est refusé à un compte %s", async (role) => {
     const { agent, user } = await loginAs(role, "employe@test.dz");
     expect((await remove(agent)).status).toBe(403);
     expect(await prisma.user.findUnique({ where: { id: user.id } })).not.toBeNull();

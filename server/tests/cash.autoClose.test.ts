@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 async function openedCash() {
-  const session = await loginAs("seller");
+  const session = await loginAs("store_manager");
   await session.agent.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);
   return session;
 }

@@ -3,7 +3,7 @@ import { catalogKey } from "./catalogKeys";
 import { drain, followUps, readsFor, screensFor } from "./download";
 
 const TODAY = "2026-12-10";
-const ROLES = ["admin", "store_manager", "order_manager", "seller", "technician"] as const;
+const ROLES = ["admin", "store_manager", "order_manager", "technician"] as const;
 
 describe("les écrans à télécharger", () => {
   it("l'admin a tous les écrans de travail et de gestion", () => {
@@ -14,8 +14,8 @@ describe("les écrans à télécharger", () => {
   });
   it("un rôle n'a que les siens", () => {
     expect(screensFor("technician")).not.toContain("/admin/caisse");
-    expect(screensFor("seller")).not.toContain("/admin/comptes");
-    expect(screensFor("seller")).toContain("/admin/vente");
+    expect(screensFor("store_manager")).not.toContain("/admin/comptes");
+    expect(screensFor("store_manager")).toContain("/admin/vente");
   });
 });
 
@@ -32,7 +32,7 @@ describe("les données à télécharger", () => {
   });
   it("aucune lecture refusée par l'API aux autres rôles", () => {
     const adminOnly = /^\/(admin\/(stats|expense|history|accounts|store)|stage)/;
-    for (const role of ["order_manager", "seller", "technician"] as const) {
+    for (const role of ["order_manager", "technician"] as const) {
       expect(readsFor(role, TODAY).filter((url) => adminOnly.test(url))).toEqual([]);
     }
     expect(readsFor("technician", TODAY).filter((url) => /^\/admin\/(customers|cash|invoice)/.test(url))).toEqual([]);

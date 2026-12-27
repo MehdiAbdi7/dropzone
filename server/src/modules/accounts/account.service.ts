@@ -105,12 +105,12 @@ export async function deleteAccount(actorId: number, id: number) {
   });
 }
 
-// Un nouveau mot de passe pour un vendeur ou un responsable. Jamais pour un client (il a sa route) ni pour un
+// Un nouveau mot de passe pour un compte du personnel. Jamais pour un client (il a sa route) ni pour un
 // administrateur : un administrateur change le sien dans « Mon compte », et cette route ne doit pas permettre
 // de prendre un autre compte administrateur. Dans ces deux cas, le compte répond comme un compte inconnu.
 export async function resetStaffPassword(id: number, newPassword: string) {
   const account = await prisma.user.findFirst({
-    where: { id, role: { in: ["seller", "order_manager", "technician", "store_manager"] }, ...notDeleted },
+    where: { id, role: { in: ["order_manager", "technician", "store_manager"] }, ...notDeleted },
     select: { id: true },
   });
   if (!account) {

@@ -14,7 +14,7 @@ const agents = {} as Record<Role, Agent>;
 
 beforeAll(async () => {
   await resetDb();
-  for (const role of ["customer", "technician", "seller", "order_manager", "store_manager", "admin"] as const) {
+  for (const role of ["customer", "technician", "order_manager", "store_manager", "admin"] as const) {
     agents[role] = (await loginAs(role, `${role}@matrix.dz`)).agent;
   }
 });
@@ -30,7 +30,7 @@ describe("matrice des droits du back-office", () => {
     "%s %s (%s)",
     async (method, path) => {
       const rule = ACCESS_RULES.find((candidate) => candidate.method === method && candidate.path === path)!;
-      for (const role of ["customer", "technician", "seller", "order_manager", "store_manager", "admin"] as const) {
+      for (const role of ["customer", "technician", "order_manager", "store_manager", "admin"] as const) {
         // Le Magasin n'ouvre qu'une vente du jour : la commande n° 1 n'existe pas, le contrôleur refuse aussi.
         if (role === "store_manager" && (path === "/orders/:id" || path === "/orders/:id/invoice")) continue;
         const status = (await call(agents[role], method, path)).status;
@@ -66,7 +66,7 @@ describe("matrice des droits du back-office", () => {
     ["DELETE", "/categories/1"],
     ["DELETE", "/repairs/1"],
   ])("%s %s est réservée au Gérant", async (method, path) => {
-    for (const role of ["technician", "seller", "order_manager", "store_manager"] as const) {
+    for (const role of ["technician", "order_manager", "store_manager"] as const) {
       expect((await call(agents[role], method, path)).status, role).toBe(403);
     }
   });
@@ -84,7 +84,7 @@ describe("matrice des droits du back-office", () => {
     ["POST", "/trade-ins/1/dismantle"],
     ["POST", "/trade-ins/1/publish"],
   ])("%s %s est au Gérant seul", async (method, path) => {
-    for (const role of ["technician", "seller", "order_manager", "store_manager"] as const) {
+    for (const role of ["technician", "order_manager", "store_manager"] as const) {
       expect((await call(agents[role], method, path)).status, role).toBe(403);
     }
   });
@@ -94,7 +94,7 @@ describe("matrice des droits du back-office", () => {
     ["PATCH", "/trade-ins/1"],
     ["POST", "/trade-ins/1/parts"],
   ])("%s %s est au technicien", async (method, path) => {
-    for (const role of ["seller", "order_manager", "store_manager"] as const) {
+    for (const role of ["order_manager", "store_manager"] as const) {
       expect((await call(agents[role], method, path)).status, role).toBe(403);
     }
     expect([401, 403]).not.toContain((await call(agents.technician, method, path)).status);
@@ -116,14 +116,14 @@ describe("matrice des droits du back-office", () => {
     expect((await call(agents.order_manager, method, path)).status).toBe(403);
   });
 
-  it("la session du responsable magasin se prolonge après un jour, pas celle d'un vendeur", async () => {
+  it("la session du responsable magasin se prolonge après un jour", async () => {
     const cookie = async (role: Role) => (await agents[role].get("/admin/choices")).headers["set-cookie"];
     expect(await cookie("store_manager")).toBeUndefined();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now() + 2 * 24 * 60 * 60 * 1000);
     try {
       expect(String(await cookie("store_manager"))).toContain("Max-Age=604800");
-      expect(await cookie("seller")).toBeUndefined();
+      expect(await cookie("store_manager")).toBeUndefined();
     } finally {
       vi.useRealTimers();
     }
@@ -193,8 +193,8 @@ describe("aucun coût dans les pages en consultation", () => {
     expect(body).not.toMatch(/"price":/);
   });
 
-  it.each(READS)("le vendeur lit %s sans aucun coût", async (path) => {
-    expect(await read("seller", path)).not.toMatch(COSTS);
+  it.each(READS.filter((path) => path !== "/orders"))("le Magasin lit %s sans aucun coût", async (path) => {
+    expect(await read("store_manager", path)).not.toMatch(COSTS);
   });
 
   it.each(["/orders", "/products", "/trade-ins"])("les Commandes lisent %s sans aucun coût", async (path) => {

@@ -243,7 +243,7 @@ export function repairCapabilities(role: Role): RepairCapabilities {
   // Depuis le 16/12 : seul le Gérant voit un prix d'achat et tient les pièces. Le technicien fait la réparation (fiche,
   // prix pour le client, étapes) ; le Magasin la reçoit, la rend et peut remplacer un appareil sous garantie.
   if (role === "technician") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true };
-  if (role === "store_manager" || role === "seller") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, replacesDevice: true };
+  if (role === "store_manager") return { ...none, createsRepair: true, editsRepair: true, seesClientMoney: true, replacesDevice: true };
   // Les Commandes consultent seulement (13/12).
   if (role === "order_manager") return { ...none, seesClientMoney: true };
   return none;

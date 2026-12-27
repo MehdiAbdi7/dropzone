@@ -5,7 +5,7 @@ import { variantImage } from "./variantImage.js";
 
 // Le sélecteur de variantes du comptoir (16/11, lot 3) : le vendeur tape quelques mots ou une référence
 // et choisit l'appareil exact. N'offre que ce qui se vend (produit publié, en stock) et ne
-// montre le prix d'achat qu'à l'admin, au vendeur et au responsable (la limite de la négociation).
+// montre le prix d'achat qu'à l'admin, au Magasin et au responsable (la limite de la négociation).
 //
 // Recherche par mots (17/11) : « coque iphone » trouve « Coque silicone iPhone 15 ». Chaque mot
 // tapé doit se retrouver quelque part dans le texte de la variante (nom du produit, référence, valeurs

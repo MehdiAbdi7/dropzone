@@ -5,7 +5,7 @@ import { phoneSchema } from "../orders/order.schema.js";
 // Un email en minuscules : `Sami@Mail.com` et `sami@mail.com` sont le même compte.
 const email = z.string().trim().toLowerCase().pipe(z.email({ error: "Email invalide" }));
 // Jamais « admin » : il n'y a qu'un Gérant, le patron (13/12). Il se crée hors de l'application (`npm run create-admin`).
-const staffRole = z.enum(["store_manager", "order_manager", "seller", "technician"]);
+const staffRole = z.enum(["store_manager", "order_manager", "technician"]);
 
 export const createAccountSchema = z.object({
   // Facultatifs, voir staffName.ts : le back-office n'a plus qu'un champ « Nom », envoyé dans `firstName`.

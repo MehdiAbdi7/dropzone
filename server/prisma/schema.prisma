@@ -58,8 +58,7 @@ enum ChoiceGroup {
   origin
 }
 
-// customer : le client du site. seller (vendeur) < order_manager (responsable commande) < admin : le
-// personnel du back-office, en escalier (lot 7). Les droits de chacun sont dans middlewares/access.ts.
+// customer : le client du site. Les autres sont les comptes du personnel ; leurs droits sont dans middlewares/access.ts.
 // Le thème du site gardé sur le compte (02/12).
 enum Theme {
   light
@@ -69,7 +68,6 @@ enum Theme {
 enum Role {
   customer
   admin
-  seller
   order_manager
   // Le technicien de l'atelier (étape 5) : il voit Réparations et Pièces, avec le prix d'achat des pièces, jamais
   // l'argent du client. Il n'est PAS au-dessus du vendeur : voir `roles` dans middlewares/access.ts.

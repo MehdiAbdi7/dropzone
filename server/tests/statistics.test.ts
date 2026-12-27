@@ -109,7 +109,7 @@ describe("GET /admin/statistics", () => {
   });
 
   it("est ouverte au Gérant seul, et refuse une période à l'envers", async () => {
-    for (const role of ["seller", "technician", "store_manager", "order_manager"] as const) {
+    for (const role of ["technician", "store_manager", "order_manager"] as const) {
       const { agent } = await loginAs(role, `${role}@test.dz`);
       expect((await agent.get("/admin/statistics?from=2026-11-01&to=2026-11-30")).status, role).toBe(403);
     }

@@ -37,7 +37,7 @@ const delivery = (over: Record<string, unknown> = {}) => ({
 
 describe("POST /admin/orders, livraison", () => {
   it("crée une livraison à confirmer : stock, prix d'achat, numéro du jour, auteur, aucun argent", async () => {
-    const { agent, user } = await loginAs("seller");
+    const { agent, user } = await loginAs("store_manager");
     const before = await stockOf("IP-NEW-256");
     const response = await agent.post("/admin/orders").send(delivery());
     expect(response.status).toBe(201);
@@ -58,7 +58,7 @@ describe("POST /admin/orders, livraison", () => {
   });
 
   it("calcule les frais comme le site, et accepte des frais saisis à la main", async () => {
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("store_manager");
     const auto = await agent.post("/admin/orders").send(delivery());
     expect(auto.body.data.total - 245_000).toBe(computeShippingFee(245_000));
 
@@ -72,7 +72,7 @@ describe("POST /admin/orders, livraison", () => {
   });
 
   it("refuse un reconditionné à limitations quand le client ne les a pas acceptées", async () => {
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("store_manager");
     const lines = [{ reference: "IP-R-WIFI", quantity: 1 }];
     const refused = await agent.post("/admin/orders").send(delivery({ lines }));
     expect(refused.status).toBe(400);
@@ -85,7 +85,7 @@ describe("POST /admin/orders, livraison", () => {
   });
 
   it("refuse tout quand un article est épuisé, sans consommer de numéro du jour", async () => {
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("store_manager");
     await prisma.productVariant.update({ where: { reference: "IP-NEW-256" }, data: { stock: 0 } });
     const refused = await agent.post("/admin/orders").send(delivery());
     expect(refused.status).toBe(409);
@@ -97,7 +97,7 @@ describe("POST /admin/orders, livraison", () => {
   });
 
   it("garde le prix catalogue et dit qui a accordé un prix négocié", async () => {
-    const { agent, user } = await loginAs("seller");
+    const { agent, user } = await loginAs("store_manager");
     const response = await agent.post("/admin/orders").send(delivery({ lines: [{ reference: "IP-NEW-256", quantity: 1, unitPrice: 240_000 }] }));
     expect(response.status).toBe(201);
     expect(await prisma.orderItem.findFirstOrThrow()).toMatchObject({ unitPrice: 240_000, listPrice: 245_000, grantedById: user.id });
@@ -136,7 +136,7 @@ const turnOnUnlimited = () =>
 describe("POST /admin/orders, réservation", () => {
   it("sans jour ni heure, l'avance des réglages est copiée sur la commande", async () => {
     await turnOnUnlimited();
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("store_manager");
     const response = await agent.post("/admin/orders").send(reservation());
     expect(response.status).toBe(201);
     expect(response.body.data).toMatchObject({ status: "reserved", reservationMode: "unlimited", advanceAmount: 5000, pickupDate: null });
@@ -145,7 +145,7 @@ describe("POST /admin/orders, réservation", () => {
   });
 
   it("refusée tant que l'avance ou le numéro BaridiMob ne sont pas réglés", async () => {
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("store_manager");
     const unlimited = reservation();
 
     const off = "La réservation au magasin n'est pas disponible pour le moment";
@@ -160,7 +160,7 @@ describe("POST /admin/orders, réservation", () => {
 
 describe("qui a pris la commande", () => {
   it("le détail admin donne le nom de l'employé, la liste son identifiant", async () => {
-    const { agent, user } = await loginAs("seller");
+    const { agent, user } = await loginAs("store_manager");
     const created = await agent.post("/admin/orders").send(delivery());
     const manager = await loginAs("order_manager");
 
@@ -195,7 +195,7 @@ describe("qui a pris la commande", () => {
   });
 
   it("le suivi public d'une commande prise par téléphone ne montre pas l'employé", async () => {
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("store_manager");
     const created = await agent.post("/admin/orders").send(delivery());
     const tracked = await request(app).post("/orders/track").send({ number: created.body.data.number, phone: "0555 12 34 56" });
     expect(tracked.status).toBe(200);

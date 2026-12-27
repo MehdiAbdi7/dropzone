@@ -115,7 +115,7 @@ describe("POST /admin/variants/:id/media (une photo)", () => {
 
   it("répond 403 à un vendeur", async () => {
     const id = await variantId("IP-R-DEAL");
-    const { agent } = await loginAs("seller");
+    const { agent } = await loginAs("store_manager");
 
     const response = await agent.post(`/admin/variants/${id}/media`).attach("media", fake, photo);
 
@@ -201,7 +201,7 @@ describe("POST /admin/variants/:id/media/story (la vidéo : le lien d'un Reel In
   it("répond 404 pour une variante inconnue et 403 à un vendeur", async () => {
     const admin = await loginAs("admin");
     expect((await postStory(admin.agent, 999999)).status).toBe(404);
-    const seller = await loginAs("seller");
+    const seller = await loginAs("store_manager");
     expect((await postStory(seller.agent, await variantId("IP-R-DEAL"))).status).toBe(403);
   });
 });

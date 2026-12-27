@@ -66,7 +66,6 @@ describe("roleLabel", () => {
     expect(roleLabel("admin")).toBe("Gérant");
     expect(roleLabel("store_manager")).toBe("Magasin");
     expect(roleLabel("order_manager")).toBe("Commandes");
-    expect(roleLabel("seller")).toBe("Vendeur");
     expect(roleLabel("technician")).toBe("Technicien");
   });
 });

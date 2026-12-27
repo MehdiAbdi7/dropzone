@@ -95,7 +95,7 @@ describe("GET /admin/part-devices", () => {
   });
 
   it("le technicien, le vendeur et le responsable la lisent, un client reçoit 403", async () => {
-    for (const role of ["technician", "seller", "order_manager"] as const) {
+    for (const role of ["technician", "order_manager"] as const) {
       await (await loginAs(role, `${role}@test.dz`)).agent.get("/admin/part-devices").expect(200);
     }
     await (await loginAs("customer", "client@test.dz")).agent.get("/admin/part-devices").expect(403);
