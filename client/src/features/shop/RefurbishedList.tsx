@@ -22,6 +22,7 @@ export default function RefurbishedList({
   initialReference,
   onCurrent,
   specs,
+  hideDeal = false,
 }: {
   variants: Variant[];
   kind: ProductKind;
@@ -29,6 +30,7 @@ export default function RefurbishedList({
   initialReference?: string;
   onCurrent?: (variant: Variant) => void;
   specs?: SpecRow[];
+  hideDeal?: boolean;
 }) {
   const sorted = useMemo(() => [...variants].sort((a, b) => a.price - b.price), [variants]);
   const budget = useBudget();
@@ -55,6 +57,7 @@ export default function RefurbishedList({
         kind={kind}
         palette={palette}
         specs={specs}
+        hideDeal={hideDeal}
         options={sorted.length > 1 || current.options.Stockage ? <UnitPicker units={sorted} current={index} onPick={(next) => setReference(sorted[next].reference)} /> : undefined}
       />
     </div>

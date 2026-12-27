@@ -46,6 +46,7 @@ export default function RefurbishedCard({
   options,
   action,
   roomy = false,
+  hideDeal = false,
 }: {
   variant: Variant;
   kind: ProductKind;
@@ -59,6 +60,8 @@ export default function RefurbishedCard({
   // Sur ordinateur, une carte plus grande : le schéma des deux téléphones, le texte et le tableau (18/12, remarque de Mehdi :
   // « trop petit » sur l'accueil). Les pages produit gardent la carte compacte, pensée pour tout voir sans défiler.
   roomy?: boolean;
+  // Dans la visionneuse, le ticket « Bonne affaire » est déjà en haut (28/12).
+  hideDeal?: boolean;
 }) {
   const specs = unitSpecs(ofModel, variant);
   const color = variant.options.Couleur;
@@ -215,7 +218,7 @@ export default function RefurbishedCard({
     <article
       className="card neon-deco flex flex-col gap-4 px-4 py-5 lg:gap-2 lg:px-5 lg:py-2.5"
     >
-      {variant.featured ? <DealBand /> : null}
+      {variant.featured && !hideDeal ? <DealBand /> : null}
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
           La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
           Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}

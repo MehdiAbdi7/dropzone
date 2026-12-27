@@ -19,6 +19,7 @@ export default function NewCard({
   specs: ofModel = [],
   options,
   alone = false,
+  hideDeal = false,
 }: {
   variant: Variant;
   kind: ProductKind;
@@ -26,6 +27,7 @@ export default function NewCard({
   options?: ReactNode;
   // La fiche d'un accessoire : sa page n'écrit ni la couleur sous la photo ni « Neuf scellé » à côté du titre, la carte le fait.
   alone?: boolean;
+  hideDeal?: boolean;
 }) {
   const specs = unitSpecs(ofModel, variant);
   const own = unitRows(variant);
@@ -49,7 +51,7 @@ export default function NewCard({
 
   return (
     <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-4 lg:py-3">
-      {variant.featured ? <DealBand /> : null}
+      {variant.featured && !hideDeal ? <DealBand /> : null}
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est en clair sur le bouton d'ajout au panier. */}
       {options || details || alone ? (
         <header className="space-y-2">

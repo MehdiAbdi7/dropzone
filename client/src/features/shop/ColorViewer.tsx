@@ -30,7 +30,6 @@ import { useBudget } from "./useBudget";
 import ColorDots from "./ColorDots";
 import SoldOutColor from "./SoldOutColor";
 import ViewerOffers from "./ViewerOffers";
-import DealBand from "@/components/ui/DealBand";
 
 // La visionneuse de couleurs (25/11, demande de Mehdi) : l'étape Couleur n'est pas qu'une étape d'achat,
 // c'est une référence. Un grand téléphone qui change de couleur en fondu, le nom de la couleur toujours
@@ -179,8 +178,7 @@ export default function ColorViewer({
       className="viewer neon-deco"
       aria-label={`Couleurs du ${product.name}`}
     >
-      <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} usage={variantUsage(product.specs["Usage"], product.variants.find((variant) => variant.reference === shownReference)?.usage)} />
-      {product.variants.find((variant) => variant.reference === shownReference)?.featured ? <DealBand /> : null}
+      <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} usage={variantUsage(product.specs["Usage"], product.variants.find((variant) => variant.reference === shownReference)?.usage)} deal={product.variants.find((variant) => variant.reference === shownReference)?.featured} />
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}

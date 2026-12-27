@@ -1964,14 +1964,61 @@
 }
 
 @layer components {
-  .deal-band {
-    border-radius: 0.5rem;
-    background: #7c3aed;
+  /* Un ticket : deux encoches rondes sur les côtés, et le talon à l'étoile détaché par des pointillés. */
+  .deal-ticket {
+    --notch: 9px;
+    display: flex;
+    align-self: center;
+    align-items: stretch;
+    width: fit-content;
+    height: 2.25rem;
+    margin-inline: auto;
+    background: linear-gradient(105deg, #6d28d9, #7c3aed 45%, #a855f7);
     color: #fff;
-    padding: 0.25rem 0.5rem;
-    text-align: center;
-    font-size: 0.8rem;
-    font-weight: 700;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    mask:
+      radial-gradient(circle at left, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+      radial-gradient(circle at right, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+  }
+  .deal-stub {
+    display: grid;
+    place-items: center;
+    padding-inline: calc(var(--notch) + 0.625rem) 0.75rem;
+    border-right: 2px dashed rgb(255 255 255 / 0.75);
+    font-size: 1.15em;
+  }
+  .deal-name {
+    align-self: center;
+    padding-inline: 0.875rem calc(var(--notch) + 0.875rem);
+  }
+  .deal-compact {
+    --notch: 4px;
+    flex: none;
+    height: 1.375rem;
+    margin: 0;
+    font-size: 0.75rem;
     letter-spacing: 0.02em;
+  }
+  .deal-compact .deal-stub {
+    padding-inline: calc(var(--notch) + 0.125rem) 0.25rem;
+    border-right-width: 1px;
+  }
+  .deal-compact .deal-name {
+    padding-inline: 0.3125rem calc(var(--notch) + 0.25rem);
+  }
+  /* La ligne des pastilles d'une carte avec un ticket : une seule ligne, sa hauteur ne change pas. */
+  .card-deal {
+    container-type: inline-size;
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  @container (max-width: 15rem) {
+    .deal-compact .deal-long {
+      display: none;
+    }
   }
 }
