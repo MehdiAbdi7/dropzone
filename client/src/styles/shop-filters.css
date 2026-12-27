@@ -1472,3 +1472,86 @@
     font-size: 0.9375rem;
   }
 }
+
+/* Téléphone et tablette debout (27/12, captures de Mehdi) : le choix de la catégorie prend la largeur de sa ligne, en grand, et le
+   vide sous lui disparaît. */
+@media (max-width: 1023px), (orientation: portrait) {
+  .shop-layout.shop-panel > .results-title {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .shop-layout.shop-panel > .results-title + * {
+    margin-top: 0.625rem;
+  }
+  .shop-layout.shop-panel > .results-title > h2 {
+    display: flex;
+  }
+  .shop-layout.shop-panel .results-category {
+    width: 100%;
+    min-height: 3.25rem;
+    justify-content: center;
+    font-size: clamp(1.125rem, 6vw, 1.5rem);
+  }
+  .shop-layout.shop-panel .results-chevron {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+  /* Le bloc d'un modèle prend la hauteur qu'il lui faut (27/12, demande de Mehdi : « que tout respire », la longueur n'est pas un
+     problème) : avant, les caractéristiques d'un PC ne laissaient que quelques dizaines de pixels aux photos Neuf et Occasion. Les
+     photos ont leur hauteur, en `rem` (rien ne bouge au défilement). */
+  .shop-panel .parade .parade-frame {
+    height: auto;
+  }
+  /* Les lignes prennent la hauteur de leur contenu : en `1fr`, le texte d'un PC remontait sur sa photo. */
+  .shop-panel > .parade {
+    flex: none;
+  }
+  .shop-panel > .parade,
+  .shop-panel .parade :is(.parade-stage, .parade-frame, .parade-models, .parade-models > li) {
+    grid-template-rows: auto;
+  }
+  .shop-panel .parade .moment {
+    grid-template-rows: auto auto;
+    padding-bottom: 1rem;
+  }
+  .shop-panel .moment .device-duo {
+    margin-top: 0.75rem;
+  }
+  .shop-panel .moment .card-photo {
+    flex: none;
+    height: 12rem;
+    /* Le socle entier, puis de l'air : « Neuf scellé » et sa disponibilité ne le touchent jamais. */
+    margin-bottom: 0.75rem;
+  }
+  /* Un PC, une tablette : des appareils larges, moins hauts. */
+  .shop-panel .moment .device-duo:not([data-dots]) .card-photo {
+    height: 9.5rem;
+  }
+  .shop-panel .moment :is(.duo-side, .device-body, .offer-texts, .offer-text) {
+    row-gap: 0.625rem;
+  }
+}
+
+/* Une tablette debout : le modèle, puis ses deux offres dessous, comme sur téléphone (27/12, demandes de Mehdi). */
+@media (min-width: 768px) and (orientation: portrait) {
+  .shop-panel .parade .moment {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.75rem;
+    /* La place des boutons « Précédent » et « Suivant », à cheval sur le bas du bloc. */
+    padding-bottom: 2.5rem;
+  }
+  /* Le bloc est haut : les filtres défilent avec la page, comme sur téléphone, au lieu de le cacher. */
+  .shop-panel:has(> .parade) .filter-capsule {
+    position: static;
+  }
+  .shop-panel .parade .moment-photo {
+    flex: none;
+    height: 19rem;
+  }
+  .shop-panel .moment .card-photo {
+    height: 15rem;
+  }
+  .shop-panel .moment .device-duo:not([data-dots]) .card-photo {
+    height: 13rem;
+  }
+}
