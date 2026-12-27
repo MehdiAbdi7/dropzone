@@ -25,6 +25,8 @@ export default function Header() {
       <div className="mx-auto h-full w-full max-w-[90rem] px-2 sm:px-4 lg:px-6">
         <div className="card card-edge neon-deco site-nav flex h-full items-center gap-2 px-4 lg:gap-3 lg:px-4 xl:gap-6 xl:px-8">
           <Logo />
+          {/* La place du bouton « Retour » d'une fiche, quand sa barre d'étape est sortie de l'écran (JourneyBar). */}
+          <span id="header-back" className="contents" />
 
           <nav aria-label="Navigation principale" className="mx-auto hidden lg:block">
             {/* Le serveur affiche les liens sans lien actif ; le client le souligne. */}

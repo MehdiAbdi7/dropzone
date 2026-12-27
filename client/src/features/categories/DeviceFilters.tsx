@@ -41,7 +41,7 @@ export default function DeviceFilters({
 }) {
   const { condition, usage, budget, order } = search;
   // La série a son champ, toujours visible à côté de la marque (24/12, demande de Mehdi) : elle ne compte pas dans le bouton.
-  const orders = ordersOf(devices);
+  const orders = ordersOf(devices, search.brand, search.usage);
   const usages = usageCounts(devices, search);
   const applied = appliedFilters(search, orders, usages);
   const seriesField = (
