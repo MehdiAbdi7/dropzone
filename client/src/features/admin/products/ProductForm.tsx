@@ -2,7 +2,7 @@
 
 import ConditionBadge, { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ClipboardCheckIcon, DocumentIcon, GridIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS, SPEC_SUGGESTIONS } from "@/config/catalog";
@@ -31,6 +31,7 @@ import {
   draftFromProduct,
   bodyFromDraft,
   emptyVariant,
+  withCondition,
   fillMissingWarranties, withKnownCosts,
   invalidWarranty,
   isDeviceKind,
@@ -51,6 +52,8 @@ import { accessoryProblems, versionLabel } from "../accessory/accessoryRules";
 import { axesOf } from "../accessory/accessoryVersions";
 import { withoutLostModels } from "../accessory/modelGroups";
 import VariantEditor from "./VariantEditor";
+import DeviceEditor from "./DeviceEditor";
+import ConditionSwitch from "./ConditionSwitch";
 import LotCreator from "./LotCreator";
 import VariantGroupPanel from "./VariantList";
 import { groupState, groupStatus, optionsWithoutColor, variantGroups } from "./variantGroups";
@@ -181,15 +184,12 @@ export default function ProductForm({
 
   // Dès que la sorte de la catégorie est connue (un clic sur une catégorie, ou une fiche
   // préremplie depuis le Catalogue une fois les catégories chargées), les garanties encore
-  // vides reçoivent celle de DropZone. Un ajustement pendant le rendu, sans useEffect.
+  // vides reçoivent celle de DropZone. La même chose sur ce qui est enregistré : ce remplissage
+  // n'est pas une modification à enregistrer.
   const [warrantyKind, setWarrantyKind] = useState<ProductKind | undefined>(undefined);
   if (kind !== warrantyKind) {
     setWarrantyKind(kind);
-    if (kind) {
-      setDraft((current) => fillMissingWarranties(current, kind));
-      // La même chose sur ce qui est enregistré : ce remplissage n'est pas une modification à enregistrer.
-      setSaved((current) => fillMissingWarranties(current, kind));
-    }
+    if (kind) setSaved((current) => fillMissingWarranties(current, kind));
   }
 
   // Le code tapé, la fiche est relue avec les prix d'achat : on les reprend, saisie en cours comprise.
@@ -197,9 +197,20 @@ export default function ProductForm({
   const [seenCosts, setSeenCosts] = useState(costs);
   if (costs !== seenCosts) {
     setSeenCosts(costs);
-    setDraft((current) => withKnownCosts(current, initial));
     setSaved((current) => withKnownCosts(current, initial));
   }
+
+  // La saisie, elle, se complète après l'affichage : à la création elle vit dans un magasin partagé (useDraft), que React
+  // interdit de modifier pendant qu'un composant s'affiche. « Layout » : avant que l'écran soit peint. Les deux
+  // fonctions ne remplissent que le vide, les relancer ne change rien.
+  useLayoutEffect(() => {
+    if (warrantyKind) setDraft((current) => fillMissingWarranties(current, warrantyKind));
+  }, [warrantyKind, setDraft]);
+  useLayoutEffect(() => {
+    setDraft((current) => withKnownCosts(current, initial));
+    // `initial` est un nouvel objet à chaque lecture : seuls ses prix d'achat comptent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seenCosts, setDraft]);
 
   function chooseCategory(id: number) {
     const next = categories.find((item) => item.id === id);
@@ -282,6 +293,17 @@ export default function ProductForm({
     const variants = draft.variants.filter((variant) => variant.key !== key);
     set({ variants, compatibleModelIds: withoutLostModels(draft.compatibleModelIds, models, draft.variants, variants) });
     setRemoving(false);
+    setOpen(null);
+  }
+
+  // Une variante pas encore enregistrée disparaît simplement ; une variante enregistrée demande confirmation, puis elle
+  // est retirée de l'API tout de suite (les commandes passées gardent leur copie).
+  function removeDevice(variant: VariantDraft) {
+    if (isEdit && variant.id) {
+      setRemoving(true);
+      return;
+    }
+    set({ variants: draft.variants.filter((v) => v.key !== variant.key) });
     setOpen(null);
   }
 
@@ -368,6 +390,9 @@ export default function ProductForm({
   const colorModelId = isDevice ? draft.deviceModelId : null;
   const { data: modelColors } = useModelColorsQuery(colorModelId ?? 0, { skip: !colorModelId });
   const colorsInfo = colorsSummary(colorRows(modelColors?.colors ?? [], palette));
+
+  // La photo de chaque couleur du modèle, pour les deux feuilles d'un appareil.
+  const colorPhotos = Object.fromEntries((modelColors?.colors ?? []).flatMap((entry) => (entry.photoUrl ? [[entry.name, entry.photoUrl]] : [])));
 
   async function addLot(made: VariantDraft[]) {
     // Les variantes vides que le formulaire portait au départ disparaissent.
@@ -467,13 +492,6 @@ export default function ProductForm({
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       {variantOnly ? null : !started ? (
         <section className="space-y-4">
-          <div>
-            <h2 className="font-display text-base font-bold">Quel produit ajoutez-vous ?</h2>
-            <p className="text-sm text-ink-muted">
-              Choisissez la catégorie, puis le modèle (ou le type pour un accessoire). Ce choix décide du reste de la fiche : ses
-              champs, ses couleurs et ses variantes.
-            </p>
-          </div>
           <CategoryFields
             draft={draft}
             categories={categories}
@@ -664,7 +682,7 @@ export default function ProductForm({
           condition={lot.condition}
           color={lot.color}
           modelColors={models.find((model) => model.id === draft.deviceModelId)?.colors ?? []}
-          colorPhotos={Object.fromEntries((modelColors?.colors ?? []).flatMap((entry) => (entry.photoUrl ? [[entry.name, entry.photoUrl]] : [])))}
+          colorPhotos={colorPhotos}
           giftOptions={giftOptions}
           productName={draft.name || modelName || "Nouvel appareil"}
           isSaving={updateState.isLoading}
@@ -738,13 +756,36 @@ export default function ProductForm({
         onClose={closeWindow}
         closeLabel={hasFooter ? "Annuler" : "Fermer"}
         done={hasFooter ? undefined : "Terminé"}
+        toolbar={
+          editedVariant && kind && isDevice ? (
+            <ConditionSwitch
+              value={editedVariant.condition}
+              disabled={!canEdit}
+              onChange={(condition) => set({ variants: draft.variants.map((v) => (v.key === editedVariant.key ? withCondition(v, kind, condition) : v)) })}
+            />
+          ) : undefined
+        }
       >
-        {editedVariant && kind ? (
+        {editedVariant && kind && isDevice ? (
+          <DeviceEditor
+            key={editedVariant.key}
+            variant={editedVariant}
+            kind={kind}
+            giftOptions={giftOptions}
+            modelColors={models.find((model) => model.id === draft.deviceModelId)?.colors ?? []}
+            colorPhotos={colorPhotos}
+            productId={productId}
+            productName={draft.name}
+            onArrived={(result) => applyArrival(editedVariant.key, result)}
+            onChange={(next) => set({ variants: draft.variants.map((v) => (v.key === editedVariant.key ? next : v)) })}
+            onRemove={() => removeDevice(editedVariant)}
+          />
+        ) : editedVariant && kind ? (
           <VariantEditor
             variant={editedVariant}
             index={groupIndex}
             kind={kind}
-            canBeRefurbished={isDevice}
+            canBeRefurbished={false}
             giftOptions={giftOptions}
             initialTab={variantOnly && editedVariant.id ? "price" : "features"}
             modelColors={models.find((model) => model.id === draft.deviceModelId)?.colors ?? []}
@@ -760,24 +801,20 @@ export default function ProductForm({
                 else removeAccessoryVersion(editedVariant.key);
                 return;
               }
-              // Une variante pas encore enregistrée disparaît simplement ; une variante enregistrée demande confirmation,
-              // puis elle est retirée de l'API tout de suite (les commandes passées gardent leur copie).
-              if (isEdit && editedVariant.id) {
-                setRemoving(true);
-                return;
-              }
-              set({ variants: draft.variants.filter((v) => v.key !== editedVariant.key) });
-              setOpen(null);
+              removeDevice(editedVariant);
             }}
           />
         ) : null}
         {editedVariant
           ? footer(
               <>
-                <VariantStatusPicker
-                  status={editedVariant.status}
-                  onChange={(status) => set({ variants: draft.variants.map((v) => (v.key === editedVariant.key ? { ...v, status } : v)) })}
-                />
+                {/* Pour un appareil, le statut est à droite de la feuille. */}
+                {isDevice ? null : (
+                  <VariantStatusPicker
+                    status={editedVariant.status}
+                    onChange={(status) => set({ variants: draft.variants.map((v) => (v.key === editedVariant.key ? { ...v, status } : v)) })}
+                  />
+                )}
                 {removing ? (
                   <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-red bg-red-soft p-3 text-sm">
                     <span className="font-semibold text-red">

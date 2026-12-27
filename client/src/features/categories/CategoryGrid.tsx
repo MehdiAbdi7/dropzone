@@ -28,16 +28,30 @@ import { categoryCaption, topBrands } from "./labels";
 // vide se choisit aussi, et ni les prix ni les quantités ne s'affichent.
 //
 // `condition` : l'état déjà choisi, que chaque lien garde (« Nos occasions », 26/12).
+//
+// `action` : la Vitrine du back-office (27/12) pose sur chaque rayon le bouton de sa photo. Un rayon vide s'y ouvre aussi.
 type Pick = (category: Category, brand?: string) => void;
 
-export default function CategoryGrid({ categories, condition, onPick, evenEmpty = false }: { categories: Category[]; condition?: JourneyCondition; onPick?: Pick; evenEmpty?: boolean }) {
+export default function CategoryGrid({
+  categories,
+  condition,
+  onPick,
+  evenEmpty = false,
+  action,
+}: {
+  categories: Category[];
+  condition?: JourneyCondition;
+  onPick?: Pick;
+  evenEmpty?: boolean;
+  action?: (category: Category) => ReactNode;
+}) {
   return (
     <ul className="grid gap-2.5 max-sm:auto-rows-fr sm:grid-cols-2 sm:gap-4 lg:auto-rows-[minmax(clamp(9.5rem,calc((100svh-21rem)/2),15rem),auto)] lg:grid-cols-[1.25fr_1fr_1fr]">
       {categories.map((category, index) => {
         const { layout, span } = tilePlace(index, categories.length);
         return (
           <li key={category.slug} className={`flex sm:max-lg:odd:last:col-span-2 ${span}`}>
-            <CategoryTile category={category} condition={condition} layout={layout} onPick={onPick} evenEmpty={evenEmpty} />
+            <CategoryTile category={category} condition={condition} layout={layout} onPick={onPick} evenEmpty={evenEmpty} action={action?.(category)} />
           </li>
         );
       })}
@@ -81,9 +95,9 @@ function Go({ href, onClick, className, children }: { href: string; onClick?: ()
   );
 }
 
-function CategoryTile({ category, condition, layout, onPick, evenEmpty }: { category: Category; condition?: JourneyCondition; layout: "large" | "wide" | "small"; onPick?: Pick; evenEmpty: boolean }) {
+function CategoryTile({ category, condition, layout, onPick, evenEmpty, action }: { category: Category; condition?: JourneyCondition; layout: "large" | "wide" | "small"; onPick?: Pick; evenEmpty: boolean; action?: ReactNode }) {
   const large = layout === "large";
-  const empty = category.productCount === 0 && !evenEmpty;
+  const empty = category.productCount === 0 && !evenEmpty && !action;
   const caption = evenEmpty ? null : categoryCaption(category);
   const { shown, more } = topBrands(category.brands, 3);
   const tags = !empty && shown.length > 0;
@@ -96,6 +110,7 @@ function CategoryTile({ category, condition, layout, onPick, evenEmpty }: { cate
           : "transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg has-[:focus-visible]:-translate-y-1 has-[:focus-visible]:border-blue-ink"
       }`}
     >
+      {action}
       {/* `--art-scale` règle la taille de la composition. Les appareils avaient été réduits pour laisser dépasser les néons ;
           sans eux, ils sont plus grands (20/12). */}
       {/* La photo : à droite sur téléphone, en haut sur ordinateur, où elle prend toute la place libre.

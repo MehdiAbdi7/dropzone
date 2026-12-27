@@ -2,8 +2,10 @@ import Link from "next/link";
 import BrandName from "@/components/ui/BrandName";
 import Field from "@/components/ui/Field";
 import type { AdminBrand, AdminMaker, DeviceModel } from "@/features/admin/api/catalogApi";
+import CategoryArt from "@/features/categories/CategoryArt";
 import type { Category, ProductKind } from "@/types/api";
 import CompatibleModelsPicker from "./CompatibleModelsPicker";
+import { Row } from "./DeviceSheet";
 import ModelPicker from "./ModelPicker";
 import type { ProductDraft } from "./productDraft";
 import { SectionHeading } from "./FormParts";
@@ -36,124 +38,92 @@ export function CategoryFields({
   onChooseModel: (model: DeviceModel) => void;
   set: SetDraft;
 }) {
+  // La marque d'un appareil vient avec son modèle : on ne la demande que si le modèle n'en donne pas.
+  const askBrand = kind === "accessory" || (isDevice && draft.deviceModelId !== null && draft.brandId === null);
+  const marks = (title: string, list: { id: number; name: string; logoUrl: string | null }[], value: number | null, none: string, choose: (id: number | null) => void) => (
+    <div role="group" aria-label={title} className="lot-line">
+      <button type="button" className="chip" aria-pressed={value === null} onClick={() => choose(null)}>
+        {none}
+      </button>
+      {list.map((item) => (
+        <button key={item.id} type="button" className="chip" aria-pressed={value === item.id} onClick={() => choose(item.id)}>
+          <BrandName name={item.name} url={item.logoUrl} />
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <>
-      <fieldset className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
-        <legend className="sr-only">Catégorie</legend>
-        <SectionHeading number="01" title="Catégorie" description="Choisissez la famille de produits." />
-        <div className="segmented">
+    <div className="choice-panel">
+      <Row label="Catégorie">
+        <div role="group" aria-label="Catégorie" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {categories.map((item) => (
             <button
               key={item.id}
               type="button"
               aria-pressed={item.id === draft.categoryId}
               onClick={() => onChooseCategory(item.id)}
+              className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border bg-surface p-2 text-center text-sm font-semibold leading-tight transition-colors ${item.id === draft.categoryId ? "border-blue-ink bg-blue-soft text-blue-ink" : "border-line hover:border-blue-ink"}`}
             >
-              {item.name}
+              <span className="relative block h-14 w-full sm:h-20">
+                <CategoryArt category={item} className="absolute inset-0" sizes="160px" />
+              </span>
+              <span className="line-clamp-2 w-full">{item.name}</span>
             </button>
           ))}
         </div>
-      </fieldset>
+      </Row>
       {kind && isDevice ? (
-        <section className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
-          <SectionHeading number="02" title="Modèle de l'appareil" description="Cherchez puis choisissez le modèle." />
+        <Row label="Modèle">
           <ModelPicker kind={kind} value={draft.deviceModelId} onChange={onChooseModel} />
-        </section>
+        </Row>
       ) : null}
-      {kind === "accessory" ? (
-        <section className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
-          <SectionHeading number="02" title="Compatibilité" description="Laisse vide pour un accessoire universel." />
-          {/* Un verre : la fiche suit les téléphones de ses tailles (recalculés à l'enregistrement). */}
-          {draft.variants.some((variant) => variant.compatibleModelIds.length > 0) ? (
-            <p className="text-sm text-ink-muted">
-              Ce produit suit les téléphones de ses tailles d&apos;écran : règle-les dans chaque variante.
-            </p>
-          ) : (
-            <CompatibleModelsPicker value={draft.compatibleModelIds} onChange={(ids) => set({ compatibleModelIds: ids })} />
-          )}
-        </section>
-      ) : null}
-      {kind ? (
-        <fieldset className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
-          {/* Pour un accessoire, la « marque » est son type (Coques, Chargeurs…, 06/11). */}
-          <legend className="sr-only">{kind === "accessory" ? "Type d'accessoire" : "Marque"}</legend>
-          <SectionHeading
-            number="03"
-            title={kind === "accessory" ? "Type d'accessoire" : "Marque"}
-            description="Associe le produit à une marque du catalogue."
-          />
+      {kind && askBrand ? (
+        // Pour un accessoire, la « marque » est son type (Coques, Chargeurs…, 06/11).
+        <Row label={kind === "accessory" ? "Type" : "Marque"}>
           {brands.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={draft.brandId === null}
-                onClick={() => set({ brandId: null, makerId: null })}
-              >
-                {kind === "accessory" ? "Sans type" : "Sans marque"}
-              </button>
-              {brands.map((brand) => (
-                <button
-                  key={brand.id}
-                  type="button"
-                  className="chip"
-                  aria-pressed={draft.brandId === brand.id}
-                  // Les marques d'accessoires sont rangées par type : changer de type vide la marque.
-                  onClick={() => set({ brandId: brand.id, makerId: brand.id === draft.brandId ? draft.makerId : null })}
-                >
-                  <BrandName name={brand.name} url={brand.logoUrl} />
-                </button>
-              ))}
-            </div>
+            // Les marques d'accessoires sont rangées par type : changer de type vide la marque.
+            marks(kind === "accessory" ? "Type d'accessoire" : "Marque", brands, draft.brandId, kind === "accessory" ? "Sans type" : "Sans marque", (brandId) =>
+              set({ brandId, makerId: brandId !== null && brandId === draft.brandId ? draft.makerId : null }),
+            )
           ) : (
             <p className="text-sm text-ink-muted">
               {kind === "accessory" ? "Aucun type dans cette catégorie." : "Aucune marque dans cette catégorie."}{" "}
-              <Link
-                href={draft.categoryId ? `/admin/catalogue/${draft.categoryId}#marques` : "/admin/catalogue"}
-                className="font-semibold text-blue-ink underline"
-              >
+              <Link href={draft.categoryId ? `/admin/catalogue/${draft.categoryId}#marques` : "/admin/catalogue"} className="font-semibold text-blue-ink underline">
                 En ajouter dans le Catalogue
               </Link>
             </p>
           )}
-        </fieldset>
+        </Row>
       ) : null}
       {/* La marque de l'accessoire dans son type : l'étape marque de la Boutique (12/11). */}
       {kind === "accessory" && draft.brandId ? (
-        <fieldset className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
-          <legend className="sr-only">Marque de l&apos;accessoire</legend>
-          <SectionHeading
-            number="04"
-            title="Marque de l'accessoire"
-            description="Apple, Samsung, Anker… : la Boutique classe les accessoires d'un type par marque."
-          />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="chip" aria-pressed={draft.makerId === null} onClick={() => set({ makerId: null })}>
-              Sans marque
-            </button>
-            {makers.map((maker) => (
-              <button
-                key={maker.id}
-                type="button"
-                className="chip"
-                aria-pressed={draft.makerId === maker.id}
-                onClick={() => set({ makerId: maker.id })}
-              >
-                <BrandName name={maker.name} url={maker.logoUrl} />
-              </button>
-            ))}
-          </div>
+        <Row label="Marque">
+          {marks("Marque de l'accessoire", makers, draft.makerId, "Sans marque", (makerId) => set({ makerId }))}
           {makers.length === 0 ? (
-            <p className="text-sm text-ink-muted">
+            <p className="mt-2 text-sm text-ink-muted">
               Aucune marque dans ce type.{" "}
               <Link href={`/admin/catalogue/types/${draft.brandId}#marques`} className="font-semibold text-blue-ink underline">
                 En ajouter dans le Catalogue
               </Link>
             </p>
           ) : null}
-        </fieldset>
+        </Row>
       ) : null}
-    </>
+      {kind === "accessory" ? (
+        <Row label="Compatibilité">
+          {/* Un verre : la fiche suit les téléphones de ses tailles (recalculés à l'enregistrement). */}
+          {draft.variants.some((variant) => variant.compatibleModelIds.length > 0) ? (
+            <p className="text-sm text-ink-muted">Ce produit suit les téléphones de ses tailles d&apos;écran : règle-les dans chaque variante.</p>
+          ) : (
+            <>
+              <p className="mb-2 text-sm text-ink-muted">Laisse vide pour un accessoire universel.</p>
+              <CompatibleModelsPicker value={draft.compatibleModelIds} onChange={(ids) => set({ compatibleModelIds: ids })} />
+            </>
+          )}
+        </Row>
+      ) : null}
+    </div>
   );
 }
 

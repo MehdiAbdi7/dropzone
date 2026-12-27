@@ -8,7 +8,7 @@ import { useCanEdit } from "@/features/admin/ReadOnly";
 import CompatibleModelsPicker from "../products/CompatibleModelsPicker";
 import EditDialog from "../products/EditDialog";
 import { SheetList, SheetTile } from "../products/FormParts";
-import { Tile } from "../products/LotCreator";
+import { Tile } from "../products/DeviceSheet";
 import type { ProductDraft, VariantDraft } from "../products/productDraft";
 import { SpecsFields } from "../products/ProductFormDialogs";
 import { TEMPLATES, templateFor, type TemplateId } from "./accessoryRules";

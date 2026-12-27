@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { formatPrice } from "@/lib/format";
 import type { ProductDetail } from "@/types/api";
+import CardTabs from "./CardTabs";
 import { offerVariants, unitSummary, type ViewerColor, type ViewerStock } from "./colorViewerRules";
 import type { JourneyCondition } from "./journey";
 import { deviceHref } from "./links";
@@ -13,7 +14,7 @@ import { modelSpecs } from "./specRows";
 function OfferLine({ photo, name, summary, stock }: { photo: string; name: string; summary: string; stock: ViewerStock }) {
   return (
     <>
-      <Image src={photo} alt="" width={48} height={48} unoptimized draggable={false} className="size-12 shrink-0 object-contain" />
+      <Image src={photo} alt="" width={80} height={80} unoptimized draggable={false} className="size-12 shrink-0 object-contain lg:size-20" />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2 text-[0.9375rem] font-bold">
           {name}
@@ -53,54 +54,60 @@ export default function SoldOutColor({
   const elsewhere = color[otherState];
   const summary = (name: string, state: JourneyCondition) => unitSummary(offerVariants(product, name, state));
   const inOtherState = product.variants.some((variant) => variant.condition === otherState && variant.stock > 0);
-  // Plus d'une rangée de lignes (elles vont par deux) : le bloc peut défiler, voir color-viewer.css.
-  const long = others.length > 2 || (elsewhere !== null && others.length > 0);
+  const inStock = (
+    <div className="grid content-start gap-4">
+      {elsewhere ? (
+        <section>
+          <h4 className="spec-group-title">Cette couleur en {CONDITION_LABELS[otherState].toLowerCase()}</h4>
+          <Link href={deviceHref(product.slug, otherState, color.name)} className="viewer-none-row">
+            <OfferLine photo={photoOf(color)} name={color.name} summary={summary(color.name, otherState)} stock={elsewhere} />
+          </Link>
+        </section>
+      ) : null}
 
+      {others.length > 0 ? (
+        <section>
+          <h4 className="spec-group-title">En stock en {CONDITION_LABELS[condition].toLowerCase()}</h4>
+          <ul className={others.length > 3 ? "grid gap-x-8 md:grid-cols-2" : undefined}>
+            {others.map(({ color: other, index }) => {
+              const stock = other[condition];
+              return stock ? (
+                <li key={other.name}>
+                  <button type="button" className="viewer-none-row" onClick={() => onPick(index)}>
+                    <OfferLine photo={photoOf(other)} name={other.name} summary={summary(other.name, condition)} stock={stock} />
+                  </button>
+                </li>
+              ) : null;
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {!elsewhere && others.length === 0 ? (
+        <Link href={inOtherState ? deviceHref(product.slug, otherState) : "/boutique"} className="btn btn-outline">
+          {inOtherState ? `Voir ce modèle en ${CONDITION_LABELS[otherState].toLowerCase()}` : "Voir les autres modèles"}
+        </Link>
+      ) : null}
+    </div>
+  );
+
+  // La même carte que pour une couleur en stock (27/12, demande de Mehdi) : son nom en haut, puis des onglets. Ce qu'on peut
+  // acheter d'abord, la fiche technique à côté : plus rien ne défile dans la carte.
   return (
     <div className="viewer-offers">
-      <div className="viewer-none card neon-deco" data-long={long ? "" : undefined}>
+      <article className="viewer-none card neon-deco">
         <div className="viewer-none-head">
           <p className="font-display text-2xl font-bold">{color.name}</p>
           <span className="viewer-badge">Pas disponible pour le moment</span>
         </div>
 
-        <SpecList compact rows={modelSpecs(product, condition === "new")} />
-
-        <div className="mt-auto grid gap-4">
-          {elsewhere ? (
-            <section>
-              <h4 className="spec-group-title">Cette couleur en {CONDITION_LABELS[otherState].toLowerCase()}</h4>
-              <Link href={deviceHref(product.slug, otherState, color.name)} className="viewer-none-row">
-                <OfferLine photo={photoOf(color)} name={color.name} summary={summary(color.name, otherState)} stock={elsewhere} />
-              </Link>
-            </section>
-          ) : null}
-
-          {others.length > 0 ? (
-            <section>
-              <h4 className="spec-group-title">En stock en {CONDITION_LABELS[condition].toLowerCase()}</h4>
-              <ul className={others.length > 1 ? "grid gap-x-8 md:grid-cols-2" : undefined}>
-                {others.map(({ color: other, index }) => {
-                  const stock = other[condition];
-                  return stock ? (
-                    <li key={other.name}>
-                      <button type="button" className="viewer-none-row" onClick={() => onPick(index)}>
-                        <OfferLine photo={photoOf(other)} name={other.name} summary={summary(other.name, condition)} stock={stock} />
-                      </button>
-                    </li>
-                  ) : null;
-                })}
-              </ul>
-            </section>
-          ) : null}
-
-          {!elsewhere && others.length === 0 ? (
-            <Link href={inOtherState ? deviceHref(product.slug, otherState) : "/boutique"} className="btn btn-outline">
-              {inOtherState ? `Voir ce modèle en ${CONDITION_LABELS[otherState].toLowerCase()}` : "Voir les autres modèles"}
-            </Link>
-          ) : null}
-        </div>
-      </div>
+        <CardTabs
+          tabs={[
+            { label: "En stock", content: inStock },
+            { label: "Fiche technique", content: <SpecList compact rows={modelSpecs(product, condition === "new")} /> },
+          ]}
+        />
+      </article>
     </div>
   );
 }

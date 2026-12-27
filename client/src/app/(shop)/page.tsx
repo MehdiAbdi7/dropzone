@@ -3,6 +3,7 @@ import { Suspense, type CSSProperties } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import ScrollToHash from "@/components/ui/ScrollToHash";
 import HomeCategories from "@/features/categories/HomeCategories";
+import HeroFit from "@/features/home/HeroFit";
 import { NeonSides, fadeToward } from "@/features/home/NeonLines";
 import Faq from "@/features/home/Faq";
 import { StageLoading } from "@/features/home/DeviceStage";
@@ -77,6 +78,7 @@ export default function HomePage() {
             Il est centré, comme l'image du dessous, avec une seule barre de recherche (la loupe
             dedans). Les écarts suivent les groupes : serrés dans un groupe (surtitre et titre,
             bouton et recherche), larges entre deux. À partir de sm, la mise en page d'origine. */}
+        <HeroFit />
         <div className="container-page hero-container grid items-center gap-9 pt-4 pb-10 sm:gap-8 sm:pt-10 lg:w-full lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:pt-6 lg:pb-5">
           <div className="hero-text space-y-8 text-center sm:space-y-6 sm:text-left">
             {/* Où est le magasin, dès la première ligne. Sur téléphone, un peu plus petit ; si la ligne ne tient pas,

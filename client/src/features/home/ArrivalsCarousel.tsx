@@ -7,7 +7,7 @@ import { useInfiniteCarousel } from "@/features/carousel/useInfiniteCarousel";
 import ProductCard from "@/features/products/ProductCard";
 import { arrivalChips } from "@/features/products/arrivalChips";
 import type { ProductCard as ProductCardData, ProductKind } from "@/types/api";
-import { ArrowRightIcon } from "@/components/ui/icons";
+import { ChevronRightIcon } from "@/components/ui/icons";
 
 // Les derniers arrivages de l'accueil (12/11, demande de Mehdi) : les variantes d'appareils que
 // le magasin vient d'ajouter à son stock, dans un carrousel qui défile seul en boucle, comme celui
@@ -42,7 +42,7 @@ export default function ArrivalsCarousel({ products, kind, palette = {} }: { pro
           className="icon-btn pointer-events-auto max-sm:size-9 border border-line bg-surface/95 shadow-sm backdrop-blur transition-[transform,border-color,background-color,color] hover:scale-105 hover:border-blue-ink hover:bg-surface-2 hover:text-blue-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-ink sm:shadow-lg"
           onClick={() => scrollManually(-1)}
         >
-          <ArrowRightIcon size={18} className="rotate-180" />
+          <ChevronRightIcon size={32} className="rotate-180" />
         </button>
         <button
           type="button"
@@ -51,7 +51,7 @@ export default function ArrivalsCarousel({ products, kind, palette = {} }: { pro
           className="icon-btn pointer-events-auto max-sm:size-9 border border-line bg-surface/95 shadow-sm backdrop-blur transition-[transform,border-color,background-color,color] hover:scale-105 hover:border-blue-ink hover:bg-surface-2 hover:text-blue-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-ink sm:shadow-lg"
           onClick={() => scrollManually(1)}
         >
-          <ArrowRightIcon size={18} />
+          <ChevronRightIcon size={32} />
         </button>
       </div>
       <div

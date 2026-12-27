@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { type CSSProperties, type KeyboardEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import BrandName from "@/components/ui/BrandName";
-import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, RestartIcon } from "@/components/ui/icons";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, RestartIcon } from "@/components/ui/icons";
 import { type JourneyStep, type JourneyStepKey, journeyBackHref } from "./journey";
 import JourneyChoiceList, { type JourneyContext } from "./JourneyChoiceList";
 import type { JourneyChoice } from "./journeyChoices";
@@ -124,7 +124,7 @@ export default function JourneyBar({
       <div className="journey-row">
         {back ? (
           <Link href={back} className="journey-back" aria-label="Retour">
-            <ArrowRightIcon size={18} className="rotate-180" />
+            <ChevronRightIcon size={30} className="rotate-180" />
           </Link>
         ) : null}
 

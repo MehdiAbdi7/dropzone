@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ArrowRightIcon } from "@/components/ui/icons";
+import { ChevronRightIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
 import NeonLines from "@/features/home/NeonLines";
@@ -159,7 +159,7 @@ function Controls({
         className={arrowClass}
         onClick={() => onStep(-1)}
       >
-        <ArrowRightIcon size={18} className="rotate-180" />
+        <ChevronRightIcon size={32} className="rotate-180" />
       </button>
       <div
         role="group"
@@ -183,7 +183,7 @@ function Controls({
         className={arrowClass}
         onClick={() => onStep(1)}
       >
-        <ArrowRightIcon size={18} />
+        <ChevronRightIcon size={32} />
       </button>
     </div>
   );

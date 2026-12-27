@@ -23,9 +23,6 @@ export default function AccessoryTable({ variants, onChange, onOpenRow }: { vari
   const [fill, setFill] = useState<TableFill>({});
   // Les séries repliées ou dépliées à la main ; sinon, dépliées tant que la liste reste courte.
   const [toggled, setToggled] = useState<string[]>([]);
-  // Sur téléphone, les nombres et les prix ne tiennent pas côte à côte.
-  const [view, setView] = useState<"stock" | "price">("stock");
-
   const rows = tableRows(variants);
   const colors = valuesOf(variants, COLOR_AXIS);
   const columns = colors.length > 0 ? colors : [""];
@@ -53,7 +50,7 @@ export default function AccessoryTable({ variants, onChange, onOpenRow }: { vari
       {columns.map((color) => {
         const stock = cellOf(row, color)?.stock ?? "";
         return (
-          <td key={color} className="acc-n">
+          <td key={color} className="acc-n" data-label={color || "Nombre"}>
             <input
               className="acc-cell"
               aria-label={`Nombre : ${[row.label, color].filter(Boolean).join(", ")}`}
@@ -66,7 +63,7 @@ export default function AccessoryTable({ variants, onChange, onOpenRow }: { vari
           </td>
         );
       })}
-      <td className="acc-p">
+      <td className="acc-p" data-label="Vente (DA)">
         <input
           className="acc-cell"
           aria-label={`Prix de vente : ${row.label}`}
@@ -77,7 +74,7 @@ export default function AccessoryTable({ variants, onChange, onOpenRow }: { vari
           onChange={(event) => onChange(setRow(variants, row.key, { price: digits(event.target.value) }))}
         />
       </td>
-      <td className="acc-p">
+      <td className="acc-p" data-label="Achat (DA)">
         <CostInput
           id={`acc-cost-${row.key}`}
           revealKey={`accessory:row:${row.key}`}
@@ -107,13 +104,8 @@ export default function AccessoryTable({ variants, onChange, onOpenRow }: { vari
         </div>
       ) : null}
 
-      <div role="group" aria-label="Colonnes du tableau" className="segmented sm:hidden">
-        <button type="button" aria-pressed={view === "stock"} onClick={() => setView("stock")}>Nombre</button>
-        <button type="button" aria-pressed={view === "price"} onClick={() => setView("price")}>Prix</button>
-      </div>
-
       <div className="acc-box">
-        <table className="acc-table" data-view={view}>
+        <table className="acc-table" data-many={columns.length > 4 || undefined}>
           <thead>
             <tr>
               <th scope="col">{rowAxes.join(" et ") || "Version"}</th>
@@ -140,7 +132,7 @@ export default function AccessoryTable({ variants, onChange, onOpenRow }: { vari
                         </button>
                       </th>
                       {columns.map((color) => (
-                        <td key={color} className="acc-n">{open ? "" : count(list, color)}</td>
+                        <td key={color} className="acc-n" data-label={color || "Nombre"}>{open ? "" : count(list, color)}</td>
                       ))}
                       <td className="acc-p" />
                       <td className="acc-p" />

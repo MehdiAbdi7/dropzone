@@ -6,7 +6,7 @@ import { swatchOf } from "@/config/colors";
 import { formatPrice } from "@/lib/format";
 import type { ProductStatus } from "@/types/api";
 import DealToggle from "../products/DealToggle";
-import { Tile } from "../products/LotCreator";
+import { Tile } from "../products/DeviceSheet";
 import type { ProductDraft, VariantDraft } from "../products/productDraft";
 import { usePalette } from "../usePalette";
 import { accessoryProblems } from "./accessoryRules";
