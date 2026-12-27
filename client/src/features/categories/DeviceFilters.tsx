@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
 import AvailableToggle from "@/features/shop/AvailableToggle";
 import BudgetPicker from "@/features/shop/BudgetPicker";
-import { appliedFilters, countDevices, type FoundDevice, hasCondition, hasUsages, ordersOf, type Search, usageCounts } from "@/features/shop/deviceSearch";
+import { appliedFilters, countDevices, type FoundDevice, hasCondition, hasUsages, ordersOf, type Search, usageCounts, findDevices } from "@/features/shop/deviceSearch";
 import FilterPanel from "@/features/shop/FilterPanel";
 import FilterPicker from "@/features/shop/FilterPicker";
 import type { PickerOption } from "@/features/shop/filterOptions";
 import OrderFilter from "@/features/shop/OrderFilter";
 import { countLabel } from "@/features/shop/results";
 import SegmentedFilter from "@/features/shop/SegmentedFilter";
+import UsagePicker from "@/features/shop/UsagePicker";
 import type { Category } from "@/types/api";
 
 // Aucun choix, dans un sélecteur dont chaque valeur a son bouton.
@@ -41,7 +42,8 @@ export default function DeviceFilters({
   const { condition, usage, budget, order } = search;
   // La série a son champ, toujours visible à côté de la marque (24/12, demande de Mehdi) : elle ne compte pas dans le bouton.
   const orders = ordersOf(devices);
-  const applied = appliedFilters(search, orders);
+  const usages = usageCounts(devices, search);
+  const applied = appliedFilters(search, orders, usages);
   const seriesField = (
     <FilterPicker
       label="Série"
@@ -55,13 +57,7 @@ export default function DeviceFilters({
   );
   // Le premier choix d'un PC (24/12, question de Mehdi) : il en écarte plus de la moitié d'un geste. Toujours visible, même sur téléphone.
   const usageField = hasUsages(devices) ? (
-    <SegmentedFilter
-      label="Usage"
-      name="Usage du PC"
-      value={usage ?? ALL}
-      options={[{ value: ALL, label: "Tous les usages", short: "Tous" }, ...usageCounts(devices, search).map(({ slug, label, short, count }) => ({ value: slug, label, short, count, disabled: count === 0 && slug !== usage }))]}
-      onChange={(next) => onChange({ usage: next === ALL ? null : next })}
-    />
+    <UsagePicker value={usage} usages={usages} count={(wanted) => findDevices(devices, { ...search, brand: null, series: null, usage: wanted }).length} onPick={(next) => onChange({ usage: next })} />
   ) : null;
   return (
     <FilterPanel

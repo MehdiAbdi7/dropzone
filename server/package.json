@@ -28,6 +28,7 @@
     "stock:import": "tsx src/scripts/importStock.ts",
     "stock:photos": "tsx src/scripts/stockPhotos.ts",
     "costs:fill": "tsx src/scripts/fillPurchasePrices.ts",
+    "usage:tiers": "tsx src/scripts/fillUsageTiers.ts",
     "gmail:token": "tsx src/scripts/gmailToken.ts",
     "gmail:test": "tsx src/scripts/gmailTest.ts"
   },

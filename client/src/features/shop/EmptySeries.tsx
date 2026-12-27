@@ -31,7 +31,7 @@ export default function EmptySeries({
           accent={accent}
           text={`${note ? `${note} ` : ""}Notre stock change au fil des arrivages. Regardez toute la série, ou une autre\u00a0: votre prochain appareil est peut-être déjà là.`}
           action={
-            <div className="flex flex-wrap gap-3 max-md:justify-center max-sm:flex-col">
+            <div className="flex flex-wrap gap-3 max-lg:justify-center max-sm:flex-col">
               <button type="button" className="btn btn-primary" onClick={onSeries}>
                 Voir toute la série
               </button>

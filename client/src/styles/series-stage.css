@@ -46,7 +46,7 @@
      (23/12, demande de Mehdi). S'il reste de la place, les lignes de mini-affiches grandissent ; s'il en manque, on défile.
      `--view-h` : la fenêtre mesurée à l'ouverture (ScreenFitScript), qui ne bouge pas quand les barres du navigateur se
      replient. */
-  @media (max-width: 63.99rem) {
+  @media (max-width: 63.99rem), (orientation: portrait) {
     .series-stage {
       display: grid;
       flex: 1;
@@ -93,7 +93,7 @@
     }
   }
 
-  @media (min-width: 64rem) {
+  @media (min-width: 64rem) and (orientation: landscape) {
     /* Tout se voit à l'arrivée, sans défiler et sans rien couper : la grande affiche et les mini-affiches sont en 16/9,
        comme les couvertures. On cherche donc la hauteur H qui remplit la place :
        - en hauteur : ce qui reste sous les filtres (`--above`) ;

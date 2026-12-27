@@ -141,3 +141,26 @@
   animation-duration: 0.45s;
   animation-timing-function: ease-in-out;
 }
+
+/* Les textes suivent l'écran (27/12, demande de Mehdi) : tout est en rem, la taille de base suffit. Une tablette debout, lue plus
+   loin qu'un téléphone, les a plus grands ; un tout petit téléphone, un peu plus petits ; un très grand écran, plus grands. */
+@media screen and (max-width: 340px) {
+  html {
+    font-size: 93.75%;
+  }
+}
+@media screen and (orientation: portrait) and (min-width: 600px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+@media screen and (orientation: portrait) and (min-width: 960px) {
+  html {
+    font-size: 125%;
+  }
+}
+@media screen and (orientation: landscape) and (min-width: 1800px) and (min-height: 1000px) {
+  html {
+    font-size: 112.5%;
+  }
+}

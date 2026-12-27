@@ -50,8 +50,12 @@ export const variantSheet = (variant: Prisma.ProductVariantGetPayload<object>) =
 // feuille et la sélection. Le prix d'achat est dans la réponse ; c'est `adminAccess` qui le retire pour un non-admin.
 export async function getCatalogSheet() {
   const products = await prisma.product.findMany({
-    include: { ...placeInclude, variants: { orderBy: { id: "asc" } } },
+    include: { ...placeInclude, variants: { orderBy: { id: "asc" }, include: { units: { where: { available: true }, orderBy: { id: "asc" }, select: { reference: true } } } } },
     orderBy: [{ category: { name: "asc" } }, { name: "asc" }],
   });
-  return products.map((product) => ({ ...placeOf(product), variants: product.variants.map(variantSheet) }));
+  // `references` : une par appareil encore en stock (27/12) ; vide pour ce qui n'en a qu'une (accessoire, stock d'avant).
+  return products.map((product) => ({
+    ...placeOf(product),
+    variants: product.variants.map((variant) => ({ ...variantSheet(variant), references: variant.units.map((unit) => unit.reference) })),
+  }));
 }

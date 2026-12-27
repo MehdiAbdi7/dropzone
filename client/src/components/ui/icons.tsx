@@ -342,6 +342,7 @@ const SPEC_PATHS: Record<string, ReactNode> = {
       <path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z" />
     </>
   ),
+  weight: <path d="M9 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M7 8h10l3 12H4z" />,
   box: <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
   store: <path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9.5 20v-5h5v5" />,
   phone: <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" />,

@@ -1,9 +1,11 @@
 "use client";
 
+import { pickedUsages, usagesValue, type PickedUsage } from "@/features/shop/usage";
+import UsageChooser from "./UsageChooser";
 import ConditionBadge, { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
-import { ClipboardCheckIcon, DocumentIcon, GridIcon } from "@/components/ui/icons";
+import { ClipboardCheckIcon, DocumentIcon, GridIcon, LaptopIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS, SPEC_SUGGESTIONS } from "@/config/catalog";
 import { useBrandsQuery, useCreateBrandMutation, useCategoriesQuery, useMakersQuery, useModelsQuery, type DeviceModel } from "@/features/admin/api/catalogApi";
@@ -411,7 +413,14 @@ export default function ProductForm({
   const brandName = brands.find((brand) => brand.id === draft.brandId)?.name ?? null;
   const makerName = makers.find((maker) => maker.id === draft.makerId)?.name ?? null;
   const choiceDone = Boolean(category && (!isDevice || draft.deviceModelId));
-  const filledSpecs = draft.specs.filter((row) => row.key.trim() && row.value.trim());
+  // L'usage d'un PC a sa tuile (27/12) : il n'est pas compté ni retapé avec les autres caractéristiques.
+  const filledSpecs = draft.specs.filter((row) => row.key.trim() && row.value.trim() && !(kind === "laptop" && row.key === "Usage"));
+  const uses = pickedUsages(draft.specs.find((row) => row.key === "Usage")?.value);
+  const usages = uses.map((usage) => usage.label);
+  const setTiers = (next: PickedUsage[]) => {
+    const others = draft.specs.filter((row) => row.key !== "Usage");
+    set({ specs: next.length > 0 ? [...others, { key: "Usage", value: usagesValue(next) }] : others });
+  };
   const openVariant = typeof open === "string" && open.startsWith("variant:") ? open.slice("variant:".length) : null;
   const editedVariant = draft.variants.find((variant) => variant.key === openVariant);
   // Le numéro dans sa propre liste (Neuf scellé ou Occasion) : « Occasion n° 2 », pas « Variante 7 ».
@@ -658,6 +667,15 @@ export default function ProductForm({
           {kind ? (
             <>
               {showVitrine ? infoTile : null}
+              {kind === "laptop" ? (
+                <SheetTile
+                  title="Usage"
+                  status={usages.length === 0 ? "À choisir" : usages.join(", ")}
+                  state={usages.length > 0 ? "done" : "optional"}
+                  preview={<LaptopIcon size={20} />}
+                  onClick={() => setOpen("usage")}
+                />
+              ) : null}
               {showVitrine ? (
                 <SheetTile
                   title="Caractéristiques"
@@ -751,7 +769,7 @@ export default function ProductForm({
       </EditDialog>
 
       {lot && kind ? (
-        <LotCreator
+        <LotCreator usage={draft.specs.find((row) => row.key === "Usage")?.value}
           kind={kind}
           condition={lot.condition}
           color={lot.color}
@@ -825,8 +843,13 @@ export default function ProductForm({
         {footer()}
       </EditDialog>
 
+      <EditDialog open={open === "usage"} locked={!canEdit} title="Usage du PC" onClose={closeWindow} closeLabel={hasFooter ? "Annuler" : "Fermer"} done={hasFooter ? undefined : "Terminé"}>
+        <UsageChooser value={uses} onChange={setTiers} />
+        {footer()}
+      </EditDialog>
+
       <EditDialog open={open === "specs"} locked={!canEdit} title="Caractéristiques du modèle" onClose={closeWindow} closeLabel={hasFooter ? "Annuler" : "Fermer"} done={hasFooter ? undefined : "Terminé"}>
-        <SpecsFields draft={draft} set={set} />
+        <SpecsFields draft={draft} set={set} hidden={kind === "laptop" ? "Usage" : undefined} />
         {footer()}
       </EditDialog>
 
@@ -853,7 +876,7 @@ export default function ProductForm({
         }
       >
         {editedVariant && kind && isDevice ? (
-          <DeviceEditor
+          <DeviceEditor usage={draft.specs.find((row) => row.key === "Usage")?.value}
             key={editedVariant.key}
             variant={editedVariant}
             kind={kind}

@@ -1,5 +1,6 @@
 "use client";
 
+import { pickedUsages, runsFromTiers, USAGE_TIERS, usageShort, usagesValue, variantUsage } from "@/features/shop/usage";
 import { useState, type ReactNode } from "react";
 import { INCLUDED_PREFIX, OPTION_FIELDS, type ChoiceGroup } from "@/config/catalog";
 import { useChoicesQuery } from "@/features/admin/api/choicesApi";
@@ -24,6 +25,7 @@ const MAIN_KEYS = ["Processeur", "RAM", "Stockage", "Carte graphique"];
 export type SheetItem = { name: string; value: string; empty?: string; content: ReactNode };
 
 type Props = {
+  usage?: string;
   kind: ProductKind;
   variant: VariantDraft;
   update: (change: (current: VariantDraft) => VariantDraft) => void;
@@ -43,7 +45,7 @@ type Props = {
   aside: ReactNode;
 };
 
-export default function DeviceSheet({ kind, variant, update, giftOptions, revealKey, locked = false, top, underPrice, more = [], windows: extraWindows = [], bottom, aside }: Props) {
+export default function DeviceSheet({ usage, kind, variant, update, giftOptions, revealKey, locked = false, top, underPrice, more = [], windows: extraWindows = [], bottom, aside }: Props) {
   // La petite fenêtre ouverte : le nom de la tuile touchée.
   const [asked, setAsked] = useState<string | null>(null);
   const { data: choices } = useChoicesQuery();
@@ -74,6 +76,39 @@ export default function DeviceSheet({ kind, variant, update, giftOptions, reveal
     ...fields.filter((field) => !MAIN_KEYS.includes(field.key)).map((field) => ({ name: field.key, value: option(field.key), content: picker(field.key, { group: field.group }, isMultiple(field.group)) })),
     ...customLists.map((list) => ({ name: list.name, value: option(list.name), content: picker(list.name, { listId: list.id }, list.multiple) })),
   ];
+  // Un PC : ce que cette version fait tourner. Le texte de sa gamme est déjà écrit ; on ne garde que ce qu'on a changé.
+  // Sa gamme dans chaque usage du PC : deux configurations d'un même modèle n'ont pas forcément la même.
+  const mine = variantUsage(usage, variant.usage);
+  const uses = pickedUsages(mine);
+  const tiers: SheetItem[] = kind === "laptop" && uses.length > 0
+    ? [{ name: "Gamme", value: uses.filter((one) => one.tier).map(({ label, tier }) => `${usageShort(label)} : ${USAGE_TIERS.find((one) => one.slug === tier)?.short.toLowerCase()}`).join(", "), empty: "+ Choisir", content: (
+        <div className="space-y-3">
+          {uses.map(({ label, tier }) => (
+            <div key={label} role="group" aria-label={`Gamme : ${label}`}>
+              <p className="mb-1.5 text-sm font-semibold">{label}</p>
+              <div className="segmented">
+                {USAGE_TIERS.map((one) => (
+                  <button key={one.slug} type="button" aria-pressed={tier === one.slug} onClick={() => set({ usage: usagesValue(uses.map((use) => (use.label === label ? { label, tier: tier === one.slug ? null : one.slug } : use))) })}>
+                    {one.short}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) }]
+    : [];
+  specs.push(...tiers);
+  const fromTiers = runsFromTiers(mine, choices?.values.usage ?? []);
+  const runs: SheetItem[] = kind === "laptop"
+    ? [{ name: "Fait tourner", value: variant.runs ? "Écrit" : fromTiers ? "Gamme" : "", content: (
+        <div className="space-y-2">
+          <textarea aria-label="Ce que cette version fait tourner" className="input" rows={6} maxLength={800} value={variant.runs || fromTiers} onChange={(event) => set({ runs: event.target.value === fromTiers ? "" : event.target.value })} />
+          <p className="text-xs text-ink-muted">{fromTiers ? "Texte de la gamme de cette configuration : changez-le si cette version fait mieux ou moins bien." : "Choisissez d’abord l’usage du PC puis la gamme de cette configuration, ou écrivez le texte ici."}</p>
+        </div>
+      ) }]
+    : [];
+  specs.push(...runs);
   const grade: SheetItem[] = refurbished
       ? [{
           name: "Note d'état",

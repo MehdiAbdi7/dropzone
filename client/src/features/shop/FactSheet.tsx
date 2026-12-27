@@ -2,6 +2,7 @@ import { type CSSProperties, isValidElement, type ReactNode } from "react";
 import { SpecGlyph } from "@/components/ui/icons";
 import type { Sheet } from "./factSheets";
 import { specIcon } from "./series";
+import UsageBadges from "./TierBadge";
 
 // « 256 Go », « 6,9 pouces », « 12 mois » : le nombre en grand, son unité plus petite.
 function KeyValue({ value }: { value: ReactNode }) {
@@ -59,7 +60,7 @@ export default function FactSheet({ keys = [], groups }: Sheet) {
                       <SpecGlyph icon={specIcon(label)} size={15} />
                       {label}
                     </dt>
-                    <dd>{withUnits(value)}</dd>
+                    <dd>{label === "Usage" && typeof value === "string" ? <UsageBadges value={value} /> : withUnits(value)}</dd>
                   </div>
                 ))}
               </dl>

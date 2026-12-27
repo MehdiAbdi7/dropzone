@@ -138,7 +138,7 @@
       grid-column: 1 / -1;
     }
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .till {
       min-height: 0;
       flex: 1;
@@ -479,7 +479,7 @@
   }
   /* Téléphone et tablette : le bloc entier à l'arrivée. La fenêtre prend tout l'écran, le parcours se resserre et les mini-affiches
      passent à quatre par ligne. */
-  @media (max-width: 63.99rem) {
+  @media (max-width: 63.99rem), (orientation: portrait) {
     .window:has(.picker .series-stage) {
       height: calc(100dvh - 0.5rem);
       max-height: calc(100dvh - 0.5rem);
@@ -506,7 +506,7 @@
   }
   /* Sur ordinateur, comme la page de la boutique : la fenêtre prend tout l'écran en hauteur, ses marges se resserrent, et la
      vitrine occupe la place qui reste sous le champ, le parcours et les marques, sans rien couper. */
-  @media (min-width: 64rem) {
+  @media (min-width: 64rem) and (orientation: landscape) {
     .window:has(> .window-body > .picker) {
       width: min(80rem, calc(100vw - 2rem));
       height: calc(100dvh - 1rem);
@@ -884,7 +884,7 @@
   flex-direction: column;
   gap: 0.75rem;
 }
-@media (min-width: 64rem) {
+@media (min-width: 64rem) and (orientation: landscape) {
   body:has(.counter) {
     height: 100dvh;
     overflow: hidden;

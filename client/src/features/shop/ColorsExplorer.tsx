@@ -4,12 +4,11 @@ import { useState } from "react";
 import type { Palette } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import ColorViewer from "./ColorViewer";
-import ModelStory from "./ModelStory";
 import { ProductJourney } from "./ProductJourney";
 import type { ViewerParams } from "./colorViewerRules";
 import { startDeck } from "./variantViewerRules";
 
-// La visionneuse de couleurs et la description du produit. Pas de tableau des caractéristiques sous la visionneuse : la fiche les
+// La visionneuse de couleurs. Pas de tableau des caractéristiques sous la visionneuse : la fiche les
 // montre déjà, que la couleur soit en stock (05/12) ou épuisée (23/12).
 export default function ColorsExplorer({ product, palette, params }: { product: ProductDetail; palette: Palette; params: ViewerParams }) {
   const [chosenColor, setChosenColor] = useState<string | null>(null);
@@ -26,7 +25,6 @@ export default function ColorsExplorer({ product, palette, params }: { product: 
         condition={condition}
         onColorChange={setChosenColor}
       />
-      <ModelStory product={product} condition={condition} />
     </>
   );
 }

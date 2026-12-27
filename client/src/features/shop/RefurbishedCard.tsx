@@ -14,10 +14,11 @@ import CardTabs from "./CardTabs";
 import FactSheet from "./FactSheet";
 import FitHeight from "./FitHeight";
 import IncludedList from "./IncludedList";
+import { performanceTab } from "./PerformancePanel";
 import { deliverySheet, type FactRow, type KeyFact, paperRows, technicalSheet } from "./factSheets";
 import SpecList from "./SpecList";
 import { specIcon } from "./series";
-import { type SpecRow, chargeCycles, unitRows, withoutRows } from "./specRows";
+import { type SpecRow, chargeCycles, unitRows, withoutRows, unitSpecs } from "./specRows";
 import GradeBadge from "./GradeBadge";
 import DealBand from "@/components/ui/DealBand";
 
@@ -41,7 +42,7 @@ export default function RefurbishedCard({
   variant,
   kind,
   palette,
-  specs = [],
+  specs: ofModel = [],
   options,
   action,
   roomy = false,
@@ -59,6 +60,7 @@ export default function RefurbishedCard({
   // « trop petit » sur l'accueil). Les pages produit gardent la carte compacte, pensée pour tout voir sans défiler.
   roomy?: boolean;
 }) {
+  const specs = unitSpecs(ofModel, variant);
   const color = variant.options.Couleur;
   const swatch = color ? swatchOf(color, palette) : null;
   const zones = zonesOf(variant, kind);
@@ -158,9 +160,10 @@ export default function RefurbishedCard({
     typeof variant.batteryHealth === "number"
       ? [{ label: "Santé batterie", value: <BatteryGauge value={variant.batteryHealth} max={variant.batteryHealthMax} bare />, detail: cycles ? `${cycles} cycles de charge` : undefined }]
       : [];
-  // Plus bas : la garantie, les papiers, puis le mot du gérant : souvent long, il ne bouscule pas les autres en dernier.
+  // Plus bas : la garantie, les papiers, puis le mot du gérant : souvent long, il ne bouscule pas les autres en dernier. La
+  // référence n'en est pas : elle est avec le prix (27/12, remarque de Mehdi).
   const stateRows: FactRow[] = papers.filter(([label]) => label === "Garantie");
-  stateRows.push(...papers.filter(([label]) => label !== "Garantie"));
+  stateRows.push(...papers.filter(([label]) => label !== "Garantie" && label !== "Référence"));
   if (details) stateRows.push(["Le mot du magasin", details]);
   const tabs = [
     {
@@ -198,6 +201,7 @@ export default function RefurbishedCard({
       ),
     },
     ...(own.length + modelRows.length > 0 ? [{ label: "Fiche technique", content: <FactSheet {...technical} /> }] : []),
+    ...performanceTab([...own, ...modelRows], variant.runs),
     // « Fourni avec » est ici : le premier onglet tient juste dans l'écran d'un ordinateur.
     { label: "Livraison et paiement", content: (
       <div className="flex flex-col gap-4">

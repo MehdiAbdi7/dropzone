@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
 import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
+import { SHORT_CATEGORY } from "@/config/catalog";
 import CategoryArt from "@/features/categories/CategoryArt";
 import type { CategoryOption } from "./categoryOptions";
 import type { JourneyCondition } from "./journey";
@@ -12,7 +13,6 @@ import { BOUTIQUE_HOME, forgetResults } from "./shopMemory";
 import type { ProductKind } from "@/types/api";
 
 // « Ordinateurs portables » prenait deux lignes et repoussait sa flèche au bout (24/12, remarque de Mehdi) : le nom court de l'accueil.
-const SHORT: Partial<Record<ProductKind, string>> = { laptop: "PC portables" };
 
 // Le titre du grand bloc d'une catégorie (24/12, demandes de Mehdi) : le retour au choix des catégories, et son nom, qui ouvre les
 // autres. En occasion, les deux restent en occasion (26/12).
@@ -30,7 +30,7 @@ export default function ResultsTitle({ current, categories, condition }: { curre
       </Link>
       <h2>
         <button type="button" className="results-category" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          {(current.kind && SHORT[current.kind]) ?? current.name}
+          {(current.kind && SHORT_CATEGORY[current.kind]) ?? current.name}
           <span className="results-chevron">
             <ChevronDownIcon size={16} aria-hidden="true" />
             <span className="sr-only">Changer de catégorie</span>

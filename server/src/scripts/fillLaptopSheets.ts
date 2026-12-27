@@ -5,6 +5,7 @@
 // stock, ni une variante, ni une photo. Rejouable. La base visee est celle de server/.env (Neon).
 // Pourquoi pas l'API du back-office : elle refuse d'enregistrer un produit dont une occasion n'a pas dit si elle a sa boite.
 import { prisma } from "../config/db.js";
+import { FIXED } from "./fill-new/laptopsFixed.js";
 import { HP_AND_LENOVO } from "./fill-new/laptopsHpLenovo.js";
 import { OTHERS } from "./fill-new/laptopsOthers.js";
 
@@ -13,8 +14,9 @@ const SPEC_LINES_MAX = 24;
 
 async function main() {
   const sheets = new Map<string, Record<string, string>>();
-  for (const row of [...HP_AND_LENOVO, ...OTHERS]) {
-    sheets.set(row.name, row.specs);
+  // Une fiche détaillée l'emporte sur le poids et les prises écrits à part.
+  for (const row of [...FIXED, ...HP_AND_LENOVO, ...OTHERS]) {
+    sheets.set(row.name, { ...sheets.get(row.name), ...row.specs });
   }
   const products = await prisma.product.findMany({
     where: { category: { kind: "laptop" }, deviceModel: { isNot: null } },
@@ -53,7 +55,7 @@ async function main() {
   }
 
   console.log(`${apply ? "ECRIT" : "ESSAI A BLANC (rien n'est ecrit)"} : ${updated} PC completes, ${linesAdded} lignes ajoutees`);
-  console.log(`Sans fiche dans les scripts (Dell, MacBook...) : ${untouched.length}`);
+  console.log(`Sans fiche dans les scripts : ${untouched.length}`);
   if (tooLong.length > 0) {
     console.log(`Passeraient ${SPEC_LINES_MAX} lignes, ignores : ${tooLong.join(", ")}`);
   }

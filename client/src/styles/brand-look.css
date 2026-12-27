@@ -155,7 +155,7 @@
     }
   }
   /* Une petite fenêtre d'ordinateur : le logo au-dessus du nom, à la place de la série. Côte à côte, le nom devenait minuscule. */
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     @container (max-width: 19rem) {
       .moment-head[data-brand] {
         --mark: 1.375rem;
@@ -181,7 +181,7 @@
   /* Au téléphone et à la tablette aussi, les deux coins (26/12, « il manque la déco en haut à gauche ») : plus petits, ils restent
      au bord, derrière le logo sans le gêner. Le bloc des filtres a les mêmes, dessinés dans son fond (un calque `neon-deco`
      enfermerait ses listes). */
-  @media (max-width: 1023px) {
+  @media (max-width: 1023px), (orientation: portrait) {
     .shop-panel .parade-frame::after {
       background-size:
         4.5rem auto,
@@ -197,7 +197,7 @@
     }
   }
   /* Sur ordinateur, les deux coins (26/12, demande de Mehdi), à la taille de ceux des filtres : ils s'arrêtent avant le logo. */
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .shop-panel .parade-frame::after {
       background-size:
         7.75rem auto,

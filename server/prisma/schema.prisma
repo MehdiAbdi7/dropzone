@@ -56,6 +56,7 @@ enum ChoiceGroup {
   sim
   gpu
   origin
+  usage
 }
 
 // customer : le client du site. Les autres sont les comptes du personnel ; leurs droits sont dans middlewares/access.ts.
@@ -279,6 +280,8 @@ model Choice {
   // La teinte d'une couleur (« #f47d3c »), réglée par le gérant dans Listes : la pastille
   // et la lueur de l'affiche la lisent. Seulement pour la liste des couleurs (CHECK).
   hex    String?
+  // L'explication lue par le client (27/12, la liste « Usage ») : des lignes « Titre : texte ».
+  description String?
 
   @@unique([group, label])
   @@unique([listId, label])
@@ -368,6 +371,10 @@ model ProductVariant {
   withBox          Boolean?      @map("with_box")
   // Les détails du gérant pour le client (« Comme neuf, vendu avec sa boîte d'origine »).
   details          String?
+  // La gamme de cette configuration dans chaque usage du PC (27/12) : « Gaming : haut de gamme · … ».
+  usage            String?
+  // Ce que cette version fait tourner (27/12, un PC).
+  runs             String?
   // La garantie en mois (CHECK : 1 à 36), obligatoire pour un appareil (règle de l'API).
   warrantyMonths   Int?          @map("warranty_months")
   // Le pays d'origine, une valeur de la liste « Pays d'origine » (« Europe »).

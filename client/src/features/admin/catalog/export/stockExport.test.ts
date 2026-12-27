@@ -1,3 +1,4 @@
+import { stockDocument } from "./stockTables";
 import { describe, expect, it } from "vitest";
 import { product, variant } from "./fixtures";
 import { arrange, choicesOf, exportLines, exportTitle, filtersText, startFilters, totalsOf, type Filters } from "./stockExport";
@@ -110,5 +111,13 @@ describe("textes", () => {
     expect(filtersText(products, filters, "priceDown")).toBe(
       "Catégories : Smartphones · Marques : Apple · Séries : toutes · Modèles : tous · État : neuf · En stock et épuisés · En ligne et brouillons · Ordre : du plus cher au moins cher",
     );
+  });
+});
+
+describe("les références de l'export", () => {
+  it("écrit une référence par appareil en stock, l'une sous l'autre", () => {
+    const products = [product({ variants: [variant({ stock: 3, references: ["A", "B", "C"] })] })];
+    const { pages } = stockDocument({ products, filters: startFilters(products, {}), sortBy: "name", withPurchase: false, day: "2026-12-27" });
+    expect(pages[1].tables[0].rows[0].cells[0]).toBe("A\nB\nC");
   });
 });

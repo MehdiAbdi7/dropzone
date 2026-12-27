@@ -57,13 +57,14 @@ describe("GET /admin/catalog/sheet", () => {
     expect(phone.variants).toHaveLength(2);
     expect(phone.variants[0]).toHaveProperty("serialNumber");
     expect(phone.variants[0]).toHaveProperty("compatibleParts");
+    expect(phone.variants[0]).toHaveProperty("references");
     expect(phone.variants.find((variant) => variant.reference === "IP15-128")).toMatchObject({ price: 180000, purchasePrice: 150000, stock: 3, options: { Stockage: "128 Go" } });
     expect(phone.variants.find((variant) => variant.status === "draft")).toBeDefined();
     const cable = products.find((product) => product.name === "Câble USB-C")!;
     expect(cable).toMatchObject({ status: "draft", brand: null, series: null, model: null });
   });
 
-  it("le vendeur la voit, mais sans aucun prix d'achat", async () => {
+  it("le Magasin la voit, mais sans aucun prix d'achat", async () => {
     await seed();
     const { agent } = await loginAs("store_manager");
     const response = await agent.get("/admin/catalog/sheet").expect(200);

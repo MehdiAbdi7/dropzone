@@ -34,7 +34,7 @@ export default function ChoiceHelp({ category }: { category: ShelfArt }) {
         accent={"encore\u00a0?"}
         text={text}
         action={
-          <div className="flex flex-wrap gap-3 max-md:justify-center max-sm:flex-col">
+          <div className="flex flex-wrap gap-3 max-lg:justify-center max-sm:flex-col">
             <a href={telHref(phone)} className="btn btn-primary">
               <PhoneIcon size={18} />
               <span>

@@ -243,7 +243,7 @@
 }
 
 /* Ordinateur (27/12) : le récapitulatif et le total dans un seul bloc, comme le formulaire à côté. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (orientation: landscape) {
   .checkout-side {
     padding: 1.25rem;
     border: 1px solid var(--line);

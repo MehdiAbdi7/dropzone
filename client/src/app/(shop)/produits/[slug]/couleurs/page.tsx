@@ -38,8 +38,8 @@ export default async function ColorsPage({ params }: PageProps<"/produits/[slug]
     <ShopBackdrop contentMax={1200} top>
       <div className="container-page space-y-4 py-4">
         <ColorsFromAddress product={product} palette={palette} />
-        {/* Tout en bas : les autres modèles de la série, avec leurs prix. */}
-        <SeriesOffers product={product} />
+        {/* Tout en bas : d'autres appareils proches, avec leurs prix. */}
+        {shelf ? <SeriesOffers product={product} shelf={shelf} /> : null}
         {/* Puis le bandeau d'aide de la page du rayon (24/12, demande de Mehdi : un gros vide sous la fiche). */}
         {shelf ? (
           <div className="choice-help-narrow">

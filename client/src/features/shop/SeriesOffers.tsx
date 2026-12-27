@@ -1,62 +1,94 @@
 import Link from "next/link";
-import { publicFetch } from "@/lib/publicFetch";
-import type { ProductDetail, SeriesPoster } from "@/types/api";
+import { ArrowRightIcon } from "@/components/ui/icons";
+import { arrivalChips } from "@/features/products/arrivalChips";
+import ProductCard from "@/features/products/ProductCard";
+import ArrivalsCarousel from "@/features/home/ArrivalsCarousel";
+import { stripOn } from "@/features/home/arrivalTypes";
+import type { Category, ProductDetail } from "@/types/api";
 import { seriesHref } from "./links";
-import ModelCard from "./ModelCard";
+import { allDevices } from "./deviceSearch";
+import { readShelf } from "./readShelf";
+import { relatedDevices } from "./related";
 
-// Le nombre de modèles montrés : une rangée ou deux, jamais un mur (le lien « Toute la série » mène au reste).
-const MAX = 8;
-
-// « Autres offres de la série » (29/11, demande de Mehdi), tout en bas de la fiche d'un appareil : les autres modèles de la même
-// série qui sont en vente, chacun avec son prix neuf et son prix d'occasion, et un lien vers toute la série.
-// Rien sans série, ni quand la série n'a pas d'autre modèle en vente, ni quand l'API ne répond pas : la page ne dit rien plutôt
-// que d'afficher un titre vide.
-export default async function SeriesOffers({ product }: { product: ProductDetail }) {
+// Sous la fiche d'un appareil (29/11, puis 27/12 : « il faut proposer d'autres PC, adaptés ») : les autres de sa série, complétés
+// par les plus proches de celui qu'on regarde (related.ts). Rien quand le rayon n'a pas d'autre appareil en stock, ni quand l'API
+// ne répond pas : la page ne dit rien plutôt que d'afficher un titre vide.
+export default async function SeriesOffers({ product, shelf }: { product: ProductDetail; shelf: Category }) {
   const { series, brand, category } = product;
-  if (!series || !brand) {
+  const read = await readShelf(shelf);
+  if (!read) {
     return null;
   }
-  const poster = await publicFetch<SeriesPoster>(`/series/${category.slug}/${brand.slug}/${series.slug}`);
-  const others = (poster?.models ?? [])
-    .filter((model) => model.onSale && !model.soldOut && model.productSlug && model.productSlug !== product.slug)
-    .slice(0, MAX);
-  if (others.length === 0) {
+  const { devices, sameSeries } = relatedDevices(allDevices(read.groups, read.others, shelf.kind), product.slug);
+  if (devices.length === 0) {
     return null;
   }
-
-  // Un ou deux modèles : des cartes couchées qui prennent la largeur (24/12, « cette partie est trop vide »).
-  const few = others.length <= 2;
+  const fromSeries = sameSeries && series && brand;
+  // Chaque proposition montre son exemplaire le moins cher, comme une carte d'arrivage : couleur, caractéristiques, prix. La carte
+  // ouvre sa fiche dans cet état et cette couleur.
+  const cards = devices.map((device, index) => {
+    const cheapest = device.offers[0];
+    return {
+      id: index,
+      arrivalVariantId: index + 1,
+      arrivalColor: cheapest.options.Couleur ?? null,
+      arrivalOptions: cheapest.options,
+      arrivalBattery: cheapest.battery ?? null,
+      name: device.name,
+      slug: device.slug,
+      image: device.image,
+      brand: device.maker,
+      category,
+      minPrice: cheapest.price,
+      inStock: true,
+      hasNew: cheapest.condition === "new",
+      hasRefurbished: cheapest.condition === "refurbished",
+      newFrom: null,
+      refurbishedFrom: null,
+      newStock: 0,
+      refurbishedCount: 0,
+    };
+  });
+  const strip = stripOn(cards.length);
 
   return (
-    // Un bloc, le titre à gauche et les modèles à droite, comme les occasions de l'accueil.
-    <section aria-labelledby="series-offers" className="card neon-deco mt-6 space-y-4 p-4 lg:grid lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-center lg:gap-8 lg:space-y-0 lg:p-6">
-      <div className="space-y-3">
-        <h2 id="series-offers" className="text-2xl">
-          Autres offres de la série {series.name}
-        </h2>
-        <p className="text-sm text-ink-muted max-lg:hidden">Les autres modèles de la série en vente, avec leurs prix.</p>
-        <Link href={seriesHref(category.slug, brand.slug, series.slug)} className="btn btn-secondary">
-          Toute la série
-        </Link>
+    // Le même dessin que « Nos derniers arrivages » de l'accueil (27/12, demande de Mehdi) : le titre entre ses deux traits.
+    <section aria-labelledby="series-offers" className="mx-auto mt-10 w-full max-w-[1168px] space-y-6 text-center sm:space-y-8">
+      <div>
+        <div className="flex items-center justify-center gap-3 sm:gap-4">
+          <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
+          <h2 id="series-offers" className="text-[clamp(1.125rem,5.6vw,1.5rem)] sm:text-3xl">
+            {fromSeries ? `Autres offres de la série ${series.name}` : "Vous aimerez aussi"}
+          </h2>
+          <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
+        </div>
+        <p className="mt-1 text-ink-muted">{fromSeries ? "Les autres modèles de la série en vente." : "Des appareils proches de celui-ci."}</p>
       </div>
-      <ul className={`grid gap-3 ${few ? (others.length === 2 ? "md:grid-cols-2" : "") : "grid-cols-2 md:grid-cols-3"}`}>
-        {others.map((model) => (
-          <li key={model.productSlug} className="flex">
-            <ModelCard
-              category={category.slug}
-              product={{
-                name: model.name,
-                slug: model.productSlug as string,
-                image: model.image,
-                newFrom: model.newFrom,
-                refurbishedFrom: model.dealFrom,
-              }}
-              sizes={few ? "200px" : "(min-width: 1024px) 280px, (min-width: 768px) 33vw, 50vw"}
-              wide={few}
-            />
-          </li>
-        ))}
-      </ul>
+      {/* Les cartes et le carrousel de « Nos derniers arrivages » (27/12, demande de Mehdi : les mêmes, qui défilent seuls). Trop
+          peu pour défiler : les mêmes cartes, posées au milieu, comme sur l'accueil (stripOn). */}
+      {strip === "nowhere" ? null : (
+        <div className={strip === "phone" ? "sm:hidden" : undefined}>
+          <ArrivalsCarousel products={cards} kind={shelf.kind} label="Appareils proposés" />
+        </div>
+      )}
+      {strip === "everywhere" ? null : (
+        <ul className={`flex flex-wrap justify-center gap-3 sm:gap-4 ${strip === "phone" ? "max-sm:hidden" : ""}`}>
+          {cards.map((card) => (
+            <li key={card.slug} className="flex min-w-[150px] basis-[46vw] sm:basis-[270px]">
+              <ProductCard product={card} sizes="(min-width: 640px) 270px, 46vw" deco even chips={arrivalChips(card, shelf.kind)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {/* Le même bouton que sur l'accueil, entre les deux traits du titre. */}
+      <div className="flex items-center justify-center gap-5 pt-2">
+        <span className="rule-gradient hidden max-w-40 flex-1 [mask-image:linear-gradient(to_left,black_75%,transparent)] sm:block" aria-hidden="true" />
+        <Link href={fromSeries ? seriesHref(category.slug, brand.slug, series.slug) : `/boutique/${category.slug}`} className="btn btn-primary max-sm:min-h-12 max-sm:px-8">
+          {fromSeries ? "Toute la série" : "Voir la boutique"}
+          <ArrowRightIcon size={18} />
+        </Link>
+        <span className="rule-gradient hidden max-w-40 flex-1 [mask-image:linear-gradient(to_right,black_75%,transparent)] sm:block" aria-hidden="true" />
+      </div>
     </section>
   );
 }

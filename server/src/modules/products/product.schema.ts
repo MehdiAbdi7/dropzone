@@ -102,6 +102,9 @@ export type VariantSearchQuery = z.infer<typeof variantSearchQuerySchema>;
 // `maxLines` : 10 pour des options (le client choisit entre peu de choses) ; les caracteristiques d'un produit vont jusqu'a
 // SPEC_LINES_MAX (29/11, demande de Mehdi : la fiche d'un PC a le detail du processeur, des ports, du clavier...).
 export const SPEC_LINES_MAX = 24;
+// Assez pour l'usage d'un PC qui les cumule tous, chacun avec sa gamme.
+const SPEC_VALUE_MAX = 500;
+
 export const labelRecord = (valueMax: number, maxLines = 10) =>
   z
     .record(z.string().trim().min(1).max(40), z.string().trim().min(1).max(valueMax))
@@ -139,6 +142,10 @@ export const sheetFields = {
   withBox: z.boolean().nullable().default(null),
   // Les détails du gérant ; des détails vides sont rangés comme « pas de détails ».
   details: optionalText(200),
+  // La gamme de cette configuration d'un PC dans chacun de ses usages.
+  usage: optionalText(SPEC_VALUE_MAX),
+  // Ce que cette version d'un PC fait tourner, quand elle diffère du texte de sa gamme.
+  runs: optionalText(800),
   // La garantie en mois : obligatoire pour un appareil (règle du service, qui connaît la catégorie).
   warrantyMonths: z.number().int().min(1).max(36).nullable().default(null),
   // Le pays d'origine, une valeur de la liste « Pays d'origine ».
@@ -243,7 +250,7 @@ export const productBodySchema = z
     makerId: z.number().int().positive().nullable().default(null),
     // Un verre incassable va sur tous les téléphones du catalogue (une taille chacun) : 150 au plus.
     compatibleModelIds: z.array(z.number().int().positive()).max(150).default([]),
-    specs: labelRecord(120, SPEC_LINES_MAX).default({}),
+    specs: labelRecord(SPEC_VALUE_MAX, SPEC_LINES_MAX).default({}),
     // Le produit est toujours visible depuis le 23/11 : le brouillon se règle sur chaque variante. Le champ reste
     // accepté pour un ancien front pas encore déployé.
     status: z.enum(["draft", "published"]).default("published"),

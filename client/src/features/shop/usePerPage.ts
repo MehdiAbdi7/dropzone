@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { PER_PAGE, PER_PAGE_TOUCH } from "./results";
 
 // La même largeur que la mise en page de téléphone et de tablette (shop-filters.css).
-const TOUCH = "(max-width: 1023px)";
+const TOUCH = "(max-width: 1023px), (orientation: portrait)";
 const watch = (onChange: () => void) => {
   const media = window.matchMedia(TOUCH);
   media.addEventListener("change", onChange);

@@ -313,7 +313,7 @@
      5/4), sans dépasser 44 rem. Le socle se voit toujours en
      entier, même sur une fenêtre basse. Écrit ici plutôt qu'en classe Tailwind, qui ne générait pas la
      règle avec ce var() imbriqué. `.stage.hero-stage` passe devant max-w-[460px]. */
-  @media (min-width: 64rem) {
+  @media (min-width: 64rem) and (orientation: landscape) {
     .stage.hero-stage {
       max-width: min(44rem, calc((var(--hero-h) - 3rem) * 1.25));
     }
@@ -428,7 +428,7 @@
     --stand-bottom: var(--stand-low, calc(8px + var(--neon-w) * 0.05));
   }
   /* Ordinateur (19/12, « un peu trop petit ») : le dessin, le socle et le produit plus grands. */
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .stand:has(> .viewer-neon) > *,
     .moment-photo .stand > *,
     .viewer-frame:has(> .viewer-neon) > *,
@@ -492,7 +492,7 @@
     --plinth-h: min(calc(var(--stand) * 0.31), 30cqh);
     bottom: calc(8px + min(80cqw, 108cqh) * 0.05 + var(--plinth-h) * 0.7);
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .viewer-frame:has(> .viewer-neon) .viewer-layer::before {
       --stand: calc(min(92cqw, 115cqh) * 0.82);
       bottom: calc(8px + min(92cqw, 115cqh) * 0.05 + var(--plinth-h) * 0.7);

@@ -3,6 +3,7 @@ import { shownReference } from "./dealLabels";
 import { orderedEntries } from "@/lib/format";
 import type { ProductDetail, Variant } from "@/types/api";
 import { fixedOptions } from "./stock";
+import { variantUsage } from "./usage";
 
 // Les lignes de la fiche fusionnée (29/11, remarque de Mehdi : « fusionner la carte de l'appareil avec celle des caractéristiques »).
 // Une seule liste sous le schéma : d'abord ce qui est propre à l'appareil choisi (stockage, SIM, boîte, garantie…), ensuite les
@@ -16,6 +17,10 @@ export function modelSpecs(product: Pick<ProductDetail, "specs" | "variants">, w
   const merged = { ...(withFixedOptions ? fixedOptions(product.variants) : {}), ...product.specs };
   return orderedEntries(merged, SPEC_ORDER);
 }
+
+// La ligne « Usage » du modèle, avec la gamme de la configuration montrée.
+export const unitSpecs = (specs: SpecRow[], variant: Pick<Variant, "usage">): SpecRow[] =>
+  specs.map(([label, value]) => [label, label === "Usage" ? variantUsage(value, variant.usage) : value]);
 
 // Les lignes propres à un appareil : ses options (hors couleur, qui a sa ligne à part avec sa pastille), la boîte, la garantie,
 // l'origine et la référence du magasin. Ce qui manque n'a pas de ligne.

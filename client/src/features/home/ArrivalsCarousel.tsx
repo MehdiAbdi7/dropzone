@@ -12,7 +12,18 @@ import { ChevronRightIcon } from "@/components/ui/icons";
 // Les derniers arrivages de l'accueil (12/11, demande de Mehdi) : les variantes d'appareils que
 // le magasin vient d'ajouter à son stock, dans un carrousel qui défile seul en boucle, comme celui
 // des catégories. Il se saisit au doigt ou à la molette.
-export default function ArrivalsCarousel({ products, kind, palette = {} }: { products: ProductCardData[]; kind: ProductKind; palette?: Palette }) {
+// Sert aussi sous une fiche, pour les appareils proposés (27/12).
+export default function ArrivalsCarousel({
+  products,
+  kind,
+  palette = {},
+  label = "Derniers arrivages",
+}: {
+  products: ProductCardData[];
+  kind: ProductKind;
+  palette?: Palette;
+  label?: string;
+}) {
   const { scrollerRef, trackRef, handleScroll, scrollerHandlers, scrollManually } =
     useInfiniteCarousel(products.length, 40);
 
@@ -33,7 +44,7 @@ export default function ArrivalsCarousel({ products, kind, palette = {} }: { pro
       <div
         className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between max-sm:hidden"
         role="group"
-        aria-label="Commandes des derniers arrivages"
+        aria-label={`Commandes : ${label}`}
       >
         <button
           type="button"
@@ -60,7 +71,7 @@ export default function ArrivalsCarousel({ products, kind, palette = {} }: { pro
         onScroll={handleScroll}
         {...scrollerHandlers}
         role="region"
-        aria-label="Derniers arrivages"
+        aria-label={label}
         // Ni scroll-snap ni scroll-smooth : voir l'avertissement en tête de useInfiniteCarousel.
         // `py-4 -my-4` : overflow-x force overflow-y à « auto », ce qui rognerait l'ombre des
         // cartes au survol ; on rend l'espace sans décaler la page.

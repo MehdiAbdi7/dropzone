@@ -21,6 +21,7 @@ import VariantMediaPanel from "./VariantMediaPanel";
 import { marginPercent } from "./variantTabs";
 
 type Props = {
+  usage?: string;
   variant: VariantDraft;
   kind: ProductKind;
   giftOptions: GiftOption[];
@@ -38,7 +39,7 @@ type Props = {
 
 // Modifier un appareil (27/12) : la même feuille que « Ajouter au stock », sur une seule variante, avec en plus ce qui
 // n'existe qu'une fois enregistré (références des appareils, étiquettes, photos, arrivage).
-export default function DeviceEditor({ variant, kind, giftOptions, modelColors, colorPhotos, productId, productName, onChange, onRemove, onArrived }: Props) {
+export default function DeviceEditor({ usage, variant, kind, giftOptions, modelColors, colorPhotos, productId, productName, onChange, onRemove, onArrived }: Props) {
   const [arrivalOpen, setArrivalOpen] = useState(false);
   const canEdit = useCanEdit();
   const locked = !canEdit;
@@ -91,6 +92,7 @@ export default function DeviceEditor({ variant, kind, giftOptions, modelColors, 
   return (
     <>
       <DeviceSheet
+        usage={usage}
         kind={kind}
         variant={variant}
         update={(change) => onChange(change(variant))}

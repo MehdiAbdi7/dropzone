@@ -12,7 +12,7 @@ import { accessoryAdminRouter, accessoryRouter } from "./modules/accessories/acc
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { brandAdminRouter } from "./modules/brands/brand.routes.js";
 import { categoryAdminRouter, categoryRouter } from "./modules/categories/category.routes.js";
-import { choiceAdminRouter, colorRouter } from "./modules/choices/choice.routes.js";
+import { choiceAdminRouter, colorRouter, usageRouter } from "./modules/choices/choice.routes.js";
 import { modelAdminRouter } from "./modules/models/model.routes.js";
 import { modelColorsAdminRouter } from "./modules/models/modelColorsAdmin.routes.js";
 import { orderAdminRouter, orderRouter } from "./modules/orders/order.routes.js";
@@ -63,6 +63,7 @@ app.use("/products", productRouter);
 app.use("/series", seriesRouter);
 app.use("/accessories", accessoryRouter);
 app.use("/colors", colorRouter);
+app.use("/usages", usageRouter);
 app.use("/orders", orderRouter);
 app.use("/repairs", repairTrackRouter);
 app.use("/auth", authRouter);
