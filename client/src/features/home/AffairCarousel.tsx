@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import DealBand from "@/components/ui/DealBand";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
@@ -202,6 +203,8 @@ function CompactSlide({
   const zones = zonesOf(unit, slide.kind);
   return (
     <article className="card neon-deco space-y-3 overflow-hidden p-4">
+      {/* La fiche du téléphone l'affiche comme celle de l'ordinateur (28/12, capture de Mehdi). */}
+      {unit.featured ? <DealBand /> : null}
       {/* La photo et le schéma (03/12, idée de Mehdi) : on voit où est le défaut ou la pièce changée sans ouvrir la fiche. La
           liste plus bas, avec les mêmes repères, lui sert de légende. Sur téléphone, la colonne de la photo est la plus large
           (19/12, « les néons ne sont pas propres ») : l'un sous l'autre, la carte était trop longue. */}

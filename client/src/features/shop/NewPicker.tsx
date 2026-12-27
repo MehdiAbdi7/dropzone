@@ -45,9 +45,12 @@ export default function NewPicker({
   initialReference,
   onCurrent,
   specs,
+  hideDeal = false,
 }: {
   // Les caractéristiques du modèle, fondues dans la fiche du neuf choisi (modelSpecs).
   specs?: SpecRow[];
+  // Dans la visionneuse, le ticket « Bonne affaire » est déjà en haut (28/12).
+  hideDeal?: boolean;
   variants: Variant[];
   kind: ProductKind;
   palette: Palette;
@@ -123,7 +126,7 @@ export default function NewPicker({
       {colorChosen ? null : options}
 
       {/* La fiche du neuf choisi : la même structure que celle d'une occasion (NewCard). */}
-      {current ? <NewCard variant={current} kind={kind} alone={!colorChosen} specs={specs} options={colorChosen && options.length > 0 ? options : undefined} /> : null}
+      {current ? <NewCard hideDeal={hideDeal} variant={current} kind={kind} alone={!colorChosen} specs={specs} options={colorChosen && options.length > 0 ? options : undefined} /> : null}
     </div>
   );
 }

@@ -36,9 +36,9 @@ export default function ViewerOffers({
   return (
     <div className="viewer-offers">
       {condition === "new" ? (
-        <NewPicker variants={variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen initialReference={shownReference ?? undefined} onCurrent={onShow} specs={specs} />
+        <NewPicker variants={variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} colorChosen hideDeal initialReference={shownReference ?? undefined} onCurrent={onShow} specs={specs} />
       ) : (
-        <RefurbishedList variants={variants} kind={product.category.kind} palette={palette} initialReference={shownReference ?? undefined} onCurrent={onShow} specs={specs} />
+        <RefurbishedList hideDeal variants={variants} kind={product.category.kind} palette={palette} initialReference={shownReference ?? undefined} onCurrent={onShow} specs={specs} />
       )}
     </div>
   );

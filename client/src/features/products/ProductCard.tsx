@@ -67,7 +67,6 @@ export default function ProductCard({
   const className = `${CARD_CLASS} ${deco ? "neon-deco" : ""} ${even ? "card-even" : ""}`;
   const content = (
     <>
-      {product.arrivalFeatured ? <DealBand /> : null}
       {/* « Notre sélection » (20/12) : la photo est posée sur la carte elle-même, sans rectangle d'une autre teinte. Sans découpe non
           plus : elle tranchait net l'ombre sous le socle, ce qui se voyait comme une coupure. */}
       <div className={`card-photo rounded-[10px] ${deco ? "" : "overflow-hidden bg-surface-2"}`}>
@@ -78,11 +77,12 @@ export default function ProductCard({
       </div>
       {/* « Notre sélection » : tout est centré, comme le prix et le bouton (19/12, « équilibre-la bien »). */}
       <div className={`flex flex-1 flex-col gap-1 px-0 sm:px-1 ${deco ? "relative z-[1] items-center text-center" : "pb-0.5"}`}>
-        <div className={`flex min-h-5 flex-wrap items-center gap-1 ${deco ? "justify-center" : ""}`}>
+        <div className={`flex min-h-5 flex-wrap items-center gap-1 ${deco ? "justify-center" : ""} ${product.arrivalFeatured ? "card-deal" : ""}`}>
           {product.hasRefurbished ? (
             <span className="badge badge-refurb">{CONDITION_LABELS.refurbished}</span>
           ) : null}
           {product.hasNew ? <span className="badge badge-new">{CONDITION_LABELS.new}</span> : null}
+          {product.arrivalFeatured ? <DealBand compact /> : null}
         </div>
         <p className="card-brand">
           <BrandName name={product.brand ?? product.category.name} />
