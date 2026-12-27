@@ -44,6 +44,8 @@ import DealBand from "@/components/ui/DealBand";
 
 type Layer = { src: string; alt: string };
 
+import { variantUsage } from "./usage";
+
 export default function ColorViewer({
   product,
   palette,
@@ -177,7 +179,7 @@ export default function ColorViewer({
       className="viewer neon-deco"
       aria-label={`Couleurs du ${product.name}`}
     >
-      <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} />
+      <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} usage={variantUsage(product.specs["Usage"], product.variants.find((variant) => variant.reference === shownReference)?.usage)} />
       {product.variants.find((variant) => variant.reference === shownReference)?.featured ? <DealBand /> : null}
 
       <div className="viewer-cols">

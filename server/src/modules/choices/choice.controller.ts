@@ -9,6 +9,7 @@ import {
   listChoices,
   updateChoice,
   updateChoiceList,
+  usageGuide,
 } from "./choice.service.js";
 
 export async function getChoices(_req: Request, res: Response) {
@@ -43,4 +44,8 @@ export async function patchChoiceList(req: Request, res: Response) {
 export async function removeChoiceList(req: Request, res: Response) {
   await deleteChoiceList(Number(req.params.id));
   res.status(204).end();
+}
+
+export async function getUsages(_req: Request, res: Response) {
+  res.json({ data: await usageGuide() });
 }

@@ -26,7 +26,15 @@
 @import "tailwindcss";
 
 /* Un écran d'ordinateur peu haut (1366 × 657) : le Comptoir se resserre pour laisser la place aux photos (13/12). */
-@custom-variant short (@media (min-width: 64rem) and (max-height: 760px));
+/* « Ordinateur » (27/12, demande de Mehdi, sur tout le site) : large ET tenu en largeur. Une tablette debout, iPad Pro compris,
+   a la mise en page du téléphone ; en largeur, celle du PC. Les @media des feuilles de style disent la même chose. */
+@custom-variant lg (@media (min-width: 64rem) and (orientation: landscape));
+@custom-variant max-lg {
+  @media (max-width: 63.999rem), (orientation: portrait) {
+    @slot;
+  }
+}
+@custom-variant short (@media (min-width: 64rem) and (max-height: 760px) and (orientation: landscape));
 @import "../styles/colors.css";
 @import "../styles/theme.css";
 @import "../styles/base.css";

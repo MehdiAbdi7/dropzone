@@ -14,6 +14,7 @@ type Unit = VariantLite & {
   replacedParts: string[];
   limitations: string[];
   withBox: boolean | null;
+  usage: string | null;
 };
 type Color = { name: string; inStock: boolean };
 
@@ -109,7 +110,7 @@ const SERIES_SELECT = {
           slug: true,
           specs: true,
           images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
-          variants: { where: SELLABLE, orderBy: { id: "asc" }, select: { reference: true, condition: true, price: true, stock: true, options: true, batteryHealth: true, grade: true, defects: true, replacedParts: true, limitations: true, withBox: true } },
+          variants: { where: SELLABLE, orderBy: { id: "asc" }, select: { reference: true, condition: true, price: true, stock: true, options: true, batteryHealth: true, grade: true, defects: true, replacedParts: true, limitations: true, withBox: true, usage: true } },
         },
       },
     },
@@ -143,7 +144,7 @@ const stockOffers = ({ prices }: { prices: Unit[] }) =>
   prices
     .filter((unit) => unit.stock > 0)
     .sort((a, b) => a.price - b.price || a.reference.localeCompare(b.reference))
-    .map((unit) => ({ condition: unit.condition, price: unit.price, reference: unit.reference, options: unit.options, ...(unit.condition === "refurbished" ? stateOf(unit) : {}) }));
+    .map((unit) => ({ condition: unit.condition, price: unit.price, reference: unit.reference, options: unit.options, ...(unit.usage ? { usage: unit.usage } : {}), ...(unit.condition === "refurbished" ? stateOf(unit) : {}) }));
 
 // Les ronds de la carte (24/12, demande de Mehdi) : toutes les couleurs du modèle, celles sans stock comprises (barrées), dans
 // l'ordre du Catalogue comme sur la page des couleurs. Une couleur en stock oubliée dans le Catalogue vient à la fin.
@@ -175,6 +176,7 @@ function posterModels(series: SeriesRow) {
         image: null,
         usage: null,
         specs: [] as [string, string][],
+        deviceSpecs: [] as [string, string][],
         colors,
         newFrom: null,
         dealFrom: null,
@@ -196,6 +198,8 @@ function posterModels(series: SeriesRow) {
       image: product.images[0]?.url ?? null,
       usage: usageOf(product.specs),
       specs: posterSpecs(product.specs as Record<string, string>, series.brand.category.kind === "phone" ? 5 : 4, series.brand.category.kind),
+      // La Boutique choisit elle-même ce qu'elle montre d'un PC : il lui faut plus que les quatre lignes d'une affiche.
+      deviceSpecs: posterSpecs(product.specs as Record<string, string>, series.brand.category.kind === "phone" ? 5 : 12, series.brand.category.kind),
       colors,
       newFrom,
       dealFrom,
@@ -242,7 +246,7 @@ export async function listSeries(category: string, brand: string) {
             image: model.image,
             ...(model.usage ? { usage: model.usage } : {}),
             // Les mêmes que sur l'affiche de la série : la Boutique présente chaque modèle avec elles (24/12).
-            specs: model.specs,
+            specs: model.deviceSpecs,
             offers: stockOffers(model),
             colors: deviceColors(model),
           })),
@@ -284,6 +288,6 @@ export async function getSeries(category: string, brand: string, serie: string) 
     slug: row.slug,
     category: row.brand.category,
     brand: { name: row.brand.name, slug: row.brand.slug },
-    models: models.map(({ releaseYear: _year, prices: _prices, usage: _usage, maker: _maker, colorPhotos: _photos, productName: _name, ...model }) => model),
+    models: models.map(({ releaseYear: _year, prices: _prices, usage: _usage, maker: _maker, colorPhotos: _photos, productName: _name, deviceSpecs: _deviceSpecs, ...model }) => model),
   };
 }

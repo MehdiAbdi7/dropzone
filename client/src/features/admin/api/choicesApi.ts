@@ -7,7 +7,8 @@ import { data } from "./shared";
 
 // `hex` : la teinte d'une couleur (« #f47d3c »), null pour les autres listes et pour une
 // couleur qui attend sa teinte.
-export type Choice = { id: number; label: string; hex: string | null };
+// `description` : l'explication lue par le client (la liste « Usage ») ; absente d'une API pas encore déployée.
+export type Choice = { id: number; label: string; hex: string | null; description?: string | null };
 export type ChoiceList = {
   id: number;
   name: string;
@@ -33,7 +34,7 @@ const choicesApi = api.injectEndpoints({
       transformResponse: data<Choice>,
       invalidatesTags: ["Choices"],
     }),
-    updateChoice: build.mutation<Choice, { id: number; label?: string; hex?: string }>({
+    updateChoice: build.mutation<Choice, { id: number; label?: string; description?: string; hex?: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/choices/${id}`, method: "PATCH", body }),
       transformResponse: data<Choice>,
       invalidatesTags: ["Choices"],

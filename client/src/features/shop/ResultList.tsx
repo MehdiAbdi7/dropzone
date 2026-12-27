@@ -46,7 +46,8 @@ export default function ResultList<T extends { slug: string }>({
     backToResults();
   };
   return (
-    <section aria-labelledby={RESULTS_TITLE} className={`shop-results ${arrows ? "with-arrows" : ""}`}>
+    // `one-page` : pas de ligne des pages (accessoires à flèches, ou tout sur une page), la mise en page lui reprend sa place.
+    <section aria-labelledby={RESULTS_TITLE} className={`shop-results ${arrows ? "with-arrows" : ""} ${arrows || pages <= 1 ? "one-page" : ""}`}>
       <div className="results-head">
         <h2 id={RESULTS_TITLE} aria-live="polite" className={items.length > 0 ? "sr-only" : `text-xl ${note ? "budget-ink" : ""}`}>
           {title}

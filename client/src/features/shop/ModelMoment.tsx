@@ -7,8 +7,10 @@ import StandPhoto from "@/components/ui/StandPhoto";
 import { brandLook, withoutBrand } from "@/config/brandLogos";
 import type { ProductKind } from "@/types/api";
 import { realSize } from "./realSize";
+import { kindIcon } from "./colors";
 import { specIcon } from "./series";
 import { shortSpecs } from "./shortSpecs";
+import UsageBadges from "./TierBadge";
 import { availableIn, type Match } from "./deviceSearch";
 
 // Un modèle seul dans le grand bloc (24/12, idée de Mehdi) : à gauche son nom, sa photo dans toutes ses couleurs sur le socle, sans
@@ -33,7 +35,10 @@ export default function ModelMoment({
   count: number;
   children: ReactNode;
 }) {
-  const short = shortSpecs(device.specs ?? [], device.name);
+  // L'usage d'un PC a sa bande sous les caractéristiques : dans une colonne, ses pastilles étaient à l'étroit.
+  const short = shortSpecs(device.specs ?? [], device.name, kind === "laptop")
+    .filter(({ key }) => key !== "Usage");
+  const usage = device.specs?.find(([name]) => name === "Usage")?.[1];
   const available = availableIn(device);
   // Le logo de sa marque à côté du nom ; un logo écrit en toutes lettres (SAMSUNG) n'a pas besoin du même mot derrière lui.
   const look = brandLook(device.brand ?? "");
@@ -60,9 +65,8 @@ export default function ModelMoment({
           </h3>
         </div>
         <div ref={measure} className="moment-photo" onLoadCapture={(event) => measure(event.currentTarget)}>
-          {device.image ? (
-            <StandPhoto src={device.image} alt="" sizes="(min-width: 1024px) 420px, 80vw" eager sharp />
-          ) : null}
+          {/* Sans photo du modèle, le même dessin que sur les cartes d'à côté : la place n'a pas l'air vide. */}
+          <StandPhoto src={device.image ?? kindIcon(kind)} alt="" sizes="(min-width: 1024px) 420px, 80vw" eager sharp />
           {available ? (
             <p className="in-stock">
               <CheckIcon size={14} />
@@ -90,13 +94,19 @@ export default function ModelMoment({
         {short.length > 0 ? (
           <ul className="moment-specs" style={{ "--count": short.length } as CSSProperties}>
             {short.map(({ key, label, value }) => (
-              <li key={key}>
+              <li key={label}>
                 <SpecGlyph icon={specIcon(key)} size={18} />
                 <b style={{ "--chars": value.length } as CSSProperties}>{value}</b>
                 <span>{label}</span>
               </li>
             ))}
           </ul>
+        ) : null}
+        {usage ? (
+          <div className="moment-usages">
+            <p>Idéal pour</p>
+            <UsageBadges compact value={usage} />
+          </div>
         ) : null}
       </div>
       {children}

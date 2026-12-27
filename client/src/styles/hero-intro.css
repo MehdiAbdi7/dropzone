@@ -292,7 +292,7 @@
     font-size: 3rem;
   }
 }
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (orientation: landscape) {
   .hero-title {
     font-size: 3.5rem;
   }

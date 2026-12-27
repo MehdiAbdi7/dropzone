@@ -44,6 +44,8 @@ export type VariantDraft = {
   // gérant doit choisir avant d'enregistrer (missingBox).
   withBox: boolean | null;
   details: string;
+  usage?: string;
+  runs?: string;
   // La garantie en mois (texte tant qu'on tape), l'origine (liste « Pays d'origine ») et
   // la référence du magasin (« 51057 ») ; vides = rien.
   warrantyMonths: string;
@@ -292,6 +294,8 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       // scellé n'a pas de boîte à dire, la case reste simplement décochée.
       withBox: variant.condition === "refurbished" ? variant.withBox : false,
       details: variant.details ?? "",
+      usage: variant.usage ?? "",
+      runs: variant.runs ?? "",
       warrantyMonths: variant.warrantyMonths == null ? "" : String(variant.warrantyMonths),
       origin: variant.origin ?? "",
       serialNumber: variant.serialNumber ?? "",
@@ -371,6 +375,8 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
     withBox: deal ? variant.withBox : null,
     // Un champ vide part tel quel : l'API le range comme « pas de détails » (null).
     details: deal ? variant.details : "",
+    usage: variant.usage ?? "",
+    runs: variant.runs ?? "",
     warrantyMonths: toNullable(variant.warrantyMonths),
     // Vides, l'origine et la référence partent telles quelles : l'API les range en null.
     origin: variant.origin,

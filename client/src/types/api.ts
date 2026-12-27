@@ -135,6 +135,8 @@ export type Variant = {
   // affaire importée dont l'annonce n'en parlait pas), et les détails du gérant.
   withBox: boolean | null;
   details: string | null;
+  usage?: string | null;
+  runs?: string | null;
   // Facultatifs exprès : une réponse mise en cache avant le vrai catalogue (partie B)
   // ne les a pas. La garantie en mois, l'origine (« Europe ») et la référence du magasin.
   warrantyMonths?: number | null;
@@ -222,6 +224,8 @@ export type AccessoryCatalog = {
 // Une offre en stock d'un appareil. `reference` manque pour un produit sans marque (la recherche n'en a que les prix).
 export type DeviceOffer = {
   condition: "new" | "refurbished";
+  // La gamme de cette configuration d'un PC, « Gaming : haut de gamme ».
+  usage?: string;
   price: number;
   reference?: string;
   options: Options;

@@ -11,7 +11,6 @@ import { type Palette, swatchOf } from "@/config/colors";
 import type { ProductDetail } from "@/types/api";
 import { type ViewerParams, wrapIndex } from "./colorViewerRules";
 import NewCard from "./NewCard";
-import ModelStory from "./ModelStory";
 import ProductFacts from "./ProductFacts";
 import { ProductJourney } from "./ProductJourney";
 import RefurbishedCard from "./RefurbishedCard";
@@ -28,6 +27,8 @@ import { deckOf, mainPhoto, startDeck, variantLine, variantSearch, variantTitle 
 // VARIANTES en stock et non entre les couleurs. La grande photo est celle du produit ; dessous, les photos et la story de la
 // variante affichée, son titre, sa couleur, sa configuration et son prix ; à côté (dessous sur téléphone), sa fiche complète.
 // Les règles (ordre, départ, textes, adresse) sont dans variantViewerRules.ts.
+import { variantUsage } from "./usage";
+
 export default function VariantExplorer({ product, palette, params }: { product: ProductDetail; palette: Palette; params: ViewerParams }) {
   const budget = useBudget();
   const [view, setView] = useState(() => ({ ...startDeck(product.variants, params, budget), direction: 1 as 1 | -1 }));
@@ -72,7 +73,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
     <>
       <ProductJourney product={product} condition={condition} choice={title} />
       <section className="viewer neon-deco" aria-label={`Variantes du ${product.name}`} style={{ "--viewer-dir": view.direction } as CSSProperties}>
-        <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} />
+        <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} usage={variantUsage(product.specs["Usage"], current?.usage)} />
         <div className="viewer-cols" data-variants="">
           <div className="viewer-left neon-deco">
             {/* La couleur, en pastille sous la photo (26/12, demande de Mehdi : son nom et son rond sur tous les écrans). */}
@@ -146,9 +147,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
           </div>
         </div>
       </section>
-      {current ? (
-        <ModelStory product={product} condition={condition} />
-      ) : (
+      {current ? null : (
         // Rien à vendre dans cet état : pas de fiche au-dessus, donc le tableau complet ici.
         <ProductFacts product={product} condition={condition} withFixedOptions={condition === "new"} />
       )}

@@ -8,7 +8,7 @@ import type { ChoiceBody, ChoiceListBody, ChoiceListPatch, ChoicePatch } from ".
 export async function listChoices() {
   const choices = await prisma.choice.findMany({ orderBy: [{ group: "asc" }, { id: "asc" }] });
   const lists = await prisma.choiceList.findMany({ orderBy: [{ id: "asc" }] });
-  const grouped: Record<string, { id: number; label: string; hex: string | null }[]> = {};
+  const grouped: Record<string, { id: number; label: string; hex: string | null; description: string | null }[]> = {};
   for (const group of choiceGroupSchema.options) {
     grouped[group] = [];
   }
@@ -16,13 +16,18 @@ export async function listChoices() {
     grouped[list.group ?? `list:${list.id}`] = [];
   }
   for (const choice of choices) {
-    grouped[choice.group ?? `list:${choice.listId}`]?.push({ id: choice.id, label: choice.label, hex: choice.hex });
+    grouped[choice.group ?? `list:${choice.listId}`]?.push({ id: choice.id, label: choice.label, hex: choice.hex, description: choice.description });
   }
   return {
     ...grouped,
     values: grouped,
     lists: lists.map(({ id, name, group, kinds, multiple }) => ({ id, name, group, kinds, multiple })),
   };
+}
+
+// Les usages des PC, avec leur explication, pour la fenêtre « Quel PC pour moi ? » de la Boutique.
+export async function usageGuide() {
+  return prisma.choice.findMany({ where: { group: "usage" }, orderBy: { id: "asc" }, select: { label: true, description: true } });
 }
 
 // La palette publique : { "Orange": "#f47d3c", … }, pour les pastilles et les lueurs de la
@@ -48,7 +53,7 @@ export async function createChoice(body: ChoiceBody) {
     throw new AppError(409, "Cette valeur existe déjà dans la liste");
   }
   return prisma.choice.create({
-    data: { group: body.group ?? null, listId: list.id, label: body.label, hex: body.hex ?? null },
+    data: { group: body.group ?? null, listId: list.id, label: body.label, hex: body.hex ?? null, description: body.description || null },
   });
 }
 
@@ -82,7 +87,7 @@ export async function updateChoice(id: number, body: ChoicePatch) {
       const list = choice.listId !== null ? await tx.choiceList.findUnique({ where: { id: choice.listId } }) : null;
       await renameChoiceEverywhere(tx, { group: choice.group, listName: list?.name ?? null }, choice.label, body.label);
     }
-    return tx.choice.update({ where: { id: choice.id }, data: body });
+    return tx.choice.update({ where: { id: choice.id }, data: { ...body, ...(body.description === "" ? { description: null } : {}) } });
   });
 }
 

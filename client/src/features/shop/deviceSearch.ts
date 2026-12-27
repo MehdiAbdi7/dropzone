@@ -12,7 +12,7 @@ import type { JourneyCondition } from "./journey";
 import { STATE_STEPS } from "./links";
 import { tierOf } from "./modelTier";
 import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf, ORDERS, type Orders, RANGE_ORDERS } from "./results";
-import { matchesUsage, USAGE_GROUPS, usageFrom } from "./usage";
+import { matchesUsage, usageFrom, type UsageGroup, usageGroups, usageText, variantUsage } from "./usage";
 
 // Partout, `null` : le client n'a rien choisi. Sans état choisi, on voit le neuf et l'occasion ensemble.
 export type Search = { condition: JourneyCondition | null; usage: string | null; budget: Budget | null; brand: string | null; series: string | null; order: Order | null; available?: boolean };
@@ -27,7 +27,12 @@ export const ordersOf = (devices: Pick<FoundDevice, "seriesRank">[]): Orders => 
 const EVERY_BRAND = { brand: null, series: null };
 // Un appareil qui répond : `offers` n'a plus que ses offres dans cet état et ce budget, `stock` les a toutes ; `budget` dit lesquelles
 // y rentrent (cardColors.ts).
-export type Match = FoundDevice & { stock: DeviceOffer[]; budget: Budget | null };
+// `wanted` : l'usage cherché, pour que la carte montre la configuration qui y répond.
+export type Match = FoundDevice & { stock: DeviceOffer[]; budget: Budget | null; wanted?: string | null };
+
+// Un usage seul se lit sur le PC ; avec sa gamme, sur chacune de ses configurations.
+export const offerFits = (device: Pick<FoundDevice, "usage">, offer: DeviceOffer, wanted: string | null): boolean => matchesUsage(variantUsage(device.usage, offer.usage), wanted);
+const answers = (device: FoundDevice, wanted: string): boolean => (wanted.includes(".") ? device.offers.some((offer) => offerFits(device, offer, wanted)) : matchesUsage(device.usage, wanted));
 
 // On n'en a plus : la Boutique le montre quand même, « Pas disponible » (25/12, demande de Mehdi : on y vient aussi pour regarder).
 export const isSoldOut = ({ stock }: Pick<Match, "stock">) => stock.length === 0;
@@ -100,9 +105,9 @@ const shownPrices = (device: Match): number[] =>
 // ordres il passe après tout le reste. Il ne répond ni à un état ni à un budget.
 export function findDevices(devices: FoundDevice[], { condition, usage, budget, brand, series, order, available }: Search): Match[] {
   const found = devices
-    .filter((device) => matchesUsage(device.usage, usage) && (brand === null || device.brand === brand) && (series === null || device.series === series))
-    .map((device) => ({ ...device, budget, stock: device.offers, offers: device.offers.filter((offer) => (condition === null || offer.condition === condition) && (budget === null || inBudget(offer.price, budget))).sort((a, b) => a.price - b.price) }))
-    .filter((device) => device.offers.length > 0 || (!available && isSoldOut(device) && condition === null && budget === null));
+    .filter((device) => (!usage || matchesUsage(device.usage, usage.split(".")[0])) && (brand === null || device.brand === brand) && (series === null || device.series === series))
+    .map((device) => ({ ...device, budget, wanted: usage, stock: device.offers, offers: device.offers.filter((offer) => offerFits(device, offer, usage) && (condition === null || offer.condition === condition) && (budget === null || inBudget(offer.price, budget))).sort((a, b) => a.price - b.price) }))
+    .filter((device) => device.offers.length > 0 || (!available && isSoldOut(device) && condition === null && budget === null && !usage?.includes(".")));
   const price = (device: Match) => (order === "price" ? Math.min : Math.max)(...shownPrices(device));
   const orders = ordersOf(devices);
   if (orderOf(order, orders).value !== "range") return inOrder(found, order, price).toSorted((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)));
@@ -115,10 +120,10 @@ export function findDevices(devices: FoundDevice[], { condition, usage, budget, 
 }
 
 // Les filtres en cours, chacun avec ce qu'il faut changer pour l'enlever. L'ordre de départ ne filtre rien. La marque a son propre champ, toujours visible ; la série s'ajoute avec son nom (DeviceFilters).
-export function appliedFilters({ condition, usage, budget, order }: Need, orders: Orders = ORDERS): Applied<Need>[] {
+export function appliedFilters({ condition, usage, budget, order }: Need, orders: Orders = ORDERS, usages: UsageGroup[] = []): Applied<Need>[] {
   return [
     ...(condition ? [{ label: CONDITION_LABELS[condition], without: { condition: null } }] : []),
-    ...(usage ? [{ label: USAGE_GROUPS.find(({ slug }) => slug === usage)?.label ?? usage, without: { usage: null } }] : []),
+    ...(usage ? [{ label: usageText(usage, usages), without: { usage: null } }] : []),
     ...(budget ? [{ label: budgetShort(budget), without: { budget: null } }] : []),
     ...(isStartOrder(order, orders) ? [] : [{ label: orderOf(order, orders).label, without: { order: null } }]),
   ];
@@ -127,7 +132,9 @@ export function appliedFilters({ condition, usage, budget, order }: Need, orders
 // Une série choisie reste, même sans résultat : la page dit qu'il n'y en a pas (24/12, demande de Mehdi). Sans série, la marque reste
 // tant qu'elle a de quoi répondre. Une série sans sa marque (adresse recopiée) ou inconnue (`?serie=toutes`, un ancien lien) ne
 // compte pas.
-export function settle(devices: FoundDevice[], search: Search): Search {
+export function settle(devices: FoundDevice[], wanted: Search): Search {
+  // Un usage qu'aucun PC ne porte (un ancien lien, une valeur renommée) ne filtre pas.
+  const search = wanted.usage && !devices.some((device) => answers(device, wanted.usage as string)) ? { ...wanted, usage: null } : wanted;
   if (search.series && devices.some((device) => device.brand === search.brand && device.series === search.series)) return search;
   const brandOnly = { ...search, series: null };
   return search.brand && findDevices(devices, brandOnly).length > 0 ? brandOnly : { ...search, ...EVERY_BRAND };
@@ -169,7 +176,7 @@ export function seriesOptions(groups: BrandSeries[], devices: FoundDevice[], sea
 
 // Chaque usage et combien d'appareils y répondent, toutes marques ensemble, même quand une marque est choisie : l'usage passe avant
 // elle, son nombre ne bouge pas.
-export const usageCounts = (devices: FoundDevice[], search: Search) => USAGE_GROUPS.map((group) => ({ ...group, count: findDevices(devices, { ...search, ...EVERY_BRAND, usage: group.slug }).length }));
+export const usageCounts = (devices: FoundDevice[], search: Search) => usageGroups(devices.map((device) => device.usage)).map((group) => ({ ...group, count: findDevices(devices, { ...search, ...EVERY_BRAND, usage: group.slug }).length }));
 
 // Un état se choisit seulement s'il a de quoi répondre à l'usage et au budget déjà choisis.
 export const hasCondition = (devices: FoundDevice[], search: Search, condition: JourneyCondition) => findDevices(devices, { ...search, ...EVERY_BRAND, condition }).length > 0;

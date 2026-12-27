@@ -3,7 +3,7 @@
 // sa couleur : en changer pour le neuf ne change pas l'occasion. Sans React.
 import type { DeviceOffer } from "@/types/api";
 import { inBudget } from "./budget";
-import type { Match } from "./deviceSearch";
+import { type Match, offerFits } from "./deviceSearch";
 import type { JourneyCondition } from "./journey";
 import { nameUnits } from "./variantNames";
 
@@ -14,8 +14,11 @@ export type CardColor = { name: string; count: number; off: boolean };
 
 // Ce qu'on a d'une couleur dans un état, du moins cher au plus cher : ce qui rentre dans le budget, sinon tout (`fits` : faux). `null` :
 // toutes les couleurs ensemble (un PC).
-function unitsOf({ stock, budget }: Match, color: string | null, condition: JourneyCondition): { units: DeviceOffer[]; fits: boolean } {
-  const own = stock.filter((offer) => offer.condition === condition && (color === null || offer.options.Couleur === color)).toSorted((a, b) => a.price - b.price);
+function unitsOf({ stock, budget, usage, wanted = null }: Match, color: string | null, condition: JourneyCondition): { units: DeviceOffer[]; fits: boolean } {
+  const all = stock.filter((offer) => offer.condition === condition && (color === null || offer.options.Couleur === color)).toSorted((a, b) => a.price - b.price);
+  // La gamme cherchée d'abord : la carte ne montre pas une configuration d'une autre gamme quand on a la bonne.
+  const asked = all.filter((offer) => offerFits({ usage }, offer, wanted));
+  const own = asked.length > 0 ? asked : all;
   const fitting = own.filter(({ price }) => budget === null || inBudget(price, budget));
   return fitting.length > 0 ? { units: fitting, fits: true } : { units: own, fits: false };
 }

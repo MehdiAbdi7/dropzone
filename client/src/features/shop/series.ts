@@ -59,6 +59,7 @@ type SpecIcon =
   | "layers"
   | "color"
   | "check"
+  | "weight"
   | "dot";
 
 const SPEC_ICONS: Record<string, SpecIcon> = {
@@ -70,6 +71,7 @@ const SPEC_ICONS: Record<string, SpecIcon> = {
   Autonomie: "battery",
   Connecteur: "plug",
   Ports: "plug",
+  Poids: "weight",
   RAM: "memory",
   Stockage: "storage",
   "Carte graphique": "gpu",

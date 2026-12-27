@@ -498,7 +498,7 @@ dialog.window {
   .lot > * {
     min-width: 0;
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .lot {
       grid-template-columns: minmax(0, 1fr) 17.5rem;
       align-items: start;
@@ -759,7 +759,7 @@ dialog.window {
     gap: 0.5rem;
   }
   /* Sur un ordinateur portable, tout tient sans défiler. */
-  @media (min-width: 1024px) and (max-height: 830px) {
+  @media (min-width: 1024px) and (max-height: 830px) and (orientation: landscape) {
     .lot-photo {
       height: 5rem;
     }
@@ -1027,7 +1027,7 @@ dialog.window {
   }
   /* Sur ordinateur, la fiche tient sans défiler (27/12, demande de Mehdi) : le titre et « Neuf ou occasion » sur une ligne,
      et sur un écran peu haut tout un peu plus serré. */
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .window:has(.lot-sheet) > .window-head {
       position: relative;
       padding-block: 0.8rem 0.6rem;

@@ -603,7 +603,7 @@
     justify-items: center;
     line-height: 1;
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .grade-wheel {
       width: 4rem;
       height: 4rem;
@@ -753,8 +753,6 @@
     inset-inline: 0;
     bottom: 0;
     z-index: 40;
-    max-width: 40rem;
-    margin-inline: auto;
   }
   .bottom-nav__bar {
     position: relative;
@@ -929,7 +927,7 @@
   /* La barre d'achat d'une fiche, sur téléphone et tablette. Elle apparaît avec la fiche, après la photo et les vraies photos (26/12,
      demande de Mehdi), suit l'écran juste au-dessus de la barre du bas (68 px, plus le disque qui dépasse), puis se pose à sa
      place au bas de la fiche. `sticky` fait tout ça seul : il ne quitte jamais la fiche, sans JavaScript. */
-  @media (max-width: 1023px) {
+  @media (max-width: 1023px), (orientation: portrait) {
     .buy-dock {
       position: sticky;
       bottom: calc(6rem + env(safe-area-inset-bottom));
@@ -1244,7 +1242,7 @@
       display: inline;
     }
   }
-  @media (max-width: 1023px) {
+  @media (max-width: 1023px), (orientation: portrait) {
     .budget-trigger .filter-long {
       display: none;
     }
@@ -1538,7 +1536,7 @@
     margin-left: auto;
     margin-right: 8px;
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .journey-row > .journey-restart {
       display: inline-grid;
     }
@@ -1591,7 +1589,7 @@
   button.journey-step {
     max-width: 100%;
   }
-  @media (min-width: 1024px) and (max-width: 1179px) {
+  @media (min-width: 1024px) and (max-width: 1179px) and (orientation: landscape) {
     .journey-step {
       gap: 5px;
       padding-inline: 4px;
@@ -1759,7 +1757,7 @@
   .journey-bars > [data-status="current"] {
     background: var(--red);
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .journey-steps {
       display: flex;
     }

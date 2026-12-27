@@ -70,6 +70,8 @@ export type AdminVariant = {
   limitations: string[];
   withBox: boolean | null;
   details: string | null;
+  usage?: string | null;
+  runs?: string | null;
   // La garantie en mois, l'origine (« Europe ») et la référence du magasin (« 51057 »).
   warrantyMonths: number | null;
   origin: string | null;
@@ -142,6 +144,8 @@ export type GiftOption = {
   productName: string;
   // Les options de la variante, « iPhone 15, Noir » ; vide pour un accessoire sans option.
   details: string;
+  usage?: string;
+  runs?: string;
   image: string | null;
   type: { name: string; slug: string } | null;
   maker: { name: string; slug: string; logoUrl: string | null } | null;

@@ -18,7 +18,8 @@ export type ChoiceGroup =
   | "limitation"
   | "sim"
   | "gpu"
-  | "origin";
+  | "origin"
+  | "usage";
 
 // Les options d'une variante, selon la sorte de produit. `key` est le texte affiché
 // au client et rangé dans `options` ; `group` est la liste où piocher les valeurs.
@@ -132,6 +133,9 @@ export const KIND_LABELS: Record<ProductKind, string> = {
   audiovisual: "Audiovisuel",
 };
 
+// Le nom court d'une catégorie, là où la place manque (le choix de la Boutique, le parcours d'un appareil).
+export const SHORT_CATEGORY: Partial<Record<ProductKind, string>> = { laptop: "PC portables" };
+
 export const CONDITION_LABELS: Record<Condition, string> = {
   new: "Neuf scellé",
   refurbished: "Occasion",
@@ -158,6 +162,7 @@ export const CHOICE_GROUP_LABELS: Record<ChoiceGroup, string> = {
   sim: "SIM",
   gpu: "Cartes graphiques",
   origin: "Pays d'origine",
+  usage: "Usage",
 };
 
 // Le nom de chaque étape, le même pour le client (suivi, compte) et pour le magasin (colonnes, fenêtre, tableau de bord) : au

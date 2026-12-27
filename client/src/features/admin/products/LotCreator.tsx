@@ -16,6 +16,7 @@ import { emptyVariant, type VariantDraft, withCondition } from "./productDraft";
 import { usePalette } from "../usePalette";
 
 type Props = {
+  usage?: string;
   kind: ProductKind;
   condition: "new" | "refurbished";
   modelColors: string[];
@@ -33,7 +34,7 @@ type Props = {
 
 // Ajouter des appareils au stock (27/12) : on compte chaque couleur, on remplit la fiche une fois, et chaque couleur comptée
 // devient une variante. Chaque appareil reçoit sa référence à l'enregistrement.
-export default function LotCreator({ kind, condition, modelColors, colorPhotos = {}, color, giftOptions, productName, isSaving, error, onClose, onCreate }: Props) {
+export default function LotCreator({ usage, kind, condition, modelColors, colorPhotos = {}, color, giftOptions, productName, isSaving, error, onClose, onCreate }: Props) {
   const [template, setTemplate] = useState(() => emptyVariant(condition, kind));
   const [counts, setCounts] = useState<ColorCounts>(color ? { [color]: 1 } : {});
   const [extra, setExtra] = useState<string[]>([]);
@@ -88,6 +89,7 @@ export default function LotCreator({ kind, condition, modelColors, colorPhotos =
       </WindowHead>
       <WindowBody>
         <DeviceSheet
+        usage={usage}
           kind={kind}
           variant={template}
           update={setTemplate}

@@ -8,6 +8,8 @@ import { data } from "./shared";
 export type SheetVariant = {
   id: number;
   reference: string;
+  // Une par appareil encore en stock ; absente d'une API pas encore déployée.
+  references?: string[];
   options: Options;
   condition: Condition;
   grade: number | null;

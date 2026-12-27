@@ -175,12 +175,13 @@ export function InfoFields({ draft, set }: { draft: ProductDraft; set: SetDraft 
   );
 }
 
-export function SpecsFields({ draft, set }: { draft: ProductDraft; set: SetDraft }) {
+// `hidden` : une caractéristique qui se règle ailleurs (l'usage d'un PC).
+export function SpecsFields({ draft, set, hidden }: { draft: ProductDraft; set: SetDraft; hidden?: string }) {
   return (
     <fieldset className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
       <legend className="sr-only">Caractéristiques du modèle</legend>
       <SectionHeading number="01" title="Caractéristiques techniques" description="Ajoutez une ligne par caractéristique et sa valeur." />
-      {draft.specs.map((row, index) => (
+      {draft.specs.map((row, index) => row.key === hidden ? null : (
         <div key={index} className="grid gap-2 rounded-lg border border-line bg-surface-2/50 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
           <input
             aria-label={`Caractéristique ${index + 1}`}

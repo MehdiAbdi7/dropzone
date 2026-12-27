@@ -77,6 +77,22 @@ export async function renameChoiceEverywhere(
     case "limitation":
       await tx.$executeRaw`UPDATE product_variants SET limitations = array_replace(limitations, ${prev}, ${next}) WHERE ${prev} = ANY(limitations)`;
       break;
+    // Plusieurs usages sur un PC, dans la même caractéristique, séparés par « · », chacun avec sa gamme après « : ».
+    case "usage":
+      await tx.$executeRaw`
+        UPDATE products
+        SET specs = jsonb_set(specs, '{Usage}', to_jsonb((
+          SELECT string_agg(CASE WHEN split_part(part, ' : ', 1) = ${prev} THEN ${next}::text || substr(part, length(${prev}) + 1) ELSE part END, ' · ' ORDER BY position)
+          FROM unnest(string_to_array(specs ->> 'Usage', ' · ')) WITH ORDINALITY AS item(part, position))))
+        WHERE EXISTS (SELECT 1 FROM unnest(string_to_array(specs ->> 'Usage', ' · ')) AS part WHERE split_part(part, ' : ', 1) = ${prev})`;
+      // La gamme de chaque configuration est rangée sous le même nom.
+      await tx.$executeRaw`
+        UPDATE product_variants
+        SET usage = (
+          SELECT string_agg(CASE WHEN split_part(part, ' : ', 1) = ${prev} THEN ${next}::text || substr(part, length(${prev}) + 1) ELSE part END, ' · ' ORDER BY position)
+          FROM unnest(string_to_array(usage, ' · ')) WITH ORDINALITY AS item(part, position))
+        WHERE EXISTS (SELECT 1 FROM unnest(string_to_array(usage, ' · ')) AS part WHERE split_part(part, ' : ', 1) = ${prev})`;
+      break;
     case "origin":
       await tx.$executeRaw`UPDATE product_variants SET origin = ${next} WHERE origin = ${prev}`;
       break;

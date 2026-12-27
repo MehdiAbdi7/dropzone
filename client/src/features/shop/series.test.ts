@@ -69,7 +69,7 @@ describe("specIcon", () => {
     ["Système", "system"],
     ["Type de clavier", "keyboard"],
     ["Garantie", "shield"],
-    ["Poids", "dot"],
+    ["Poids", "weight"],
   ])("%s → %s", (key, icon) => {
     expect(specIcon(key)).toBe(icon);
   });

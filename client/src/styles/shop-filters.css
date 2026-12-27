@@ -22,7 +22,7 @@
   /* Téléphone et tablette : le coin bleu en haut à gauche, derrière le bouton retour (27/12, demande de Mehdi), à la taille
      des coins des autres blocs. L'air sous le titre évite qu'il se mêle à celui des filtres. Sur ordinateur, le bloc des
      filtres est dans ce coin et porte déjà le sien. */
-  @media (max-width: 1023px) {
+  @media (max-width: 1023px), (orientation: portrait) {
     .shop-panel {
       background: var(--neon-lines-left) left top / 7.75rem auto no-repeat, var(--panel-bg);
     }
@@ -44,7 +44,7 @@
   }
   /* Téléphone et tablette : les filtres restent collés sous l'en-tête tant qu'on voit les produits (24/12, demande de Mehdi). Leur
      boîte ne compte pas, sinon ils ne colleraient que dedans : les choix en cours, eux, partent avec la page. */
-  @media (max-width: 1023px) {
+  @media (max-width: 1023px), (orientation: portrait) {
     .shop-panel > .shop-filters {
       display: contents;
     }
@@ -57,7 +57,7 @@
     }
   }
   /* Pas sur un téléphone couché : il ne resterait rien pour les produits. */
-  @media (max-width: 1023px) and (min-height: 30rem) {
+  @media (max-width: 1023px) and (min-height: 30rem), (orientation: portrait) and (min-height: 30rem) {
     .shop-panel .filter-capsule {
       position: sticky;
       /* Presque contre l'en-tête : ce qui défile se lisait dans la fente. */
@@ -118,7 +118,7 @@
 
   /* Sous l'ordinateur, la catégorie et sa flèche au milieu de la barre (26/12, demande de Mehdi). Le vide à droite a la largeur
      du bouton retour : le nom est au vrai centre. */
-  @media (max-width: 1023px) {
+  @media (max-width: 1023px), (orientation: portrait) {
     .shop-panel > .results-title::after {
       content: "";
       flex: none;
@@ -222,7 +222,7 @@
   }
   /* Téléphone et tablette (25/12, demande de Mehdi) : la pagination sous les produits, là où l'on arrive en les parcourant. La ligne
      s'efface, le titre reste en haut : c'est là qu'une page tournée ramène (backToResults). */
-  @media (max-width: 1023px) {
+  @media (max-width: 1023px), (orientation: portrait) {
     .shop-results {
       position: relative;
     }
@@ -234,7 +234,7 @@
       margin-inline: auto;
     }
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .shop-pages {
       margin-inline-start: auto;
     }
@@ -248,7 +248,7 @@
       --stuck: 8rem;
     }
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     #results-title {
       --stuck: 1.5rem;
     }
@@ -291,7 +291,7 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .product-slides > ul {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
@@ -327,7 +327,7 @@
   }
   /* Au téléphone et à la tablette debout, les rangées aussi ont la même hauteur : toutes les cartes sont de la même taille (24/12,
      demande de Mehdi). Sur ordinateur, la hauteur du bloc s'en charge. */
-  @media (max-width: 1023px) {
+  @media (max-width: 1023px), (orientation: portrait) {
     /* La rangée a la hauteur de la page qu'on voit : une dernière page de deux produits ne les étire pas et ne laisse pas de vide
        au-dessus de la pagination. */
     .product-slides {
@@ -453,7 +453,7 @@
     transition: background-size 300ms ease-out;
   }
   /* Ordinateur : tout sur une ligne, au-dessus des produits. */
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .shop-pages {
       flex-flow: row nowrap;
       gap: 0.875rem;
@@ -880,7 +880,7 @@
 
   /* PC : les filtres à gauche, les produits à droite, côte à côte et de la même hauteur (24/12, demande de Mehdi) ; les pages
      au-dessus. */
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     .shop-panel {
       /* De combien le bloc dépasse la page de chaque côté. */
       --out: 0px;
@@ -991,7 +991,7 @@
     .shop-panel > .filters-always ~ .shop-filters {
       grid-row: 1 / span 3;
     }
-    .shop-panel:has(> .shop-results:is(.with-arrows, :not(:has(.shop-pages))) > .product-slides) > .filters-always ~ .shop-filters {
+    .shop-panel:has(> .shop-results.one-page > .product-slides) > .filters-always ~ .shop-filters {
       grid-row: 1 / span 2;
     }
     /* La place du titre. */
@@ -1045,7 +1045,7 @@
     background: #2f6b4f;
     color: #fff;
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1024px) and (orientation: landscape) {
     /* Chaque rubrique a sa part du bloc, entre deux traits, et de grands boutons : rien ne flotte, avec ou sans marques. */
     .accessories-light .filter-stack {
       gap: 0;
@@ -1133,13 +1133,13 @@
     }
   }
   /* Des cartes étroites : les noms vont presque d'un bord à l'autre, et prennent une ligne de plus. */
-  @media (min-width: 1024px) and (max-width: 1365px) {
+  @media (min-width: 1024px) and (max-width: 1365px) and (orientation: landscape) {
     .shop-panel > .with-arrows > .turn-arrow {
       --turn: 3rem;
       --turn-up: 12.25rem;
     }
   }
-  @media (min-width: 1024px) and (max-width: 1199px) {
+  @media (min-width: 1024px) and (max-width: 1199px) and (orientation: landscape) {
     .shop-panel > .with-arrows > .turn-arrow {
       --turn: 2.75rem;
       --turn-up: 14.75rem;
@@ -1159,7 +1159,7 @@
   }
   /* À l'arrivée, un bout de « Vous hésitez encore ? » dépassait en bas de l'écran (25/12, remarque de Mehdi) : le titre et le grand bloc
      prennent toute la fenêtre, la suite commence dessous. Pas sur un écran très haut : elle s'y voit presque en entier. */
-  @media (min-width: 1024px) and (max-height: 70rem) {
+  @media (min-width: 1024px) and (max-height: 70rem) and (orientation: landscape) {
     .first-screen {
       min-height: calc(100svh - var(--spacing-header) - 1rem);
     }
@@ -1179,7 +1179,7 @@
     }
   }
   /* Un écran d'ordinateur portable : le bloc se resserre à la hauteur des cartes, et toute la section tient à l'écran. */
-  @media (min-width: 1024px) and (max-height: 53rem) {
+  @media (min-width: 1024px) and (max-height: 53rem) and (orientation: landscape) {
     .shop-results {
       --intro: 0.5rem;
       --pages-line: 2.875rem;
@@ -1214,7 +1214,7 @@
   /* Plus bas encore (un petit portable, une fenêtre réduite) : un titre plus petit, les filtres plus serrés. Tout le bloc
      tient à l'écran dès l'arrivée (24/12, demande de Mehdi). 48rem : plus haut, les filtres ordinaires tiennent (25/12 : entre 46 et
      48rem, ils poussaient le bas du bloc hors de l'écran). */
-  @media (min-width: 1024px) and (max-height: 48rem) {
+  @media (min-width: 1024px) and (max-height: 48rem) and (orientation: landscape) {
     .shop-results {
       --intro: 3.875rem;
       /* Sans remplir toute la fenêtre : les photos devenaient trop grandes (25/12, remarque de Mehdi). */
@@ -1255,7 +1255,7 @@
   }
   /* La phrase passe à côté du titre quand il n'y a plus de place sous le bloc (26/12, demande de Mehdi : l'un sur l'autre dès qu'il
      en reste). */
-  @media (min-width: 1024px) and (max-height: 45.4rem) {
+  @media (min-width: 1024px) and (max-height: 45.4rem) and (orientation: landscape) {
     .results-intro {
       display: flex;
       align-items: center;
@@ -1265,7 +1265,7 @@
   }
   /* Une fenêtre très basse (un petit portable avec la barre des favoris) : la place va aux filtres et aux produits. « Boutique » reste
      dans le menu, et les choix se passent de « État » et « Tri » (25/12, demande de Mehdi : rien ne dépasse). */
-  @media (min-width: 1024px) and (max-height: 41rem) {
+  @media (min-width: 1024px) and (max-height: 41rem) and (orientation: landscape) {
     .shop-results {
       --intro: 6.375rem;
     }
@@ -1280,5 +1280,195 @@
     .filter-block-head {
       margin-bottom: 12px;
     }
+  }
+}
+
+/* « Vous faites quoi avec ? » (27/12) : un champ discret, comme ceux du budget et de la marque, à la largeur de son
+   contenu sur ordinateur (demande de Mehdi : la barre pleine largeur était trop grosse). */
+.usage-field {
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  align-self: center;
+  justify-self: center;
+  width: fit-content;
+  margin-inline: auto;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(var(--surface-2), var(--surface-2)) padding-box, linear-gradient(90deg, var(--blue), var(--red)) border-box;
+  text-align: left;
+  font-size: 0.8125rem;
+}
+.usage-field:hover {
+  background: linear-gradient(var(--blue-soft), var(--blue-soft)) padding-box, linear-gradient(var(--surface-2), var(--surface-2)) padding-box, linear-gradient(90deg, var(--blue), var(--red)) border-box;
+}
+@media (max-width: 1023px), (orientation: portrait) {
+  .usage-field {
+    display: flex;
+    width: 100%;
+  }
+}
+.usage-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background: var(--surface-2);
+  text-align: left;
+}
+.usage-tile[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+.usage-tile:disabled {
+  opacity: 0.45;
+}
+
+/* Les gammes d'un usage (27/12, demande de Mehdi) : l'entrée en bronze, le milieu en argent, le haut en or, et autant de barres. */
+[data-tier="entree"] {
+  --tier: #c57a45;
+}
+[data-tier="milieu"] {
+  --tier: #94a3b8;
+}
+[data-tier="haut"] {
+  --tier: #e0ac2b;
+}
+/* Le nom de la gamme, à sa couleur, lisible sur fond clair comme sombre. */
+.tier-name {
+  color: color-mix(in srgb, var(--tier) 75%, var(--ink));
+}
+.usage-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.usage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--tier, var(--blue)) 75%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tier, var(--blue)) 12%, transparent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.usage-badge-tier {
+  color: color-mix(in srgb, var(--tier) 70%, var(--ink));
+}
+.usage-tile[data-tier] {
+  border-color: color-mix(in srgb, var(--tier) 45%, transparent);
+}
+.usage-tile[data-tier][aria-pressed="true"] {
+  border-color: var(--tier);
+  background: color-mix(in srgb, var(--tier) 16%, var(--surface-2));
+  box-shadow: 0 0 0 1px var(--tier);
+}
+
+/* Sous les caractéristiques d'un PC (27/12, demande de Mehdi) : « Idéal pour » et ses usages côte à côte sur toute la largeur. */
+.moment-usages {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  padding-block: 0.5rem 0.25rem;
+}
+.moment-usages > p {
+  color: var(--blue-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.usage-badge-tier {
+  padding-left: 0.4rem;
+  border-left: 1px solid color-mix(in srgb, var(--tier) 45%, transparent);
+}
+
+/* Tablette : le champ de l'usage a sa ligne, son choix se lit en entier (il se réduisait à « USAGE »). */
+@media (min-width: 768px) and (max-width: 1023px), (min-width: 768px) and (orientation: portrait) {
+  .usage-field {
+    flex: 1 0 100%;
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  .usage-field > span.truncate {
+    flex: none;
+  }
+}
+
+/* Petite tablette : sans leurs icônes, les caractéristiques laissent plus de hauteur à la photo du modèle. */
+@media (min-width: 768px) and (max-width: 1023px), (min-width: 768px) and (orientation: portrait) {
+  .moment .moment-specs li > svg {
+    display: none;
+  }
+}
+
+/* Une grande tablette debout (iPad Pro) : le modèle en haut, le neuf et l'occasion dessous, chacun sur toute la largeur utile. */
+
+.filter-block-head {
+  flex-wrap: wrap;
+}
+.filter-block-head > .window-title {
+  white-space: nowrap;
+}
+
+/* Sur ordinateur, l'usage est le bandeau du haut du bloc des PC (27/12, demande de Mehdi) : le même fond et le même cadre, les
+   traits bleu et rouge du titre « Boutique » de chaque côté, et un filet qui va de l'un à l'autre en dessous. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .shop-panel:has(.parade-frame) > .filters-always:has(> .usage-field) {
+    display: flex !important;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.375rem 1.5rem 0.5rem;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    background:
+      linear-gradient(90deg, transparent, color-mix(in srgb, var(--blue) 65%, transparent), color-mix(in srgb, var(--red) 65%, transparent), transparent) bottom / 100% 1px no-repeat,
+      var(--surface);
+  }
+  /* Le bandeau touche son bloc : pas d'écart entre les lignes de la grille. */
+  .shop-panel:has(> .filters-always > .usage-field):has(.parade-frame) {
+    row-gap: 0;
+  }
+  [data-theme="dark"] .shop-panel:has(.parade-frame) > .filters-always:has(> .usage-field) {
+    border-color: color-mix(in srgb, var(--blue) 30%, var(--line));
+  }
+  .shop-panel:has(> .filters-always > .usage-field) .parade-frame {
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .shop-panel:has(.parade-frame) > .filters-always:has(> .usage-field)::before,
+  .shop-panel:has(.parade-frame) > .filters-always:has(> .usage-field)::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    border-radius: 999px;
+  }
+  .shop-panel:has(.parade-frame) > .filters-always:has(> .usage-field)::before {
+    background: linear-gradient(90deg, transparent, var(--blue));
+  }
+  .shop-panel:has(.parade-frame) > .filters-always:has(> .usage-field)::after {
+    background: linear-gradient(90deg, var(--red), transparent);
+  }
+  /* Le champ n'a plus de boîte à lui : il est posé dans le bandeau. */
+  .shop-panel:has(.parade-frame) > .filters-always > .usage-field {
+    flex: none;
+    margin: 0;
+    padding-inline: 1.125rem;
+    font-size: 0.9375rem;
   }
 }

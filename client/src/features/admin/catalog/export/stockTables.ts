@@ -84,7 +84,8 @@ export const ALERT_HEADS = ["Pièces changées", "Défauts visibles", "Limitatio
 function fieldsOf(lines: Line[], withPurchase: boolean): Field[] {
   const severalOf = (key: (line: Line) => string) => new Set(lines.map(key)).size > 1;
   const fields: Field[] = [
-    field("Référence", 16, ({ variant }) => variant.reference),
+    // Plusieurs appareils : toutes leurs références, l'une sous l'autre dans la case.
+    field("Référence", 16, ({ variant }) => (variant.references?.length ? variant.references.join("\n") : variant.reference)),
     // La marque et la série seulement quand la page en a plusieurs : sinon son titre les dit déjà.
     ...(severalOf((line) => brandOf(line.product)) ? [field("Marque", 12, ({ product }) => brandOf(product))] : []),
     ...(severalOf((line) => seriesOf(line.product)) ? [field("Série", 13, ({ product }) => seriesOf(product))] : []),

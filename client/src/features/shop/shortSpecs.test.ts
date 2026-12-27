@@ -23,8 +23,13 @@ describe("shortSpecs", () => {
     ]);
   });
 
-  it("résume un PC : son écran, son usage et son système, sans les ports", () => {
-    expect(values([["Écran", "15,6 pouces Full HD"], ["Usage", "Bureautique et usage familial"], ["Ports", "USB-C, HDMI"], ["Système", "Windows 11 Home"]])).toEqual(["15,6″", "Bureautique", "Windows 11"]);
+  it("résume un PC : seulement ce qu'aucune configuration ne change, et son usage", () => {
+    const specs: [string, string][] = [["Écran", "15,6 pouces Full HD"], ["Usage", "Études et bureautique · Gaming"], ["Ports", "USB-C, HDMI"], ["Système", "Windows 11 Home"], ["Autonomie", "8 h"], ["Poids", "1,7 kg"]];
+    expect(shortSpecs(specs, "", true).map((one) => one.value)).toEqual(["15,6″", "1,7 kg", "USB-C · HDMI", "Études · Gaming"]);
+  });
+
+  it("ne dit rien de prises qui n'apprennent rien", () => {
+    expect(shortSpecs([["Ports", "USB-A"]], "", true)).toEqual([]);
   });
 
   it("garde la première puce, sans le détail des régions", () => {

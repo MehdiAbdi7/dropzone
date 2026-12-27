@@ -18,6 +18,8 @@
   .card-tabs-panels {
     display: grid;
     overflow-x: clip;
+    /* Jamais de barre de défilement dans la fiche (27/12, demande de Mehdi) : useFitPanel fait tenir le contenu. */
+    scrollbar-width: none;
   }
   /* Chaque onglet a sa propre hauteur : étirées jusqu'à la plus longue liste, quatre cases faisaient un grand vide. Sur ordinateur,
      c'est la fiche d'un appareil qui fixe la hauteur (color-viewer.css). */
@@ -214,84 +216,6 @@
   }
   .included li > svg {
     color: var(--green);
-  }
-
-  /* « En bref », sous la fiche (26/12, captures de Mehdi : un texte et trois lignes perdues dans un grand bloc) : un filet sous la
-     présentation, puis une tuile par point fort, qui se partagent toute la largeur. */
-  .model-story h2 {
-    font-size: clamp(1.375rem, 2.2vw, 1.875rem);
-    font-weight: 800;
-    line-height: 1.2;
-    text-wrap: balance;
-  }
-  .model-story-kicker {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-    color: var(--blue-ink);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-  /* Un trait aux couleurs du logo devant « En bref ». */
-  .model-story-kicker::before {
-    content: "";
-    width: 28px;
-    height: 3px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--brand-blue), var(--brand-red));
-  }
-  .model-story-text {
-    max-width: 48rem;
-    margin-top: 10px;
-    color: var(--ink-muted);
-    font-size: 0.9375rem;
-    line-height: 1.65;
-  }
-  .model-story .fact-sheet {
-    border-top: 1px solid color-mix(in srgb, var(--blue) 28%, var(--line));
-    padding-top: 16px;
-  }
-  .model-story .fact-groups dl {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    gap: 10px;
-  }
-  .model-story .fact-groups dl > div {
-    display: grid;
-    grid-column: auto;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    column-gap: 12px;
-    align-content: center;
-    padding: 12px 14px;
-    border: 1px solid color-mix(in srgb, var(--blue) 22%, var(--line));
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--ink) 3%, transparent);
-    line-height: 1.3;
-  }
-  .model-story .fact-groups dt {
-    display: contents;
-    color: var(--ink-muted);
-    font-size: 0.75rem;
-  }
-  .model-story .fact-groups dt svg {
-    box-sizing: border-box;
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    align-self: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 10px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--blue) 14%, transparent);
-    color: var(--blue-ink);
-  }
-  .model-story .fact-groups dd {
-    grid-column: 2;
-    margin-top: 2px;
   }
 
   /* L'essentiel en grand, un filet aux couleurs de la marque, puis les familles. Rien autour de chaque chose (26/12, remarque de
@@ -812,6 +736,27 @@
         row-gap: 5px;
       }
     }
+    /* La fiche déborde de sa case (useFitPanel) : blancs serrés et icônes sans leur rond, avant de rapetisser le texte. */
+    .viewer-offers .card-tabs-panels[data-tight] :is(.fact-sheet, .fact-groups) {
+      row-gap: 8px;
+    }
+    .viewer-offers .card-tabs-panels[data-tight] .fact-sheet {
+      padding-top: 0;
+    }
+    .viewer-offers .card-tabs-panels[data-tight] .fact-groups dl {
+      row-gap: 6px;
+    }
+    .viewer-offers .card-tabs-panels[data-tight] .fact-groups h4 {
+      margin-bottom: 4px;
+    }
+    .viewer-offers .card-tabs-panels[data-tight] .fact-icon {
+      --ring: 1.25rem;
+      margin-bottom: 2px;
+      background: none;
+    }
+    .viewer-offers .card-tabs-panels[data-tight] .fact-icon svg {
+      width: 100%;
+    }
     /* Fenêtre vraiment basse : les blancs se resserrent en dernier. */
     @media (max-height: 699px) {
       .viewer-offers .fact-sheet,
@@ -850,7 +795,7 @@
 
 /* Les deux grands blocs, la photo et la fiche (26/12, remarque de Mehdi : « fade ») : la lumière de la marque les éclaire, bleue en
    haut à gauche, rouge en bas à droite, du côté de leurs coins de néon. Hors des couches, pour passer après color-viewer.css. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (orientation: landscape) {
   .viewer:has(.card-tabs) .viewer-cols :is(.viewer-left, article.card) {
     border-color: color-mix(in srgb, var(--blue) 34%, var(--line));
     background:
@@ -883,5 +828,243 @@
   /* La place de la note, à droite du dessin. */
   .viewer-offers .state-scan:has(.state-grade) > svg {
     width: calc(100% - 100px);
+  }
+}
+
+/* Onglet « Performances » : la barre d'un jeu se remplit à l'arrivée et à chaque changement de résolution (27/12). */
+.fps-fill {
+  background: linear-gradient(90deg, var(--blue), color-mix(in srgb, var(--blue) 65%, white));
+  transform-origin: left;
+  animation: fps-fill 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes fps-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fps-fill {
+    animation: none;
+  }
+}
+
+/* Écran très bas (la case est « serrée », useFitPanel) : les jeux se rangent sur deux colonnes, pour tenir sans défiler. */
+.card-tabs-panels[data-tight] .game-rows {
+  grid-template-columns: repeat(2, max-content minmax(0, 1fr) max-content);
+  row-gap: 0.25rem;
+}
+
+/* La fiche à toutes les tailles (27/12, demande de Mehdi : relue écran par écran). */
+/* Un nom de modèle long se partage en deux lignes égales, sans laisser un mot seul dessous. */
+.viewer-head .poster-headline > span:last-child {
+  min-width: 0;
+  text-wrap: balance;
+}
+/* Un usage au nom long passe à la ligne au lieu de dépasser de la fiche. */
+.usage-badge {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+}
+/* Tablette debout : la garantie et les papiers au milieu de la hauteur du schéma, et le choix de la variante centré (à gauche,
+   il passait sous les traits du coin). */
+@media (min-width: 640px) and (max-width: 1023px), (min-width: 640px) and (orientation: portrait) {
+  .state-sheet > .fact-sheet {
+    align-content: center;
+  }
+  .viewer-offers header > div > fieldset,
+  .viewer-offers header > fieldset {
+    justify-content: center;
+  }
+}
+/* Grand écran haut : le dessin sur toute la largeur et ses quatre cases dessous, plus grandes ; côte à côte, le dessin restait
+   petit au milieu d'une case presque vide. */
+@media (min-width: 1024px) and (orientation: landscape) and (min-height: 1000px) {
+  .viewer-offers .state-board.state-board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(9rem, 1fr) auto;
+  }
+  .viewer-offers .state-summary.state-summary {
+    --tile: 3rem;
+    gap: 20px 24px;
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+    padding: 20px 12px 8px;
+  }
+  .viewer-offers .state-summary.state-summary dt {
+    font-size: 0.9375rem;
+  }
+  .viewer-offers .state-summary.state-summary dd {
+    font-size: 1.0625rem;
+  }
+}
+
+/* La fiche d'un appareil sur téléphone et tablette (27/12, demande de Mehdi) : tous les titres et tout le contenu au milieu. */
+@media (max-width: 1023px), (orientation: portrait) {
+  .card-tabs .card-tabs-panels h3 {
+    text-align: center;
+  }
+  /* Un titre de famille : un filet de chaque côté. */
+  .card-tabs .fact-groups h4,
+  .included h4 {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+  }
+  .card-tabs .fact-groups h4::before {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: color-mix(in srgb, var(--blue) 28%, var(--line));
+  }
+  /* Une caractéristique : l'icône, son nom, sa valeur, l'un sous l'autre au milieu. */
+  .card-tabs.card-tabs .fact-groups dl > div,
+  .state-summary.state-summary .fact-keys > div,
+  .state-list.state-list > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+  }
+  .card-tabs .fact-groups dt,
+  .state-list.state-list dt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .state-summary.state-summary .fact-keys dd {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+  .state-list.state-list dd,
+  .card-tabs .fact-groups dd {
+    margin: 0;
+  }
+  .state-list > div ul,
+  .included ul {
+    justify-content: center;
+  }
+}
+
+/* Toujours téléphone et tablette : un élément seul sur sa ligne se met au milieu (une grille le laissait à gauche). Des rangées
+   souples à la place : deux par ligne, et le dernier prend toute la largeur. */
+@media (max-width: 1023px), (orientation: portrait) {
+  .card-tabs.card-tabs .fact-groups dl,
+  .state-summary.state-summary,
+  .card-tabs .task-lines {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .card-tabs.card-tabs .fact-groups dl > div,
+  .state-summary.state-summary .fact-keys > div,
+  .state-list.state-list > div,
+  .card-tabs .task-lines > li {
+    flex: 1 1 calc(50% - 12px);
+  }
+  .card-tabs .task-lines > li {
+    align-self: stretch;
+  }
+}
+/* Téléphone et tablette, des blocs (27/12, demande de Mehdi : « en défilant on s'y perd ») : ce qui va ensemble a son cadre, avec
+   son titre en tête. La grande carte autour s'efface : des cadres dans des cadres ne découpaient plus rien. */
+@media (max-width: 1023px), (orientation: portrait) {
+  .viewer-offers article.card.card:has(.card-tabs) {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    padding-inline: 0;
+  }
+  .viewer-offers article.card:has(.card-tabs)::before,
+  .viewer-offers article.card:has(.card-tabs)::after {
+    display: none;
+  }
+  .viewer-offers .card-tabs-panels > * {
+    border: 1px solid color-mix(in srgb, var(--blue) 34%, var(--line));
+    border-radius: 18px;
+    background: var(--surface);
+    padding: 0 10px 14px;
+  }
+  .viewer-offers .card-tabs-panels > :not(:first-child) {
+    margin-top: 18px;
+    border-top: 1px solid color-mix(in srgb, var(--blue) 34%, var(--line));
+    padding-top: 0;
+  }
+  /* Le titre : un bandeau sur toute la largeur du bloc, on sait tout de suite où l'on est. */
+  .viewer-offers .card-tabs .card-tabs-panels h3 {
+    margin: 0 -10px 14px;
+    padding: 12px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--blue) 34%, var(--line));
+    border-radius: 17px 17px 0 0;
+    background: color-mix(in srgb, var(--blue) 16%, var(--surface));
+  }
+  /* Dans un bloc, chaque famille a son fond : l'essentiel, l'image, le clavier… */
+  .viewer-offers .card-tabs .fact-keys,
+  .viewer-offers .card-tabs .fact-groups > section {
+    border: 0;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+    padding: 12px 8px;
+  }
+  .viewer-offers .card-tabs .fact-sheet {
+    gap: 10px;
+  }
+  .viewer-offers .card-tabs .fact-groups {
+    gap: 10px;
+  }
+}
+
+/* Les titres des blocs : un trait en dégradé de chaque côté, bleu à gauche et rouge à droite comme le logo (27/12, demande de
+   Mehdi). Ils remplacent le bandeau bleu. Les familles d'un bloc, les mêmes en plus fin. */
+@media (max-width: 1023px), (orientation: portrait) {
+  .viewer-offers .card-tabs .card-tabs-panels h3 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 0;
+    background: var(--surface);
+  }
+  .viewer-offers .card-tabs .card-tabs-panels h3::before,
+  .viewer-offers .card-tabs .card-tabs-panels h3::after,
+  .viewer-offers .card-tabs .fact-groups h4::before,
+  .viewer-offers .card-tabs .fact-groups h4::after {
+    content: "";
+    flex: 1;
+    min-width: 20px;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, var(--brand-blue));
+  }
+  .viewer-offers .card-tabs .card-tabs-panels h3::after,
+  .viewer-offers .card-tabs .fact-groups h4::after {
+    background: linear-gradient(90deg, var(--brand-red), transparent);
+  }
+  .viewer-offers .card-tabs .fact-groups h4::before,
+  .viewer-offers .card-tabs .fact-groups h4::after {
+    height: 1px;
+  }
+}
+@media (max-width: 1023px), (orientation: portrait) {
+  /* L'usage a sa ligne : sur une demi-largeur, sa pastille se cassait en deux. */
+  .viewer-offers .card-tabs.card-tabs .fact-groups dl > div:has(.usage-badge) {
+    flex-basis: 100%;
+  }
+}
+
+/* Tablette debout comme le téléphone, tablette en largeur comme le PC (27/12, demande de Mehdi) : l'état sur une seule colonne,
+   le schéma puis la garantie ; à deux colonnes, la garantie flottait seule à droite. */
+@media (max-width: 1023px), (orientation: portrait) {
+  .viewer-offers .state-sheet.state-sheet {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
   }
 }

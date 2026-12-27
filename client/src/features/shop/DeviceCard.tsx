@@ -37,6 +37,7 @@ const BUTTONS: Record<JourneyCondition, string> = { new: "btn-primary", refurbis
 // La couleur montrée est une puce en haut à droite de chaque côté (25/12, demande de Mehdi). Un PC n'a pas de ronds. Une occasion écrit son stockage et son
 // prix, « Dès » quand on en a plusieurs : son état, ses défauts et ses autres variantes sont sur la page du produit (25/12, demande de
 // Mehdi).
+import { type PickedUsage, pickedUsages, USAGE_TIERS, usageShort, variantUsage } from "./usage";
 export default function DeviceCard({
   device,
   category,
@@ -244,8 +245,10 @@ function Offer({
     const chips = !choice || detailed ? [] : byColor && storage ? [storage] : unitChips(choice, view.side.choices, kind);
     const config = choice && detailed ? configOf(choice.offer, device.stock, kind) : [];
     // Deux textes de même clé ont la même hauteur.
-    const key = JSON.stringify(choice ? [view.side.choices.length > 1, view.side.fits, view.note, chips, config] : [Boolean(view.side.elsewhere)]);
-    return { key, node: <OfferText key={key} shown={view} chosen={choice} chips={chips} config={config} color={color} palette={palette} onPick={onPick} /> };
+    // La gamme de cette configuration dans chaque usage du PC.
+    const tiers = choice && !byColor ? pickedUsages(variantUsage(device.usage, choice.offer.usage)).filter((one) => one.tier) : [];
+    const key = JSON.stringify(choice ? [view.side.choices.length > 1, view.side.fits, view.note, chips, config, tiers] : [Boolean(view.side.elsewhere)]);
+    return { key, node: <OfferText key={key} shown={view} chosen={choice} chips={chips} config={config} tiers={tiers} color={color} palette={palette} onPick={onPick} /> };
   };
   // Une seule fois chaque texte : huit couleurs en « 256 Go » n'en font qu'un.
   const sizers = new Map(every.flatMap((view) => (view.side.choices.length > 0 ? view.side.choices : [undefined]).map((choice) => text(view, choice))).map(({ key, node }) => [key, node]));
@@ -291,6 +294,7 @@ function OfferText({
   chosen,
   chips,
   config,
+  tiers,
   color,
   palette,
   onPick,
@@ -300,6 +304,7 @@ function OfferText({
   chips: string[];
   // Ligne par ligne, à la place d'une partie des puces ; `null` : le Catalogue ne le dit pas.
   config: [string, string | null][];
+  tiers: PickedUsage[];
   color: string | null;
   palette: Palette;
   onPick: (label: string) => void;
@@ -349,6 +354,16 @@ function OfferText({
         <p className="text-[0.7rem] text-ink-muted sm:text-xs">
           Couleur : <ColorName name={offer.options.Couleur} palette={palette} />
         </p>
+      ) : null}
+      {tiers.length > 0 ? (
+        <dl className="device-tiers">
+          {tiers.map(({ label, tier }) => (
+            <div key={label} data-tier={tier}>
+              <dt>{usageShort(label)}</dt>
+              <dd className="tier-name">{USAGE_TIERS.find((one) => one.slug === tier)?.label}</dd>
+            </div>
+          ))}
+        </dl>
       ) : null}
       {/* La mention sur la ligne des puces (26/12) : sur sa propre ligne, elle rétrécissait les photos de toute la rangée, même cachée. */}
       {note ? (

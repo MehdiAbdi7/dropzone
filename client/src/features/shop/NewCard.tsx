@@ -5,8 +5,9 @@ import type { ProductKind, Variant } from "@/types/api";
 import CardTabs from "./CardTabs";
 import FactSheet from "./FactSheet";
 import IncludedList from "./IncludedList";
+import { performanceTab } from "./PerformancePanel";
 import { deliverySheet, paperRows, technicalSheet } from "./factSheets";
-import { type SpecRow, unitRows, withoutRows } from "./specRows";
+import { type SpecRow, unitRows, withoutRows, unitSpecs } from "./specRows";
 import DealBand from "@/components/ui/DealBand";
 
 // La fiche d'un neuf scellé : la même mise en page que la carte d'une occasion (RefurbishedCard), fusionnée avec les
@@ -15,7 +16,7 @@ import DealBand from "@/components/ui/DealBand";
 export default function NewCard({
   variant,
   kind,
-  specs = [],
+  specs: ofModel = [],
   options,
   alone = false,
 }: {
@@ -26,6 +27,7 @@ export default function NewCard({
   // La fiche d'un accessoire : sa page n'écrit ni la couleur sous la photo ni « Neuf scellé » à côté du titre, la carte le fait.
   alone?: boolean;
 }) {
+  const specs = unitSpecs(ofModel, variant);
   const own = unitRows(variant);
   const color: SpecRow[] = alone && variant.options.Couleur ? [["Couleur", variant.options.Couleur]] : [];
   // Les lignes de l'appareil, puis celles du modèle qu'elles ne disent pas déjà.
@@ -33,11 +35,12 @@ export default function NewCard({
   const technical = technicalSheet(rows, kind);
   const tabs = [
     ...(rows.length > 0 && (technical.keys?.length || technical.groups.length) ? [{ label: "Fiche technique", content: <FactSheet {...technical} /> }] : []),
+    ...performanceTab(rows, variant.runs),
     // Un neuf n'a pas d'état à raconter : sa garantie va avec la livraison.
     { label: "Garantie et livraison", content: (
       <div className="flex flex-col gap-4">
         <IncludedList items={variant.included} />
-        <FactSheet {...deliverySheet(variant.price, kind, paperRows(rows))} />
+        <FactSheet {...deliverySheet(variant.price, kind, paperRows(rows).filter(([label]) => label !== "Référence"))} />
       </div>
     ) },
   ];

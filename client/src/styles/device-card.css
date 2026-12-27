@@ -474,6 +474,31 @@
   }
   /* La configuration d'un PC (24/12, demandes de Mehdi) : une ligne par caractéristique, les mêmes pour le neuf et l'occasion. Étroite,
      le processeur et la carte graphique se passent de leur nom, sauf quand on ne les connaît pas. */
+  /* La gamme de la configuration montrée, un usage par ligne (27/12) : sous la carte graphique, la RAM et le stockage. */
+  .device-tiers {
+    display: grid;
+    width: 100%;
+    gap: 0.25rem;
+    font-size: 0.7rem;
+    line-height: 1rem;
+  }
+  .device-tiers > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 0.35rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--tier) 75%, transparent);
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--tier) 10%, transparent);
+  }
+  .device-tiers dt {
+    color: var(--ink-muted);
+  }
+  .device-tiers dd {
+    font-weight: 700;
+  }
   .device-config {
     display: grid;
     width: 100%;

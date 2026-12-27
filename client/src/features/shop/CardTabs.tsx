@@ -1,6 +1,7 @@
 "use client";
 
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
+import { useFitPanel } from "@/lib/useFitPanel";
 import { useTabSwitch } from "@/lib/useTabSwitch";
 import { wrapIndex } from "./colorViewerRules";
 
@@ -19,6 +20,8 @@ export default function CardTabs({ tabs }: { tabs: CardTab[] }) {
   // Un autre appareil peut ne pas avoir l'onglet choisi : on revient au premier.
   const chosen = labels.includes(picked) ? picked : labels[0];
   const { direction, row, pill } = useTabSwitch(labels, chosen);
+  const panels = useRef<HTMLDivElement>(null);
+  useFitPanel(panels);
 
   // Les flèches passent d'un onglet à l'autre, comme le veut la norme d'accessibilité des onglets.
   function onKeyDown(event: KeyboardEvent) {
@@ -50,7 +53,7 @@ export default function CardTabs({ tabs }: { tabs: CardTab[] }) {
           </button>
         ))}
       </div>
-      <div className="card-tabs-panels" style={{ "--from": direction } as CSSProperties}>
+      <div ref={panels} className="card-tabs-panels" style={{ "--from": direction } as CSSProperties}>
         {tabs.map(({ label, content }, index) => (
           <div
             key={label}

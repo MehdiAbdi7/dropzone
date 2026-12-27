@@ -10,10 +10,10 @@ const series = (name: string, devices?: SeriesDevice[]) => ({ name, slug: name, 
 
 // Pavilion : un PC gaming cher ET un PC de bureau pas cher dans la même série (le vrai cas qui trompait l'ancien filtre).
 const groups: BrandSeries[] = [
-  { brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("Air", [device("Air", "Ultraportable", used(90_000), fresh(210_000))])] },
+  { brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("Air", [device("Air", "Léger et autonome", used(90_000), fresh(210_000))])] },
   {
     brand: { name: "HP", slug: "hp", logoUrl: null },
-    series: [series("Pavilion", [device("Pavilion-Gaming", "Gaming", used(130_000)), device("Pavilion-15", "Bureautique et usage familial", used(70_000))]), series("Omen", [device("Omen", "Gaming", used(110_000), used(180_000))])],
+    series: [series("Pavilion", [device("Pavilion-Gaming", "Gaming", used(130_000)), device("Pavilion-15", "Études et bureautique", used(70_000))]), series("Omen", [device("Omen", "Gaming", used(110_000), used(180_000))])],
   },
   { brand: { name: "Lenovo", slug: "lenovo", logoUrl: null }, series: [series("Legion", [device("Legion", "Gaming", fresh(120_000))])] },
 ];
@@ -27,7 +27,7 @@ const usages = (search: Parameters<typeof usageCounts>[1]) => usageCounts(all, s
 describe("la recherche par usage et budget", () => {
   it("juge l'appareil, pas sa série : l'usage et le prix doivent être ceux du même PC", () => {
     expect(names(findDevices(all, { ...none, usage: "gaming", budget: { min: 50_000, max: 100_000 } }))).toEqual([]);
-    expect(names(findDevices(all, { ...none, usage: "bureautique", budget: { min: 50_000, max: 100_000 } }))).toEqual(["Pavilion-15"]);
+    expect(names(findDevices(all, { ...none, usage: "etudes-et-bureautique", budget: { min: 50_000, max: 100_000 } }))).toEqual(["Pavilion-15"]);
   });
 
   it("mélange les marques, de la plus chère à la moins chère", () => {
@@ -46,7 +46,7 @@ describe("la recherche par usage et budget", () => {
   it("compte les produits sans marque pour un budget, jamais pour un usage", () => {
     const withOthers = allDevices(groups, others);
     expect(names(findDevices(withOthers, { ...none, budget: { min: null, max: 75_000 } }))).toEqual(["Pavilion-15", "Inconnu"]);
-    expect(names(findDevices(withOthers, { ...none, usage: "bureautique" }))).toEqual(["Pavilion-15"]);
+    expect(names(findDevices(withOthers, { ...none, usage: "etudes-et-bureautique" }))).toEqual(["Pavilion-15"]);
   });
 
   it("une API pas encore à jour ne donne aucun appareil : ni usage ni résultat", () => {
@@ -89,10 +89,10 @@ describe("neuf scellé, occasion ou les deux", () => {
   });
 
   it("change les nombres des autres listes, et n'est pas proposé quand il n'a rien", () => {
-    expect(usages({ ...none, condition: "new" })).toEqual([["Gaming", 1], ["Bureautique", 0], ["Création", 0], ["Léger", 1]]);
+    expect(usages({ ...none, condition: "new" })).toEqual([["Études", 0], ["Gaming", 1], ["Léger", 1]]);
     expect(lines(brandOptions(groups, all, { ...none, condition: "new" })).map(([label]) => label)).toEqual(["Toutes les marques", "MacBook", "Lenovo"]);
-    expect(hasCondition(all, { ...none, usage: "bureautique" }, "new")).toBe(false);
-    expect(hasCondition(all, { ...none, usage: "bureautique" }, "refurbished")).toBe(true);
+    expect(hasCondition(all, { ...none, usage: "etudes-et-bureautique" }, "new")).toBe(false);
+    expect(hasCondition(all, { ...none, usage: "etudes-et-bureautique" }, "refurbished")).toBe(true);
   });
 
   it("choisi, l'appareil n'a plus que ses offres dans cet état, et garde tout son stock à côté", () => {
@@ -113,7 +113,7 @@ describe("la série d'une marque", () => {
   it("ne propose rien sans marque, puis les seules séries de cette marque qui ont un résultat", () => {
     expect(seriesOptions(groups, all, none)).toEqual([]);
     expect(lines(seriesOptions(groups, all, hp))).toEqual([["Toutes les séries", "3"], ["Pavilion", "2"], ["Omen", "1"]]);
-    expect(lines(seriesOptions(groups, all, { ...hp, usage: "bureautique", series: "Pavilion" }))).toEqual([["Toutes les séries", "1"], ["Pavilion", "1"]]);
+    expect(lines(seriesOptions(groups, all, { ...hp, usage: "etudes-et-bureautique", series: "Pavilion" }))).toEqual([["Toutes les séries", "1"], ["Pavilion", "1"]]);
   });
 
   it("changer de marque l'enlève ; changer autre chose la garde", () => {
@@ -124,9 +124,9 @@ describe("la série d'une marque", () => {
   });
 
   it("garde la série choisie sans résultat ; une série qui n'est pas de la marque s'efface", () => {
-    const empty = { ...hp, series: "Omen", usage: "bureautique" as const };
+    const empty = { ...hp, series: "Omen", usage: "etudes-et-bureautique" as const };
     expect(settle(all, empty)).toEqual(empty);
-    expect(settle(all, { ...hp, series: "Air", usage: "bureautique" })).toEqual({ ...hp, usage: "bureautique" });
+    expect(settle(all, { ...hp, series: "Air", usage: "etudes-et-bureautique" })).toEqual({ ...hp, usage: "etudes-et-bureautique" });
     // Une adresse recopiée sans sa marque.
     expect(settle(all, { ...none, series: "Pavilion" })).toEqual(none);
   });
@@ -141,7 +141,8 @@ describe("la série d'une marque", () => {
 describe("les filtres en cours", () => {
   it("dit chacun d'eux, et comment l'enlever sans toucher aux autres", () => {
     const search = { ...none, condition: "refurbished" as const, usage: "gaming", budget: { min: null, max: 80_000 }, order: "name" as const };
-    const applied = appliedFilters(search);
+    const usageList = [{ slug: "gaming", label: "Gaming", short: "Gaming" }];
+    const applied = appliedFilters(search, undefined, usageList);
     expect(applied.map(({ label }) => label)).toEqual(["Occasion", "Gaming", expect.stringContaining("80"), "A à Z"]);
     expect(applied.map(({ without }) => appliedFilters({ ...search, ...without }).length)).toEqual([3, 3, 3, 3]);
     expect(appliedFilters(none)).toEqual([]);
@@ -242,7 +243,7 @@ describe("les listes de la recherche", () => {
   });
 
   it("compte chaque usage toutes marques ensemble, dans le budget choisi", () => {
-    expect(usages({ ...none, brand: "hp", budget: { min: null, max: 125_000 } })).toEqual([["Gaming", 2], ["Bureautique", 1], ["Création", 0], ["Léger", 1]]);
+    expect(usages({ ...none, brand: "hp", budget: { min: null, max: 125_000 } })).toEqual([["Études", 1], ["Gaming", 2], ["Léger", 1]]);
   });
 
   it("annonce pour un budget ce qu'on verra, la marque choisie comprise si elle a de quoi", () => {
@@ -253,7 +254,7 @@ describe("les listes de la recherche", () => {
 
   it("donne le prix le plus proche quand rien ne rentre", () => {
     expect(nearestPrice(all, { ...none, usage: "gaming", budget: { min: 50_000, max: 100_000 } })).toBe(110_000);
-    expect(nearestPrice(all, { ...none, usage: "creation", budget: { min: 50_000, max: 100_000 } })).toBeNull();
+    expect(nearestPrice(all, { ...none, usage: "3d-et-architecture", budget: { min: 50_000, max: 100_000 } })).toBeNull();
   });
 });
 
@@ -350,7 +351,7 @@ describe("un modèle qu'on n'a plus (la Boutique est aussi une vitrine)", () => 
   });
 
   it("montre d'abord la meilleure gamme d'une marque : MacBook Pro avant MacBook Air", () => {
-    const macs: BrandSeries[] = [{ brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("MacBook Air", [device("MacBook Air 13 pouces M4", "Ultraportable", used(150_000))]), series("MacBook Pro", [device("MacBook Pro 14 pouces M4", "Création", used(250_000))])] }, groups[2]];
+    const macs: BrandSeries[] = [{ brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("MacBook Air", [device("MacBook Air 13 pouces M4", "Léger et autonome", used(150_000))]), series("MacBook Pro", [device("MacBook Pro 14 pouces M4", "Création", used(250_000))])] }, groups[2]];
     const every = allDevices(macs, [], "laptop");
     expect(names(findDevices(every, nextSearch(every, none, { brand: "macbook" })))[0]).toBe("MacBook Pro 14 pouces M4");
     // Un usage que cette série n'a pas : tous les PC qui y répondent, comme le dit son nombre.

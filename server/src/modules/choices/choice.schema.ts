@@ -17,7 +17,10 @@ export const choiceGroupSchema = z.enum([
   "sim",
   "gpu",
   "origin",
+  "usage",
 ]);
+// Ce que le client lit sous un usage ; un champ vidé efface le texte.
+const descriptionSchema = z.string().trim().max(1200);
 const kindSchema = z.enum(["phone", "tablet", "laptop", "watch", "accessory", "audiovisual"]);
 
 // La teinte d'une couleur, rangée en minuscules (« #F47D3C » devient « #f47d3c ») :
@@ -36,6 +39,7 @@ export const choiceBodySchema = z
     listId: z.coerce.number().int().positive().optional(),
     label: z.string().trim().min(1).max(80),
     hex: hexSchema.optional(),
+    description: descriptionSchema.optional(),
   })
   .superRefine((body, ctx) => {
     if (Boolean(body.group) === Boolean(body.listId)) {
@@ -51,8 +55,8 @@ export const choiceBodySchema = z
 export type ChoiceBody = z.infer<typeof choiceBodySchema>;
 
 export const choicePatchSchema = z
-  .object({ label: z.string().trim().min(1).max(80).optional(), hex: hexSchema.optional() })
-  .refine((body) => body.label !== undefined || body.hex !== undefined, "Aucune modification");
+  .object({ label: z.string().trim().min(1).max(80).optional(), hex: hexSchema.optional(), description: descriptionSchema.optional() })
+  .refine((body) => body.label !== undefined || body.hex !== undefined || body.description !== undefined, "Aucune modification");
 export type ChoicePatch = z.infer<typeof choicePatchSchema>;
 
 const kindsSchema = z.array(kindSchema).max(6).refine((kinds) => new Set(kinds).size === kinds.length, "Catégorie en double");

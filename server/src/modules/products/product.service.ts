@@ -393,6 +393,8 @@ export async function getProductBySlug(slug: string) {
           withBox: true,
           included: true,
           details: true,
+          usage: true,
+          runs: true,
           warrantyMonths: true,
           origin: true,
           // Les photos et la vidéo de cet exemplaire (26/11), dans l'ordre choisi au back-office.

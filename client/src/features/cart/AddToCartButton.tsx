@@ -78,6 +78,8 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
           ) : (
             note
           )}
+          {/* La référence de ce qu'on achète, avec son prix (27/12). */}
+          {variant.reference ? <span className="ml-2 whitespace-nowrap">Réf. {variant.reference}</span> : null}
         </p>
       </div>
       {/* Un seul exemplaire possible (une occasion), ou tout le stock déjà au panier : rien à régler (30/11). */}

@@ -4,6 +4,7 @@ import { idParamsSchema } from "../../utils/idParams.js";
 import {
   getChoices,
   getColors,
+  getUsages,
   patchChoice,
   patchChoiceList,
   postChoice,
@@ -16,6 +17,9 @@ import { choiceBodySchema, choiceListBodySchema, choiceListPatchSchema, choicePa
 // Public : la palette des couleurs, pour les pastilles et les lueurs de la boutique.
 export const colorRouter = Router();
 colorRouter.get("/", getColors);
+// Public : les usages des PC et leur explication.
+export const usageRouter = Router();
+usageRouter.get("/", getUsages);
 
 // Monté sous /admin, déjà protégé par requireAuth et requireRole("admin").
 export const choiceAdminRouter = Router();

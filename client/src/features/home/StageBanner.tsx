@@ -29,7 +29,7 @@ export default function StageBanner({
   const titleFrom = eyebrow.split(" ").length;
   return (
     <div className="card neon-deco relative grid items-center gap-6 overflow-hidden rounded-[var(--radius-block)] px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:py-6">
-      <RiseOnView className="relative z-10 space-y-4 text-center md:text-left">
+      <RiseOnView className="relative z-10 space-y-4 text-center lg:text-left">
         <p className="text-sm font-bold tracking-[0.14em] text-red-ink uppercase">
           <span className="sr-only">{eyebrow}</span>
           <RisingWords text={eyebrow} />
@@ -37,7 +37,7 @@ export default function StageBanner({
         <h2 id={titleId} aria-label={`${title} ${accent}`} className="text-3xl sm:text-4xl">
           <RisingWords text={title} from={titleFrom} /> <RisingWords text={accent} from={titleFrom + title.split(" ").length} className="text-red" />
         </h2>
-        <RisingSubtitle className="mx-auto max-w-md text-balance text-ink-muted [--rise-start:0.85s] md:mx-0" text={text} />
+        <RisingSubtitle className="mx-auto max-w-md text-balance text-ink-muted [--rise-start:0.85s] lg:mx-0" text={text} />
         <div className="hero-reveal [--reveal-order:1]">{action}</div>
       </RiseOnView>
       {stage}

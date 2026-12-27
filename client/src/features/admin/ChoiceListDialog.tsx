@@ -115,7 +115,7 @@ export default function ChoiceListDialog({ list, values, onClose }: { list: Choi
         <p className="text-sm text-ink-muted">{search ? "Aucune valeur ne correspond." : "Aucune valeur."}</p>
       ) : (
         <ul className="space-y-2">
-          {filtered.map((choice) => <ChoiceRow key={choice.id} choice={choice} isColor={isColor} />)}
+          {filtered.map((choice) => <ChoiceRow key={choice.id} choice={choice} isColor={isColor} explained={list.group === "usage"} />)}
         </ul>
       )}
     </EditDialog>
@@ -124,15 +124,16 @@ export default function ChoiceListDialog({ list, values, onClose }: { list: Choi
 
 // Une valeur : son nom (et sa teinte pour une couleur), à enregistrer ou à supprimer.
 // Renommer une valeur la renomme aussi sur les produits qui l'utilisent (côté API).
-function ChoiceRow({ choice, isColor }: { choice: Choice; isColor: boolean }) {
+function ChoiceRow({ choice, isColor, explained }: { choice: Choice; isColor: boolean; explained: boolean }) {
   const [label, setLabel] = useState(choice.label);
   const [hex, setHex] = useState(choice.hex ?? "#808080");
+  const [description, setDescription] = useState(choice.description ?? "");
   const [update, updateState] = useUpdateChoiceMutation();
   const [remove, removeState] = useDeleteChoiceMutation();
 
   async function save() {
     try {
-      await update({ id: choice.id, label: label.trim(), ...(isColor ? { hex } : {}) }).unwrap();
+      await update({ id: choice.id, label: label.trim(), ...(isColor ? { hex } : {}), ...(explained ? { description: description.trim() } : {}) }).unwrap();
     } catch {
       // L'erreur RTK Query est affichée dans la ligne.
     }
@@ -152,6 +153,12 @@ function ChoiceRow({ choice, isColor }: { choice: Choice; isColor: boolean }) {
       <input className="input min-w-0 flex-1" value={label} onChange={(event) => setLabel(event.target.value)} />
       <button type="button" className="btn btn-secondary btn-small" disabled={updateState.isLoading || !label.trim()} onClick={save}>Enregistrer</button>
       <button type="button" className="btn btn-danger btn-small" disabled={removeState.isLoading} aria-label={`Supprimer ${choice.label}`} onClick={removeValue}>Supprimer</button>
+      {explained ? (
+        <label className="w-full">
+          <span className="sr-only">Explication de {choice.label} pour le client</span>
+          <textarea className="input min-h-24 text-sm" maxLength={1200} placeholder={"Pour qui : …\nFait tourner : …\nÀ viser : …\nEntrée de gamme : …\nMilieu de gamme : …\nHaut de gamme : …"} value={description} onChange={(event) => setDescription(event.target.value)} />
+        </label>
+      ) : null}
       {updateState.error || removeState.error ? <p className="field-error w-full">{errorMessage(updateState.error ?? removeState.error)}</p> : null}
     </li>
   );
