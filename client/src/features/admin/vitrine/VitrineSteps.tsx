@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ImageIcon } from "@/components/ui/icons";
 import BrandLogo from "@/components/ui/BrandLogo";
@@ -25,7 +26,7 @@ import EmptyState from "@/features/admin/ui/EmptyState";
 import Loading from "@/features/admin/ui/Loading";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { AddModel } from "@/features/admin/rayons/SeriesEditor";
-import CategoryArt from "@/features/categories/CategoryArt";
+import CategoryGrid from "@/features/categories/CategoryGrid";
 import { errorMessage } from "@/lib/errors";
 import type { Category } from "@/types/api";
 import { NoImage, PhotoPencil, Tile, TileGrid, WindowPencil } from "./Tile";
@@ -45,22 +46,21 @@ function Wait({ error, empty }: { error?: unknown; empty?: string }) {
 export function Categories() {
   const { data: categories, error } = useCategoriesQuery();
   const [openId, setOpenId] = useState<number | null>(null);
+  const router = useRouter();
   if (!categories) return <Wait error={error} />;
   const opened = categories.find((category) => category.id === openId);
   return (
     <>
-      <TileGrid>
-        {categories.map((category) => (
-          <Tile
-            key={category.id}
-            href={vitrineHref({ category: category.slug })}
-            name={category.name}
-            meta={category.featured ? "Mise en avant sur l'accueil" : undefined}
-            image={<CategoryArt category={category} />}
-            edit={<WindowPencil label={category.name} onClick={() => setOpenId(category.id)} />}
-          />
-        ))}
-      </TileGrid>
+      <CategoryGrid
+        categories={categories}
+        onPick={(category) => router.push(vitrineHref({ category: category.slug }))}
+        action={(category) => (
+          <>
+            <WindowPencil label={category.name} onClick={() => setOpenId(category.id)} />
+            {category.featured ? <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-blue px-2.5 py-1 text-xs font-semibold text-white">En avant sur l&apos;accueil</span> : null}
+          </>
+        )}
+      />
       <EditDialog open={Boolean(opened)} title={opened?.name ?? ""} onClose={() => setOpenId(null)}>
         {opened ? <CategoryEditor category={opened} /> : null}
       </EditDialog>

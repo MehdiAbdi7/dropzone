@@ -19,6 +19,17 @@
     background: var(--panel-bg);
     box-shadow: var(--panel-shadow);
   }
+  /* Téléphone et tablette : le coin bleu en haut à gauche, derrière le bouton retour (27/12, demande de Mehdi), à la taille
+     des coins des autres blocs. L'air sous le titre évite qu'il se mêle à celui des filtres. Sur ordinateur, le bloc des
+     filtres est dans ce coin et porte déjà le sien. */
+  @media (max-width: 1023px) {
+    .shop-panel {
+      background: var(--neon-lines-left) left top / 7.75rem auto no-repeat, var(--panel-bg);
+    }
+    .shop-panel > .results-title {
+      padding-bottom: 1rem;
+    }
+  }
   /* Ses blocs ont le fond et les circuits de ceux de la fiche d'un appareil (24/12, demande de Mehdi). */
   .shop-panel .filter-block {
     border-color: var(--line);
@@ -743,8 +754,8 @@
       margin-bottom: 0.5rem;
     }
     .shop-panel > .results-title .journey-back {
-      width: 2rem;
-      height: 2rem;
+      width: 2.75rem;
+      height: 2.75rem;
       min-width: 0;
       min-height: 0;
     }

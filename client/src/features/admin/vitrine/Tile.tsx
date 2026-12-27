@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PencilIcon, PlusIcon } from "@/components/ui/icons";
+import { CameraIcon } from "@/components/ui/icons";
 
 // Une case de la Vitrine (20/12, demande de Mehdi : la Boutique recréée, avec « Modifier » sur chaque chose). La case
 // mène à l'étape suivante (ou à la fiche) ; la pastille posée sur l'image la modifie. Deux boutons frères, jamais l'un
@@ -48,13 +48,13 @@ export function TileGrid({ children }: { children: ReactNode }) {
 }
 
 const BADGE =
-  "absolute top-3 right-3 grid size-9 cursor-pointer place-items-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur-sm transition-colors hover:border-blue-ink hover:bg-blue hover:text-white focus-within:ring-2 focus-within:ring-blue";
+  "absolute top-3 right-3 z-10 grid size-12 md:size-14 cursor-pointer place-items-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur-sm transition-colors hover:border-blue-ink hover:bg-blue hover:text-white focus-within:ring-2 focus-within:ring-blue";
 
 // La pastille qui remplace une image : elle ouvre le sélecteur de fichiers.
 export function PhotoPencil({ label, empty, onPick }: { label: string; empty: boolean; onPick: (file: File) => void }) {
   return (
     <label className={BADGE} title={empty ? "Ajouter l'image" : "Changer l'image"}>
-      {empty ? <PlusIcon size={16} /> : <PencilIcon size={16} />}
+      <CameraIcon size={30} />
       <input
         type="file"
         accept="image/jpeg,image/png,image/webp"
@@ -74,7 +74,7 @@ export function PhotoPencil({ label, empty, onPick }: { label: string; empty: bo
 export function WindowPencil({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" className={BADGE} title="Modifier l'image" aria-label={`Modifier l'image de ${label}`} onClick={onClick}>
-      <PencilIcon size={16} />
+      <CameraIcon size={30} />
     </button>
   );
 }

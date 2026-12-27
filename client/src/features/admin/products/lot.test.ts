@@ -33,3 +33,16 @@ describe("lotProblems", () => {
     expect(lotProblems({ ...template(), batteryHealth: "86", batteryHealthMax: "94" }, { Noir: 1 })).toEqual([]);
   });
 });
+
+describe("la carte graphique d'un PC portable (27/12)", () => {
+  const pc = { ...emptyVariant("new", "laptop"), price: "150000" };
+
+  it("est demandée à l'ajout", () => {
+    expect(lotProblems(pc, { Argent: 1 }, "laptop")).toEqual(["Il manque la carte graphique"]);
+    expect(lotProblems({ ...pc, options: { "Carte graphique": "Intel Iris Xe" } }, { Argent: 1 }, "laptop")).toEqual([]);
+  });
+
+  it("ne concerne pas un téléphone", () => {
+    expect(lotProblems(pc, { Argent: 1 }, "phone")).toEqual([]);
+  });
+});

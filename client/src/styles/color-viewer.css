@@ -306,7 +306,7 @@
   /* Offres ouvertes : les ronds sont sous la photo, au milieu. */
   .viewer .viewer-left .viewer-dots {
     justify-content: center;
-    margin-block: 12px;
+    margin-block: 12px 18px;
   }
   /* Téléphone et tablette : le même air entre le socle et les ronds qu'entre les ronds et la fiche (le socle a déjà une marge
      sous lui), et des ronds assez écartés pour que leur chiffre ne touche pas le voisin. */
@@ -345,6 +345,14 @@
     line-height: 18px;
     text-align: center;
     pointer-events: none;
+  }
+  /* Sur la page d'un appareil, le nombre est sous le rond, au milieu (27/12) : en haut à droite, il tirait la rangée d'un
+     côté et les ronds paraissaient décentrés sous le téléphone. */
+  .viewer .viewer-dot-count {
+    top: auto;
+    bottom: -11px;
+    right: 50%;
+    translate: 50% 0;
   }
   /* Sur téléphone le nom de la couleur est juste au-dessus : la pastille ne doit pas le toucher. */
   @media (max-width: 767px) {
@@ -385,11 +393,19 @@
     gap: 20px;
     padding: 20px 16px;
   }
+  .viewer-none > .card-tabs {
+    flex: 1;
+    align-content: start;
+  }
+  /* Sur téléphone, sans onglets, le titre « En stock » répéterait celui de la liste, juste dessous. */
+  .viewer-none .card-tabs-panels > :first-child > h3 {
+    display: none;
+  }
   .viewer-none-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 10px 16px;
   }
   /* La photo qui revient à l'écran s'arrête sous la barre du haut et celle des étapes. */
@@ -422,13 +438,6 @@
       gap: clamp(12px, calc((100svh - 40rem) / 8), 20px);
       padding: clamp(18px, calc((100svh - 34rem) / 8), 28px) 32px;
     }
-    /* Beaucoup de couleurs en stock (23/12, demande de Mehdi) : le bloc reste entier à l'arrivée, son contenu défile dedans. Une
-       seule rangée ne défile jamais : une barre pour quelques pixels ne sert à rien. */
-    .viewer-none[data-long] {
-      height: max(15rem, calc(100svh - 21rem));
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
     /* La fiche technique sur deux colonnes ; ses lignes s'aèrent quand la fenêtre est haute. */
     .viewer-none .spec-group {
       grid-column: 1 / -1;
@@ -441,10 +450,6 @@
     .viewer-none .spec-cell {
       align-items: center;
       padding-block: clamp(2px, calc((100svh - 44rem) / 14), 16px);
-    }
-    /* Longue liste : la place va aux couleurs en stock. */
-    .viewer-none[data-long] .spec-cell {
-      padding-block: 3px;
     }
     /* Les coins de la marque sur les deux blocs (23/12, demande de Mehdi) : l'exception à « pas de décor dans un décor ». Plus
        petits que ceux du grand cadre, et peints dans le fond : sur `::after`, ils défileraient avec les lignes de la fiche. */

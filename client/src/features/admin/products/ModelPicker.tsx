@@ -53,16 +53,14 @@ export default function ModelPicker({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm">
-        Modèle choisi :{" "}
-        {selected ? (
+      {selected ? (
+        <p className="text-sm">
+          Modèle choisi :{" "}
           <strong>
             <BrandName name={selected.brand} /> {selected.name}
           </strong>
-        ) : (
-          <span className="text-red">aucun</span>
-        )}
-      </p>
+        </p>
+      ) : null}
       <Field id="model-search" label="Chercher un modèle">
         <input
           id="model-search"

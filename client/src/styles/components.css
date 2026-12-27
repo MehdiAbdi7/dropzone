@@ -446,10 +446,20 @@
   .arrival-stage {
     position: relative;
     overflow-x: clip;
+    /* Le carrousel déborde exprès de la page (bords de l'écran sur téléphone, 40 px de plus dès `xl`) et ses flèches sont
+       sur ces bords : le cadre qui découpe doit déborder d'autant, sinon il les coupe (27/12). */
+    --bleed: 1rem;
+    margin-inline: calc(-1 * var(--bleed));
+    padding-inline: var(--bleed);
+  }
+  @media (min-width: 1280px) {
+    .arrival-stage {
+      --bleed: 2.5rem;
+    }
   }
   .arrival-panel[data-state="out"] {
     position: absolute;
-    inset: 0 0 auto;
+    inset: 0 var(--bleed) auto;
   }
   @media (prefers-reduced-motion: no-preference) {
     .arrival-panel[data-state="in"] {
@@ -1484,8 +1494,8 @@
   .journey-back,
   .journey-route {
     display: inline-grid;
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
     flex: none;
     place-items: center;
     border: 1px solid var(--line);

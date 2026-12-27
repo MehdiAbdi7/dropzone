@@ -547,7 +547,7 @@ dialog.window {
     position: relative;
     display: grid;
     width: 100%;
-    height: 4rem;
+    height: 6.5rem;
     place-items: center;
   }
   .lot-photo img {
@@ -602,6 +602,8 @@ dialog.window {
   }
   .lot-row {
     display: grid;
+    /* La colonne ne s'élargit jamais avec son contenu : sinon la fenêtre glisse de côté sur téléphone. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.45rem;
     border-top: 1px solid var(--color-line);
     padding: 0.55rem 0;
@@ -616,11 +618,43 @@ dialog.window {
       margin: 0;
     }
   }
+  /* Le premier pas d'un nouveau produit : les mêmes lignes, dans un panneau. */
+  .choice-panel {
+    border: 1px solid var(--color-line);
+    border-radius: 1.25rem;
+    background: var(--color-surface);
+    padding: 0.35rem 0.9rem;
+  }
+  .choice-panel > .lot-row:first-child {
+    border-top: 0;
+  }
+  .choice-panel > .lot-row {
+    padding-block: 0.8rem;
+  }
   .lot-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.45rem;
+  }
+  .lot-pick {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.8rem;
+    background: var(--color-surface);
+    padding: 0.3rem 0.85rem;
+    text-align: left;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .lot-pick[data-empty] {
+    color: var(--color-ink-muted);
+    font-weight: 500;
   }
   .lot-tiles {
     display: grid;
@@ -746,7 +780,7 @@ dialog.window {
   /* Sur un ordinateur portable, tout tient sans défiler. */
   @media (min-width: 1024px) and (max-height: 830px) {
     .lot-photo {
-      height: 3.1rem;
+      height: 5rem;
     }
     .lot-rows {
       margin-top: 0.55rem;
@@ -783,8 +817,8 @@ dialog.window {
       border-top: 1px solid var(--color-line);
     }
     .lot-photo {
-      width: 2.1rem;
-      height: 2.5rem;
+      width: 3rem;
+      height: 3.5rem;
       flex: none;
     }
     .lot-photo .lot-swatch {
@@ -886,6 +920,7 @@ dialog.window {
     width: 8.5rem;
   }
   .acc-box {
+    container-type: inline-size;
     overflow-x: auto;
     border: 1px solid var(--color-line);
     border-radius: 1rem;
@@ -942,10 +977,6 @@ dialog.window {
     vertical-align: -0.08rem;
   }
   @media (max-width: 639px) {
-    .acc-table[data-view="stock"] .acc-p,
-    .acc-table[data-view="price"] .acc-n {
-      display: none;
-    }
     .acc-bar > span {
       flex-basis: 100%;
     }
@@ -957,12 +988,113 @@ dialog.window {
     .acc-bar > button {
       width: 100%;
     }
-    .acc-dot {
-      display: block;
-      margin: 0 auto;
-    }
     .acc-cell {
       height: 2.75rem;
+    }
+  }
+}
+
+/* Les versions d'un accessoire sans défilement de côté (27/12) : quand le tableau ne tient pas (écran étroit, ou beaucoup
+   de couleurs), chaque version devient un bloc, ses couleurs à la ligne. On mesure la place du tableau, pas l'écran. */
+@layer components {
+  @container (max-width: 39.99rem) {
+    .acc-table {
+      display: block;
+    }
+    .acc-table thead {
+      display: none;
+    }
+    .acc-table tbody {
+      display: block;
+    }
+    .acc-table tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+      gap: 0.45rem;
+      border-top: 1px solid var(--color-line);
+      padding: 0.55rem 0.6rem;
+    }
+    .acc-table tr:first-child {
+      border-top: 0;
+    }
+    .acc-table :is(th, td) {
+      display: block;
+      min-width: 0;
+      border: 0;
+      padding: 0;
+    }
+    .acc-table th {
+      grid-column: 1 / -1;
+      padding-left: 0;
+    }
+    .acc-table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--color-ink-muted);
+    }
+    .acc-table td.acc-p {
+      grid-column: span 2;
+    }
+    .acc-table td:empty {
+      display: none;
+    }
+    .acc-table .acc-cell {
+      max-width: none;
+    }
+  }
+  @container (min-width: 40rem) and (max-width: 64rem) {
+    .acc-table[data-many] {
+      display: block;
+    }
+    .acc-table[data-many] thead {
+      display: none;
+    }
+    .acc-table[data-many] tbody {
+      display: block;
+    }
+    .acc-table[data-many] tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+      gap: 0.45rem;
+      border-top: 1px solid var(--color-line);
+      padding: 0.55rem 0.6rem;
+    }
+    .acc-table[data-many] tr:first-child {
+      border-top: 0;
+    }
+    .acc-table[data-many] :is(th, td) {
+      display: block;
+      min-width: 0;
+      border: 0;
+      padding: 0;
+    }
+    .acc-table[data-many] th {
+      grid-column: 1 / -1;
+      padding-left: 0;
+    }
+    .acc-table[data-many] td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--color-ink-muted);
+    }
+    .acc-table[data-many] td.acc-p {
+      grid-column: span 2;
+    }
+    .acc-table[data-many] td:empty {
+      display: none;
+    }
+    .acc-table[data-many] .acc-cell {
+      max-width: none;
     }
   }
 }

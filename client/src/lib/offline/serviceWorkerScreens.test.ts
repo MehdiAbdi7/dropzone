@@ -105,7 +105,7 @@ describe("les écrans gardés pour le hors ligne", () => {
 
     async function mute() {
       let silent = false;
-      const worker = loadWorker((_path) => (silent ? new Promise<Response>(() => {}) : Promise.resolve(new Response("<html>gardée</html>"))));
+      const worker = loadWorker(() => (silent ? new Promise<Response>(() => {}) : Promise.resolve(new Response("<html>gardée</html>"))));
       await worker.send("message", { data: { type: "download-screens", screens: ["/admin/pieces"] }, ports: [{ postMessage: () => {} }] });
       silent = true;
       vi.useFakeTimers();

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRightIcon, CheckIcon, ChevronDownIcon } from "@/components/ui/icons";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
 import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 import CategoryArt from "@/features/categories/CategoryArt";
 import type { CategoryOption } from "./categoryOptions";
@@ -26,7 +26,7 @@ export default function ResultsTitle({ current, categories, condition }: { curre
   return (
     <div className="results-title">
       <Link href={inDeals ? DEALS_HOME : BOUTIQUE_HOME} className="journey-back" aria-label="Retour aux catégories">
-        <ArrowRightIcon size={18} className="rotate-180" />
+        <ChevronRightIcon size={30} className="rotate-180" />
       </Link>
       <h2>
         <button type="button" className="results-category" aria-haspopup="dialog" onClick={() => setOpen(true)}>
