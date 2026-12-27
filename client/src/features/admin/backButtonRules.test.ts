@@ -61,6 +61,6 @@ describe("backTarget", () => {
   });
 
   it("ne propose pas une page interdite au rôle", () => {
-    expect(backTarget("/admin/facture/7", null, "seller")).toBeNull();
+    expect(backTarget("/admin/facture/7", null, "store_manager")).toBeNull();
   });
 });

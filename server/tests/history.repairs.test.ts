@@ -163,7 +163,7 @@ describe("supprimer une réparation rendue", () => {
 
 describe("les rôles", () => {
   it("le vendeur et le responsable commande reçoivent 403 sur l'historique", async () => {
-    for (const role of ["seller", "order_manager"] as const) {
+    for (const role of ["order_manager"] as const) {
       const { agent } = await loginAs(role, `${role}@test.dz`);
       expect((await agent.get("/admin/history").query({ from: DAY, to: DAY, type: "repair" })).status).toBe(403);
     }

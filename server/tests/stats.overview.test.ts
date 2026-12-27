@@ -281,7 +281,7 @@ describe("GET /admin/stats/overview, les règles de la route", () => {
   });
 
   it("est réservée à l'admin", async () => {
-    for (const role of ["seller", "order_manager", "technician", "customer"] as const) {
+    for (const role of ["order_manager", "technician", "customer"] as const) {
       const { agent } = await loginAs(role);
       expect((await overview(agent)).status, role).toBe(403);
     }

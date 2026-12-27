@@ -27,7 +27,6 @@ const ROLE_LABELS: Record<Role, string> = {
   admin: "Gérant",
   store_manager: "Magasin",
   order_manager: "Commandes",
-  seller: "Vendeur",
   technician: "Technicien",
   customer: "Client",
 };

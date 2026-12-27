@@ -19,8 +19,8 @@ export type OrderStatus =
 export type OrderType = "delivery" | "pickup" | "in_store" | "exchange";
 export type PaymentMethod = "cash" | "baridimob" | "ccp" | "card" | "transfer";
 // customer : le client du site. Les trois autres sont le personnel du back-office, en escalier :
-// admin (le « Gérant »), store_manager (responsable magasin), seller, order_manager, technician : voir features/admin/access.ts.
-export type Role = "customer" | "seller" | "order_manager" | "admin" | "technician" | "store_manager";
+// admin (le « Gérant »), store_manager (responsable magasin), order_manager, technician : voir features/admin/access.ts.
+export type Role = "customer" | "order_manager" | "admin" | "technician" | "store_manager";
 export type Options = Record<string, string>;
 
 type Pagination = { page: number; limit: number; total: number; pages: number };

@@ -167,7 +167,7 @@ describe("POST /admin/trade-ins/:id/dismantle", () => {
   it("au Gérant seul : démonter demande le prix d'achat des pièces", async () => {
     const reprise = await tradeInRow({ price: 90_000 });
     await prisma.tradeIn.update({ where: { id: reprise.id }, data: { repairCost: 5_500 } });
-    for (const role of ["seller", "store_manager", "technician"] as const) {
+    for (const role of ["store_manager", "technician"] as const) {
       const { agent } = await loginAs(role, `${role}@test.dz`);
       expect((await dismantle(agent, reprise.id, [await recovered()])).status, role).toBe(403);
       // Ni le prix de reprise ni la remise en état ne leur sortent.
@@ -245,7 +245,7 @@ describe("POST /admin/trade-ins/:id/parts", () => {
   it("au technicien aussi, pas au vendeur", async () => {
     const part = await makePart("Batterie iPhone 13", 5);
     const reprise = await tradeInRow({ price: 150_000 });
-    const seller = (await loginAs("seller", "vendeur@test.dz")).agent;
+    const seller = (await loginAs("store_manager", "vendeur@test.dz")).agent;
     expect((await usePart(seller, reprise.id, part.id, 1)).status).toBe(403);
     const technician = (await loginAs("technician", "tech@test.dz")).agent;
     expect((await usePart(technician, reprise.id, part.id, 1)).status).toBe(200);

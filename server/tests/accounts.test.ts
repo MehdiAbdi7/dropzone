@@ -17,13 +17,13 @@ const newAccount = (over: Record<string, unknown> = {}) => ({
   lastName: "Benali",
   email: "sami@dropzone.dz",
   phone: "0555 12 34 56",
-  role: "seller",
+  role: "store_manager",
   password: "motdepasse-provisoire",
   ...over,
 });
 
 describe("POST /admin/accounts", () => {
-  it.each(["seller", "order_manager", "store_manager"] as const)("crée un compte %s, sans jamais renvoyer le hash", async (role) => {
+  it.each(["order_manager", "store_manager"] as const)("crée un compte %s, sans jamais renvoyer le hash", async (role) => {
     const { agent } = await loginAs("admin", "boss@test.dz");
     const response = await agent.post("/admin/accounts").send(newAccount({ role }));
     expect(response.status).toBe(201);
@@ -79,7 +79,7 @@ describe("le nom d'un compte de travail (facultatif, 11/12)", () => {
     const { agent } = await loginAs("admin", "boss@test.dz");
     const response = await agent.post("/admin/accounts").send(newAccount({ firstName: " ", lastName: undefined }));
     expect(response.status).toBe(201);
-    expect(response.body.data).toMatchObject({ firstName: "Vendeur", lastName: "" });
+    expect(response.body.data).toMatchObject({ firstName: "Responsable magasin", lastName: "" });
   });
 
   it("le personnel peut vider son nom de famille, un client doit garder les deux", async () => {
@@ -94,7 +94,7 @@ describe("le nom d'un compte de travail (facultatif, 11/12)", () => {
 describe("GET /admin/accounts", () => {
   it("liste le personnel, jamais les clients, jamais un hash", async () => {
     await createUser("customer", "client@test.dz");
-    await createUser("seller", "vendeur@test.dz");
+    await createUser("store_manager", "vendeur@test.dz");
     await createUser("order_manager", "responsable@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
     const response = await agent.get("/admin/accounts").expect(200);
@@ -107,7 +107,7 @@ describe("GET /admin/accounts", () => {
 
 describe("PATCH /admin/accounts/:id", () => {
   it("change le rôle : le droit suit à la requête suivante", async () => {
-    const seller = await loginAs("seller", "vendeur@test.dz");
+    const seller = await loginAs("store_manager", "vendeur@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
     // Encaisser un colis : le geste du responsable commande, refusé au vendeur (qui, lui, consulte les commandes).
     const collect = () => seller.agent.post("/admin/orders/999/collect").send({ method: "cash" });
@@ -119,7 +119,7 @@ describe("PATCH /admin/accounts/:id", () => {
   });
 
   it("désactive un vendeur connecté (refusé tout de suite), puis le réactive", async () => {
-    const seller = await loginAs("seller", "vendeur@test.dz");
+    const seller = await loginAs("store_manager", "vendeur@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
     await agent.patch(`/admin/accounts/${seller.user.id}`).send({ disabled: true }).expect(200);
     expect((await seller.agent.get("/admin/variants")).status).toBe(401);
@@ -130,7 +130,7 @@ describe("PATCH /admin/accounts/:id", () => {
 
   it("l'admin ne se rétrograde pas et ne se désactive pas lui-même", async () => {
     const { agent, user } = await loginAs("admin", "boss@test.dz");
-    const demote = await agent.patch(`/admin/accounts/${user.id}`).send({ role: "seller" });
+    const demote = await agent.patch(`/admin/accounts/${user.id}`).send({ role: "store_manager" });
     expect(demote.status).toBe(409);
     expect((await agent.patch(`/admin/accounts/${user.id}`).send({ disabled: true })).status).toBe(409);
     expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).role).toBe("admin");
@@ -139,26 +139,26 @@ describe("PATCH /admin/accounts/:id", () => {
   it("un autre admin peut être rétrogradé ou désactivé par un admin actif", async () => {
     const other = await createUser("admin", "autre@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
-    expect((await agent.patch(`/admin/accounts/${other.id}`).send({ role: "seller" })).status).toBe(200);
+    expect((await agent.patch(`/admin/accounts/${other.id}`).send({ role: "store_manager" })).status).toBe(200);
   });
 
   // Revue de sécurité : sans cette règle, un admin pouvait rétrograder un autre admin, lui donner un mot de
   // passe, puis le re-promouvoir : il aurait connu le mot de passe d'un autre admin.
   it("on devient admin à la création du compte seulement : jamais par un changement de rôle", async () => {
-    const seller = await createUser("seller", "vendeur@test.dz");
+    const seller = await createUser("store_manager", "vendeur@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
     const response = await agent.patch(`/admin/accounts/${seller.id}`).send({ role: "admin" });
     expect(response.status).toBe(400);
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: seller.id } })).role).toBe("seller");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: seller.id } })).role).toBe("store_manager");
   });
 
   it("l'aller-retour rétrograder, réinitialiser le mot de passe, re-promouvoir est impossible", async () => {
     const victim = await createUser("admin", "victime@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
-    await agent.patch(`/admin/accounts/${victim.id}`).send({ role: "seller" }).expect(200);
+    await agent.patch(`/admin/accounts/${victim.id}`).send({ role: "store_manager" }).expect(200);
     await agent.post(`/admin/accounts/${victim.id}/password`).send({ newPassword: "motdepasse-connu-de-lui" }).expect(200);
     expect((await agent.patch(`/admin/accounts/${victim.id}`).send({ role: "admin" })).status).toBe(400);
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: victim.id } })).role).toBe("seller");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: victim.id } })).role).toBe("store_manager");
   });
 
   it("deux admins qui se désactivent en même temps : un seul y arrive, il reste toujours un admin actif", async () => {
@@ -191,7 +191,7 @@ describe("PATCH /admin/accounts/:id", () => {
 
   it("un client ou un compte inconnu : 404, un corps vide ou un rôle client : 400", async () => {
     const customer = await createUser("customer", "client@test.dz");
-    const seller = await createUser("seller", "vendeur@test.dz");
+    const seller = await createUser("store_manager", "vendeur@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
     expect((await agent.patch(`/admin/accounts/${customer.id}`).send({ disabled: true })).status).toBe(404);
     expect((await agent.patch("/admin/accounts/99999").send({ disabled: true })).status).toBe(404);
@@ -203,7 +203,7 @@ describe("PATCH /admin/accounts/:id", () => {
 
 describe("POST /admin/accounts/:id/password", () => {
   it("donne un nouveau mot de passe à un vendeur : l'ancien ne marche plus", async () => {
-    const seller = await createUser("seller", "vendeur@test.dz");
+    const seller = await createUser("store_manager", "vendeur@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
     const response = await agent.post(`/admin/accounts/${seller.id}/password`).send({ newPassword: "nouveaumotdepasse" });
     expect(response.status).toBe(200);
@@ -212,7 +212,7 @@ describe("POST /admin/accounts/:id/password", () => {
   });
 
   it("refuse un mot de passe court, et ne touche ni un client ni un autre admin", async () => {
-    const seller = await createUser("seller", "vendeur@test.dz");
+    const seller = await createUser("store_manager", "vendeur@test.dz");
     const customer = await createUser("customer", "client@test.dz");
     const other = await createUser("admin", "autre@test.dz");
     const { agent } = await loginAs("admin", "boss@test.dz");
@@ -224,8 +224,8 @@ describe("POST /admin/accounts/:id/password", () => {
 });
 
 describe("les comptes sont réservés à l'admin", () => {
-  it.each(["seller", "order_manager", "customer"] as const)("%s reçoit 403 sur les quatre routes", async (role) => {
-    const target = await createUser("seller", "cible@test.dz");
+  it.each(["order_manager", "customer"] as const)("%s reçoit 403 sur les quatre routes", async (role) => {
+    const target = await createUser("store_manager", "cible@test.dz");
     const { agent } = await loginAs(role, `${role}@acces.dz`);
     expect((await agent.get("/admin/accounts")).status).toBe(403);
     expect((await agent.post("/admin/accounts").send(newAccount())).status).toBe(403);
@@ -263,7 +263,7 @@ describe("le compte technicien", () => {
     const tech = await loginAs("technician", "tech@test.dz");
     const { agent: admin } = await loginAs("admin", "boss@test.dz");
     expect((await tech.agent.get("/admin/repairs")).status).toBe(200);
-    expect((await admin.patch(`/admin/accounts/${tech.user.id}`).send({ role: "seller" })).status).toBe(200);
+    expect((await admin.patch(`/admin/accounts/${tech.user.id}`).send({ role: "store_manager" })).status).toBe(200);
     expect((await tech.agent.patch("/admin/trade-ins/999999").send({})).status).toBe(403);
     expect((await admin.patch(`/admin/accounts/${tech.user.id}`).send({ role: "technician" })).status).toBe(200);
     expect((await tech.agent.patch("/admin/trade-ins/999999").send({})).status).not.toBe(403);
@@ -280,7 +280,7 @@ describe("le compte technicien", () => {
 
   it("le personnel ne gère pas les comptes : ni le technicien ni le vendeur", async () => {
     const target = await createUser("technician", "tech@test.dz");
-    for (const role of ["technician", "seller"] as const) {
+    for (const role of ["technician"] as const) {
       const { agent } = await loginAs(role, `${role}@acc.dz`);
       expect((await agent.get("/admin/accounts")).status).toBe(403);
       expect((await agent.post("/admin/accounts").send(newAccount({ role: "technician" }))).status).toBe(403);

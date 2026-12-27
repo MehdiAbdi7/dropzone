@@ -11,7 +11,7 @@ describe("les modes du comptoir", () => {
 
   it("le responsable commande saisit une livraison ou une réservation, sans vente ni échange", () => {
     expect(counterModes("order_manager").map((item) => item.mode)).toEqual(["delivery", "pickup"]);
-    for (const role of ["seller", "store_manager", "admin"] as const) expect(counterModes(role)).toEqual(MODES);
+    for (const role of ["store_manager", "admin"] as const) expect(counterModes(role)).toEqual(MODES);
   });
 
   it("un mode fermé au rôle mène à son premier mode", () => {

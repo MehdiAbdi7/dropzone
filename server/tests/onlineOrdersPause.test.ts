@@ -30,7 +30,7 @@ describe("Pause des commandes en ligne", () => {
 
   it("le Gérant met le site en pause, et la remet ; un employé ne peut pas", async () => {
     const { agent } = await loginAs("admin", "pause-patron@test.dz");
-    const { agent: seller } = await loginAs("seller", "pause-vendeur@test.dz");
+    const { agent: seller } = await loginAs("store_manager", "pause-vendeur@test.dz");
     expect((await seller.put("/admin/store/online-orders").send({ paused: true })).status).toBe(403);
     const paused = await agent.put("/admin/store/online-orders").send({ paused: true });
     expect(paused.status).toBe(200);

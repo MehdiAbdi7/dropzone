@@ -15,18 +15,18 @@ export type AccessRule = {
 
 // Qui fait quoi (16/12, quatre comptes : docs/superpowers/specs/2026-12-16-quatre-comptes-design.md).
 // admin = le Gérant (tout) ; store_manager = le Magasin, le PC de la caisse ; order_manager = les Commandes du site ;
-// technician = l'atelier. `seller` n'est plus proposé à la création, ses droits restent pour un compte d'avant.
-const STAFF: Role[] = ["technician", "seller", "order_manager", "store_manager"];
-// Le comptoir : le Magasin (et l'ancien vendeur).
-const COUNTER: Role[] = ["seller", "store_manager"];
+// technician = l'atelier.
+const STAFF: Role[] = ["technician", "order_manager", "store_manager"];
+// Le comptoir : le Magasin.
+const COUNTER: Role[] = ["store_manager"];
 // Ceux qui ont affaire au client.
-const CLIENT_DESK: Role[] = ["seller", "order_manager", "store_manager"];
+const CLIENT_DESK: Role[] = ["order_manager", "store_manager"];
 // Les commandes du site : le Magasin n'en est pas dérangé.
 const ORDERS: Role[] = ["order_manager"];
 // La liste des commandes : ni le Magasin ni le Technicien.
-const ORDER_LIST: Role[] = ["seller", "order_manager"];
+const ORDER_LIST: Role[] = ["order_manager"];
 // L'atelier : le technicien, et le comptoir qui reçoit et rend les appareils.
-const WORKSHOP: Role[] = ["technician", "seller", "store_manager"];
+const WORKSHOP: Role[] = ["technician", "store_manager"];
 // Les reprises : contrôler l'appareil et y poser des pièces. Démonter et mettre en vente sont au Gérant.
 const TRADE_INS: Role[] = ["technician"];
 

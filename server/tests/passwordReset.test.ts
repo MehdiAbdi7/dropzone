@@ -56,7 +56,7 @@ describe("POST /auth/password/forgot", () => {
   it.each<[string, Role | null, boolean]>([
     ["une adresse inconnue", null, false],
     ["un administrateur", "admin", false],
-    ["un vendeur", "seller", false],
+    ["un vendeur", "store_manager", false],
     ["un responsable de commande", "order_manager", false],
     ["un technicien", "technician", false],
     ["un client désactivé", "customer", true],
@@ -178,7 +178,7 @@ describe("POST /auth/password/reset", () => {
     expect((await prisma.passwordReset.findUniqueOrThrow({ where: { id } })).attempts).toBe(0);
   });
 
-  it.each([{ disabled: true }, { role: "seller" as const }, { role: "admin" as const }])("revérifie le droit au moment de changer : %o", async (change) => {
+  it.each([{ disabled: true }, { role: "store_manager" as const }, { role: "admin" as const }])("revérifie le droit au moment de changer : %o", async (change) => {
     const user = await createUser("customer", EMAIL);
     const { id, code } = await asked();
     await prisma.user.update({ where: { id: user.id }, data: change });

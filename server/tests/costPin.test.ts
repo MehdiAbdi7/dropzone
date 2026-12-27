@@ -47,7 +47,7 @@ describe("Le code des prix d'achat, de bout en bout", () => {
 
   it("sans code réglé, l'état dit « pas de code » au Gérant ; les autres comptes n'y ont plus accès", async () => {
     expect((await admin.get("/admin/cost-pin")).body.data).toEqual({ configured: false });
-    for (const role of ["seller", "order_manager", "store_manager", "technician"] as const) {
+    for (const role of ["order_manager", "store_manager", "technician"] as const) {
       const { agent } = await loginAs(role, `${role}@exemple.dz`);
       expect((await agent.get("/admin/cost-pin")).status, role).toBe(403);
     }
@@ -104,7 +104,7 @@ describe("Le code des prix d'achat, de bout en bout", () => {
 
   it("aucun autre compte que le Gérant ne tape, ne règle ni ne retire le code", async () => {
     await admin.put("/admin/cost-pin").send({ pin: "4821" });
-    for (const role of ["seller", "order_manager", "store_manager", "technician"] as const) {
+    for (const role of ["order_manager", "store_manager", "technician"] as const) {
       const { agent } = await loginAs(role, `${role}@exemple.dz`);
       expect((await verify(agent, "4821")).status, role).toBe(403);
       expect((await agent.put("/admin/cost-pin").send({ pin: "9999" })).status).toBe(403);

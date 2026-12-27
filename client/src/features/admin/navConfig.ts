@@ -153,7 +153,6 @@ const BOTTOM_BARS: Record<Role, { keys: string[]; featured: string }> = {
   admin: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "commandes" },
   store_manager: { keys: ["magasin", "vente", "atelier", "catalogue"], featured: "vente" },
   order_manager: { keys: ["accueil", "vente", "commandes", "catalogue"], featured: "commandes" },
-  seller: { keys: ["accueil", "commandes", "vente", "catalogue"], featured: "vente" },
   // Le technicien n'a qu'une page : pas de barre du bas, ses trois onglets sont en haut.
   technician: { keys: [], featured: "" },
   customer: { keys: [], featured: "" },

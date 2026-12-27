@@ -6,7 +6,6 @@ const ROLE_NAMES: Record<Role, string> = {
   admin: "Administrateur",
   order_manager: "Responsable commandes",
   store_manager: "Responsable magasin",
-  seller: "Vendeur",
   technician: "Technicien",
   customer: "Client",
 };

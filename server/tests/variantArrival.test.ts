@@ -175,7 +175,7 @@ describe("Arrivage d'un neuf, de bout en bout", () => {
 
   describe("les droits", () => {
     it("seul l'admin ajoute un arrivage : le vendeur, le responsable, le technicien et le client sont refusés (403)", async () => {
-      for (const role of ["seller", "order_manager", "technician", "customer"] as const) {
+      for (const role of ["order_manager", "technician", "customer"] as const) {
         const { agent } = await loginAs(role, `${role}@exemple.dz`);
         expect((await arrive({ quantity: 1, unitCost: 1000 }, variantId, agent)).status, role).toBe(403);
         expect((await agent.get(`/admin/variants/${variantId}/arrivals`)).status, role).toBe(403);

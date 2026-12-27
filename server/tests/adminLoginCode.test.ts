@@ -102,7 +102,7 @@ describe("La connexion de l'admin demande un code envoyé par email", () => {
   });
 
   it("les autres rôles se connectent sans code", async () => {
-    for (const role of ["customer", "seller", "order_manager", "technician"] as const) {
+    for (const role of ["customer", "order_manager", "technician"] as const) {
       const user = await createUser(role);
       await login(request.agent(app), user.email).expect(200);
     }

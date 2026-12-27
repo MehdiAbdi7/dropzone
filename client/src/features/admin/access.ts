@@ -9,13 +9,12 @@ import type { Role } from "@/types/api";
 //
 // Depuis le 16/12, quatre comptes (docs/superpowers/specs/2026-12-16-quatre-comptes-design.md) : l'admin (le « Gérant »)
 // a tout ; `store_manager` est le Magasin (le PC de la caisse) ; `order_manager` les Commandes du site ; `technician`
-// l'atelier, qui n'a que sa page. `seller` n'est plus proposé à la création.
+// l'atelier, qui n'a que sa page.
 type StaffRole = Exclude<Role, "admin" | "customer">;
 
 // Les pages que chaque rôle modifie.
 const EDITS: Record<StaffRole, string[]> = {
   store_manager: ["/admin/compte", "/admin/vente", "/admin/echange", "/admin/reparations", "/admin/facture", "/admin/magasin"],
-  seller: ["/admin/compte", "/admin/reparations", "/admin/vente", "/admin/echange", "/admin/facture"],
   order_manager: ["/admin/compte", "/admin/vente", "/admin/livraisons", "/admin/commandes", "/admin/notifications", "/admin/facture"],
   technician: ["/admin/compte", "/admin/reparations", "/admin/reprises"],
 };
@@ -24,7 +23,6 @@ const EDITS: Record<StaffRole, string[]> = {
 const CATALOGUE = ["/admin/catalogue", "/admin/produits", "/admin/reprises"];
 const VIEWS: Record<StaffRole, string[]> = {
   store_manager: ["/admin/catalogue", "/admin/produits", "/admin/pieces", "/admin/clients"],
-  seller: [...CATALOGUE, "/admin/livraisons", "/admin/commandes", "/admin/pieces", "/admin/clients"],
   order_manager: [...CATALOGUE, "/admin/echange", "/admin/reparations", "/admin/pieces", "/admin/clients"],
   technician: ["/admin/pieces"],
 };

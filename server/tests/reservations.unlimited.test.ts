@@ -192,7 +192,7 @@ describe("Le numéro BaridiMob et l'avance", () => {
 
   it("le vendeur n'envoie pas le numéro (réservé au responsable commande)", async () => {
     const { order } = await ordered();
-    const { agent: seller } = await loginAs("seller", "vendeur@test.dz");
+    const { agent: seller } = await loginAs("store_manager", "vendeur@test.dz");
     expect((await seller.post(`/admin/orders/${order.id}/baridi-number`).send({})).status).toBe(403);
     expect((await seller.post(`/admin/orders/${order.id}/advance-received`).send({})).status).toBe(403);
   });
@@ -265,7 +265,7 @@ describe("Le reçu BaridiMob du client", () => {
   it("plus de reçu une fois l'avance reçue ; seul le responsable de commande le lit", async () => {
     const { order, agent, phone } = await ordered();
     await send(order.number, phone).expect(201);
-    const { agent: seller } = await loginAs("seller", "vendeur2@test.dz");
+    const { agent: seller } = await loginAs("store_manager", "vendeur2@test.dz");
     expect((await seller.get(`/admin/orders/${order.id}/receipt`)).status).toBe(403);
     expect((await request(app).get(`/admin/orders/${order.id}/receipt`)).status).toBe(401);
     await agent.post(`/admin/orders/${order.id}/advance-received`).send({}).expect(200);

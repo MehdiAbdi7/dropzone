@@ -79,7 +79,7 @@ describe("PUT /admin/products/:id/main-image", () => {
       (await admin.agent.put("/admin/products/999999/main-image").attach("image", png, { filename: "photo.png", contentType: "image/png" })).status,
     ).toBe(404);
 
-    const seller = await loginAs("seller");
+    const seller = await loginAs("store_manager");
     expect(
       (await seller.agent.put(`/admin/products/${id}/main-image`).attach("image", png, { filename: "photo.png", contentType: "image/png" })).status,
     ).toBe(403);

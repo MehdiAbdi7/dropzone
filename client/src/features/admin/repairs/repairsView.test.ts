@@ -291,7 +291,7 @@ describe("allowedTargets", () => {
   });
 
   it("le vendeur, le responsable et l'admin gardent tout", () => {
-    for (const role of ["seller", "order_manager", "admin"] as const) expect(allowedTargets(role, [...all]), role).toEqual([...all]);
+    for (const role of ["order_manager", "admin"] as const) expect(allowedTargets(role, [...all]), role).toEqual([...all]);
   });
 });
 
@@ -343,7 +343,7 @@ describe("repairCapabilities", () => {
   });
 
   it("le vendeur : la vente, sans le stock ni le prix d'achat", () => {
-    for (const role of ["seller"] as const) {
+    for (const role of ["store_manager"] as const) {
       expect(repairCapabilities(role), role).toEqual({
         createsRepair: true,
         editsRepair: true,

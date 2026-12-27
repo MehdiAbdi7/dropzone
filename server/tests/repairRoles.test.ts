@@ -6,7 +6,7 @@ import { addLineOk, adminAgent, device, makePart, makeRepair, makeWarrantyRepair
 // Qui fait quoi dans l'atelier (étape 5, cahier §11 et §14), essayé avec de vrais comptes.
 beforeEach(resetDb);
 
-const as = async (role: "technician" | "seller" | "order_manager" | "store_manager") => (await loginAs(role, `${role}@roles.dz`)).agent;
+const as = async (role: "technician" | "order_manager" | "store_manager") => (await loginAs(role, `${role}@roles.dz`)).agent;
 
 // Toutes les clés d'un JSON, à toute profondeur.
 function keysOf(value: unknown, found = new Set<string>()): Set<string> {
@@ -130,7 +130,7 @@ describe("le technicien dans une fiche", () => {
     expect(created.body.data.origin).not.toHaveProperty("unitPrice");
     const id = created.body.data.id as number;
     // Contrôle : la vente, elle, le reçoit.
-    const seller = await as("seller");
+    const seller = await as("store_manager");
     expect((await seller.get(`/admin/repairs/${id}`).expect(200)).body.data.origin).toHaveProperty("unitPrice", 80_000);
 
     const added = await tech.post(`/admin/repairs/${id}/parts`).send({ partId: part.id, quantity: 1 });
@@ -207,9 +207,9 @@ describe("les pièces et le technicien", () => {
 });
 
 describe("le vendeur et le responsable commande", () => {
-  const roles = ["seller", "order_manager"] as const;
+  const roles = ["order_manager"] as const;
 
-  it.each(["seller", "store_manager"] as const)("le %s crée une fiche, fixe la main-d'œuvre, rend l'appareil et encaisse", async (role) => {
+  it.each(["store_manager"] as const)("le %s crée une fiche, fixe la main-d'œuvre, rend l'appareil et encaisse", async (role) => {
     const admin = await adminAgent();
     await openCash(admin);
     const agent = await as(role);

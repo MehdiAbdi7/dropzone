@@ -9,7 +9,6 @@ describe("bottomBarFor", () => {
   const keys = (role: Parameters<typeof bottomBarFor>[0]) => bottomBarFor(role).items.map((item) => item.key);
 
   it.each([
-    ["seller", ["accueil", "commandes", "vente", "catalogue"], "vente", ["atelier", "clients"]],
     ["order_manager", ["accueil", "vente", "commandes", "catalogue"], "commandes", ["atelier", "clients"]],
     ["store_manager", ["magasin", "vente", "atelier", "catalogue"], "vente", ["clients"]],
     ["technician", [], "", []],
@@ -21,14 +20,14 @@ describe("bottomBarFor", () => {
   });
 
   it("l'entrée en relief est au milieu de la barre, « Plus » compris", () => {
-    for (const role of ["seller", "order_manager", "admin"] as const) {
+    for (const role of ["order_manager", "admin"] as const) {
       const bar = bottomBarFor(role);
       expect(bar.items.findIndex((item) => item.key === bar.featured), role).toBe(Math.floor((bar.items.length + 1) / 2));
     }
   });
 
   it("chaque entrée de la barre est une page permise au rôle", () => {
-    for (const role of ["seller", "order_manager", "store_manager", "admin"] as const) {
+    for (const role of ["order_manager", "store_manager", "admin"] as const) {
       for (const item of bottomBarFor(role).items) expect(canAccess(role, item.href), `${role} ${item.key}`).toBe(true);
     }
   });
@@ -38,7 +37,7 @@ describe("bottomBarFor", () => {
 describe("visibleSections", () => {
   const keys = (role: Parameters<typeof visibleSections>[0]) => visibleSections(role).map((section) => section.key);
 
-  it.each(["seller", "order_manager"] as const)("le %s : tout sauf l'Historique et le menu de l'admin", (role) => {
+  it.each(["order_manager"] as const)("le %s : tout sauf l'Historique et le menu de l'admin", (role) => {
     expect(keys(role)).toEqual(["accueil", "vente", "commandes", "catalogue", "atelier", "clients"]);
   });
 
@@ -141,9 +140,9 @@ describe("les sections du back-office", () => {
     expect(activeTab(section, "/admin/pieces", new URLSearchParams())?.label).toBe("Pièces");
   });
 
-  it("l'Atelier est vu par le technicien, le vendeur, le responsable et l'admin, jamais par un client", () => {
+  it("l'Atelier est vu par le technicien, les Commandes et l'admin, jamais par un client", () => {
     const visible = (role: Parameters<typeof visibleSections>[0]) => visibleSections(role).map((section) => section.key);
-    for (const role of ["admin", "technician", "seller", "order_manager"] as const) expect(visible(role), role).toContain("atelier");
+    for (const role of ["admin", "technician", "order_manager"] as const) expect(visible(role), role).toContain("atelier");
     expect(visible("customer")).not.toContain("atelier");
   });
 
@@ -151,12 +150,12 @@ describe("les sections du back-office", () => {
   it("la section s'appelle « Pièces et réparations », et « Réparations » dans la barre du bas", () => {
     const section = SECTIONS.find((candidate) => candidate.key === "atelier");
     expect(section?.label).toBe("Pièces et réparations");
-    expect(bottomBarFor("seller").more.map((item) => item.short ?? item.label)).toContain("Réparations");
+    expect(bottomBarFor("order_manager").more.map((item) => item.short ?? item.label)).toContain("Réparations");
   });
 
   it("les onglets de l'Atelier : tout le personnel voit Réparations et Pièces", () => {
     const section = sectionFor("/admin/reparations")!;
-    for (const role of ["seller", "order_manager", "store_manager", "admin"] as const) {
+    for (const role of ["order_manager", "store_manager", "admin"] as const) {
       expect(visibleTabs(section, role).map((tab) => tab.label), role).toEqual(["Réparations", "Pièces"]);
     }
   });

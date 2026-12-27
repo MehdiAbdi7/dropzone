@@ -3,33 +3,33 @@ import { canAccess, canEdit, editableOffline, homeFor, isBackOffice } from "./ac
 
 // Les droits à l'écran (16/12) : le Gérant a tout ; le Magasin, les Commandes et le Technicien n'ont que leur métier.
 // Reflet de la table de l'API : ici on ne fait que choisir quoi afficher, c'est l'API qui protège vraiment.
-const STAFF = ["store_manager", "order_manager", "seller", "technician"] as const;
+const STAFF = ["store_manager", "order_manager", "technician"] as const;
 type Right = "E" | "V" | "";
-// E : modifie. V : regarde seulement. Vide : fermé. Colonnes : Magasin, Commandes, ancien vendeur, Technicien.
-const PAGES: [string, Right, Right, Right, Right][] = [
-  ["/admin", "", "E", "E", ""],
-  ["/admin/compte", "E", "E", "E", "E"],
-  ["/admin/magasin", "E", "", "", ""],
-  ["/admin/reparations/3", "E", "V", "E", "E"],
-  ["/admin/vente", "E", "E", "E", ""],
-  ["/admin/echange", "E", "V", "E", ""],
-  ["/admin/reglages", "", "", "", ""],
-  ["/admin/facture/12", "E", "E", "E", ""],
-  ["/admin/livraisons", "", "E", "V", ""],
-  ["/admin/commandes/12", "", "E", "V", ""],
-  ["/admin/catalogue/modeles/3", "V", "V", "V", ""],
-  ["/admin/produits", "V", "V", "V", ""],
-  ["/admin/produits/7", "V", "V", "V", ""],
-  ["/admin/reprises", "", "V", "V", "E"],
-  ["/admin/pieces", "V", "V", "V", "V"],
-  ["/admin/clients", "V", "V", "V", ""],
-  ["/admin/produits/nouveau", "", "", "", ""],
-  ["/admin/statistiques", "", "", "", ""],
-  ["/admin/comptes", "", "", "", ""],
-  ["/admin/accueil", "", "", "", ""],
-  ["/admin/listes", "", "", "", ""],
-  ["/admin/categories", "", "", "", ""],
-  ["/admin/modeles", "", "", "", ""],
+// E : modifie. V : regarde seulement. Vide : fermé. Colonnes : Magasin, Commandes, Technicien.
+const PAGES: [string, Right, Right, Right][] = [
+  ["/admin", "", "E", ""],
+  ["/admin/compte", "E", "E", "E"],
+  ["/admin/magasin", "E", "", ""],
+  ["/admin/reparations/3", "E", "V", "E"],
+  ["/admin/vente", "E", "E", ""],
+  ["/admin/echange", "E", "V", ""],
+  ["/admin/reglages", "", "", ""],
+  ["/admin/facture/12", "E", "E", ""],
+  ["/admin/livraisons", "", "E", ""],
+  ["/admin/commandes/12", "", "E", ""],
+  ["/admin/catalogue/modeles/3", "V", "V", ""],
+  ["/admin/produits", "V", "V", ""],
+  ["/admin/produits/7", "V", "V", ""],
+  ["/admin/reprises", "", "V", "E"],
+  ["/admin/pieces", "V", "V", "V"],
+  ["/admin/clients", "V", "V", ""],
+  ["/admin/produits/nouveau", "", "", ""],
+  ["/admin/statistiques", "", "", ""],
+  ["/admin/comptes", "", "", ""],
+  ["/admin/accueil", "", "", ""],
+  ["/admin/listes", "", "", ""],
+  ["/admin/categories", "", "", ""],
+  ["/admin/modeles", "", "", ""],
 ];
 
 const cases = PAGES.flatMap(([path, ...rights]) => STAFF.map((role, index) => [role, path, rights[index]!] as const));
@@ -53,9 +53,9 @@ describe("voir et modifier", () => {
   });
 
   it("compare des segments entiers : /admin/vente-x n'est pas /admin/vente", () => {
-    expect(canAccess("seller", "/admin/vente-x")).toBe(false);
-    expect(canAccess("seller", "/admin/caisses")).toBe(false);
-    expect(canAccess("seller", "/admin/vente/")).toBe(true);
+    expect(canAccess("store_manager", "/admin/vente-x")).toBe(false);
+    expect(canAccess("store_manager", "/admin/caisses")).toBe(false);
+    expect(canAccess("store_manager", "/admin/vente/")).toBe(true);
   });
 });
 

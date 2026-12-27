@@ -17,5 +17,5 @@ export async function postInvoice(req: Request, res: Response) {
   if (res.locals.user!.role === "store_manager" && !(await storeCanRead(Number(req.params.id)))) {
     throw new AppError(403, "Accès refusé");
   }
-  res.json({ data: await issueInvoice(Number(req.params.id), new Date(), res.locals.user!.role) });
+  res.json({ data: await issueInvoice(Number(req.params.id)) });
 }

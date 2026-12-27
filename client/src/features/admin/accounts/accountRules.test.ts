@@ -60,7 +60,7 @@ describe("roleChoices : vers quel rôle on peut changer un compte", () => {
   });
 
   it("propose les rôles du dessous, sauf le rôle actuel", () => {
-    expect(roleChoices("seller")).toEqual(["store_manager", "order_manager", "technician"]);
+    expect(roleChoices("store_manager")).toEqual(["order_manager", "technician"]);
     expect(roleChoices("order_manager")).toEqual(["store_manager", "technician"]);
     expect(roleChoices("admin")).toEqual(["store_manager", "order_manager", "technician"]);
   });
@@ -75,7 +75,7 @@ describe("la création d'un compte", () => {
 
 describe("ROLE_LABELS", () => {
   it("un libellé français pour chaque rôle du personnel", () => {
-    expect(ROLE_LABELS).toEqual({ admin: "Gérant", store_manager: "Magasin", order_manager: "Commandes", seller: "Vendeur", technician: "Technicien" });
+    expect(ROLE_LABELS).toEqual({ admin: "Gérant", store_manager: "Magasin", order_manager: "Commandes", technician: "Technicien" });
     expect([...STAFF_ROLES].sort()).toEqual(Object.keys(ROLE_LABELS).sort());
   });
 });
@@ -88,7 +88,7 @@ describe("le rôle technicien", () => {
   });
 
   it("est proposé au changement de rôle, et jamais « admin »", () => {
-    expect(roleChoices("seller")).toEqual(["store_manager", "order_manager", "technician"]);
+    expect(roleChoices("store_manager")).toEqual(["order_manager", "technician"]);
     expect(roleChoices("order_manager")).toEqual(["store_manager", "technician"]);
     expect(roleChoices("technician")).toEqual(["store_manager", "order_manager"]);
     expect(roleChoices("admin")).toEqual(["store_manager", "order_manager", "technician"]);

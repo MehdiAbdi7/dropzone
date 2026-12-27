@@ -30,7 +30,7 @@ describe("GET /admin/products, les filtres", () => {
     const { agent: admin } = await loginAs("admin");
     expect(names((await admin.get("/admin/products?incomplete=1")).body)).toContain("Chargeur USB-C 20 W");
 
-    const { agent: seller } = await loginAs("seller");
+    const { agent: seller } = await loginAs("store_manager");
     expect(names((await seller.get("/admin/products?incomplete=1")).body)).not.toContain("Chargeur USB-C 20 W");
   });
 

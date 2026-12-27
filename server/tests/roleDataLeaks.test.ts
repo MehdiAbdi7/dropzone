@@ -57,19 +57,19 @@ const exchange = {
 
 // Un comptoir ouvert par un vendeur, une vente et un échange qu'il a faits, une livraison d'un client du site.
 async function shop() {
-  const seller = await loginAs("seller", "vendeur@test.dz");
+  const cashier = await loginAs("store_manager", "vendeur@test.dz");
   const manager = await loginAs("order_manager", "responsable@test.dz");
   const admin = await loginAs("admin", "boss@test.dz");
-  await seller.agent.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);
-  const soldBySeller = await seller.agent.post("/admin/sales").send(sale).expect(201);
+  await cashier.agent.post("/admin/cash/open").send({ openingFloat: 10_000 }).expect(201);
+  const soldBySeller = await cashier.agent.post("/admin/sales").send(sale).expect(201);
   const model = await prisma.deviceModel.findFirstOrThrow({ where: { slug: "apple-iphone-15-pro-max" } });
-  const exchanged = await seller.agent
+  const exchanged = await cashier.agent
     .post("/admin/exchanges")
     .send({ ...exchange, tradeIns: [{ ...exchange.tradeIns[0], deviceModelId: model.id }] })
     .expect(201);
   await previewThenOrder([{ reference: "CHG-20W", quantity: 1 }]);
   const delivery = await prisma.order.findFirstOrThrow({ where: { type: "delivery" } });
-  return { seller, manager, admin, soldId: soldBySeller.body.data.id as number, exchangeId: exchanged.body.data.id as number, delivery, soldBySeller, exchanged };
+  return { cashier, manager, admin, soldId: soldBySeller.body.data.id as number, exchangeId: exchanged.body.data.id as number, delivery, soldBySeller, exchanged };
 }
 
 describe("le détecteur de clés de coût", () => {
@@ -88,12 +88,12 @@ describe("l'admin garde ses coûts (rien ne change pour lui)", () => {
 
 describe("aucune donnée de coût vers le vendeur", () => {
   it("ni dans la vente, l'échange, la caisse ou la facture", async () => {
-    const { seller, soldId, soldBySeller, exchanged } = await shop();
+    const { cashier, soldId, soldBySeller, exchanged } = await shop();
     const responses = [
       soldBySeller.body,
       exchanged.body,
-      (await seller.agent.get("/admin/cash/today").expect(200)).body,
-      (await seller.agent.post(`/admin/orders/${soldId}/invoice`).expect(200)).body,
+      (await cashier.agent.get("/admin/cash/today").expect(200)).body,
+      (await cashier.agent.post(`/admin/orders/${soldId}/invoice`).expect(200)).body,
     ];
     responses.forEach((body, index) => expect(costKeysIn(body), `réponse n° ${index + 1}`).toEqual([]));
   });
@@ -101,7 +101,7 @@ describe("aucune donnée de coût vers le vendeur", () => {
 
 // 18/11 : le vendeur négocie, il doit connaître sa limite. Depuis le 13/12, il la voit après le code (costUnlock.test.ts).
 describe("le prix d'achat dans la recherche de variantes", () => {
-  it.each(["seller", "manager"] as const)("le %s ne le reçoit pas sans le code", async (who) => {
+  it.each(["cashier", "manager"] as const)("le %s ne le reçoit pas sans le code", async (who) => {
     const accounts = await shop();
     const body = (await accounts[who].agent.get("/admin/variants?q=ip-new-256").expect(200)).body;
     expect(costKeysIn(body)).toEqual([]);
@@ -122,9 +122,9 @@ describe("aucune donnée de coût vers le responsable commande", () => {
 
 describe("la facture d'un vendeur : le comptoir seulement", () => {
   it("refuse la commande en ligne d'un client sans consommer de numéro de facture", async () => {
-    const { seller, delivery } = await shop();
+    const { cashier, delivery } = await shop();
     await prisma.order.update({ where: { id: delivery.id }, data: { status: "confirmed" } });
-    const response = await seller.agent.post(`/admin/orders/${delivery.id}/invoice`);
+    const response = await cashier.agent.post(`/admin/orders/${delivery.id}/invoice`);
     expect(response.status).toBe(403);
     expect(JSON.stringify(response.body)).not.toContain(delivery.fullName);
     const after = await prisma.order.findUniqueOrThrow({ where: { id: delivery.id } });
@@ -132,9 +132,9 @@ describe("la facture d'un vendeur : le comptoir seulement", () => {
   });
 
   it("donne la facture d'une vente et d'un échange du comptoir", async () => {
-    const { seller, soldId, exchangeId } = await shop();
-    expect((await seller.agent.post(`/admin/orders/${soldId}/invoice`)).status).toBe(200);
-    expect((await seller.agent.post(`/admin/orders/${exchangeId}/invoice`)).status).toBe(200);
+    const { cashier, soldId, exchangeId } = await shop();
+    expect((await cashier.agent.post(`/admin/orders/${soldId}/invoice`)).status).toBe(200);
+    expect((await cashier.agent.post(`/admin/orders/${exchangeId}/invoice`)).status).toBe(200);
   });
 
   it("le responsable ouvre aussi la facture d'une commande en ligne", async () => {
@@ -146,9 +146,9 @@ describe("la facture d'un vendeur : le comptoir seulement", () => {
 
 describe("l'auteur est gardé", () => {
   it("une vente et un échange faits par le vendeur écrivent son compte dans le journal de l'argent", async () => {
-    const { seller, soldId, exchangeId } = await shop();
+    const { cashier, soldId, exchangeId } = await shop();
     const movements = await prisma.moneyMovement.findMany({ where: { orderId: { in: [soldId, exchangeId] } } });
     expect(movements).toHaveLength(2);
-    expect(movements.every((movement) => movement.userId === seller.user.id)).toBe(true);
+    expect(movements.every((movement) => movement.userId === cashier.user.id)).toBe(true);
   });
 });

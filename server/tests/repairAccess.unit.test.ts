@@ -17,7 +17,7 @@ describe("canMoveTo", () => {
   });
 
   it("le vendeur, le responsable magasin et le Gérant font tous les passages", () => {
-    for (const role of ["seller", "store_manager", "admin"] as const) {
+    for (const role of ["store_manager", "admin"] as const) {
       for (const status of ["received", "quote", "in_repair", "ready", "to_return", "returned"] as const) {
         expect(canMoveTo(role, status), `${role} ${status}`).toBe(true);
       }
@@ -37,7 +37,7 @@ describe("canMoveTo", () => {
 
 describe("patchAllowed et createAllowed", () => {
   it("le technicien, le vendeur, le responsable et l'admin modifient et créent toute la fiche, prix compris", () => {
-    for (const role of ["technician", "seller", "store_manager", "admin"] as const) {
+    for (const role of ["technician", "store_manager", "admin"] as const) {
       expect(patchAllowed(role), role).toBe(true);
       expect(createAllowed(role), role).toBe(true);
     }

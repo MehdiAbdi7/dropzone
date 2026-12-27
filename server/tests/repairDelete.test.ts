@@ -51,7 +51,7 @@ describe("DELETE /admin/repairs/:id", () => {
   });
 
   it("les rôles : vendeur et responsable commande 403, un anonyme 401", async () => {
-    for (const role of ["seller", "order_manager"] as const) {
+    for (const role of ["order_manager"] as const) {
       const { agent } = await loginAs(role, `${role}@test.dz`);
       expect((await agent.delete("/admin/repairs/1")).status).toBe(403);
     }

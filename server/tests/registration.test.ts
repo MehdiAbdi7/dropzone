@@ -174,7 +174,7 @@ describe("POST /auth/register/verify", () => {
 
   it("répond comme un code faux si le compte a été créé entre-temps par l'admin", async () => {
     const { id, code } = await started();
-    await createUser("seller", "sara@mail.com");
+    await createUser("store_manager", "sara@mail.com");
     expect((await verify(id, code)).status).toBe(400);
     expect(await accounts()).toBe(1);
   });

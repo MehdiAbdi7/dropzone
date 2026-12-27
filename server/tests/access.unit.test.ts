@@ -3,12 +3,12 @@ import { ACCESS_RULES, roleCanCall, ruleAllows, ruleFor } from "../src/middlewar
 
 // Les droits (refaits le 16/12 : quatre comptes), écrits en dur : toute modification de la table doit changer ce test aussi, donc passer par une
 // décision. La matrice, elle, vérifie que le middleware applique la table.
-type Role = "technician" | "seller" | "order_manager" | "store_manager";
+type Role = "technician" | "order_manager" | "store_manager";
 const openTo = (role: Role, key: string) => {
   const [method, path] = key.split(" ") as [string, string];
   return roleCanCall(role, method, path.replace(/:[^/]+/g, "1"));
 };
-const SELLER_WRITES = [
+const COUNTER_WRITES = [
   "POST /cash/open",
   "POST /cash/close",
   "POST /sales",
@@ -53,12 +53,11 @@ const TECHNICIAN_WRITES = [
   "DELETE /repairs/:id/parts/:lineId",
 ];
 // Le Magasin : le comptoir, plus la remise d'une réservation et la réouverture de la caisse.
-const STORE_WRITES = [...SELLER_WRITES, "POST /orders/:id/pickup", "POST /cash/reopen"];
+const STORE_WRITES = [...COUNTER_WRITES, "POST /orders/:id/pickup", "POST /cash/reopen"];
 const writesFor = (role: Role) => ACCESS_RULES.filter((rule) => rule.method !== "GET" && ruleAllows(rule, role)).map((rule) => `${rule.method} ${rule.path}`);
 
 describe("le contenu de la table", () => {
   it.each([
-    ["seller", SELLER_WRITES],
     ["order_manager", ORDER_WRITES],
     ["technician", TECHNICIAN_WRITES],
     ["store_manager", STORE_WRITES],
@@ -69,19 +68,19 @@ describe("le contenu de la table", () => {
   it.each(["PUT /cost-pin", "GET /accounts", "PUT /store/hours", "PUT /invoice-settings", "DELETE /orders/:id", "DELETE /products/:id", "GET /history", "GET /statistics", "GET /statistics/sales"])(
     "ne donne %s qu'au Gérant",
     (key) => {
-      for (const role of ["technician", "seller", "order_manager", "store_manager"] as const) expect(openTo(role, key), role).toBe(false);
+      for (const role of ["technician", "order_manager", "store_manager"] as const) expect(openTo(role, key), role).toBe(false);
     },
   );
 
   it.each(["/offline/versions", "/models", "/choices", "/trade-ins"])("ouvre GET %s à tout le personnel, pas à un client", (path) => {
     const rule = ACCESS_RULES.find((candidate) => candidate.method === "GET" && candidate.path === path)!;
-    for (const role of ["technician", "seller", "order_manager", "store_manager"] as const) expect(ruleAllows(rule, role), role).toBe(true);
+    for (const role of ["technician", "order_manager", "store_manager"] as const) expect(ruleAllows(rule, role), role).toBe(true);
     expect(ruleAllows(rule, "customer")).toBe(false);
   });
 
   it("laisse passer une couleur écrite en toutes lettres, pas un mot à la place d'un numéro", () => {
     expect(roleCanCall("technician", "GET", "/models/3/colors/Noir%20Titane")).toBe(true);
-    expect(roleCanCall("seller", "GET", "/orders/abc")).toBe(false);
+    expect(roleCanCall("store_manager", "GET", "/orders/abc")).toBe(false);
   });
 
   it("ne nomme jamais l'admin dans la table : il passe toujours", () => {
@@ -91,12 +90,12 @@ describe("le contenu de la table", () => {
 
 describe("les adresses", () => {
   it("distingue deux routes de même adresse selon la méthode", () => {
-    expect(roleCanCall("seller", "GET", "/orders/12")).toBe(true);
-    expect(roleCanCall("seller", "DELETE", "/orders/12")).toBe(false);
+    expect(roleCanCall("store_manager", "GET", "/orders/12")).toBe(true);
+    expect(roleCanCall("store_manager", "DELETE", "/orders/12")).toBe(false);
   });
 
   it("tolère une barre finale", () => {
-    expect(roleCanCall("seller", "POST", "/orders/12/invoice/")).toBe(true);
+    expect(roleCanCall("store_manager", "POST", "/orders/12/invoice/")).toBe(true);
   });
 
   it("reste fermée par défaut : une route absente de la table est pour l'admin", () => {
@@ -106,8 +105,8 @@ describe("les adresses", () => {
   });
 
   it("ne confond pas une adresse plus longue avec une adresse de la table", () => {
-    expect(roleCanCall("seller", "GET", "/orders/12/status")).toBe(false);
-    expect(roleCanCall("seller", "POST", "/sales/extra")).toBe(false);
+    expect(roleCanCall("store_manager", "GET", "/orders/12/status")).toBe(false);
+    expect(roleCanCall("store_manager", "POST", "/sales/extra")).toBe(false);
   });
 });
 
@@ -115,7 +114,7 @@ describe("les adresses", () => {
 describe("l'atelier", () => {
   it("les pièces et les réparations se lisent de tout le personnel", () => {
     for (const [method, path] of [["GET", "/repairs"], ["GET", "/repairs/3"], ["GET", "/parts"]] as const) {
-      for (const role of ["technician", "seller", "order_manager", "store_manager"] as const) {
+      for (const role of ["technician", "order_manager", "store_manager"] as const) {
         expect(roleCanCall(role, method, path), `${role} ${path}`).toBe(true);
       }
     }
@@ -123,7 +122,7 @@ describe("l'atelier", () => {
 
   it("le stock d'une pièce n'est qu'au Gérant", () => {
     for (const [method, path] of [["POST", "/parts"], ["PATCH", "/parts/3"], ["POST", "/parts/3/arrivals"], ["GET", "/parts/3/movements"]] as const) {
-      for (const role of ["technician", "seller", "order_manager", "store_manager"] as const) expect(roleCanCall(role, method, path), `${role} ${path}`).toBe(false);
+      for (const role of ["technician", "order_manager", "store_manager"] as const) expect(roleCanCall(role, method, path), `${role} ${path}`).toBe(false);
     }
   });
 });
@@ -135,13 +134,13 @@ describe("la casse et les segments littéraux", () => {
   it("la recherche de garantie est ouverte à la vente et au technicien, quelle que soit la casse ou la barre finale", () => {
     for (const path of ["/repairs/warranty", "/repairs/WARRANTY", "/repairs/Warranty/", "/repairs/warranty/"]) {
       expect(roleCanCall("technician", "GET", path), path).toBe(true);
-      expect(roleCanCall("seller", "GET", path), path).toBe(true);
+      expect(roleCanCall("store_manager", "GET", path), path).toBe(true);
       expect(roleCanCall("customer", "GET", path), path).toBe(false);
     }
   });
 
   it("créer une fiche est ouvert à l'atelier et au comptoir, pas à un client", () => {
-    for (const role of ["technician", "seller", "store_manager", "admin"] as const) expect(roleCanCall(role, "POST", "/repairs"), role).toBe(true);
+    for (const role of ["technician", "store_manager", "admin"] as const) expect(roleCanCall(role, "POST", "/repairs"), role).toBe(true);
     expect(roleCanCall("customer", "POST", "/repairs")).toBe(false);
   });
 
