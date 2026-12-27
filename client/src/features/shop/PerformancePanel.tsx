@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { pickedUsages, type PickedUsage, USAGE_TIERS, usageLines, usageShort, usageSlug } from "./usage";
 import { useUsagesQuery } from "./usageApi";
-import { type CardFps, fc27, findGpu, gameLines, LEVELS, type Resolution, RESOLUTIONS, taskLines, type Verdict, VERDICTS } from "./usageData";
+import { type CardFps, findGpu, gameLines, LEVELS, type Resolution, RESOLUTIONS, taskLines, type Verdict, VERDICTS } from "./usageData";
 
 // L'onglet « Performances » d'un PC (27/12, demande de Mehdi) : ce qu'il fait tourner se voit directement, sans fenêtre à
 // ouvrir. Pour les jeux, la résolution et les images par seconde de sa carte ; pour le reste, le niveau par tâche. Un usage à
@@ -68,11 +68,10 @@ function Games({ card }: { card: CardFps }) {
   );
 }
 
-// La carte, sa mémoire, ce qu'EA demande pour FC 27, puis les mesures des autres jeux.
+// La carte, sa mémoire, puis les mesures des jeux.
 function Gaming({ written, badge }: { written: string | null; badge: ReactNode }) {
   const gpu = findGpu(written);
   const card = gameLines(written);
-  const football = gpu ? fc27(gpu) : null;
   if (!written) return <p className="text-center text-sm text-ink-muted">Carte graphique non précisée.</p>;
   // La mémoire suit toujours le nom ; une carte intégrée prend la sienne sur la RAM.
   const vram = gpu ? (gpu.vram ? `${gpu.vram} Go de VRAM` : "mémoire partagée avec la RAM") : null;
@@ -85,13 +84,6 @@ function Gaming({ written, badge }: { written: string | null; badge: ReactNode }
           {vram ? <span className="text-ink-muted"> · {vram}</span> : null}
         </span>
       </p>
-      {football ? (
-        <p className="flex flex-wrap items-baseline justify-center gap-x-3 text-center">
-          <span className="text-sm font-semibold text-ink-muted">EA SPORTS FC 27</span>
-          <span className={`text-base font-bold ${football.says ? "" : "text-red-ink"}`}>{football.says ? `60 FPS en ${football.says}` : "Sous le minimum demandé"}</span>
-          <span className="text-xs text-ink-muted">selon EA</span>
-        </p>
-      ) : null}
       {card ? <Games card={card} /> : <p className="text-center text-xs text-ink-muted">Aucune mesure de jeux publiée pour cette carte.</p>}
     </>
   );
