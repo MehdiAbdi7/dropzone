@@ -13,10 +13,9 @@ import type { ProductKind, ProductStatus } from "@/types/api";
 import { usePalette } from "../usePalette";
 import ChoicePicker from "./ChoicePicker";
 import DealToggle from "./DealToggle";
-import DeviceSheet, { Row, type SheetItem } from "./DeviceSheet";
+import DeviceSheet, { type SheetItem } from "./DeviceSheet";
 import { type VariantDraft } from "./productDraft";
 import VariantArrivalDialog from "./VariantArrivalDialog";
-import { variantFacts } from "./variantFacts";
 import { labelChoices } from "./variantLabels";
 import VariantMediaPanel from "./VariantMediaPanel";
 import { marginPercent } from "./variantTabs";
@@ -112,11 +111,7 @@ export default function DeviceEditor({ variant, kind, giftOptions, modelColors, 
         ]}
         top={(open) => (
           <>
-            <div className="lot-top">
-              <span className="label mb-0">Couleur et stock</span>
-              <button type="button" className="lot-add" onClick={() => open("Couleur")}>Changer de couleur</button>
-            </div>
-            <fieldset disabled={locked} className="lot-shelf">
+            <fieldset disabled={locked} className="lot-solo">
               <div className="lot-color">
                 <span className="lot-photo">
                   {colorPhotos[color] ? <ProductImage offline src={colorPhotos[color]} alt="" sizes="160px" className="p-0" /> : swatch}
@@ -132,6 +127,7 @@ export default function DeviceEditor({ variant, kind, giftOptions, modelColors, 
                 </span>
               </div>
             </fieldset>
+            <button type="button" className="lot-add" onClick={() => open("Couleur")}>Changer de couleur</button>
             {/* Du neuf reçu à un autre prix d'achat (27/11) : le prix d'achat devient la moyenne. */}
             {canEdit && variant.id && productId && !refurbished ? (
               <>
@@ -152,16 +148,16 @@ export default function DeviceEditor({ variant, kind, giftOptions, modelColors, 
         )}
         underPrice={
           margin !== null && isVisible(revealKey) ? (
-            <p aria-live="polite" className="tone-note md:col-start-2" data-tone={margin < 0 ? "red" : "green"}>
+            <p aria-live="polite" className="tone-note" data-tone={margin < 0 ? "red" : "green"}>
               {margin < 0 ? "Vendu sous le prix d'achat" : "Marge"} : {margin} % ({formatPrice(Number(variant.price) - Number(variant.purchasePrice))})
             </p>
           ) : null
         }
         bottom={
-          <>
-            {variant.references.length > 0 ? (
-              <Row label={`Appareils (${variant.references.length})`}>
-                <ul className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+          variant.references.length > 0 || (variant.id && variant.reference) ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {variant.references.length > 0 ? (
+                <ul className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" aria-label={`Appareils en stock : ${variant.references.length}`}>
                   {variant.references.map((reference) => (
                     <li key={reference} className="flex items-center gap-1 rounded-md border border-line bg-surface pl-2 text-sm font-semibold">
                       {reference}
@@ -183,24 +179,13 @@ export default function DeviceEditor({ variant, kind, giftOptions, modelColors, 
                     </li>
                   ))}
                 </ul>
-              </Row>
-            ) : null}
-            {variant.id && variant.reference ? (
-              <Row label="Étiquettes">
-                <DocumentButtons docs={labelChoices([variant], productName)} />
-              </Row>
-            ) : null}
-          </>
+              ) : null}
+              {variant.id && variant.reference ? <DocumentButtons docs={labelChoices([variant], productName)} /> : null}
+            </div>
+          ) : null
         }
         aside={
           <>
-            <h3>Cette variante</h3>
-            <p className="text-sm text-ink-muted">{variantFacts(kind, variant)}</p>
-            <p className="border-t border-line pt-3 text-sm text-ink-muted">
-              <strong className="block text-base text-ink">{stock} en stock</strong>
-              {variant.reference || "Référence donnée à l'enregistrement"}
-            </p>
-            <div className="lot-site">
               <fieldset disabled={locked} className="grid min-w-0 gap-2">
                 <DealToggle on={variant.featured} onChange={(featured) => set({ featured })} />
                 <div role="group" aria-label="Statut" className="segmented">
@@ -217,7 +202,6 @@ export default function DeviceEditor({ variant, kind, giftOptions, modelColors, 
                   Retirer cette {CONDITION_LABELS[variant.condition] === CONDITION_LABELS.new ? "variante" : "occasion"}
                 </button>
               ) : null}
-            </div>
           </>
         }
       />

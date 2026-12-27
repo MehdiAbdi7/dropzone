@@ -143,9 +143,12 @@ export default function ProductForm({
   // Déjà fait quand on arrive depuis la carte d'un modèle ou la page d'un type (catégorie et modèle, ou type, remplis) ;
   // une fiche existante n'y repasse pas.
   const [started, setStarted] = useState(isEdit || Boolean(draft.categoryId && (draft.deviceModelId || draft.brandId)));
-  // À la création, le bouton retour de la barre du haut revient de la fiche au choix (ce qui est déjà rempli est gardé).
+  // Une question par écran (27/12) : la catégorie, puis le modèle (ou le type d'un accessoire).
+  const [asking, setAsking] = useState<"category" | "details">(draft.categoryId ? "details" : "category");
+  // À la création, le bouton retour de la barre du haut recule d'un écran (ce qui est déjà rempli est gardé).
   const backToChoice = useCallback(() => setStarted(false), []);
-  useAnnounceBackStep(!isEdit && started ? backToChoice : null);
+  const backToCategory = useCallback(() => setAsking("category"), []);
+  useAnnounceBackStep(isEdit ? null : started ? backToChoice : asking === "details" ? backToCategory : null);
   // La liste ouverte, Neuf scellé ou Occasion (24/11) : une fenêtre à part, qui reste ouverte derrière la fenêtre d'une
   // variante (on en ouvre une depuis la liste, on ferme, on revient à la liste).
   const [listOpen, setListOpen] = useState<"new" | "used" | "colors" | null>(
@@ -218,6 +221,8 @@ export default function ProductForm({
     set({
       categoryId: id,
       deviceModelId: device ? draft.deviceModelId : null,
+      // Le nom venu d'un modèle ne suit pas vers un accessoire.
+      name: !device && draft.name === models.find((model) => model.id === draft.deviceModelId)?.name ? "" : draft.name,
       // Les marques sont rangées par catégorie : en changer vide la marque.
       brandId: id === draft.categoryId ? draft.brandId : null,
       makerId: id === draft.categoryId ? draft.makerId : null,
@@ -232,10 +237,19 @@ export default function ProductForm({
     });
   }
 
+  // Vers la fiche. Créé depuis le Stock (20/12), la fenêtre de la première variante s'ouvre aussitôt (un appareil).
+  function start(device: boolean) {
+    setStarted(true);
+    if (part === "stock" && device) setLot({ condition: "new" });
+  }
+
   // Choisir « Galaxy S24 Ultra » choisit la marque dont le fabricant est « Samsung ».
   function chooseModel(model: DeviceModel) {
     const maker = brands.find((brand) => brand.makerName === model.brand);
-    set({ deviceModelId: model.id, name: draft.name || model.name, brandId: maker?.id ?? draft.brandId });
+    const brandId = maker?.id ?? draft.brandId;
+    set({ deviceModelId: model.id, name: draft.name || model.name, brandId });
+    // Choisir le modèle suffit ; on ne reste que s'il faut encore donner la marque.
+    if (!started && !isEdit && brandId !== null) start(true);
   }
 
   // Rien ne part tant qu'une pièce changée n'a pas son origine (pas de valeur par défaut), qu'une affaire importée
@@ -492,28 +506,37 @@ export default function ProductForm({
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       {variantOnly ? null : !started ? (
         <section className="space-y-4">
+          <h2 className="text-lg font-bold">
+            {asking === "category" ? "Quel type de produit ?" : isDevice ? "Quel modèle ?" : "Quel type d'accessoire ?"}
+          </h2>
           <CategoryFields
+            only={asking}
             draft={draft}
             categories={categories}
             brands={brands}
             makers={makers}
             kind={kind}
             isDevice={isDevice}
-            onChooseCategory={chooseCategory}
+            onChooseCategory={(id) => {
+              chooseCategory(id);
+              setAsking("details");
+            }}
             onChooseModel={chooseModel}
             set={set}
           />
-          <div className="flex justify-end">
-            <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={!choiceDone}
-              onClick={() => {
-                setStarted(true);
-                // Créé depuis le Stock (20/12) : la fenêtre de la première variante s'ouvre aussitôt (un appareil).
-                if (part === "stock" && isDevice) setLot({ condition: "new" });
-              }}
-            >
-              Continuer
-            </button>
-          </div>
+          {asking === "details" ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" className="btn btn-secondary" onClick={backToCategory}>
+                Changer de catégorie
+              </button>
+              {/* Un appareil avance en touchant son modèle ; le bouton reste pour le modèle déjà choisi et les accessoires. */}
+              {choiceDone ? (
+                <button type="button" className="btn btn-primary" onClick={() => start(isDevice)}>
+                  Continuer
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       ) : (
         <>

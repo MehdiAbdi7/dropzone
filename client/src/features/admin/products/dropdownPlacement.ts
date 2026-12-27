@@ -25,11 +25,8 @@ export function dropdownPlacement({ spaceBelow, spaceAbove }: { spaceBelow: numb
   return { direction: "down", maxHeight: Math.max(spaceBelow - MARGIN, MIN_HEIGHT) };
 }
 
-// Les pixels libres autour d'un champ : jusqu'au bord de sa fenêtre (`<dialog>`), ou de l'écran hors fenêtre.
+// Les pixels libres autour d'un champ, jusqu'aux bords de l'écran (dans une fenêtre, la liste ne flotte pas, voir ChoicePicker).
 export function spaceAround(field: HTMLElement): { spaceBelow: number; spaceAbove: number } {
   const box = field.getBoundingClientRect();
-  const frame = field.closest("dialog")?.getBoundingClientRect();
-  const top = Math.max(frame?.top ?? 0, 0);
-  const bottom = Math.min(frame?.bottom ?? window.innerHeight, window.innerHeight);
-  return { spaceBelow: bottom - box.bottom, spaceAbove: box.top - top };
+  return { spaceBelow: window.innerHeight - box.bottom, spaceAbove: box.top };
 }

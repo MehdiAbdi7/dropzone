@@ -1,13 +1,32 @@
 "use client";
 
 import { useState } from "react";
+import BrandLogo from "@/components/ui/BrandLogo";
 import BrandName from "@/components/ui/BrandName";
 import Field from "@/components/ui/Field";
+import ProductImage from "@/components/ui/ProductImage";
+import { useModelColorsQuery } from "@/features/admin/api/colorsApi";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
 import { useCreateModelMutation, useModelsQuery, type DeviceModel } from "@/features/admin/api/catalogApi";
 
 const MAX_SHOWN = 12;
+
+// La carte d'un modèle : sa photo (celle d'une de ses couleurs, quand le magasin l'a mise), son nom.
+function ModelCard({ model, selected, onChoose }: { model: DeviceModel; selected: boolean; onChoose: () => void }) {
+  const { data } = useModelColorsQuery(model.id);
+  const photo = data?.colors.find((color) => color.photoUrl)?.photoUrl;
+  return (
+    <button type="button" className="model-card" aria-pressed={selected} onClick={onChoose}>
+      <span className="model-card-photo">
+        {photo ? <ProductImage offline src={photo} alt="" sizes="140px" className="p-0" /> : <BrandLogo name={model.brand} size={32} />}
+      </span>
+      <span>
+        {model.name.startsWith(model.brand) ? model.name : `${model.brand} ${model.name}`}
+      </span>
+    </button>
+  );
+}
 
 // Le choix du modèle d'appareil : une recherche dans la liste complète (iPhone,
 // Galaxy, Pixel, MacBook…), filtrée par la sorte de la catégorie, et un ajout
@@ -16,10 +35,14 @@ export default function ModelPicker({
   kind,
   value,
   onChange,
+  browse = false,
 }: {
   kind: ProductKind;
   value: number | null;
   onChange: (model: DeviceModel) => void;
+  // « Nouveau produit » (27/12) : les modèles en cartes, les plus récents d'abord, triés par marque. Ailleurs (les pièces),
+  // la recherche seule, pour ne pas charger la fenêtre.
+  browse?: boolean;
 }) {
   const { data: models = [] } = useModelsQuery();
   const [createModel, { isLoading, error }] = useCreateModelMutation();
@@ -30,13 +53,19 @@ export default function ModelPicker({
   // L'année de sortie, obligatoire : elle range le modèle dans la Boutique.
   const [year, setYear] = useState("");
   const yearOk = /^\d{4}$/.test(year);
+  const [maker, setMaker] = useState<string | null>(null);
 
   const ofKind = models.filter((model) => model.kind === kind);
   const selected = models.find((model) => model.id === value);
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = ofKind.filter((model) =>
-    words.every((word) => `${model.brand} ${model.name}`.toLowerCase().includes(word)),
+  const found = ofKind.filter(
+    (model) => (maker === null || model.brand === maker) && words.every((word) => `${model.brand} ${model.name}`.toLowerCase().includes(word)),
   );
+  const matches = browse ? [...found].sort((a, b) => (b.releaseYear ?? 0) - (a.releaseYear ?? 0)) : found;
+  const choose = (model: DeviceModel) => {
+    onChange(model);
+    setSearch("");
+  };
 
   async function add() {
     try {
@@ -71,35 +100,37 @@ export default function ModelPicker({
           onChange={(event) => setSearch(event.target.value)}
         />
       </Field>
-      {/* Rien tant qu'on ne tape pas (06/11) : la liste complète chargeait la fenêtre. */}
-      {words.length > 0 ? (
-        <div className="rounded-lg border border-line p-2">
-          <div className="flex flex-wrap gap-2">
-            {matches.slice(0, MAX_SHOWN).map((model) => (
-              <button
-                key={model.id}
-                type="button"
-                className="chip"
-                aria-pressed={model.id === value}
-                onClick={() => {
-                  onChange(model);
-                  setSearch("");
-                }}
-              >
-                <BrandName name={model.brand} /> {model.name}
+      {browse ? (
+        <>
+          <div role="group" aria-label="Marque" className="flex flex-wrap gap-2">
+            {[null, ...new Set(ofKind.map((model) => model.brand))].map((name) => (
+              <button key={name ?? "toutes"} type="button" className="chip" aria-pressed={maker === name} onClick={() => setMaker(name)}>
+                {name ? <BrandName name={name} /> : "Toutes"}
               </button>
             ))}
           </div>
-          {matches.length > MAX_SHOWN ? (
-            <p className="mt-2 text-xs text-ink-muted">
-              {matches.length - MAX_SHOWN} autres modèles : précisez la recherche.
-            </p>
-          ) : null}
-          {matches.length === 0 ? <p className="text-sm text-ink-muted">Aucun modèle trouvé.</p> : null}
+          <div className="model-cards">
+            {matches.slice(0, MAX_SHOWN).map((model) => (
+              <ModelCard key={model.id} model={model} selected={model.id === value} onChoose={() => choose(model)} />
+            ))}
+          </div>
+        </>
+      ) : words.length > 0 ? (
+        /* Rien tant qu'on ne tape pas (06/11) : la liste complète chargeait la fenêtre. */
+        <div className="flex flex-wrap gap-2 rounded-lg border border-line p-2">
+          {matches.slice(0, MAX_SHOWN).map((model) => (
+            <button key={model.id} type="button" className="chip" aria-pressed={model.id === value} onClick={() => choose(model)}>
+              <BrandName name={model.brand} /> {model.name}
+            </button>
+          ))}
         </div>
       ) : (
         <p className="text-xs text-ink-muted">{ofKind.length} modèles : tapez quelques lettres pour les trouver.</p>
       )}
+      {(browse || words.length > 0) && matches.length > MAX_SHOWN ? (
+        <p className="text-xs text-ink-muted">{matches.length - MAX_SHOWN} autres modèles : précisez la recherche.</p>
+      ) : null}
+      {(browse || words.length > 0) && matches.length === 0 ? <p className="text-sm text-ink-muted">Aucun modèle trouvé.</p> : null}
 
       {adding ? (
         <div className="grid gap-3 rounded-lg border border-line p-3 sm:grid-cols-[1fr_2fr_7rem_auto] sm:items-end">

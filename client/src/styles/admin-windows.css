@@ -482,11 +482,11 @@ dialog.window {
 
 /* Ajouter au stock (27/12), comme la maquette : le formulaire à gauche, ce qui sera créé à droite. */
 @layer components {
-  .window[data-size="lg"]:has(.lot) {
+  .window[data-size="lg"]:has(.lot, .lot-sheet) {
     width: min(70rem, calc(100vw - 2rem));
   }
   @media (max-width: 639px) {
-    .window[data-size="lg"]:has(.lot) {
+    .window[data-size="lg"]:has(.lot, .lot-sheet) {
       width: 100%;
     }
   }
@@ -636,25 +636,6 @@ dialog.window {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.45rem;
-  }
-  .lot-pick {
-    display: flex;
-    width: 100%;
-    min-height: 2.75rem;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    border: 1px solid var(--color-line);
-    border-radius: 0.8rem;
-    background: var(--color-surface);
-    padding: 0.3rem 0.85rem;
-    text-align: left;
-    font-size: 0.92rem;
-    font-weight: 600;
-  }
-  .lot-pick[data-empty] {
-    color: var(--color-ink-muted);
-    font-weight: 500;
   }
   .lot-tiles {
     display: grid;
@@ -870,6 +851,41 @@ dialog.window {
       font-size: 0.8rem;
     }
   }
+  /* « Nouveau produit » : les modèles en cartes. */
+  .model-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.5rem;
+  }
+  .model-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    padding: 0.5rem;
+    text-align: center;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .model-card:hover,
+  .model-card[aria-pressed="true"] {
+    border-color: var(--color-blue);
+  }
+  .model-card-photo {
+    position: relative;
+    display: grid;
+    width: 100%;
+    height: 4.5rem;
+    place-items: center;
+  }
+  .model-card-photo img {
+    object-fit: contain;
+  }
   /* Le violet est réservé à « Bonne affaire ». */
   .deal-toggle {
     display: flex;
@@ -898,6 +914,173 @@ dialog.window {
   .deal-toggle[aria-pressed="true"] :is(.deal-toggle-mark, .text-ink-muted) {
     border-color: #fff;
     color: #fff;
+  }
+  /* La fiche d'une variante (27/12) : à gauche le produit (couleur, stock, prix, boutique), à droite des cartes titrées. */
+  .lot-sheet {
+    display: grid;
+    min-width: 0;
+    gap: 0.9rem;
+  }
+  .lot-side,
+  .lot-cards {
+    min-width: 0;
+  }
+  .lot-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .lot-card {
+    break-inside: avoid;
+    margin-bottom: 0.75rem;
+  }
+  .lot-card {
+    min-width: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 1.125rem;
+    background: color-mix(in srgb, var(--color-surface-2) 55%, var(--color-surface));
+    padding: 0.75rem;
+  }
+  .lot-card > h3 {
+    margin-bottom: 0.5rem;
+    color: var(--color-blue-ink);
+    font-size: 0.92rem;
+    font-weight: 800;
+  }
+  .lot-side .lot-prices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Les couleurs en liste, à toutes les tailles. */
+  .lot-sheet .lot-shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 1.125rem;
+  }
+  .lot-sheet .lot-color {
+    flex-direction: row;
+    gap: 0.5rem;
+    border: 0;
+    border-radius: 0;
+    padding: 0.2rem 0.4rem 0.2rem 0.6rem;
+  }
+  .lot-sheet .lot-color + .lot-color {
+    border-top: 1px solid var(--color-line);
+  }
+  .lot-sheet .lot-photo {
+    width: 2.5rem;
+    height: 3rem;
+    flex: none;
+  }
+  .lot-sheet .lot-photo .lot-swatch {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .lot-sheet .lot-name {
+    min-width: 0;
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 0.9rem;
+  }
+  .lot-sheet .lot-stepper {
+    width: 7.4rem;
+    flex: none;
+  }
+  /* La couleur d'une variante qu'on modifie : la photo en grand, son nom et le stock dessous. */
+  .lot-sheet .lot-solo {
+    min-width: 0;
+  }
+  .lot-sheet .lot-solo > .lot-color {
+    flex-direction: column;
+    gap: 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1.125rem;
+    padding: 0.6rem;
+  }
+  .lot-sheet .lot-solo .lot-photo {
+    width: 100%;
+    height: 8rem;
+  }
+  .lot-sheet .lot-solo .lot-name {
+    flex: none;
+    font-size: 1rem;
+  }
+  .lot-sheet .lot-solo .lot-stepper {
+    width: 100%;
+  }
+  @media (min-width: 768px) {
+    .lot-sheet {
+      grid-template-columns: 17rem minmax(0, 1fr);
+      align-items: start;
+    }
+    .lot-cards {
+      columns: 2;
+      column-gap: 0.75rem;
+    }
+  }
+  /* Sur ordinateur, la fiche tient sans défiler (27/12, demande de Mehdi) : le titre et « Neuf ou occasion » sur une ligne,
+     et sur un écran peu haut tout un peu plus serré. */
+  @media (min-width: 1024px) {
+    .window:has(.lot-sheet) > .window-head {
+      position: relative;
+      padding-block: 0.8rem 0.6rem;
+    }
+    .window:has(.lot-sheet) > .window-head > div + div {
+      position: absolute;
+      top: 50%;
+      right: 5rem;
+      margin: 0;
+      translate: 0 -50%;
+    }
+  }
+  @media (max-width: 767px) {
+    .lot-sheet .lot-solo > .lot-color {
+      flex-direction: row;
+    }
+    .lot-sheet .lot-solo .lot-photo {
+      width: 3rem;
+      height: 3.5rem;
+    }
+    .lot-sheet .lot-solo .lot-stepper {
+      width: 7rem;
+      grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem;
+    }
+    .lot-sheet .lot-side .lot-prices {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 768px) and (max-height: 700px) {
+    .lot-sheet .lot-shelf .lot-photo {
+      height: 2.25rem;
+    }
+    .lot-sheet .lot-solo .lot-photo {
+      height: 3.5rem;
+    }
+    .lot-side {
+      gap: 0.35rem;
+    }
+  }
+  @media (min-width: 768px) and (max-height: 830px) {
+    .lot-sheet .lot-solo .lot-photo {
+      height: 5rem;
+    }
+    .lot-card {
+      padding: 0.6rem;
+    }
+    .lot-sheet .lot-tile {
+      min-height: 2.6rem;
+      padding-block: 0.15rem;
+    }
+    .lot-sheet .lot-tile > span {
+      -webkit-line-clamp: 1;
+    }
+    .lot-sheet .lot-money {
+      min-height: 2.5rem;
+    }
+    .lot-sheet .deal-toggle {
+      padding-block: 0.35rem;
+    }
   }
 }
 
