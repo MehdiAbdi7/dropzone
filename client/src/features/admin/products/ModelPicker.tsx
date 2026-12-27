@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import BrandName from "@/components/ui/BrandName";
 import Field from "@/components/ui/Field";
 import ProductImage from "@/components/ui/ProductImage";
 import { errorMessage } from "@/lib/errors";
+import { useAnnounceBackStep } from "../BackStepContext";
 import type { ProductKind } from "@/types/api";
 import { useCreateModelMutation, useModelsQuery, type DeviceModel } from "@/features/admin/api/catalogApi";
 import BrandField from "./BrandField";
@@ -34,6 +35,7 @@ export default function ModelPicker({
   value,
   onChange,
   browse = false,
+  onBack,
 }: {
   kind: ProductKind;
   value: number | null;
@@ -41,6 +43,8 @@ export default function ModelPicker({
   // « Nouveau produit » (27/12) : les modèles en cartes, les plus récents d'abord, triés par marque. Ailleurs (les pièces),
   // la recherche seule, pour ne pas charger la fenêtre.
   browse?: boolean;
+  // En cartes : l'écran d'avant la marque, pour le bouton retour de la barre du haut.
+  onBack?: () => void;
 }) {
   const { data: models = [] } = useModelsQuery();
   const [createModel, { isLoading, error }] = useCreateModelMutation();
@@ -53,6 +57,16 @@ export default function ModelPicker({
   const [year, setYear] = useState("");
   const yearOk = /^\d{4}$/.test(year);
   const [maker, setMaker] = useState<string | null>(null);
+  // Après la marque, la série (27/12, demande de Mehdi) : tous les modèles d'un coup, c'était trop.
+  const [series, setSeries] = useState<string | null>(null);
+  const toSeries = useCallback(() => setSeries(null), []);
+  const toBrands = useCallback(() => setMaker(null), []);
+  // Un seul annonceur : le retour recule d'un écran (modèles, séries, marques, puis l'écran d'avant).
+  useAnnounceBackStep(browse ? (series ? toSeries : maker ? toBrands : (onBack ?? null)) : null);
+  const chooseMaker = (name: string) => {
+    setMaker(maker === name ? null : name);
+    setSeries(null);
+  };
 
   const ofKind = models.filter((model) => model.kind === kind);
   const selected = models.find((model) => model.id === value);
@@ -60,8 +74,11 @@ export default function ModelPicker({
   const found = ofKind.filter(
     (model) => (maker === null || model.brand === maker) && words.every((word) => `${model.brand} ${model.name}`.toLowerCase().includes(word)),
   );
-  // En cartes : les modèles n'apparaissent qu'avec une marque touchée ou une recherche, alors tous, rangés par série.
+  // En cartes : marque, puis série, puis ses modèles. Une recherche va droit aux modèles, comme une marque sans séries.
   const listing = browse && (maker !== null || words.length > 0);
+  const groups = listing ? bySeries(found) : [];
+  const pickSeries = words.length === 0 && groups.length > 1 && !groups.some((group) => group.name === series);
+  const shown = words.length === 0 && series && !pickSeries ? groups.filter((group) => group.name === series) : groups;
   const brands = [...new Set(ofKind.map((model) => model.brand))];
   // Le formulaire d'ajout s'ouvre sur la marque qu'on regardait, ou sur « Nouvelle marque ».
   const openAdd = (name: string, typing: boolean) => {
@@ -89,8 +106,8 @@ export default function ModelPicker({
   }
 
   return (
-    <div className="space-y-3">
-      {selected ? (
+    <div className="flex flex-col gap-3">
+      {selected && !browse ? (
         <p className="text-sm">
           Modèle choisi :{" "}
           <strong>
@@ -112,7 +129,7 @@ export default function ModelPicker({
         <>
           <div role="group" aria-label="Marque" className="flex flex-wrap gap-2">
             {brands.map((name) => (
-              <button key={name} type="button" className="chip" aria-pressed={maker === name} onClick={() => setMaker(maker === name ? null : name)}>
+              <button key={name} type="button" className="chip" aria-pressed={maker === name} onClick={() => chooseMaker(name)}>
                 <BrandName name={name} />
               </button>
             ))}
@@ -124,19 +141,46 @@ export default function ModelPicker({
           <button type="button" className="chip add-new self-start" onClick={() => openAdd(maker ?? "", brands.length === 0)}>
             + Nouveau modèle
           </button>
-          {listing ? (
-            bySeries(found).map((group) => (
-              <section key={group.name} className="space-y-2">
-                <h3 className="text-sm font-bold text-blue-ink">
-                  {group.name} <span className="font-medium text-ink-muted">· {group.models.length}</span>
-                </h3>
-                <div className="model-cards">
-                  {group.models.map((model) => (
-                    <ModelCard key={model.id} model={model} selected={model.id === value} onChoose={() => choose(model)} />
-                  ))}
-                </div>
-              </section>
-            ))
+          {listing && pickSeries ? (
+            <section className="space-y-2">
+              <h3 className="text-sm font-bold text-blue-ink">Quelle série ?</h3>
+              <div className="model-cards">
+                {groups.map((group) => {
+                  const photo = group.models.find((model) => model.image)?.image;
+                  return (
+                    <button key={group.name} type="button" className="model-card" onClick={() => setSeries(group.name)}>
+                      <span className="model-card-photo">
+                        {photo ? <ProductImage offline src={photo} alt="" sizes="140px" className="p-0" /> : <BrandLogo name={group.models[0].brand} size={32} />}
+                      </span>
+                      <span>{group.name}</span>
+                      <span className="text-xs font-medium text-ink-muted">
+                        {group.models.length} modèle{group.models.length > 1 ? "s" : ""}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : listing ? (
+            <>
+              {series && words.length === 0 && groups.length > 1 ? (
+                <button type="button" className="chip self-start" onClick={toSeries}>
+                  ← Toutes les séries
+                </button>
+              ) : null}
+              {shown.map((group) => (
+                <section key={group.name} className="space-y-2">
+                  <h3 className="text-sm font-bold text-blue-ink">
+                    {group.name} <span className="font-medium text-ink-muted">· {group.models.length}</span>
+                  </h3>
+                  <div className="model-cards">
+                    {group.models.map((model) => (
+                      <ModelCard key={model.id} model={model} selected={model.id === value} onChoose={() => choose(model)} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </>
           ) : (
             <p className="text-sm text-ink-muted">Touche une marque pour voir ses modèles, ou tape son nom dans la recherche.</p>
           )}

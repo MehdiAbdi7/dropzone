@@ -116,6 +116,8 @@ export default function NewOrderAlert() {
             aria-label="Notifications"
             className="fixed inset-x-3 top-[4.5rem] z-50 overflow-hidden rounded-2xl border border-blue bg-surface shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-3 sm:w-96"
           >
+            {/* Le tube allumé des fenêtres (27/12, demande de Mehdi). */}
+            <span aria-hidden="true" className="neon-tube window-tube [--glow:var(--color-blue)]" />
             <div className="flex items-center justify-between gap-2 border-b border-line py-2 pr-2 pl-4">
               <p className="admin-title font-display text-base font-bold">Notifications</p>
               <button type="button" className="icon-btn" aria-label="Fermer les notifications" onClick={() => setOpen(false)}>

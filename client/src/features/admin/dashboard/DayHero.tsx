@@ -127,7 +127,7 @@ export default function DayHero({
         </Link>
       </div>
 
-      <div>
+      <div className="day-total">
         <h2 id={`${id}-titre`} className="text-base">
           {config.label} aujourd&apos;hui
         </h2>

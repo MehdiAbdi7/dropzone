@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { CashIcon, ReturnIcon } from "@/components/ui/icons";
+import { CashIcon, ListIcon, ReturnIcon } from "@/components/ui/icons";
 import { useDeliverySummaryQuery, type DeliverySummary } from "@/features/admin/api/deliveriesApi";
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import PendingList from "@/features/admin/PendingList";
@@ -15,6 +15,7 @@ import { HeadButton, PageActions } from "@/features/admin/PageSlots";
 import EditDialog from "@/features/admin/products/EditDialog";
 import EmptyState from "@/features/admin/ui/EmptyState";
 import StatTile from "@/features/admin/ui/StatTile";
+import SessionLists from "@/features/admin/sales/SessionLists";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 
@@ -52,14 +53,14 @@ function Deliveries() {
   const total = (fresh.data?.pagination.total ?? 0) + (ongoing.data?.pagination.total ?? 0);
   const { data: summary } = useDeliverySummaryQuery();
   const [moneyOpen, setMoneyOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
 
   return (
     <div className="space-y-4">
-      {summary ? (
-        <PageActions>
-          <HeadButton icon={CashIcon} label="Argent arrivé" onClick={() => setMoneyOpen(true)} />
-        </PageActions>
-      ) : null}
+      <PageActions>
+        <HeadButton icon={ListIcon} label="Liste des livraisons" onClick={() => setListOpen(true)} />
+        {summary ? <HeadButton icon={CashIcon} label="Argent arrivé" onClick={() => setMoneyOpen(true)} /> : null}
+      </PageActions>
 
       <PendingList scope="delivery" />
       <OrdersToolbar filter={filter} onChange={setFilter} searchLabel="Chercher une livraison" />
@@ -81,6 +82,9 @@ function Deliveries() {
 
       <EditDialog open={moneyOpen} title="Argent arrivé" size="md" onClose={() => setMoneyOpen(false)}>
         {summary ? <MoneyIn summary={summary} /> : null}
+      </EditDialog>
+      <EditDialog open={listOpen} title="Liste des livraisons" size="md" onClose={() => setListOpen(false)}>
+        <SessionLists scope="delivery" type="delivery" />
       </EditDialog>
       <OrderWindow id={orderWindow.id} onClose={orderWindow.close} />
     </div>

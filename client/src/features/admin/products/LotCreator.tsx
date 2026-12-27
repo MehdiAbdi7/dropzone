@@ -42,10 +42,14 @@ export default function LotCreator({ kind, condition, modelColors, colorPhotos =
 
   const set = (patch: Partial<VariantDraft>) => setTemplate((current) => ({ ...current, ...patch }));
   const hasColor = OPTION_FIELDS[kind].some((field) => field.group === "color");
-  const colors = hasColor ? [...new Set([...modelColors, ...(color ? [color] : []), ...extra])] : [""];
-  const total = lotTotal(counts);
-  const problems = lotProblems(template, counts, kind);
-  const made = lotVariants(template, counts);
+  const named = hasColor ? [...new Set([...modelColors, ...(color ? [color] : []), ...extra])] : [];
+  // Sans couleur connue, une seule ligne « Appareils » : on peut quand même mettre un nombre.
+  const colors = named.length > 0 ? named : [""];
+  // Seules les lignes affichées comptent : un nombre mis avant d'ajouter une couleur ne crée pas un appareil caché.
+  const shownCounts = Object.fromEntries(colors.map((name) => [name, counts[name] ?? 0]));
+  const total = lotTotal(shownCounts);
+  const problems = lotProblems(template, shownCounts, kind);
+  const made = lotVariants(template, shownCounts);
   const digits = (value: string) => value.replace(/\D/g, "");
   const colorCount = (name: string) => counts[name] ?? 0;
   const setCount = (name: string, value: number) => setCounts((current) => ({ ...current, [name]: Math.max(0, Math.min(value, 999)) }));
