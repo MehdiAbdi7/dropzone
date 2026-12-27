@@ -880,11 +880,17 @@ dialog.window {
     position: relative;
     display: grid;
     width: 100%;
-    height: 4.5rem;
+    height: 6rem;
     place-items: center;
   }
   .model-card-photo img {
     object-fit: contain;
+  }
+  /* Créer ce qui manque (marque, modèle) : un « + » à côté des autres, en pointillés bleus. */
+  .add-new:not([aria-pressed="true"]) {
+    border-style: dashed;
+    border-color: var(--color-blue);
+    color: var(--color-blue-ink);
   }
   /* Le violet est réservé à « Bonne affaire ». */
   .deal-toggle {

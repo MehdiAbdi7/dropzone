@@ -79,6 +79,7 @@ export default function ProductForm({
   initialLot,
   variantOnly = false,
   onDone,
+  onExisting,
   part,
   trail,
 }: {
@@ -98,6 +99,8 @@ export default function ProductForm({
   // `onDone` : la fenêtre s'est fermée (annulée ou enregistrée), la page Produits reprend la main.
   variantOnly?: boolean;
   onDone?: () => void;
+  // Le modèle choisi à la création a déjà sa fiche : la page y ajoute au lieu d'en créer une deuxième.
+  onExisting?: (productId: number) => void;
   // Le côté de la fiche montré (20/12) : « vitrine » (photos, nom, description, caractéristiques, couleurs) ou « stock »
   // (les variantes : création depuis l'onglet Stock). Sans lui, tout.
   part?: "vitrine" | "stock";
@@ -157,9 +160,13 @@ export default function ProductForm({
   const showVitrine = part !== "stock";
   const showStock = part !== "vitrine";
   // Des appareils : la fenêtre « Ajouter au stock » (27/12), qui crée une variante par couleur comptée.
-  const [lot, setLot] = useState<{ condition: "new" | "refurbished"; color?: string } | null>(initialLot ? { condition: initialLot } : null);
+  const [lot, setLot] = useState<{ condition: "new" | "refurbished"; color?: string } | null>(
+    initialLot ? { condition: initialLot } : !productId && initial.deviceModelId && initial.brandId ? { condition: "new" } : null,
+  );
   // Les appareils qu'on vient d'ajouter : leurs étiquettes à imprimer tout de suite.
   const [added, setAdded] = useState<VariantDraft[] | null>(null);
+  // Le produit qu'on vient de créer : une fois les étiquettes vues, on le montre dans le stock.
+  const [created, setCreated] = useState<{ name: string; href: string } | null>(null);
   const [fetchProduct] = useLazyAdminProductQuery();
   // Seule, la fenêtre de la variante (ou de l'ajout) rend la main dès qu'elle se ferme.
   useEffect(() => {
@@ -237,19 +244,26 @@ export default function ProductForm({
     });
   }
 
-  // Vers la fiche. Créé depuis le Stock (20/12), la fenêtre de la première variante s'ouvre aussitôt (un appareil).
-  function start(device: boolean) {
-    setStarted(true);
-    if (part === "stock" && device) setLot({ condition: "new" });
+  // Choisir « Galaxy S24 Ultra » choisit la marque dont le fabricant est « Samsung », puis ouvre la fenêtre d'ajout.
+  function chooseModel(model: DeviceModel) {
+    // Pas seulement « pas encore commencé » : une saisie retrouvée l'est déjà, et le clic n'ouvrait plus rien.
+    const creating = !isEdit && (!started || isDevice);
+    if (creating && model.productId && onExisting) {
+      onExisting(model.productId);
+      return;
+    }
+    const maker = brands.find((brand) => brand.makerName === model.brand);
+    // Un nom venu de l'ancien modèle suit le nouveau ; un nom écrit à la main reste.
+    const previous = models.find((item) => item.id === draft.deviceModelId)?.name;
+    set({ deviceModelId: model.id, name: !draft.name || draft.name === previous ? model.name : draft.name, brandId: maker?.id ?? null });
+    // Sans marque dans la boutique, on la demande d'abord : « Continuer » ouvre alors la fenêtre.
+    if (creating && maker) setLot({ condition: "new" });
   }
 
-  // Choisir « Galaxy S24 Ultra » choisit la marque dont le fabricant est « Samsung ».
-  function chooseModel(model: DeviceModel) {
-    const maker = brands.find((brand) => brand.makerName === model.brand);
-    const brandId = maker?.id ?? draft.brandId;
-    set({ deviceModelId: model.id, name: draft.name || model.name, brandId });
-    // Choisir le modèle suffit ; on ne reste que s'il faut encore donner la marque.
-    if (!started && !isEdit && brandId !== null) start(true);
+  // La fenêtre d'ajout se ferme sans rien créer. Venu avec un modèle (Vitrine), on y retourne.
+  function closeLot() {
+    setLot(null);
+    if (!productId && !variantOnly && initial.deviceModelId) router.back();
   }
 
   // Rien ne part tant qu'une pièce changée n'a pas son origine (pas de valeur par défaut), qu'une affaire importée
@@ -413,8 +427,22 @@ export default function ProductForm({
     const kept = draft.variants.filter((variant) => variant.id !== undefined || variant.price !== "");
     const next = { ...draft, variants: [...kept, ...made] };
     if (!productId) {
-      setDraft(next);
-      setLot(null);
+      try {
+        const { id } = await createProduct(bodyFromDraft(next)).unwrap();
+        const href = `/admin/produits?q=${encodeURIComponent(next.name)}&detail=${id}`;
+        try {
+          const stored = draftFromProduct(await fetchProduct(id).unwrap());
+          setCreated({ name: next.name, href });
+          setAdded(stored.variants);
+          setLot(null);
+        } catch {
+          // Créé mais pas relu (réseau coupé) : les étiquettes restent dans chaque variante.
+          if (draftKey) discardDraft(draftKey);
+          router.push(href);
+        }
+      } catch {
+        // L'erreur de l'API s'affiche dans la fenêtre (createState.error).
+      }
       return;
     }
     setSendError(null);
@@ -502,9 +530,13 @@ export default function ProductForm({
     />
   );
 
+  // À la création d'un appareil, le choix reste à l'écran et la fenêtre d'ajout s'ouvre par-dessus.
+  const choosing = !isEdit && (!started || isDevice);
+  const lotError = (productId ? updateState.error : createState.error) as { data?: { error?: { message?: string } } } | undefined;
+
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
-      {variantOnly ? null : !started ? (
+      {variantOnly ? null : choosing ? (
         <section className="space-y-4">
           <h2 className="text-lg font-bold">
             {asking === "category" ? "Quel type de produit ?" : isDevice ? "Quel modèle ?" : "Quel type d'accessoire ?"}
@@ -531,7 +563,7 @@ export default function ProductForm({
               </button>
               {/* Un appareil avance en touchant son modèle ; le bouton reste pour le modèle déjà choisi et les accessoires. */}
               {choiceDone ? (
-                <button type="button" className="btn btn-primary" onClick={() => start(isDevice)}>
+                <button type="button" className="btn btn-primary" onClick={() => (isDevice ? setLot({ condition: "new" }) : setStarted(true))}>
                   Continuer
                 </button>
               ) : null}
@@ -708,16 +740,28 @@ export default function ProductForm({
           colorPhotos={colorPhotos}
           giftOptions={giftOptions}
           productName={draft.name || modelName || "Nouvel appareil"}
-          isSaving={updateState.isLoading}
-          error={updateState.error ? ((updateState.error as { data?: { error?: { message?: string } } }).data?.error?.message ?? "L'enregistrement a échoué") : null}
-          onClose={() => setLot(null)}
+          isSaving={productId ? updateState.isLoading : createState.isLoading}
+          error={lotError ? (lotError.data?.error?.message ?? "L'enregistrement a échoué") : null}
+          onClose={closeLot}
           onCreate={addLot}
         />
       ) : null}
 
       {added ? (
-        <EditDialog done="Terminé" open title={`${added.reduce((sum, variant) => sum + variant.references.length, 0)} appareils au stock`} size="md" onClose={() => setAdded(null)}>
-          <DocumentButtons docs={labelChoices(added, draft.name)} />
+        <EditDialog
+          done="Terminé"
+          open
+          title={added.reduce((sum, variant) => sum + variant.references.length, 0) > 1 ? `${added.reduce((sum, variant) => sum + variant.references.length, 0)} appareils au stock` : "1 appareil au stock"}
+          size="md"
+          onClose={() => {
+            setAdded(null);
+            if (!created) return;
+            // La saisie ne s'efface qu'en partant : avant, la page derrière les étiquettes revenait à une question vide.
+            if (draftKey) discardDraft(draftKey);
+            router.push(created.href);
+          }}
+        >
+          <DocumentButtons docs={labelChoices(added, created?.name ?? draft.name)} />
         </EditDialog>
       ) : null}
 
@@ -870,12 +914,12 @@ export default function ProductForm({
       </EditDialog>
 
       {/* Création : un seul envoi, en bas. Un appareil existant s'enregistre dans chaque fenêtre, un accessoire ici. */}
-      {draftKey && draft !== initial && draft.name ? (
+      {draftKey && !choosing && draft !== initial && draft.name ? (
         <button type="button" className="btn btn-secondary btn-small" onClick={() => discardDraft(draftKey)}>
           Tout effacer
         </button>
       ) : null}
-      {started && ((!isEdit && !accessory) || (isEdit && accessory && (dirty || sendError || error))) ? (
+      {started && !choosing && ((!isEdit && !accessory) || (isEdit && accessory && (dirty || sendError || error))) ? (
         <SaveBar
           missingOrigins={missingOrigins}
           missingBoxes={missingBoxes}

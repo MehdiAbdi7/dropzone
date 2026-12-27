@@ -30,11 +30,16 @@ export async function listModels(query: ModelListQuery) {
       colors: true,
       // Le formulaire d'un accessoire coche une série entière d'un coup (05/12).
       series: { select: { id: true, name: true, brandId: true, brand: { select: { categoryId: true } } } },
+      // La photo du modèle est la photo principale de sa fiche, comme dans la Boutique (27/12).
+      products: { orderBy: { id: "asc" }, select: { id: true, images: { orderBy: { position: "asc" }, take: 1, select: { url: true } } } },
       _count: { select: { products: true, compatibleProducts: true } },
     },
   });
-  return models.map(({ _count, series, ...model }) => ({
+  return models.map(({ _count, series, products, ...model }) => ({
     ...model,
+    image: products.find((product) => product.images.length > 0)?.images[0]?.url ?? null,
+    // Un modèle n'a qu'une fiche : « Nouveau produit » ajoute dedans au lieu d'en créer une refusée.
+    productId: products[0]?.id ?? null,
     series: series?.name ?? null,
     // Où il est rangé, et s'il a sa fiche (26/12) : la page Produits liste ceux qui ne l'ont pas encore.
     seriesId: series?.id ?? null,
@@ -45,8 +50,18 @@ export async function listModels(query: ModelListQuery) {
   }));
 }
 
+// La marque relie un modèle aux autres et à la marque de la boutique par son texte exact : « apple » reprend « Apple ».
+async function knownSpelling(brand: string) {
+  const same = { equals: escapeLike(brand), mode: "insensitive" as const };
+  const shop = await prisma.brand.findFirst({ where: { makerName: same }, select: { makerName: true } });
+  if (shop?.makerName) return shop.makerName;
+  const model = await prisma.deviceModel.findFirst({ where: { brand: same }, select: { brand: true } });
+  return model?.brand ?? brand;
+}
+
 // Le couple (marque, nom) est unique : un doublon donne P2002 → 409.
-export async function createModel({ brand, name, kind, releaseYear }: ModelBody) {
+export async function createModel({ name, kind, releaseYear, ...body }: ModelBody) {
+  const brand = await knownSpelling(body.brand);
   return prisma.deviceModel.create({
     data: { brand, name, kind, releaseYear, slug: modelSlug(brand, name) },
   });

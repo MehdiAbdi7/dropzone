@@ -10,6 +10,7 @@ import SearchField from "@/features/admin/ui/SearchField";
 import { errorMessage } from "@/lib/errors";
 import type { ProductKind } from "@/types/api";
 import { CanEdit, OwnerOnly, useCanEdit } from "@/features/admin/ReadOnly";
+import BrandField from "../products/BrandField";
 
 // ---------- Les modèles d'appareils ----------
 
@@ -51,6 +52,7 @@ export default function ModelsSection() {
   const [kind, setKind] = useState<ProductKind>("phone");
   const [search, setSearch] = useState("");
   const [brand, setBrand] = useState("");
+  const [newBrand, setNewBrand] = useState(false);
   const [name, setName] = useState("");
   const [year, setYear] = useState("");
 
@@ -58,6 +60,8 @@ export default function ModelsSection() {
   const shown = models.filter(
     (model) => model.kind === kind && words.every((word) => `${model.brand} ${model.name}`.toLowerCase().includes(word)),
   );
+
+  const brands = [...new Set(models.filter((model) => model.kind === kind).map((model) => model.brand))];
 
   async function onCreate(event: FormEvent) {
     event.preventDefault();
@@ -109,10 +113,18 @@ export default function ModelsSection() {
       {deleteState.error ? <p className="field-error">{errorMessage(deleteState.error)}</p> : null}
 
       <CanEdit>
-        <form onSubmit={onCreate} className="card grid gap-4 p-5 sm:grid-cols-[1fr_2fr_7rem_auto] sm:items-end">
-          <Field id="model-brand" label="Marque">
-            <input id="model-brand" className="input" value={brand} onChange={(event) => setBrand(event.target.value)} />
-          </Field>
+        <form onSubmit={onCreate} className="card grid gap-4 p-5 sm:grid-cols-[1fr_7rem_auto] sm:items-end">
+          <div className="sm:col-span-3">
+            <BrandField
+              brands={brands}
+              value={brand}
+              typing={newBrand}
+              onChange={(name, typing) => {
+                setBrand(name);
+                setNewBrand(typing);
+              }}
+            />
+          </div>
           <Field id="model-name" label={`Nouveau modèle (${KIND_LABELS[kind].toLowerCase()})`}>
             <input id="model-name" className="input" value={name} onChange={(event) => setName(event.target.value)} />
           </Field>
@@ -133,7 +145,7 @@ export default function ModelsSection() {
           >
             Ajouter
           </button>
-          {createState.error ? <p className="field-error sm:col-span-4">{errorMessage(createState.error)}</p> : null}
+          {createState.error ? <p className="field-error sm:col-span-3">{errorMessage(createState.error)}</p> : null}
         </form>
       </CanEdit>
     </section>
