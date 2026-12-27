@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fc27, findGpu, gameLines, taskLines } from "./usageData";
+import { findGpu, gameLines, taskLines } from "./usageData";
 
 describe("ce qu'un PC donne dans un usage", () => {
   it("reconnaît la carte comme elle est écrite sur le PC, avec sa mémoire", () => {
@@ -19,14 +19,6 @@ describe("ce qu'un PC donne dans un usage", () => {
     expect([card.fhd.verdict, card.qhd.verdict, card.uhd.verdict]).toEqual(["good", "fair", "bad"]);
     expect(gameLines("Iris Xe")?.fhd.verdict).toBe("bad");
     expect(gameLines("Quadro T1000 4 Go")).toBeNull();
-  });
-
-  it("juge FC 27 d'après la configuration d'EA", () => {
-    const says = (written: string) => fc27(findGpu(written)!)?.says;
-    expect(says("RTX 4070 8 Go")).toBe("2K (1440p), réglages élevés");
-    expect(says("RTX 4050 6 Go")).toBe("Full HD, réglages moyens");
-    expect(says("RTX 4090")).toBe("4K, réglages ultra");
-    expect(says("Iris Xe")).toBeNull();
   });
 
   it("note les tâches selon la gamme", () => {

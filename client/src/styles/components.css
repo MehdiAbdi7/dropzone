@@ -1481,6 +1481,14 @@
     box-shadow: 0 10px 26px -18px rgb(10 11 20 / 0.4);
     backdrop-filter: blur(12px);
   }
+  /* Sous une fiche, téléphone et tablette debout (27/12, demande de Mehdi : « elle nous suit, enlève ça ») : la barre reste à sa
+     place et défile avec la page. `relative` et non `static` : la liste d'une étape s'ouvre toujours par-dessus. */
+  @media (max-width: 1023px), (orientation: portrait) {
+    .journey.journey-poster {
+      position: relative;
+      top: 0;
+    }
+  }
   /* Le même fond que la visionneuse, juste dessous. Pas d'`overflow: hidden` : la liste d'une étape doit sortir de la barre. */
   .journey-poster {
     border-radius: 22px;

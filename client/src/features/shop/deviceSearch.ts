@@ -11,8 +11,8 @@ import { OTHERS, type PickerOption } from "./filterOptions";
 import type { JourneyCondition } from "./journey";
 import { STATE_STEPS } from "./links";
 import { tierOf } from "./modelTier";
-import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf, ORDERS, type Orders, RANGE_ORDERS } from "./results";
-import { matchesUsage, usageFrom, type UsageGroup, usageGroups, usageText, variantUsage } from "./usage";
+import { type Applied, inOrder, isStartOrder, type Order, orderFrom, orderOf, ORDERS, type Orders, RANGE_ORDERS, RANGE_SECOND } from "./results";
+import { matchesUsage, pickedUsages, USAGE_TIERS, usageFrom, type UsageGroup, usageGroups, usageSlug, usageText, variantUsage } from "./usage";
 
 // Partout, `null` : le client n'a rien choisi. Sans état choisi, on voit le neuf et l'occasion ensemble.
 export type Search = { condition: JourneyCondition | null; usage: string | null; budget: Budget | null; brand: string | null; series: string | null; order: Order | null; available?: boolean };
@@ -22,7 +22,13 @@ export const NO_NEED: Need = { condition: null, usage: null, budget: null, serie
 // `allColors` : sa carte n'a pas de ronds, elle montre toutes ses couleurs ensemble (PC et tablettes).
 // `seriesRank` : la place de sa série dans le tri par gamme.
 export type FoundDevice = SeriesDevice & { brand: string; series: string | null; allColors?: boolean; seriesRank?: number };
-export const ordersOf = (devices: Pick<FoundDevice, "seriesRank">[]): Orders => (devices.some((device) => device.seriesRank !== undefined) ? RANGE_ORDERS : ORDERS);
+// Le tri proposé, le premier étant celui de départ (27/12, demandes de Mehdi). Sans usage ni marque : le prix décroissant, sans tri par
+// gamme. Un usage sans gamme : le prix décroissant aussi, le tri par gamme à côté. Un usage avec sa gamme, ou une marque seule : par
+// gamme d'office.
+export function ordersOf(devices: Pick<FoundDevice, "brand" | "seriesRank">[], brand: string | null, usage: string | null): Orders {
+  if (usage) return usage.includes(".") ? RANGE_ORDERS : RANGE_SECOND;
+  return devices.some((device) => device.brand === brand && device.seriesRank !== undefined) ? RANGE_ORDERS : ORDERS;
+}
 // L'usage, l'état et le prix le plus proche se jugent toutes marques ensemble : la marque et sa série affinent, elles passent après.
 const EVERY_BRAND = { brand: null, series: null };
 // Un appareil qui répond : `offers` n'a plus que ses offres dans cet état et ce budget, `stock` les a toutes ; `budget` dit lesquelles
@@ -45,8 +51,9 @@ export function availableIn({ stock }: Pick<Match, "stock">): string | null {
 
 export const conditionFrom = (step: string | null): JourneyCondition | null => (["new", "refurbished"] as const).find((state) => STATE_STEPS[state] === step) ?? null;
 
-// Un choix change. Une série appartient à sa marque : changer de marque l'enlève.
-export const changeSearch = (search: Search, part: Partial<Search>): Search => ({ ...search, ...("brand" in part ? { series: null } : {}), ...part });
+// Un choix change. Une série appartient à sa marque : changer de marque l'enlève. Changer de marque ou d'usage remet le tri de
+// départ (ordersOf).
+export const changeSearch = (search: Search, part: Partial<Search>): Search => ({ ...search, ...("brand" in part ? { series: null, order: null } : {}), ...("usage" in part ? { order: null } : {}), ...part });
 
 // Tout vit dans l'adresse (`?etat=neuf&usage=gaming&min=…`) : un lien copié rouvre la recherche, « précédent » la défait, et une
 // autre catégorie repart de zéro.
@@ -98,6 +105,17 @@ const shownPrices = (device: Match): number[] =>
     return device.offers.find((offer) => offer.condition === state && (color === null || offer.options.Couleur === color))?.price ?? [];
   });
 
+// La meilleure gamme de ses configurations dans l'usage cherché : 2 pour « haut », 0 pour « entrée », -1 sans gamme.
+function gradeIn({ usage, offers }: Match, wanted: string): number {
+  const [slug] = wanted.split(".");
+  const grades = offers.flatMap((offer) =>
+    pickedUsages(variantUsage(usage, offer.usage))
+      .filter((picked) => usageSlug(picked.label) === slug)
+      .map((picked) => USAGE_TIERS.findIndex((tier) => tier.slug === picked.tier)),
+  );
+  return Math.max(-1, ...grades);
+}
+
 // Les appareils qui répondent, avec leurs seules offres dans cet état et ce budget, de la moins chère à la plus chère. Le tri par prix
 // suit ce qu'on lit (24/12, remarque de Mehdi) : du plus cher au moins cher, le plus haut des deux prix de la carte ; dans l'autre sens,
 // le plus bas. Rangé sur le seul prix de l'occasion, le neuf d'à côté remontait d'un modèle à l'autre.
@@ -109,13 +127,16 @@ export function findDevices(devices: FoundDevice[], { condition, usage, budget, 
     .map((device) => ({ ...device, budget, wanted: usage, stock: device.offers, offers: device.offers.filter((offer) => offerFits(device, offer, usage) && (condition === null || offer.condition === condition) && (budget === null || inBudget(offer.price, budget))).sort((a, b) => a.price - b.price) }))
     .filter((device) => device.offers.length > 0 || (!available && isSoldOut(device) && condition === null && budget === null && !usage?.includes(".")));
   const price = (device: Match) => (order === "price" ? Math.min : Math.max)(...shownPrices(device));
-  const orders = ordersOf(devices);
+  const orders = ordersOf(devices, brand, usage);
   if (orderOf(order, orders).value !== "range") return inOrder(found, order, price).toSorted((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)));
   // Série par série, du meilleur modèle au plus simple ; dans la même gamme, par le nom (M4 avant M3), jamais par le prix : un
   // modèle épuisé n'en a pas, il perdrait sa place.
   // Une puce Max passe avant une Pro, ce que l'alphabet ne sait pas.
   const byName = (a: Match, b: Match) => b.name.replace(/\bMax\b/, "zMax").localeCompare(a.name.replace(/\bMax\b/, "zMax"), "fr", { numeric: true });
   const rank = (device: Match) => device.seriesRank ?? Number.MAX_SAFE_INTEGER;
+  // Un usage choisi (27/12, demandes de Mehdi) : or, puis argent, puis bronze pour cet usage, et dans chaque gamme le plus cher d'abord.
+  // Les séries ne comptent alors plus, même avec une marque.
+  if (usage) return found.toSorted((a, b) => gradeIn(b, usage) - gradeIn(a, usage) || price(b) - price(a) || byName(a, b));
   return found.toSorted((a, b) => rank(a) - rank(b) || tierOf(b.name) - tierOf(a.name) || byName(a, b));
 }
 

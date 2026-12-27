@@ -37,14 +37,15 @@ describe("technicalSheet", () => {
     ]);
   });
 
-  it("écrit sous le processeur et la RAM ce qui les précise, et la mémoire vidéo avec sa carte", () => {
+  it("écrit sous le processeur et la RAM ce qui les précise, et la mémoire vidéo dans sa carte", () => {
     const rows: SpecRow[] = [["Mémoire graphique", "8 Go"], ["Type de mémoire", "DDR5"], ["Processeur", "Core Ultra 7"], ["Détail du processeur", "16 cœurs"], ["RAM", "32 Go"], ["Carte graphique", "RTX 4060"]];
     const sheet = technicalSheet(rows, "laptop");
     expect(sheet.keys).toEqual([
+      { label: "Carte graphique", value: "RTX 4060 8 Go", detail: undefined },
       { label: "Processeur", value: "Core Ultra 7", detail: "16 cœurs" },
       { label: "RAM", value: "32 Go", detail: "DDR5" },
     ]);
-    expect(outline(sheet)).toEqual([["Image", ["Carte graphique", "Mémoire vidéo (VRAM)"]]]);
+    expect(outline(sheet)).toEqual([]);
   });
 
   it("ne perd pas une précision dont la caractéristique manque", () => {
@@ -76,5 +77,29 @@ describe("deliverySheet", () => {
     const sheet = deliverySheet(1, "phone", paperRows([["Référence", "A1"], ["Stockage", "1 To"], ["Garantie", "12 mois"]]));
     expect(keyOf(sheet, "Garantie")).toBe("12 mois");
     expect(rowOf(sheet, "Référence")).toBe("A1");
+  });
+});
+
+describe("la carte graphique d'un PC", () => {
+  it("dédiée, elle passe en tête avec sa mémoire, sans ligne à part", () => {
+    const sheet = technicalSheet([["Processeur", "AMD Ryzen 9"], ["Carte graphique", "RTX 3080 8 Go"], ["Mémoire graphique", "8 Go GDDR6"]], "laptop");
+    expect(sheet.keys?.map(({ label, value }) => [label, value])).toEqual([["Carte graphique", "RTX 3080 8 Go"], ["Processeur", "AMD Ryzen 9"]]);
+    expect(sheet.groups).toEqual([]);
+  });
+
+  it("écrit le graphique intégré dessous, sans bloc à part", () => {
+    const sheet = technicalSheet([["Carte graphique", "RTX 3080 8 Go"], ["Graphique intégré", "AMD Radeon Graphics"]], "laptop");
+    expect(sheet.keys?.[0].detail).toBe("Intégré : AMD Radeon Graphics");
+    expect(sheet.groups).toEqual([]);
+  });
+
+  it("la prend dans la ligne à part quand son nom ne la dit pas", () => {
+    expect(technicalSheet([["Carte graphique", "RTX 4050"], ["Mémoire graphique", "6 Go GDDR6"]], "laptop").keys?.[0].value).toBe("RTX 4050 6 Go");
+  });
+
+  it("intégrée, elle reste avec les autres", () => {
+    const sheet = technicalSheet([["Processeur", "Intel Core i5"], ["Carte graphique", "Iris Xe"]], "laptop");
+    expect(sheet.keys?.map(({ label }) => label)).toEqual(["Processeur"]);
+    expect(sheet.groups[0].rows).toEqual([["Carte graphique", "Iris Xe"]]);
   });
 });

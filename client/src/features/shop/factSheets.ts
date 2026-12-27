@@ -25,20 +25,38 @@ const PORTABLE: Plan = {
 const LAPTOP: Plan = {
   keys: ["Processeur", "RAM", "Stockage", "Écran"],
   families: [
-    { title: "Image", labels: ["Carte graphique", "Mémoire vidéo (VRAM)", "Graphique intégré", "Luminosité", "Webcam"] },
+    { title: "Image", labels: ["Carte graphique", "Graphique intégré", "Luminosité", "Webcam"] },
     { title: "Clavier et connexions", labels: ["Clavier", "Type de clavier", "Ports", "Connecteur", "Connectivité sans fil"] },
-    { title: "Au quotidien", labels: ["Usage", "Système", "Autonomie", "Batterie", "Charge", "Cycle de charge", "Poids"] },
+    { title: "Au quotidien", labels: ["Système", "Autonomie", "Batterie", "Charge", "Cycle de charge", "Poids"] },
   ],
 };
+// La carte graphique d'un PC pèse plus dans son prix que le processeur ou la RAM (27/12, remarques de Mehdi : noyée dans « Image »,
+// sa mémoire en ligne à part). Elle se lit avec sa mémoire, « RTX 3080 8 Go » ; dédiée, elle passe en tête ; intégrée (« Iris Xe »),
+// elle n'a rien à mettre en avant.
+const CARD = "Carte graphique";
+const VIDEO_MEMORY = "Mémoire vidéo (VRAM)";
+const SIZE = /\d+[ \u00a0]Go/;
+
+function withMemory(rows: SpecRow[]): SpecRow[] {
+  const size = SIZE.exec(rows.find(([label]) => label === VIDEO_MEMORY)?.[1] ?? "")?.[0];
+  if (!rows.some(([label]) => label === CARD)) return rows;
+  return rows.flatMap(([label, value]): SpecRow[] =>
+    label === VIDEO_MEMORY ? [] : [[label, label === CARD && size && !SIZE.test(value) ? `${value} ${size}` : value]],
+  );
+}
+
 const PLANS: Partial<Record<ProductKind, Plan>> = { phone: PORTABLE, tablet: PORTABLE, watch: PORTABLE, laptop: LAPTOP };
 // Un accessoire n'a rien à mettre en grand : ses quelques caractéristiques se suivent.
 const PLAIN: Plan = { keys: [], families: [] };
 
 // Une caractéristique qui en précise une autre se lit dessous : « 16 Go », puis « DDR4 ».
-const PRECISIONS: Record<string, string> = { Processeur: "Détail du processeur", RAM: "Type de mémoire" };
+// Le graphique intégré d'un PC à carte dédiée se lit sous elle (27/12, remarque de Mehdi : seul dans son bloc, pas la peine).
+const PRECISIONS: Record<string, string> = { Processeur: "Détail du processeur", RAM: "Type de mémoire", "Carte graphique": "Graphique intégré" };
 
 // Ce qui va avec la garantie, jamais dans la fiche technique.
 const PAPERS = ["Garantie", "Origine", "Boîte", "Référence"];
+// L'usage et sa gamme sont écrits en haut de la fiche, sous le nom (27/12, remarque de Mehdi : en bas, ils étaient tassés).
+const IN_TITLE = "Usage";
 
 // Où couper une valeur en deux, le nom puis ce qui le précise : « 6,9 pouces | OLED, 120 Hz » (un écran saisi « 14 WUXGA » gagne
 // son unité), « 512 Go | SSD + 1 To HDD », « Snapdragon 8 Gen 3 | for Galaxy », « Apple M4 Max | 14 cœurs ».
@@ -59,19 +77,22 @@ const pick = (rows: SpecRow[], labels: string[]) => labels.flatMap((label) => ro
 
 // La fiche technique d'un produit. Une famille sans rien à dire n'a pas de titre ; un libellé inconnu vient à la fin.
 export function technicalSheet(all: SpecRow[], kind: ProductKind): Sheet {
-  const rows = besideCard(all).filter(([label]) => !PAPERS.includes(label));
-  const { keys, families } = PLANS[kind] ?? PLAIN;
+  const rows = withMemory(besideCard(all)).filter(([label]) => !PAPERS.includes(label) && label !== IN_TITLE);
+  const { keys: planned, families } = PLANS[kind] ?? PLAIN;
+  const dedicated = kind === "laptop" && rows.some(([label, value]) => label === CARD && SIZE.test(value));
+  const keys = dedicated ? [CARD, ...planned] : planned;
   const shown = pick(rows, keys);
   const precisions = shown.flatMap(([label]) => PRECISIONS[label] ?? []);
   const known = new Set([...keys, ...precisions, ...families.flatMap(({ labels }) => labels)]);
   return {
     keys: shown.map(([label, text]) => {
       const [value, detail] = splitValue(label, text);
-      const precision = rows.find(([one]) => one === PRECISIONS[label])?.[1];
+      const written = rows.find(([one]) => one === PRECISIONS[label])?.[1];
+      const precision = written && label === CARD ? `Intégré : ${written}` : written;
       return { label, value, detail: [detail, precision].filter(Boolean).join(", ") || undefined };
     }),
     groups: [
-      ...families.map(({ title, labels }) => ({ title, rows: pick(rows, labels) })),
+      ...families.map(({ title, labels }) => ({ title, rows: pick(rows, labels.filter((label) => !keys.includes(label) && !precisions.includes(label))) })),
       { title: "Et aussi", rows: rows.filter(([label]) => !known.has(label)) },
     ].filter((group) => group.rows.length > 0),
   };

@@ -10,9 +10,12 @@ export const ORDERS = [
   { value: "name", label: "A à Z", sentence: "De A à Z", step: "a-z" },
   { value: "name-desc", label: "Z à A", sentence: "De Z à A", step: "z-a" },
 ] as const;
-// Les appareils ont en plus le tri par gamme, et c'est le leur au départ (24/12, demande de Mehdi ; les PC aussi depuis le 25/12). La Boutique le
-// sait à ses appareils (deviceSearch.ts, ordersOf).
+// Un usage ou une marque d'appareils choisis ajoutent le tri par gamme, et c'est alors celui de départ (27/12, demandes de Mehdi ;
+// deviceSearch.ts, ordersOf).
 export const RANGE_ORDERS = [{ value: "range", label: "Par gamme", sentence: "Du meilleur modèle au plus simple", step: "gamme" }, ...ORDERS] as const;
+// Un usage sans gamme choisie (27/12, demande de Mehdi : « je voulais tout afficher ») : on part du prix décroissant, le tri par
+// gamme reste proposé juste à côté.
+export const RANGE_SECOND = [RANGE_ORDERS[1], RANGE_ORDERS[0], ...ORDERS.slice(1)] as const;
 export type Order = (typeof RANGE_ORDERS)[number]["value"];
 export type Orders = readonly (typeof RANGE_ORDERS)[number][];
 export const orderOf = (value: Order | null, orders: Orders = ORDERS) => orders.find((order) => order.value === value) ?? orders[0];

@@ -45,22 +45,6 @@ export function findGpu(written: string | null | undefined): Gpu | null {
   return card ? { card, vram: memory || card.vram } : null;
 }
 
-// EA SPORTS FC 27 : aucune mesure publiée par carte, on juge d'après la configuration OFFICIELLE d'EA (60 images par seconde),
-// https://help.ea.com/en/articles/ea-sports-fc/system-requirements/ (lue le 27/12/2026). EA nomme des cartes de PC fixe : sur
-// portable il faut la catégorie au-dessus (la 4060 portable pour leur RTX 3060, la 4080 portable pour leur RTX 4070).
-const FC27: { atLeast: string; says: string }[] = [
-  { atLeast: "rtx 4080", says: "4K, réglages ultra" },
-  { atLeast: "rtx 4060", says: "2K (1440p), réglages élevés" },
-  { atLeast: "gtx 1660 ti", says: "Full HD, réglages moyens" },
-  { atLeast: "gtx 1050 ti", says: "720p, réglages bas" },
-];
-
-// `null` : la carte n'est pas classée, on ne dit rien. `says` null : elle est sous le minimum d'EA.
-export function fc27({ card }: Gpu): { says: string | null } | null {
-  if (!card.rank) return null;
-  return { says: FC27.find(({ atLeast }) => card.rank <= (BY_NAME.get(atLeast)?.rank ?? 0))?.says ?? null };
-}
-
 // « good » : à partir de 55 images par seconde dans les jeux gourmands ; « fair » : jouable à partir de 30 ; « low » : en Full HD
 // seulement en baissant les réglages ; « bad » : pas faite pour ; « unknown » : rien n'a été mesuré.
 export type Verdict = "good" | "fair" | "low" | "bad" | "unknown";

@@ -198,10 +198,10 @@ describe("l'ordre des résultats", () => {
     expect(names(findDevices(allDevices(groupsOf, [], "tablet"), none))).toEqual(["Noir seul", "Les deux"]);
   });
 
-  it("ne choisit ni marque ni série à l'arrivée : le tri par gamme commence déjà par le meilleur de la première marque", () => {
+  it("ne choisit ni marque ni série à l'arrivée ; la marque choisie commence par sa meilleure série", () => {
     expect(settle(all, { ...NO_NEED, brand: null })).toEqual({ ...NO_NEED, brand: null });
     const macs: BrandSeries[] = [{ ...groups[0], series: [series("MacBook Air", [device("MacBook Air 15 pouces M4", undefined, used(9))]), series("MacBook Pro", [device("MacBook Pro 14 pouces M4", undefined)])] }, groups[2]];
-    expect(names(findDevices(allDevices(macs, [], "laptop"), none))).toEqual(["MacBook Pro 14 pouces M4", "MacBook Air 15 pouces M4", "Legion"]);
+    expect(names(findDevices(allDevices(macs, [], "laptop"), { ...none, brand: "macbook" }))).toEqual(["MacBook Pro 14 pouces M4", "MacBook Air 15 pouces M4"]);
   });
 
   it("ouvre la marque demandée sur toutes ses séries, même par un ancien lien `?serie=toutes`", () => {
@@ -269,22 +269,62 @@ describe("le lien d'une offre", () => {
   });
 });
 
-describe("le tri par gamme, au départ sur les smartphones", () => {
+describe("le tri par gamme, au départ d'une marque", () => {
   const one = (slug: string, name: string, price: number) => device(name, undefined, fresh(price, slug));
   const catalogue = [{ ...groups[0], series: [series("iPhone 18", [one("a", "iPhone 18 Pro", 335), one("b", "iPhone 18 Pro Max", 395)]), series("iPhone 15", [one("c", "iPhone 15", 155), one("d", "iPhone 15 Plus", 179), one("e", "iPhone 15 Pro", 200), one("f", "iPhone 15 Pro Max", 195)])] }];
   const phones = allDevices(catalogue, [], "phone");
 
-  it("série par série, du Pro Max au simple, même quand un prix dit le contraire", () => {
-    expect(names(findDevices(phones, none))).toEqual(["iPhone 18 Pro Max", "iPhone 18 Pro", "iPhone 15 Pro Max", "iPhone 15 Pro", "iPhone 15 Plus", "iPhone 15"]);
+  const apple = { ...none, brand: "macbook" };
+
+  it("sans marque, il n'est pas proposé : on part du prix décroissant", () => {
+    expect(ordersOf(phones, null, null).map(({ value }) => value)).not.toContain("range");
+    expect(ordersOf(phones, null, null)[0].value).toBe("price-desc");
+    expect(names(findDevices(phones, none))).toEqual(["iPhone 18 Pro Max", "iPhone 18 Pro", "iPhone 15 Pro", "iPhone 15 Pro Max", "iPhone 15 Plus", "iPhone 15"]);
+    // Une adresse qui le demande quand même retombe sur le prix décroissant.
+    expect(names(findDevices(phones, { ...none, order: "range" }))).toEqual(names(findDevices(phones, none)));
+  });
+
+  it("avec une marque, il arrive choisi : série par série, du Pro Max au simple, même quand un prix dit le contraire", () => {
+    expect(ordersOf(phones, "macbook", null)[0].value).toBe("range");
+    expect(names(findDevices(phones, apple))).toEqual(["iPhone 18 Pro Max", "iPhone 18 Pro", "iPhone 15 Pro Max", "iPhone 15 Pro", "iPhone 15 Plus", "iPhone 15"]);
   });
 
   it("le prix décroissant reste au choix, et suit alors les prix", () => {
-    expect(names(findDevices(phones, { ...none, order: "price-desc" })).slice(2, 4)).toEqual(["iPhone 15 Pro", "iPhone 15 Pro Max"]);
-    expect(appliedFilters({ ...none, order: "price-desc" }, ordersOf(phones)).map(({ label }) => label)).toEqual(["Prix décroissant"]);
+    expect(names(findDevices(phones, { ...apple, order: "price-desc" })).slice(2, 4)).toEqual(["iPhone 15 Pro", "iPhone 15 Pro Max"]);
+    expect(appliedFilters({ ...apple, order: "price-desc" }, ordersOf(phones, "macbook", null)).map(({ label }) => label)).toEqual(["Prix décroissant"]);
   });
 
-  it("est aussi celui des PC au départ", () => {
-    expect(ordersOf(allDevices(groups, [], "laptop"))[0].value).toBe("range");
+  it("avec un usage choisi, l'or passe d'abord, puis l'argent, puis le bronze", () => {
+    const pc = (name: string, tier: string) => device(name, "Gaming", { ...used(100), usage: `Gaming : ${tier}` });
+    // La série la mieux placée a le bronze : la gamme passe avant la série.
+    const hp: BrandSeries[] = [{ ...groups[0], series: [series("Omen", [pc("Bronze", "entrée de gamme")]), series("Victus", [pc("Or", "haut de gamme"), pc("Argent", "milieu de gamme")])] }];
+    const pcs = allDevices(hp, [], "laptop");
+    expect(names(findDevices(pcs, { ...apple, usage: "gaming", order: "range" }))).toEqual(["Or", "Argent", "Bronze"]);
+    // Sans or dans ce qui répond, l'argent ouvre la liste.
+    expect(names(findDevices(pcs.filter((one) => one.name !== "Or"), { ...apple, usage: "gaming", order: "range" }))).toEqual(["Argent", "Bronze"]);
+  });
+
+  it("un usage sans gamme part du prix décroissant, « Par gamme » à côté ; à gamme égale le plus cher d'abord", () => {
+    const pc = (name: string, price: number) => device(name, "Gaming", { ...used(price), usage: "Gaming : milieu de gamme" });
+    const hp: BrandSeries[] = [{ ...groups[0], series: [series("Omen", [pc("Petit", 90)]), series("Victus", [pc("Grand", 300)])] }];
+    const pcs = allDevices(hp, [], "laptop");
+    expect(ordersOf(pcs, null, "gaming").map(({ value }) => value).slice(0, 2)).toEqual(["price-desc", "range"]);
+    expect(ordersOf(pcs, "hp", "gaming")[0].value).toBe("price-desc");
+    expect(ordersOf(pcs, null, "gaming.milieu")[0].value).toBe("range");
+    expect(names(findDevices(pcs, { ...none, usage: "gaming", order: "range" }))).toEqual(["Grand", "Petit"]);
+    expect(names(findDevices(pcs, { ...apple, usage: "gaming", order: "range" }))).toEqual(["Grand", "Petit"]);
+    // Choisir un usage remet ce tri, même après en avoir choisi un autre.
+    expect(changeSearch({ ...none, order: "name" }, { usage: "gaming" }).order).toBeNull();
+  });
+
+  it("changer de marque remet le tri de départ", () => {
+    expect(changeSearch({ ...none, order: "price" }, { brand: "macbook" }).order).toBeNull();
+    expect(changeSearch({ ...apple, order: "name" }, { brand: null }).order).toBeNull();
+  });
+
+  it("vaut aussi pour les PC, mais pas pour les produits sans marque", () => {
+    expect(ordersOf(allDevices(groups, [], "laptop"), "hp", null)[0].value).toBe("range");
+    expect(ordersOf(allDevices(groups, others, "laptop"), "autres", null)[0].value).toBe("price-desc");
   });
 });
 
@@ -316,12 +356,12 @@ describe("un modèle qu'on n'a plus (la Boutique est aussi une vitrine)", () => 
   const list = allDevices(phones, [], "phone");
 
   it("garde sa place par gamme : le 17 Pro Max est le premier de sa série, même épuisé", () => {
-    expect(names(findDevices(list, none))).toEqual(["iPhone 18 Pro Max", "iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone 17", "Pixel 10"]);
+    expect(names(findDevices(list, { ...none, brand: "iphone" }))).toEqual(["iPhone 18 Pro Max", "iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone 17"]);
   });
 
   it("garde aussi sa place sur les PC, et à gamme égale : le stock et le prix ne comptent pas", () => {
     const airs: BrandSeries[] = [{ brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("MacBook Air", [device("MacBook Air 13 pouces M2", undefined, used(150_000)), device("MacBook Air 13 pouces M4", undefined), device("MacBook Air 13 pouces M3", undefined, used(140_000))])] }];
-    expect(names(findDevices(allDevices(airs, [], "laptop"), none))).toEqual(["MacBook Air 13 pouces M4", "MacBook Air 13 pouces M3", "MacBook Air 13 pouces M2"]);
+    expect(names(findDevices(allDevices(airs, [], "laptop"), { ...none, brand: "macbook" }))).toEqual(["MacBook Air 13 pouces M4", "MacBook Air 13 pouces M3", "MacBook Air 13 pouces M2"]);
   });
 
   it("passe après ceux qu'on a dans les autres ordres", () => {
@@ -347,7 +387,7 @@ describe("un modèle qu'on n'a plus (la Boutique est aussi une vitrine)", () => 
 
   it("met la puce Max avant la Pro, puis la simple", () => {
     const pros: BrandSeries[] = [{ brand: { name: "MacBook", slug: "macbook", logoUrl: null }, series: [series("MacBook Pro", ["M4", "M4 Pro", "M4 Max", "M3 Max"].map((chip) => device(`MacBook Pro 16 pouces ${chip}`, undefined)))] }];
-    expect(names(findDevices(allDevices(pros, [], "laptop"), none)).map((name) => name.slice(22))).toEqual(["M4 Max", "M4 Pro", "M4", "M3 Max"]);
+    expect(names(findDevices(allDevices(pros, [], "laptop"), { ...none, brand: "macbook" })).map((name) => name.slice(22))).toEqual(["M4 Max", "M4 Pro", "M4", "M3 Max"]);
   });
 
   it("montre d'abord la meilleure gamme d'une marque : MacBook Pro avant MacBook Air", () => {

@@ -200,7 +200,7 @@ export default function RefurbishedCard({
         </FitHeight>
       ),
     },
-    ...(own.length + modelRows.length > 0 ? [{ label: "Fiche technique", content: <FactSheet {...technical} /> }] : []),
+    ...(own.length + modelRows.length > 0 ? [{ label: "Fiche technique", content: <FactSheet {...technical} plain /> }] : []),
     ...performanceTab([...own, ...modelRows], variant.runs),
     // « Fourni avec » est ici : le premier onglet tient juste dans l'écran d'un ordinateur.
     { label: "Livraison et paiement", content: (
