@@ -14,17 +14,21 @@ import {
   useGiftOptionsQuery,
   useUploadImageMutation,
   useUpdateProductMutation,
+  useLazyAdminProductQuery,
   type VariantArrivalResult,
 } from "@/features/admin/api/productsApi";
 import { useAnnounceBackStep } from "../BackStepContext";
 import { usePalette } from "../usePalette";
 import { discardDraft, useDraft } from "@/lib/useStoredState";
 import EditDialog from "./EditDialog";
+import DocumentButtons from "@/features/admin/documents/DocumentButtons";
+import { labelChoices } from "./variantLabels";
 import Breadcrumb, { type Crumb } from "@/features/shop/Breadcrumb";
 import { SheetList, SheetTile } from "./FormParts";
 import { CategoryFields, InfoFields, SpecsFields } from "./ProductFormDialogs";
 import {
   asSaved,
+  draftFromProduct,
   bodyFromDraft,
   emptyVariant,
   fillMissingWarranties, withKnownCosts,
@@ -42,10 +46,12 @@ import SaveBar, { WindowFooter } from "./SaveBar";
 import VariantStatusPicker from "./VariantStatusPicker";
 import { selectionTrail } from "./productTrail";
 import AccessorySheet from "../accessory/AccessorySheet";
+import AccessoryWindow from "../accessory/AccessoryWindow";
 import { accessoryProblems, versionLabel } from "../accessory/accessoryRules";
 import { axesOf } from "../accessory/accessoryVersions";
 import { withoutLostModels } from "../accessory/modelGroups";
 import VariantEditor from "./VariantEditor";
+import LotCreator from "./LotCreator";
 import VariantGroupPanel from "./VariantList";
 import { groupState, groupStatus, optionsWithoutColor, variantGroups } from "./variantGroups";
 import { CanEdit, useCanEdit } from "@/features/admin/ReadOnly";
@@ -67,6 +73,7 @@ export default function ProductForm({
   initialList,
   initialVariant,
   initialVariantKey,
+  initialLot,
   variantOnly = false,
   onDone,
   part,
@@ -82,6 +89,8 @@ export default function ProductForm({
   initialVariant?: number;
   // La même chose par la clé du brouillon : une variante pas encore enregistrée (ajout depuis le Stock).
   initialVariantKey?: string;
+  // « + Neuf scellé » ou « + Occasion » depuis la page Produits : la fenêtre « Ajouter au stock » s'ouvre d'office.
+  initialLot?: "new" | "refurbished";
   // Seulement la fenêtre de cette variante (20/12), ouverte par-dessus la page Produits : ni chemin ni tuiles derrière.
   // `onDone` : la fenêtre s'est fermée (annulée ou enregistrée), la page Produits reprend la main.
   variantOnly?: boolean;
@@ -141,10 +150,15 @@ export default function ProductForm({
   );
   const showVitrine = part !== "stock";
   const showStock = part !== "vitrine";
-  // Seule, la fenêtre de la variante rend la main dès qu'elle se ferme.
+  // Des appareils : la fenêtre « Ajouter au stock » (27/12), qui crée une variante par couleur comptée.
+  const [lot, setLot] = useState<{ condition: "new" | "refurbished"; color?: string } | null>(initialLot ? { condition: initialLot } : null);
+  // Les appareils qu'on vient d'ajouter : leurs étiquettes à imprimer tout de suite.
+  const [added, setAdded] = useState<VariantDraft[] | null>(null);
+  const [fetchProduct] = useLazyAdminProductQuery();
+  // Seule, la fenêtre de la variante (ou de l'ajout) rend la main dès qu'elle se ferme.
   useEffect(() => {
-    if (variantOnly && open === null) onDone?.();
-  }, [variantOnly, open, onDone]);
+    if (variantOnly && open === null && lot === null && added === null) onDone?.();
+  }, [variantOnly, open, lot, added, onDone]);
   // Une erreur du formulaire lui-même au moment d'envoyer (pas une réponse de l'API).
   const [sendError, setSendError] = useState<string | null>(null);
   const [createProduct, createState] = useCreateProductMutation();
@@ -286,16 +300,18 @@ export default function ProductForm({
     setOpen(null);
   }
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  async function onSubmit(event?: FormEvent) {
+    event?.preventDefault();
     if (accessory && (!canEdit || accessoryProblems(draft).length > 0)) return;
+    // Un nombre laissé vide dans le tableau d'un accessoire veut dire zéro.
+    const sent = accessory ? { ...draft, variants: draft.variants.map((variant) => ({ ...variant, stock: variant.stock || "0" })) } : draft;
     if (isEdit) {
-      if (accessory && dirty) await save(draft);
+      if (accessory && dirty) await save(sent);
       return;
     }
     if (blocked(draft)) return;
     try {
-      const created = await createProduct(bodyFromDraft(draft)).unwrap();
+      const created = await createProduct(bodyFromDraft(sent)).unwrap();
       if (draftKey) discardDraft(draftKey);
       if (coverPhoto) {
         try {
@@ -353,8 +369,48 @@ export default function ProductForm({
   const { data: modelColors } = useModelColorsQuery(colorModelId ?? 0, { skip: !colorModelId });
   const colorsInfo = colorsSummary(colorRows(modelColors?.colors ?? [], palette));
 
+  async function addLot(made: VariantDraft[]) {
+    // Les variantes vides que le formulaire portait au départ disparaissent.
+    const kept = draft.variants.filter((variant) => variant.id !== undefined || variant.price !== "");
+    const next = { ...draft, variants: [...kept, ...made] };
+    if (!productId) {
+      setDraft(next);
+      setLot(null);
+      return;
+    }
+    setSendError(null);
+    try {
+      await updateProduct({ id: productId, body: bodyFromDraft(next) }).unwrap();
+    } catch {
+      // L'erreur de l'API s'affiche dans la fenêtre (updateState.error).
+      return;
+    }
+    // La fiche relue : les variantes ajoutées ont leur identifiant (un second « Enregistrer » ne les recrée pas) et leurs
+    // appareils, leur référence.
+    const before = new Set(draft.variants.flatMap((variant) => variant.references));
+    try {
+      const saved = draftFromProduct(await fetchProduct(productId).unwrap());
+      setDraft(saved);
+      setSaved(saved);
+      const fresh = saved.variants.map((variant) => ({ ...variant, references: variant.references.filter((one) => !before.has(one)) })).filter((variant) => variant.references.length > 0);
+      if (fresh.length > 0) setAdded(fresh);
+    } catch {
+      // Enregistré, mais pas relu (réseau coupé) : les étiquettes restent dans chaque variante.
+      const sent = asSaved(next);
+      setDraft(sent);
+      setSaved(sent);
+    }
+    setLot(null);
+    onSaved?.();
+  }
+
   // `color` : « + Neuf » ou « + Occasion » d'une couleur de la fenêtre des couleurs, la couleur est déjà posée.
   function addVariant(condition: "new" | "refurbished", color?: string) {
+    if (isDevice) {
+      updateState.reset();
+      setLot({ condition, color });
+      return;
+    }
     const variant = color && kind ? unitDraft(kind, condition, color) : emptyVariant(condition, kind);
     set({ variants: [...draft.variants, variant] });
     setOpen(`variant:${variant.key}`);
@@ -434,7 +490,7 @@ export default function ProductForm({
               onClick={() => {
                 setStarted(true);
                 // Créé depuis le Stock (20/12) : la fenêtre de la première variante s'ouvre aussitôt (un appareil).
-                if (part === "stock" && isDevice && draft.variants[0]) setOpen(`variant:${draft.variants[0].key}`);
+                if (part === "stock" && isDevice) setLot({ condition: "new" });
               }}
             >
               Continuer
@@ -470,6 +526,21 @@ export default function ProductForm({
           {infoTile}
           {typeTile}
         </SheetList>
+      ) : accessory && !isEdit ? (
+        <AccessoryWindow
+          draft={draft}
+          set={set}
+          typeName={brandName ?? null}
+          makerName={makerName ?? null}
+          photo={coverPhoto}
+          onPhoto={setCoverPhoto}
+          onChooseType={() => setOpen("category")}
+          onOpenVariant={(key) => setOpen(`variant:${key}`)}
+          onClose={() => setStarted(false)}
+          onCreate={() => onSubmit()}
+          isSaving={isLoading}
+          error={error ? ((error as { data?: { error?: { message?: string } } }).data?.error?.message ?? "L'enregistrement a échoué") : null}
+        />
       ) : accessory ? (
         <AccessorySheet
           draft={draft}
@@ -586,6 +657,28 @@ export default function ProductForm({
           onEdit={(key) => setOpen(`variant:${key}`)}
         />
       </EditDialog>
+
+      {lot && kind ? (
+        <LotCreator
+          kind={kind}
+          condition={lot.condition}
+          color={lot.color}
+          modelColors={models.find((model) => model.id === draft.deviceModelId)?.colors ?? []}
+          colorPhotos={Object.fromEntries((modelColors?.colors ?? []).flatMap((entry) => (entry.photoUrl ? [[entry.name, entry.photoUrl]] : [])))}
+          giftOptions={giftOptions}
+          productName={draft.name || modelName || "Nouvel appareil"}
+          isSaving={updateState.isLoading}
+          error={updateState.error ? ((updateState.error as { data?: { error?: { message?: string } } }).data?.error?.message ?? "L'enregistrement a échoué") : null}
+          onClose={() => setLot(null)}
+          onCreate={addLot}
+        />
+      ) : null}
+
+      {added ? (
+        <EditDialog done="Terminé" open title={`${added.reduce((sum, variant) => sum + variant.references.length, 0)} appareils au stock`} size="md" onClose={() => setAdded(null)}>
+          <DocumentButtons docs={labelChoices(added, draft.name)} />
+        </EditDialog>
+      ) : null}
 
       <EditDialog done="Terminé" open={open === "photos"} title="Photos" locked={!canEdit} onClose={() => setOpen(null)}>
         {photos ? photos.panel : coverField}
@@ -722,7 +815,7 @@ export default function ProductForm({
           Tout effacer
         </button>
       ) : null}
-      {started && (!isEdit || (accessory && (dirty || sendError || error))) ? (
+      {started && ((!isEdit && !accessory) || (isEdit && accessory && (dirty || sendError || error))) ? (
         <SaveBar
           missingOrigins={missingOrigins}
           missingBoxes={missingBoxes}

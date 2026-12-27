@@ -9,6 +9,7 @@ import { keepMarksOf, NO_MARKS } from "./diagramMarks.js";
 import { tierOf } from "./modelTier.js";
 import { sortSeries } from "../series/seriesOrder.js";
 import { newReferences } from "./reference.js";
+import { createUnits } from "./variantUnits.js";
 import type { AdminProductListQuery, ProductBody } from "./product.schema.js";
 import { addMissingModelColors, alignVariantColors, variantColors } from "../models/modelColors.js";
 import { DEVICE_KINDS, SELLABLE, computeMinNewPrice, computeMinPrice, refreshMinPrice } from "./product.service.js";
@@ -37,7 +38,7 @@ function scopeWhere(query: AdminProductListQuery): Prisma.ProductWhereInput {
     deviceModel: query.series ? { seriesId: query.series } : undefined,
     variants: query.condition ? { some: { condition: query.condition } } : undefined,
     OR: contains
-      ? [{ name: contains }, { variants: { some: { OR: [{ reference: contains }, { serialNumber: contains }] } } }]
+      ? [{ name: contains }, { variants: { some: { OR: [{ reference: contains }, { serialNumber: contains }, { units: { some: { reference: contains } } }] } } }]
       : undefined,
   };
 }
@@ -218,6 +219,8 @@ export async function getAdminProduct(id: number) {
           compatibleModels: { select: { id: true }, orderBy: { id: "asc" } },
           // Les photos et la vidéo de la variante (26/11), avec leurs ids : le back-office les retire et les range.
           media: { orderBy: { position: "asc" } },
+          // Les appareils encore en stock, un par référence.
+          units: { where: { available: true }, orderBy: { id: "asc" }, select: { reference: true } },
         },
       },
     },
@@ -247,6 +250,7 @@ export function withoutDealSheet<V extends ProductBody["variants"][number]>(vari
     ...variant,
     grade: null,
     batteryHealth: null,
+    batteryHealthMax: null,
     replacedParts: [],
     compatibleParts: [],
     defects: [],
@@ -331,6 +335,17 @@ async function checkRules(input: ProductBody, productId?: number) {
     }
   }
 
+  if (typed.length > 0) {
+    // Sur cette fiche, l'appareil qui porte la référence de sa variante la suit (vérifiée plus haut avec les variantes), et ceux
+    // d'une variante retirée partent avec elle. Tout autre appareil garde sa référence pour lui.
+    const units = await prisma.variantUnit.findMany({ where: { reference: { in: typed } }, select: { reference: true, variantId: true, variant: { select: { reference: true, productId: true } } } });
+    const kept = new Set(input.variants.map((variant) => variant.id));
+    const unit = units.find((found) => found.variant.productId !== productId || (kept.has(found.variantId) && found.reference !== found.variant.reference));
+    if (unit) {
+      throw new AppError(409, `La référence ${unit.reference} est déjà utilisée`);
+    }
+  }
+
   // Un IMEI ou un numéro de série désigne un seul appareil : même message clair que pour la référence.
   const serials = input.variants.flatMap((variant) => (variant.serialNumber ? [variant.serialNumber] : []));
   if (serials.length > 0) {
@@ -404,6 +419,8 @@ async function checkRules(input: ProductBody, productId?: number) {
 
   return {
     deviceModelId,
+    isDevice,
+    kind: category.kind,
     // Un verre (ses variantes ont des téléphones) : la fiche va sur l'ensemble des téléphones de
     // ses tailles, recalculé à chaque enregistrement (« les accessoires d'un modèle » suivent).
     // Sinon (une coque), ceux choisis pour la fiche dans le formulaire.
@@ -422,7 +439,7 @@ export async function uniqueSlug(name: string): Promise<string> {
 }
 
 function variantData(variant: Awaited<ReturnType<typeof checkRules>>["variants"][number]) {
-  const { id: _id, gifts: _gifts, compatibleModelIds: _models, loadedStock: _loadedStock, ...data } = variant;
+  const { id: _id, gifts: _gifts, compatibleModelIds: _models, loadedStock: _loadedStock, removedReferences: _removed, ...data } = variant;
   return data;
 }
 
@@ -463,15 +480,18 @@ export async function createProduct(input: ProductBody) {
           })),
         },
       },
-      select: { id: true, slug: true },
+      select: { id: true, slug: true, variants: { select: { id: true, reference: true, stock: true }, orderBy: { id: "asc" } } },
     });
+    if (rules.isDevice) {
+      for (const variant of product.variants) await createUnits(tx, variant, rules.kind, variant.stock);
+    }
     // Une couleur que le modèle n'a pas encore devient une de ses couleurs (étape Couleur).
     if (rules.deviceModelId) {
       const colors = await addMissingModelColors(tx, rules.deviceModelId, variantColors(rules.variants));
       await alignVariantColors(tx, product.id, colors);
     }
-    return product;
-  });
+    return { id: product.id, slug: product.slug };
+  }, { timeout: 60_000 });
 }
 
 // Le slug ne change pas : une adresse partagée sur Instagram doit rester valable.
@@ -518,6 +538,21 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
         );
       }
     }
+    // Une variante à appareils : son stock monte en créant des références ; il ne baisse qu'en disant lesquels on retire.
+    for (const variant of rules.variants) {
+      if (variant.id && variant.removedReferences.length > 0) {
+        await tx.variantUnit.deleteMany({ where: { variantId: variant.id, available: true, reference: { in: variant.removedReferences } } });
+      }
+    }
+    const unitCounts = await tx.variantUnit.groupBy({ by: ["variantId", "available"], where: { variantId: { in: [...now.keys()] } }, _count: true });
+    const hasUnits = new Set(unitCounts.map((row) => row.variantId));
+    const freeUnits = new Map(unitCounts.filter((row) => row.available).map((row) => [row.variantId, row._count]));
+    for (const variant of rules.variants) {
+      const row = variant.id ? now.get(variant.id) : undefined;
+      if (row && hasUnits.has(row.id) && variant.stock < (freeUnits.get(row.id) ?? 0)) {
+        throw new AppError(400, `${row.reference} a une référence par appareil : retire l'appareil voulu au lieu de baisser le stock`);
+      }
+    }
     // Les variantes retirées du formulaire sont supprimées. Les commandes passées
     // n'en dépendent pas : elles ont recopié la référence, le nom et le prix.
     await tx.productVariant.deleteMany({ where: { productId: id, id: { notIn: keptIds } } });
@@ -530,6 +565,8 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
       const referenceMoves = old !== undefined && old.reference !== variant.reference;
       const serialMoves = old !== undefined && old.serialNumber !== null && old.serialNumber !== (variant.serialNumber ?? null);
       if (old && (referenceMoves || serialMoves)) {
+        // L'appareil qui porte la référence de la variante la suit, avec la même mise à l'écart.
+        if (referenceMoves) await tx.variantUnit.updateMany({ where: { variantId: old.id, reference: old.reference, available: true }, data: { reference: `tmp-${old.id}` } });
         await tx.productVariant.update({
           where: { id: old.id },
           data: {
@@ -539,6 +576,9 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
         });
       }
     }
+    // Les appareils se créent une fois TOUTES les variantes écrites : sinon la référence réservée à la couleur suivante d'un lot
+    // était donnée à un appareil de la couleur d'avant.
+    const toFill: { variant: { id: number; reference: string }; count: number }[] = [];
     for (const variant of rules.variants) {
       if (variant.id) {
         await tx.productVariant.update({
@@ -551,8 +591,11 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
             compatibleModels: { set: variant.compatibleModelIds.map((modelId) => ({ id: modelId })) },
           },
         });
+        await tx.variantUnit.updateMany({ where: { variantId: variant.id, reference: `tmp-${variant.id}` }, data: { reference: variant.reference } });
+        // Chaque appareil en stock a sa référence, ceux d'avant le 27/12 aussi à leur premier enregistrement.
+        toFill.push({ variant: { id: variant.id, reference: variant.reference }, count: variant.stock - (freeUnits.get(variant.id) ?? 0) });
       } else {
-        await tx.productVariant.create({
+        const added = await tx.productVariant.create({
           data: {
             ...variantData(variant),
             productId: id,
@@ -560,8 +603,13 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
             gifts: { create: variant.gifts },
             compatibleModels: { connect: variant.compatibleModelIds.map((modelId) => ({ id: modelId })) },
           },
+          select: { id: true, reference: true, stock: true },
         });
+        toFill.push({ variant: added, count: added.stock });
       }
+    }
+    if (rules.isDevice) {
+      for (const { variant, count } of toFill) await createUnits(tx, variant, rules.kind, count);
     }
     await tx.product.update({
       where: { id },
@@ -584,7 +632,7 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
       await alignVariantColors(tx, id, colors);
     }
     return { id };
-  });
+  }, { timeout: 60_000 });
   await destroyMediaFiles(removedMedia);
   return result;
 }

@@ -352,6 +352,8 @@ model ProductVariant {
   // La fiche d'état d'une affaire (`refurbished`), vide pour un neuf scellé (`new`).
   grade            Int?
   batteryHealth    Int?          @map("battery_health")
+  // Le haut de la fourchette (« 86 à 94 % ») d'un lot ; vide = batterie exacte.
+  batteryHealthMax Int?          @map("battery_health_max")
   replacedParts    String[]      @default([]) @map("replaced_parts")
   // Les pièces changées qui ne sont pas d'origine (CHECK : une partie de replacedParts).
   compatibleParts  String[]      @default([]) @map("compatible_parts")
@@ -393,11 +395,28 @@ model ProductVariant {
   media            VariantMedia[]
   // Le journal des arrivages d'un neuf (27/11) : chaque réception de stock à son prix d'achat.
   arrivals         VariantArrival[]
+  // « Bonne affaire » (27/12) : en tête des derniers arrivages, avec son bandeau.
+  featured         Boolean       @default(false)
+  // Les appareils de la variante, un par référence (vide : accessoire, ou appareil d'avant le 27/12).
+  units            VariantUnit[]
 
   @@index([productId])
   @@index([status])
   @@index([stockedAt(sort: Desc)])
   @@map("product_variants")
+}
+
+// Un appareil précis d'une variante. `available` passe à faux quand une commande le prend.
+model VariantUnit {
+  id            Int            @id @default(autoincrement())
+  variantId     Int            @map("variant_id")
+  variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  reference     String         @unique
+  available     Boolean        @default(true)
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  @@index([variantId, available])
+  @@map("variant_units")
 }
 
 // Le journal des arrivages d'une variante neuve (27/11, demande de Mehdi) : un neuf acheté à 350 000 DA puis à 340 000 DA

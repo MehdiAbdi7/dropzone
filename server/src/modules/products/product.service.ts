@@ -53,6 +53,7 @@ type ConditionFields = {
   condition: Condition;
   grade: number | null;
   batteryHealth: number | null;
+  batteryHealthMax?: number | null;
   replacedParts: string[];
   compatibleParts: string[];
   defects: string[];
@@ -81,7 +82,7 @@ export function buildConditionReport(variant: ConditionFields): string | null {
   );
   return [
     variant.grade === null ? "Note non précisée" : `Note ${variant.grade}/10`,
-    variant.batteryHealth === null ? "Batterie non mesurée" : `Batterie ${variant.batteryHealth} %`,
+    variant.batteryHealth === null ? "Batterie non mesurée" : `Batterie ${variant.batteryHealth}${variant.batteryHealthMax ? ` à ${variant.batteryHealthMax}` : ""} %`,
     `Remplacé : ${list(replaced, "rien")}`,
     `Défauts : ${list(variant.defects, "aucun")}`,
     `Limitations : ${list(variant.limitations, "aucune")}`,
@@ -165,6 +166,8 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
     stock: true,
     condition: true,
     batteryHealth: true,
+    batteryHealthMax: true,
+    featured: true,
     product: {
       select: {
         id: true,
@@ -187,12 +190,13 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
     prisma.productVariant.count({ where }),
     prisma.productVariant.findMany({
       where,
-      orderBy: [{ stockedAt: "desc" }, { id: "desc" }],
+      // Les « Bonnes affaires » d'abord, dans chaque catégorie (27/12).
+      orderBy: [{ featured: "desc" }, { stockedAt: "desc" }, { id: "desc" }],
       ...paginate(query.page, query.limit),
       select,
     }),
   ]);
-  const data = variants.map(({ id, reference, options, price, stock, condition, batteryHealth, product }) => {
+  const data = variants.map(({ id, reference, options, price, stock, condition, batteryHealth, batteryHealthMax, featured, product }) => {
     const arrivalColor = getOptionString(options, "Couleur");
     const colorPhoto = colorPhotoOf(product.deviceModel?.colorPhotos ?? [], options);
     return {
@@ -204,6 +208,8 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
       // Le bas de la carte (03/12) : stockage, processeur, et la batterie d'un appareil d'occasion.
       arrivalOptions: options,
       arrivalBattery: condition === "refurbished" ? batteryHealth : null,
+      arrivalBatteryMax: condition === "refurbished" ? batteryHealthMax : null,
+      arrivalFeatured: featured,
       name: product.name,
       slug: product.slug,
       minPrice: price,
@@ -376,6 +382,8 @@ export async function getProductBySlug(slug: string) {
           condition: true,
           grade: true,
           batteryHealth: true,
+          batteryHealthMax: true,
+          featured: true,
           replacedParts: true,
           defects: true,
           // Les points posés à la main sur le dessin (27/11), pour les valeurs qui ne sont pas dans les listes.

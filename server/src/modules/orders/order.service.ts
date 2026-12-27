@@ -19,6 +19,7 @@ import { STATUS_LABELS } from "./orderStatus.js";
 import { orderProfit } from "./orderMath.js";
 import { advanceDeadline, restockItems } from "./reservations.js";
 import type { AdminOrderListQuery, CartItemInput, CreateOrderInput, Fulfillment } from "./order.schema.js";
+import { ownerReferences, perUnit, takeVariantStock, variantsOfReferences } from "../products/variantUnits.js";
 
 const MAX_QUANTITY = 10;
 
@@ -67,8 +68,9 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
 
   const image = { orderBy: { position: "asc" as const }, take: 1, select: { url: true } };
   const variants = await db.productVariant.findMany({
-    where: { reference: { in: [...quantities.keys()] } },
+    where: { OR: [{ reference: { in: [...quantities.keys()] } }, { units: { some: { reference: { in: [...quantities.keys()] }, available: true } } }] },
     include: {
+      units: { where: { reference: { in: [...quantities.keys()] }, available: true }, select: { reference: true } },
       product: {
         select: {
           id: true,
@@ -89,7 +91,8 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
       },
     },
   });
-  const byReference = new Map(variants.map((variant) => [variant.reference, variant]));
+  // Chaque variante répond à sa référence et à celle de ses appareils encore disponibles.
+  const byReference = new Map(variants.flatMap((variant) => [variant, ...variant.units].map((row) => [row.reference, variant] as const)));
 
   const lines: CartLine[] = [];
   const unavailable: string[] = [];
@@ -232,12 +235,14 @@ export async function takeStock(
   lines: { reference: string; quantity: number; isGift: boolean; name: string }[],
   where: string,
 ) {
-  for (const line of [...lines].sort((a, b) => a.reference.localeCompare(b.reference))) {
-    const { count } = await tx.productVariant.updateMany({
-      where: { reference: line.reference, stock: { gte: line.quantity } },
-      data: { stock: { decrement: line.quantity } },
-    });
-    if (count !== 1) {
+  // Les appareils désignés d'abord : sinon une ligne sans préférence pourrait prendre celui qui a été scanné.
+  const units = await tx.variantUnit.findMany({ where: { reference: { in: lines.map((line) => line.reference) } }, select: { reference: true, variant: { select: { reference: true } } } });
+  const pinned = new Set(units.filter((unit) => unit.reference !== unit.variant.reference).map((unit) => unit.reference));
+  const taken: string[][] = lines.map(() => []);
+  const inOrder = lines.map((line, index) => ({ line, index })).sort((a, b) => Number(pinned.has(b.line.reference)) - Number(pinned.has(a.line.reference)) || a.line.reference.localeCompare(b.line.reference));
+  for (const { line, index } of inOrder) {
+    const references = await takeVariantStock(tx, line.reference, line.quantity);
+    if (!references) {
       throw new AppError(
         409,
         line.isGift
@@ -245,17 +250,22 @@ export async function takeStock(
           : `Le stock de « ${line.name} » vient de changer, vérifiez ${where}`,
       );
     }
+    taken[index] = references;
   }
+  // Les références des appareils partis, ligne par ligne (vide pour ce qui n'en a pas).
+  return taken;
 }
 
 // Le prix d'achat du moment, figé sur chaque ligne vendue (14/11) : lu ici et jamais par
 // priceCart, qui sert aussi l'aperçu public.
 export async function variantCosts(tx: Tx, references: string[]): Promise<Map<string, number | null>> {
+  const owners = await ownerReferences(tx, references);
   const variants = await tx.productVariant.findMany({
-    where: { reference: { in: references } },
+    where: { reference: { in: [...owners.values()] } },
     select: { reference: true, purchasePrice: true },
   });
-  return new Map(variants.map((variant) => [variant.reference, variant.purchasePrice]));
+  const costs = new Map(variants.map((variant) => [variant.reference, variant.purchasePrice]));
+  return new Map(references.map((reference) => [reference, costs.get(owners.get(reference)!) ?? null]));
 }
 
 export async function createOrder(input: CreateOrderInput, userId: number | undefined) {
@@ -283,7 +293,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
       throw new AppError(400, "Acceptez les limitations des appareils reconditionnés de votre commande");
     }
 
-    await takeStock(tx, cart.lines, "votre panier");
+    const units = await takeStock(tx, cart.lines, "votre panier");
 
     // Le numéro du jour, dans la même transaction : une commande refusée plus haut n'en prend pas.
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now);
@@ -305,7 +315,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
         limitationsAccepted: cart.limitations.length > 0,
         // Les articles recopiés : une commande est un fait passé.
         items: {
-          create: cart.lines.map((line) => ({
+          create: perUnit(cart.lines.map((line) => ({
             productId: line.productId,
             reference: line.reference,
             name: line.name,
@@ -320,7 +330,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
             quantity: line.quantity,
             isGift: line.isGift,
             unitCost: costs.get(line.reference) ?? null,
-          })),
+          })), units),
         },
       },
       select: {
@@ -556,11 +566,13 @@ export async function listAdminOrders(query: AdminOrderListQuery) {
 // couleur, sinon la première du produit), le pays d'origine, la référence du magasin et l'écran. Lue sur le produit
 // d'aujourd'hui : une ligne dont la variante a été supprimée garde ce que la commande a recopié, le reste est null.
 async function withSheets<Item extends { reference: string; productId: number | null; options: unknown }>(items: Item[]) {
-  const [variants, products] = await Promise.all([
-    prisma.productVariant.findMany({
-      where: { reference: { in: items.map((item) => item.reference) } },
-      select: { reference: true, origin: true, serialNumber: true, batteryHealth: true, media: { where: { kind: "photo" }, orderBy: { position: "asc" }, take: 1, select: { url: true } } },
-    }),
+  const [variantOf, products] = await Promise.all([
+    variantsOfReferences(prisma, items.map((item) => item.reference), (references) =>
+      prisma.productVariant.findMany({
+        where: { reference: { in: references } },
+        select: { reference: true, origin: true, serialNumber: true, batteryHealth: true, media: { where: { kind: "photo" }, orderBy: { position: "asc" }, take: 1, select: { url: true } } },
+      }),
+    ),
     prisma.product.findMany({
       where: { id: { in: items.map((item) => item.productId).filter((value): value is number => value !== null) } },
       select: {
@@ -572,7 +584,7 @@ async function withSheets<Item extends { reference: string; productId: number | 
     }),
   ]);
   return items.map((item) => {
-    const variant = variants.find((candidate) => candidate.reference === item.reference);
+    const variant = variantOf.get(item.reference);
     const product = products.find((candidate) => candidate.id === item.productId);
     return {
       ...item,

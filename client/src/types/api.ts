@@ -80,6 +80,9 @@ export type ProductCard = {
   arrivalColor?: string | null;
   arrivalOptions?: Options;
   arrivalBattery?: number | null;
+  arrivalBatteryMax?: number | null;
+  // « Bonne affaire » : le bandeau violet.
+  arrivalFeatured?: boolean;
   name: string;
   slug: string;
   minPrice: number;
@@ -114,6 +117,10 @@ export type Variant = {
   condition: Condition;
   grade: number | null;
   batteryHealth: number | null;
+  // Le haut de la fourchette d'un lot ; absent ou null = batterie exacte.
+  batteryHealthMax?: number | null;
+  // « Bonne affaire ».
+  featured?: boolean;
   // « Fourni avec » : chargeur, câble… Absent d'une API pas encore déployée.
   included?: string[];
   replacedParts: string[];

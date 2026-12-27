@@ -265,7 +265,7 @@ function CompactSlide({
         ) : null}
       </div>
       {typeof unit.batteryHealth === "number" ? (
-        <BatteryGauge value={unit.batteryHealth} />
+        <BatteryGauge value={unit.batteryHealth} max={unit.batteryHealthMax} />
       ) : null}
       <Link href={href} className="btn btn-primary w-full">
         {slide.count > 1

@@ -56,6 +56,11 @@ export type AdminVariant = {
   condition: Condition;
   grade: number | null;
   batteryHealth: number | null;
+  batteryHealthMax?: number | null;
+  featured?: boolean;
+  // Les appareils encore en stock, un par référence (absent d'un accessoire).
+  units?: { reference: string }[];
+  removedReferences?: string[];
   included?: string[];
   replacedParts: string[];
   compatibleParts: string[];
@@ -235,6 +240,7 @@ const productsApi = api.injectEndpoints({
 export const {
   useAdminProductsQuery,
   useAdminProductQuery,
+  useLazyAdminProductQuery,
   useCreateProductMutation,
   useUpdateProductMutation,
   useDeleteProductMutation,

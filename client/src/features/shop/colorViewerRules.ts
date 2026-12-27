@@ -5,6 +5,7 @@
 import type { ProductDetail, Variant } from "@/types/api";
 import { ofColor } from "./colors";
 import type { JourneyCondition } from "./journey";
+import { batteryText } from "@/lib/battery";
 
 // Ce qui est en stock dans un état : le nombre d'appareils (une occasion est une pièce unique), le
 // nombre d'exemplaires (un neuf) et le prix le plus bas.
@@ -87,7 +88,7 @@ export function unitSummary(units: Variant[]): string {
   const parts: string[] = [];
   if (storages.length > 0) parts.push(storages.join(" ou "));
   if (typeof only?.grade === "number") parts.push(`État\u00a0${only.grade}/10`);
-  if (typeof only?.batteryHealth === "number") parts.push(`Batterie\u00a0${only.batteryHealth}\u00a0%`);
+  if (typeof only?.batteryHealth === "number") parts.push(`Batterie\u00a0${batteryText(only.batteryHealth, only.batteryHealthMax).replace(/ /g, "\u00a0")}`);
   if (warranties.length === 1 && warranties[0]) parts.push(`Garantie\u00a0${warranties[0]}\u00a0mois`);
   if (stock > 1) parts.push(`${stock} en stock`);
   return parts.join(" · ");

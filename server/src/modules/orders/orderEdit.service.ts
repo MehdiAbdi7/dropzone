@@ -11,6 +11,7 @@ import { lockOrder } from "./orderLock.js";
 import { correctionMovements, describeEdit, groupThousands, stockDeltas } from "./orderMath.js";
 import { restockItems } from "./reservations.js";
 import { refuseIfReplacement } from "../repairs/replacementGuard.js";
+import { ownerReferences, perUnit, returnVariantStock, takeVariantStock } from "../products/variantUnits.js";
 
 // Modifier et supprimer une commande après coup (15/11, lot 2). Deux règles tiennent tout :
 //  - le stock et l'argent suivent : la différence de stock est appliquée, et l'argent déjà
@@ -121,11 +122,13 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
     }
 
     // 3. Les nouveaux articles : fiche de la variante, prix d'achat du moment.
+    const owners = await ownerReferences(tx, newLines.map((line) => line.reference));
     const variants = await tx.productVariant.findMany({
-      where: { reference: { in: newLines.map((line) => line.reference) } },
+      where: { reference: { in: [...owners.values()] } },
       include: { product: { select: { id: true, name: true } } },
     });
-    const byReference = new Map(variants.map((variant) => [variant.reference, variant]));
+    const found = new Map(variants.map((variant) => [variant.reference, variant]));
+    const byReference = new Map([...owners].flatMap(([reference, owner]) => (found.has(owner) ? [[reference, found.get(owner)!] as const] : [])));
     for (const line of newLines) {
       if (!byReference.has(line.reference)) throw new AppError(400, `Article inconnu : ${line.reference}`);
     }
@@ -198,17 +201,16 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
       [...after, ...gifts].map((line) => ({ reference: line.reference, quantity: line.quantity })),
     );
     const names = new Map([...order.items, ...after].map((line) => [line.reference, line.name]));
+    const taken = new Map<string, string[]>();
     for (const [reference, delta] of [...deltas].sort(([a], [b]) => a.localeCompare(b))) {
       if (delta > 0) {
-        const { count } = await tx.productVariant.updateMany({
-          where: { reference, stock: { gte: delta } },
-          data: { stock: { decrement: delta } },
-        });
-        if (count !== 1) {
+        const units = await takeVariantStock(tx, reference, delta);
+        if (!units) {
           throw new AppError(409, `Il n'en reste pas assez de « ${names.get(reference)} » en stock`);
         }
-      } else {
-        await tx.productVariant.updateMany({ where: { reference }, data: { stock: { increment: -delta } } });
+        taken.set(reference, units);
+      } else if (delta < 0) {
+        await returnVariantStock(tx, reference, -delta);
       }
     }
 
@@ -219,10 +221,18 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
       // Un prix changé : le prix catalogue est gardé (l'ancien prix accordé d'une commande d'avant le
       // lot 3 devient le catalogue) et on retient qui l'a changé (lot 3).
       const priceChanged = line.unitPrice !== item.unitPrice;
+      // Des appareils en plus sur une ligne : chacun aura la sienne, avec sa référence (plus bas).
+      const extra = taken.get(item.reference) ?? [];
+      if (extra.length > 0) {
+        const { id: _id, ...copy } = item;
+        await tx.orderItem.createMany({
+          data: extra.map((reference) => ({ ...copy, options: copy.options ?? {}, reference, quantity: 1, unitPrice: line.unitPrice })),
+        });
+      }
       await tx.orderItem.update({
         where: { id: item.id },
         data: {
-          quantity: line.quantity,
+          quantity: line.quantity - extra.length,
           unitPrice: line.unitPrice,
           ...(priceChanged ? { listPrice: item.listPrice ?? item.unitPrice, grantedById: userId } : {}),
         },
@@ -230,11 +240,10 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
     }
     for (const line of newLines) {
       const variant = byReference.get(line.reference)!;
-      await tx.orderItem.create({
-        data: {
+      const data = {
           orderId: id,
           productId: variant.product.id,
-          reference: variant.reference,
+          reference: line.reference,
           name: variant.product.name,
           options: variant.options ?? {},
           condition: variant.condition,
@@ -247,8 +256,8 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
           grantedById: line.unitPrice !== variant.price ? userId : null,
           quantity: line.quantity,
           unitCost: variant.purchasePrice,
-        },
-      });
+      };
+      await tx.orderItem.createMany({ data: perUnit([data], [taken.get(line.reference) ?? []]) });
     }
     await tx.order.update({ where: { id }, data: { ...coordinates, subtotal, total } });
 

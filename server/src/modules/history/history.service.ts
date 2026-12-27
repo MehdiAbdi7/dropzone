@@ -7,6 +7,7 @@ import { matchesRepairNumber, numberFilters } from "../../utils/reference.js";
 import { orderProfit } from "../orders/orderMath.js";
 import { repairProfit } from "../repairs/repairRules.js";
 import type { HistoryQuery } from "./history.schema.js";
+import { variantsOfReferences } from "../products/variantUnits.js";
 
 // L'historique d'une période (15/11, lot 2), par onglet depuis le lot 4 (17/11). Deux dates à ne
 // pas confondre :
@@ -250,11 +251,9 @@ export async function getHistory(query: HistoryQuery) {
   });
   // L'IMEI (ou le numéro de série) et la batterie de chaque appareil vendu (16/12) : la liste des ventes les montre. Lus sur
   // la variante par sa référence, recopiée sur la ligne de commande ; une variante supprimée depuis n'en donne pas.
-  const variants = await prisma.productVariant.findMany({
-    where: { reference: { in: [...new Set(rows.flatMap((order) => order.items.map((item) => item.reference)))] } },
-    select: { reference: true, serialNumber: true, batteryHealth: true },
-  });
-  const variantOf = new Map(variants.map((variant) => [variant.reference, variant]));
+  const variantOf = await variantsOfReferences(prisma, rows.flatMap((order) => order.items.map((item) => item.reference)), (references) =>
+    prisma.productVariant.findMany({ where: { reference: { in: references } }, select: { reference: true, serialNumber: true, batteryHealth: true } }),
+  );
   const orders = rows.map((order) => {
     const own = orderMovements.filter((movement) => movement.orderId === order.id);
     const sales = own.filter((movement) => ["sale", "pickup", "delivery", "exchange"].includes(movement.kind));
@@ -290,7 +289,7 @@ export async function getHistory(query: HistoryQuery) {
         // Le détail de l'appareil (16/12) : la référence, neuf ou occasion, l'IMEI et la batterie quand on les connaît.
         reference: item.reference,
         condition: item.condition,
-        serialNumber: variantOf.get(item.reference)?.serialNumber ?? null,
+        serialNumber: variantOf.get(item.reference)?.reference === item.reference ? variantOf.get(item.reference)!.serialNumber : null,
         batteryHealth: variantOf.get(item.reference)?.batteryHealth ?? null,
       })),
       // Où vit le client (16/12) : une livraison a une wilaya et une commune ; une vente au magasin, rien.

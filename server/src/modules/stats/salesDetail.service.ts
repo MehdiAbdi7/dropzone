@@ -1,5 +1,6 @@
 import { prisma } from "../../config/db.js";
 import { placeInclude, placeOf, variantSheet } from "../catalogSheet/catalogSheet.service.js";
+import { variantsOfReferences } from "../products/variantUnits.js";
 
 // Le détail des articles vendus, pour l'Excel des ventes (25/12) : chaque ligne des commandes encaissées dans la période, avec
 // la fiche de l'appareil. L'écran a déjà les commandes (client, date, paiement) et choisit lesquelles garder : il rattache ces
@@ -18,8 +19,10 @@ export async function getSalesDetail({ from, to }: { from: string; to: string })
   });
   // La fiche se lit sur la variante, par la référence recopiée sur la ligne. Une variante supprimée depuis n'en a plus : il reste
   // ce que la vente a recopié (nom, options, état, garantie, `conditionReport`).
-  const variants = await prisma.productVariant.findMany({ where: { reference: { in: [...new Set(items.map((item) => item.reference))] } } });
-  const sheets = new Map(variants.map((variant) => [variant.reference, variantSheet(variant)]));
+  const variantOf = await variantsOfReferences(prisma, items.map((item) => item.reference), (references) =>
+    prisma.productVariant.findMany({ where: { reference: { in: references } } }),
+  );
+  const sheets = new Map([...variantOf].map(([reference, variant]) => [reference, variantSheet(variant)]));
   return items.map((item) => ({
     orderId: item.orderId,
     reference: item.reference,

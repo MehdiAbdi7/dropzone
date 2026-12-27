@@ -15,6 +15,7 @@
     "photos": "tsx src/scripts/productPhotos.ts",
     "cloudinary:clean": "tsx src/scripts/cloudinaryClean.ts",
     "series:fill": "tsx src/scripts/fillSeries.ts",
+    "units:assign": "tsx src/scripts/unitsAssign.ts",
     "import:dropzone": "tsx src/scripts/importDropzone.ts",
     "fill:new": "tsx src/scripts/fillNew.ts",
     "fill:sheets": "tsx src/scripts/fillLaptopSheets.ts",

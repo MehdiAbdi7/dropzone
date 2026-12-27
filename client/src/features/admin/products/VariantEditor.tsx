@@ -2,7 +2,6 @@
 
 import { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import DocumentButtons from "@/features/admin/documents/DocumentButtons";
-import { labelDoc } from "@/lib/documents/documents";
 import { useState, type KeyboardEvent } from "react";
 import Field from "@/components/ui/Field";
 import { CONDITION_LABELS, INCLUDED_PREFIX, OPTION_FIELDS, type ChoiceGroup } from "@/config/catalog";
@@ -13,11 +12,13 @@ import { type GiftOption, type VariantArrivalResult } from "@/features/admin/api
 import { CostInput, useCosts } from "@/features/admin/costs/CostGuard";
 import ChoicePicker from "./ChoicePicker";
 import ConditionSheet from "./ConditionSheet";
+import DealToggle from "./DealToggle";
 import GiftEditor from "./GiftEditor";
 import VariantArrivalDialog from "./VariantArrivalDialog";
 import VariantMediaPanel from "./VariantMediaPanel";
 import VariantPhones from "./VariantPhones";
 import { type VariantDraft, withCondition } from "./productDraft";
+import { labelChoices } from "./variantLabels";
 import { marginPercent, variantTabs, type VariantTabId } from "./variantTabs";
 import { useCanEdit } from "@/features/admin/ReadOnly";
 
@@ -55,14 +56,35 @@ type ChoiceField = { key: string; multiple?: boolean } & (
 // Une variante du formulaire, en cinq onglets (25/11) : Caractéristiques, Prix et stock, État (occasion seulement),
 // Références, Cadeaux. Un seul onglet est visible, mais tous restent montés (attribut `hidden`) : ce qu'on a tapé ne
 // se perd pas en changeant d'onglet. Un onglet qui a un manque (prix, boîte, garantie…) le dit par une pastille.
-// L'étiquette d'une variante : ses options (la couleur comprise), et la batterie d'une occasion.
-const label = (variant: VariantDraft, productName: string) =>
-  labelDoc({
-    name: productName,
-    details: [...Object.values(variant.options), variant.batteryHealth && `${variant.batteryHealth}%`].filter(Boolean) as string[],
-    price: Number(variant.price),
-    reference: variant.reference,
-  });
+// Une référence par appareil en stock. Retirer un appareil (cassé, gardé…) baisse le stock d'autant à l'enregistrement.
+function DeviceReferences({ variant, set }: { variant: VariantDraft; set: (patch: Partial<VariantDraft>) => void }) {
+  return (
+    <fieldset className="sm:col-span-2">
+      <legend className="label">Appareils en stock ({variant.references.length})</legend>
+      <ul className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+        {variant.references.map((reference) => (
+          <li key={reference} className="flex items-center gap-1 rounded-md border border-line bg-surface py-0.5 pl-2 text-sm font-semibold">
+            {reference}
+            <button
+              type="button"
+              className="grid size-7 place-items-center rounded-md text-ink-muted hover:text-red"
+              aria-label={`Retirer l'appareil ${reference}`}
+              onClick={() =>
+                set({
+                  references: variant.references.filter((one) => one !== reference),
+                  removedReferences: [...variant.removedReferences, reference],
+                  stock: String(Math.max(0, Number(variant.stock) - 1)),
+                })
+              }
+            >
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  );
+}
 
 export default function VariantEditor({
   variant,
@@ -303,11 +325,12 @@ export default function VariantEditor({
               {margin < 0 ? "Vendu sous le prix d'achat" : "Marge"} : {margin} % ({formatPrice(Number(variant.price) - Number(variant.purchasePrice))})
             </p>
           ) : null}
+          {kind === "accessory" ? null : <DealToggle on={variant.featured} onChange={(featured) => set({ featured })} />}
         </div>
 
         {refurbished ? (
           <div role="tabpanel" id={id("panel-state")} aria-labelledby={id("tab-state")} hidden={tab !== "state"}>
-            <ConditionSheet variant={variant} kind={kind} idOf={id} set={set} onChange={onChange} />
+            <ConditionSheet variant={variant} kind={kind} idOf={id} set={set} onChange={onChange} range />
           </div>
         ) : null}
 
@@ -315,9 +338,10 @@ export default function VariantEditor({
           <div className="grid gap-4 sm:grid-cols-2">
             {variant.id && variant.reference ? (
               <div className="sm:col-span-2">
-                <DocumentButtons docs={[{ name: "Étiquette code-barres", build: () => label(variant, productName) }]} />
+                <DocumentButtons docs={labelChoices([variant], productName)} />
               </div>
             ) : null}
+            {variant.references.length > 0 ? <DeviceReferences variant={variant} set={set} /> : null}
             <Field id={id("warranty")} label="Garantie (1 à 36 mois)">
               <input
                 id={id("warranty")}

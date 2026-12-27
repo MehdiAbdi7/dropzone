@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import Field from "@/components/ui/Field";
 import { FAMILIES } from "@/config/catalog";
 import type { ProductKind } from "@/types/api";
+import BatteryField from "./BatteryField";
 import ChoicePicker from "./ChoicePicker";
 import EditDialog from "./EditDialog";
 import { SectionHeading } from "./FormParts";
@@ -14,7 +15,7 @@ const ORIGIN_LABELS: Record<PartOrigin, string> = { origine: "D'origine", compat
 
 // Pour chaque pièce changée : d'origine ou compatible. Rien n'est choisi au départ ; le
 // formulaire refuse l'envoi tant qu'une pièce n'a pas son choix.
-function PartOriginPicker({
+export function PartOriginPicker({
   variant,
   onChange,
 }: {
@@ -107,8 +108,11 @@ export default function ConditionSheet({
   idOf,
   set,
   onChange,
+  range = false,
 }: {
   variant: VariantDraft;
+  // La fiche d'une variante peut donner une batterie « entre deux » (un lot) ; la reprise d'un appareil, non.
+  range?: boolean;
   // La sorte de l'appareil (27/11) : elle donne le dessin sur lequel placer à la main une pièce ou un défaut ajouté hors des
   // listes. Sans elle (la reprise d'un appareil, dont la fiche n'enregistre pas ces points), on ne propose pas le dessin.
   kind?: ProductKind;
@@ -140,6 +144,9 @@ export default function ConditionSheet({
             ))}
           </select>
         </Field>
+        {range ? (
+          <BatteryField variant={variant} idOf={idOf} set={set} />
+        ) : (
         <Field id={idOf("battery")} label="Santé de la batterie (%, facultatif)">
           <input
             id={idOf("battery")}
@@ -149,6 +156,7 @@ export default function ConditionSheet({
             onChange={(event) => set({ batteryHealth: event.target.value.replace(/\D/g, "").slice(0, 3) })}
           />
         </Field>
+        )}
       </div>
       {FAMILIES.map((family) => (
         <Fragment key={family.field}>

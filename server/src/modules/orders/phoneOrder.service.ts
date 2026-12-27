@@ -7,6 +7,7 @@ import { issueDailyNumber } from "./dailyNumber.js";
 import { reservationFields, takeStock, variantCosts, withPickupDay } from "./order.service.js";
 import type { PhoneOrderInput } from "./order.schema.js";
 import { priceTicket, ticketItems } from "./ticket.service.js";
+import { perUnit } from "../products/variantUnits.js";
 
 // Une commande prise par téléphone (19/11) : un client appelle, le vendeur saisit la livraison ou la réservation.
 // Elle démarre comme une commande du site (« À confirmer » ou « Réservée »), sans compte client, et garde
@@ -35,7 +36,7 @@ export async function createPhoneOrder(input: PhoneOrderInput, userId: number, n
     const { cart, priced } = ticket;
     const shippingFee = shippingOf(priced.subtotal);
 
-    await takeStock(tx, cart.lines, "la commande");
+    const units = await takeStock(tx, cart.lines, "la commande");
     // Le numéro du jour, dans la même transaction : une commande refusée plus haut n'en prend pas.
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now, offline);
     const costs = await variantCosts(tx, cart.lines.map((line) => line.reference));
@@ -55,7 +56,7 @@ export async function createPhoneOrder(input: PhoneOrderInput, userId: number, n
         shippingFee,
         total: priced.subtotal + shippingFee,
         limitationsAccepted: cart.limitations.length > 0,
-        items: { create: ticketItems(ticket, costs, userId) },
+        items: { create: perUnit(ticketItems(ticket, costs, userId), units) },
       },
       select: {
         id: true,

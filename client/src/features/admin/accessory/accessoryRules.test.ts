@@ -33,11 +33,12 @@ describe("accessoryProblems", () => {
   });
 
   it("dit ce qui manque", () => {
-    expect(accessoryProblems({ ...ok, name: " ", description: "" })).toEqual(["le nom", "la description"]);
+    expect(accessoryProblems({ ...ok, name: " ", description: "" })).toEqual(["le nom"]);
     expect(accessoryProblems({ ...ok, variants: [emptyVariant(), emptyVariant()] })).toEqual([
       "le prix de 2 versions",
-      "le stock de 2 versions",
     ]);
+    // Un nombre laissé vide vaut zéro ; un prix à zéro n'est pas un prix.
+    expect(accessoryProblems({ ...ok, variants: [{ ...version(), price: "0", stock: "" }] })).toEqual(["le prix de 1 version"]);
     expect(accessoryProblems({ ...ok, variants: [{ ...emptyVariant(), stock: "1" }] })).toEqual(["le prix de 1 version"]);
   });
 

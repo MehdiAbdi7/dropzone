@@ -7,6 +7,7 @@ import FactSheet from "./FactSheet";
 import IncludedList from "./IncludedList";
 import { deliverySheet, paperRows, technicalSheet } from "./factSheets";
 import { type SpecRow, unitRows, withoutRows } from "./specRows";
+import DealBand from "@/components/ui/DealBand";
 
 // La fiche d'un neuf scellé : la même mise en page que la carte d'une occasion (RefurbishedCard), fusionnée avec les
 // caractéristiques. Les choix (stockage), les détails du gérant, les onglets, les articles offerts, puis l'ajout au panier tout en
@@ -45,6 +46,7 @@ export default function NewCard({
 
   return (
     <article className="card neon-deco flex flex-col gap-4 p-5 lg:gap-2 lg:px-4 lg:py-3">
+      {variant.featured ? <DealBand /> : null}
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est en clair sur le bouton d'ajout au panier. */}
       {options || details || alone ? (
         <header className="space-y-2">

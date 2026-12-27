@@ -137,7 +137,7 @@ export async function searchVariants({
         c.slug AS category_slug,
         b.slug AS type_slug,
         translate(
-          lower(concat_ws(' ', p.name, v.reference, v.reference, v.serial_number, c.name, b.name, b.maker_name, dm.brand, dm.name, am.name, o.values)),
+          lower(concat_ws(' ', p.name, v.reference, v.reference, u.units, v.serial_number, c.name, b.name, b.maker_name, dm.brand, dm.name, am.name, o.values)),
           ${ACCENTED}, ${PLAIN}
         ) AS text
       FROM product_variants v
@@ -149,6 +149,9 @@ export async function searchVariants({
       LEFT JOIN LATERAL (
         SELECT string_agg(e.value, ' ') AS values FROM jsonb_each_text(v.options) e
       ) o ON true
+      LEFT JOIN LATERAL (
+        SELECT string_agg(vu.reference, ' ') AS units FROM variant_units vu WHERE vu.variant_id = v.id AND vu.available
+      ) u ON true
     ) s
     CROSS JOIN LATERAL (
       SELECT
@@ -163,6 +166,7 @@ export async function searchVariants({
     // Une variante en brouillon n'est pas à vendre (23/11) : le comptoir ne la propose pas.
     where: { id: { in: matches.map((row) => row.id) }, ...SELLABLE },
     include: {
+      units: { where: { available: true }, orderBy: { id: "asc" }, select: { reference: true } },
       gifts: { select: { quantity: true, giftVariant: { select: { product: { select: { name: true } } } } } },
       product: {
         select: {
@@ -176,7 +180,8 @@ export async function searchVariants({
 
   const hits = variants
     .map((variant) => ({
-      reference: variant.reference,
+      // La référence cherchée si c'est celle d'un appareil disponible, sinon celle du prochain qui partira.
+      reference: (variant.units.find((unit) => normalize(unit.reference) === needle) ?? variant.units[0] ?? variant).reference,
       productId: variant.productId,
       productName: variant.product.name,
       options: variant.options,

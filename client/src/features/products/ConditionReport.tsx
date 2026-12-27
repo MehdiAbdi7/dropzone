@@ -29,7 +29,7 @@ export default function ConditionReport({ variant, action }: { variant: Variant;
               <p className="font-semibold">{formatOptions(variant.options)}</p>
             ) : null}
             {typeof variant.batteryHealth === "number" ? (
-              <BatteryGauge value={variant.batteryHealth} />
+              <BatteryGauge value={variant.batteryHealth} max={variant.batteryHealthMax} />
             ) : (
               <p className="text-sm text-ink-muted">Batterie : non mesurée</p>
             )}
