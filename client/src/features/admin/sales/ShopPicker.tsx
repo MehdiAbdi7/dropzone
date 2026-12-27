@@ -8,7 +8,7 @@ import CategoryGrid from "@/features/categories/CategoryGrid";
 import TypeCover from "@/features/accessories/TypeCover";
 import { typeTiles } from "@/features/accessories/filters";
 import { brandChoices } from "@/features/shop/shopFilters";
-import { type Budget, filterByBudget } from "@/features/shop/budget";
+import { type Budget, filterByBudget, seriesPrices, sliderBounds } from "@/features/shop/budget";
 import BudgetPicker from "@/features/shop/BudgetPicker";
 import FilterPicker from "@/features/shop/FilterPicker";
 import SeriesCover from "@/features/shop/SeriesCover";
@@ -257,7 +257,7 @@ function Series({
       <div className="relative z-10">
         <div className="filter-capsule sm:mx-auto sm:w-fit">
           <FilterPicker label="Marque" emptyText="Marque" options={brandChoices(groups, budget)} value={group?.brand.slug ?? null} onChange={(slug) => slug && onBrand(slug)} />
-          <BudgetPicker value={budget} count={count} onApply={onBudget} />
+          <BudgetPicker bounds={sliderBounds(groups.flatMap((one) => one.series.flatMap(seriesPrices)))} value={budget} count={count} onApply={onBudget} />
         </div>
       </div>
       {!group ? (

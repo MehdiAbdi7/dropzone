@@ -901,6 +901,17 @@
     .filters-always ~ .shop-results:has(> .product-slides):is(.with-arrows, :not(:has(.shop-pages))) > .results-head {
       position: absolute;
     }
+    /* Pareil sans usage ni type au-dessus : les cartes commencent en haut, avec le bloc des filtres (27/12, remarque de Mehdi). */
+    .shop-panel:not(:has(> .filters-always)) > .shop-results.one-page:has(> .product-slides) {
+      --spare: var(--pages-line, 3.125rem);
+    }
+    .shop-panel:not(:has(> .filters-always)) > .shop-results.one-page:has(> .product-slides) > .results-head {
+      position: absolute;
+    }
+    .shop-panel:not(:has(> .filters-always)) > .shop-results.one-page > .product-slides {
+      grid-area: 1 / 2 / span 2;
+      align-self: start;
+    }
     .filters-always .filter-group-head {
       display: none;
     }
@@ -935,36 +946,10 @@
       margin-bottom: 4px;
     }
   }
-  /* Les accessoires (25/12, demandes de Mehdi). Dans le bloc de gauche, les marques et les fourchettes de prix se voient directement. Les
+  /* Les accessoires (25/12, demandes de Mehdi). Dans le bloc de gauche, les marques et le budget se voient directement. Les
      produits remplissent toujours la largeur : quatre, trois plus larges, ou deux couchés, la photo à côté du texte. */
   .turn-arrow {
     display: none;
-  }
-  .budget-quick {
-    display: grid;
-    gap: 0.5rem;
-  }
-  .budget-quick > [role="group"] {
-    display: grid;
-    gap: 0.375rem;
-  }
-  /* À côté de plusieurs lignes de marques : deux par ligne. */
-  .filter-stack:has(> .filter-group:first-child > .segmented > :nth-child(3)) > .budget-quick > [role="group"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .budget-quick .chip {
-    justify-content: center;
-    padding-inline: 0.5rem;
-    font-size: 0.8125rem;
-    white-space: nowrap;
-  }
-  .budget-quick .chip:hover {
-    border-color: #4f9274;
-  }
-  .budget-quick .chip[aria-pressed="true"] {
-    border-color: #2f6b4f;
-    background: #2f6b4f;
-    color: #fff;
   }
   @media (min-width: 1024px) and (orientation: landscape) {
     /* Chaque rubrique a sa part du bloc, entre deux traits, et de grands boutons : rien ne flotte, avec ou sans marques. */
@@ -990,14 +975,14 @@
     .accessories-light .filter-stack .filter-trigger {
       min-height: 3.25rem;
     }
-    .accessories-light .filter-stack .segmented > button,
-    .budget-quick .chip {
+    .accessories-light .filter-stack .segmented > button {
       min-height: 2.375rem;
     }
     .with-arrows .shop-pages {
       display: none;
     }
-    .with-arrows > .product-slides > ul {
+    /* Peu de produits : ils se partagent toute la largeur, appareils comme accessoires (27/12, capture de Mehdi : « trop de vide »). */
+    .shop-results > .product-slides > ul {
       grid-template-columns: repeat(auto-fit, minmax(calc((100% - 3.1rem) / 4), 1fr));
     }
     /* Un peu plus petites que la place qu'elles ont (25/12, demande de Mehdi), toujours posées sur le socle. */
@@ -1005,19 +990,24 @@
       scale: 0.88;
       transform-origin: bottom;
     }
-    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .stand {
+    .shop-results > .product-slides > ul:not(:has(> :nth-child(3))) .stand {
       max-height: min(112cqi, 86%);
     }
-    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .card {
+    .shop-results > .product-slides > ul:not(:has(> :nth-child(3))) .card {
       align-items: center;
       column-gap: 1rem;
       grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
       padding: 1rem 1.5rem;
     }
-    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .card-photo {
+    .shop-results > .product-slides > ul:not(:has(> :nth-child(3))) .card-photo {
       align-self: stretch;
     }
-    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) h3 {
+    /* Seul sur sa ligne, un produit n'étire pas ses boutons sur toute sa moitié. */
+    .shop-results > .product-slides > ul:not(:has(> :nth-child(3))) .card > :last-child {
+      width: min(100%, 26rem);
+      justify-self: center;
+    }
+    .shop-results > .product-slides > ul:not(:has(> :nth-child(3))) h3 {
       /* Devant la taille ordinaire du nom (utilities). */
       font-size: 1.375rem !important;
     }
@@ -1066,15 +1056,15 @@
       --turn-up: 14.75rem;
       margin-inline: -1.375rem;
     }
-    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .card {
+    .shop-results > .product-slides > ul:not(:has(> :nth-child(3))) .card {
       column-gap: 0.5rem;
       grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
       padding-inline: 0.75rem;
     }
-    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) h3 {
+    .shop-results > .product-slides > ul:not(:has(> :nth-child(3))) h3 {
       font-size: 1.125rem !important;
     }
-    .with-arrows > .product-slides > ul:not(:has(> :nth-child(3))) .card li {
+    .shop-results > .product-slides > ul:not(:has(> :nth-child(3))) .card li {
       white-space: normal !important;
     }
   }
@@ -1702,4 +1692,384 @@
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
+}
+
+/* Le bloc de gauche des appareils (27/12, demandes de Mehdi) : le titre, « En stock uniquement », l'état, la marque et la série, le
+   budget et le tri, tous à vue, se partagent la hauteur. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .shop-panel .filter-block:not(.accessories-light .filter-block) {
+    justify-content: space-between;
+    gap: 0.375rem;
+    padding-block: 4.25rem 0.5rem;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) > :is(.filter-block-head, .filter-stack) {
+    display: contents;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-stack::before,
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-group-head:not(.budget-inline > *) {
+    display: none;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-block-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  /* « Tout effacer » au bout de la ligne du titre : il n'allonge pas le bloc. */
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-clear {
+    position: absolute;
+    top: 4.25rem;
+    right: 16px;
+    font-size: 0.75rem;
+  }
+  /* L'interrupteur au bout de sa ligne, comme un réglage. */
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .available-toggle {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    min-height: clamp(40px, 6vh, 56px);
+    border-radius: 15px;
+    padding-inline: 0.875rem;
+  }
+  /* Tout grandit avec la fenêtre : pas de grands vides sur un grand écran (27/12, capture de Mehdi). */
+  /* L'état : les trois choix dans un même cadre (27/12, demande de Mehdi), chacun à sa couleur. Rien ne monte au survol : la rangée
+     peut défiler, elle couperait le haut du bouton. */
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-group:has(~ .filter-pair) .segmented {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 3px;
+    padding: 4px;
+    border: 1.5px solid color-mix(in srgb, var(--blue) 28%, var(--line));
+    border-radius: 15px;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-group:has(~ .filter-pair) .segmented > button {
+    --tone: var(--blue);
+    min-height: clamp(32px, 5vh, 46px);
+    padding-inline: 2px;
+    border-radius: 11px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-group:has(~ .filter-pair) .segmented > button[data-value="refurbished"] {
+    --tone: var(--red);
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-group:has(~ .filter-pair) .segmented > button:not(:disabled, [aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--tone) 14%, transparent);
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-group:has(~ .filter-pair) .segmented > button[aria-pressed="true"] {
+    background: var(--tone);
+    color: var(--on-brand);
+    box-shadow: none;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .budget-fields .input {
+    min-height: clamp(32px, 4.5vh, 44px);
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .budget-chart {
+    height: clamp(26px, 6vh, 60px);
+  }
+
+  /* La marque et la série : deux cartes. Un choix fait écrit son nom au-dessus, et sa croix se pose au coin. */
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair {
+    display: flex;
+    flex: none;
+    gap: 0.5rem;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair > .filter-picker {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .filter-trigger {
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    min-height: clamp(44px, 5.6vh, 52px);
+    padding: 4px 8px;
+    border: 1.5px solid color-mix(in srgb, var(--blue) 28%, var(--line));
+    border-radius: 15px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--blue) 12%, var(--surface)), var(--surface) 75%);
+    box-shadow: none;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s,
+      translate 0.2s;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .filter-trigger:not(:disabled):hover {
+    border-color: var(--blue);
+    translate: 0 -2px;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .filter-trigger[data-active] {
+    border-color: var(--blue);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent),
+      0 8px 18px -12px var(--blue);
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .filter-trigger > span:not(.filter-label) {
+    justify-content: center;
+    gap: 0.375rem;
+    max-width: 100%;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair :is(.filter-label, .filter-long, .filter-chevron),
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .filter-trigger[data-active] > span > svg {
+    display: none;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .filter-short {
+    display: inline;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .filter-trigger[data-active] > .filter-label {
+    display: block;
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.625rem;
+    line-height: 1.2;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .brand-mark {
+    --mark: 16px;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .filter-picker > .filter-remove {
+    top: -7px;
+    inset-inline-end: -5px;
+    width: 20px;
+    height: 20px;
+    background: var(--red);
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair .filter-remove svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* Le tri : un bouton par choix, sur deux colonnes, sans boîte autour (27/12, capture de Mehdi : « encombré »). Cinq choix :
+     « Par gamme » prend sa ligne. */
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair ~ .filter-group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair ~ .filter-group .segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair ~ .filter-group .segmented > button {
+    min-height: clamp(28px, 5vh, 46px);
+    padding-inline: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair ~ .filter-group .segmented > button[aria-pressed="true"] {
+    border-color: var(--blue);
+  }
+  .shop-panel .filter-block:not(.accessories-light .filter-block) .filter-pair ~ .filter-group .segmented:has(> :nth-child(5)) > button:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Le budget ouvert dans le bloc de gauche. Tout ce qui le touche est vert (18/12, redit le 27/12). */
+.budget-inline {
+  display: grid;
+  flex: none;
+  gap: 6px;
+  padding: 8px;
+  border: 1.5px solid color-mix(in srgb, #4f9274 75%, var(--surface));
+  border-radius: 15px;
+  background: color-mix(in srgb, #4f9274 9%, var(--surface));
+}
+/* La croix n'ajoute pas de hauteur quand un budget est choisi. */
+.filter-block .budget-inline .filter-group-head {
+  min-height: 0;
+  height: 1rem;
+}
+.filter-block .budget-inline .filter-label {
+  display: block;
+  color: color-mix(in srgb, #4f9274 70%, var(--ink));
+}
+/* Les montants du budget et leur barre à deux rondelles (27/12, demandes de Mehdi), dans le bloc comme dans la fenêtre. */
+.budget-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.budget-fields .input {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding-inline: 8px 30px;
+  border-color: color-mix(in srgb, #4f9274 60%, var(--surface));
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+.budget-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.budget-field > span {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 9px;
+  translate: 0 -50%;
+  color: color-mix(in srgb, #4f9274 70%, var(--ink));
+  font-size: 0.6875rem;
+  font-weight: 800;
+  pointer-events: none;
+}
+.budget-slider {
+  --thumb: 22px;
+  display: grid;
+  margin-inline: 2px;
+}
+/* Sous un doigt, des rondelles plus grosses. */
+@media (pointer: coarse) {
+  .budget-slider {
+    --thumb: 28px;
+  }
+}
+/* Où sont les prix : les tranches choisies en vert. */
+.budget-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 28px;
+  margin-inline: calc(var(--thumb) / 2);
+  margin-bottom: -6px;
+}
+.budget-chart > span {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, #4f9274 25%, var(--surface));
+  transition:
+    background-color 0.2s,
+    height 0.2s;
+}
+.budget-chart > span[data-in] {
+  background: color-mix(in srgb, #3fb985 70%, var(--surface));
+}
+/* Une fenêtre basse : le dessin cède sa place, le bloc finit avec les produits. */
+@media (min-width: 1024px) and (max-height: 47rem) and (orientation: landscape) {
+  .budget-inline .budget-chart {
+    display: none;
+  }
+}
+.budget-bar {
+  position: relative;
+  height: calc(var(--thumb) + 6px);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+/* La barre, verte entre les deux rondelles. Leur centre va d'un rayon à l'autre : la couleur suit le même chemin. */
+.budget-bar::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 3px);
+  inset-inline: 0;
+  height: 6px;
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, #4f9274 22%, var(--surface)) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--from) / 100),
+    #2f8f62 0,
+    #5fd6a0 calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--to) / 100),
+    color-mix(in srgb, #4f9274 22%, var(--surface)) 0
+  );
+  pointer-events: none;
+}
+.budget-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at) / 100);
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #2f8f62;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.3);
+  opacity: 0;
+  pointer-events: none;
+  /* Elle reste dans le bloc aux deux bouts. */
+  translate: calc(var(--at) * -1%) 4px;
+  transition:
+    opacity 0.15s,
+    translate 0.15s;
+}
+.budget-bar:has(> input[data-side="min"]:is(:active, :focus-visible, :hover)) > .budget-bubble[data-side="min"],
+.budget-bar:has(> input[data-side="max"]:is(:active, :focus-visible, :hover)) > .budget-bubble[data-side="max"] {
+  opacity: 1;
+  translate: calc(var(--at) * -1%) 0;
+}
+.filter-block .budget-inline .filter-group-head {
+  gap: 8px;
+}
+.budget-count {
+  margin-inline: auto 0;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.budget-bar > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+.budget-bar > input:focus-visible {
+  outline: none;
+}
+.budget-bar[data-high] > input[data-side="min"] {
+  z-index: 1;
+}
+.budget-bar > input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  appearance: none;
+  border: 5px solid #2f8f62;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #5fd6a0 25%, transparent), 0 3px 8px rgb(0 0 0 / 0.35);
+  cursor: grab;
+  pointer-events: auto;
+  transition: scale 0.15s;
+}
+.budget-bar > input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 5px solid #2f8f62;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #5fd6a0 25%, transparent), 0 3px 8px rgb(0 0 0 / 0.35);
+  cursor: grab;
+  pointer-events: auto;
+}
+.budget-bar > input::-webkit-slider-thumb:hover {
+  scale: 1.12;
+}
+.budget-bar > input:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  scale: 1.18;
+}
+.budget-bar > input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* Dans la fenêtre du budget (téléphone et tablette), la barre seule, sans le dessin des prix (27/12, demande de Mehdi). */
+.budget-dialog .budget-chart {
+  display: none;
 }

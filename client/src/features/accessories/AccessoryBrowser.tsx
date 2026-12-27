@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { Budget } from "@/features/shop/budget";
+import { type Budget, sliderBounds } from "@/features/shop/budget";
 import BudgetPicker from "@/features/shop/BudgetPicker";
+import BudgetSliders from "@/features/shop/BudgetSliders";
 import type { CategoryOption } from "@/features/shop/categoryOptions";
 import ChoiceHelp, { type ShelfArt } from "@/features/shop/ChoiceHelp";
 import ResultsIntro from "@/features/shop/ResultsIntro";
@@ -23,14 +24,6 @@ import AccessoryDialog from "./AccessoryDialog";
 import { type AccessoryFilters, appliedFilters, filtersHref, findAccessories, keptMaker, makerOptions, nearestPrice, NO_FILTER, readFilters, typeChips } from "./filters";
 
 const count = (many: number) => countLabel("accessory", many);
-
-// Les fourchettes toutes prêtes, à l'échelle d'un accessoire.
-const BUDGETS: Budget[] = [
-  { min: null, max: 2_000 },
-  { min: 2_000, max: 5_000 },
-  { min: 5_000, max: 10_000 },
-  { min: 10_000, max: null },
-];
 
 // Jusqu'ici, les marques se voient toutes dans le bloc de gauche (« Toutes » comprise) ; au-delà, elles reprennent leur liste.
 const MAKERS_SHOWN = 6;
@@ -75,9 +68,9 @@ export default function AccessoryBrowser({
   })} onChange={(type) => change({ type })} /> : null;
 
   const makerField = makers.length > 0 ? <FilterPicker label="Marque" emptyText="Toutes les marques" mobileEmptyText="Toutes les marques" options={makers} value={filters.maker} clearable unit="article" onChange={(maker) => change({ maker })} /> : null;
-  const budgetField = (quick: boolean) => (
-    <BudgetPicker presets={BUDGETS} value={filters.budget} count={(budget) => findAccessories(catalog, keptMaker(catalog, { ...filters, budget })).length} clearable quick={quick} onApply={(budget) => change({ budget })} />
-  );
+  const bounds = sliderBounds(catalog.products.map((item) => item.minPrice));
+  const countBudget = (budget: Budget | null) => findAccessories(catalog, keptMaker(catalog, { ...filters, budget })).length;
+  const applyBudget = (budget: Budget | null) => change({ budget });
   const orderField = <OrderFilter order={filters.order} found={found.length} onChange={(order) => change({ order })} />;
 
   return (
@@ -105,7 +98,7 @@ export default function AccessoryBrowser({
                       onRemove={filters.maker ? () => change({ maker: null }) : undefined}
                     />
                   ) : null}
-                  {budgetField(true)}
+                  <BudgetSliders value={filters.budget} bounds={bounds} count={countBudget} onApply={applyBudget} />
                   {orderField}
                 </>
               }
@@ -114,17 +107,13 @@ export default function AccessoryBrowser({
                 <>
                   <div className="filter-pair">
                     <OrderPicker order={filters.order} onChange={(order) => change({ order })} />
-                    {budgetField(false)}
+                    <BudgetPicker bounds={bounds} value={filters.budget} count={countBudget} clearable onApply={applyBudget} />
                   </div>
                   {makerField}
                 </>
               }
               onClear={applied.length > 0 ? () => show({ ...NO_FILTER, type: filters.type }) : null}
-            >
-              {makerField}
-              {budgetField(false)}
-              {orderField}
-            </FilterPanel>
+            />
 
             <ResultList
               title={found.length === 0 ? `Rien ${filters.budget ? "entre ces prix" : "de disponible"} pour le moment` : count(found.length)}

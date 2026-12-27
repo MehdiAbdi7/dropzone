@@ -1,9 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { LayersIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
 import AvailableToggle from "@/features/shop/AvailableToggle";
+import { sliderBounds } from "@/features/shop/budget";
 import BudgetPicker from "@/features/shop/BudgetPicker";
+import BudgetSliders from "@/features/shop/BudgetSliders";
 import { appliedFilters, countDevices, type FoundDevice, hasCondition, hasUsages, ordersOf, type Search, usageCounts, findDevices } from "@/features/shop/deviceSearch";
 import FilterPanel from "@/features/shop/FilterPanel";
 import FilterPicker from "@/features/shop/FilterPicker";
@@ -16,7 +19,6 @@ import UsagePicker from "@/features/shop/UsagePicker";
 // Aucun choix, dans un sélecteur dont chaque valeur a son bouton.
 const ALL = "all";
 
-// Les filtres d'une catégorie d'appareils : l'usage (PC), l'état, le budget, la marque, sa série et le tri.
 export default function DeviceFilters({
   devices,
   search,
@@ -44,6 +46,7 @@ export default function DeviceFilters({
   const seriesField = (
     <FilterPicker
       label="Série"
+      icon={<LayersIcon size={18} className="shrink-0" />}
       emptyText="Toutes les séries"
       options={series}
       value={search.series}
@@ -67,34 +70,43 @@ export default function DeviceFilters({
       onRemove={condition ? () => onChange({ condition: null }) : undefined}
     />
   );
-  const budgetField = <BudgetPicker value={budget} count={(next) => countDevices(devices, { ...search, budget: next })} clearable onApply={(next) => onChange({ budget: next })} />;
+  const bounds = sliderBounds(devices.flatMap((device) => device.offers.map((offer) => offer.price)));
+  const budgetField = <BudgetPicker bounds={bounds} value={budget} count={(next) => countDevices(devices, { ...search, budget: next })} clearable onApply={(next) => onChange({ budget: next })} />;
+  // Les cases du téléphone (27/12, demandes de Mehdi) : l'état, le tri à côté du budget, la marque à côté de la série.
+  const fields = (
+    <>
+      {stateField}
+      <div className="filter-pair">
+        <OrderPicker order={order} orders={orders} onChange={(next) => onChange({ order: next })} />
+        {budgetField}
+      </div>
+      <div className="filter-pair">
+        {brandField}
+        {seriesField}
+      </div>
+    </>
+  );
+  // Le bloc de gauche (27/12, idée de Mehdi) : le budget y est ouvert, et le tri finit en bas.
+  const block = (
+    <>
+      {stateField}
+      <div className="filter-pair">
+        {brandField}
+        {seriesField}
+      </div>
+      <BudgetSliders value={budget} bounds={bounds} count={(next) => countDevices(devices, { ...search, budget: next })} onApply={(next) => onChange({ budget: next })} />
+      {/* Les choix du tri à vue (27/12, demande de Mehdi). */}
+      <OrderFilter order={order} found={found} orders={orders} onChange={(next) => onChange({ order: next })} />
+    </>
+  );
   return (
     <FilterPanel
       applied={applied.map(({ label, without }) => ({ label, budget: "budget" in without, remove: () => onChange(without) }))}
       toggle={<AvailableToggle on={search.available ?? true} onChange={(available) => onChange({ available })} />}
-      // Sur téléphone, une case par filtre (27/12, demande de Mehdi). Le tri y est une liste : ses quatre ou cinq noms ne tiennent pas
-      // côte à côte sur un petit écran.
-      fields={
-        <>
-          {stateField}
-          <div className="filter-pair">
-            <OrderPicker order={order} orders={orders} onChange={(next) => onChange({ order: next })} />
-            {budgetField}
-          </div>
-          <div className="filter-pair">
-            {brandField}
-            {seriesField}
-          </div>
-        </>
-      }
+      fields={fields}
+      block={block}
       always={usageField}
       onClear={applied.length > 0 ? onClear : null}
-    >
-      {stateField}
-      {budgetField}
-      {brandField}
-      {seriesField}
-      <OrderFilter order={order} found={found} orders={orders} onChange={(next) => onChange({ order: next })} />
-    </FilterPanel>
+    />
   );
 }

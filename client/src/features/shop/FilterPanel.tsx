@@ -15,7 +15,6 @@ export default function FilterPanel({
   always = null,
   block,
   onClear,
-  children,
 }: {
   // Les choix en cours.
   applied: { label: string; budget: boolean; remove: () => void }[];
@@ -25,12 +24,10 @@ export default function FilterPanel({
   fields: ReactNode;
   // Un choix toujours visible : l'usage d'un PC, le type d'un accessoire.
   always?: ReactNode;
-  // Les champs du bloc de gauche quand ils ont la place de montrer leurs choix (les accessoires) ; sans rien dire, les autres champs.
-  block?: ReactNode;
+  // Les champs du bloc de gauche.
+  block: ReactNode;
   // Tout effacer ; `null` : rien à effacer.
   onClear: (() => void) | null;
-  // Les autres champs.
-  children: ReactNode;
 }) {
   const clear = onClear ? (
     <button type="button" className="filter-clear" onClick={onClear}>
@@ -69,7 +66,7 @@ export default function FilterPanel({
               {toggle}
             </div>
           </div>
-          <div className="filter-stack">{block ?? children}</div>
+          <div className="filter-stack">{block}</div>
         </div>
 
       </div>

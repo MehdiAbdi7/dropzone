@@ -16,7 +16,7 @@ export function makeBudget(minText: string | null, maxText: string | null): Budg
 
 export const inBudget = (price: number, budget: Budget) => (budget.min === null || price >= budget.min) && (budget.max === null || price <= budget.max);
 
-const seriesPrices = (series: SeriesSummary): number[] => series.prices ?? (series.fromPrice === null ? [] : [series.fromPrice]);
+export const seriesPrices = (series: SeriesSummary): number[] => series.prices ?? (series.fromPrice === null ? [] : [series.fromPrice]);
 
 export function filterByBudget(groups: BrandSeries[], budget: Budget | null): BrandSeries[] {
   if (!budget) return groups;
@@ -42,6 +42,24 @@ export function budgetShort({ min, max }: Budget): string {
   const k = (value: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value / 1000);
   if (min !== null && max !== null) return `${k(min)} à ${k(max)} k`;
   return max !== null ? `Max ${k(max)} k` : `Dès ${k(min ?? 0)} k`;
+}
+
+// Les curseurs : du prix le moins cher au plus cher, arrondis au pas, plus fin pour les accessoires. Sans prix, pas de curseurs.
+export type Bounds = { min: number; max: number; step: number; prices: number[] };
+export function sliderBounds(prices: number[]): Bounds | null {
+  if (prices.length === 0) return null;
+  const [low, high] = [Math.min(...prices), Math.max(...prices)];
+  const step = high > 50_000 ? 5_000 : 500;
+  const min = Math.floor(low / step) * step;
+  return { min, max: Math.max(Math.ceil(high / step) * step, min + step), step, prices };
+}
+
+// Le dessin au-dessus de la barre : combien de prix dans chaque tranche, de 0 (aucun) à 1 (la tranche la plus pleine).
+export function priceShape({ min, max, prices }: Bounds, slices = 24): number[] {
+  const counts = Array<number>(slices).fill(0);
+  for (const price of prices) counts[Math.min(slices - 1, Math.floor(((price - min) / (max - min)) * slices))] += 1;
+  const most = Math.max(...counts, 1);
+  return counts.map((count) => count / most);
 }
 
 export const budgetFrom = (search: URLSearchParams): Budget | null => makeBudget(search.get("min"), search.get("max"));

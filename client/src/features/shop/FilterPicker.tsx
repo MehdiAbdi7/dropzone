@@ -127,7 +127,8 @@ export default function FilterPicker({
       >
         <span className="filter-label">{label}</span>
         <span className="flex min-w-0 items-center gap-2">
-          {icon}
+          {/* Une marque choisie a son logo : pas d'icône en plus. */}
+          {chosen?.logoUrl ? null : icon}
           {chosen?.logoUrl ? <BrandLogo name={chosen.label} url={chosen.logoUrl} /> : null}
           {/* Sur téléphone, le texte rétrécit juste assez pour s'écrire en entier : il connaît son nombre de lettres et la
               place du logo (components.css, `.filter-value`). */}

@@ -457,6 +457,13 @@ export const ScreenGuardIcon = (props: IconProps) => (
   </Icon>
 );
 
+// La série, dans les cases des filtres (27/12).
+export const LayersIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="m12 3 9 5-9 5-9-5 9-5ZM3 13l9 5 9-5" />
+  </Icon>
+);
+
 export const ListIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M9 6h11M9 12h11M9 18h11" />
