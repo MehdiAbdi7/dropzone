@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrandSeries } from "@/types/api";
-import { budgetFrom, budgetLabel, budgetSearch, filterByBudget, inBudget, makeBudget, nearestOutside } from "./budget";
+import { budgetFrom, budgetLabel, budgetSearch, filterByBudget, inBudget, makeBudget, nearestOutside, priceShape, sliderBounds } from "./budget";
 
 const series = (slug: string, prices: number[]) => ({ name: slug, slug, coverUrl: null, models: [], prices, fromPrice: prices[0] ?? null, soldOut: prices.length === 0, fallback: { image: null, color: null } });
 const groups: BrandSeries[] = [
@@ -46,5 +46,20 @@ describe("le budget", () => {
     expect(budgetFrom(new URLSearchParams("min=40000&max=80000"))).toEqual({ min: 40_000, max: 80_000 });
     expect(budgetLabel({ min: null, max: 80_000 })).toMatch(/^Jusqu'à 80/);
     expect(budgetLabel({ min: 40_000, max: 80_000 })).toMatch(/^40.000 à 80.000.DA$/);
+  });
+});
+
+describe("sliderBounds", () => {
+  it("arrondit au pas, du moins cher au plus cher", () => {
+    expect(sliderBounds([52_000, 395_000])).toMatchObject({ min: 50_000, max: 395_000, step: 5_000 });
+    expect(sliderBounds([1_200, 9_900])).toMatchObject({ min: 1_000, max: 10_000, step: 500 });
+    expect(sliderBounds([63_000])).toMatchObject({ min: 60_000, max: 65_000, step: 5_000 });
+    expect(sliderBounds([])).toBeNull();
+  });
+});
+
+describe("priceShape", () => {
+  it("compte les prix par tranche, la plus pleine à 1", () => {
+    expect(priceShape({ min: 0, max: 100, step: 5, prices: [0, 10, 20, 100] }, 4)).toEqual([1, 0, 0, 1 / 3]);
   });
 });

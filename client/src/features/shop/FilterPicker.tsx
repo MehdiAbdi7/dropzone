@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { CheckIcon, ChevronDownIcon } from "@/components/ui/icons";
 import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
@@ -17,6 +17,7 @@ export default function FilterPicker({
   label,
   emptyText,
   mobileEmptyText,
+  icon,
   options,
   value,
   clearable = false,
@@ -30,6 +31,8 @@ export default function FilterPicker({
   emptyText: string;
   // Sur téléphone, quand rien n'est choisi : le nom du filtre par défaut.
   mobileEmptyText?: string;
+  // Devant la valeur, comme le billet du budget : « Prix croissant » seul ne dit pas que c'est le tri.
+  icon?: ReactNode;
   options: PickerOption[];
   // `undefined` : pas encore choisi, alors que `null` est un choix de la liste (« Tous les types »).
   value: string | null | undefined;
@@ -124,12 +127,14 @@ export default function FilterPicker({
       >
         <span className="filter-label">{label}</span>
         <span className="flex min-w-0 items-center gap-2">
+          {/* Une marque choisie a son logo : pas d'icône en plus. */}
+          {chosen?.logoUrl ? null : icon}
           {chosen?.logoUrl ? <BrandLogo name={chosen.label} url={chosen.logoUrl} /> : null}
           {/* Sur téléphone, le texte rétrécit juste assez pour s'écrire en entier : il connaît son nombre de lettres et la
               place du logo (components.css, `.filter-value`). */}
           {chosenNamed ? null : (
-            <span className="filter-value truncate" style={{ "--chars": chosen && value != null ? chosen.label.length : label.length, "--logo": chosen?.logoUrl ? "1.875rem" : "0px" } as CSSProperties}>
-              {chosen && value != null ? chosen.label : <span className="filter-long">{lockedText ?? emptyText}</span>}
+            <span className="filter-value truncate" style={{ "--chars": chosen && value != null ? (chosen.short ?? chosen.label).length : label.length, "--logo": chosen?.logoUrl ? "1.875rem" : "0px" } as CSSProperties}>
+              {chosen && value != null ? (chosen.short ?? chosen.label) : <span className="filter-long">{lockedText ?? emptyText}</span>}
             </span>
           )}
           {value == null ? <span className="filter-short">{mobileEmptyText ?? label}</span> : null}

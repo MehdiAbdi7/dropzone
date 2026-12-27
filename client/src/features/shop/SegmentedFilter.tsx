@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import BrandName from "@/components/ui/BrandName";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import RemoveFilter from "./RemoveFilter";
@@ -23,7 +23,7 @@ export default function SegmentedFilter<T extends string>({
   label: string;
   name: string;
   // `short` : le nom quand la place est comptée. `count` : combien de résultats, écrit seulement où il y a la place.
-  options: readonly { value: T; label: string; short?: string; count?: number; disabled?: boolean }[];
+  options: readonly { value: T; label: string; short?: string; count?: number; disabled?: boolean; icon?: ReactNode }[];
   value: T;
   // Des noms longs : ils gardent leur air sur téléphone, et la rangée défile.
   roomy?: boolean;
@@ -59,7 +59,8 @@ export default function SegmentedFilter<T extends string>({
       </div>
       <div ref={row} role="group" aria-label={name} className="segmented" data-roomy={roomy || undefined} data-hidden={hidden || undefined} onScroll={look}>
         {options.map((option) => (
-          <button key={option.value} type="button" aria-pressed={value === option.value} disabled={option.disabled} onClick={() => value !== option.value && onChange(option.value)}>
+          <button key={option.value} type="button" data-value={option.value} aria-pressed={value === option.value} disabled={option.disabled} onClick={() => value !== option.value && onChange(option.value)}>
+            {option.icon}
             {option.short ? (
               <>
                 <span className="filter-long">{option.label}</span>

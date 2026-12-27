@@ -254,7 +254,7 @@ function Products() {
             <EmptyState
               icon={q ? SearchIcon : PackageIcon}
               title={q ? "Aucun produit trouvé" : view === "out" ? "Aucune rupture" : view === "incomplete" ? "Tous les prix sont remplis" : "Aucun produit ici"}
-              text={view === "" && available ? "Éteignez « Dispo » pour voir aussi les produits sans stock." : q ? "Essayez un nom plus court, ou choisissez un autre rayon." : "Choisissez un autre rayon, ou changez les filtres."}
+              text={view === "" && available ? "Éteignez « En stock uniquement » pour voir aussi les produits sans stock." : q ? "Essayez un nom plus court, ou choisissez un autre rayon." : "Choisissez un autre rayon, ou changez les filtres."}
             />
           ) : null}
 

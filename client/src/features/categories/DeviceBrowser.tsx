@@ -1,5 +1,6 @@
 "use client";
 
+import { TagIcon } from "@/components/ui/icons";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import type { Palette } from "@/config/colors";
@@ -79,7 +80,7 @@ export default function DeviceBrowser({
   // Une page tournée remplace l'adresse : « précédent » défait le dernier filtre, pas chaque page.
   const turn = (next: number) => window.history.replaceState(null, "", address(search, next));
 
-  const brandField = <FilterPicker label="Marque" emptyText="Toutes les marques" options={brands} value={search.brand} clearable unit="modèle" onChange={(brand) => change({ brand })} />;
+  const brandField = <FilterPicker label="Marque" emptyText="Toutes les marques" icon={<TagIcon size={18} className="shrink-0" />} options={brands} value={search.brand} clearable unit="modèle" onChange={(brand) => change({ brand })} />;
   // Le titre de l'onglet suit la marque : la page ne se recharge pas, Next ne le recalcule pas.
   useEffect(() => {
     setTabTitle(brandName ? [brandName, category.name] : [category.name]);
@@ -93,13 +94,12 @@ export default function DeviceBrowser({
           {devices.length > 0 ? (
             <>
               <DeviceFilters
-                category={category}
                 devices={devices}
                 search={search}
                 series={seriesOptions(groups, devices, search)}
-                found={found.length}
                 onChange={change}
                 onClear={() => show({ ...NO_NEED, brand: search.brand })}
+                found={found.length}
                 brandField={brandField}
               />
               <DeviceResults category={category} palette={palette} found={found} all={all} devices={devices} search={search} seriesName={seriesName} chosenSeries={groups.find((one) => one.brand.slug === search.brand)?.series.find((one) => one.slug === search.series)?.name} page={page} from={address(search, page)} onPage={turn} onFilter={change} />
