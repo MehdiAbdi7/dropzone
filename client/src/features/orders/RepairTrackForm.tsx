@@ -81,7 +81,7 @@ export default function RepairTrackForm() {
         </p>
       ) : null}
       {tracking ? (
-        <div className="card p-5">
+        <div>
           <RepairTrackView
             tracking={tracking}
             onDecide={onDecide}

@@ -48,9 +48,19 @@ export async function returnVariantStock(tx: Tx, reference: string, quantity: nu
   await tx.productVariant.updateMany({ where: unit ? { id: unit.variantId } : { reference }, data: { stock: { increment: quantity } } });
 }
 
-// Une ligne de commande par appareil, avec sa référence. `taken[i]` : les appareils sortis pour `items[i]`.
-export function perUnit<T extends { reference: string; quantity: number }>(items: T[], taken: string[][]): T[] {
-  return items.flatMap((item, index) => (taken[index]?.length ? taken[index].map((reference) => ({ ...item, reference, quantity: 1 })) : [item]));
+// Une ligne de commande, passée à un appareil précis : sa référence, aussi dans la fiche d'état recopiée (elle porte sinon
+// celle de la variante).
+export function forUnit<T extends { reference: string; quantity: number; conditionReport?: string | null }>(item: T, reference: string): T {
+  const report = item.conditionReport
+    ?.split(" · ")
+    .map((part) => (part.startsWith("Réf. ") ? `Réf. ${reference}` : part))
+    .join(" · ");
+  return { ...item, reference, quantity: 1, ...(report ? { conditionReport: report } : {}) };
+}
+
+// Une ligne de commande par appareil. `taken[i]` : les appareils sortis pour `items[i]`.
+export function perUnit<T extends { reference: string; quantity: number; conditionReport?: string | null }>(items: T[], taken: string[][]): T[] {
+  return items.flatMap((item, index) => (taken[index]?.length ? taken[index].map((reference) => forUnit(item, reference)) : [item]));
 }
 
 // Pour chaque référence écrite sur une commande, la référence de sa variante (la même quand ce n'est pas un appareil listé).

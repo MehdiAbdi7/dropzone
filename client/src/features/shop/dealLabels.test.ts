@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Variant } from "@/types/api";
-import { boxLabel, dealFacts, partOrigin } from "./dealLabels";
+import { boxLabel, dealFacts, partOrigin, shownReference } from "./dealLabels";
 
 // Une réponse de l'API mise en cache avant le 03/11 n'a pas encore ces champs.
 const stale = {} as Pick<Variant, "compatibleParts">;
@@ -44,5 +44,12 @@ describe("dealFacts : les lignes d'information d'un appareil", () => {
   it("ne garde que ce qui est connu", () => {
     expect(dealFacts({ warrantyMonths: 6, origin: null, reference: "" })).toEqual(["Garantie 6 mois"]);
     expect(dealFacts({})).toEqual([]);
+  });
+});
+
+describe("shownReference", () => {
+  it("montre la référence d'un appareil unique, la cache quand il y en a plusieurs", () => {
+    expect(shownReference({ reference: "51057", stock: 1 })).toBe("51057");
+    expect(shownReference({ reference: "51057", stock: 3 })).toBeNull();
   });
 });

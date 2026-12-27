@@ -154,7 +154,8 @@ function CartLineCard({ line }: { line: WindowLine }) {
   // quantité au stock réel à sa réponse (ligne signalée).
   const max = line.maxQuantity ?? MAX_PER_LINE;
   const name = snapshot?.name ?? "Article";
-  const facts = reportRows(snapshot?.conditionReport ?? null);
+  // Sans la référence : celle de l'appareil n'est attribuée qu'à la commande (27/12).
+  const facts = reportRows(snapshot?.conditionReport ?? null).filter((row) => row.label !== "Réf.");
   const price =
     line.lineTotal !== null ? formatPrice(line.lineTotal) : <Spinner label={`Prix de ${name} en cours de calcul`} className="size-5" />;
   return (

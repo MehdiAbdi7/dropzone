@@ -24,14 +24,21 @@ export function boxLabel(withBox: boolean | null | undefined): string | null {
   return withBox === null ? "Boîte non précisée" : null;
 }
 
+// La référence à montrer avant l'achat (27/12) : avec plusieurs exemplaires, chacun a la sienne et elle n'est attribuée
+// qu'à la commande. En afficher une ferait croire au client que c'est la sienne.
+export function shownReference(variant: Partial<Pick<Variant, "reference" | "stock">>): string | null {
+  return (variant.stock ?? 0) > 1 ? null : variant.reference || null;
+}
+
 // Les lignes d'information d'un appareil, dans cet ordre : la garantie, l'origine (une
 // information ; un choix seulement entre deux neufs identiques, voir stock.ts) et la référence
 // du magasin, à donner au téléphone.
-export function dealFacts(variant: Partial<Pick<Variant, "warrantyMonths" | "origin" | "reference">>): string[] {
+export function dealFacts(variant: Partial<Pick<Variant, "warrantyMonths" | "origin" | "reference" | "stock">>): string[] {
   const warranty = warrantyLabel(variant.warrantyMonths);
+  const reference = shownReference(variant);
   return [
     ...(warranty ? [warranty] : []),
     ...(variant.origin ? [`Origine : ${variant.origin}`] : []),
-    ...(variant.reference ? [`Réf. ${variant.reference}`] : []),
+    ...(reference ? [`Réf. ${reference}`] : []),
   ];
 }

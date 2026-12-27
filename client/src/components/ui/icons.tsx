@@ -603,3 +603,9 @@ export const ExportIcon = (props: IconProps) => (
     <path d="M4 16.5v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
   </Icon>
 );
+
+export const ZapIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M13 3 4.5 13.5H11L10 21l8.5-10.5H12z" />
+  </Icon>
+);

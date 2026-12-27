@@ -77,9 +77,3 @@ export function totalLabel(order: Payment): string {
   if (hasAdvance(order)) return finished ? "Total payé" : "Total de la commande";
   return `Total ${finished ? "payé" : "à payer"} ${order.type === "pickup" ? "au magasin" : "à la livraison"}`;
 }
-
-// Les points par où passe le serpent, en pourcentages de son cadre : chaque étape au milieu de sa colonne, une fois
-// en haut, une fois en bas.
-export function snakePoints(count: number): { x: number; y: number }[] {
-  return Array.from({ length: count }, (_, index) => ({ x: ((index + 0.5) * 100) / count, y: index % 2 === 0 ? 30 : 70 }));
-}
