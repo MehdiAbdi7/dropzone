@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type Palette, swatchOf } from "@/config/colors";
 import BrandName from "@/components/ui/BrandName";
 import CardPrice from "@/components/ui/CardPrice";
+import DealBand from "@/components/ui/DealBand";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { deviceHref } from "@/features/shop/links";
@@ -66,6 +67,7 @@ export default function ProductCard({
   const className = `${CARD_CLASS} ${deco ? "neon-deco" : ""} ${even ? "card-even" : ""}`;
   const content = (
     <>
+      {product.arrivalFeatured ? <DealBand /> : null}
       {/* « Notre sélection » (20/12) : la photo est posée sur la carte elle-même, sans rectangle d'une autre teinte. Sans découpe non
           plus : elle tranchait net l'ombre sous le socle, ce qui se voyait comme une coupure. */}
       <div className={`card-photo rounded-[10px] ${deco ? "" : "overflow-hidden bg-surface-2"}`}>

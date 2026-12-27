@@ -1,20 +1,23 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ClipboardCheckIcon, GridIcon } from "@/components/ui/icons";
+import { GridIcon } from "@/components/ui/icons";
 import { useModelsQuery, useScreenSizesQuery } from "@/features/admin/api/catalogApi";
 import { useChoicesQuery } from "@/features/admin/api/choicesApi";
 import { useCanEdit } from "@/features/admin/ReadOnly";
 import CompatibleModelsPicker from "../products/CompatibleModelsPicker";
 import EditDialog from "../products/EditDialog";
 import { SheetList, SheetTile } from "../products/FormParts";
+import { Tile } from "../products/LotCreator";
 import type { ProductDraft, VariantDraft } from "../products/productDraft";
 import { SpecsFields } from "../products/ProductFormDialogs";
 import { TEMPLATES, templateFor, type TemplateId } from "./accessoryRules";
 import { addValue, applyAll, axesOf, fillEmpty, removeValue, SCREEN_AXIS, valuesOf, withPhones, type Bulk } from "./accessoryVersions";
 import { ListAxis, ModelAxis } from "./AxisBlocks";
 import { compatibleAfter, MODEL_AXIS, withoutLostModels } from "./modelGroups";
-import { axisRank, axisSummary, groupAxis, groupSummary, mergeSubset, versionGroups } from "./versionGroups";
+import AccessoryTable from "./AccessoryTable";
+import { tableRows } from "./tableRules";
+import { axisRank, axisSummary, mergeSubset } from "./versionGroups";
 import { BulkFields, VersionRows } from "./VersionList";
 
 const unique = (list: string[]) => [...new Set(list)];
@@ -31,12 +34,15 @@ export default function AccessorySheet({
   typeName,
   tiles,
   onOpenVariant,
+  bare = false,
 }: {
   draft: ProductDraft;
   set: (patch: Partial<ProductDraft>) => void;
   typeName: string | null;
   tiles: ReactNode;
   onOpenVariant: (key: string) => void;
+  // Dans la fenêtre de création : le haut est déjà là, il ne reste que les versions et le facultatif.
+  bare?: boolean;
 }) {
   const canEdit = useCanEdit();
   const { data: models = [] } = useModelsQuery();
@@ -47,7 +53,7 @@ export default function AccessorySheet({
   const [chosen, setChosen] = useState<TemplateId | null>(null);
   const template = chosen ?? templateFor(typeName ?? "", draft.name);
   const [extra, setExtra] = useState<string[]>([]);
-  const [section, setSection] = useState<"choices" | "prices" | "more" | null>(null);
+  const [section, setSection] = useState<"choices" | "more" | null>(null);
   // La fenêtre d'un choix et celle d'un groupe de versions s'ouvrent par-dessus.
   const [openAxis, setOpenAxis] = useState<string | null>(null);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -62,12 +68,8 @@ export default function AccessorySheet({
   );
   const listNames = choices?.lists.filter((l) => l.group === null && l.kinds.includes("accessory")).map((l) => l.name) ?? [];
   const otherAxes = unique([MODEL_AXIS, ...listNames, "Couleur"]).filter((axis) => !axes.includes(axis));
-  const filled = axes.filter((axis) => valuesOf(draft.variants, axis).length > 0);
 
-  const grouping = groupAxis(draft.variants);
-  const groups = grouping ? versionGroups(draft.variants, grouping) : [];
-  const group = groups.find((one) => one.value === openGroup);
-  const prices = groupSummary(draft.variants);
+  const group = tableRows(draft.variants).find((one) => one.key === openGroup);
   const compatible = draft.compatibleModelIds.length;
   const plural = compatible > 1 ? "s" : "";
 
@@ -114,12 +116,6 @@ export default function AccessorySheet({
     setOpenAxis(null);
   }
 
-  // Fermer par Échap ne quitte pas toujours le champ : ce qui est tapé « pour toutes » remplit aussi à la fermeture.
-  function closePrices() {
-    if (canEdit) setVariants(fillEmpty(draft.variants, bulk));
-    setSection(null);
-  }
-
   function closeGroup() {
     if (canEdit && group) setVariants(mergeSubset(draft.variants, group.variants, fillEmpty(group.variants, groupBulk)));
     setGroupBulk({});
@@ -132,22 +128,9 @@ export default function AccessorySheet({
 
   return (
     <>
+      {bare ? null : (
       <SheetList>
         {tiles}
-        <SheetTile
-          title="Choix"
-          status={filled.length ? filled.map((axis) => `${axis} : ${valuesOf(draft.variants, axis).length}`).join(" · ") : "Une seule version"}
-          state={filled.length ? "done" : "optional"}
-          preview={<ClipboardCheckIcon size={20} />}
-          onClick={() => setSection("choices")}
-        />
-        <SheetTile
-          title="Prix et stock"
-          status={prices.text}
-          state={prices.todo ? "todo" : "done"}
-          preview={<Count value={draft.variants.length} />}
-          onClick={() => setSection("prices")}
-        />
         <SheetTile
           title="Plus"
           status={`${compatible ? `${compatible} téléphone${plural} compatible${plural}` : "Universel"} · garantie`}
@@ -156,6 +139,47 @@ export default function AccessorySheet({
           onClick={() => setSection("more")}
         />
       </SheetList>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-base font-bold">Versions</h2>
+        {canEdit ? (
+          <div className="flex flex-wrap gap-2">
+            {/* La couleur est toujours proposée : c'est le choix le plus courant. */}
+            {unique([...axes, "Couleur"]).map((axis) => (
+              <button
+                key={axis}
+                type="button"
+                className="btn btn-secondary btn-small"
+                onClick={() => {
+                  if (!axes.includes(axis)) setExtra([...extra, axis]);
+                  setOpenAxis(axis);
+                }}
+              >
+                + {axis}
+              </button>
+            ))}
+            <button type="button" className="btn btn-small" onClick={() => setSection("choices")}>
+              Ce qui les distingue
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <AccessoryTable
+        variants={draft.variants}
+        onChange={setVariants}
+        // Une seule version dans la ligne : sa fiche (photo, référence, statut) ; plusieurs : la liste de la ligne.
+        onOpenRow={(row) => (row.variants.length === 1 ? onOpenVariant(row.variants[0]!.key) : setOpenGroup(row.key))}
+      />
+
+      {bare ? (
+        <div className="lot-row">
+          <span className="label">Facultatif</span>
+          <div className="lot-tiles">
+            <Tile name="Garantie et téléphones" value={compatible ? `${compatible} téléphone${plural} compatible${plural}` : ""} empty="Universel" onClick={() => setSection("more")} />
+          </div>
+        </div>
+      ) : null}
 
       <EditDialog done="Terminé" open={section === "choices"} size="md" title="Ce qui distingue les versions" onClose={() => setSection(null)}>
         {isNew ? (
@@ -239,32 +263,7 @@ export default function AccessorySheet({
         ) : null}
       </EditDialog>
 
-      <EditDialog done="Terminé" open={section === "prices"} size="md" title="Prix et stock" onClose={closePrices}>
-        {canEdit && draft.variants.length > 1 ? (
-          <BulkFields id="all" title="Pour toutes les versions" variants={draft.variants} bulk={bulk} onBulk={setBulk} onChange={setVariants} />
-        ) : null}
-        {grouping ? (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {groups.map((one) => {
-              const summary = groupSummary(one.variants);
-              return (
-                <SheetTile
-                  key={one.value}
-                  title={one.value}
-                  status={summary.text}
-                  state={summary.todo ? "todo" : "done"}
-                  preview={<Count value={one.variants.length} />}
-                  onClick={() => setOpenGroup(one.value)}
-                />
-              );
-            })}
-          </div>
-        ) : (
-          rows(draft.variants, setVariants)
-        )}
-      </EditDialog>
-
-      <EditDialog done="Terminé" open={Boolean(group)} size="md" title={group?.value ?? "Versions"} onClose={closeGroup}>
+      <EditDialog done="Terminé" open={Boolean(group)} size="md" title={group?.label ?? "Versions"} onClose={closeGroup}>
         {group ? (
           <>
             {canEdit && group.variants.length > 1 ? (

@@ -125,6 +125,8 @@ const optionalText = (max: number) =>
 export const sheetFields = {
   grade: z.number().int().min(1).max(10).nullable().default(null),
   batteryHealth: z.number().int().min(0).max(100).nullable().default(null),
+  // Le haut de la fourchette d'un lot (« 86 à 94 % ») ; null = batterie exacte.
+  batteryHealthMax: z.number().int().min(1).max(100).nullable().default(null),
   replacedParts: labelList,
   // Les pièces changées qui ne sont pas d'origine.
   compatibleParts: labelList,
@@ -178,12 +180,16 @@ export const variantSchema = z
     // Le stock que la fiche a lu à son ouverture (13/12) : s'il a changé depuis (vente, arrivage), l'enregistrement est
     // refusé au lieu d'écraser le stock. Absent à la création et dans les imports.
     loadedStock: z.number().int().min(0).max(10_000).optional(),
+    // Les appareils retirés du stock (cassé, repris pour soi…) : le stock baisse d'autant.
+    removedReferences: z.array(z.string().trim().max(40)).max(10_000).default([]),
     // Brouillon ou publiée (23/11) : sans statut, une variante est publiée (anciens envois, imports).
     status: z.enum(["draft", "published"]).default("published"),
     condition: z.enum(["new", "refurbished"]).default("new"),
     ...sheetFields,
     // « Fourni avec » : neuf scellé comme occasion.
     included: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
+    // « Bonne affaire » (27/12).
+    featured: z.boolean().default(false),
     // Le code de la variante (« SMART0893 », « 51057 »), unique dans tout le catalogue : celui de l'étiquette, de la douchette
     // et du lien d'une story. Laissé vide, le serveur donne le numéro suivant de la famille (SMART0157…).
     reference: optionalText(20)
@@ -208,6 +214,9 @@ export const variantSchema = z
     compatibleModelIds: z.array(z.number().int().positive()).max(60).default([]),
   })
   .superRefine((variant, ctx) => {
+    if (variant.condition === "refurbished" && variant.batteryHealthMax !== null && !(variant.batteryHealth !== null && variant.batteryHealthMax > variant.batteryHealth)) {
+      ctx.addIssue({ code: "custom", path: ["batteryHealthMax"], message: "La batterie va du plus petit au plus grand" });
+    }
     // Un neuf scellé n'a rien à décrire ; ses articles offerts restent permis.
     if (variant.condition !== "refurbished") {
       if (variant.details) {

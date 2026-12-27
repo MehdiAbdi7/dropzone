@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAdminProductQuery, type AdminProduct } from "@/features/admin/api/productsApi";
 import ProductForm from "./ProductForm";
-import { draftFromProduct, emptyVariant } from "./productDraft";
+import { draftFromProduct } from "./productDraft";
 
 type Target = { variantId?: number; condition?: "new" | "refurbished" };
 
@@ -15,13 +15,11 @@ export default function VariantQuickEdit({ productId, onClose, ...target }: Targ
   return <Form product={product} target={target} onClose={onClose} />;
 }
 
-// Le brouillon est construit une fois : une nouvelle variante y est ajoutée, vide, avec son état (neuf ou occasion).
+// Le brouillon est construit une fois ; un ajout (neuf ou occasion) passe par la fenêtre « Ajouter au stock ».
 function Form({ product, target, onClose }: { product: AdminProduct; target: Target; onClose: () => void }) {
   const [start] = useState(() => {
     const draft = draftFromProduct(product);
-    if (!target.condition) return { draft, key: draft.variants.find((variant) => variant.id === target.variantId)?.key };
-    const added = emptyVariant(target.condition, product.category.kind);
-    return { draft: { ...draft, variants: [...draft.variants, added] }, key: added.key };
+    return { draft, key: draft.variants.find((variant) => variant.id === target.variantId)?.key };
   });
   return (
     <ProductForm
@@ -29,6 +27,7 @@ function Form({ product, target, onClose }: { product: AdminProduct; target: Tar
       initial={start.draft}
       ownReferences={product.variants.map((variant) => variant.reference)}
       initialVariantKey={start.key}
+      initialLot={target.condition}
       variantOnly
       onDone={onClose}
     />

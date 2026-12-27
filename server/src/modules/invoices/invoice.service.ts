@@ -9,6 +9,7 @@ import { refuseIfReplacement } from "../repairs/replacementGuard.js";
 import { amountInWords } from "./amountInWords.js";
 import type { InvoiceSettingsInput } from "./invoice.schema.js";
 import { invoiceBlocker } from "./invoiceRules.js";
+import { variantsOfReferences } from "../products/variantUnits.js";
 
 // Les réglages de la facture : une seule ligne (id = 1), créée par la migration.
 export async function getInvoiceSettings() {
@@ -72,14 +73,12 @@ export async function issueInvoice(id: number, now: Date = new Date(), role?: Ro
     const paymentMovements = movements.filter((movement) => (PAYMENT_KINDS as readonly string[]).includes(movement.kind));
     // L'IMEI ou le numéro de série de chaque appareil (23/12), lu sur la variante par sa référence : une occasion l'a, un neuf
     // scellé non. Une variante supprimée depuis n'en donne pas.
-    const variants = await tx.productVariant.findMany({
-      where: { reference: { in: order.items.map((item) => item.reference) } },
-      select: { reference: true, serialNumber: true },
-    });
-    const serialOf = new Map(variants.map((variant) => [variant.reference, variant.serialNumber]));
+    const variantOf = await variantsOfReferences(tx, order.items.map((item) => item.reference), (references) =>
+      tx.productVariant.findMany({ where: { reference: { in: references } }, select: { reference: true, serialNumber: true } }),
+    );
     const lines = order.items.map((item) => ({
       reference: item.reference,
-      serialNumber: serialOf.get(item.reference) ?? null,
+      serialNumber: variantOf.get(item.reference)?.reference === item.reference ? variantOf.get(item.reference)!.serialNumber : null,
       name: item.name,
       options: item.options,
       condition: item.condition,

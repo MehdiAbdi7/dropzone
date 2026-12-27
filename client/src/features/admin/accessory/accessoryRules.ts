@@ -56,11 +56,8 @@ const versions = (count: number) => `${count} version${count > 1 ? "s" : ""}`;
 export function accessoryProblems(draft: ProductDraft): string[] {
   const problems: string[] = [];
   if (draft.name.trim().length < 2) problems.push("le nom");
-  if (!draft.description.trim()) problems.push("la description");
-  const noPrice = draft.variants.filter((v) => v.price.trim() === "").length;
+  const noPrice = draft.variants.filter((v) => !(Number(v.price) > 0)).length;
   if (noPrice) problems.push(`le prix de ${versions(noPrice)}`);
-  const noStock = draft.variants.filter((v) => v.stock.trim() === "").length;
-  if (noStock) problems.push(`le stock de ${versions(noStock)}`);
   const references = draft.variants.map((v) => v.reference.trim().toUpperCase()).filter(Boolean);
   if (new Set(references).size !== references.length) problems.push("une référence en double");
   if (references.some((reference) => !/^[A-Z0-9-]{3,40}$/.test(reference))) {

@@ -13,6 +13,7 @@ import { isSameModel, replacementDifference, storageOf } from "./replacementRule
 import { returnConsumedLines } from "./repairStatus.service.js";
 import { lockRepair, setStatus } from "./repairStock.js";
 import { warrantyOf } from "./warranty.service.js";
+import { ownerReferences, perUnit } from "../products/variantUnits.js";
 
 // Remplacer l'appareil d'une fiche sous garantie (atelier, étape 6, cahier §7). Tout dans UNE transaction, la fiche
 // verrouillée d'abord : deux envois en même temps passent l'un après l'autre, et le second voit une fiche déjà rendue.
@@ -56,7 +57,8 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
     // La fin de garantie à garder : celle de l'article d'origine, explicite s'il était déjà un remplacement.
     const warrantyEnd = warrantyOf(origin, algiersDate(now)).warrantyEndsAt;
 
-    const variant = await tx.productVariant.findUnique({ where: { reference: input.line.reference }, select: { options: true, product: { select: { id: true } } } });
+    const owners = await ownerReferences(tx, [input.line.reference]);
+    const variant = await tx.productVariant.findUnique({ where: { reference: owners.get(input.line.reference)! }, select: { options: true, product: { select: { id: true } } } });
     if (!variant) {
       throw new AppError(400, "Cet article n'existe pas");
     }
@@ -78,7 +80,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
     const lines = await tx.repairPart.findMany({ where: { repairId }, orderBy: { partId: "asc" } });
     await returnConsumedLines(tx, repair, lines, userId);
 
-    await takeStock(tx, cart.lines, "le ticket");
+    const units = await takeStock(tx, cart.lines, "le ticket");
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now);
     const costs = await variantCosts(tx, cart.lines.map((line) => line.reference));
     // Sans prix d'achat, le bénéfice de la fiche serait faux (un coût de 0) : on refuse plutôt que de le figer.
@@ -107,7 +109,7 @@ export async function replaceRepair(repairId: number, input: ReplaceInput, userI
         shippingFee: 0,
         total: priced.subtotal,
         limitationsAccepted: cart.limitations.length > 0,
-        items: { create: items },
+        items: { create: perUnit(items, units) },
         tradeIns: { create: [{ deviceModelId, color, price: 0, sheet, received: { ...sheet, color } }] },
       },
       select: { id: true, number: true, reference: true, tradeIns: { select: { id: true } } },

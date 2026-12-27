@@ -1,13 +1,11 @@
 import { prisma, type Tx } from "../../config/db.js";
 import { refreshMinPrice } from "../products/product.service.js";
+import { returnVariantStock } from "../products/variantUnits.js";
 
 // Remet en stock les articles d'une commande qui n'aboutit pas (annulée, retrait expiré).
 export async function restockItems(tx: Tx, items: { reference: string; quantity: number; productId: number | null }[]) {
   for (const item of items) {
-    await tx.productVariant.updateMany({
-      where: { reference: item.reference },
-      data: { stock: { increment: item.quantity } },
-    });
+    await returnVariantStock(tx, item.reference, item.quantity);
   }
   await refreshMinPrice(tx, items.map((item) => item.productId));
 }

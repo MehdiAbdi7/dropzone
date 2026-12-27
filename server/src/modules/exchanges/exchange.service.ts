@@ -10,6 +10,7 @@ import { takeStock, variantCosts } from "../orders/order.service.js";
 import { MAX_TOTAL, priceTicket, ticketItems } from "../orders/ticket.service.js";
 import { refreshMinPrice } from "../products/product.service.js";
 import type { ExchangeInput, UpdateTradeInInput } from "./exchange.schema.js";
+import { perUnit } from "../products/variantUnits.js";
 
 // Un échange (lot 5, 15/11) : le client rend un téléphone (la reprise, au prix que le magasin choisit
 // à la main) et en prend un autre. Tout se fait dans UNE transaction, sur le modèle de la vente au
@@ -52,7 +53,7 @@ export async function createExchange(input: ExchangeInput, userId: number, now: 
       throw new AppError(400, "La différence de l'échange est trop élevée");
     }
 
-    await takeStock(tx, cart.lines, "le ticket");
+    const units = await takeStock(tx, cart.lines, "le ticket");
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now, offline);
     const costs = await variantCosts(tx, cart.lines.map((line) => line.reference));
 
@@ -70,7 +71,7 @@ export async function createExchange(input: ExchangeInput, userId: number, now: 
         shippingFee: 0,
         total: priced.subtotal,
         limitationsAccepted: cart.limitations.length > 0,
-        items: { create: ticketItems(ticket, costs, userId) },
+        items: { create: perUnit(ticketItems(ticket, costs, userId), units) },
         tradeIns: {
           create: input.tradeIns.map(({ deviceModelId, color, price, ...sheet }) => ({ deviceModelId, color, price, sheet, received: { ...sheet, color } })),
         },

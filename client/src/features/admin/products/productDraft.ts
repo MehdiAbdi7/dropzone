@@ -21,6 +21,13 @@ export type VariantDraft = {
   loadedStock?: number;
   grade: string;
   batteryHealth: string;
+  // Le haut de la fourchette d'un lot (« 86 à 94 % ») ; vide = batterie exacte.
+  batteryHealthMax: string;
+  // « Bonne affaire » : en tête des derniers arrivages, avec son bandeau.
+  featured: boolean;
+  // Les références des appareils encore en stock (un par référence), et celles qu'on retire à l'enregistrement.
+  references: string[];
+  removedReferences: string[];
   // « Fourni avec » : chargeur, câble…
   included: string[];
   replacedParts: string[];
@@ -88,6 +95,10 @@ export function emptyVariant(condition: Condition = "new", kind?: ProductKind): 
     stock: condition === "refurbished" ? "1" : "",
     grade: "",
     batteryHealth: "",
+    batteryHealthMax: "",
+    featured: false,
+    references: [],
+    removedReferences: [],
     included: [],
     replacedParts: [],
     partOrigins: {},
@@ -263,6 +274,10 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       loadedStock: variant.stock,
       grade: variant.grade === null ? "" : String(variant.grade),
       batteryHealth: variant.batteryHealth === null ? "" : String(variant.batteryHealth),
+      batteryHealthMax: variant.batteryHealthMax == null ? "" : String(variant.batteryHealthMax),
+      featured: variant.featured ?? false,
+      references: variant.units?.map((unit) => unit.reference) ?? [],
+      removedReferences: [],
       included: variant.included ?? [],
       replacedParts: variant.replacedParts,
       // Une pièce enregistrée a déjà été choisie : compatible si elle est dans la liste,
@@ -342,6 +357,9 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
     loadedStock: variant.loadedStock,
     grade: toNullable(variant.grade),
     batteryHealth: toNullable(variant.batteryHealth),
+    batteryHealthMax: toNullable(variant.batteryHealthMax),
+    featured: variant.featured,
+    removedReferences: variant.removedReferences,
     replacedParts: variant.replacedParts,
     defects: variant.defects,
     // Les points ne partent que pour les valeurs encore cochées (l'API fait le même tri).

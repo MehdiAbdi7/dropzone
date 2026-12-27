@@ -174,7 +174,8 @@ describe("Produits", () => {
     const response = await admin.patch(`/admin/products/${id}`).send({
       ...body(),
       variants: [
-        { id: kept.id, reference: "S24U-256", options: { Stockage: "256 Go" }, price: 209000, stock: 2, warrantyMonths: 12 },
+        // Le stock ne baisse qu'en disant quel appareil on retire (27/12).
+        { id: kept.id, reference: "S24U-256", options: { Stockage: "256 Go" }, price: 209000, stock: 2, warrantyMonths: 12, removedReferences: [kept.units[2].reference] },
         { reference: "S24U-512", options: { Stockage: "512 Go" }, price: 245000, stock: 1, warrantyMonths: 12 },
       ],
     });

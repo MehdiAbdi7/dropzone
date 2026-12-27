@@ -19,6 +19,7 @@ import SpecList from "./SpecList";
 import { specIcon } from "./series";
 import { type SpecRow, chargeCycles, unitRows, withoutRows } from "./specRows";
 import GradeBadge from "./GradeBadge";
+import DealBand from "@/components/ui/DealBand";
 
 // « Aucune », avec la même rondelle verte que sur le schéma : la bonne nouvelle se voit d'un coup d'œil.
 function NothingToReport({ children }: { children: ReactNode }) {
@@ -155,7 +156,7 @@ export default function RefurbishedCard({
   const cycles = chargeCycles(variant.details);
   const battery: KeyFact[] =
     typeof variant.batteryHealth === "number"
-      ? [{ label: "Santé batterie", value: <BatteryGauge value={variant.batteryHealth} bare />, detail: cycles ? `${cycles} cycles de charge` : undefined }]
+      ? [{ label: "Santé batterie", value: <BatteryGauge value={variant.batteryHealth} max={variant.batteryHealthMax} bare />, detail: cycles ? `${cycles} cycles de charge` : undefined }]
       : [];
   // Plus bas : la garantie, les papiers, puis le mot du gérant : souvent long, il ne bouscule pas les autres en dernier.
   const stateRows: FactRow[] = papers.filter(([label]) => label === "Garantie");
@@ -210,6 +211,7 @@ export default function RefurbishedCard({
     <article
       className="card neon-deco flex flex-col gap-4 px-4 py-5 lg:gap-2 lg:px-5 lg:py-2.5"
     >
+      {variant.featured ? <DealBand /> : null}
       {/* Plus de prix en tête de carte (30/11, remarque de Mehdi) : il est déjà en clair sur le bouton d'ajout au panier, en bas.
           La note passe sur la même ligne que les détails du gérant (« Comme neuf, vendu avec sa boîte d'origine »).
           Sans note (une annonce importée, souvent un PC) : rien, on n'invente pas de chiffre et on ne dit pas qu'il manque. */}
@@ -252,7 +254,7 @@ export default function RefurbishedCard({
                     {limitations}
                   </div>
                 )}
-                {typeof variant.batteryHealth === "number" ? <BatteryGauge value={variant.batteryHealth} /> : null}
+                {typeof variant.batteryHealth === "number" ? <BatteryGauge value={variant.batteryHealth} max={variant.batteryHealthMax} /> : null}
               </div>
             </div>
             {ownRows.length + modelRows.length > 0 ? (

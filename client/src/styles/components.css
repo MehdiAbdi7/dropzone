@@ -1943,3 +1943,16 @@
     var(--bar-x) calc(100% - 1px),
     50% calc(100% - 1px);
 }
+
+@layer components {
+  .deal-band {
+    border-radius: 0.5rem;
+    background: #7c3aed;
+    color: #fff;
+    padding: 0.25rem 0.5rem;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+}

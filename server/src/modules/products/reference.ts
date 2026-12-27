@@ -54,10 +54,16 @@ export function planReferences(rows: VariantRow[]): Assigned[] {
 
 // Les références à donner à `count` variantes NOUVELLES d'une famille : le numéro suivant de la famille, jamais une référence
 // déjà prise. `db` : la base ou la transaction en cours.
-export async function newReferences(db: Pick<Tx, "productVariant">, kind: ProductKind, count: number): Promise<string[]> {
+export async function newReferences(db: Pick<Tx, "productVariant" | "variantUnit">, kind: ProductKind, count: number): Promise<string[]> {
   if (count === 0) return [];
   const existing = await db.productVariant.findMany({ select: { reference: true, product: { select: { category: { select: { kind: true } } } } } });
-  const rows: VariantRow[] = existing.map((variant, index) => ({ id: index + 1, kind: variant.product.category.kind, reference: variant.reference }));
+  // Les références des appareils sont prises elles aussi.
+  const units = await db.variantUnit.findMany({ select: { reference: true, variant: { select: { product: { select: { category: { select: { kind: true } } } } } } } });
+  const rows: VariantRow[] = [...existing, ...units.map((unit) => ({ reference: unit.reference, product: unit.variant.product }))].map((row, index) => ({
+    id: index + 1,
+    kind: row.product.category.kind,
+    reference: row.reference,
+  }));
   const wanted = Array.from({ length: count }, (_, index) => ({ id: rows.length + index + 1, kind, reference: null }));
   return planReferences([...rows, ...wanted]).map((item) => item.reference);
 }

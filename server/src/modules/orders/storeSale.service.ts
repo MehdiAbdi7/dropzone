@@ -7,6 +7,7 @@ import { issueDailyNumber } from "./dailyNumber.js";
 import { takeStock, variantCosts } from "./order.service.js";
 import type { StoreSaleInput } from "./order.schema.js";
 import { priceTicket, ticketItems } from "./ticket.service.js";
+import { perUnit } from "../products/variantUnits.js";
 
 // Une vente au magasin (16/11, lot 3) : le vendeur saisit le ticket, le client paie tout de suite.
 // Créée et encaissée dans la MÊME transaction : la commande est « récupérée » et le journal reçoit
@@ -21,7 +22,7 @@ export async function createStoreSale(input: StoreSaleInput, userId: number, now
     const ticket = await priceTicket(tx, input.lines, input.acceptLimitations);
     const { cart, priced } = ticket;
 
-    await takeStock(tx, cart.lines, "le ticket");
+    const units = await takeStock(tx, cart.lines, "le ticket");
     const { dailyNumber, businessDate } = await issueDailyNumber(tx, now, offline);
     const costs = await variantCosts(tx, cart.lines.map((line) => line.reference));
 
@@ -39,7 +40,7 @@ export async function createStoreSale(input: StoreSaleInput, userId: number, now
         shippingFee: 0,
         total: priced.subtotal,
         limitationsAccepted: cart.limitations.length > 0,
-        items: { create: ticketItems(ticket, costs, userId) },
+        items: { create: perUnit(ticketItems(ticket, costs, userId), units) },
       },
       select: { id: true, number: true, reference: true, dailyNumber: true, total: true, status: true },
     });
