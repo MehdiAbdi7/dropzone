@@ -21,7 +21,7 @@ export const STORE_INFO = {
   address: `Kouba, Alger (${inSentence(TO_PROVIDE)} : adresse exacte)`,
   nif: TO_PROVIDE,
   commerceRegister: TO_PROVIDE,
-  // Ce que disent les annonces : 3 mois sur un PC, 6 mois sur un téléphone d'occasion,
+  // Les durées du magasin : 3 mois sur un PC d'occasion, 6 mois sur un PC neuf ou un téléphone d'occasion,
   // 12 mois sur le neuf. La durée exacte est sur chaque fiche et sur la commande.
   warranty: "De 3 à 12 mois selon l'appareil, indiquée sur sa fiche et sur la commande",
   returns: TO_PROVIDE,
