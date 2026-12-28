@@ -91,7 +91,7 @@ export default function UsagePicker({ value, usages, count, onPick }: { value: s
                         <span className="text-xs text-ink-muted">{total} PC</span>
                       </span>
                       <span className="text-sm font-bold leading-tight">{usage.label}</span>
-                      {who ? <span className="line-clamp-2 text-xs text-ink-muted max-sm:hidden">{who.text}</span> : null}
+                      {who ? <span className="text-xs text-ink-muted">{who.text}</span> : null}
                     </button>
                   );
                 })}
