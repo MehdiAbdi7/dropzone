@@ -9,7 +9,6 @@ import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import NegotiatePrices from "./NegotiatePrices";
 import { negotiationState, type NegotiableItem } from "./negotiation";
-import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
 
 // Le client est venu : il paie, et le paiement entre dans la caisse du jour.
 // Espèces par défaut : c'est le cas le plus courant au comptoir.
@@ -56,12 +55,6 @@ export default function ValidatePickup({
         {error ? (
           <p role="alert" className="field-error w-full">
             {errorMessage(error)}
-            {errorMessage(error).includes("journée de caisse") ? (
-              <>
-                {" "}
-                <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
-              </>
-            ) : null}
           </p>
         ) : null}
       </DialogFooter>

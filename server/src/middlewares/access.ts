@@ -11,6 +11,9 @@ export type AccessRule = {
   path: string;
   // Les rôles qui passent. L'admin passe toujours.
   roles: Role[];
+  // Le `:id` peut être négatif : un client sans compte porte le numéro d'une de ses commandes, précédé d'un moins. Sans
+  // cela, seul le Gérant ouvrait ses commandes (28/12).
+  signedId?: true;
 };
 
 // Qui fait quoi (16/12, quatre comptes : docs/superpowers/specs/2026-12-16-quatre-comptes-design.md).
@@ -55,7 +58,7 @@ const CONSULTATION: AccessRule[] = [
   // Le Magasin lit toutes les commandes (27/12, demande de Mehdi) : il retrouve un client et sa garantie.
   { method: "GET", path: "/orders/:id", roles: CLIENT_DESK },
   // Les commandes d'un client, ouvertes depuis la page Clients.
-  { method: "GET", path: "/customers/:id/orders", roles: CLIENT_DESK },
+  { method: "GET", path: "/customers/:id/orders", roles: CLIENT_DESK, signedId: true },
   { method: "GET", path: "/trade-ins", roles: STAFF },
 ];
 
@@ -129,7 +132,7 @@ export function ruleAllows(rule: AccessRule, role: Role): boolean {
 // Seule exception : `:color`, le nom d'une couleur, vaut un mot.
 const COMPILED = ACCESS_RULES.map((rule) => ({
   rule,
-  pattern: new RegExp(`^${rule.path.replace(/:color/g, "[^/]+").replace(/:[^/]+/g, "\\d+")}/?$`, "i"),
+  pattern: new RegExp(`^${rule.path.replace(/:color/g, "[^/]+").replace(/:[^/]+/g, rule.signedId ? "-?\\d+" : "\\d+")}/?$`, "i"),
 }));
 
 // La règle de la table qui couvre cette route, ou rien (alors la route est pour l'admin).

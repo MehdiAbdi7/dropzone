@@ -22,7 +22,7 @@ import { formatPrice } from "@/lib/format";
 // Les livraisons, premier onglet de la section Commandes. En colonnes depuis le 23/12 : À confirmer, En préparation, Expédiée,
 // Livrée. Une livraison se suit à part de la caisse : son argent n'est pas dans le tiroir, le livreur le reverse plus tard,
 // et « Encaisser » l'écrit à la date du jour. Une livraison finie, annulée ou retournée se retrouve dans l'historique ; ce
-// qu'elles ont rapporté, jour par jour, est derrière le bouton « Argent arrivé ».
+// qui reste à encaisser et ce qui est arrivé sont derrière le bouton « Argent des livraisons ».
 
 const POLLING = { pollingInterval: 30_000 };
 
@@ -59,7 +59,7 @@ function Deliveries() {
     <div className="space-y-4">
       <PageActions>
         <HeadButton icon={ListIcon} label="Liste des livraisons" onClick={() => setListOpen(true)} />
-        {summary ? <HeadButton icon={CashIcon} label="Argent arrivé" onClick={() => setMoneyOpen(true)} /> : null}
+        {summary ? <HeadButton icon={CashIcon} label="Argent des livraisons" onClick={() => setMoneyOpen(true)} /> : null}
       </PageActions>
 
       <PendingList scope="delivery" />
@@ -80,7 +80,7 @@ function Deliveries() {
         />
       )}
 
-      <EditDialog open={moneyOpen} title="Argent arrivé" size="md" onClose={() => setMoneyOpen(false)}>
+      <EditDialog open={moneyOpen} title="Argent des livraisons" size="md" onClose={() => setMoneyOpen(false)}>
         {summary ? <MoneyIn summary={summary} /> : null}
       </EditDialog>
       <EditDialog open={listOpen} title="Liste des livraisons" size="md" onClose={() => setListOpen(false)}>
@@ -91,12 +91,17 @@ function Deliveries() {
   );
 }
 
+// L'argent dans l'ordre où il vit (28/12, demande de Mehdi) : les colis encore en route, ceux livrés dont l'argent est à
+// récupérer, puis ce qui est arrivé. Plus aucun mot sur la caisse, retirée du back-office.
 function MoneyIn({ summary }: { summary: DeliverySummary }) {
-  const { returned } = summary;
+  const { inProgress, toCollect, returned } = summary;
+  const parcels = (count: number) => `${count} colis`;
   return (
     <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <StatTile icon={CashIcon} tone="green" label="Déjà encaissé" value={formatPrice(summary.collectedTotal)} note="Hors caisse du magasin" />
+        <StatTile icon={CashIcon} tone={toCollect.count > 0 ? "amber" : "muted"} label="À encaisser" value={formatPrice(toCollect.total)} note={`${parcels(toCollect.count)} chez le client, argent pas encore reçu`} />
+        <StatTile icon={CashIcon} tone="green" label="Déjà reçu" value={formatPrice(summary.collectedTotal)} note="Depuis le début" />
+        <StatTile icon={ListIcon} tone="blue" label="En route" value={formatPrice(inProgress.total)} note={`${parcels(inProgress.count)} pas encore livré${inProgress.count > 1 ? "s" : ""}`} />
         <StatTile
           icon={ReturnIcon}
           tone={returned.count > 0 ? "red" : "muted"}
@@ -106,14 +111,15 @@ function MoneyIn({ summary }: { summary: DeliverySummary }) {
         />
       </div>
       {summary.collectedByDay.length === 0 ? (
-        <EmptyState icon={CashIcon} title="Rien d'arrivé pour l'instant" text="L'argent d'une livraison s'ajoute ici quand vous touchez « Encaisser »." />
+        <EmptyState icon={CashIcon} title="Rien reçu pour l'instant" text="L'argent d'une livraison s'ajoute ici quand vous touchez « Encaisser »." />
       ) : (
         <table className="admin-table">
+          <caption className="pb-1.5 text-left text-sm font-semibold">Reçu jour par jour, sur 30 jours</caption>
           <thead>
             <tr>
               <th scope="col">Jour</th>
               <th scope="col" className="text-right">
-                Encaissé
+                Reçu
               </th>
             </tr>
           </thead>

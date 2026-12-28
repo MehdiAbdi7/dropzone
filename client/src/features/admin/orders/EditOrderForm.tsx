@@ -12,7 +12,6 @@ import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import { buildEditBody, currentMethod, draftFromItems, draftProblem, draftTotal, type DraftLine } from "./editDraft";
-import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
 
 const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
 
@@ -158,7 +157,7 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
               {difference > 0 ? "+" : ""}
               {formatPrice(difference)} par rapport à la commande actuelle.
               {paid
-                ? " L'argent déjà encaissé est corrigé dans la caisse d'aujourd'hui : la journée de caisse doit être ouverte."
+                ? " L'argent déjà encaissé est corrigé à la date d'aujourd'hui."
                 : ""}
             </p>
           ) : null}
@@ -174,12 +173,6 @@ export default function EditOrderForm({ order, onDone }: { order: AdminOrder; on
           {error ? (
             <p role="alert" className="field-error w-full">
               {errorMessage(error)}
-              {errorMessage(error).includes("journée de caisse") ? (
-                <>
-                  {" "}
-                  <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
-                </>
-              ) : null}
             </p>
           ) : null}
           <button type="submit" form={formId} className="btn btn-primary" disabled={isLoading || problem !== null}>
