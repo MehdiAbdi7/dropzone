@@ -11,7 +11,6 @@ import { ArticlesCard } from "./OrderArticles";
 import { Amounts, ClientSheet } from "./OrderInfo";
 import OrderMoney from "./OrderMoney";
 import OrderTradeIn from "./OrderTradeIn";
-import { OpenCashButton } from "@/features/admin/cash/CashDialogContext";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 
 // L'onglet « Détails » de la fenêtre d'une commande : le client, les montants, les articles, l'argent,
@@ -56,7 +55,7 @@ export default function OrderDetails({ order, onEdit, onDeleted }: { order: Admi
             Le stock de chaque article, cadeaux compris, est rendu
             {order.status === "cancelled" || order.status === "expired" ? " (déjà fait : la commande est " + STATUS_LABELS[order.status] + ")" : ""}.
             {order.paid !== 0
-              ? ` Les ${formatPrice(order.paid)} encaissés sont rendus dans la caisse d'aujourd'hui, qui doit être ouverte.`
+              ? ` Les ${formatPrice(order.paid)} encaissés sont retirés à la date d'aujourd'hui.`
               : " Rien n'a été encaissé."}{" "}
             {order.tradeIns.length > 0 ? " Les produits repris sont retirés de la liste des reprises (impossible si l'un d'eux est déjà en vente)." : ""}{" "}
             La commande disparaît, une trace reste dans l&apos;historique.
@@ -71,12 +70,6 @@ export default function OrderDetails({ order, onEdit, onDeleted }: { order: Admi
           {deleteState.error ? (
             <p role="alert" className="field-error w-full">
               {errorMessage(deleteState.error)}
-              {errorMessage(deleteState.error).includes("journée de caisse") ? (
-                <>
-                  {" "}
-                  <OpenCashButton className="underline">Ouvrir la caisse</OpenCashButton>
-                </>
-              ) : null}
             </p>
           ) : null}
         </DialogFooter>

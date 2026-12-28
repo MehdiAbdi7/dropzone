@@ -417,6 +417,8 @@ model VariantUnit {
   variantId     Int            @map("variant_id")
   variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
   reference     String         @unique
+  // Le pays de CET appareil, seulement quand la variante en mélange plusieurs (28/12) ; sinon c'est celui de la variante.
+  origin        String?
   available     Boolean        @default(true)
   createdAt     DateTime       @default(now()) @map("created_at")
 

@@ -6,7 +6,8 @@ import type { VariantDraft } from "./productDraft";
 const label = (variant: VariantDraft, productName: string, reference: string) =>
   labelDoc({
     name: productName,
-    details: [...Object.values(variant.options), variant.batteryHealth && `${variant.batteryHealth}${variant.batteryHealthMax ? ` à ${variant.batteryHealthMax}` : ""}%`].filter(Boolean) as string[],
+    // Un lot de plusieurs pays : le pays sur l'étiquette, pour ne pas confondre deux boîtes identiques (28/12).
+    details: [...Object.values(variant.options), variant.unitOrigins[reference], variant.batteryHealth && `${variant.batteryHealth}${variant.batteryHealthMax ? ` à ${variant.batteryHealthMax}` : ""}%`].filter(Boolean) as string[],
     price: Number(variant.price),
     reference,
   });

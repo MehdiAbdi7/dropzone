@@ -32,6 +32,11 @@ export async function addVariantArrival(variantId: number, input: ArrivalInput, 
     if (row.condition !== "new") {
       throw new AppError(400, "Un arrivage ne se fait que sur un neuf scellé");
     }
+    // Un lot de plusieurs pays (28/12) : l'arrivage ne dit pas de quel pays, on change les quantités par pays sur la fiche.
+    const mixed = await tx.variantUnit.findFirst({ where: { variantId, origin: { not: null }, variant: { origin: null } }, select: { id: true } });
+    if (mixed) {
+      throw new AppError(400, "Ce lot vient de plusieurs pays : changez les quantités par pays sur la fiche");
+    }
     const stock = row.stock + input.quantity;
     if (stock > MAX_STOCK) {
       throw new AppError(400, `Le stock ne peut pas dépasser ${MAX_STOCK} (il y en a déjà ${row.stock})`);

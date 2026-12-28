@@ -95,6 +95,8 @@ export default function LotCreator({ usage, kind, condition, modelColors, colorP
           update={setTemplate}
           giftOptions={giftOptions}
           revealKey="lot"
+          // Les pays se partagent le nombre de la couleur comptée.
+          originMax={Object.values(shownCounts).find((count) => count > 0) ?? 0}
           windows={hasColor ? [{ name: "Autre couleur", value: "", content: (
             <div className="min-h-[22rem]">
               <ChoicePicker multiple dropdown inline group="color" label="Autre couleur" value={extra} onChange={setExtra} />

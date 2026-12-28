@@ -1,3 +1,4 @@
+import { originGroups } from "./variantOrigins.js";
 import { prisma, type Tx } from "../../config/db.js";
 import type { Condition, Prisma, ProductKind } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
@@ -397,6 +398,7 @@ export async function getProductBySlug(slug: string) {
           runs: true,
           warrantyMonths: true,
           origin: true,
+          units: { orderBy: { id: "asc" }, select: { reference: true, origin: true, available: true } },
           // Les photos et la vidéo de cet exemplaire (26/11), dans l'ordre choisi au back-office.
           media: { orderBy: { position: "asc" }, select: { kind: true, url: true } },
           // Les téléphones de cette variante d'accessoire (une taille de verre) : la fenêtre de la
@@ -445,7 +447,15 @@ export async function getProductBySlug(slug: string) {
       name,
       photoUrl: colorPhotos.find((photo) => photo.color === name)?.url ?? null,
     })),
-    variants: product.variants.map(({ gifts, media, ...variant }) => ({
+    // Un lot venu de plusieurs pays (28/12) se présente au client comme une variante par pays : son stock et sa référence.
+    // La Boutique propose alors « Origine » comme un choix, sans rien savoir de plus. Une occasion épuisée ne s'affiche pas.
+    variants: product.variants.flatMap(({ units, ...variant }) => {
+      const groups = originGroups({ origin: variant.origin, units });
+      if (groups.length === 0) return [variant];
+      return groups
+        .filter((group) => variant.condition === "new" || group.stock > 0)
+        .map((group) => ({ ...variant, origin: group.origin, reference: group.handle, stock: group.stock }));
+    }).map(({ gifts, media, ...variant }) => ({
       ...variant,
       // La vignette d'une vidéo est sa couverture Cloudinary ; une photo n'en a pas. Une variante à stock 0 (un neuf épuisé
       // reste affiché, « Rupture de stock », ou un appareil tenu par une commande en cours) ne montre aucun média : ils sont

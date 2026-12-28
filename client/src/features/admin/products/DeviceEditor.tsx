@@ -1,5 +1,6 @@
 "use client";
 
+import { splitTotal, withCountryCount } from "./originSplit";
 import { useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -19,6 +20,14 @@ import VariantArrivalDialog from "./VariantArrivalDialog";
 import { labelChoices } from "./variantLabels";
 import VariantMediaPanel from "./VariantMediaPanel";
 import { marginPercent } from "./variantTabs";
+
+function withoutOne(variant: VariantDraft, reference: string) {
+  const origin = variant.unitOrigins[reference];
+  const part = variant.origins.find((one) => one.origin === origin);
+  if (!part) return {};
+  const origins = withCountryCount(variant.origins, origin, part.quantity - 1);
+  return { origins, origin: origins.length === 1 ? origins[0].origin : "" };
+}
 
 type Props = {
   usage?: string;
@@ -51,6 +60,7 @@ export default function DeviceEditor({ usage, variant, kind, giftOptions, modelC
   const color = variant.options.Couleur ?? "";
   const stock = Number(variant.stock || 0);
   const setStock = (value: number) => set({ stock: String(Math.max(0, Math.min(value, 999))) });
+  const mixed = variant.origins.length > 1;
   const margin = marginPercent(variant.price, variant.purchasePrice);
   const swatch = <span className="lot-swatch" style={{ background: swatchOf(color, palette) ?? "transparent" }} aria-hidden="true" />;
 
@@ -129,9 +139,14 @@ export default function DeviceEditor({ usage, variant, kind, giftOptions, modelC
                 </span>
               </div>
             </fieldset>
+            {mixed ? (
+              <button type="button" className={`lot-add ${splitTotal(variant.origins) === stock ? "" : "text-amber"}`} onClick={() => open("Origine")}>
+                Quantités par pays : {splitTotal(variant.origins)} sur {stock}
+              </button>
+            ) : null}
             <button type="button" className="lot-add" onClick={() => open("Couleur")}>Changer de couleur</button>
             {/* Du neuf reçu à un autre prix d'achat (27/11) : le prix d'achat devient la moyenne. */}
-            {canEdit && variant.id && productId && !refurbished ? (
+            {canEdit && variant.id && productId && !refurbished && !mixed ? (
               <>
                 <button type="button" className="lot-add" onClick={() => setArrivalOpen(true)}>+ Arrivage à un autre prix d&apos;achat</button>
                 <VariantArrivalDialog
@@ -163,6 +178,7 @@ export default function DeviceEditor({ usage, variant, kind, giftOptions, modelC
                   {variant.references.map((reference) => (
                     <li key={reference} className="flex items-center gap-1 rounded-md border border-line bg-surface pl-2 text-sm font-semibold">
                       {reference}
+                      {variant.unitOrigins[reference] ? <span className="font-normal text-ink-muted">{variant.unitOrigins[reference]}</span> : null}
                       <button
                         type="button"
                         className="grid size-9 place-items-center rounded-md text-ink-muted hover:text-red"
@@ -173,6 +189,8 @@ export default function DeviceEditor({ usage, variant, kind, giftOptions, modelC
                             references: variant.references.filter((one) => one !== reference),
                             removedReferences: [...variant.removedReferences, reference],
                             stock: String(Math.max(0, stock - 1)),
+                            // L'appareil retiré quitte aussi le compte de son pays.
+                            ...(mixed ? withoutOne(variant, reference) : {}),
                           })
                         }
                       >

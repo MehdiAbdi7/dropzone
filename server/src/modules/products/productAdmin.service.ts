@@ -9,6 +9,7 @@ import { keepMarksOf, NO_MARKS } from "./diagramMarks.js";
 import { tierOf } from "./modelTier.js";
 import { sortSeries } from "../series/seriesOrder.js";
 import { newReferences } from "./reference.js";
+import { applyOrigins, type OriginSplit } from "./variantOrigins.js";
 import { createUnits } from "./variantUnits.js";
 import type { AdminProductListQuery, ProductBody } from "./product.schema.js";
 import { addMissingModelColors, alignVariantColors, variantColors } from "../models/modelColors.js";
@@ -220,7 +221,7 @@ export async function getAdminProduct(id: number) {
           // Les photos et la vidéo de la variante (26/11), avec leurs ids : le back-office les retire et les range.
           media: { orderBy: { position: "asc" } },
           // Les appareils encore en stock, un par référence.
-          units: { where: { available: true }, orderBy: { id: "asc" }, select: { reference: true } },
+          units: { where: { available: true }, orderBy: { id: "asc" }, select: { reference: true, origin: true } },
         },
       },
     },
@@ -410,6 +411,12 @@ async function checkRules(input: ProductBody, productId?: number) {
   // Les téléphones compatibles d'une variante n'ont de sens que pour un accessoire.
   const shaped = input.variants
     .map(withoutDealSheet)
+    // Un lot de plusieurs pays n'a pas d'origine à lui ; un seul pays redevient l'origine de la variante. Un accessoire n'a pas
+    // d'appareils : rien à répartir.
+    .map((variant) => {
+      const origins = isDevice ? variant.origins : [];
+      return { ...variant, origins: origins.length > 1 ? origins : [], origin: origins.length > 1 ? null : (origins[0]?.origin ?? variant.origin) };
+    })
     .map((variant) => (category.kind === "accessory" ? variant : { ...variant, compatibleModelIds: [] }));
   const variants = await withReferences(shaped, category.kind, productId);
   const modelIds = [...new Set(variants.flatMap((variant) => variant.compatibleModelIds))];
@@ -439,7 +446,7 @@ export async function uniqueSlug(name: string): Promise<string> {
 }
 
 function variantData(variant: Awaited<ReturnType<typeof checkRules>>["variants"][number]) {
-  const { id: _id, gifts: _gifts, compatibleModelIds: _models, loadedStock: _loadedStock, removedReferences: _removed, ...data } = variant;
+  const { id: _id, gifts: _gifts, compatibleModelIds: _models, loadedStock: _loadedStock, removedReferences: _removed, origins: _origins, ...data } = variant;
   return data;
 }
 
@@ -483,7 +490,11 @@ export async function createProduct(input: ProductBody) {
       select: { id: true, slug: true, variants: { select: { id: true, reference: true, stock: true }, orderBy: { id: "asc" } } },
     });
     if (rules.isDevice) {
-      for (const variant of product.variants) await createUnits(tx, variant, rules.kind, variant.stock);
+      // Les variantes reviennent dans l'ordre où elles ont été écrites.
+      for (const [index, variant] of product.variants.entries()) {
+        await createUnits(tx, variant, rules.kind, variant.stock);
+        if (rules.variants[index]!.origins.length > 0) await applyOrigins(tx, variant.id, rules.variants[index]!.origins);
+      }
     }
     // Une couleur que le modèle n'a pas encore devient une de ses couleurs (étape Couleur).
     if (rules.deviceModelId) {
@@ -499,7 +510,7 @@ export async function createProduct(input: ProductBody) {
 export async function updateProduct(id: number, input: ProductBody, { keepCosts = false } = {}) {
   const existing = await prisma.product.findUnique({
     where: { id },
-    select: { variants: { select: { id: true, stock: true, reference: true, serialNumber: true, condition: true, withBox: true, status: true } } },
+    select: { variants: { select: { id: true, origin: true, stock: true, reference: true, serialNumber: true, condition: true, withBox: true, status: true } } },
   });
   if (!existing) {
     throw new AppError(404, "Produit introuvable");
@@ -578,9 +589,18 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
     }
     // Les appareils se créent une fois TOUTES les variantes écrites : sinon la référence réservée à la couleur suivante d'un lot
     // était donnée à un appareil de la couleur d'avant.
-    const toFill: { variant: { id: number; reference: string }; count: number }[] = [];
+    const toFill: { variant: { id: number; reference: string }; count: number; origins: OriginSplit }[] = [];
     for (const variant of rules.variants) {
       if (variant.id) {
+        // Le pays que les appareils avaient par leur variante s'écrit sur eux avant qu'elle le perde.
+        const previous = before.get(variant.id)?.origin;
+        if (variant.origins.length > 0 && previous) {
+          await tx.variantUnit.updateMany({ where: { variantId: variant.id, origin: null }, data: { origin: previous } });
+        }
+        // Revenu à un seul pays : les appareils en stock reprennent celui de la variante.
+        if (variant.origins.length === 0 && variant.origin) {
+          await tx.variantUnit.updateMany({ where: { variantId: variant.id, available: true }, data: { origin: null } });
+        }
         await tx.productVariant.update({
           where: { id: variant.id },
           data: {
@@ -593,7 +613,7 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
         });
         await tx.variantUnit.updateMany({ where: { variantId: variant.id, reference: `tmp-${variant.id}` }, data: { reference: variant.reference } });
         // Chaque appareil en stock a sa référence, ceux d'avant le 27/12 aussi à leur premier enregistrement.
-        toFill.push({ variant: { id: variant.id, reference: variant.reference }, count: variant.stock - (freeUnits.get(variant.id) ?? 0) });
+        toFill.push({ variant: { id: variant.id, reference: variant.reference }, count: variant.stock - (freeUnits.get(variant.id) ?? 0), origins: variant.origins });
       } else {
         const added = await tx.productVariant.create({
           data: {
@@ -605,11 +625,14 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
           },
           select: { id: true, reference: true, stock: true },
         });
-        toFill.push({ variant: added, count: added.stock });
+        toFill.push({ variant: added, count: added.stock, origins: variant.origins });
       }
     }
     if (rules.isDevice) {
-      for (const { variant, count } of toFill) await createUnits(tx, variant, rules.kind, count);
+      for (const { variant, count, origins } of toFill) {
+        await createUnits(tx, variant, rules.kind, count);
+        if (origins.length > 0) await applyOrigins(tx, variant.id, origins);
+      }
     }
     await tx.product.update({
       where: { id },

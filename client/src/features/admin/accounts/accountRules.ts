@@ -18,7 +18,7 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
 // Ce que chaque rôle fait, en une phrase (23/12) : le reflet court de la table d'accès (features/admin/access.ts).
 export const ROLE_HINTS: Record<StaffRole, string> = {
   admin: "Tout le back-office, les prix d'achat et les comptes.",
-  store_manager: "La caisse : vendre, échanger, prendre une réparation, remettre une réservation.",
+  store_manager: "Le magasin : vendre, échanger, prendre une réparation, remettre une réservation.",
   order_manager: "Les commandes du site : appeler, expédier, encaisser.",
   technician: "L'atelier : réparer, et remettre en état les reprises.",
 };

@@ -18,7 +18,7 @@ export default function CollectDelivery({ orderId, total }: { orderId: number; t
   return (
     <div className="space-y-1">
       <h3 className="text-base">L&apos;argent est arrivé ?</h3>
-      <p className="text-sm text-ink-muted">Il compte à la date d&apos;aujourd&apos;hui, avec les livraisons, jamais dans la caisse du magasin.</p>
+      <p className="text-sm text-ink-muted">Il compte à la date d&apos;aujourd&apos;hui.</p>
       <DialogFooter>
         <PaymentChoice value={method} onChange={setMethod} />
         <button type="button" className="btn btn-primary" disabled={isLoading} onClick={() => collect({ id: orderId, method })}>

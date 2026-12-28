@@ -210,7 +210,7 @@ export async function writeStock(db: Tx, rows: StockRow[], { replace }: { replac
       }
       // Une erreur connue annulera tout : on finit la lecture pour toutes les dire, sans écrire de doublon.
       if (errors.length > 0) continue;
-      const { gifts: _gifts, compatibleModelIds: _models, loadedStock: _loaded, removedReferences: _removed, id: _id, reference, ...data } = parsed.data;
+      const { gifts: _gifts, compatibleModelIds: _models, loadedStock: _loaded, removedReferences: _removed, origins: _origins, id: _id, reference, ...data } = parsed.data;
       await db.productVariant.create({ data: { ...data, reference: reference!, productId: model.productId } });
       report.created.push({ model: name, reference: reference!, condition: data.condition, options, stock: data.stock, price: data.price, purchasePrice });
     }

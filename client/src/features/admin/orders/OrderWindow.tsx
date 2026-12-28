@@ -187,7 +187,7 @@ const EXIT_TEXT: Partial<Record<AdminOrder["status"], string>> = {
 
 const FINISHED_TEXT: Partial<Record<AdminOrder["status"], string>> = {
   collected: "L'argent de cette livraison est arrivé. Il est compté dans l'historique, onglet Livraisons.",
-  picked_up: "Le client est venu : le paiement est entré dans la caisse du jour.",
+  picked_up: "Le client est venu : le paiement est enregistré.",
 };
 
 function StepPanel({ order, step, steps, onSent }: { order: AdminOrder; step: OrderStep; steps: OrderStep[]; onSent: (notice: SentNotice) => void }) {

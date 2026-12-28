@@ -1,5 +1,7 @@
 "use client";
 
+import OriginSplitEditor from "./OriginSplitEditor";
+import { splitLabel } from "./originSplit";
 import { pickedUsages, runsFromTiers, USAGE_TIERS, usageShort, usagesValue, variantUsage } from "@/features/shop/usage";
 import { useState, type ReactNode } from "react";
 import { INCLUDED_PREFIX, OPTION_FIELDS, type ChoiceGroup } from "@/config/catalog";
@@ -26,6 +28,8 @@ export type SheetItem = { name: string; value: string; empty?: string; content: 
 
 type Props = {
   usage?: string;
+  // Le nombre d'appareils à partager entre les pays, quand ce n'est pas le stock de la variante (ajout au stock).
+  originMax?: number;
   kind: ProductKind;
   variant: VariantDraft;
   update: (change: (current: VariantDraft) => VariantDraft) => void;
@@ -45,7 +49,7 @@ type Props = {
   aside: ReactNode;
 };
 
-export default function DeviceSheet({ usage, kind, variant, update, giftOptions, revealKey, locked = false, top, underPrice, more = [], windows: extraWindows = [], bottom, aside }: Props) {
+export default function DeviceSheet({ originMax, usage, kind, variant, update, giftOptions, revealKey, locked = false, top, underPrice, more = [], windows: extraWindows = [], bottom, aside }: Props) {
   // La petite fenêtre ouverte : le nom de la tuile touchée.
   const [asked, setAsked] = useState<string | null>(null);
   const { data: choices } = useChoicesQuery();
@@ -158,7 +162,7 @@ export default function DeviceSheet({ usage, kind, variant, update, giftOptions,
       : []),
   ];
   const identity: SheetItem[] = [
-    { name: "Origine", value: variant.origin, content: <ChoicePicker group="origin" label="Origine" value={variant.origin} onChange={(origin) => set({ origin })} /> },
+    { name: "Origine", value: variant.origins.length > 1 ? splitLabel(variant.origins) : variant.origin, content: <OriginSplitEditor variant={variant} max={originMax ?? (Number(variant.stock) || 0)} onChange={set} /> },
     ...more,
   ];
 

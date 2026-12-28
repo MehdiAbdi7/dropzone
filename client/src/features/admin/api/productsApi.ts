@@ -59,7 +59,9 @@ export type AdminVariant = {
   batteryHealthMax?: number | null;
   featured?: boolean;
   // Les appareils encore en stock, un par référence (absent d'un accessoire).
-  units?: { reference: string }[];
+  units?: { reference: string; origin?: string | null }[];
+  // Envoyé seulement : la répartition d'un lot venu de plusieurs pays (28/12).
+  origins?: { origin: string; quantity: number }[];
   removedReferences?: string[];
   included?: string[];
   replacedParts: string[];

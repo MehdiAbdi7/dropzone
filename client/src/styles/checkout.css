@@ -19,6 +19,29 @@
   }
 
   /* Le fil des étapes, en bleu (20/12) : fait = coche, en cours = anneau autour du numéro, à venir = gris. */
+  /* Un article du récapitulatif (28/12) : la photo en grand à gauche, le nom, la version et le prix à droite. */
+  .recap-item {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.875rem;
+    background: var(--surface-2);
+  }
+  .recap-item .recap-item__photo {
+    width: 5.5rem;
+    height: 6.5rem;
+  }
+  .recap-item__price {
+    margin-left: auto;
+    color: var(--blue-ink);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
   .checkout-steps {
     display: flex;
     align-items: center;

@@ -181,7 +181,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
               <ChoiceTile checked={fulfillment === "delivery"} title="Livraison" text="Payée à la réception." icon={<TruckIcon size={22} />}>
                 <input type="radio" value="delivery" {...register("fulfillment")} />
               </ChoiceTile>
-              <ChoiceTile checked={fulfillment === "pickup"} title="Au magasin" text="Avec une avance." icon={<StoreIcon size={22} />}>
+              <ChoiceTile checked={fulfillment === "pickup"} title="Réservation" text="À récupérer au magasin après l'avance." icon={<StoreIcon size={22} />}>
                 <input type="radio" value="pickup" {...register("fulfillment")} />
               </ChoiceTile>
             </div>
