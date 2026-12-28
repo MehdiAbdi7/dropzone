@@ -42,6 +42,12 @@ const RULES: Record<string, Partial<Record<ProductKind, Rule[]>>> = {
   },
   // Le nom du fabricant devant la série, pour que le bouton de l'affiche se lise bien :
   // « Acheter un Vivo X200 », pas « Acheter un X200 ».
+  OnePlus: {
+    phone: [
+      [/^OnePlus (\d+)/, (m) => `OnePlus ${m[1]}`],
+      [/^OnePlus Nord/, "OnePlus Nord"],
+    ],
+  },
   Oppo: {
     phone: [
       [/^Reno(\d+)/, (m) => `Oppo Reno${m[1]}`],
