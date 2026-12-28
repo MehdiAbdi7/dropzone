@@ -42,6 +42,12 @@ const RULES: Record<string, Partial<Record<ProductKind, Rule[]>>> = {
   },
   // Le nom du fabricant devant la série, pour que le bouton de l'affiche se lise bien :
   // « Acheter un Vivo X200 », pas « Acheter un X200 ».
+  Oppo: {
+    phone: [
+      [/^Reno(\d+)/, (m) => `Oppo Reno${m[1]}`],
+      [/^Find X(\d+)/, (m) => `Oppo Find X${m[1]}`],
+    ],
+  },
   Honor: {
     phone: [
       [/^Honor (\d+)/, (m) => `Honor ${m[1]}`],
@@ -84,6 +90,9 @@ const RULES: Record<string, Partial<Record<ProductKind, Rule[]>>> = {
     ],
   },
 };
+
+// Redmi est une marque à part depuis le 26/12 : mêmes règles que chez Xiaomi.
+RULES.Redmi = RULES.Xiaomi;
 
 // Les autres PC portables : le premier mot du nom est la gamme (Latitude, EliteBook, ThinkPad…).
 const LAPTOP_MAKERS = new Set(["Asus", "Dell", "HP", "Lenovo", "Acer", "MSI", "Gigabyte", "Toshiba", "Honor"]);
