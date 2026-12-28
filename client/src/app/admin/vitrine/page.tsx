@@ -2,12 +2,13 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { ArrowLeftIcon, CheckIcon, SearchIcon } from "@/components/ui/icons";
-import { useCatalogCategoryQuery, useCatalogQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
+import { CheckIcon, SearchIcon } from "@/components/ui/icons";
+import { useCatalogQuery, useCategoriesQuery } from "@/features/admin/api/catalogApi";
 import { useAdminProductsQuery } from "@/features/admin/api/productsApi";
 import Pagination from "@/components/ui/Pagination";
 import RayonHeader from "@/features/admin/rayons/RayonHeader";
-import { readSelection, type Selection } from "@/features/admin/rayons/selection";
+import { useAnnounceBackStep } from "@/features/admin/BackStepContext";
+import { levelUp, readSelection, type Selection } from "@/features/admin/rayons/selection";
 import EmptyState from "@/features/admin/ui/EmptyState";
 import Loading from "@/features/admin/ui/Loading";
 import { PageTools } from "@/features/admin/PageSlots";
@@ -64,21 +65,12 @@ function Steps({ selection, go, here }: { selection: Selection; go: (next: Selec
   const { data: categories = [] } = useCategoriesQuery();
   const current = counted.find((item) => item.slug === selection.category);
   const category = categories.find((item) => item.slug === selection.category);
-  const { data: page } = useCatalogCategoryQuery(current?.id ?? 0, { skip: !current });
-  const brand = page?.brands.find((item) => item.id === selection.brand);
   const accessory = current?.kind === "accessory";
-  // Le niveau au-dessus, pour le bouton « Retour » de l'en-tête.
-  const up = selection.series || selection.maker ? { ...selection, series: null, maker: null } : selection.brand ? { ...selection, brand: null } : { ...selection, category: "" };
+  const up = levelUp(selection);
+  useAnnounceBackStep(up ? vitrineHref(up) : null);
 
   return (
     <div className="space-y-3">
-      {selection.category ? (
-        <button type="button" className="btn btn-secondary btn-small gap-2" onClick={() => go(up)}>
-          <ArrowLeftIcon size={16} />
-          Retour
-          <span className="font-normal text-ink-muted">· {selection.series || selection.maker ? brand?.name : selection.brand ? current?.name : "Catégories"}</span>
-        </button>
-      ) : null}
       {/* L'en-tête du rayon, le même que dans le Stock : ajouter, renommer, supprimer au niveau ouvert. */}
       <RayonHeader selection={selection} onSelect={go} rootTitle="La Boutique" />
       {!selection.category ? (

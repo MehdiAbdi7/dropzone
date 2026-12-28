@@ -22,7 +22,8 @@ import StockVariants, { Chevron } from "@/features/admin/products/StockVariants"
 import VariantQuickEdit from "@/features/admin/products/VariantQuickEdit";
 import RayonHeader from "@/features/admin/rayons/RayonHeader";
 import RayonNav from "@/features/admin/rayons/RayonNav";
-import { readSelection, selectionParams, type Selection } from "@/features/admin/rayons/selection";
+import { useAnnounceBackStep } from "@/features/admin/BackStepContext";
+import { levelUp, readSelection, selectionParams, type Selection } from "@/features/admin/rayons/selection";
 import { CanEdit } from "@/features/admin/ReadOnly";
 import EmptyState from "@/features/admin/ui/EmptyState";
 import Loading from "@/features/admin/ui/Loading";
@@ -131,6 +132,11 @@ function Products() {
     setSelection(next);
     setPage(1);
   }
+  const back = useCallback(() => {
+    setSelection((current) => levelUp(current) ?? current);
+    setPage(1);
+  }, []);
+  useAnnounceBackStep(levelUp(selection) ? back : null);
   // Supprimer : seulement un produit sans stock (sinon grisé, avec la raison), après confirmation.
   const deleteButton = (product: AdminProductRow, className: string, content: ReactNode) =>
     stockOf(product) > 0 ? (

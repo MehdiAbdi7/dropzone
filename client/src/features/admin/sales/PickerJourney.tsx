@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ArrowRightIcon, CheckIcon, RestartIcon } from "@/components/ui/icons";
+import { useWindowBack } from "@/components/ui/Window";
 
 // La barre du parcours de la boutique (JourneyBar), dans la fenêtre du catalogue : mêmes étapes, même dessin (classes
 // `journey-*`). Sur le site, chaque étape est une page, donc un lien ; ici la page ne change pas : une étape faite est un bouton
@@ -17,6 +18,8 @@ export type PickerStep = {
 export default function PickerJourney({ steps }: { steps: PickerStep[] }) {
   const current = steps.findIndex((step) => step.value === null);
   const statusOf = (index: number) => (index < current ? "done" : index === current ? "current" : "todo");
+  // Dans une fenêtre, le retour monte dans son en-tête ; la flèche de la barre y est masquée (admin-windows.css).
+  useWindowBack(current > 0 ? steps[current - 1].onClick : null);
   return (
     <nav aria-label="Où j'en suis" className="journey neon-deco">
       <div className="journey-row">

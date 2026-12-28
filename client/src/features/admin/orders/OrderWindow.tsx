@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeftIcon } from "@/components/ui/icons";
 import { ORDER_TYPE_LABELS, STATUS_LABELS } from "@/config/catalog";
 import { useAdminOrderQuery, type AdminOrder } from "@/features/admin/api/ordersApi";
 import { acknowledge } from "@/features/admin/alerts/acknowledged";
@@ -27,7 +26,7 @@ import PaperButtons from "@/features/admin/documents/PaperButtons";
 import OfflineBadge from "@/features/admin/OfflineBadge";
 import Loading from "@/features/admin/ui/Loading";
 import Stepper from "@/features/admin/ui/Stepper";
-import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
+import Window, { useWindowBack, WindowBody, WindowHead } from "@/components/ui/Window";
 
 // La fenêtre d'une commande, ouverte au clic sur sa carte. Elle s'ouvre sur l'étape où en est la commande : le client, ce
 // qu'il achète et le bouton de l'étape ; la frise permet de voir les autres. `id` vient de l'adresse (`?commande=12`) : null =
@@ -100,6 +99,7 @@ function OrderContent({ order, onClose, onSent, details }: { order: AdminOrder; 
   }, [id, status]);
 
   const step = steps[selected];
+  useWindowBack(view === "edit" ? () => setView("details") : null);
 
   const canManage = canEdit(role, "/admin/commandes");
   const paper = { ...order, tradeIns: order.tradeIns.map(returnedDevice), method: order.payments?.at(-1)?.method ?? null, advance: order.advancePaidAt ? (order.advanceAmount ?? undefined) : undefined };
@@ -166,10 +166,6 @@ function OrderContent({ order, onClose, onSent, details }: { order: AdminOrder; 
         {view === "details" ? <OrderDetails order={order} onEdit={() => setView("edit")} onDeleted={onClose} /> : null}
         {view === "edit" ? (
           <div className="space-y-4">
-            <button type="button" className="btn btn-secondary btn-small gap-1.5" onClick={() => setView("details")}>
-              <ArrowLeftIcon size={16} />
-              Retour aux détails
-            </button>
             <EditOrderForm order={order} onDone={() => setView("details")} />
           </div>
         ) : null}

@@ -1338,3 +1338,8 @@ dialog.window {
     }
   }
 }
+
+/* Le retour d'une fenêtre est dans son en-tête (28/12) : pas de seconde flèche dans la barre du parcours. */
+.window .journey-back {
+  display: none;
+}

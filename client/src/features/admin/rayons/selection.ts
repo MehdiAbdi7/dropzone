@@ -4,6 +4,13 @@ export type Selection = { category: string; brand: number | null; series: number
 
 export const ALL: Selection = { category: "", brand: null, series: null, maker: null };
 
+// Le niveau au-dessus, pour le bouton « Retour » ; rien au premier niveau.
+export function levelUp(selection: Selection): Selection | null {
+  if (selection.series || selection.maker) return { ...selection, series: null, maker: null };
+  if (selection.brand) return { ...selection, brand: null };
+  return selection.category ? ALL : null;
+}
+
 export const readSelection = (params: { get: (key: string) => string | null }): Selection => ({
   category: params.get("categorie") ?? "",
   brand: Number(params.get("marque")) || null,
