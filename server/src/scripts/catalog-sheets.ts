@@ -486,4 +486,81 @@ export const CATALOG_SHEETS: Record<string, { blurb: string; specs: Record<strin
       "Appareil photo": "Quatre capteurs Hasselblad de 50 Mpx",
     },
   },
+  "OnePlus|OnePlus 12": {
+    blurb: "Le haut de gamme OnePlus de 2024.",
+    specs: {
+      Puce: "Snapdragon 8 Gen 3",
+      Écran: "6,82 pouces LTPO AMOLED, 120 Hz",
+      Réseau: "5G",
+      Batterie: "5 400 mAh, charge 100 W",
+      Connecteur: "USB-C",
+      "Appareil photo": "50 Mpx, téléobjectif 64 Mpx et 48 Mpx ultra grand-angle",
+    },
+  },
+  "OnePlus|OnePlus 12R": {
+    blurb: "La puissance et l'autonomie à prix contenu.",
+    specs: {
+      Puce: "Snapdragon 8 Gen 2",
+      Écran: "6,78 pouces LTPO AMOLED, 120 Hz",
+      Réseau: "5G",
+      Batterie: "5 500 mAh, charge 100 W",
+      Connecteur: "USB-C",
+      "Appareil photo": "50 Mpx, 8 Mpx ultra grand-angle et 2 Mpx macro",
+    },
+  },
+  "OnePlus|OnePlus 13": {
+    blurb: "Le OnePlus le plus complet.",
+    specs: {
+      Puce: "Snapdragon 8 Elite",
+      Écran: "6,82 pouces LTPO AMOLED, 120 Hz",
+      Réseau: "5G",
+      Batterie: "6 000 mAh, charge 100 W",
+      Connecteur: "USB-C",
+      "Appareil photo": "Trois capteurs de 50 Mpx, dont un téléobjectif",
+    },
+  },
+  "OnePlus|OnePlus 13R": {
+    blurb: "Grande batterie et grande puissance.",
+    specs: {
+      Puce: "Snapdragon 8 Gen 3",
+      Écran: "6,78 pouces LTPO AMOLED, 120 Hz",
+      Réseau: "5G",
+      Batterie: "6 000 mAh, charge 80 W",
+      Connecteur: "USB-C",
+      "Appareil photo": "50 Mpx, téléobjectif 50 Mpx et 8 Mpx ultra grand-angle",
+    },
+  },
+  "OnePlus|OnePlus Nord 4": {
+    blurb: "Un Nord au dos en métal.",
+    specs: {
+      Puce: "Snapdragon 7+ Gen 3",
+      Écran: "6,74 pouces AMOLED, 120 Hz",
+      Réseau: "5G",
+      Batterie: "5 500 mAh, charge 100 W",
+      Connecteur: "USB-C",
+      "Appareil photo": "50 Mpx et 8 Mpx ultra grand-angle",
+    },
+  },
+  "OnePlus|OnePlus Nord 5": {
+    blurb: "Un Nord taillé pour le jeu.",
+    specs: {
+      Puce: "Snapdragon 8s Gen 3",
+      Écran: "6,83 pouces AMOLED, 144 Hz",
+      Réseau: "5G",
+      Batterie: "5 200 mAh, charge 80 W",
+      Connecteur: "USB-C",
+      "Appareil photo": "50 Mpx et 8 Mpx ultra grand-angle",
+    },
+  },
+  "OnePlus|OnePlus Nord CE5": {
+    blurb: "Le Nord le plus abordable.",
+    specs: {
+      Puce: "MediaTek Dimensity 8350",
+      Écran: "6,77 pouces AMOLED, 120 Hz",
+      Réseau: "5G",
+      Batterie: "5 200 mAh, charge 80 W",
+      Connecteur: "USB-C",
+      "Appareil photo": "50 Mpx et 8 Mpx ultra grand-angle",
+    },
+  },
 };

@@ -653,6 +653,13 @@ export const OFFICIAL_COLORS: Record<string, string[]> = {
   "MSI|Modern 14": ["Noir", "Argent"],
   "Samsung|Galaxy Book3": ["Graphite", "Argent"],
   // ---------- Google, Redmi, Xiaomi (28/12) : noms mondiaux des fabricants, lus par recherche web ----------
+  "OnePlus|OnePlus 12": ["Flowy Emerald", "Silky Black"],
+  "OnePlus|OnePlus 12R": ["Cool Blue", "Iron Gray"],
+  "OnePlus|OnePlus 13": ["Black Eclipse", "Arctic Dawn", "Midnight Ocean"],
+  "OnePlus|OnePlus 13R": ["Nebula Noir", "Astral Trail"],
+  "OnePlus|OnePlus Nord 4": ["Obsidian Midnight", "Mercurial Silver", "Oasis Green"],
+  "OnePlus|OnePlus Nord 5": ["Phantom Grey", "Marble Sands", "Dry Ice"],
+  "OnePlus|OnePlus Nord CE5": ["Nexus Blue", "Marble Mist", "Black Infinity"],
   "Oppo|Reno12 F": ["Amber Orange", "Olive Green", "Matte Grey"],
   "Oppo|Reno12": ["Matte Brown", "Astro Silver"],
   "Oppo|Reno12 Pro": ["Space Brown", "Nebula Silver", "Sunset Gold"],
