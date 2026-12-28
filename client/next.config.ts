@@ -45,9 +45,10 @@ const nextConfig: NextConfig = {
       { source: "/produits/:slug/:step(occasion|affaire|reconditionne)", destination: "/produits/:slug/couleurs?etat=occasion", permanent: true },
     ];
   },
-  // Les photos envoyées depuis le back-office sont servies par Cloudinary.
+  // Les photos sont servies telles quelles par Cloudinary (28/12) : elles sont préparées avant l'envoi (webp, sans fond), et le
+  // quota de redimensionnement de Vercel, une fois épuisé, répondait 402 à toute nouvelle largeur : la photo ne s'affichait pas.
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
+    unoptimized: true,
   },
   turbopack: {
     rules: {
