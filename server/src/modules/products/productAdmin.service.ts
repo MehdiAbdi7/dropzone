@@ -515,6 +515,10 @@ export async function updateProduct(id: number, input: ProductBody, { keepCosts 
   if (!existing) {
     throw new AppError(404, "Produit introuvable");
   }
+  // Aucune variante reçue : accepté seulement pour une fiche qui n'en a pas, sinon elles seraient toutes supprimées.
+  if (input.variants.length === 0 && existing.variants.length > 0) {
+    throw new AppError(400, "Au moins une variante");
+  }
   checkBoxes(input.variants, new Set(existing.variants.filter((variant) => variant.condition === "refurbished" && variant.withBox === null).map((variant) => variant.id)));
   const rules = await checkRules(input, id);
   const existingIds = new Set(existing.variants.map((variant) => variant.id));

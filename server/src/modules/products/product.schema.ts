@@ -248,7 +248,7 @@ export const variantSchema = z
     checkParts(variant, ctx);
   });
 
-export const productBodySchema = z
+const productBody = (minVariants: number) => z
   .object({
     name: z.string().trim().min(2).max(120),
     // Facultative depuis le 20/12 : un produit se crée depuis le Stock (modèle et variantes), la Vitrine le présente ensuite.
@@ -265,7 +265,7 @@ export const productBodySchema = z
     // accepté pour un ancien front pas encore déployé.
     status: z.enum(["draft", "published"]).default("published"),
     // La coque MagSafe iPhone a 81 variantes (27 modèles × 3 couleurs, refonte du 12/11).
-    variants: z.array(variantSchema).min(1, { error: "Au moins une variante" }).max(120),
+    variants: z.array(variantSchema).min(minVariants, { error: "Au moins une variante" }).max(120),
   })
   .superRefine((product, ctx) => {
     const references = product.variants.flatMap((variant) => (variant.reference ? [variant.reference] : []));
@@ -277,4 +277,7 @@ export const productBodySchema = z
       ctx.addIssue({ code: "custom", path: ["variants"], message: "Deux variantes ont le même IMEI ou numéro de série" });
     }
   });
+export const productBodySchema = productBody(1);
+// Une fiche peut n'avoir aucune variante (28/12) : ses textes et ses caractéristiques doivent quand même s'enregistrer.
+export const productUpdateSchema = productBody(0);
 export type ProductBody = z.infer<typeof productBodySchema>;
