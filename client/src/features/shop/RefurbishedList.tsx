@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { Palette } from "@/config/colors";
 import type { ProductKind, Variant } from "@/types/api";
 import { inBudget } from "./budget";
+import { ChoiceChip, ChoiceRow } from "./ChoiceRow";
+import { groupByOrigin } from "./originChoice";
 import RefurbishedCard from "./RefurbishedCard";
 import type { SpecRow } from "./specRows";
 import UnitPicker from "./UnitPicker";
@@ -38,8 +40,11 @@ export default function RefurbishedList({
   const [reference, setReference] = useState(
     () => (sorted.find((variant) => variant.reference === initialReference) ?? sorted.find((variant) => budget && inBudget(variant.price, budget)) ?? sorted[0])?.reference ?? "",
   );
-  const index = Math.max(sorted.findIndex((variant) => variant.reference === reference), 0);
-  const current = sorted[index];
+  // Les mêmes appareils venus de plusieurs pays font un seul choix, et leur pays se choisit en puces.
+  const groups = useMemo(() => groupByOrigin(sorted), [sorted]);
+  const index = Math.max(groups.findIndex((group) => group.some((variant) => variant.reference === reference)), 0);
+  const origins = groups[index] ?? [];
+  const current = origins.find((variant) => variant.reference === reference) ?? origins[0];
   // Dépend de la référence seulement : la fonction reçue change à chaque rendu du parent, la relancer bouclerait.
   useEffect(() => {
     if (current) onCurrent?.(current);
@@ -58,7 +63,23 @@ export default function RefurbishedList({
         palette={palette}
         specs={specs}
         hideDeal={hideDeal}
-        options={sorted.length > 1 || current.options.Stockage ? <UnitPicker units={sorted} current={index} onPick={(next) => setReference(sorted[next].reference)} /> : undefined}
+        options={
+          groups.length > 1 || origins.length > 1 || current.options.Stockage ? (
+            <>
+              {groups.length > 1 || current.options.Stockage ? (
+                // Changer d'appareil garde le pays choisi, s'il l'a.
+                <UnitPicker units={groups.map((group) => group[0])} current={index} onPick={(next) => setReference((groups[next].find((variant) => variant.origin === current.origin) ?? groups[next][0]).reference)} />
+              ) : null}
+              {origins.length > 1 ? (
+                <ChoiceRow title="Origine">
+                  {origins.map((variant) => (
+                    <ChoiceChip key={variant.reference} label={variant.origin!} chosen={variant.reference === current.reference} stock={variant.stock} onPick={() => setReference(variant.reference)} />
+                  ))}
+                </ChoiceRow>
+              ) : null}
+            </>
+          ) : undefined
+        }
       />
     </div>
   );

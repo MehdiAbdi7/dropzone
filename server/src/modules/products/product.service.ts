@@ -449,12 +449,18 @@ export async function getProductBySlug(slug: string) {
     })),
     // Un lot venu de plusieurs pays (28/12) se présente au client comme une variante par pays : son stock et sa référence.
     // La Boutique propose alors « Origine » comme un choix, sans rien savoir de plus. Une occasion épuisée ne s'affiche pas.
+    // `unitReference` : la référence à montrer, seulement quand il reste UN appareil, et c'est la sienne (la référence de la
+    // variante, qui sert au panier, peut être celle d'un appareil déjà vendu).
     variants: product.variants.flatMap(({ units, ...variant }) => {
+      const only = (list: typeof units) => {
+        const free = list.filter((unit) => unit.available);
+        return free.length === 1 ? free[0]!.reference : null;
+      };
       const groups = originGroups({ origin: variant.origin, units });
-      if (groups.length === 0) return [variant];
+      if (groups.length === 0) return [{ ...variant, unitReference: only(units) }];
       return groups
         .filter((group) => variant.condition === "new" || group.stock > 0)
-        .map((group) => ({ ...variant, origin: group.origin, reference: group.handle, stock: group.stock }));
+        .map((group) => ({ ...variant, origin: group.origin, reference: group.handle, stock: group.stock, unitReference: only(units.filter((unit) => unit.origin === group.origin)) }));
     }).map(({ gifts, media, ...variant }) => ({
       ...variant,
       // La vignette d'une vidéo est sa couverture Cloudinary ; une photo n'en a pas. Une variante à stock 0 (un neuf épuisé

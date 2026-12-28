@@ -1,5 +1,6 @@
 "use client";
 
+import { shownReference } from "@/features/shop/dealLabels";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -78,8 +79,8 @@ export default function AddToCartButton({ variant, onAdded }: { variant: Variant
           ) : (
             note
           )}
-          {/* La référence de ce qu'on achète, avec son prix (27/12). */}
-          {variant.reference ? <span className="ml-2 whitespace-nowrap">Réf. {variant.reference}</span> : null}
+          {/* La référence de ce qu'on achète, avec son prix (27/12) ; cachée dès qu'il y en a plusieurs : elle n'est attribuée qu'à la commande. */}
+          {shownReference(variant) ? <span className="ml-2 whitespace-nowrap">Réf. {shownReference(variant)}</span> : null}
         </p>
       </div>
       {/* Un seul exemplaire possible (une occasion), ou tout le stock déjà au panier : rien à régler (30/11). */}

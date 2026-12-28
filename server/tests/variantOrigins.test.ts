@@ -162,3 +162,18 @@ describe("arrivage et export d'un lot de plusieurs pays", () => {
     expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
   });
 });
+
+describe("la référence montrée au client", () => {
+  const sheets = async (slug: string) => (await request(app).get(`/products/${slug}`)).body.data.variants as { origin: string; stock: number; unitReference: string | null }[];
+
+  it("est celle de l'appareil qui reste, jamais celle d'un appareil vendu", async () => {
+    const { slug } = await created(split(["Europe", 1], ["Canada", 2]));
+    await order("SMART0002");
+    expect((await sheets(slug)).map((v) => [v.origin, v.stock, v.unitReference])).toEqual([["Europe", 1, "SMART0001"], ["Canada", 1, "SMART0003"]]);
+  });
+
+  it("n'est pas donnée tant qu'il y en a plusieurs", async () => {
+    const { slug } = await created(split(["Europe", 3]));
+    expect((await sheets(slug))[0].unitReference).toBeNull();
+  });
+});

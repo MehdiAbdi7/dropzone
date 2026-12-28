@@ -110,6 +110,8 @@ export type Gift = {
 };
 
 export type Variant = {
+  // La référence de l'unique appareil qui reste (lot) : celle à montrer au client.
+  unitReference?: string | null;
   reference: string;
   options: Options;
   price: number;
