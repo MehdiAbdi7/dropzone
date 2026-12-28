@@ -22,7 +22,8 @@ export default function SeriesCover({
   offline?: boolean;
 }) {
   const Cover = offline ? KeptImage : Image;
-  if (series.coverUrl) return <Cover src={series.coverUrl} alt="" fill sizes={sizes} priority={priority} className="object-cover" />;
+  // `crossOrigin` : la photo vient de Cloudinary, et l'eau (ripple.ts) ne peut la dessiner qu'avec son accord (28/12).
+  if (series.coverUrl) return <Cover crossOrigin="anonymous" src={series.coverUrl} alt="" fill sizes={sizes} priority={priority} className="object-cover" />;
   return (
     <div
       className="absolute inset-0"

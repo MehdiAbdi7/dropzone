@@ -131,7 +131,13 @@ function createRipple(canvas: HTMLCanvasElement, before: HTMLImageElement) {
     gl.uniform1i(uniform(name), slot);
     gl.uniform2f(uniform(`${name}Scale`), ...coverScale(ratio, image.naturalWidth / image.naturalHeight));
   }
-  load(0, "before", before);
+  // L'eau n'est qu'un décor : une photo que la carte graphique refuse ne doit jamais faire tomber la page.
+  try {
+    load(0, "before", before);
+  } catch {
+    free();
+    return null;
+  }
   // Tant que la nouvelle n'est pas là, sa place pointe sur l'ancienne (et `hasAfter` vaut 0).
   gl.uniform1i(uniform("after"), 0);
 
@@ -142,8 +148,12 @@ function createRipple(canvas: HTMLCanvasElement, before: HTMLImageElement) {
     free,
     draw(progress: number, after: HTMLImageElement | null) {
       if (after && after !== shown) {
-        load(1, "after", after);
-        gl.uniform1f(hasAfter, 1);
+        try {
+          load(1, "after", after);
+          gl.uniform1f(hasAfter, 1);
+        } catch {
+          // La nouvelle affiche apparaîtra à la fin de l'onde.
+        }
         shown = after;
       }
       gl.uniform1f(time, progress);

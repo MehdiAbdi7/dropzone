@@ -27,6 +27,7 @@ import {
   mediaOrderBodySchema,
   mediaParamsSchema,
   productBodySchema,
+  productUpdateSchema,
   storyBodySchema,
   variantSearchQuerySchema,
 } from "./product.schema.js";
@@ -56,7 +57,7 @@ productAdminRouter.post("/products", validate({ body: productBodySchema }), post
 productAdminRouter.get("/products/:id", validate({ params: idParamsSchema }), getProduct);
 productAdminRouter.patch(
   "/products/:id",
-  validate({ params: idParamsSchema, body: productBodySchema }),
+  validate({ params: idParamsSchema, body: productUpdateSchema }),
   patchProduct,
 );
 productAdminRouter.delete("/products/:id", validate({ params: idParamsSchema }), removeProduct);
