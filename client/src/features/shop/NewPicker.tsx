@@ -97,7 +97,7 @@ export default function NewPicker({
   // « Neuf scellé » (21/12), au lieu de flotter au-dessus d'elle.
   const options = choices.map(({ key, values }, index) =>
     colorChosen ? (
-      <ChoiceRow key={key} title={key === "Stockage" ? "Stockage" : `Choisissez : ${key.toLowerCase()}`}>
+      <ChoiceRow key={key} title={key === "Stockage" || key === ORIGIN_KEY ? key : `Choisissez : ${key.toLowerCase()}`}>
         {values.map(({ value, stock }) => (
           <ChoiceChip key={value} label={value} chosen={selected[key] === value} stock={stock} onPick={() => pick(key, value)} />
         ))}
