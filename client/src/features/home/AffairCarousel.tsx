@@ -30,7 +30,7 @@ export type AffairSlideData = {
   kind: ProductKind;
   photo: string | null;
   unit: Variant;
-  // Combien d'appareils d'occasion de ce modèle sont en stock : « Comparer les 3 appareils disponibles ».
+  // Combien d'occasions différentes de ce modèle sont en stock : « Comparer les 3 appareils disponibles ».
   count: number;
 };
 

@@ -219,6 +219,18 @@
   .checkout-tile__check + span:not(.checkout-tile__icon) {
     padding-right: 1.5rem;
   }
+  /* Deux tuiles côte à côte : l'icône passe au-dessus du texte, « Réservation » garde une ligne (28/12, il était coupé sur
+     les grands téléphones et les petits ordinateurs). `min-content` ne laisse jamais le titre se casser. */
+  .checkout-tile__title {
+    white-space: nowrap;
+  }
+  .checkout-tile:has(.checkout-tile__icon) {
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+  .checkout-tile__icon + span {
+    flex: 1 1 7rem;
+  }
   /* Les téléphones étroits : sans cela, « Réservation » était coupé au milieu à 320 px. */
   @media (max-width: 22.4375rem) {
     .checkout-tile {

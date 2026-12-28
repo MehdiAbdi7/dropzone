@@ -81,7 +81,7 @@ export function ChoiceTile({
         </span>
       ) : null}
       <span className="min-w-0">
-        <span className="block leading-snug font-semibold">{title}</span>
+        <span className="checkout-tile__title block leading-snug font-semibold">{title}</span>
         <span className="block text-xs text-ink-muted">{text}</span>
       </span>
     </label>

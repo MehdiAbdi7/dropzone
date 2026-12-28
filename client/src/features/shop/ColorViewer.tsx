@@ -43,7 +43,6 @@ import ViewerOffers from "./ViewerOffers";
 
 type Layer = { src: string; alt: string };
 
-import { variantUsage } from "./usage";
 
 export default function ColorViewer({
   product,
@@ -178,7 +177,7 @@ export default function ColorViewer({
       className="viewer neon-deco"
       aria-label={`Couleurs du ${product.name}`}
     >
-      <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} usage={variantUsage(product.specs["Usage"], product.variants.find((variant) => variant.reference === shownReference)?.usage)} deal={product.variants.find((variant) => variant.reference === shownReference)?.featured} />
+      <ViewerHeader title={product.name} brand={product.brand?.name} condition={condition} deal={product.variants.find((variant) => variant.reference === shownReference)?.featured} />
 
       <div className="viewer-cols">
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}

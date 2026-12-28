@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { groupByOrigin } from "@/features/shop/originChoice";
 import type { ReactNode } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import Spinner from "@/components/ui/Spinner";
@@ -146,11 +147,13 @@ export async function AffairShowcase() {
     kind: product.category.kind,
     photo: slidePhoto(product, unit),
     unit,
-    count: product.variants
-      .filter(
+    // Comme la fiche (28/12, demande de Mehdi) : les variantes, pas les quantités ; le même appareil venu de deux pays
+    // n'en fait qu'une.
+    count: groupByOrigin(
+      product.variants.filter(
         (variant) => variant.condition === "refurbished" && variant.stock > 0,
-      )
-      .reduce((sum, variant) => sum + variant.stock, 0),
+      ),
+    ).length,
   }));
   return (
     <AffairSheet example={<AffairCarousel slides={data} palette={palette} />} />
