@@ -69,7 +69,7 @@
   /* Téléphone étroit (02/12) : avec « Voir la boutique » dans la barre, le retour et le logo ne tiennent plus ensemble
      (mesuré : 24 px de recouvrement à 360 px). Quand il y a le retour, le logo lui laisse la place. */
   @media (max-width: 429px) {
-    .admin-back ~ .admin-topbar-logo {
+    .admin-back:enabled ~ .admin-topbar-logo {
       display: none;
     }
   }

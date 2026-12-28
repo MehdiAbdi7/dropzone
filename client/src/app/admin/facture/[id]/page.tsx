@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { use, useState } from "react";
 import { canAccess, homeFor } from "@/features/admin/access";
 import { useInvoiceQuery } from "@/features/admin/api/invoiceApi";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
+import { useAnnounceBackStep } from "@/features/admin/BackStepContext";
 import { downloadInvoice } from "@/features/admin/invoice/downloadInvoice";
 import InvoiceSheet from "@/features/admin/invoice/InvoiceSheet";
 import { applyVat } from "@/features/admin/invoice/invoiceView";
@@ -23,14 +23,12 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   // ouverture.
   const [withVat, setWithVat] = useState(false);
   const invoice = data ? applyVat(data, withVat) : undefined;
+  // Les statistiques sont à l'admin et au responsable : les autres rôles reviennent sur leur première page.
+  useAnnounceBackStep(canAccess(role, "/admin/statistiques") ? "/admin/statistiques?voir=ventes" : homeFor(role));
 
   return (
     <div className="space-y-5">
       <div className="no-print flex flex-wrap items-center gap-3">
-        {/* L'Historique est à l'admin : les autres rôles reviennent sur leur première page. */}
-        <Link href={canAccess(role, "/admin/statistiques") ? "/admin/statistiques?voir=ventes" : homeFor(role)} className="btn btn-secondary">
-          ← Retour
-        </Link>
         {/* Sur ordinateur, la feuille A4 telle qu'à l'écran ; le téléchargement marche partout. */}
         <button type="button" className="btn btn-primary pointer-coarse:hidden" disabled={!data} onClick={() => window.print()}>
           Imprimer
