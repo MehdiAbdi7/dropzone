@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { brandLook, withoutBrand } from "./brandLogos";
+import { brandLook, hasLogo, withoutBrand } from "./brandLogos";
 
 describe("brandLook", () => {
   it("connaît les vraies proportions de chaque dessin", () => {
@@ -33,5 +33,15 @@ describe("withoutBrand", () => {
     expect(withoutBrand("Samsung Galaxy S25", "Samsung")).toBe("Galaxy S25");
     expect(withoutBrand("Galaxy S25", "Samsung")).toBe("Galaxy S25");
     expect(withoutBrand("Samsungo 5", "Samsung")).toBe("Samsungo 5");
+  });
+});
+
+describe("hasLogo", () => {
+  it("trouve le logo d'après le nom quand la base n'en a pas (Redmi, 28/12)", () => {
+    expect(hasLogo("Redmi", null)).toBe(true);
+  });
+  it("accepte une image envoyée par le gérant, et rien d'autre pour une marque inconnue", () => {
+    expect(hasLogo("Marque inconnue", "https://res.cloudinary.com/x/logo.webp")).toBe(true);
+    expect(hasLogo("Marque inconnue", null)).toBe(false);
   });
 });

@@ -91,6 +91,9 @@ export function brandLook(name: string, url: string | null = null): BrandLook | 
   return { ...LOGOS[key], file: `/brands/${key}.svg`, named: ratio > 1.5, tall, wide: tall * ratio };
 }
 
+// Une marque a-t-elle quelque chose à montrer ? La base peut ne pas avoir de logo alors que la bibliothèque le connaît par son nom.
+export const hasLogo = (name: string, url: string | null): boolean => url !== null || brandLook(name) !== null;
+
 export const findLibraryLogo = (name: string): string | null => brandLook(name)?.file ?? null;
 
 // « Samsung Galaxy S25 » à côté du logo SAMSUNG : « Galaxy S25 ».

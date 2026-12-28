@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
+import { hasLogo } from "@/config/brandLogos";
 import { errorMessage } from "@/lib/errors";
 import { OwnerOnly } from "@/features/admin/ReadOnly";
 import { useBrandsQuery, useCreateBrandMutation, useDeleteBrandMutation, useUpdateBrandMutation, type AdminBrand } from "@/features/admin/api/catalogApi";
@@ -117,8 +118,8 @@ function BrandRow({
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="grid h-9 w-18 shrink-0 place-items-center rounded-lg bg-surface text-ink" title={brand.logoUrl ? "Logo" : "Pas de logo"}>
-          {brand.logoUrl ? <BrandLogo name={brand.name} url={brand.logoUrl} size={17} /> : <span className="text-xs text-ink-muted">—</span>}
+        <span className="grid h-9 w-18 shrink-0 place-items-center rounded-lg bg-surface text-ink" title={hasLogo(brand.name, brand.logoUrl) ? "Logo" : "Pas de logo"}>
+          {hasLogo(brand.name, brand.logoUrl) ? <BrandLogo name={brand.name} url={brand.logoUrl} size={17} /> : <span className="text-xs text-ink-muted">—</span>}
         </span>
         <label className="min-w-32 flex-1">
           <span className="sr-only">{isDevice ? "Nom de la marque" : "Nom du type"}</span>

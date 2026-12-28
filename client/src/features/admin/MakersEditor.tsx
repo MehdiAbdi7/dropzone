@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
+import { hasLogo } from "@/config/brandLogos";
 import { errorMessage } from "@/lib/errors";
 import {
   useCreateMakerMutation,
@@ -98,8 +99,8 @@ function MakerRow({
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="grid h-9 w-18 shrink-0 place-items-center rounded-lg bg-surface text-ink" title={maker.logoUrl ? "Logo" : "Pas de logo"}>
-          {maker.logoUrl ? <BrandLogo name={maker.name} url={maker.logoUrl} size={17} /> : <span className="text-xs text-ink-muted">—</span>}
+        <span className="grid h-9 w-18 shrink-0 place-items-center rounded-lg bg-surface text-ink" title={hasLogo(maker.name, maker.logoUrl) ? "Logo" : "Pas de logo"}>
+          {hasLogo(maker.name, maker.logoUrl) ? <BrandLogo name={maker.name} url={maker.logoUrl} size={17} /> : <span className="text-xs text-ink-muted">—</span>}
         </span>
         <label className="min-w-32 flex-1">
           <span className="sr-only">Nom de la marque</span>
