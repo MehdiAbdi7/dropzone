@@ -1,3 +1,4 @@
+import { ORIGIN_KEY, ofOrigin, originGroups } from "../products/variantOrigins.js";
 import { receivedDevice } from "../exchanges/received.js";
 import { createHash } from "node:crypto";
 import { prisma, type Tx } from "../../config/db.js";
@@ -68,9 +69,9 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
 
   const image = { orderBy: { position: "asc" as const }, take: 1, select: { url: true } };
   const variants = await db.productVariant.findMany({
-    where: { OR: [{ reference: { in: [...quantities.keys()] } }, { units: { some: { reference: { in: [...quantities.keys()] }, available: true } } }] },
+    where: { OR: [{ reference: { in: [...quantities.keys()] } }, { units: { some: { reference: { in: [...quantities.keys()] } } } }] },
     include: {
-      units: { where: { reference: { in: [...quantities.keys()] }, available: true }, select: { reference: true } },
+      units: { orderBy: { id: "asc" }, select: { reference: true, origin: true, available: true } },
       product: {
         select: {
           id: true,
@@ -91,8 +92,15 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
       },
     },
   });
-  // Chaque variante répond à sa référence et à celle de ses appareils encore disponibles.
-  const byReference = new Map(variants.flatMap((variant) => [variant, ...variant.units].map((row) => [row.reference, variant] as const)));
+  // Chaque variante répond à sa référence, à celle de ses appareils encore disponibles et, pour un lot de plusieurs pays, à la
+  // référence qui désigne chaque pays (même si cet appareil-là vient d'être pris).
+  const byReference = new Map(
+    variants.flatMap((variant) =>
+      [variant.reference, ...variant.units.filter((unit) => unit.available).map((unit) => unit.reference), ...originGroups(variant).map((group) => group.handle)].map(
+        (reference) => [reference, variant] as const,
+      ),
+    ),
+  );
 
   const lines: CartLine[] = [];
   const unavailable: string[] = [];
@@ -100,7 +108,10 @@ export async function priceCart(db: Tx, items: CartItemInput[], fulfillment: Ful
   const limitations: { reference: string; name: string; limitations: string[] }[] = [];
 
   for (const [reference, quantity] of quantities) {
-    const variant = byReference.get(reference);
+    const found = byReference.get(reference);
+    // Un lot de plusieurs pays : la référence dit lequel, et le stock est celui de ce pays.
+    const group = found && originGroups(found).find((g) => g.origin === found.units.find((unit) => unit.reference === reference)?.origin);
+    const variant = found && group ? { ...ofOrigin(found, group.origin), stock: group.stock } : found;
     // Une variante en brouillon (23/11) ne se vend nulle part : boutique, comptoir, téléphone et échange passent ici.
     if (!variant || variant.product.status !== "published" || variant.status !== "published") {
       unavailable.push(reference);
@@ -589,7 +600,8 @@ async function withSheets<Item extends { reference: string; productId: number | 
     return {
       ...item,
       image: variant?.media[0]?.url ?? (product ? (colorPhotoOf({ options: item.options, product }) ?? product.images[0]?.url ?? null) : null),
-      origin: variant?.origin ?? null,
+      // Un lot de plusieurs pays : celui de l'appareil vendu est recopié dans les options de la ligne.
+      origin: variant?.origin ?? (item.options as Record<string, string> | null)?.[ORIGIN_KEY] ?? null,
       // L'IMEI (ou le numéro de série) et la batterie, pour relire une vente (16/12).
       serialNumber: variant?.serialNumber ?? null,
       batteryHealth: variant?.batteryHealth ?? null,

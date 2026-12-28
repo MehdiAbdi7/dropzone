@@ -1,3 +1,4 @@
+import { ofOrigin, originGroups } from "./variantOrigins.js";
 import { prisma } from "../../config/db.js";
 import { Prisma, type Condition } from "../../generated/prisma/client.js";
 import { SELLABLE, buildConditionReport } from "./product.service.js";
@@ -166,7 +167,7 @@ export async function searchVariants({
     // Une variante en brouillon n'est pas à vendre (23/11) : le comptoir ne la propose pas.
     where: { id: { in: matches.map((row) => row.id) }, ...SELLABLE },
     include: {
-      units: { where: { available: true }, orderBy: { id: "asc" }, select: { reference: true } },
+      units: { orderBy: { id: "asc" }, select: { reference: true, origin: true, available: true } },
       gifts: { select: { quantity: true, giftVariant: { select: { product: { select: { name: true } } } } } },
       product: {
         select: {
@@ -179,9 +180,16 @@ export async function searchVariants({
   });
 
   const hits = variants
-    .map((variant) => ({
+    // Un lot de plusieurs pays (28/12) : une ligne par pays encore en stock, avec ses appareils à lui.
+    .flatMap((variant) => {
+      const free = variant.units.filter((unit) => unit.available);
+      const groups = originGroups(variant).filter((group) => group.stock > 0);
+      if (groups.length === 0) return [{ variant, free }];
+      return groups.map((group) => ({ variant: { ...ofOrigin(variant, group.origin), stock: group.stock }, free: free.filter((unit) => unit.origin === group.origin) }));
+    })
+    .map(({ variant, free }) => ({
       // La référence cherchée si c'est celle d'un appareil disponible, sinon celle du prochain qui partira.
-      reference: (variant.units.find((unit) => normalize(unit.reference) === needle) ?? variant.units[0] ?? variant).reference,
+      reference: (free.find((unit) => normalize(unit.reference) === needle) ?? free[0] ?? variant).reference,
       productId: variant.productId,
       productName: variant.product.name,
       options: variant.options,

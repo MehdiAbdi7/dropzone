@@ -1,4 +1,5 @@
 import type { ProductKind } from "@/types/api";
+import { splitTotal } from "./originSplit";
 import { invalidWarranty, missingBox, missingPartOrigins, type VariantDraft } from "./productDraft";
 
 // Un lot (27/12) : des appareils identiques à la couleur près. On remplit la fiche une fois, on compte chaque couleur, et
@@ -23,8 +24,13 @@ export function lotProblems(template: VariantDraft, counts: ColorCounts, kind?: 
   const low = Number(template.batteryHealth);
   const high = Number(template.batteryHealthMax);
   const badRange = template.batteryHealthMax !== "" && !(low >= 1 && high > low && high <= 100);
+  // Un lot de plusieurs pays se remplit une couleur à la fois : sinon on ne sait pas quel pays va à quelle couleur.
+  const counted = Object.values(counts).filter((count) => count > 0);
+  const mixed = template.origins.length > 1;
   return [
     lotTotal(counts) === 0 && "Mets un nombre sur une couleur",
+    mixed && counted.length > 1 && "Plusieurs pays : ajoute une couleur à la fois",
+    mixed && counted.length === 1 && splitTotal(template.origins) !== counted[0] && `Les pays font ${splitTotal(template.origins)} appareils, la couleur en compte ${counted[0]}`,
     !(Number(template.price) > 0) && "Il manque le prix de vente",
     kind === "laptop" && !template.options["Carte graphique"] && "Il manque la carte graphique",
     missingBox(template) && "Dis si les appareils ont leur boîte",

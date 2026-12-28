@@ -1,3 +1,4 @@
+import { ofOrigin } from "../products/variantOrigins.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { receivedDevice } from "../exchanges/received.js";
 import { prisma, type Tx } from "../../config/db.js";
@@ -239,7 +240,9 @@ export async function editOrder(id: number, input: EditOrderInput, userId: numbe
       });
     }
     for (const line of newLines) {
-      const variant = byReference.get(line.reference)!;
+      const found = byReference.get(line.reference)!;
+      const unit = await tx.variantUnit.findUnique({ where: { reference: line.reference }, select: { origin: true } });
+      const variant = ofOrigin(found, unit?.origin);
       const data = {
           orderId: id,
           productId: variant.product.id,

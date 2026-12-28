@@ -22,12 +22,15 @@ export async function createUnits(tx: Tx, variant: { id: number; reference: stri
 // la variante jusqu'à la fin de la transaction : deux ventes ne peuvent pas prendre le même appareil.
 export async function takeVariantStock(tx: Tx, reference: string, quantity: number): Promise<string[] | null> {
   const variant = await tx.productVariant.findUnique({ where: { reference }, select: { id: true } });
-  const variantId = variant?.id ?? (await tx.variantUnit.findUnique({ where: { reference }, select: { variantId: true } }))?.variantId;
+  const unit = await tx.variantUnit.findUnique({ where: { reference }, select: { variantId: true, origin: true, variant: { select: { origin: true } } } });
+  const variantId = variant?.id ?? unit?.variantId;
   if (variantId === undefined) return null;
+  // Un lot de plusieurs pays (28/12) : on ne sort que des appareils du pays que la référence désigne.
+  const origin = unit && !unit.variant.origin ? unit.origin : null;
   const { count } = await tx.productVariant.updateMany({ where: { id: variantId, stock: { gte: quantity } }, data: { stock: { decrement: quantity } } });
   if (count !== 1) return null;
   if ((await tx.variantUnit.count({ where: { variantId } })) === 0) return [];
-  const free = await tx.variantUnit.findMany({ where: { variantId, available: true }, orderBy: { id: "asc" }, select: { reference: true } });
+  const free = await tx.variantUnit.findMany({ where: { variantId, available: true, ...(origin ? { origin } : {}) }, orderBy: { id: "asc" }, select: { reference: true } });
   const references = free.map((unit) => unit.reference).sort((a, b) => Number(b === reference) - Number(a === reference));
   if (references.length < quantity) return null;
   const picked = references.slice(0, quantity);

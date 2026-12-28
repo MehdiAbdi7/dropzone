@@ -50,12 +50,22 @@ export const variantSheet = (variant: Prisma.ProductVariantGetPayload<object>) =
 // feuille et la sélection. Le prix d'achat est dans la réponse ; c'est `adminAccess` qui le retire pour un non-admin.
 export async function getCatalogSheet() {
   const products = await prisma.product.findMany({
-    include: { ...placeInclude, variants: { orderBy: { id: "asc" }, include: { units: { where: { available: true }, orderBy: { id: "asc" }, select: { reference: true } } } } },
+    include: { ...placeInclude, variants: { orderBy: { id: "asc" }, include: { units: { where: { available: true }, orderBy: { id: "asc" }, select: { reference: true, origin: true } } } } },
     orderBy: [{ category: { name: "asc" } }, { name: "asc" }],
   });
   // `references` : une par appareil encore en stock (27/12) ; vide pour ce qui n'en a qu'une (accessoire, stock d'avant).
   return products.map((product) => ({
     ...placeOf(product),
-    variants: product.variants.map((variant) => ({ ...variantSheet(variant), references: variant.units.map((unit) => unit.reference) })),
+    // Un lot de plusieurs pays (28/12) : « Europe 4, Canada 2 » dans sa colonne, et le pays à côté de chaque référence.
+    variants: product.variants.map((variant) => {
+      const counts = new Map<string, number>();
+      for (const unit of variant.units) if (!variant.origin && unit.origin) counts.set(unit.origin, (counts.get(unit.origin) ?? 0) + 1);
+      const sheet = variantSheet(variant);
+      return {
+        ...sheet,
+        origin: counts.size > 0 ? [...counts].map(([origin, quantity]) => `${origin} ${quantity}`).join(", ") : sheet.origin,
+        references: variant.units.map((unit) => (!variant.origin && unit.origin ? `${unit.reference} (${unit.origin})` : unit.reference)),
+      };
+    }),
   }));
 }

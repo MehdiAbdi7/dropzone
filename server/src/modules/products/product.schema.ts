@@ -187,6 +187,8 @@ export const variantSchema = z
     // Le stock que la fiche a lu à son ouverture (13/12) : s'il a changé depuis (vente, arrivage), l'enregistrement est
     // refusé au lieu d'écraser le stock. Absent à la création et dans les imports.
     loadedStock: z.number().int().min(0).max(10_000).optional(),
+    // La répartition d'un lot venu de plusieurs pays (28/12) : ses quantités font le stock. Vide ou un seul pays : rien à répartir.
+    origins: z.array(z.object({ origin: z.string().trim().min(1).max(40), quantity: z.number().int().min(1).max(10_000) })).max(20).default([]),
     // Les appareils retirés du stock (cassé, repris pour soi…) : le stock baisse d'autant.
     removedReferences: z.array(z.string().trim().max(40)).max(10_000).default([]),
     // Brouillon ou publiée (23/11) : sans statut, une variante est publiée (anciens envois, imports).
@@ -221,6 +223,14 @@ export const variantSchema = z
     compatibleModelIds: z.array(z.number().int().positive()).max(60).default([]),
   })
   .superRefine((variant, ctx) => {
+    if (variant.origins.length > 0) {
+      if (new Set(variant.origins.map((part) => part.origin)).size < variant.origins.length) {
+        ctx.addIssue({ code: "custom", path: ["origins"], message: "Un pays ne s'écrit qu'une fois" });
+      }
+      if (variant.origins.reduce((sum, part) => sum + part.quantity, 0) !== variant.stock) {
+        ctx.addIssue({ code: "custom", path: ["origins"], message: "Les quantités par pays doivent faire le stock" });
+      }
+    }
     if (variant.condition === "refurbished" && variant.batteryHealthMax !== null && !(variant.batteryHealth !== null && variant.batteryHealthMax > variant.batteryHealth)) {
       ctx.addIssue({ code: "custom", path: ["batteryHealthMax"], message: "La batterie va du plus petit au plus grand" });
     }

@@ -1,4 +1,5 @@
 import { DEVICE_KINDS } from "@/config/catalog";
+import type { OriginSplit } from "./originSplit";
 import { defaultWarrantyMonths } from "@/config/warranty";
 import type { Condition, DiagramMarks, DiagramPoint, Options, ProductKind, ProductStatus } from "@/types/api";
 import type { AdminProduct, ProductBody } from "@/features/admin/api/productsApi";
@@ -50,6 +51,9 @@ export type VariantDraft = {
   // la référence du magasin (« 51057 ») ; vides = rien.
   warrantyMonths: string;
   origin: string;
+  // Un lot venu de plusieurs pays (28/12) : la quantité de chacun (`origin` est alors vide), et le pays de chaque référence.
+  origins: OriginSplit;
+  unitOrigins: Record<string, string>;
   // L'IMEI ou le numéro de série (11/12), d'une occasion seulement ; vide = rien.
   serialNumber: string;
   // Les articles offerts, sur un neuf scellé comme sur une affaire.
@@ -111,6 +115,8 @@ export function emptyVariant(condition: Condition = "new", kind?: ProductKind): 
     details: "",
     warrantyMonths: defaultWarrantyText(kind, condition),
     origin: "",
+    origins: [],
+    unitOrigins: {},
     serialNumber: "",
     gifts: [],
     compatibleModelIds: [],
@@ -297,12 +303,21 @@ export function draftFromProduct(product: AdminProduct): ProductDraft {
       usage: variant.usage ?? "",
       runs: variant.runs ?? "",
       warrantyMonths: variant.warrantyMonths == null ? "" : String(variant.warrantyMonths),
-      origin: variant.origin ?? "",
+      ...originFields(variant),
       serialNumber: variant.serialNumber ?? "",
       gifts: variant.gifts,
       compatibleModelIds: variant.compatibleModelIds ?? [],
     })),
   };
+}
+
+// L'origine d'une fiche enregistrée : celle de la variante, ou, pour un lot mélangé, ce que portent ses appareils en stock.
+function originFields(variant: { origin: string | null; units?: { reference: string; origin?: string | null }[] }) {
+  const unitOrigins = Object.fromEntries((variant.units ?? []).flatMap((unit) => (!variant.origin && unit.origin ? [[unit.reference, unit.origin]] : [])));
+  const counts = new Map<string, number>();
+  for (const origin of Object.values(unitOrigins)) counts.set(origin, (counts.get(origin) ?? 0) + 1);
+  const origins = [...counts].map(([origin, quantity]) => ({ origin, quantity }));
+  return { origin: variant.origin ?? (origins.length === 1 ? origins[0].origin : ""), origins, unitOrigins };
 }
 
 const toNumber = (value: string) => (value.trim() === "" ? Number.NaN : Number(value));
@@ -378,8 +393,10 @@ export function variantBody(variant: VariantDraft): ProductBody["variants"][numb
     usage: variant.usage ?? "",
     runs: variant.runs ?? "",
     warrantyMonths: toNullable(variant.warrantyMonths),
-    // Vides, l'origine et la référence partent telles quelles : l'API les range en null.
-    origin: variant.origin,
+    // Vides, l'origine et la référence partent telles quelles : l'API les range en null. Un lot de plusieurs pays part avec
+    // sa répartition, sans origine à lui.
+    origins: variant.origins.length > 1 ? variant.origins : [],
+    origin: variant.origins.length > 1 ? "" : (variant.origins[0]?.origin ?? variant.origin),
     // Un neuf scellé n'a pas de numéro : l'API le refuserait.
     serialNumber: deal ? variant.serialNumber : "",
     gifts: variant.gifts,
