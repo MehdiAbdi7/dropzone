@@ -12,8 +12,18 @@ export const RESULTS_TITLE = "results-title";
 // Le début de la liste est passé au-dessus de l'écran (téléphone, ou une fenêtre basse) : un filtre ou une page y ramène.
 export function backToResults() {
   const title = document.getElementById(RESULTS_TITLE);
-  // Caché par l'en-tête et les filtres collés : la même marge que celle de l'arrivée (shop-filters.css).
-  if (title && title.getBoundingClientRect().top < parseFloat(getComputedStyle(title).scrollMarginTop) - 1) title.scrollIntoView({ block: "start", behavior: "instant" });
+  if (!title) return;
+  // Sur téléphone, le bloc des filtres reste collé sous l'en-tête. Sa hauteur change avec les filtres : on la mesure,
+  // un nombre écrit dans le CSS finit par cacher le haut des cartes.
+  const filters = document.querySelector<HTMLElement>(".shop-panel .filter-capsule");
+  const style = filters ? getComputedStyle(filters) : null;
+  if (filters && style?.position === "sticky") {
+    const hidden = parseFloat(style.top) + filters.offsetHeight + 12 - title.getBoundingClientRect().top;
+    if (hidden > 0) window.scrollBy({ top: -hidden, behavior: "instant" });
+    return;
+  }
+  // Rien de collé (ordinateur, téléphone couché) : la marge de l'arrivée (shop-filters.css).
+  if (title.getBoundingClientRect().top < parseFloat(getComputedStyle(title).scrollMarginTop) - 1) title.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
 // Les résultats d'une recherche de la Boutique (24/12), appareils ou accessoires : où l'on en est, et les produits page par page. Le titre

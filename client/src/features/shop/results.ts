@@ -41,9 +41,10 @@ export const isStartOrder = (order: Order | null, orders: Orders = ORDERS) => or
 export type Applied<Filters> = { label: string; without: Partial<Filters> };
 
 // Jamais toute la liste d'un coup (24/12, demandes de Mehdi ; ProductSlides.tsx). Sur ordinateur, une rangée de 4 : tout tient à
-// l'écran. Sur téléphone et tablette, 6 (25/12, demande de Mehdi). Le choix se fait dans usePerPage.ts.
+// l'écran. Sur tablette, 6 (deux rangées de trois) ; sur téléphone, 8 (28/12, demande de Mehdi). Le choix se fait dans usePerPage.ts.
 export const PER_PAGE = 4;
 export const PER_PAGE_TOUCH = 6;
+export const PER_PAGE_PHONE = 8;
 
 // La page lue dans l'adresse (`?page=2`) ; la première pour une valeur absente ou fausse.
 export const pageFrom = (text: string | null): number => Math.max(1, Math.floor(Number(text)) || 1);
