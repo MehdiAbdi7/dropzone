@@ -6,6 +6,7 @@ import { ensureCashDay } from "../cash/cash.service.js";
 import { getRepair } from "./repair.service.js";
 import { hasQuote, nextStatuses, quoteTotal, repairAmount, STATUS_LABELS, type Status } from "./repairRules.js";
 import { lockRepair, moveStock, setStatus } from "./repairStock.js";
+import { sendRepairMail } from "../customerMail/customerMail.js";
 
 // Dit au client que le devis qu'il avait lu n'est plus le bon (le suivi montre le nouveau).
 export const QUOTE_CHANGED = "Le devis a changé : relisez-le avant de répondre.";
@@ -66,7 +67,9 @@ export async function changeStatus(
     }
     await setStatus(tx, repairId, target, userId, now);
   });
-  return getRepair(repairId);
+  const detail = await getRepair(repairId);
+  if (target === "ready") await sendRepairMail(detail, "ready");
+  return detail;
 }
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];

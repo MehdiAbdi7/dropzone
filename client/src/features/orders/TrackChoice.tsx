@@ -15,7 +15,7 @@ type Kind = "order" | "repair";
 // jamais affichée sous « Réparation ».
 // Depuis le 04/12 (demande de Mehdi), la commande trouvée prend toute la page : le titre et le formulaire s'effacent
 // pour qu'elle tienne à l'écran avec son bon, et « Autre recherche » y revient.
-export default function TrackChoice({ initialKind, initialNumber }: { initialKind: Kind; initialNumber?: string }) {
+export default function TrackChoice({ initialKind, initialNumber, initialPhone }: { initialKind: Kind; initialNumber?: string; initialPhone?: string }) {
   const [kind, setKind] = useState<Kind>(initialKind);
   const [order, setOrder] = useState<OrderDetail | null>(null);
   // Le téléphone tapé au suivi : il accompagne la photo du reçu (12/12).
@@ -64,11 +64,11 @@ export default function TrackChoice({ initialKind, initialNumber }: { initialKin
             Réparation
           </button>
         </div>
-        {kind === "order" ? <TrackForm key="order" initialNumber={again ? undefined : initialNumber} onFound={(found, typed) => {
+        {kind === "order" ? <TrackForm key="order" initialNumber={again ? undefined : initialNumber} initialPhone={again ? undefined : initialPhone} onFound={(found, typed) => {
               setPhone(typed);
               setOrder(found);
             }}
-          /> : <RepairTrackForm key="repair" />}
+          /> : <RepairTrackForm key="repair" initialNumber={initialKind === "repair" ? initialNumber : undefined} initialPhone={initialKind === "repair" ? initialPhone : undefined} />}
       </div>
     </NeonStage>
   );

@@ -626,6 +626,8 @@ model Order {
   takenBy             User?       @relation("OrderTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
   fullName            String      @map("full_name")
   phone               String
+  // Facultatif (29/12) : le client qui le donne reçoit le récapitulatif.
+  email               String?
   // Le type de commande (14/11). Une livraison a toujours son adresse ; un retrait a son jour,
   // son heure et sa fin de réservation (CHECK dans la migration 20261114090000).
   type                OrderType   @default(delivery)
@@ -1104,6 +1106,8 @@ model Repair {
   status            RepairStatus  @default(received)
   fullName          String        @map("full_name")
   phone             String
+  // Facultatif (29/12) : le client est prévenu au dépôt et quand l'appareil est prêt.
+  email             String?
   deviceName        String        @map("device_name")
   deviceColor       String?       @map("device_color")
   deviceState       String?       @map("device_state")

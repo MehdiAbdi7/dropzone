@@ -36,3 +36,10 @@ describe("checkoutBody", () => {
     expect(checkoutBody("pickup", { ...values, note: "Je passe vers 15h" }, cart).note).toBe("Je passe vers 15h");
   });
 });
+
+describe("checkoutBody, email", () => {
+  it("n'envoie l'email que s'il est rempli", () => {
+    expect(checkoutBody("pickup", { ...values, email: "" }, cart)).not.toHaveProperty("email");
+    expect(checkoutBody("pickup", { ...values, email: "a@test.dz" }, cart).email).toBe("a@test.dz");
+  });
+});

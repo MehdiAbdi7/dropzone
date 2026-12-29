@@ -50,7 +50,7 @@ Sur Render (**Environment**), ou dans `/opt/dropzone/.env` sur le VPS :
 Sur Render, enregistrer puis **redéployer** : « Save » seul n'applique pas toujours les variables.
 
 Vérifier aussi `CORS_ORIGINS` : sa **première** adresse doit être celle du site, elle sert au lien de connexion écrit
-dans l'email « vous avez déjà un compte ».
+dans l'email « vous avez déjà un compte » et aux liens de suivi envoyés aux clients (commande, réparation).
 
 Ces trois secrets ne vont jamais dans Git, dans un message ou sur une capture d'écran.
 

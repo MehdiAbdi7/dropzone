@@ -14,13 +14,14 @@ const STEPS = STATUS_STEPS.map(({ status, text }) => ({ title: STATUS_LABELS[sta
 
 // Le suivi sans compte : le numéro seul se devine (061226-01, 061226-02…), il faut aussi le
 // téléphone. Les deux partent dans le corps d'une requête POST, jamais dans l'URL.
-export default function TrackForm({ initialNumber, onFound }: { initialNumber?: string; onFound: (order: OrderDetail, phone: string) => void }) {
+export default function TrackForm({ initialNumber, initialPhone, onFound }: { initialNumber?: string; initialPhone?: string; onFound: (order: OrderDetail, phone: string) => void }) {
   const [track, { error, isLoading }] = useTrackOrderMutation();
   const [number, setNumber] = useState(initialNumber ?? "");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone ?? "");
   // La dernière commande passée d'ici (10/12) : son téléphone est connu, elle s'ouvre sans rien saisir.
   const last = useLastOrder();
-  const knownPhone = last && last.reference === initialNumber ? last.phone : undefined;
+  // Le lien reçu par email apporte aussi le téléphone (29/12).
+  const knownPhone = initialPhone ?? (last && last.reference === initialNumber ? last.phone : undefined);
   useEffect(() => {
     if (!knownPhone || !initialNumber) return;
     // Un échec s'affiche sous le formulaire, comme une saisie.

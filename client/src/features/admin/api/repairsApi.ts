@@ -42,6 +42,7 @@ export type RepairLine = {
 };
 
 export type RepairDetail = RepairRow & {
+  email?: string | null;
   deviceColor: string | null;
   deviceState: string | null;
   issue: string;
@@ -97,6 +98,7 @@ export type WarrantyHit = {
 export type RepairBody = {
   fullName: string;
   phone: string;
+  email?: string;
   deviceName: string;
   deviceColor?: string;
   deviceState?: string;

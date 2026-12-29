@@ -2,6 +2,7 @@ import { z } from "zod";
 import { WILAYAS } from "../../config/wilayas.js";
 import { paginationQuery } from "../../utils/pagination.js";
 import { orderNumberInput } from "../../utils/reference.js";
+import { optionalEmail } from "../../utils/optionalEmail.js";
 
 // Le client n'envoie que des références et des quantités : jamais de prix.
 const cartItemsSchema = z
@@ -41,6 +42,7 @@ const orderBase = {
   items: cartItemsSchema,
   fullName: clientName,
   phone: phoneSchema,
+  email: optionalEmail.optional(),
   note: z.string().trim().max(500).optional(),
   // L'empreinte renvoyée par l'aperçu du panier (voir priceCart).
   cartHash: z.string().regex(/^[a-f0-9]{64}$/, { error: "Récapitulatif manquant, rechargez la page" }),

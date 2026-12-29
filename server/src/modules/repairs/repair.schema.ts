@@ -2,6 +2,7 @@ import { z } from "zod";
 import { replacementTradeInSchema } from "../exchanges/exchange.schema.js";
 import { clientName, paymentMethodSchema, phoneSchema } from "../orders/order.schema.js";
 import { orderNumberInput, repairNumberInput } from "../../utils/reference.js";
+import { optionalEmail } from "../../utils/optionalEmail.js";
 
 // Les fiches de réparation (18/11, étape 2). Tous les textes sont bornés : la fiche est saisie au comptoir, mais
 // un texte énorme ne doit jamais atteindre la base. Aucun champ pour un code de déverrouillage : Zod ignore ce
@@ -21,6 +22,7 @@ const laborPrice = z.number().int().min(0).max(10_000_000);
 export const repairBodySchema = z.object({
   fullName: clientName,
   phone: phoneSchema,
+  email: optionalEmail.optional(),
   deviceName: short(2, 80),
   deviceColor: optionalText(300).optional(),
   deviceState: optionalText(300).optional(),
@@ -36,6 +38,7 @@ export type RepairInput = z.infer<typeof repairBodySchema>;
 export const repairPatchSchema = z.object({
   fullName: clientName.optional(),
   phone: phoneSchema.optional(),
+  email: optionalEmail.optional(),
   deviceName: short(2, 80).optional(),
   deviceColor: optionalText(300).optional(),
   deviceState: optionalText(300).optional(),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Field from "@/components/ui/Field";
 import { errorMessage } from "@/lib/errors";
 import { useDecideRepairMutation, useTrackRepairMutation } from "./ordersApi";
@@ -20,17 +20,32 @@ const STEPS = [
 // Le suivi d'une réparation sans compte : le numéro et le téléphone laissé au dépôt, dans le corps d'un POST, jamais
 // dans l'URL. Même limite d'essais que le suivi de commande côté serveur. Depuis le 21/11, « R- » est écrit d'avance
 // devant le champ et ne s'enlève pas (le client tape 061226-01, pas R-061226-01), et le client répond lui-même à son devis.
-export default function RepairTrackForm() {
+export default function RepairTrackForm({ initialNumber, initialPhone }: { initialNumber?: string; initialPhone?: string }) {
   const [track, { error, isLoading }] = useTrackRepairMutation();
   const [decide, decision] = useDecideRepairMutation();
-  const [digits, setDigits] = useState("");
-  const [phone, setPhone] = useState("");
+  const [digits, setDigits] = useState(initialNumber?.replace(/^R-/i, "") ?? "");
+  const [phone, setPhone] = useState(initialPhone ?? "");
   // Le suivi affiché : celui de la recherche, remplacé par la réponse du serveur quand le client accepte ou refuse.
   const [tracking, setTracking] = useState<RepairTracking | null>(null);
   // Ce qui a servi à trouver la fiche : la réponse au devis les renvoie (le client ne retape rien).
   const [found, setFound] = useState<{ number: string; phone: string } | null>(null);
   // Le serveur relit « R-06122601 » (ou un ancien « R-1003 ») : le client tape seulement les chiffres.
   const parsed = digits ? `R-${digits}` : "";
+
+  // Ouvert par le lien d'un email (29/12) : le numéro et le téléphone sont connus, le suivi s'affiche sans rien saisir.
+  useEffect(() => {
+    if (!initialNumber || !initialPhone) return;
+    const body = { number: initialNumber, phone: initialPhone };
+    track(body)
+      .unwrap()
+      .then(
+        (result) => {
+          setTracking(result);
+          setFound(body);
+        },
+        () => {},
+      );
+  }, [initialNumber, initialPhone, track]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();

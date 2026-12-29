@@ -21,6 +21,7 @@ import { orderProfit } from "./orderMath.js";
 import { advanceDeadline, restockItems } from "./reservations.js";
 import type { AdminOrderListQuery, CartItemInput, CreateOrderInput, Fulfillment } from "./order.schema.js";
 import { ownerReferences, perUnit, takeVariantStock, variantsOfReferences } from "../products/variantUnits.js";
+import { sendOrderMail } from "../customerMail/customerMail.js";
 
 const MAX_QUANTITY = 10;
 
@@ -280,6 +281,13 @@ export async function variantCosts(tx: Tx, references: string[]): Promise<Map<st
 }
 
 export async function createOrder(input: CreateOrderInput, userId: number | undefined) {
+  const { order, mail } = await saveOrder(input, userId);
+  // Après la transaction : un email ne part que pour une commande vraiment enregistrée, et sa panne ne l'annule pas.
+  await sendOrderMail(mail);
+  return order;
+}
+
+function saveOrder(input: CreateOrderInput, userId: number | undefined) {
   return prisma.$transaction(async (tx) => {
     // La pause (09/12) est vérifiée par le serveur, pas seulement par l'affichage : sinon un client avec la page déjà
     // ouverte passerait quand même. Elle ne touche que cette route : la vente au comptoir et la commande par téléphone ont les leurs.
@@ -316,6 +324,7 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
         businessDate,
         fullName: input.fullName,
         phone: input.phone,
+        email: input.email,
         ...(input.fulfillment === "delivery"
           ? { type: "delivery" as const, wilaya: input.wilaya, commune: input.commune, address: input.address }
           : { type: "pickup" as const, status: "reserved" as const, ...reservation!(cart.total) }),
@@ -360,7 +369,17 @@ export async function createOrder(input: CreateOrderInput, userId: number | unde
 
     // Un reconditionné vendu : le « à partir de » de son produit change.
     await refreshMinPrice(tx, cart.lines.map((line) => line.productId));
-    return withPickupDay(order);
+    const mail = {
+      email: input.email,
+      fullName: input.fullName,
+      phone: input.phone,
+      reference: order.reference,
+      items: cart.lines.map((line) => ({ name: line.name, quantity: line.quantity, unitPrice: line.unitPrice, isGift: line.isGift })),
+      shippingFee: cart.shippingFee,
+      total: cart.total,
+      delivery: input.fulfillment === "delivery" ? { wilaya: input.wilaya, commune: input.commune, address: input.address } : null,
+    };
+    return { order: withPickupDay(order), mail };
   });
 }
 
