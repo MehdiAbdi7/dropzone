@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { type MouseEvent, type PointerEvent, type ReactNode, type Ref, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, type Ref, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
@@ -33,9 +32,6 @@ type Turn = {
   onTurn: (delta: Delta) => void;
   // Le petit tour de l'arrivée, après ce temps à l'écran (ms).
   peekAfter: number;
-  // Toucher la photo ouvre la fiche, s'il y en a une.
-  href: string | null;
-  onOpen: (href: string) => void;
 };
 
 // La photo d'une carte de résultats, sur son socle (24/12, demande de Mehdi) : elle change avec le rond choisi. Le socle est un manège
@@ -60,8 +56,6 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
   const drag = useRef<{ x: number; y: number; side: Delta | null; part: number } | null>(null);
   // La flèche touchée pendant qu'il tourne : le pas suivant part aussi de son côté, même quand on repasse de la première puce à la dernière.
   const byArrow = useRef(false);
-  // Un glissement à la souris finit par un clic : il n'ouvre pas la fiche.
-  const moved = useRef(false);
 
   const bring = (shot: Shot, side: Delta, move: Move) => setStage({ here, coming: { ...shot, id: here.id + 1, side, move } });
   const settle = (arrived: boolean) => setStage(({ here: old, coming: next }) => ({ here: arrived && next ? { src: next.src, index: next.index, id: next.id } : old, coming: null }));
@@ -155,14 +149,9 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
     // Ce geste est pour la couleur : le bloc ne change pas de modèle (ModelParade).
     event.stopPropagation();
     if (!event.isPrimary || event.button !== 0) return;
-    moved.current = false;
     // Attrapé pendant qu'il tourne encore : il finit d'un coup.
     if (coming) settle(coming.src === src);
     drag.current = { x: event.clientX, y: event.clientY, side: null, part: 0 };
-  }
-  function open(event: MouseEvent) {
-    if (moved.current) event.preventDefault();
-    else if (turn?.href) turn.onOpen(turn.href);
   }
   function take(delta: Delta) {
     drag.current = null;
@@ -175,7 +164,6 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
     if (hand.side === null) {
       const move = handMove(across, down, pointerType === "mouse");
       if (move === "rest") return;
-      moved.current = true;
       currentTarget.setPointerCapture(pointerId);
       if (move === "moves") return;
     }
@@ -221,10 +209,10 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
           <Layer key={here.id} ref={hereLayer} src={here.src} sizes={sizes} onLoad={measure} />
           {coming ? <Layer key={coming.id} ref={comingLayer} src={coming.src} sizes={sizes} onLoad={measure} /> : null}
           {children}
-          {/* Ce qu'on attrape : l'appareil et son socle. Toucher ouvre la fiche ; la flèche, à droite, fait tourner d'un pas. */}
+          {/* Ce qu'on attrape : l'appareil et son socle. La flèche, à droite, fait tourner d'un pas. La photo n'ouvre pas la fiche :
+              seul le bouton de la carte le fait (29/12, demande de Mehdi). */}
           {turn ? (
             <div ref={rail} className="turn-rail" onPointerDown={grab} onPointerMove={follow} onPointerUp={() => letGo(true)} onPointerCancel={() => letGo(false)}>
-              {turn.href ? <Link href={turn.href} onClick={open} draggable={false} aria-hidden="true" tabIndex={-1} /> : null}
               <span className="turn-orbit" style={{ aspectRatio: ratio }}>
                 <button type="button" aria-label="Changer de couleur" className="turn-next" onClick={next} />
               </span>

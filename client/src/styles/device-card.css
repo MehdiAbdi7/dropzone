@@ -19,20 +19,6 @@
     gap: 0.25rem;
     text-align: center;
   }
-  /* Le lien qui rend cliquable toute la carte ou sa moitié. Les ronds et le bouton d'une couleur passent devant. */
-  .device-open {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-  }
-  .device-body:has(> .device-open) {
-    position: static;
-  }
-  /* Le bouton passe devant ce lien, pour sentir la souris. */
-  .device-open + .btn {
-    z-index: 3;
-  }
   /* Le sélecteur de variante (VariantStepper) : une barre bleue sur toute la largeur, une flèche ronde à chaque bout. */
   .variant-stepper {
     position: relative;
@@ -396,18 +382,13 @@
     -webkit-touch-callout: none;
   }
   /* Jusqu'en bas du socle. */
-  .turn-rail::before,
-  .turn-rail > a {
+  .turn-rail::before {
     content: "";
     position: absolute;
     inset: -6px -6px calc((var(--stand-bottom) + var(--plinth-h)) * -1);
   }
   .turn-rail:active {
     cursor: grabbing;
-  }
-  /* Un clic y ouvre la fiche, mais la souris montre d'abord qu'on peut l'attraper (26/12, remarque de Mehdi). */
-  .turn-rail > a {
-    cursor: inherit;
   }
   /* Une seule flèche, en rond, à droite de l'appareil : il part vers elle (25/12, demandes de Mehdi). Au doigt seulement : une souris a les
      ronds. Son dessin est derrière la photo, l'appareil qui tourne passe devant ; ce qu'on touche, `.turn-next`, est bien plus grand.
