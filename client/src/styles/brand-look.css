@@ -120,10 +120,10 @@
     font-weight: 600;
   }
 
-  /* Sur un téléphone, les logos des cartes clignotaient pendant qu'on faisait défiler la page (26/12, signalé par Mehdi) : le
-     masque était redessiné avec la bande qui bouge. Avec sa propre couche, le logo est dessiné une fois puis seulement déplacé. */
+  /* Sur un téléphone, les logos clignotaient pendant qu'on faisait défiler la page (cartes le 26/12, puis partout le 29/12, signalé par
+     Mehdi) : le masque était redessiné avec ce qui bouge. Avec sa propre couche, un logo est dessiné une fois puis seulement déplacé. */
   @media (hover: none) {
-    .card-brand .brand-mark {
+    .brand-mark {
       transform: translateZ(0);
       backface-visibility: hidden;
     }
