@@ -11,7 +11,8 @@
   .shop-panel {
     --pad: 0.625rem;
     position: relative;
-    margin-inline: -0.5rem;
+    /* Jusqu’à `--page-edge` du bord de l'écran : il dépasse la page tant que sa marge est plus large. */
+    margin-inline: calc(var(--page-edge) - var(--page-x));
     padding: 1rem var(--pad);
     border: 1px solid var(--line);
     border-radius: 28px;
@@ -684,6 +685,7 @@
       line-height: 1.25rem;
     }
     .shop-panel {
+      --pad: 0.3125rem;
       padding-top: 0.625rem;
     }
     .shop-panel > .results-title {
