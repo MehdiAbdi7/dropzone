@@ -9,7 +9,7 @@ export const STORE_INFO = {
   name: "DropZone",
   // Ce que DropZone vend vraiment (relevé Instagram du 04/11) : pas d'audiovisuel.
   tagline: "Laptops, smartphones et tablettes, sélectionnés d'Europe",
-  town: "Kouba",
+  town: "Vieux Kouba",
   city: "Alger",
   instagram: "https://www.instagram.com/dropzone.officiel/",
   instagramHandle: "@dropzone.officiel",
@@ -18,7 +18,7 @@ export const STORE_INFO = {
     laptops: "05 50 61 12 57",
   },
   email: TO_PROVIDE,
-  address: `Kouba, Alger (${inSentence(TO_PROVIDE)} : adresse exacte)`,
+  address: `Vieux Kouba, Alger (${inSentence(TO_PROVIDE)} : adresse exacte)`,
   nif: TO_PROVIDE,
   commerceRegister: TO_PROVIDE,
   // Les durées du magasin : 3 mois sur un PC d'occasion, 6 mois sur un PC neuf ou un téléphone d'occasion,

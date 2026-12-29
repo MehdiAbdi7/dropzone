@@ -405,6 +405,27 @@
     border-color: var(--blue-ink);
   }
 
+  /* La croix qui vide le champ, et la place pour que le texte ne passe pas dessous. */
+  .admin-search > input:not(:placeholder-shown) {
+    padding-right: 2.75rem;
+  }
+  .admin-search-clear {
+    position: absolute;
+    top: 50%;
+    right: 0.25rem;
+    transform: translateY(-50%);
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .admin-search-clear:hover {
+    color: var(--blue-ink);
+  }
+
   /* Le tableau : un en-tête discret en petites capitales, des lignes aérées, un fond bleuté au survol. */
   .admin-table {
     width: 100%;

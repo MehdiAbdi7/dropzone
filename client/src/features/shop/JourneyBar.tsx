@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type KeyboardEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import BrandName from "@/components/ui/BrandName";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, RestartIcon } from "@/components/ui/icons";
+import HeaderBack from "./HeaderBack";
 import { type JourneyStep, type JourneyStepKey, journeyBackHref } from "./journey";
 import JourneyChoiceList, { type JourneyContext } from "./JourneyChoiceList";
 import type { JourneyChoice } from "./journeyChoices";
@@ -104,16 +105,8 @@ export default function JourneyBar({
   const pathname = usePathname();
   const results = useSyncExternalStore(subscribeBoutiqueMemory, () => resultsHref(pathname), () => null);
   const back = results ?? journeyBackHref(steps);
-  // La barre ne suit plus sur téléphone et tablette debout (27/12, demande de Mehdi) : une fois sortie de l'écran, son bouton « Retour »
-  // passe dans l'en-tête, à côté du logo. 80 px : la hauteur de l'en-tête, qui la cache déjà.
+  // La barre ne suit plus sur téléphone et tablette debout : une fois sortie de l'écran, `HeaderBack` reprend son bouton « Retour ».
   const navRef = useRef<HTMLElement>(null);
-  const [gone, setGone] = useState(false);
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setGone(!entry.isIntersecting && entry.boundingClientRect.top < 80), { rootMargin: "-80px 0px 0px 0px" });
-    if (navRef.current) observer.observe(navRef.current);
-    return () => observer.disconnect();
-  }, []);
-  const headerSlot = gone ? document.getElementById("header-back") : null;
 
   function closeSheet() {
     setSheet(false);
@@ -131,14 +124,7 @@ export default function JourneyBar({
   return (
     // La barre a le fond de la visionneuse qu'elle surmonte (remarque de Mehdi, 25/11), sombre dans les deux thèmes.
     <nav ref={navRef} aria-label="Parcours d'achat" className="journey neon-deco journey-poster">
-      {back && headerSlot
-        ? createPortal(
-            <Link href={back} className="icon-btn bg-blue text-white shadow-none lg:hidden" aria-label="Retour">
-              <ChevronRightIcon size={26} className="rotate-180" />
-            </Link>,
-            headerSlot,
-          )
-        : null}
+      {back ? <HeaderBack watch={navRef} href={back} /> : null}
       <div className="journey-row">
         {back ? (
           <Link href={back} className="journey-back" aria-label="Retour">
