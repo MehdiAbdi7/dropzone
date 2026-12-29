@@ -1423,6 +1423,49 @@
   }
 }
 
+/* Sur téléphone, le bloc d'un modèle remplit exactement la place entre l'en-tête et la barre du bas, de son nom aux boutons « Voir »
+   (29/12, demande de Mehdi). La hauteur est celle de la fenêtre mesurée à l'ouverture (`--view-h`), moins les deux barres : rien ne bouge
+   au défilement. Tout a sa taille, et les photos des couleurs prennent ce qui reste. C'est un minimum : un PC, qui a plus à écrire, peut
+   dépasser au lieu d'écraser son texte sur sa photo. */
+@media (max-width: 767px) {
+  .shop-panel > .parade {
+    /* Un grand écran a de la place en trop : une partie va aux espaces, sinon tout y paraissait collé. */
+    --spare: clamp(0, var(--view-h, 812) - 830, 120);
+    /* L'air autour des boutons « Précédent » et « Suivant » : ils se placent d'après la même valeur (model-parade.css). */
+    --air: calc((8 + var(--spare) * 0.07) * 1px);
+  }
+  .shop-panel .parade .moment {
+    min-height: calc((var(--view-h, 812) - 162) * 1px);
+    grid-template-rows: auto 1fr;
+    padding-bottom: 0;
+  }
+  .shop-panel .moment .moment-specs {
+    margin-bottom: calc(var(--spare) * 0.08px);
+  }
+  .shop-panel .moment .device-duo {
+    grid-template-rows: minmax(4.5rem, 1fr) auto;
+    margin-top: calc(var(--spare) * 0.1px);
+  }
+  .shop-panel .moment .duo-side {
+    /* La place de la puce de couleur. */
+    padding-top: calc(1.25rem + var(--spare) * 0.06px);
+  }
+  .shop-panel .moment .card-photo,
+  .shop-panel .moment .device-duo:not([data-dots]) .card-photo {
+    height: auto;
+    min-height: 4.5rem;
+    margin-bottom: calc(0.25rem + var(--spare) * 0.06px);
+  }
+  .shop-panel .moment :is(.duo-side, .device-body, .offer-texts, .offer-text) {
+    row-gap: calc(0.375rem + var(--spare) * 0.03px);
+  }
+  /* Un écran court (un navigateur avec ses barres, un petit téléphone) : les caractéristiques sans leurs icônes. La photo du modèle
+     garde sa taille (29/12, demande de Mehdi : toujours grande), sous 750 px de haut environ, le bas du bloc dépasse alors un peu. */
+  :root:not([data-tall-screen]) .shop-panel .moment .moment-specs li > svg {
+    display: none;
+  }
+}
+
 /* Une tablette debout : le modèle, puis ses deux offres dessous, comme sur téléphone (27/12, demandes de Mehdi). */
 @media (min-width: 768px) and (orientation: portrait) {
   .shop-panel .parade .moment {
