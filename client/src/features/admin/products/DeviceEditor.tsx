@@ -1,6 +1,7 @@
 "use client";
 
 import { splitTotal, withCountryCount } from "./originSplit";
+import type { PickedUsage } from "@/features/shop/usage";
 import { useState } from "react";
 import ProductImage from "@/components/ui/ProductImage";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -31,6 +32,7 @@ function withoutOne(variant: VariantDraft, reference: string) {
 
 type Props = {
   usage?: string;
+  onUses?: (next: PickedUsage[]) => void;
   variant: VariantDraft;
   kind: ProductKind;
   giftOptions: GiftOption[];
@@ -48,7 +50,7 @@ type Props = {
 
 // Modifier un appareil (27/12) : la même feuille que « Ajouter au stock », sur une seule variante, avec en plus ce qui
 // n'existe qu'une fois enregistré (références des appareils, étiquettes, photos, arrivage).
-export default function DeviceEditor({ usage, variant, kind, giftOptions, modelColors, colorPhotos, productId, productName, onChange, onRemove, onArrived }: Props) {
+export default function DeviceEditor({ usage, onUses, variant, kind, giftOptions, modelColors, colorPhotos, productId, productName, onChange, onRemove, onArrived }: Props) {
   const [arrivalOpen, setArrivalOpen] = useState(false);
   const canEdit = useCanEdit();
   const locked = !canEdit;
@@ -103,6 +105,7 @@ export default function DeviceEditor({ usage, variant, kind, giftOptions, modelC
     <>
       <DeviceSheet
         usage={usage}
+        onUses={onUses}
         kind={kind}
         variant={variant}
         update={(change) => onChange(change(variant))}

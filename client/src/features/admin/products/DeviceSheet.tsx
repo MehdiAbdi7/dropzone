@@ -2,7 +2,7 @@
 
 import OriginSplitEditor from "./OriginSplitEditor";
 import { splitLabel } from "./originSplit";
-import { pickedUsages, runsFromTiers, USAGE_TIERS, usageShort, usagesValue, variantUsage } from "@/features/shop/usage";
+import { type PickedUsage, pickedUsages, runsFromTiers, USAGE_TIERS, usageShort, usagesValue, variantUsage } from "@/features/shop/usage";
 import { useState, type ReactNode } from "react";
 import { INCLUDED_PREFIX, OPTION_FIELDS, type ChoiceGroup } from "@/config/catalog";
 import { useChoicesQuery } from "@/features/admin/api/choicesApi";
@@ -15,6 +15,7 @@ import { PartOriginPicker } from "./ConditionSheet";
 import EditDialog from "./EditDialog";
 import GiftEditor from "./GiftEditor";
 import MarkPlacer from "./MarkPlacer";
+import UsageChooser from "./UsageChooser";
 import { type VariantDraft, withDefects, withReplacedParts } from "./productDraft";
 
 // La feuille d'un appareil, la même à l'ajout (LotCreator) et à la modification (DeviceEditor) : à gauche le produit
@@ -28,6 +29,8 @@ export type SheetItem = { name: string; value: string; empty?: string; content: 
 
 type Props = {
   usage?: string;
+  // Ajouter ou retirer un usage du PC sans quitter la variante (29/12) : l'usage appartient au modèle, toutes ses versions le partagent.
+  onUses?: (next: PickedUsage[]) => void;
   // Le nombre d'appareils à partager entre les pays, quand ce n'est pas le stock de la variante (ajout au stock).
   originMax?: number;
   kind: ProductKind;
@@ -49,7 +52,7 @@ type Props = {
   aside: ReactNode;
 };
 
-export default function DeviceSheet({ originMax, usage, kind, variant, update, giftOptions, revealKey, locked = false, top, underPrice, more = [], windows: extraWindows = [], bottom, aside }: Props) {
+export default function DeviceSheet({ originMax, usage, onUses, kind, variant, update, giftOptions, revealKey, locked = false, top, underPrice, more = [], windows: extraWindows = [], bottom, aside }: Props) {
   // La petite fenêtre ouverte : le nom de la tuile touchée.
   const [asked, setAsked] = useState<string | null>(null);
   const { data: choices } = useChoicesQuery();
@@ -84,9 +87,15 @@ export default function DeviceSheet({ originMax, usage, kind, variant, update, g
   // Sa gamme dans chaque usage du PC : deux configurations d'un même modèle n'ont pas forcément la même.
   const mine = variantUsage(usage, variant.usage);
   const uses = pickedUsages(mine);
-  const tiers: SheetItem[] = kind === "laptop" && uses.length > 0
-    ? [{ name: "Gamme", value: uses.filter((one) => one.tier).map(({ label, tier }) => `${usageShort(label)} : ${USAGE_TIERS.find((one) => one.slug === tier)?.short.toLowerCase()}`).join(", "), empty: "+ Choisir", content: (
+  const tiers: SheetItem[] = kind === "laptop" && (onUses || uses.length > 0)
+    ? [{ name: "Usage et gamme", value: uses.map(({ label, tier }) => [usageShort(label), USAGE_TIERS.find((one) => one.slug === tier)?.short.toLowerCase()].filter(Boolean).join(" : ")).join(", "), empty: "+ Choisir", content: (
         <div className="space-y-3">
+          {onUses ? (
+            <>
+              <p className="text-xs text-ink-muted">Les usages valent pour toutes les versions de ce PC. La gamme, pour cette configuration.</p>
+              <UsageChooser value={pickedUsages(usage)} onChange={onUses} />
+            </>
+          ) : null}
           {uses.map(({ label, tier }) => (
             <div key={label} role="group" aria-label={`Gamme : ${label}`}>
               <p className="mb-1.5 text-sm font-semibold">{label}</p>
