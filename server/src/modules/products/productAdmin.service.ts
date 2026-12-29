@@ -5,6 +5,7 @@ import { AppError } from "../../utils/AppError.js";
 import { escapeLike } from "../../utils/escapeLike.js";
 import { paginate, paginationMeta } from "../../utils/pagination.js";
 import { slugify } from "../../utils/slugify.js";
+import { fillSeries } from "../../scripts/lib/series.js";
 import { keepMarksOf, NO_MARKS } from "./diagramMarks.js";
 import { tierOf } from "./modelTier.js";
 import { sortSeries } from "../series/seriesOrder.js";
@@ -500,6 +501,9 @@ export async function createProduct(input: ProductBody) {
     if (rules.deviceModelId) {
       const colors = await addMissingModelColors(tx, rules.deviceModelId, variantColors(rules.variants));
       await alignVariantColors(tx, product.id, colors);
+      // Un modèle encore sans série (ajouté sans produit, comme les « 5G » du 29/12) est rangé dès son premier produit : sinon
+      // l'appareil mis au stock n'apparaîtrait pas dans la Boutique.
+      await fillSeries(tx, [rules.deviceModelId]);
     }
     return { id: product.id, slug: product.slug };
   }, { timeout: 60_000 });
