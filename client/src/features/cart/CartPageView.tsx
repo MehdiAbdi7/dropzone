@@ -7,8 +7,8 @@ import Spinner from "@/components/ui/Spinner";
 import { CartIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { warrantyLabel } from "@/config/warranty";
+import NeonStage from "@/features/home/NeonStage";
 import { reportRows } from "@/features/orders/orderLines";
-import Breadcrumb from "@/features/shop/Breadcrumb";
 import { formatOptions, formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { useHydrated } from "@/lib/useHydrated";
@@ -36,110 +36,103 @@ export default function CartPageView() {
   const settled = Boolean(preview) && !isFetching;
 
   return (
-    <div className="container-page space-y-6 py-8">
-      <Breadcrumb items={[{ label: "Boutique", href: "/boutique" }, { label: "Panier" }]} />
-      <header className="space-y-1">
-        <h1 className="text-3xl">Mon panier</h1>
-        {count > 0 ? (
-          <p className="text-ink-muted tabular-nums">
-            {count} article{count > 1 ? "s" : ""}
-          </p>
-        ) : null}
-      </header>
+    // Le même décor et le même titre que la page de suivi (29/12, demande de Mehdi).
+    <NeonStage title="Mon panier" intro={count > 0 ? `${count} article${count > 1 ? "s" : ""}` : undefined}>
+      <div className="w-full space-y-6">
+        {!hydrated ? <p className="text-ink-muted">Chargement du panier…</p> : null}
 
-      {!hydrated ? <p className="text-ink-muted">Chargement du panier…</p> : null}
-
-      {empty ? (
-        <section className="card neon-deco mx-auto flex max-w-xl flex-col items-center gap-4 p-10 text-center">
-          <span className="grid size-16 place-items-center rounded-full bg-blue-soft text-blue-ink">
-            <CartIcon size={30} />
-          </span>
-          <h2 className="text-xl">Votre panier est vide</h2>
-          <p className="text-ink-muted">Choisissez un appareil dans la Boutique : vous le retrouverez ici avant de commander.</p>
-          <Link href="/boutique" className="btn btn-primary">
-            Aller à la Boutique
-          </Link>
-        </section>
-      ) : null}
-
-      {isError ? (
-        <div role="alert" className="card flex flex-wrap items-center justify-between gap-3 p-4">
-          <p>Le panier n&apos;a pas pu être calculé.</p>
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => refetch()}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
-
-      {!empty && hydrated ? (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <section aria-label="Articles du panier" className="space-y-3">
-            {preview?.notices.map((notice) => (
-              <p key={notice} role="status" className="rounded-lg border border-amber bg-amber-soft p-3 text-sm">
-                {notice}
-              </p>
-            ))}
-            {preview?.unavailable.map((reference) => {
-              const name = items.find((item) => item.reference === reference)?.snapshot?.name;
-              return (
-                <div key={reference} className="card flex flex-wrap items-center justify-between gap-3 border-red p-4 text-sm">
-                  <span>
-                    <span className="font-semibold">{name ?? "Article"} : retiré de la boutique</span>{" "}
-                    <span className="text-ink-muted">(référence {reference})</span>
-                  </span>
-                  <button type="button" className="text-red underline" onClick={() => dispatch(removeItem(reference))}>
-                    Retirer
-                  </button>
-                </div>
-              );
-            })}
-            <ul className="space-y-3">
-              {lines.map((line) => (
-                <CartLineCard key={line.reference} line={line} />
-              ))}
-            </ul>
+        {empty ? (
+          <section className="card neon-deco mx-auto flex max-w-xl flex-col items-center gap-4 p-10 text-center">
+            <span className="grid size-16 place-items-center rounded-full bg-blue-soft text-blue-ink">
+              <CartIcon size={30} />
+            </span>
+            <h2 className="text-xl">Votre panier est vide</h2>
+            <p className="text-ink-muted">Choisissez un appareil dans la Boutique : vous le retrouverez ici avant de commander.</p>
+            <Link href="/boutique" className="btn btn-primary">
+              Aller à la Boutique
+            </Link>
           </section>
+        ) : null}
 
-          {/* Le récapitulatif : les prix du serveur. Estompé pendant un recalcul, pour ne jamais afficher un total périmé. */}
-          {preview ? (
-            <div className={`space-y-3 transition-opacity lg:sticky lg:top-24 ${settled ? "" : "opacity-60"}`}>
-              <CartSummary preview={preview}>
-                {!preview.canOrder ? (
-                  <p role="alert" className="text-sm font-semibold text-red">
-                    Corrigez les articles signalés pour commander.
-                  </p>
-                ) : null}
-                <button
-                  type="button"
-                  className="btn btn-primary w-full"
-                  disabled={!settled || !preview.canOrder}
-                  onClick={() => router.push("/commande")}
-                >
-                  Commander
-                </button>
-                <Link href="/boutique" className="btn btn-secondary w-full">
-                  Continuer mes achats
-                </Link>
-                <button
-                  type="button"
-                  className="w-full text-center text-xs font-semibold text-ink-muted underline hover:text-red"
-                  onClick={() => dispatch(clearCart())}
-                >
-                  Vider le panier
-                </button>
-              </CartSummary>
-            </div>
-          ) : (
-            <aside className="card neon-deco flex items-center justify-between gap-3 p-5 lg:sticky lg:top-24" aria-label="Total">
-              <span className="font-semibold">Total</span>
-              <Spinner label="Calcul du total…" className="size-6" />
-              {/* Render endormi : la première réponse peut prendre jusqu'à une minute. */}
-              <p className="basis-full text-xs text-ink-muted">Les prix sont vérifiés auprès du magasin, un instant…</p>
-            </aside>
-          )}
-        </div>
-      ) : null}
-    </div>
+        {isError ? (
+          <div role="alert" className="card flex flex-wrap items-center justify-between gap-3 p-4">
+            <p>Le panier n&apos;a pas pu être calculé.</p>
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => refetch()}>
+              Réessayer
+            </button>
+          </div>
+        ) : null}
+
+        {!empty && hydrated ? (
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <section aria-label="Articles du panier" className="space-y-3">
+              {preview?.notices.map((notice) => (
+                <p key={notice} role="status" className="rounded-lg border border-amber bg-amber-soft p-3 text-sm">
+                  {notice}
+                </p>
+              ))}
+              {preview?.unavailable.map((reference) => {
+                const name = items.find((item) => item.reference === reference)?.snapshot?.name;
+                return (
+                  <div key={reference} className="card flex flex-wrap items-center justify-between gap-3 border-red p-4 text-sm">
+                    <span>
+                      <span className="font-semibold">{name ?? "Article"} : retiré de la boutique</span>{" "}
+                      <span className="text-ink-muted">(référence {reference})</span>
+                    </span>
+                    <button type="button" className="text-red underline" onClick={() => dispatch(removeItem(reference))}>
+                      Retirer
+                    </button>
+                  </div>
+                );
+              })}
+              <ul className="space-y-3">
+                {lines.map((line) => (
+                  <CartLineCard key={line.reference} line={line} />
+                ))}
+              </ul>
+            </section>
+
+            {/* Le récapitulatif : les prix du serveur. Estompé pendant un recalcul, pour ne jamais afficher un total périmé. */}
+            {preview ? (
+              <div className={`space-y-3 transition-opacity lg:sticky lg:top-24 ${settled ? "" : "opacity-60"}`}>
+                <CartSummary preview={preview}>
+                  {!preview.canOrder ? (
+                    <p role="alert" className="text-sm font-semibold text-red">
+                      Corrigez les articles signalés pour commander.
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn btn-primary w-full"
+                    disabled={!settled || !preview.canOrder}
+                    onClick={() => router.push("/commande")}
+                  >
+                    Commander
+                  </button>
+                  <Link href="/boutique" className="btn btn-secondary w-full">
+                    Continuer mes achats
+                  </Link>
+                  <button
+                    type="button"
+                    className="w-full text-center text-xs font-semibold text-ink-muted underline hover:text-red"
+                    onClick={() => dispatch(clearCart())}
+                  >
+                    Vider le panier
+                  </button>
+                </CartSummary>
+              </div>
+            ) : (
+              <aside className="card neon-deco flex items-center justify-between gap-3 p-5 lg:sticky lg:top-24" aria-label="Total">
+                <span className="font-semibold">Total</span>
+                <Spinner label="Calcul du total…" className="size-6" />
+                {/* Render endormi : la première réponse peut prendre jusqu'à une minute. */}
+                <p className="basis-full text-xs text-ink-muted">Les prix sont vérifiés auprès du magasin, un instant…</p>
+              </aside>
+            )}
+          </div>
+        ) : null}
+      </div>
+    </NeonStage>
   );
 }
 
