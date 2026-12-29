@@ -770,6 +770,7 @@ export default function ProductForm({
 
       {lot && kind ? (
         <LotCreator usage={draft.specs.find((row) => row.key === "Usage")?.value}
+          onUses={setTiers}
           kind={kind}
           condition={lot.condition}
           color={lot.color}
@@ -877,6 +878,7 @@ export default function ProductForm({
       >
         {editedVariant && kind && isDevice ? (
           <DeviceEditor usage={draft.specs.find((row) => row.key === "Usage")?.value}
+            onUses={setTiers}
             key={editedVariant.key}
             variant={editedVariant}
             kind={kind}
