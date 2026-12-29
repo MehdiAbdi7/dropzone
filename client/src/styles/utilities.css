@@ -76,6 +76,8 @@
     inset: 0;
     display: grid;
     place-items: center;
+    /* Un peu au-dessus du milieu (29/12, demande de Mehdi). En rem, pas en hauteur d'écran : sur téléphone, elle change au défilement. */
+    padding-bottom: 8rem;
     background: color-mix(in srgb, var(--bg) 94%, transparent);
   }
   .page-loader[data-state="off"] {
@@ -127,6 +129,30 @@
   }
   .page-loader[data-state="on"] .page-loader-logo {
     animation: page-loader-breathe 1.2s ease-in-out infinite;
+  }
+  /* Sur tablette et ordinateur, la taille du téléphone faisait minuscule (29/12). */
+  @media (min-width: 48rem) {
+    .page-loader-mark {
+      gap: 1.5rem;
+    }
+    .page-loader-mark::before {
+      inset: -4rem -3rem;
+    }
+    .page-loader-logo {
+      width: 18rem;
+    }
+    .page-loader-track {
+      width: 14rem;
+      height: 6px;
+    }
+  }
+  @media (min-width: 75rem) {
+    .page-loader-logo {
+      width: 22rem;
+    }
+    .page-loader-track {
+      width: 17rem;
+    }
   }
   @keyframes page-loader-run {
     from {
