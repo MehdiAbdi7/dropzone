@@ -57,15 +57,6 @@
       margin-block: 0 0.75rem;
     }
   }
-  /* Pas sur un téléphone couché : il ne resterait rien pour les produits. */
-  @media (max-width: 1023px) and (min-height: 30rem), (orientation: portrait) and (min-height: 30rem) {
-    .shop-panel .filter-capsule {
-      position: sticky;
-      /* Presque contre l'en-tête : ce qui défile se lisait dans la fente. */
-      top: calc(var(--spacing-header) + 2px);
-      z-index: 20;
-    }
-  }
   @media (min-width: 640px) {
     .shop-panel {
       --pad: 1rem;
@@ -242,17 +233,7 @@
   }
   /* Un filtre changé plus bas dans la page repart d'ici, sous l'en-tête. */
   #results-title {
-    scroll-margin-top: calc(var(--spacing-header) + var(--stuck, 5.5rem));
-  }
-  @media (min-width: 640px) {
-    #results-title {
-      --stuck: 8rem;
-    }
-  }
-  @media (min-width: 1024px) and (orientation: landscape) {
-    #results-title {
-      --stuck: 1.5rem;
-    }
+    scroll-margin-top: calc(var(--spacing-header) + 1.5rem);
   }
 
   /* La rangée qui glisse (ProductSlides.tsx) : une page par arrêt. Le bord en plus laisse passer la lueur des cartes, que

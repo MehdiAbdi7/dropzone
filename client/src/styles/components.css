@@ -8,7 +8,7 @@
     /* À combien du bord finissent les grands blocs, qui dépassent un peu la page. */
     --page-edge: 8px;
   }
-  @media (max-width: 639px) {
+  @media (max-width: 639px), (orientation: portrait) {
     :root {
       --page-x: 4px;
       --page-edge: 4px;
@@ -410,7 +410,7 @@
   fieldset:disabled .segmented > :disabled:not([aria-pressed="true"]) {
     opacity: 0.6;
   }
-  @media (min-width: 640px) {
+  @media (min-width: 640px) and (orientation: landscape) {
     .segmented {
       width: fit-content;
       max-width: 100%;
@@ -1032,7 +1032,7 @@
       radial-gradient(12.5rem 9.5rem at 100% 100%, transparent, transparent 70%);
     box-shadow: var(--neon-edge);
   }
-  @media (min-width: 640px) {
+  @media (min-width: 640px) and (orientation: landscape) {
     .neon-deco::after {
       background-size:
         min(65%, 11.25rem) auto,

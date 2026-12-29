@@ -7,7 +7,7 @@
 
 // Sur téléphone et écran tactile (22/12), les catégories ne défilent pas : une grille, avec une seule copie de la liste.
 // La même condition est dans carousel.css, qui cache les deux autres copies.
-export const STILL_QUERY = "(hover: none), (max-width: 639px)";
+export const STILL_QUERY = "(hover: none), (max-width: 639px), (orientation: portrait)";
 
 // Combien de temps la page doit être immobile avant qu'on écrive `scrollLeft`. Le défilement tactile de la page
 // continue par élan après le lever du doigt : 250 ms de calme couvrent la fin de cet élan.

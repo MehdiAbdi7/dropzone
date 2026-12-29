@@ -61,6 +61,7 @@ export default function HomePage() {
     <>
       {/* 1. Le hero : il suit le thème (noir en sombre, gris clair en clair), avec le même décor. */}
       <section
+        data-home=""
         aria-labelledby="hero-title"
         // Le fond du hero passe DERRIÈRE l'en-tête (-mt puis pt de sa hauteur) : la capsule flotte dessus, sans bande unie.
         // Sur ordinateur (02/12, revu le 03/12), le hero remplit exactement la fenêtre, en-tête compris, et

@@ -225,7 +225,7 @@
    replient, et faisait grandir les affiches par à-coups (25/11).
 
    La place est réservée en entier dès le départ et seul `transform` change : rien ne bouge autour, sans JavaScript. */
-@media (max-width: 639px) {
+@media (max-width: 639px), (orientation: portrait) {
   .hero-container {
     --w: var(--view-w, 390);
     --h: var(--view-h, 664);
@@ -287,7 +287,7 @@
     }
   }
 }
-@media (min-width: 640px) {
+@media (min-width: 640px) and (orientation: landscape) {
   .hero-title {
     font-size: 3rem;
   }
@@ -295,6 +295,14 @@
 @media (min-width: 1024px) and (orientation: landscape) {
   .hero-title {
     font-size: 3.5rem;
+  }
+}
+/* Une tablette en hauteur : le hero du téléphone, à sa taille. Sans ça le titre et le socle gardaient les mesures d'un téléphone,
+   petits au milieu d'un grand vide. */
+@media (min-width: 640px) and (orientation: portrait) {
+  .hero-container {
+    --title: clamp(46, var(--w) * 0.07, 68);
+    --stage-w: min(var(--w) * 0.8, 720);
   }
 }
 @keyframes hero-zoom {

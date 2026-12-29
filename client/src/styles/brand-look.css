@@ -312,7 +312,7 @@
 /* La Boutique d'un rayon (29/12, demandes de Mehdi) : le retour, la catégorie, les filtres et les produits dans un seul bloc, avec
    les décos à ses quatre coins, bleues à gauche, rouges à droite. Hors calque, pour passer devant les règles de shop-filters.css.
    D'abord ce qui vaut sur téléphone et sur PC, puis chacun des deux. */
-@media (max-width: 639px), (min-width: 1024px) and (orientation: landscape) {
+@media (max-width: 639px), (orientation: portrait), (min-width: 1024px) and (orientation: landscape) {
   /* Pas de titre « Boutique » à l'écran : il reste lu par les moteurs de recherche et les lecteurs d'écran. */
   .results-intro:has(~ .shop-panel) {
     position: absolute;
@@ -369,16 +369,16 @@
   }
 }
 
-/* Sur téléphone. */
-@media (max-width: 639px) {
+/* Sur téléphone, et sur une tablette tenue en hauteur. */
+@media (max-width: 639px), (orientation: portrait) {
   .shop-layout.shop-panel.shop-panel {
     /* La taille des décos. */
     --corner: 11rem;
     --pad: 0.3125rem;
     padding-block: 0.625rem var(--pad);
   }
-  /* Le long des bords du bloc, les néons du hero, le même dessin que sur les cartes : derrière le modèle puis derrière ses cartes.
-     Un voile les arrête bien avant les photos et les pastilles de couleur. */
+  /* Le long des bords du bloc, les néons du hero, le même dessin que sur les cartes : à côté de la photo du modèle seulement, pas à
+     la hauteur des couleurs. Un voile les arrête avant la photo. */
   .shop-layout.shop-panel.shop-panel::before {
     --rays: url("/neon-card.svg");
     --veil-edge: color-mix(in srgb, var(--color-surface) 35%, transparent);
@@ -387,7 +387,6 @@
       var(--neon-lines-right) right bottom / var(--corner) auto no-repeat,
       linear-gradient(90deg, var(--veil-edge), var(--color-surface) 10%, var(--color-surface) 90%, var(--veil-edge)),
       var(--rays) center top 15rem / 112% auto no-repeat,
-      var(--rays) center top 40rem / 112% auto no-repeat,
       var(--color-surface);
   }
   html[data-theme="light"] .shop-layout.shop-panel.shop-panel::before {
