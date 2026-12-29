@@ -177,7 +177,7 @@ export default function RefurbishedCard({
           <div className="state-board">
             <div className="state-scan">
               {diagram}
-              {/* Sur ordinateur, la note est sur le schéma ; sur téléphone, elle est en tête de fiche. */}
+              {/* La note, en haut à droite du schéma. */}
               {typeof variant.grade === "number" ? (
                 <div className="state-grade">
                   <GradeBadge key={variant.reference} grade={variant.grade} />
@@ -234,8 +234,9 @@ export default function RefurbishedCard({
             {options ? null : <p className="font-display font-bold leading-tight lg:hidden">{summary || CONDITION_LABELS.refurbished}</p>}
             {roomy && details ? <p className="break-words font-semibold max-lg:mt-1">{details}</p> : null}
           </div>
-          {typeof variant.grade === "number" ? (
-            <div className={roomy ? undefined : "lg:hidden"}>
+          {/* Dans la fiche à onglets, la note est dans le bloc du schéma, sur tous les écrans (29/12). */}
+          {roomy && typeof variant.grade === "number" ? (
+            <div>
               <GradeBadge key={variant.reference} grade={variant.grade} />
             </div>
           ) : null}

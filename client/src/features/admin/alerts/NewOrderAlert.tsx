@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AlertIcon, BellIcon, CloseIcon } from "@/components/ui/icons";
 import { isAudioBlocked, playNewOrderChime, subscribeAudioState, unlockAudio } from "@/lib/orderAlertSound";
-import { keepOnly, useAcknowledged } from "./acknowledged";
-import { pruneAcknowledged, shouldRingNow, unseenIds } from "./alertLogic";
+import { acknowledge, keepOnly, useAcknowledged } from "./acknowledged";
+import { isOrdersPage, pruneAcknowledged, shouldRingNow, unseenIds } from "./alertLogic";
 import { NoticeItem, toNotices } from "./notices";
 import { usePendingDeliveries, useReservedPickups } from "./usePendingDeliveries";
 
@@ -26,6 +27,12 @@ const UNLOCK_EVENTS = ["click", "touchend", "keydown"] as const;
 //  - une livraison « À confirmer » (le client attend un appel) : deux notes, répétées toutes les 30 s
 //    jusqu'à ce qu'on la marque « Vu » ou qu'on ouvre la commande ;
 //  - une réservation qui attend le magasin (« à voir » ou « à appeler ») : même carillon, même rappel.
+// Un onglet en arrière-plan ou un téléphone verrouillé ne « voit » rien : là, l'alerte doit encore sonner.
+function subscribeVisibility(listener: () => void) {
+  document.addEventListener("visibilitychange", listener);
+  return () => document.removeEventListener("visibilitychange", listener);
+}
+
 export default function NewOrderAlert() {
   const acknowledged = useAcknowledged();
   const deliveries = usePendingDeliveries();
@@ -33,16 +40,27 @@ export default function NewOrderAlert() {
   // L'état du son vit dans l'AudioContext, hors de React. Côté serveur, il n'y a pas de son.
   const audioBlocked = useSyncExternalStore(subscribeAudioState, isAudioBlocked, () => false);
 
+  // La section Commandes à l'écran : rien ne sonne ni ne se compte, et ce qui attend est marqué « Vu ».
+  const visible = useSyncExternalStore(subscribeVisibility, () => document.visibilityState === "visible", () => false);
+  const watching = isOrdersPage(usePathname()) && visible;
+
   const pendingIds = deliveries.orders.map((order) => order.id);
-  const unseenDeliveries = deliveries.orders.filter((order) => unseenIds([order.id], acknowledged).length > 0);
+  const unseenDeliveries = watching ? [] : deliveries.orders.filter((order) => unseenIds([order.id], acknowledged).length > 0);
   // Des chaînes plutôt que des tableaux dans les dépendances des effets : un nouveau tableau à chaque
   // rendu relancerait l'effet, donc le minuteur de 30 s, en permanence.
   const pendingKey = pendingIds.join(",");
   // Les réservations qui attendent le magasin ET qu'on n'a pas fait taire avec « Vu » : elles sonnent comme
   // une livraison à confirmer (même carillon, même rappel de 30 s), car le client attend aussi un appel.
-  const newReservations = reservations.todo.filter((order) => unseenIds([order.id], acknowledged).length > 0);
+  const newReservations = watching ? [] : reservations.todo.filter((order) => unseenIds([order.id], acknowledged).length > 0);
   const unseenKey = [...unseenDeliveries, ...newReservations].map((order) => order.id).join(",");
   const reservedKey = reservations.orders.map((order) => order.id).join(",");
+
+  // Gardé après avoir quitté la page : la cloche ne doit pas se rallumer pour ce qu'on vient de voir.
+  useEffect(() => {
+    if (!watching) return;
+    const shown = [pendingKey, reservedKey].filter(Boolean).join(",");
+    if (shown) acknowledge(shown.split(",").map(Number));
+  }, [watching, pendingKey, reservedKey]);
 
   // Le navigateur n'ouvre le son que pendant un geste : on écoute les gestes, n'importe où. Toujours
   // actif, car sur iPhone l'état peut être « running » alors que la sortie n'est pas encore ouverte.
