@@ -1,5 +1,5 @@
 // Publie une fiche sans variante (donc « Pas disponible », sans prix) pour chaque modèle de catalog-sheets.ts
-// qui n'a aucun produit. Un produit existant n'est jamais modifié.
+// qui n'a aucun produit. Une fiche existante sans aucune caractéristique reçoit les siennes ; le reste n'est jamais modifié.
 //   npm run catalog:sheets              → liste ce qui serait créé
 //   npm run catalog:sheets -- --apply   → écrit
 import { prisma } from "../config/db.js";
@@ -14,14 +14,19 @@ try {
     const [maker, modelName] = key.split("|") as [string, string];
     const model = await prisma.deviceModel.findFirst({
       where: { brand: maker, name: modelName },
-      select: { id: true, kind: true, _count: { select: { products: true } } },
+      select: { id: true, kind: true, products: { select: { id: true, name: true, specs: true } } },
     });
     const brand = model && (await prisma.brand.findFirst({ where: { makerName: maker, category: { kind: model.kind } }, select: { id: true, categoryId: true } }));
     if (!model || !brand || model.kind === "watch") {
       console.log(`Modèle ou marque introuvable : ${key}`);
       continue;
     }
-    if (model._count.products > 0) {
+    if (model.products.length > 0) {
+      for (const product of model.products) {
+        if (Object.keys(product.specs as object).length > 0) continue;
+        if (apply) await prisma.product.update({ where: { id: product.id }, data: { specs: sheet.specs } });
+        console.log(`${apply ? "Complétée" : "À compléter"} : ${product.name}`);
+      }
       continue;
     }
     const name = productNameOf(maker, modelName);

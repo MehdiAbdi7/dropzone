@@ -60,8 +60,8 @@ const RULES: Record<string, Partial<Record<ProductKind, Rule[]>>> = {
       [/^Magic(\d+)/, (m) => `Honor Magic${m[1]}`],
     ],
   },
-  Vivo: { phone: [[/^X(\d+)/, (m) => `Vivo X${m[1]}`]] },
-  Huawei: { phone: [[/^P(\d+)/, (m) => `Huawei P${m[1]}`]] },
+  Vivo: { phone: [[/^X(\d+)/, (m) => `Vivo X${m[1]}`], [/^V(\d+)/, (m) => `Vivo V${m[1]}`]] },
+  Huawei: { phone: [[/^P(\d+)/, (m) => `Huawei P${m[1]}`], [/^Mate (\d+)/, (m) => `Huawei Mate ${m[1]}`], [/^Pura (\d+)/, (m) => `Huawei Pura ${m[1]}`]] },
   Dell: {
     laptop: [
       [/^Pro Max\b/, "Dell Pro Max"],
