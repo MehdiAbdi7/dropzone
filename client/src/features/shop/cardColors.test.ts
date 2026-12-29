@@ -56,6 +56,15 @@ describe("les ronds d'un état", () => {
     expect(cardColors(match, "new").map(({ count }) => count)).toEqual([1, 1, 0, 1]);
   });
 
+  // 29/12, remarque de Mehdi : « 2 » sur la pastille pour un seul choix de stockage sur la page du produit.
+  it("comptent une fois deux arrivages du même neuf, comme le choix de la page", () => {
+    const at = (price: number, storage: string): DeviceOffer => ({ condition: "new", price, reference: `${storage}-${price}`, options: { Couleur: "Noir", Stockage: storage } });
+    const match = phone([at(228_000, "256 Go"), at(230_000, "256 Go")]);
+    expect(cardColors(match, "new")[0].count).toBe(1);
+    expect(sideOf(match, "Noir", "new").choices).toHaveLength(1);
+    expect(cardColors(phone([at(228_000, "256 Go"), at(240_000, "512 Go")]), "new")[0].count).toBe(2);
+  });
+
   // 25/12, remarque de Mehdi : l'iPhone 16e disait « 2 » à côté d'un seul prix, l'autre était hors du budget choisi.
   it("avec un budget, ne comptent que ce qui y rentre : le même nombre que le prix ; tout dépasse, on compte tout", () => {
     const match = (budget: Budget) => phone([offer("refurbished", 84_500, "Noir"), offer("refurbished", 112_000, "Noir")], budget);

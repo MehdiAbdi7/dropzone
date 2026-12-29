@@ -56,7 +56,13 @@ describe("viewerColors", () => {
       ...product,
       variants: [variant("new", "Aurora", 2, 56000), variant("new", "Aurora", 3, 54000)],
     } as unknown as ProductDetail;
-    expect(viewerColors(two)[0].new).toEqual({ count: 2, stock: 5, from: 54000 });
+    expect(viewerColors(two)[0].new).toEqual({ count: 1, stock: 5, from: 54000 });
+  });
+
+  it("compte un choix par stockage d'un neuf, et chaque appareil d'occasion", () => {
+    const stored = (condition: Variant["condition"], storage: string, price: number) => ({ ...variant(condition, "Aurora", 1, price), options: { Couleur: "Aurora", Stockage: storage } });
+    const mixed = { ...product, variants: [stored("new", "256 Go", 56000), stored("new", "512 Go", 60000), stored("refurbished", "256 Go", 30000), stored("refurbished", "256 Go", 31000)] } as unknown as ProductDetail;
+    expect([viewerColors(mixed)[0].new?.count, viewerColors(mixed)[0].refurbished?.count]).toEqual([2, 2]);
   });
 });
 
