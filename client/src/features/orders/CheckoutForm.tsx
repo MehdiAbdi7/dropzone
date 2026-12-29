@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import Field from "@/components/ui/Field";
-import { CallIcon, GlobeIcon, HomeIcon, PackageIcon, RouteIcon, StoreIcon, TruckIcon, UserIcon } from "@/components/ui/icons";
+import { CallIcon, GlobeIcon, HomeIcon, MailIcon, PackageIcon, RouteIcon, StoreIcon, TruckIcon, UserIcon } from "@/components/ui/icons";
 import { clearCart, setFulfillment } from "@/features/cart/cartSlice";
 import CartSummary from "@/features/cart/CartSummary";
 import { WILAYAS } from "@/config/wilayas";
@@ -36,6 +36,8 @@ const schema = z
       .string()
       .transform((value) => value.replace(/[\s.-]/g, ""))
       .pipe(z.string().regex(/^0[2-7]\d{8}$/, { error: "10 chiffres, par exemple 0555 12 34 56" })),
+    // Vide, c'est « pas d'email » : la commande passe sans.
+    email: z.string().trim().pipe(z.union([z.literal(""), z.email({ error: "Cette adresse email n'est pas complète" })])),
     fulfillment: z.enum(["delivery", "pickup"]),
     wilaya: z.string(),
     commune: z.string().trim(),
@@ -83,6 +85,7 @@ export default function CheckoutForm({ user }: { user: User | null }) {
       firstName: user?.firstName ?? "",
       lastName: user?.lastName ?? "",
       phone: user?.phone ?? "",
+      email: user?.email ?? "",
       fulfillment: "delivery",
       wilaya: user?.addressWilaya ?? "",
       commune: user?.addressCommune ?? "",
@@ -207,6 +210,11 @@ export default function CheckoutForm({ user }: { user: User | null }) {
             </Field>
           </div>
           <p className="field-hint">Le magasin vous appelle pour confirmer.</p>
+          <Field id="email" label="Email (facultatif)" error={errors.email?.message} hint="Si vous le remplissez, vous recevez un email avec votre commande et un bouton pour la suivre.">
+            <WithIcon icon={<MailIcon size={18} />}>
+              <input {...register("email")} {...fieldProps("email")} className="input" type="email" autoComplete="email" inputMode="email" placeholder="amine@exemple.com" />
+            </WithIcon>
+          </Field>
         </CheckoutPart>
 
         <CheckoutPart

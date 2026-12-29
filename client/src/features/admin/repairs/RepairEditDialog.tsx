@@ -12,11 +12,12 @@ import { repairDraftProblem } from "./repairsView";
 // hors garantie, la changer pendant la réparation ramène la fiche à « Devis à valider ».
 function changes(repair: RepairDetail, next: Record<keyof Omit<RepairPatchBody, "laborPrice">, string> & { laborPrice: number | null }): RepairPatchBody {
   const text = (key: "fullName" | "phone" | "deviceName" | "issue") => (next[key].trim() !== repair[key] ? { [key]: next[key].trim() } : {});
-  const optional = (key: "deviceColor" | "deviceState" | "accessories" | "note") =>
+  const optional = (key: "email" | "deviceColor" | "deviceState" | "accessories" | "note") =>
     next[key].trim() !== (repair[key] ?? "") ? { [key]: next[key].trim() } : {};
   return {
     ...text("fullName"),
     ...text("phone"),
+    ...optional("email"),
     ...text("deviceName"),
     ...text("issue"),
     ...optional("deviceColor"),
@@ -39,7 +40,7 @@ export default function RepairEditDialog({ open, repair, noteOnly = false, onClo
 
 // Monté seulement fenêtre ouverte : le brouillon repart de la fiche telle qu'elle est.
 function EditBody({ repair, noteOnly, onDone }: { repair: RepairDetail; noteOnly: boolean; onDone: () => void }) {
-  const [client, setClient] = useState({ fullName: repair.fullName, phone: repair.phone });
+  const [client, setClient] = useState({ fullName: repair.fullName, phone: repair.phone, email: repair.email ?? "" });
   const [device, setDevice] = useState({
     deviceName: repair.deviceName,
     deviceColor: repair.deviceColor ?? "",

@@ -40,7 +40,7 @@ export function DeviceInputs({ value, onChange }: { value: DeviceFields; onChang
   );
 }
 
-export type ClientFields = { fullName: string; phone: string };
+export type ClientFields = { fullName: string; phone: string; email: string };
 
 export function ClientInputs({ value, onChange }: { value: ClientFields; onChange: (next: ClientFields) => void }) {
   return (
@@ -49,6 +49,11 @@ export function ClientInputs({ value, onChange }: { value: ClientFields; onChang
       <label className="block text-sm font-semibold">
         <span className="label">Téléphone du client</span>
         <input className="input" inputMode="tel" autoComplete="off" value={value.phone} onChange={(event) => onChange({ ...value, phone: event.target.value })} />
+      </label>
+      <label className="block text-sm font-semibold sm:col-span-2">
+        <span className="label">Email du client (facultatif)</span>
+        <input className="input" type="email" inputMode="email" autoComplete="off" value={value.email ?? ""} onChange={(event) => onChange({ ...value, email: event.target.value })} />
+        <span className="field-hint block font-normal">Avec un email, le client est prévenu du dépôt et quand l&apos;appareil est prêt.</span>
       </label>
     </div>
   );

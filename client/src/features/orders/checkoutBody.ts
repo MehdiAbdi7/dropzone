@@ -8,6 +8,8 @@ export type CheckoutValues = {
   firstName: string;
   lastName: string;
   phone: string;
+  // Facultatif (29/12) : pour recevoir le récapitulatif et le lien de suivi.
+  email?: string;
   wilaya: string;
   commune: string;
   address: string;
@@ -32,6 +34,7 @@ export function checkoutBody(
     acceptTerms: values.acceptTerms,
     acceptLimitations: values.acceptLimitations,
     ...(values.note ? { note: values.note } : {}),
+    ...(values.email ? { email: values.email } : {}),
   };
   return fulfillment === "delivery"
     ? { ...base, fulfillment, wilaya: values.wilaya, commune: values.commune, address: values.address }

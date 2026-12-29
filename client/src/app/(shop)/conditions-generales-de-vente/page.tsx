@@ -74,7 +74,8 @@ export default function TermsPage() {
         <Section number={6} title="Données personnelles">
           <p>
             Le nom, le téléphone et l&apos;adresse servent uniquement à livrer et à suivre la commande (loi 18-07). Le mot
-            de passe d&apos;un compte est enregistré sous forme chiffrée et n&apos;est jamais lisible.
+            de passe d&apos;un compte est enregistré sous forme chiffrée et n&apos;est jamais lisible. L&apos;email, facultatif, sert uniquement
+            à vous envoyer votre commande ou les nouvelles de votre réparation.
           </p>
         </Section>
       </div>

@@ -4,7 +4,7 @@ import { env } from "./env.js";
 // L'envoi des emails (02/12). Render gratuit bloque les ports SMTP : on passe par l'API Gmail, en HTTPS.
 // Tout le reste de l'application ne connaît que `sendMail` : changer de service ne touche que ce fichier.
 
-export type Mail = { to: string; subject: string; text: string };
+export type Mail = { to: string; subject: string; text: string; html?: string };
 
 export type MailConfig = {
   transport?: "gmail" | "console";
@@ -30,16 +30,24 @@ export function buildMime(from: string, mail: Mail): string {
   if (/[\r\n]/.test(from + mail.to)) {
     throw new Error("Adresse email invalide");
   }
+  const headers = [`From: DropZone <${from}>`, `To: ${mail.to}`, `Subject: =?UTF-8?B?${base64(mail.subject)}?=`, "MIME-Version: 1.0"];
+  // Les lignes d'un email sont limitées : le base64 est coupé tous les 76 caractères.
+  const part = (type: string, content: string) => [`Content-Type: ${type}; charset="UTF-8"`, "Content-Transfer-Encoding: base64", "", base64(content).replace(/.{76}/g, "$&\r\n")];
+  if (!mail.html) {
+    return [...headers, ...part("text/plain", mail.text)].join("\r\n");
+  }
+  // Les deux versions : la messagerie montre le HTML (avec son bouton) quand elle sait, le texte sinon. La frontière ne peut pas se trouver
+  // dans du base64, qui n'a pas de « _ ».
+  const boundary = "dropzone_part";
   return [
-    `From: DropZone <${from}>`,
-    `To: ${mail.to}`,
-    `Subject: =?UTF-8?B?${base64(mail.subject)}?=`,
-    "MIME-Version: 1.0",
-    'Content-Type: text/plain; charset="UTF-8"',
-    "Content-Transfer-Encoding: base64",
+    ...headers,
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
     "",
-    // Les lignes d'un email sont limitées : le base64 est coupé tous les 76 caractères.
-    base64(mail.text).replace(/.{76}/g, "$&\r\n"),
+    `--${boundary}`,
+    ...part("text/plain", mail.text),
+    `--${boundary}`,
+    ...part("text/html", mail.html),
+    `--${boundary}--`,
   ].join("\r\n");
 }
 

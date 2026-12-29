@@ -30,7 +30,7 @@ export default function RepairCreateForm({ open, onClose, onCreated }: { open: b
 const EMPTY_DEVICE: DeviceFields = { deviceName: "", deviceColor: "", deviceState: "", issue: "", accessories: "" };
 
 type Draft = { device: DeviceFields; client: ClientFields; labor: string; origin: WarrantyHit | null; forceOut: boolean };
-const EMPTY_DRAFT: Draft = { device: EMPTY_DEVICE, client: { fullName: "", phone: "" }, labor: "", origin: null, forceOut: false };
+const EMPTY_DRAFT: Draft = { device: EMPTY_DEVICE, client: { fullName: "", phone: "", email: "" }, labor: "", origin: null, forceOut: false };
 
 // La saisie est gardée (10/12) : fermer la fenêtre ou quitter la page ne la perd pas. Elle s'efface à la création.
 function CreateBody({ onCreated, onClose }: { onCreated: (id: number) => void; onClose: () => void }) {

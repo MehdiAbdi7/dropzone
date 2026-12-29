@@ -11,6 +11,7 @@ import { nextStatuses, quoteTotal, repairAmount, type Status } from "./repairRul
 import { storageOf } from "./replacementRules.js";
 import { afterQuoteChange, lockRepair } from "./repairStock.js";
 import { findWarrantyItem, warrantyOf } from "./warranty.service.js";
+import { sendRepairMail } from "../customerMail/customerMail.js";
 
 // Les fiches de réparation (18/11, étape 2) : création, liste, détail, modification. Les pièces, les étapes et la
 // suppression sont dans repairParts.service.ts et repairStatus.service.ts.
@@ -36,6 +37,7 @@ const ROW_SELECT = {
 
 export const DETAIL_SELECT = {
   ...ROW_SELECT,
+  email: true,
   deviceColor: true,
   deviceState: true,
   issue: true,
@@ -97,6 +99,7 @@ function toRow(repair: RowSource) {
 }
 
 type DetailSource = RowSource & {
+  email: string | null;
   deviceColor: string | null;
   deviceState: string | null;
   issue: string;
@@ -119,6 +122,7 @@ type DetailSource = RowSource & {
 function toDetail(repair: DetailSource) {
   return {
     ...toRow(repair),
+    email: repair.email,
     deviceColor: repair.deviceColor,
     deviceState: repair.deviceState,
     issue: repair.issue,
@@ -189,7 +193,9 @@ export async function createRepair(input: RepairInput, userId: number, now: Date
     await tx.repairEvent.create({ data: { repairId: created.id, status: "received", userId } });
     return created;
   });
-  return getRepair(repair.id);
+  const detail = await getRepair(repair.id);
+  await sendRepairMail(detail, "received");
+  return detail;
 }
 
 // Les étapes qui regroupent plusieurs états ; toute autre étape est un état.
