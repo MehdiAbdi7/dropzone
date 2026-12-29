@@ -10,7 +10,7 @@ describe("defaultWarrantyMonths : la garantie proposée par DropZone", () => {
     ["tablet", "new", 12],
     ["tablet", "refurbished", 6],
     ["watch", "new", 12],
-    ["laptop", "new", 3],
+    ["laptop", "new", 6],
     ["laptop", "refurbished", 3],
     ["accessory", "new", null],
     ["audiovisual", "new", null],

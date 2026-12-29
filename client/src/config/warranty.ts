@@ -1,13 +1,13 @@
 import type { Condition, ProductKind } from "@/types/api";
 
 // La garantie que DropZone annonce sur Instagram : 12 mois sur un téléphone ou une
-// tablette neufs scellés, 6 mois en affaire, 3 mois sur un PC, rien sur un accessoire.
+// tablette neufs scellés, 6 mois en affaire, 6 mois sur un PC neuf et 3 mois en affaire, rien sur un accessoire.
 // La même règle que l'API (server/src/modules/products/warranty.ts) : le formulaire
 // du back-office la propose, le gérant peut la changer.
 export function defaultWarrantyMonths(kind: ProductKind, condition: Condition): number | null {
   switch (kind) {
     case "laptop":
-      return 3;
+      return condition === "new" ? 6 : 3;
     case "phone":
     case "tablet":
     case "watch":
