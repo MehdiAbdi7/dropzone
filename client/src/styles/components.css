@@ -1,11 +1,24 @@
 /* Les composants réutilisés partout : boutons, champs, cartes, puces, badges, menu mobile. */
 
 @layer components {
+  /* La marge sur les côtés de toutes les pages. Réduite sur téléphone (29/12, demande de Mehdi) : les produits y gagnent de la
+     largeur, et le contenu s'aligne sur l'en-tête. */
+  :root {
+    --page-x: 16px;
+    /* À combien du bord finissent les grands blocs, qui dépassent un peu la page. */
+    --page-edge: 8px;
+  }
+  @media (max-width: 639px), (orientation: portrait) {
+    :root {
+      --page-x: 4px;
+      --page-edge: 4px;
+    }
+  }
   .container-page {
     width: 100%;
     max-width: 1200px;
     margin-inline: auto;
-    padding-inline: 16px;
+    padding-inline: var(--page-x);
   }
 
   /* Un bloc de marque : les variables sombres (section 2), plus le fond et la
@@ -397,7 +410,7 @@
   fieldset:disabled .segmented > :disabled:not([aria-pressed="true"]) {
     opacity: 0.6;
   }
-  @media (min-width: 640px) {
+  @media (min-width: 640px) and (orientation: landscape) {
     .segmented {
       width: fit-content;
       max-width: 100%;
@@ -448,7 +461,7 @@
     overflow-x: clip;
     /* Le carrousel déborde exprès de la page (bords de l'écran sur téléphone, 40 px de plus dès `xl`) et ses flèches sont
        sur ces bords : le cadre qui découpe doit déborder d'autant, sinon il les coupe (27/12). */
-    --bleed: 1rem;
+    --bleed: var(--page-x);
     margin-inline: calc(-1 * var(--bleed));
     padding-inline: var(--bleed);
   }
@@ -1019,7 +1032,7 @@
       radial-gradient(12.5rem 9.5rem at 100% 100%, transparent, transparent 70%);
     box-shadow: var(--neon-edge);
   }
-  @media (min-width: 640px) {
+  @media (min-width: 640px) and (orientation: landscape) {
     .neon-deco::after {
       background-size:
         min(65%, 11.25rem) auto,

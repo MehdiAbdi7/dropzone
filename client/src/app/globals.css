@@ -35,6 +35,49 @@
   }
 }
 @custom-variant short (@media (min-width: 64rem) and (max-height: 760px) and (orientation: landscape));
+/* L'accueil d'une tablette tenue en hauteur est celui du téléphone (29/12, demande de Mehdi), sauf les avis des clients. Les
+   préfixes `sm:` et `md:` n'y valent donc pas, et `max-sm:` / `max-md:` y valent. `data-home` marque la page d'accueil ; `:where`
+   n'ajoute aucun poids au sélecteur. Ailleurs, rien ne change. */
+@custom-variant sm {
+  @media (min-width: 40rem) and (orientation: landscape) {
+    @slot;
+  }
+  @media (min-width: 40rem) and (orientation: portrait) {
+    &:where(:not(body:has([data-home]) *), [aria-labelledby="reviews-title"], [aria-labelledby="reviews-title"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-sm {
+  @media (width < 40rem) {
+    @slot;
+  }
+  @media (min-width: 40rem) and (orientation: portrait) {
+    &:where(body:has([data-home]) *:not([aria-labelledby="reviews-title"], [aria-labelledby="reviews-title"] *)) {
+      @slot;
+    }
+  }
+}
+@custom-variant md {
+  @media (min-width: 48rem) and (orientation: landscape) {
+    @slot;
+  }
+  @media (min-width: 48rem) and (orientation: portrait) {
+    &:where(:not(body:has([data-home]) *), [aria-labelledby="reviews-title"], [aria-labelledby="reviews-title"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-md {
+  @media (width < 48rem) {
+    @slot;
+  }
+  @media (min-width: 48rem) and (orientation: portrait) {
+    &:where(body:has([data-home]) *:not([aria-labelledby="reviews-title"], [aria-labelledby="reviews-title"] *)) {
+      @slot;
+    }
+  }
+}
 @import "../styles/colors.css";
 @import "../styles/theme.css";
 @import "../styles/base.css";

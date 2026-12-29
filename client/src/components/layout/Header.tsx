@@ -22,7 +22,7 @@ export default function Header() {
     // fenêtre de la recherche se place juste dessous.
     <header data-restart className="sticky top-0 z-30 h-header pt-2">
       {/* Plus large que le contenu (container-page, 1200 px) : l'en-tête dépasse la capsule des garanties (03/12). */}
-      <div className="mx-auto h-full w-full max-w-[90rem] px-2 sm:px-4 lg:px-6">
+      <div className="mx-auto h-full w-full max-w-[90rem] px-1 sm:px-4 lg:px-6">
         <div className="card card-edge neon-deco site-nav flex h-full items-center gap-2 px-4 lg:gap-3 lg:px-4 xl:gap-6 xl:px-8">
           {/* La place du bouton « Retour » d'une fiche, à gauche du logo, quand sa barre d'étape est sortie de l'écran (JourneyBar). */}
           <span id="header-back" className="contents" />

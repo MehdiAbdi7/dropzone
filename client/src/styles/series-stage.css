@@ -6,7 +6,7 @@
      gagnent de la taille. */
   .series-stage {
     --pad: 0.625rem;
-    margin-inline: -0.5rem;
+    margin-inline: calc(var(--page-edge) - var(--page-x));
     /* `!important` : `space-y-5` de la page passe devant sinon. */
     margin-top: -0.5rem !important;
   }

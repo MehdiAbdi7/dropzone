@@ -12,7 +12,8 @@ export default function HeroFit() {
     const measure = () => {
       if (!innerHeight) return;
       root.style.setProperty("--view-h", String(innerHeight));
-      root.toggleAttribute("data-short-screen", innerHeight < 1.6 * innerWidth);
+      // Un petit téléphone seulement : une tablette en hauteur a la place du sous-titre.
+      root.toggleAttribute("data-short-screen", innerWidth < 640 && innerHeight < 1.6 * innerWidth);
     };
     measure();
     // Retour par le bouton du navigateur depuis un autre site : la page revient telle qu'elle était.

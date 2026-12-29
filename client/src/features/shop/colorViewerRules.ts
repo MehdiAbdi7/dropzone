@@ -29,7 +29,8 @@ export function viewerColors(product: ProductDetail): ViewerColor[] {
         return null;
       }
       return {
-        count: inStock.length,
+        // Les choix de la page : un neuf par stockage (deux arrivages n'en font qu'un), chaque occasion.
+        count: condition === "new" ? new Set(inStock.map(({ options, origin }) => JSON.stringify([Object.entries(options).sort(), origin ?? null]))).size : inStock.length,
         stock: inStock.reduce((sum, variant) => sum + variant.stock, 0),
         from: Math.min(...inStock.map((variant) => variant.price)),
       };

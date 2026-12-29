@@ -80,8 +80,6 @@ export default function DeviceCard({
       beside: (delta: Delta) => ({ src: photoOf(colors[beside(delta)].name), index: beside(delta) }),
       onTurn: (delta: Delta) => pick(state, colors[beside(delta)].name),
       peekAfter: state === "new" ? 600 : 900,
-      href: chosen ? offerHref(device.slug, chosen.offer) : null,
-      onOpen,
     };
     return (
       <div className="card-photo">
@@ -261,7 +259,6 @@ function Offer({
       </div>
       {chosen && href ? (
         <>
-          <Link href={href} onClick={() => onOpen(href)} aria-hidden="true" tabIndex={-1} className="device-open" />
           <Link
             href={href}
             onClick={() => onOpen(href)}

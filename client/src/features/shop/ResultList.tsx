@@ -13,16 +13,7 @@ export const RESULTS_TITLE = "results-title";
 export function backToResults() {
   const title = document.getElementById(RESULTS_TITLE);
   if (!title) return;
-  // Sur téléphone, le bloc des filtres reste collé sous l'en-tête. Sa hauteur change avec les filtres : on la mesure,
-  // un nombre écrit dans le CSS finit par cacher le haut des cartes.
-  const filters = document.querySelector<HTMLElement>(".shop-panel .filter-capsule");
-  const style = filters ? getComputedStyle(filters) : null;
-  if (filters && style?.position === "sticky") {
-    const hidden = parseFloat(style.top) + filters.offsetHeight + 12 - title.getBoundingClientRect().top;
-    if (hidden > 0) window.scrollBy({ top: -hidden, behavior: "instant" });
-    return;
-  }
-  // Rien de collé (ordinateur, téléphone couché) : la marge de l'arrivée (shop-filters.css).
+  // La marge de l'arrivée (shop-filters.css).
   if (title.getBoundingClientRect().top < parseFloat(getComputedStyle(title).scrollMarginTop) - 1) title.scrollIntoView({ block: "start", behavior: "instant" });
 }
 

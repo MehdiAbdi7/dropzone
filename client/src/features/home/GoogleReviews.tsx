@@ -87,14 +87,14 @@ export default function GoogleReviews() {
           {/* Sur téléphone, les mêmes flèches que les catégories de la sélection (ArrivalsCarousel). */}
           {reviews.length > 1 ? (
             <>
-              <EdgeHint side="left" onClick={() => move(-1)} label="Avis précédent" className="-left-3.5 after:-left-0.5 sm:hidden" />
-              <EdgeHint side="right" onClick={() => move(1)} label="Avis suivant" className="-right-3.5 after:-right-0.5 sm:hidden" />
+              <EdgeHint side="left" onClick={() => move(-1)} label="Avis précédent" className="-left-1 after:left-0 sm:hidden" />
+              <EdgeHint side="right" onClick={() => move(1)} label="Avis suivant" className="-right-1 after:right-0 sm:hidden" />
             </>
           ) : null}
           <ul
             ref={list}
             aria-label="Avis publiés sur Google"
-            className="-mx-4 flex snap-x snap-mandatory gap-8 overflow-x-auto overflow-y-hidden scroll-px-4 px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-3"
+            className="-mx-4 max-sm:-mx-1 max-sm:px-1 max-sm:scroll-px-1 flex snap-x snap-mandatory gap-8 overflow-x-auto overflow-y-hidden scroll-px-4 px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-3"
           >
             {reviews.map((review) => (
               <li key={review.author} className="card neon-deco flex w-full shrink-0 snap-center flex-col gap-3 p-5 sm:w-auto">

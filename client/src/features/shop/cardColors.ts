@@ -23,11 +23,12 @@ function unitsOf({ stock, budget, usage, wanted = null }: Match, color: string |
   return fitting.length > 0 ? { units: fitting, fits: true } : { units: own, fits: false };
 }
 
-// Les ronds d'un état, dans l'ordre du Catalogue. `count` : les variantes que le prix de la carte résume. `off` (barré) : on n'en a pas ;
+// Les ronds d'un état, dans l'ordre du Catalogue. `count` : les choix de la page du produit (un neuf par stockage, chaque occasion). `off` (barré) : on n'en a pas ;
 // une couleur en stock mais plus chère que le budget n'est pas épuisée.
 export const cardColors = (match: Match, condition: JourneyCondition): CardColor[] =>
   (match.colors ?? []).map(({ name }) => {
-    const count = unitsOf(match, name, condition).units.length;
+    const { units } = unitsOf(match, name, condition);
+    const count = condition === "new" ? choicesOf(units).choices.length : units.length;
     return { name, count, off: count === 0 };
   });
 
@@ -88,8 +89,8 @@ export type Side = {
 // Une variante à choisir sur la carte : « 256 Go », « 512 Go ».
 export type Choice = { label: string; offer: DeviceOffer };
 
-// Deux neufs que rien ne distingue ne font qu'un choix, même à deux prix (deux arrivages) : le moins cher.
-const sameAs = (offer: DeviceOffer) => JSON.stringify({ ...offer, options: Object.entries(offer.options).sort(), reference: null, price: null });
+// Deux neufs aux mêmes options (deux arrivages) ne font qu'un choix, comme sur la page du produit : le moins cher.
+const sameAs = (offer: DeviceOffer) => JSON.stringify(Object.entries(offer.options).sort());
 
 function choicesOf(offers: DeviceOffer[]): Pick<Side, "choices" | "byStorage"> {
   const list = offers.filter((offer, index) => offers.findIndex((other) => sameAs(other) === sameAs(offer)) === index);

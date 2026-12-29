@@ -38,8 +38,8 @@ export default function ArrivalsCarousel({
           glisser à gauche ou à droite. Les deux sont toujours là, la sélection tourne en boucle. Au milieu de la hauteur
           des cartes et collées aux bords de l'écran : -14 px rattrapent la marge de 16 px de la page, il en reste 2. La zone
           du doigt (::after) s'arrête au bord, sinon la page défilait de quelques pixels sur le côté. */}
-      <EdgeHint side="left" onClick={() => scrollManually(-1)} label="Produits précédents" className="-left-3.5 after:-left-0.5 sm:hidden" />
-      <EdgeHint side="right" onClick={() => scrollManually(1)} label="Produits suivants" className="-right-3.5 after:-right-0.5 sm:hidden" />
+      <EdgeHint side="left" onClick={() => scrollManually(-1)} label="Produits précédents" className="-left-1 after:left-0 sm:hidden" />
+      <EdgeHint side="right" onClick={() => scrollManually(1)} label="Produits suivants" className="-right-1 after:right-0 sm:hidden" />
       {/* Dès `sm`, les flèches plus grandes, dans leur couloir. */}
       <div
         className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between max-sm:hidden"
@@ -76,7 +76,7 @@ export default function ArrivalsCarousel({
         // `py-4 -my-4` : overflow-x force overflow-y à « auto », ce qui rognerait l'ombre des
         // cartes au survol ; on rend l'espace sans décaler la page.
         // `overflow-y-hidden` (25/11) : voir CategoryCarousel, un geste vertical doit aller à la page.
-        className="scrollbar-hide -mx-4 -my-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 py-4 sm:mx-0 sm:px-1 sm:[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
+        className="scrollbar-hide -mx-4 -my-4 max-sm:-mx-1 max-sm:px-1 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 py-4 sm:mx-0 sm:px-1 sm:[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
       >
         {/* La piste : le conteneur défile sous le doigt, elle glisse toute seule (useInfiniteCarousel). */}
         <div ref={trackRef} className="flex w-full gap-3 sm:gap-4">
