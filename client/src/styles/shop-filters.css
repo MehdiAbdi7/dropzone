@@ -1438,6 +1438,9 @@
     min-height: calc((var(--view-h, 812) - 162) * 1px);
     grid-template-rows: auto 1fr;
     padding-bottom: 0;
+    /* Les modèles sont posés l'un sur l'autre : étiré à la hauteur du voisin le plus haut (un choix de stockage en plus), un modèle voyait
+       ses photos grandir d'un coup, dès que ce voisin arrivait (29/12, vidéo de Mehdi). Chacun garde sa propre hauteur. */
+    align-self: start;
   }
   .shop-panel .moment .moment-specs {
     margin-bottom: calc(var(--spare) * 0.08px);
