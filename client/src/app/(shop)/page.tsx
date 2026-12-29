@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense, type CSSProperties } from "react";
+import { Fragment, Suspense, type CSSProperties } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import ScrollToHash from "@/components/ui/ScrollToHash";
 import HomeCategories from "@/features/categories/HomeCategories";
@@ -47,14 +47,19 @@ const LATEST_SIDE_DECORATION_WIDTH = "max(0px, calc((100vw - 1260px) / 2))";
 // plus ici. Les parties qui lisent l'API sont dans features/home/HomeSections.tsx, les
 // textes dans features/home/homeContent.tsx.
 const TITLE = "Le bon appareil.";
-// Le titre du hero, sur deux lignes. La seconde en trois couleurs (22/12, demande de Mehdi) : « Neuf scellé » en bleu, « d'occasion. » en rouge,
-// et seul « ou » porte le dégradé entre les deux.
+// Le titre du hero, sur deux lignes. La seconde est un seul dégradé du bleu (« Neuf ») au rouge (« d'occasion. »), découpé mot par mot :
+// chaque mot commence à la couleur où le précédent s'arrête, donc la suite reste juste quand la ligne se coupe sur téléphone (29/12,
+// demande de Mehdi : le dégradé porté par le seul « ou » passait par quatre couleurs sur deux lettres). Le découpage doit être sur le mot
+// qui bouge (RisingWords), pas autour de la ligne.
 const EYEBROW = "Sélectionnés d'Europe";
 const EYEBROW_PLACE = `· ${STORE_INFO.town}, ${STORE_INFO.city}`;
-const TITLE_BLUE = "Neuf scellé";
-const TITLE_OR = "ou";
-const TITLE_RED = "d'occasion.";
-const TITLE_ACCENT = `${TITLE_BLUE} ${TITLE_OR} ${TITLE_RED}`;
+const TITLE_GRADIENT = [
+  { word: "Neuf", colors: "text-blue" },
+  { word: "scellé", colors: "bg-[linear-gradient(90deg,var(--blue)_35%,var(--brand-violet))] bg-clip-text text-transparent" },
+  { word: "ou", colors: "bg-[linear-gradient(90deg,var(--brand-violet),var(--brand-pink))] bg-clip-text text-transparent" },
+  { word: "d'occasion.", colors: "bg-[linear-gradient(90deg,var(--brand-pink),var(--red)_45%)] bg-clip-text text-transparent" },
+];
+const TITLE_ACCENT = TITLE_GRADIENT.map(({ word }) => word).join(" ");
 
 export default function HomePage() {
   return (
@@ -102,13 +107,12 @@ export default function HomePage() {
             >
               <RisingWords text={TITLE} />
               <span className="mx-auto block w-fit pb-1 sm:mx-0">
-                <RisingWords text={TITLE_BLUE} from={3} className="text-blue" />{" "}
-                <RisingWords
-                  text={TITLE_OR}
-                  from={5}
-                  className="bg-[linear-gradient(90deg,var(--blue),var(--brand-violet),var(--brand-pink),var(--red))] bg-clip-text text-transparent"
-                />{" "}
-                <RisingWords text={TITLE_RED} from={6} className="text-red" />
+                {TITLE_GRADIENT.map(({ word, colors }, index) => (
+                  <Fragment key={word}>
+                    {index > 0 ? " " : null}
+                    <RisingWords text={word} from={3 + index} className={colors} />
+                  </Fragment>
+                ))}
               </span>
             </h1>
             {/* Sur mobile, une phrase : le détail de la fiche est expliqué plus bas dans la page. */}
