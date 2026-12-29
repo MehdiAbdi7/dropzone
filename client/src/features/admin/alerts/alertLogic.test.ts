@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newArrivals, parseAcknowledged, pruneAcknowledged, shouldRingNow, unseenIds } from "./alertLogic";
+import { isOrdersPage, newArrivals, parseAcknowledged, pruneAcknowledged, shouldRingNow, unseenIds } from "./alertLogic";
 
 describe("unseenIds : les commandes en attente qu'on n'a pas encore vues", () => {
   it("garde celles qui ne sont pas dans la liste des « Vu »", () => {
@@ -62,5 +62,18 @@ describe("parseAcknowledged : relire les « Vu » du disque", () => {
     expect(parseAcknowledged("pas du json")).toEqual([]);
     expect(parseAcknowledged('{"a":1}')).toEqual([]);
     expect(parseAcknowledged(null)).toEqual([]);
+  });
+});
+
+describe("isOrdersPage", () => {
+  it("reconnaît les deux onglets de la section Commandes", () => {
+    expect(isOrdersPage("/admin/livraisons")).toBe(true);
+    expect(isOrdersPage("/admin/commandes")).toBe(true);
+  });
+
+  it("laisse sonner partout ailleurs", () => {
+    expect(isOrdersPage("/admin")).toBe(false);
+    expect(isOrdersPage("/admin/notifications")).toBe(false);
+    expect(isOrdersPage(null)).toBe(false);
   });
 });

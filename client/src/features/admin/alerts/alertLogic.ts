@@ -1,6 +1,11 @@
 // La logique pure de l'alerte « nouvelle commande » du back-office, sans React ni navigateur : facile à
 // tester. Le composant (NewOrderAlert) ne fait que la brancher aux données et au son.
 
+// Les deux onglets de la section Commandes : y être, c'est avoir vu les commandes (29/12, demande de Mehdi).
+export function isOrdersPage(pathname: string | null): boolean {
+  return pathname === "/admin/livraisons" || pathname === "/admin/commandes";
+}
+
 // Les commandes en attente qu'on n'a pas encore marquées « Vu ».
 export function unseenIds(pending: number[], acknowledged: number[]): number[] {
   const seen = new Set(acknowledged);
