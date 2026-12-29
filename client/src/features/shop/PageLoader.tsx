@@ -10,6 +10,24 @@ const MIN_MS = 320;
 // Un passage annulé ou sans réseau : la roue ne reste jamais.
 const MAX_MS = 8000;
 
+// Au back-office, la roue ne couvre que la feuille de la page : la barre du haut, la barre latérale et la barre du bas restent visibles
+// et utilisables (29/12, demande de Mehdi). Ailleurs, tout l'écran.
+function fitToSheet(element: HTMLElement, destination: string) {
+  element.removeAttribute("style");
+  const sheet = destination.startsWith("/admin") ? document.querySelector(".admin-sheet") : null;
+  if (!sheet) return;
+  const box = sheet.getBoundingClientRect();
+  const barBottom = document.querySelector(".admin-topbar")?.getBoundingClientRect().bottom ?? 0;
+  Object.assign(element.style, {
+    // Sur téléphone la feuille défile sous la barre du haut : la roue s'arrête à la barre, et au bas de l'écran.
+    top: `${Math.max(box.top, barBottom)}px`,
+    left: `${box.left}px`,
+    right: `${document.documentElement.clientWidth - box.right}px`,
+    bottom: `${Math.max(0, window.innerHeight - box.bottom)}px`,
+    borderRadius: getComputedStyle(sheet).borderRadius,
+  });
+}
+
 // Le passage d'une page à l'autre (26/12, demande de Mehdi : « ça freeze un peu sur mobile »). Avant, toute la page quittée
 // était recopiée puis animée pendant que la nouvelle se construisait. Maintenant une roue se pose au toucher, et s'efface
 // quand la nouvelle page est prête. Elle tourne par la carte graphique : elle ne s'arrête pas quand le téléphone est occupé.
@@ -21,9 +39,10 @@ export default function PageLoader({ children }: { children: ReactNode }) {
   useEffect(() => {
     let path = window.location.pathname;
 
-    function show() {
+    function show(destination: string) {
       const element = overlay.current;
       if (!element) return;
+      fitToSheet(element, destination);
       element.dataset.state = "on";
       startedAt.current = performance.now();
       window.clearTimeout(safety.current);
@@ -43,12 +62,12 @@ export default function PageLoader({ children }: { children: ReactNode }) {
       path = destination.pathname;
       // D'une marque à une autre, la Boutique reste sur place (isBrowseSwitch).
       if (isBrowseSwitch(current.pathname, destination.pathname)) return;
-      if (destination.pathname !== current.pathname || isSwitchWithinPath(current, destination)) show();
+      if (destination.pathname !== current.pathname || isSwitchWithinPath(current, destination)) show(destination.pathname);
     }
 
     // Le bouton « retour » : l'adresse est déjà la nouvelle.
     function onPopState() {
-      if (window.location.pathname !== path && !isBrowseSwitch(path, window.location.pathname)) show();
+      if (window.location.pathname !== path && !isBrowseSwitch(path, window.location.pathname)) show(window.location.pathname);
       path = window.location.pathname;
     }
 
@@ -67,7 +86,14 @@ export default function PageLoader({ children }: { children: ReactNode }) {
         <RouteReady overlay={overlay} startedAt={startedAt} />
       </Suspense>
       <div ref={overlay} className="page-loader" data-state="off" role="status">
-        <span className="page-loader-ring" aria-hidden="true" />
+        {/* Le logo et une barre aux couleurs de la marque, qui file dessous (29/12, demande de Mehdi : la roue seule faisait pauvre). */}
+        <span className="page-loader-mark" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element -- un SVG déjà en cache par l'écran d'ouverture, sans redimensionnement. */}
+          <img src="/logo-dropzone.svg" alt="" width={1480} height={420} className="page-loader-logo" />
+          <span className="page-loader-track">
+            <span className="page-loader-fill" />
+          </span>
+        </span>
         <span className="sr-only">Chargement de la page…</span>
       </div>
       {/* flex-1 flex-col (02/12) : ce conteneur est le seul entre le <body> (flex colonne) et les pages, dont le <main> fait
