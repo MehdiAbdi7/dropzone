@@ -411,7 +411,6 @@
   }
   /* Le retour, les champs et le choix de l'état : la même capsule bleue que la catégorie. La pastille choisie garde sa couleur,
      bleue, ou rouge pour l'occasion. */
-  .shop-panel > .results-title .journey-back,
   .shop-panel.shop-panel .filters-bar[data-fields] .segmented,
   .shop-panel.shop-panel .filters-bar[data-fields] .filter-pair .filter-picker > .filter-trigger,
   .shop-panel.shop-panel .filters-bar[data-fields] > .filter-picker > .filter-trigger {
@@ -448,6 +447,19 @@
     gap: 6px;
   }
 }
+
+  /* En bleu plein, icône blanche, à tous les écrans : le retour (résultats et fiche), « Recommencer » et le bouton des étapes (29/12,
+     demandes de Mehdi). Dans la feuille « Votre parcours », « Recommencer » est hors de la barre : sa propre classe. */
+  .shop-panel > .results-title .journey-back,
+  .journey-poster .journey-back,
+  .journey-poster .journey-restart,
+  .journey-poster .journey-route,
+  .journey-restart--sheet {
+    border-color: var(--blue);
+    background: var(--blue);
+    box-shadow: 0 6px 16px -10px var(--blue);
+    color: #fff;
+  }
 
 /* Sur PC : la catégorie au milieu, le retour à gauche, puis les filtres à gauche et les produits à droite. */
 @media (min-width: 1024px) and (orientation: landscape) {
@@ -501,7 +513,6 @@
     padding-top: 1rem;
   }
   /* La même capsule bleue que sur téléphone. */
-  .shop-panel > .results-title .journey-back,
   .shop-panel.shop-panel.shop-panel .filter-block .segmented,
   .shop-panel.shop-panel.shop-panel .filter-block .filter-trigger,
   .shop-panel.shop-panel.shop-panel .filter-block .filter-pair .filter-picker > .filter-trigger,

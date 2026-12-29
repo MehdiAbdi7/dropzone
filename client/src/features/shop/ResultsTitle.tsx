@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, GridIcon, HeadphonesIcon, LaptopIcon, PhoneIcon, ScreenIcon, TabletIcon, WatchIcon } from "@/components/ui/icons";
 import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 import { SHORT_CATEGORY } from "@/config/catalog";
 import CategoryArt from "@/features/categories/CategoryArt";
 import type { CategoryOption } from "./categoryOptions";
+import HeaderBack from "./HeaderBack";
 import type { JourneyCondition } from "./journey";
 import { DEALS_HOME } from "./links";
 import { BOUTIQUE_HOME, forgetResults } from "./shopMemory";
@@ -25,10 +26,13 @@ export default function ResultsTitle({ current, categories, condition }: { curre
   const Icon = current.kind ? KIND_ICONS[current.kind] : GridIcon;
   // Revenu ici, la fiche ouverte avant n'a plus de résultats où retourner.
   useEffect(() => forgetResults(), []);
+  const titleRef = useRef<HTMLDivElement>(null);
+  const back = inDeals ? DEALS_HOME : BOUTIQUE_HOME;
 
   return (
-    <div className="results-title">
-      <Link href={inDeals ? DEALS_HOME : BOUTIQUE_HOME} className="journey-back" aria-label="Retour aux catégories">
+    <div ref={titleRef} className="results-title">
+      <HeaderBack watch={titleRef} href={back} label="Retour aux catégories" />
+      <Link href={back} className="journey-back" aria-label="Retour aux catégories">
         <ChevronRightIcon size={30} className="rotate-180" />
       </Link>
       <h2>
