@@ -1464,6 +1464,14 @@
   :root:not([data-tall-screen]) .shop-panel .moment .moment-specs li > svg {
     display: none;
   }
+  /* Dans un navigateur, ses barres prennent de la hauteur : ce qui restait laissait les couleurs minuscules (29/12, capture de Mehdi sur
+     Opera). Elles y gardent une vraie taille et le bas du bloc dépasse ; dans Instagram, plus haut, rien ne change. */
+  :root:not([data-tall-screen]) .shop-panel .moment .device-duo {
+    grid-template-rows: minmax(8.5rem, 1fr) auto;
+  }
+  :root:not([data-tall-screen]) .shop-panel .moment .device-duo .card-photo {
+    min-height: 8.5rem;
+  }
 }
 
 /* Une tablette debout : le modèle, puis ses deux offres dessous, comme sur téléphone (27/12, demandes de Mehdi). */
