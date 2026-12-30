@@ -51,6 +51,56 @@
     border-radius: 3px;
     background: var(--gradient-brand);
   }
+  /* De chaque côté d'un titre : un petit tube bleu à gauche, rouge à droite, avec le cœur clair et la lumière des néons (NeonFrame ;
+     31/12, demande de Mehdi). Un filet seul garde son dégradé. */
+  .rule-gradient:has(~ .rule-gradient) {
+    --tube: #3358ff;
+    --tube-core: #c3d2ff;
+  }
+  .rule-gradient ~ .rule-gradient {
+    --tube: #ff2e4d;
+    --tube-core: #ffc2ca;
+  }
+  .rule-gradient:is(:has(~ .rule-gradient), .rule-gradient ~ *) {
+    background: linear-gradient(var(--tube), var(--tube-core) 45% 55%, var(--tube));
+    box-shadow:
+      0 0 8px 1px var(--tube),
+      0 0 24px 4px color-mix(in srgb, var(--tube) 60%, transparent);
+  }
+  /* En clair, un cœur presque blanc disparaît : trait profond et halo léger, comme les autres néons. */
+  html[data-theme="light"] .rule-gradient:is(:has(~ .rule-gradient), .rule-gradient ~ *) {
+    background: var(--tube);
+    box-shadow: 0 0 12px 1px color-mix(in srgb, var(--tube) 60%, transparent);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .rule-gradient:is(:has(~ .rule-gradient), .rule-gradient ~ *) {
+      animation: neon-corner var(--neon-breath);
+    }
+  }
+
+  /* La lumière des néons derrière le logo (31/12, demande de Mehdi) : le logo lui-même, flouté, donc déjà bleu à gauche et rouge à
+     droite. Il respire avec les autres sur le site, à la souris seulement ; ailleurs il reste allumé, sans rien animer. */
+  .logo-glow {
+    position: relative;
+    isolation: isolate;
+  }
+  .logo-glow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("/logo-dropzone.svg") center / 100% 100% no-repeat;
+    filter: blur(8px) saturate(1.3) opacity(0.55);
+    pointer-events: none;
+  }
+  html[data-theme="light"] .logo-glow::before {
+    filter: blur(8px) saturate(1.2) opacity(0.3);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .logo-glow:not(.admin-skin *)::before {
+      animation: neon-corner var(--neon-breath);
+    }
+  }
 
   /* Le socle du hero et celui des occasions, sans leur halo bleu et rouge. */
   .stage-quiet > .stage-halo {

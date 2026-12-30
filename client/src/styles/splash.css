@@ -97,6 +97,8 @@ html[data-splash="on"] .hero-stage::before,
 html[data-splash="on"] .viewer-neon > svg,
 html[data-splash="on"] .neon-sides > svg,
 html[data-splash="on"] .plinth-light,
+html[data-splash="on"] .rule-gradient,
+html[data-splash="on"] .logo-glow::before,
 html[data-splash="on"] .neon-deco::after {
   animation-play-state: paused !important;
 }

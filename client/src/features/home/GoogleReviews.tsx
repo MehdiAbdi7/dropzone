@@ -97,7 +97,7 @@ export default function GoogleReviews() {
             className="-mx-4 max-sm:-mx-1 max-sm:px-1 max-sm:scroll-px-1 flex snap-x snap-mandatory gap-8 overflow-x-auto overflow-y-hidden scroll-px-4 px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-3"
           >
             {reviews.map((review) => (
-              <li key={review.author} className="card neon-deco flex w-full shrink-0 snap-center flex-col gap-3 p-5 sm:w-auto">
+              <li key={review.author} className="card neon-deco neon-plain flex w-full shrink-0 snap-center flex-col gap-3 p-5 sm:w-auto">
                 <Stars />
                 <blockquote className="flex-1 text-sm whitespace-pre-line">
                   {review.text}

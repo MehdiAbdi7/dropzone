@@ -65,7 +65,7 @@ export default function ProductCard({
   // Un arrivage ouvre la fiche dans son état et sa couleur.
   const productHref = product.arrivalVariantId ? deviceHref(product.slug, product.hasRefurbished ? "refurbished" : "new", product.arrivalColor) : `/produits/${product.slug}`;
 
-  const className = `${CARD_CLASS} ${deco ? "neon-deco" : ""} ${even ? "card-even" : ""}`;
+  const className = `${CARD_CLASS} ${deco ? "neon-deco neon-plain" : ""} ${even ? "card-even" : ""}`;
   const content = (
     <>
       {/* « Notre sélection » (20/12) : la photo est posée sur la carte elle-même, sans rectangle d'une autre teinte. Sans découpe non

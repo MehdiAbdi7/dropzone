@@ -3,21 +3,7 @@
 // SVG plutôt qu'une image : quelques centaines d'octets, net à toutes les tailles. Le filtre
 // `glow` floute une copie du trait et la pose dessous, d'où le halo.
 // `id` doit être unique sur la page : c'est le nom du filtre, que chaque dessin référence.
-import type { CSSProperties } from "react";
 import { LEFT_PATHS, RIGHT_PATHS } from "./neonPaths";
-
-// Les bandes de décor sont découpées à leur largeur : sans fondu, les traits s'arrêtent net au
-// bord et on voit « un morceau collé sur le côté » (remarque de Mehdi, 25/11). Le masque les
-// laisse pleins côté écran et les dissout vers le contenu, comme sur les catégories. Partagé par
-// « Notre sélection » de l'accueil et le fond des pages du parcours d'achat (ShopBackdrop).
-export function fadeToward(direction: "left" | "right"): CSSProperties {
-  const mask = `linear-gradient(to ${direction}, #000 0%, #000 40%, transparent 100%)`;
-  return { maskImage: mask, WebkitMaskImage: mask };
-}
-
-// Le bas des traits, sur téléphone seulement (`extendMobile`).
-const MOBILE_LOWER_LEFT_PATHS = ["M-55 345 15 415", "M-45 445 25 515"];
-const MOBILE_LOWER_RIGHT_PATHS = ["M655 345 585 415", "M645 445 575 515"];
 
 // `halo` (19/12, demande de Mehdi, le hero) : un second flou, large, sous le premier, pour que les traits éclairent
 // autour d'eux. Il est fusionné deux fois pour rester visible, et la zone du filtre est agrandie pour ne pas le couper.
@@ -126,83 +112,5 @@ export default function NeonLines({ id, halo = false }: { id: string; halo?: boo
       </svg>
       {halo ? <NeonLight id={id} /> : null}
     </>
-  );
-}
-
-// Sur les bords d'une page (connexion, parcours d'achat) : les mêmes traits, mais
-// séparés, les bleus collés au bord gauche, les rouges au bord droit, pour encadrer le contenu
-// sans passer dessous. Chaque côté ne montre que sa moitié du repère (`viewBox`), à la hauteur de
-// la section. Sur téléphone, certaines sections les affichent plus discrètement en arrière-plan.
-// `neon-sides` : la classe par laquelle la pulsation de lumière trouve ces traits (hero-intro.css).
-// Les classes sont écrites en entier (et non assemblées avec une variable) : Tailwind ne génère que ce qu'il lit tel quel dans le code.
-export function NeonSides({
-  id,
-  side = "both",
-  mobile = false,
-  extendMobile = false,
-}: {
-  id: string;
-  side?: "both" | "left" | "right";
-  mobile?: boolean;
-  extendMobile?: boolean;
-}) {
-  const glow = `neon-glow-${id}`;
-  const sideClass =
-    "pointer-events-none absolute inset-y-0 aspect-[300/520] h-full";
-  let wrapperClass = "neon-sides hidden sm:block";
-  if (mobile) {
-    wrapperClass =
-      "neon-sides pointer-events-none absolute inset-0 z-0 opacity-30 sm:opacity-100";
-  }
-  return (
-    <div aria-hidden="true" className={wrapperClass}>
-      {side !== "right" ? (
-        <svg
-          viewBox="-60 -20 300 520"
-          className={`${sideClass} left-0`}
-          preserveAspectRatio="xMinYMid meet"
-          {...STROKE}
-        >
-          <Glow id={glow} />
-          <Strokes paths={LEFT_PATHS} color="#3358ff" opacity={0.85} glow={glow} />
-          {extendMobile ? (
-            <g className="sm:hidden">
-              <Strokes
-                paths={MOBILE_LOWER_LEFT_PATHS}
-                color="#3358ff"
-                opacity={0.85}
-                glow={glow}
-              />
-            </g>
-          ) : null}
-        </svg>
-      ) : null}
-      {side !== "left" ? (
-        <svg
-          viewBox="360 -20 300 520"
-          className={`${sideClass} right-0`}
-          preserveAspectRatio="xMaxYMid meet"
-          {...STROKE}
-        >
-          <Glow id={`${glow}-droite`} />
-          <Strokes
-            paths={RIGHT_PATHS}
-            color="#ff2e4d"
-            opacity={0.75}
-            glow={`${glow}-droite`}
-          />
-          {extendMobile ? (
-            <g className="sm:hidden">
-              <Strokes
-                paths={MOBILE_LOWER_RIGHT_PATHS}
-                color="#ff2e4d"
-                opacity={0.75}
-                glow={`${glow}-droite`}
-              />
-            </g>
-          ) : null}
-        </svg>
-      ) : null}
-    </div>
   );
 }

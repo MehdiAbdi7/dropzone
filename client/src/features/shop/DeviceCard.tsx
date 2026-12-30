@@ -148,7 +148,7 @@ export default function DeviceCard({
     const shown = show(colorOf(state), state);
     const { side } = shown;
     return (
-      <article className={`${CARD_CLASS} neon-deco device-card`} style={{ "--size": realSize(device, category.kind) } as CSSProperties}>
+      <article className={`${CARD_CLASS} neon-deco neon-plain device-card`} style={{ "--size": realSize(device, category.kind) } as CSSProperties}>
         {photo(side, state)}
         <div className="device-body">
           <span className={`badge ${BADGES[side.condition]}`}>{CONDITION_LABELS[side.condition]}</span>

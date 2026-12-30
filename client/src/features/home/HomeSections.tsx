@@ -170,7 +170,7 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
       <div className="mb-8 text-center max-sm:px-9">
         <div className="flex items-center justify-center gap-3">
           <span className="rule-gradient w-4 sm:w-16" aria-hidden="true" />
-          <RisingTitle id="families-title" className="text-[clamp(1rem,5.1vw,1.25rem)] sm:text-3xl" title="Ce que dit la fiche d'une occasion" />
+          <RisingTitle id="families-title" className="text-[clamp(1rem,5.1vw,1.25rem)] max-sm:max-w-[9.5em] text-balance sm:text-3xl" title="Ce que dit la fiche d'une occasion" />
           <span
             className="rule-gradient w-4 sm:w-16"
             aria-hidden="true"
@@ -188,7 +188,7 @@ export function AffairSheet({ example }: { example: ReactNode | null }) {
           {FAMILIES.map((family) => (
             <li
               key={family.title}
-              className="card neon-deco flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:items-start sm:gap-4 sm:p-4 sm:text-left"
+              className="card neon-deco neon-plain flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:items-start sm:gap-4 sm:p-4 sm:text-left"
             >
               <span
                 className={`grid size-11 shrink-0 place-items-center rounded-full ${family.tone}`}

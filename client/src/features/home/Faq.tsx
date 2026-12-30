@@ -45,7 +45,7 @@ export default function Faq() {
       </div>
       <div className="mx-auto max-w-3xl space-y-3">
         {QUESTIONS.map(({ question, answer }) => (
-          <details key={question} name="faq" className="faq-item group card neon-deco">
+          <details key={question} name="faq" className="group card neon-deco neon-plain">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 font-semibold [&::-webkit-details-marker]:hidden">
               {question}
               <span aria-hidden="true" className="shrink-0 text-2xl leading-none text-blue-ink transition-transform group-open:rotate-45">

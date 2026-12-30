@@ -28,14 +28,14 @@ export default function ShelvesPage({
   children: ReactNode;
 }) {
   return (
-    <ShopBackdrop contentMax={1200} top>
+    <ShopBackdrop top>
       <div className="container-page space-y-4 py-4 lg:space-y-6 lg:py-8">
-        <header className="flex flex-col items-center gap-3 text-center">
+        <header className="flex flex-col items-center gap-3 text-center max-sm:pt-6">
           <div className="space-y-1">
             <PageTitle title={title} />
             <RisingSubtitle className="hidden text-ink-muted sm:block" text={text} />
           </div>
-          <ShopSearch className="w-full sm:w-[28rem]" placeholder="Chercher un modèle, ex. iPhone 15" condition={condition} />
+          <ShopSearch className="neon-box w-full sm:w-[28rem]" placeholder="Chercher un modèle, ex. iPhone 15" condition={condition} />
         </header>
         {!categories ? (
           <p role="alert" className="card p-6">

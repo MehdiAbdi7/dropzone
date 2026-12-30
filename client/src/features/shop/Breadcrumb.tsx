@@ -7,7 +7,7 @@ export type Crumb = { label: string; href?: string };
 // Le dernier élément est la page en cours, sans lien.
 export default function Breadcrumb({ items }: { items: Crumb[] }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-ink-muted">
+    <nav aria-label="Fil d'Ariane" className="neon-box text-sm text-ink-muted">
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         {items.map((item, index) => {
           const last = index === items.length - 1;
