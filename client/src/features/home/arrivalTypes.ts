@@ -15,14 +15,16 @@ export type ArrivalType = {
 
 export const ARRIVALS_SHOWN = 12;
 const SHOWN_PER_SUBCATEGORY = 3;
+// Combien d'articles on demande à l'API, son maximum : un seul par modèle est gardé, et un lot en compte un par couleur (30/12).
+export const ARRIVALS_ASKED = 50;
 
 // Où la bande défile (25/12). Elle tourne en boucle : avec trop peu d'appareils, le même se verrait deux fois à l'écran. Un téléphone
 // en montre deux et un bout du troisième, un ordinateur quatre. Là où elle ne défile pas : la grille.
 export const stripOn = (count: number): "everywhere" | "phone" | "nowhere" => (count >= 4 ? "everywhere" : count === 3 ? "phone" : "nowhere");
 
-// Un appareil : une carte par article en stock, du dernier arrivé au plus ancien (12/11).
+// Les articles en stock, du dernier arrivé au plus ancien (12/11) ; arrivalsShown en garde un par modèle.
 const devicePath = (slug: string) =>
-  `/products?sort=arrivages&appareils=1&enstock=1&limit=${ARRIVALS_SHOWN}&category=${slug}`;
+  `/products?sort=arrivages&appareils=1&enstock=1&limit=${ARRIVALS_ASKED}&category=${slug}`;
 
 // Les onglets de « Nos derniers arrivages », dans l'ordre du sélecteur (LatestTabs, 22/12).
 export const ARRIVAL_TYPES: ArrivalType[] = [
@@ -41,17 +43,19 @@ export const ARRIVAL_TYPES: ArrivalType[] = [
     kind: "accessory",
     label: "Accessoires",
     allLabel: "Voir tous les accessoires",
-    // Un accessoire : une carte par PRODUIT, le dernier ajouté d'abord. Par article, un verre remplissait la bande avec ses
+    // Un accessoire : une carte par PRODUIT, le dernier arrivé en stock d'abord (30/12). Par article, un verre remplissait la bande avec ses
     // treize tailles d'écran. On en demande beaucoup : arrivalsShown choisit ensuite dans chaque sous-catégorie.
-    path: "/products?sort=nouveautes&enstock=1&limit=48&category=accessoires",
+    path: "/products?sort=nouveautes&reassort=1&enstock=1&limit=48&category=accessoires",
     bySubcategory: true,
   },
 ];
 
 // Les cartes montrées dans un onglet : en stock, et sans les copies de marque, que la page d'accueil ne met pas en avant
-// (22/12). Le catalogue n'a pas de case pour elles : c'est leur nom qui le dit (« Air Pods 5 ( Copie ) »).
+// (22/12). Un seul article par modèle, le dernier arrivé (30/12, demande de Mehdi : cinq iPhone 15 d'un même lot se suivaient) ; ses
+// autres couleurs sont sur sa fiche. Le catalogue n'a pas de case pour elles : c'est leur nom qui le dit (« Air Pods 5 ( Copie ) »).
 export function arrivalsShown(products: ProductCard[], bySubcategory = false): ProductCard[] {
-  const kept = products.filter(({ name, inStock }) => inStock && !/\bcopies?\b/i.test(name));
+  const seen = new Set<string>();
+  const kept = products.filter(({ slug, name, inStock }) => inStock && !/\bcopies?\b/i.test(name) && !seen.has(slug) && seen.add(slug));
   return (bySubcategory ? lastOfEach(kept) : kept).slice(0, ARRIVALS_SHOWN);
 }
 

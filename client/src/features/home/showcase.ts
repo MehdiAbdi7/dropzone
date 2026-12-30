@@ -33,8 +33,7 @@ export function showcaseUnit(variants: Variant[]): Variant | null {
 }
 
 // Le carrousel d'occasions de l'accueil (30/11, demande de Mehdi) : toujours les DERNIÈRES occasions ajoutées au stock, la plus récente
-// d'abord, une diapositive par exemplaire (pas par modèle : deux occasions du même modèle ajoutées l'une après l'autre sont deux
-// diapositives). `arrivals` : les cartes de GET /products?sort=arrivages&condition=affaire, déjà dans l'ordre d'ajout ; `details` : la
+// d'abord, une seule par modèle (30/12, demande de Mehdi : un lot en montrait une par couleur). `arrivals` : les cartes de GET /products?sort=arrivages&condition=affaire, déjà dans l'ordre d'ajout ; `details` : la
 // fiche de chaque produit, par son slug. Une occasion dont la fiche manque ou qui n'est plus en stock est sautée. `max` : le nombre de diapositives.
 export type AffairSlide = { product: ProductDetail; unit: Variant };
 
@@ -48,8 +47,8 @@ export function carouselSlides(
   for (const arrival of arrivals) {
     const product = details[arrival.slug];
     const unit = product?.variants.find((variant) => variant.reference === arrival.arrivalReference && variant.condition === "refurbished" && variant.stock > 0);
-    if (!product || !unit || seen.has(unit.reference)) continue;
-    seen.add(unit.reference);
+    if (!product || !unit || seen.has(product.slug)) continue;
+    seen.add(product.slug);
     slides.push({ product, unit });
     if (slides.length === max) break;
   }

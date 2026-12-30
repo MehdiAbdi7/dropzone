@@ -3,7 +3,7 @@ import { groupByOrigin } from "@/features/shop/originChoice";
 import type { ReactNode } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import Spinner from "@/components/ui/Spinner";
-import { ARRIVAL_TYPES, arrivalsShown } from "./arrivalTypes";
+import { ARRIVAL_TYPES, ARRIVALS_ASKED, arrivalsShown } from "./arrivalTypes";
 import LatestTabs from "./LatestTabs";
 import { DEALS_HOME } from "@/features/shop/links";
 import { publicFetch, publicFetchPage } from "@/lib/publicFetch";
@@ -115,20 +115,20 @@ export async function LatestProducts() {
 
 // Les DERNIÈRES occasions ajoutées au stock, une à la fois dans un carrousel (30/11, demande de Mehdi) : la photo de l'appareil et la même
 // fiche que l'étape finale de la Boutique (prix, note, schéma, batterie, caractéristiques). On demande les arrivages en occasion (du plus
-// récent au plus ancien, un exemplaire par ligne), puis la fiche de chaque produit pour retrouver l'exemplaire exact (carouselSlides).
+// récent au plus ancien, un exemplaire par ligne, dont on garde un par modèle), puis la fiche de chaque produit pour retrouver l'exemplaire exact (carouselSlides).
 // Une marge de 4 pour les occasions sautées (épuisées entre-temps, fiche indisponible).
 const CAROUSEL_SLIDES = 6;
 
 export async function AffairShowcase() {
   const [arrivals, palette] = await Promise.all([
     publicFetchPage<ProductCard>(
-      `/products?sort=arrivages&condition=affaire&appareils=1&enstock=1&limit=${CAROUSEL_SLIDES + 4}`,
+      `/products?sort=arrivages&condition=affaire&appareils=1&enstock=1&limit=${ARRIVALS_ASKED}`,
     ),
     getPalette(),
   ]);
   const cards = arrivals?.data ?? [];
-  // Une fiche par produit, même si plusieurs de ses occasions sont dans la liste (Next ne refait pas le même appel dans un rendu).
-  const slugs = [...new Set(cards.map((card) => card.slug))];
+  // Une fiche par modèle, même si plusieurs de ses occasions sont dans la liste.
+  const slugs = [...new Set(cards.map((card) => card.slug))].slice(0, CAROUSEL_SLIDES + 4);
   const fetched = await Promise.all(
     slugs.map((slug) => publicFetch<ProductDetail>(`/products/${slug}`)),
   );
