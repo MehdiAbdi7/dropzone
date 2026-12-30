@@ -154,7 +154,7 @@ function ColorPill({ name, tint }: { name: string | undefined; tint: string | nu
   if (!name) return null;
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1 text-sm font-semibold text-ink">
-      {tint ? <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border border-black/20" style={{ background: tint }} /> : null}
+      {tint ? <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border border-ink/40" style={{ background: tint }} /> : null}
       {name}
     </span>
   );

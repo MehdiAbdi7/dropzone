@@ -79,7 +79,7 @@ export default function RefurbishedCard({
           "Couleur",
           <span key="color" className="inline-flex items-center gap-1.5">
             {swatch ? (
-              <span aria-hidden="true" className="size-3.5 rounded-full border border-black/20" style={{ background: swatch }} />
+              <span aria-hidden="true" className="size-3.5 rounded-full border border-ink/40" style={{ background: swatch }} />
             ) : null}
             {color}
           </span>,
