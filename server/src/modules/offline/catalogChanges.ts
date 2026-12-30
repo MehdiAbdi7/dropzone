@@ -11,6 +11,10 @@ export type CatalogChanges = {
   seriesIds: number[];
   // Les noms de modèles dont la recherche trouverait un des produits changés.
   queries: string[];
+  // Les modèles de ces produits : leurs couleurs montrent le stock.
+  modelIds: number[];
+  // Combien de produits ont changé depuis `since`, sans ceux relus par prudence (OVERLAP).
+  count: number;
 };
 
 // Au-delà, reprendre seulement ces pages ne gagne plus grand-chose.
@@ -25,7 +29,8 @@ export async function catalogChanges(since: number): Promise<CatalogChanges | nu
   const rows = await prisma.dataChange.findMany({
     where: { area: "catalog", id: { gt: since - OVERLAP } },
     distinct: ["productId"],
-    select: { productId: true },
+    orderBy: { id: "desc" },
+    select: { id: true, productId: true },
   });
   const ids = rows.map((row) => row.productId);
   if (ids.length > MAX_PRODUCTS || ids.includes(null)) return null;
@@ -35,6 +40,7 @@ export async function catalogChanges(since: number): Promise<CatalogChanges | nu
     select: {
       id: true,
       name: true,
+      deviceModelId: true,
       category: { select: { name: true, slug: true } },
       brand: { select: { name: true, makerName: true } },
       maker: { select: { name: true } },
@@ -62,6 +68,8 @@ export async function catalogChanges(since: number): Promise<CatalogChanges | nu
     categories: [...new Set(products.map((product) => product.category.slug))],
     series: [...new Set(series.map((one) => `${one.brand.category.slug}/${one.brand.slug}/${one.slug}`))],
     seriesIds: [...new Set(series.map((one) => one.id))],
+    modelIds: products.flatMap((product) => product.deviceModelId ?? []),
+    count: rows.filter((row) => row.id > since).length,
     queries: models.map((model) => model.name).filter((name) => texts.some((text) => searchFinds(text, name))),
   };
 }

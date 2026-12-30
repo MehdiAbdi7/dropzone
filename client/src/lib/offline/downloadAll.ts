@@ -1,67 +1,200 @@
-import { addDays, algiersDate } from "@/lib/algiersTime";
+import { algiersDate } from "@/lib/algiersTime";
 import type { Role } from "@/types/api";
-import { CATALOG_CACHE, DOWNLOADED_AT, catalogGeneration, changeCount, fetchOne, noteChange, keepOrders, keepParts, keepRepairs, readKept, warmCatalog, warmState } from "./catalog";
-import { canAccess } from "@/features/admin/access";
-import { drain, followUps, readsFor, screensFor } from "./download";
-import { ORDER_LISTS } from "./overlayOrders";
-import { PHOTO_CACHE, keepPhoto, photoUsage } from "./photos";
-import { isUntouched, parseChanges } from "./targeted";
+import { catalogGeneration, isStillSame, keepAll, keptPhotoUrls, type Progress, type Skip } from "./catalog";
+import { PART_PATHS } from "./catalogKeys";
+import { PICKER_READS, REPAIR_READS, drain, orderReads, readsFor, screensFor } from "./download";
+import { PHOTO_CACHE, keepPhoto, photoUsage, smallPhoto } from "./photos";
 import { ADMIN_CACHE } from "./serviceWorker";
-import { areaOf, keepVersions, keptVersions, readVersions, staleAreas } from "./versions";
+import { isUntouched, parseChanges, shapeOf } from "./targeted";
+import { PARTS, areaOf, markOf, notePart, partRecords, readVersions, type Part, type PartRecord } from "./versions";
 
-// « Télécharger le back-office » (10/12) : en ligne, un seul bouton garde sur le téléphone tout ce que le rôle voit, pour
-// travailler sans réseau. Trois temps : le catalogue et ses photos (la tournée de catalog.ts), les données des autres
-// écrans (download.ts), puis les écrans eux-mêmes (le service worker). Une lecture manquée n'arrête pas le reste. Une
-// photo déjà gardée n'est jamais redemandée à Cloudinary (crédits de bande passante).
-// Depuis le 13/12, seules les zones qui ont changé sur le serveur depuis le dernier téléchargement complet sont refaites
-// (versions.ts) : sans changement, une seule lecture suffit.
-export type DownloadState = {
-  status: "idle" | "running" | "done" | "partial" | "unavailable";
-  step: "catalogue" | "données" | "écrans";
-  done: number;
-  total: number;
-  failed: number;
-  // Ce que ce téléchargement a apporté de nouveau : données, photos, écrans.
-  changes: number;
+// « Télécharger le back-office » (10/12, par partie depuis le 30/12, demande de Mehdi) : en ligne, chaque partie se garde sur
+// le téléphone d'un clic, pour travailler sans réseau, et dit quand elle a du nouveau. Les parties demandées passent l'une
+// après l'autre. Une lecture manquée n'arrête pas le reste. Une photo déjà gardée n'est jamais redemandée à Cloudinary
+// (crédits de bande passante).
+export type PartState = Progress & {
+  // « unavailable » : pas de service worker (le site en développement), les pages ne se gardent pas.
+  status: "idle" | "waiting" | "running" | "partial" | "unavailable";
+  // Le dernier téléchargement complet (0 : jamais) et la place prise, en octets.
+  at: number;
+  size: number;
+  news: boolean;
+  // Ce qui a changé, quand on sait le compter : des produits, ou des photos à prendre. 0 : on ne sait pas.
+  count: number;
 };
-export const DOWNLOAD_IDLE: DownloadState = { status: "idle", step: "catalogue", done: 0, total: 0, failed: 0, changes: 0 };
-let state = DOWNLOAD_IDLE;
+export type PartStates = Record<Part, PartState>;
+
+const IDLE: PartState = { status: "idle", at: 0, size: 0, news: false, count: 0, done: 0, total: 0, bytes: 0, fresh: 0, failed: 0 };
+export const PARTS_IDLE = Object.fromEntries(PARTS.map((part) => [part, IDLE])) as PartStates;
+
+let states = PARTS_IDLE;
 const listeners = new Set<() => void>();
-const setState = (next: Partial<DownloadState>) => {
-  state = { ...state, ...next };
+const setPart = (part: Part, next: Partial<PartState>) => {
+  states = { ...states, [part]: { ...states[part], ...next } };
   listeners.forEach((listener) => listener());
 };
-export const subscribeDownload = (listener: () => void) => {
+export const subscribeParts = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
-export const downloadState = () => state;
-// L'heure du dernier téléchargement complet (0 : jamais).
-export const downloadedAt = () => Number(localStorage.getItem(DOWNLOADED_AT) ?? 0);
+export const partStates = () => states;
+export const isBusy = ({ status }: PartState) => status === "waiting" || status === "running";
 
-// La place que prend le back-office sur l'appareil, en octets : les écrans, les données et les photos.
-export async function downloadedBytes(): Promise<number> {
-  let bytes = 0;
-  for (const name of [ADMIN_CACHE, CATALOG_CACHE, PHOTO_CACHE]) bytes += (await photoUsage(await caches.open(name))).bytes;
-  return bytes;
+// Le technicien n'a ni commandes ni caisse.
+export const partsFor = (role: Role): Part[] => PARTS.filter((part) => part !== "orders" || orderReads(role).length > 0);
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "";
+// Les photos viennent de Cloudinary, pas du site : leur file ne ralentit rien d'autre.
+const PHOTO_LANES = 12;
+
+const today = () => algiersDate(new Date());
+
+// Les photos à prendre : celles que montrent les pages gardées et qui ne sont pas encore là.
+async function missingPhotos(): Promise<string[]> {
+  const wanted = [...(await keptPhotoUrls())].filter(smallPhoto);
+  const kept = new Set((await (await caches.open(PHOTO_CACHE)).keys()).map((request) => request.url));
+  return wanted.filter((url) => !kept.has(new URL(url).href));
 }
 
-// Trois tours de six (sw.js, PARALLEL) : des paquets assez petits pour que la barre avance.
-const CHUNK = 18;
-// L'heure de la dernière vérification complète du catalogue.
-const FULL_CHECK_AT = "dropzone-offline-full-check";
-const WEEK = 7 * 24 * 60 * 60 * 1000;
-// La version du site dont les écrans sont gardés : ils ne changent qu'avec elle.
-const SCREENS_BUILD = "dropzone-screens-build";
-const BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "";
+// Relit où en est chaque partie : ce qui est gardé, et ce que le serveur a de nouveau. À l'ouverture de la fenêtre, au
+// retour du réseau et après chaque téléchargement. Sans réponse du serveur, rien n'est annoncé comme nouveau.
+export async function refreshParts(role: Role): Promise<void> {
+  if (!("caches" in window)) return;
+  const records = partRecords();
+  const fresh = navigator.onLine ? await readVersions(undefined, Number(records.catalog?.mark) || undefined) : null;
+  const photos = await photoUsage(await caches.open(PHOTO_CACHE));
+  // Sans le catalogue, on ne sait pas encore lesquelles.
+  const missing = records.catalog ? (await missingPhotos()).length : 0;
+  for (const part of partsFor(role)) {
+    if (isBusy(states[part])) continue;
+    if (part === "photos") {
+      setPart(part, { at: records.photos?.at ?? 0, size: photos.bytes, news: missing > 0, count: missing });
+      continue;
+    }
+    const record = records[part];
+    const mark = markOf(part, fresh, today(), BUILD);
+    setPart(part, {
+      at: record?.at ?? 0,
+      size: record?.bytes ?? 0,
+      news: record !== undefined && navigator.onLine && mark !== null && record.mark !== mark,
+      count: part === "catalog" ? (parseChanges(fresh?.changes)?.count ?? 0) : 0,
+    });
+  }
+}
 
-// Les écrans à demander : tous après une mise à jour du site, sinon seulement ceux qui ne sont pas encore gardés (la
-// fiche d'un nouveau produit, par exemple). La clé est celle du service worker (sw.js, keyFor).
-async function missingScreens(screens: string[]): Promise<string[]> {
-  if (localStorage.getItem(SCREENS_BUILD) !== BUILD) return screens;
-  const cache = await caches.open(ADMIN_CACHE);
-  const kept = await Promise.all(screens.map((screen) => cache.match(`${location.origin}${screen}?__html`, { ignoreVary: true })));
-  return screens.filter((_screen, index) => !kept[index]);
+let queue: Promise<void> = Promise.resolve();
+
+// Met des parties en file. Les photos se lisent dans le catalogue gardé : jamais téléchargé, il passe avant elles.
+export function downloadParts(asked: Part[], role: Role): void {
+  if (!navigator.onLine || !("caches" in window)) return;
+  const wanted = new Set(asked);
+  if (wanted.has("photos") && !partRecords().catalog) wanted.add("catalog");
+  const seen = catalogGeneration();
+  for (const part of PARTS) {
+    if (!wanted.has(part) || isBusy(states[part])) continue;
+    setPart(part, { status: "waiting", done: 0, total: 0, bytes: 0, fresh: 0, failed: 0 });
+    queue = queue.then(() => run(part, role, seen));
+  }
+}
+
+async function run(part: Part, role: Role, seen: number): Promise<void> {
+  // Oublié en route (déconnexion, autre compte) : tout s'arrête, rien n'est noté comme prêt.
+  const forgotten = () => seen !== catalogGeneration();
+  if (forgotten()) return setPart(part, IDLE);
+  setPart(part, { status: "running" });
+  // L'écran reste allumé : un téléphone verrouillé coupe le téléchargement. Un refus ne change rien d'autre.
+  const lock = await navigator.wakeLock?.request("screen").catch(() => null);
+  const show = (progress: Progress) => setPart(part, progress);
+  let end: { failed: number; record: PartRecord } | null = null;
+  try {
+    end = part === "pages" ? await runPages(role, show) : part === "photos" ? await runPhotos(forgotten, show) : await runReads(part, role, show);
+  } catch (error) {
+    console.error("[hors ligne] téléchargement interrompu :", error);
+  }
+  await lock?.release().catch(() => undefined);
+  if (forgotten()) return setPart(part, IDLE);
+  if (states[part].status === "unavailable") return;
+  if (end?.failed === 0) notePart(part, end.record);
+  setPart(part, end?.failed === 0 ? { status: "idle" } : { status: "partial", failed: end?.failed ?? 1 });
+  await refreshParts(role).catch((error) => console.warn("[hors ligne] état inconnu :", error));
+}
+
+// Le catalogue, les commandes, les réparations et les autres données.
+async function runReads(part: "catalog" | "orders" | "repairs" | "data", role: Role, show: (progress: Progress) => void) {
+  // Demande au navigateur de ne pas effacer ce qui est gardé quand la place manque.
+  navigator.storage?.persist?.().catch(() => false);
+  const before = partRecords()[part];
+  const now = Date.now();
+  // Le numéro du serveur AVANT la tournée : un changement pendant la tournée sera revu au prochain téléchargement.
+  const fresh = await readVersions(undefined, part === "catalog" ? Number(before?.mark) || undefined : undefined);
+  // Les seules pages du catalogue à reprendre, si le serveur sait les désigner. Une fois par semaine, tout est revérifié.
+  const changes = part === "catalog" && before && now - before.fullAt < WEEK ? parseChanges(fresh?.changes) : null;
+  const others = readsFor(role, today()).filter((url) => areaOf(url) === part);
+  const first = { catalog: [...PICKER_READS, ...others], orders: orderReads(role), repairs: [...PART_PATHS, ...REPAIR_READS, ...others], data: others }[part];
+  const progress = await keepAll(first, role, show, changes ? untouched(changes, before?.build === BUILD) : undefined);
+  const record = { at: now, mark: markOf(part, fresh, today(), BUILD) ?? "", bytes: progress.bytes, build: BUILD, fullAt: changes ? before!.fullAt : now };
+  return { failed: progress.failed, record };
+}
+
+// Ce qui n'a pas changé d'après le serveur. Après une mise à jour du site (`sameBuild` faux), la même fiche peut avoir une
+// information de plus sans qu'aucun produit n'ait bougé : une page de chaque sorte est comparée, et si elle diffère, toute
+// la sorte est reprise. Avant le 30/12, chaque mise à jour faisait tout reprendre.
+function untouched(changes: NonNullable<ReturnType<typeof parseChanges>>, sameBuild: boolean): Skip {
+  const probes = new Map<string, Promise<boolean>>();
+  return (url) => {
+    if (!isUntouched(url, changes)) return false;
+    if (sameBuild) return true;
+    const shape = shapeOf(url);
+    if (!probes.has(shape)) probes.set(shape, isStillSame(url));
+    return probes.get(shape)!;
+  };
+}
+
+async function runPhotos(forgotten: () => boolean, show: (progress: Progress) => void) {
+  // Les photos d'avant le 30/12, gardées avec le vide autour : reprises recadrées.
+  await caches.delete("dropzone-photos-v1");
+  const store = await caches.open(PHOTO_CACHE);
+  const wanted = new Set(await missingPhotos());
+  const progress = { done: 0, total: wanted.size, bytes: 0, fresh: 0, failed: 0 };
+  await drain(wanted, PHOTO_LANES, async (url) => {
+    if (forgotten()) return;
+    try {
+      // En deux temps : `total += await …` relit l'ancien total, et douze photos à la fois s'écrasaient.
+      const size = await keepPhoto(store, url, () => !forgotten());
+      progress.bytes += size;
+    } catch (error) {
+      progress.failed++;
+      console.warn("[hors ligne] photo non gardée :", error);
+    }
+    progress.done++;
+    progress.fresh = progress.bytes;
+    show({ ...progress });
+  });
+  return { failed: progress.failed, record: { at: Date.now(), mark: "", bytes: 0, build: BUILD, fullAt: 0 } };
+}
+
+// Des paquets de la taille d'un tour du service worker (sw.js, PARALLEL), pour que la barre avance.
+const CHUNK = 6;
+
+async function runPages(role: Role, show: (progress: Progress) => void) {
+  const worker = "serviceWorker" in navigator ? (await navigator.serviceWorker.getRegistration())?.active : undefined;
+  if (!worker) {
+    setPart("pages", { status: "unavailable" });
+    return null;
+  }
+  const size = async () => (await photoUsage(await caches.open(ADMIN_CACHE))).bytes;
+  const before = await size();
+  const screens = screensFor(role);
+  const progress = { done: 0, total: screens.length, bytes: 0, fresh: 0, failed: 0 };
+  for (let start = 0; start < screens.length; start += CHUNK) {
+    const chunk = screens.slice(start, start + CHUNK);
+    progress.failed += await askScreens(worker, chunk);
+    progress.done += chunk.length;
+    progress.fresh = progress.bytes = Math.max(0, (await size()) - before);
+    show({ ...progress });
+  }
+  return { failed: progress.failed, record: { at: Date.now(), mark: BUILD, bytes: await size(), build: BUILD, fullAt: 0 } };
 }
 
 // Un paquet d'écrans confié au service worker. Sans réponse en une minute (service worker arrêté), il compte comme manqué.
@@ -75,88 +208,4 @@ function askScreens(worker: ServiceWorker, screens: string[]): Promise<number> {
     };
     worker.postMessage({ type: "download-screens", screens }, [channel.port2]);
   });
-}
-
-// Les fiches des commandes en cours : le tableau de bord et les alertes y mènent.
-async function orderScreens(): Promise<string[]> {
-  const list = (await readKept(ORDER_LISTS[0])) as { data: { id: number; status: string }[] } | null;
-  const open = (list?.data ?? []).filter((order) => ["pending", "confirmed", "shipped", "delivered", "reserved"].includes(order.status));
-  return open.map((order) => `/admin/commandes/${order.id}`);
-}
-
-export async function downloadBackOffice(role: Role): Promise<void> {
-  if (state.status === "running" || !navigator.onLine) return;
-  const worker = "serviceWorker" in navigator ? (await navigator.serviceWorker.getRegistration())?.active : undefined;
-  if (!worker || !("caches" in window)) return setState({ ...DOWNLOAD_IDLE, status: "unavailable" });
-  const seen = catalogGeneration();
-  const before = changeCount();
-  // Oublié en route (déconnexion, autre compte) : tout s'arrête, rien n'est noté comme prêt.
-  const forgotten = () => seen !== catalogGeneration();
-  setState({ ...DOWNLOAD_IDLE, status: "running" });
-  let failed = 0;
-  // Les numéros du serveur AVANT la tournée : un changement pendant la tournée sera revu au prochain téléchargement.
-  // Une nouvelle version du site peut demander des données qu'on n'avait pas (30/12) : tout est revu, sans reprendre ce qui est
-  // identique (ETag).
-  const kept = localStorage.getItem(SCREENS_BUILD) === BUILD ? keptVersions() : null;
-  const fresh = await readVersions(undefined, kept?.catalog);
-  const stale = staleAreas(kept, fresh);
-  // Les seules pages à reprendre, si le serveur sait les désigner. Une fois par semaine, tout est revérifié quand même.
-  const checkedLately = Date.now() - Number(localStorage.getItem(FULL_CHECK_AT) ?? 0) < WEEK;
-  const changes = kept && checkedLately ? parseChanges(fresh?.changes) : null;
-  const skip = changes ? (url: string) => isUntouched(url, changes) : undefined;
-  try {
-    // Le technicien n'a que les modèles et leurs couleurs, pour « Chercher dans le catalogue » (30/12) : ni appareils ni prix.
-    if (stale.has("catalog")) {
-      await warmCatalog(skip, canAccess(role, "/admin/produits"));
-      if (warmState().status === "partial") failed += warmState().failed;
-    }
-    if (stale.has("repairs")) failed += (await keepParts()) + (await keepRepairs());
-    if (stale.has("orders")) failed += await keepOrders(role);
-
-    const reads = new Set(readsFor(role, algiersDate(new Date())).filter((read) => stale.has(areaOf(read))));
-    const screens = new Set(screensFor(role));
-    const photos = await caches.open(PHOTO_CACHE);
-    let done = 0;
-    // Les ventes d'aujourd'hui et des deux jours d'avant s'ouvriront sans réseau.
-    const since = addDays(algiersDate(new Date()), -2);
-    await drain(reads, 3, async (url) => {
-      if (forgotten()) return;
-      try {
-        const found = followUps(url, await fetchOne(url, seen, skip), since, role);
-        found.reads.filter((read) => stale.has(areaOf(read))).forEach((read) => reads.add(read));
-        found.screens.forEach((screen) => screens.add(screen));
-        for (const photo of found.photos) {
-          await keepPhoto(photos, photo, () => !forgotten())
-            .then((result) => (result === "kept" ? noteChange() : undefined))
-            .catch((error) => console.warn("[hors ligne] photo non gardée :", error));
-        }
-      } catch (error) {
-        failed++;
-        console.warn("[hors ligne] non téléchargé :", error);
-      }
-      setState({ step: "données", done: ++done, total: reads.size, failed });
-    });
-
-    for (const screen of await orderScreens()) screens.add(screen);
-    const wanted = await missingScreens([...screens]);
-    setState({ step: "écrans", done: 0, total: wanted.length });
-    for (let start = 0; start < wanted.length && !forgotten(); start += CHUNK) {
-      const chunk = wanted.slice(start, start + CHUNK);
-      const missed = await askScreens(worker, chunk);
-      failed += missed;
-      if (missed < chunk.length) noteChange();
-      setState({ done: Math.min(start + CHUNK, wanted.length), failed });
-    }
-  } catch (error) {
-    console.error("[hors ligne] téléchargement interrompu :", error);
-    failed++;
-  }
-  if (forgotten()) return setState(DOWNLOAD_IDLE);
-  if (failed === 0) {
-    localStorage.setItem(DOWNLOADED_AT, String(Date.now()));
-    localStorage.setItem(SCREENS_BUILD, BUILD);
-    if (fresh) keepVersions(fresh);
-    if (stale.has("catalog") && !changes) localStorage.setItem(FULL_CHECK_AT, String(Date.now()));
-  }
-  setState({ status: failed === 0 ? "done" : "partial", failed, changes: changeCount() - before });
 }

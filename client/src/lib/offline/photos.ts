@@ -19,22 +19,21 @@ export function smallPhoto(url: string): string | null {
 export type PhotoStore = Pick<Cache, "match" | "put" | "keys">;
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
-// `stillValid` : faux si le catalogue a été oublié (déconnexion, autre compte) pendant le téléchargement.
+// Garde une photo et rend son poids (0 : rien à télécharger). `stillValid` : faux si le catalogue a été oublié (déconnexion, autre compte) pendant le téléchargement.
 export async function keepPhoto(
   store: PhotoStore,
   url: string,
   stillValid: () => boolean,
   fetcher: Fetcher = fetch,
-): Promise<"kept" | "already" | "ignored"> {
+): Promise<number> {
   const small = smallPhoto(url);
-  if (!small) return "ignored";
-  if (await store.match(url)) return "already";
+  if (!small || (await store.match(url))) return 0;
   // « cors » et sans cookies : Cloudinary l'autorise. Une réponse opaque (« no-cors ») compterait pour des Mo dans le quota.
   const response = await fetcher(small, { mode: "cors", credentials: "omit" });
   if (!response.ok) throw new Error(`${small} : ${response.status}`);
-  if (!stillValid()) return "ignored";
-  await store.put(url, response);
-  return "kept";
+  if (!stillValid()) return 0;
+  await store.put(url, response.clone());
+  return (await response.blob()).size;
 }
 
 export type PhotoUsage = { count: number; bytes: number };

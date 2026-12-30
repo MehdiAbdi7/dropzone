@@ -60,6 +60,19 @@ describe("les écrans gardés pour le hors ligne", () => {
     expect(worker.screens()).toEqual(before);
   });
 
+  it("ouvre n'importe quelle fiche sans réseau avec le seul écran téléchargé", async () => {
+    let online = true;
+    const worker = loadWorker(async (path) => {
+      if (!online) throw new Error("réseau");
+      return new Response(`<html>${path}</html>`);
+    });
+    await worker.send("message", { data: { type: "download-screens", screens: ["/admin/produits/999999999"] }, ports: [{ postMessage: () => {} }] });
+    online = false;
+    const open = async (path: string) => (await worker.answer({ method: "GET", mode: "navigate", url: `${ORIGIN}${path}`, headers: new Headers() })!).text();
+    expect(await open("/admin/produits/57")).toBe("<html>/admin/produits/57</html>");
+    expect(await open("/admin/produits/nouveau")).not.toContain("999999999");
+  });
+
   it("garde les écrans demandés par « Télécharger le back-office » et répond combien ont échoué", async () => {
     const worker = loadWorker();
     const replies: unknown[] = [];

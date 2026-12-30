@@ -18,7 +18,7 @@ export function keepScreens(role: Role): void {
 }
 
 // Le nom du cache de public/sw.js.
-export const ADMIN_CACHE = "dropzone-admin-v6";
+export const ADMIN_CACHE = "dropzone-admin-v7";
 
 // À la déconnexion ou au changement de compte : les pages et le catalogue gardés pour le hors ligne sont oubliés (un
 // téléphone prêté n'en garde rien).

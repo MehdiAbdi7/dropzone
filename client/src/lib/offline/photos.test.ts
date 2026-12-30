@@ -31,7 +31,7 @@ describe("keepPhoto", () => {
   it("range la version réduite sous l'adresse de la photo d'origine", async () => {
     const { store, entries } = fakeStore();
     const fetcher = answer();
-    expect(await keepPhoto(store, PHOTO, always, fetcher)).toBe("kept");
+    expect(await keepPhoto(store, PHOTO, always, fetcher)).toBe(5);
     expect([...entries.keys()]).toEqual([PHOTO]);
     // « cors » : une réponse opaque compterait pour plusieurs Mo dans le quota.
     expect(fetcher).toHaveBeenCalledWith(smallPhoto(PHOTO), { mode: "cors", credentials: "omit" });
@@ -41,7 +41,7 @@ describe("keepPhoto", () => {
     const { store } = fakeStore();
     await keepPhoto(store, PHOTO, always, answer());
     const fetcher = answer();
-    expect(await keepPhoto(store, PHOTO, always, fetcher)).toBe("already");
+    expect(await keepPhoto(store, PHOTO, always, fetcher)).toBe(0);
     expect(fetcher).not.toHaveBeenCalled();
   });
 
@@ -52,7 +52,7 @@ describe("keepPhoto", () => {
       valid = false;
       return new Response("image");
     };
-    expect(await keepPhoto(store, PHOTO, () => valid, fetcher)).toBe("ignored");
+    expect(await keepPhoto(store, PHOTO, () => valid, fetcher)).toBe(0);
     expect(entries.size).toBe(0);
   });
 

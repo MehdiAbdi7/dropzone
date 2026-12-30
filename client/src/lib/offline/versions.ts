@@ -1,14 +1,22 @@
-// « Chercher les nouveautés » sans tout revérifier (13/12). Le serveur donne, pour chaque zone de données, un numéro qui
-// change à chaque écriture dans la base (GET /admin/offline/versions). Le téléphone garde les numéros de son dernier
-// téléchargement COMPLET et ne refait que les zones dont le numéro a changé. Sans numéro gardé, ou si le serveur ne répond
-// pas aux versions (ancienne version de l'API), tout est refait : le défaut est toujours le téléchargement complet.
+// « Télécharger le back-office » sans tout revérifier (13/12, par partie depuis le 30/12). Le serveur donne, pour chaque zone
+// de données, un numéro qui change à chaque écriture dans la base (GET /admin/offline/versions). Chaque partie téléchargée
+// garde le numéro de son dernier téléchargement complet : différent de celui du serveur, elle a du nouveau.
 
 export const AREAS = ["catalog", "orders", "repairs", "data"] as const;
 export type Area = (typeof AREAS)[number];
 // `changes` : ce qui a changé dans le catalogue depuis le numéro envoyé (targeted.ts). Jamais gardé sur le téléphone.
 export type Versions = Record<Area, number> & { changes?: unknown };
 
-export const VERSIONS_KEY = "dropzone-offline-versions";
+// Les parties de la fenêtre, dans l'ordre où elles se téléchargent : les photos en dernier, les autres disent lesquelles.
+export const PARTS = ["pages", "catalog", "orders", "repairs", "data", "photos"] as const;
+export type Part = (typeof PARTS)[number];
+
+// Ce qu'on note d'une partie téléchargée en entier. `mark` : son numéro (voir `markOf`). `build` : la version du site.
+// `fullAt` : la dernière fois que le catalogue a été revérifié page par page.
+export type PartRecord = { at: number; mark: string; bytes: number; build: string; fullAt: number };
+export type PartRecords = Partial<Record<Part, PartRecord>>;
+
+const PARTS_KEY = "dropzone-offline-parts";
 
 // La zone d'une lecture des « autres écrans » (download.ts) : le catalogue et ses fiches, les pièces de l'atelier, ou le
 // reste (tableau de bord, clients, dépenses, historique, réglages, comptes…).
@@ -19,10 +27,12 @@ export function areaOf(url: string): Area {
   return "data";
 }
 
-// Les zones à refaire : toutes sans numéros gardés ou sans réponse du serveur, sinon celles dont le numéro a bougé.
-export function staleAreas(kept: Versions | null, fresh: Versions | null): Set<Area> {
-  if (!kept || !fresh) return new Set(AREAS);
-  return new Set(AREAS.filter((area) => kept[area] !== fresh[area]));
+// Le numéro d'une partie aujourd'hui. Les pages ne changent qu'avec le site. Les commandes et les chiffres suivent aussi le
+// jour : « aujourd'hui » n'est plus la même période le lendemain, même sans vente. `null` : le serveur n'a pas répondu.
+export function markOf(part: Exclude<Part, "photos">, fresh: Versions | null, today: string, build: string): string | null {
+  if (part === "pages") return build;
+  if (!fresh) return null;
+  return part === "orders" || part === "data" ? `${fresh[part]} ${today}` : String(fresh[part]);
 }
 
 export function parseVersions(value: unknown): Versions | null {
@@ -31,19 +41,17 @@ export function parseVersions(value: unknown): Versions | null {
   return AREAS.every((area) => Number.isInteger(record[area])) ? (record as Versions) : null;
 }
 
-export function keptVersions(): Versions | null {
+export function partRecords(): PartRecords {
   try {
-    return parseVersions(JSON.parse(localStorage.getItem(VERSIONS_KEY) ?? "null"));
+    return (JSON.parse(localStorage.getItem(PARTS_KEY) ?? "null") as PartRecords | null) ?? {};
   } catch {
-    return null;
+    return {};
   }
 }
+export const notePart = (part: Part, record: PartRecord) => localStorage.setItem(PARTS_KEY, JSON.stringify({ ...partRecords(), [part]: record }));
+export const forgetParts = () => localStorage.removeItem(PARTS_KEY);
 
-export const keepVersions = (versions: Versions) =>
-  localStorage.setItem(VERSIONS_KEY, JSON.stringify(Object.fromEntries(AREAS.map((area) => [area, versions[area]]))));
-export const forgetVersions = () => localStorage.removeItem(VERSIONS_KEY);
-
-// Les numéros du serveur, ou null s'il ne répond pas : on retombe alors sur le téléchargement complet.
+// Les numéros du serveur, ou null s'il ne répond pas : tout est alors redemandé.
 export async function readVersions(fetcher: typeof fetch = fetch, since?: number): Promise<Versions | null> {
   try {
     const response = await fetcher(`/api/admin/offline/versions${since ? `?since=${since}` : ""}`, { credentials: "include" });

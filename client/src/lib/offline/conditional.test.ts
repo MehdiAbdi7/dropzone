@@ -8,6 +8,8 @@ describe("askIfChanged", () => {
     let sent: string | null = null;
     const result = await askIfChanged("/api/x", kept(), async (_url, init) => {
       sent = new Headers(init.headers).get("If-None-Match");
+      // Sans cela, le navigateur ajoute « no-cache » et le serveur renvoie tout.
+      expect(new Headers(init.headers).get("Cache-Control")).toBe("max-age=0");
       return new Response(null, { status: 304 });
     });
     expect(sent).toBe('W/"1"');
