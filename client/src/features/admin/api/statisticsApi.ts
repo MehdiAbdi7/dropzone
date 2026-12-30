@@ -25,7 +25,8 @@ type Unfinished = { pending: number; cancelled: number; lost: number };
 
 export type Statistics = {
   lines: StatLine[];
-  delivery: Unfinished;
+  // Les livraisons, étape par étape.
+  delivery: Unfinished & { toConfirm: number; preparing: number; shipped: number; delivered: number };
   pickup: Unfinished;
   repairsReceived: number;
   tradeIns: { count: number; total: number };

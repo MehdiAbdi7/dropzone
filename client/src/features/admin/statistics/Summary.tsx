@@ -13,7 +13,7 @@ import { formatPrice } from "@/lib/format";
 import type { PaymentMethod } from "@/types/api";
 import BestSellers from "./BestSellers";
 import SalesChart from "./SalesChart";
-import { hourly, soldBetween, trend } from "./statisticsView";
+import { hourly, onlineRows, soldBetween, trend, type OnlineRow } from "./statisticsView";
 
 type Totals = History["totals"];
 
@@ -259,36 +259,7 @@ function WhereSold({ channels, current, onChannel }: { channels: History["channe
   );
 }
 
-type OnlineRow = { name: string; parts: { label: string; value: number; tone: string }[] };
-
-// Les livraisons et les réservations de la période, en phrases courtes : « 4 livrées · 2 en route · 1 retour ».
-function onlineRows(history: History, statistics: Statistics): OnlineRow[] {
-  const rows: OnlineRow[] = [
-    {
-      name: "Livraisons",
-      parts: [
-        { label: "livrée", value: history.channels.delivery.salesCount, tone: "var(--ok)" },
-        { label: "en route", value: statistics.delivery.pending, tone: "var(--chart-2)" },
-        { label: "retour", value: statistics.delivery.lost, tone: "var(--red)" },
-        { label: "annulée", value: statistics.delivery.cancelled, tone: "var(--ink-muted)" },
-      ],
-    },
-    {
-      name: "Réservations",
-      parts: [
-        { label: "récupérée", value: history.channels.pickup.salesCount, tone: "var(--ok)" },
-        { label: "en attente", value: statistics.pickup.pending, tone: "var(--chart-2)" },
-        { label: "expirée", value: statistics.pickup.lost, tone: "var(--red)" },
-        { label: "annulée", value: statistics.pickup.cancelled, tone: "var(--ink-muted)" },
-      ],
-    },
-  ];
-  return rows.filter((row) => row.parts.some((part) => part.value > 0));
-}
-
 function OnlineOrders({ rows }: { rows: OnlineRow[] }) {
-  // « en route » et « en attente » ne prennent pas de « s ».
-  const word = (label: string, value: number) => (value > 1 && !label.startsWith("en ") ? `${label}s` : label);
   return (
     <section aria-labelledby="online" className="card min-w-0 space-y-3 p-4 sm:p-5">
       <h2 id="online" className="text-base">
@@ -304,7 +275,7 @@ function OnlineOrders({ rows }: { rows: OnlineRow[] }) {
                 .map((part) => (
                   <li key={part.label} className="flex items-center gap-1.5">
                     <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: part.tone }} />
-                    <span className="font-extrabold tabular-nums">{part.value}</span> {word(part.label, part.value)}
+                    <span className="font-extrabold tabular-nums">{part.value}</span> {part.label}
                   </li>
                 ))}
             </ul>

@@ -92,10 +92,19 @@ describe("GET /admin/statistics", () => {
     await makeOrder("delivery", "cancelled", "2026-10-05", [{ name: "D", unitPrice: 1 }]);
 
     const res = await statistics();
-    expect(res.body.data.delivery).toEqual({ pending: 1, cancelled: 1, lost: 0 });
+    expect(res.body.data.delivery).toEqual({ pending: 1, cancelled: 1, lost: 0, toConfirm: 1, preparing: 0, shipped: 0, delivered: 0 });
     expect(res.body.data.pickup).toEqual({ pending: 0, cancelled: 0, lost: 1 });
     expect(res.body.data.repairsReceived).toBe(0);
     expect(res.body.data.tradeIns).toEqual({ count: 0, total: 0 });
+  });
+
+  it("range chaque livraison à son étape", async () => {
+    for (const [status, times] of [["pending", 1], ["confirmed", 2], ["shipped", 3], ["delivered", 4], ["collected", 1]] as const) {
+      for (let i = 0; i < times; i += 1) await makeOrder("delivery", status, "2026-11-05", [{ name: "A", unitPrice: 1 }]);
+    }
+
+    const res = await statistics();
+    expect(res.body.data.delivery).toEqual({ pending: 10, cancelled: 0, lost: 0, toConfirm: 1, preparing: 2, shipped: 3, delivered: 4 });
   });
 
   it("sépare les variantes et suit l'onglet de canal", async () => {

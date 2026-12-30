@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { History } from "@/features/admin/api/historyApi";
 import type { StatLine } from "@/features/admin/api/statisticsApi";
-import { bestPoint, choicesAt, hourly, inPath, rankLevel, rankLines, trend } from "./statisticsView";
+import { bestPoint, choicesAt, hourly, inPath, onlineRows, rankLevel, rankLines, trend } from "./statisticsView";
 
 const line = (over: Partial<StatLine>): StatLine => ({
   category: "Smartphones",
@@ -119,5 +120,24 @@ describe("le chemin du classement (16/12)", () => {
     expect(choicesAt(lines, { category: "Smartphones" }, "brand", "refurbished")).toEqual(["Apple"]);
     // Changer la catégorie ne garde pas une marque d'une autre catégorie dans les choix.
     expect(choicesAt(lines, { category: "Ordinateurs portables", brand: "Apple" }, "brand")).toEqual(["HP"]);
+  });
+});
+
+describe("onlineRows", () => {
+  const none = { pending: 0, cancelled: 0, lost: 0 };
+  const steps = { ...none, toConfirm: 0, preparing: 0, shipped: 0, delivered: 0 };
+  const channels = (delivery: number) => ({ delivery: { salesCount: delivery }, pickup: { salesCount: 0 } }) as unknown as History["channels"];
+  const words = (rows: ReturnType<typeof onlineRows>) => rows.map(({ name, parts }) => [name, ...parts.filter(({ value }) => value > 0).map(({ label, value }) => `${value} ${label}`)]);
+
+  it("dit « à confirmer » pour une commande que personne n'a encore appelée", () => {
+    expect(words(onlineRows({ channels: channels(0) }, { delivery: { ...steps, pending: 1, toConfirm: 1 }, pickup: none }))).toEqual([["Livraisons", "1 à confirmer"]]);
+  });
+
+  it("range chaque livraison à son étape, dans l'ordre du circuit", () => {
+    const delivery = { pending: 7, toConfirm: 1, preparing: 1, shipped: 2, delivered: 3, lost: 1, cancelled: 2 };
+    expect(words(onlineRows({ channels: channels(4) }, { delivery, pickup: { ...none, pending: 1 } }))).toEqual([
+      ["Livraisons", "1 à confirmer", "1 en préparation", "2 expédiées", "3 livrées, argent à encaisser", "4 encaissées", "1 retournée", "2 annulées"],
+      ["Réservations", "1 en attente"],
+    ]);
   });
 });
