@@ -14,7 +14,7 @@ import ProductFacts from "./ProductFacts";
 import { ProductJourney } from "./ProductJourney";
 import RefurbishedCard from "./RefurbishedCard";
 import { modelSpecs } from "./specRows";
-import Spray from "./Spray";
+import Spray, { tinted } from "./Spray";
 import UnitPicker from "./UnitPicker";
 import { useBudget } from "./useBudget";
 import { useSwipe } from "./useSwipe";
@@ -79,6 +79,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
             <div className="viewer-photo">
               <div
                 className="viewer-frame"
+                {...tinted(swatch)}
                 tabIndex={0}
                 role="group"
                 aria-roledescription="carrousel"
@@ -86,7 +87,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 onKeyDown={onKey}
                 onPointerDown={startSwipe}
               >
-                <Spray tint={swatch} />
+                <Spray />
                 <Stand />
                 {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
                 <div key={`${condition}-${current?.reference ?? ""}`} className="viewer-layer viewer-slide" data-front="">

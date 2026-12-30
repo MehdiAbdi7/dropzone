@@ -61,7 +61,7 @@ let counts: Counts | null = null;
 const PHOTO_BYTES = 28_500;
 const ESTIMATES: Record<Exclude<Part, "photos">, (now: Counts) => number> = {
   // Les écrans ne dépendent que du site.
-  pages: () => 4_600_000,
+  pages: () => 4_900_000,
   catalog: ({ products }) => products * 8_600,
   orders: ({ openOrders }) => 2_000 + openOrders * 2_000,
   repairs: ({ repairs }) => 27_000 + repairs * 1_100,

@@ -1,6 +1,7 @@
 // Les lignes des listes de filtres de la Boutique (capsule, 25/11), sans React : ce que le bouton
 // « Type », « Marque » montre quand on l'ouvre. Séparé du composant pour être testé seul : les
 // libellés, les nombres et l'ordre se vérifient sans afficher de page.
+import { findLibraryLogo } from "@/config/brandLogos";
 import type { BrandSeries } from "@/types/api";
 
 // `value` est ce que la page met dans l'adresse ; `null` veut dire « Tous » ou « Toutes » (le
@@ -29,7 +30,7 @@ export function deviceBrandOptions(groups: BrandSeries[], othersCount: number): 
     value: group.brand.slug,
     label: group.brand.name,
     detail: plural(group.series.length, "série"),
-    logoUrl: group.brand.logoUrl,
+    logoUrl: group.brand.logoUrl ?? findLibraryLogo(group.brand.name),
   }));
   if (othersCount === 0) {
     return brands;

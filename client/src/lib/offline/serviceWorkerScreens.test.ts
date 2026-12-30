@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { stagePhoto } from "@/features/home/stageLayout";
 
 // Le service worker (public/sw.js) exécuté avec un faux navigateur : on lui envoie ses événements et on regarde ce qu'il
 // garde.
@@ -37,7 +38,7 @@ function loadWorker(fetch: (path: string) => Promise<Response> = async () => new
     listeners.fetch?.({ waitUntil, respondWith: (one: Promise<Response>) => (reply = one), request });
     return reply;
   };
-  return { send, screens, answer };
+  return { send, screens, answer, kept };
 }
 
 describe("les écrans gardés pour le hors ligne", () => {
@@ -45,6 +46,29 @@ describe("les écrans gardés pour le hors ligne", () => {
     const worker = loadWorker();
     await worker.send("message", { data: { type: "keep-screens", screens: ["/admin/reparations"] } });
     expect(worker.screens()).toEqual(["/hors-ligne?__html", "/admin/reparations?__html"]);
+  });
+
+  // Un logo jamais vu en ligne restait vide sans réseau (30/12). Un fichier ajouté à public/ doit être gardé, ou écarté ici.
+  it("garde d'avance toutes les images du site que le back-office peut montrer", async () => {
+    const worker = loadWorker();
+    await worker.send("install", {});
+    const files = readdirSync(new URL("../../../public", import.meta.url), { recursive: true, encoding: "utf8" }).map((file) => `/${file.replaceAll("\\", "/")}`);
+    // Le curseur et les fonds de la boutique, les icônes que seul le téléphone lit à l'installation.
+    const aside = ["/cursor.png", "/cursor-click.png", "/fond-clair.webp", "/fond-sombre.webp", "/icons/apple-touch-icon.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"];
+    const wanted = files.filter((file) => /\.(svg|png|jpe?g|webp)$/.test(file) && !aside.includes(file));
+    expect(wanted.length).toBeGreaterThan(50);
+    expect(wanted.filter((file) => !worker.kept.has(ORIGIN + file))).toEqual([]);
+  });
+
+  it("une photo sans réseau : la copie téléchargée, même demandée retouchée ; jamais gardée, l'échec reste un échec", async () => {
+    const worker = loadWorker(async () => {
+      throw new Error("réseau");
+    });
+    const url = "https://res.cloudinary.com/demo/image/upload/v17/dropzone/stage/a_b.webp";
+    worker.kept.set(url, new Response("la photo"));
+    const ask = (one: string) => worker.answer({ method: "GET", mode: "no-cors", destination: "image", url: one, headers: new Headers() })!;
+    for (const one of [url, stagePhoto(url), stagePhoto(url, true)]) expect(await (await ask(one)).text(), one).toBe("la photo");
+    await expect(ask(url.replace("a_b", "autre"))).rejects.toThrow("réseau");
   });
 
   // Next taille sa réponse de navigation pour la page d'où l'on vient (et pour la fiche ouverte) : rejouée ailleurs, le

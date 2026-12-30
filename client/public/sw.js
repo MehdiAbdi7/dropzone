@@ -3,7 +3,8 @@
 //  - les fichiers du site (/_next/static/…, qui ne changent jamais pour une même adresse) ;
 //  - les écrans du back-office : la dernière version vue ou téléchargée, utilisée seulement si le réseau échoue. Les
 //    écrans seuls, sans données : celles-ci sont gardées par la page ;
-//  - les images et polices publiques (logo, icônes) : la copie gardée, rafraîchie quand le réseau répond ;
+//  - les images et polices publiques (logos, icônes) : la copie gardée, rafraîchie quand le réseau répond ;
+//  - les photos : au réseau, et sans lui la copie que la page a téléchargée ;
 //  - la page de secours /hors-ligne, pour un écran du back-office jamais gardé.
 // Dès l'ouverture du back-office, la page demande de garder les écrans de travail du rôle connecté (30/12 : avant, les mêmes
 // pour tous) : un téléphone qui vient de s'installer peut déjà ouvrir la vente sans réseau. « Télécharger le back-office » (lib/offline/downloadAll.ts) demande les autres.
@@ -16,8 +17,19 @@ const OFFLINE_PAGE = "/hors-ligne";
 // Le nombre d'écrans demandés en même temps : ce qu'un navigateur ouvre d'habitude vers un même site.
 const PARALLEL = 6;
 // Les fichiers publics du site (logo, icônes, images, polices) : gardés pour que le back-office garde son visage sans réseau.
-// Ils ne montrent aucune donnée de client. Pré-chargés : le logo de la barre du haut.
-const PUBLIC_FILES = ["/logo-dropzone.svg", "/icons/icon-192.png"];
+// Ils ne montrent aucune donnée de client. Tous gardés d'avance (30/12, environ 300 Ko) : les logos des marques jamais vues en
+// ligne restaient vides sans réseau. Un test compare cette liste au dossier public/.
+const PUBLIC_FILES = [
+  ..."acer anker apple asus beats bose dell dji fitbit garmin gigabyte google honor hp huawei jbl lenovo microsoft motorola msi nokia oneplus oppo razer redmi samsung sony toshiba vivo xiaomi".split(" ").map((brand) => `/brands/${brand}.svg`),
+  ..."cable camera case charger earbuds laptop phone screen-protector speaker tablet watch".split(" ").map((drawing) => `/products/${drawing}.svg`),
+  ..."glass.webp neon-card-light.svg neon-card.svg neon-corner-left-flip-light.svg neon-corner-left-flip.svg neon-corner-left-light.svg neon-corner-left.svg neon-corner-right-flip-light.svg neon-corner-right-flip.svg neon-corner-right-light.svg neon-corner-right.svg neon-wall-light.webp neon-wall.webp plinth-light.svg spray.webp".split(" ").map((file) => `/${file}`),
+  "/logo-dropzone.svg",
+  "/logo-dropzone-excel.png",
+  "/icons/icon-192.png",
+  "/paiement/baridimob.jpg",
+];
+// Les photos gardées par la page (lib/offline/photos.ts), sous leur adresse d'origine.
+const PHOTO_CACHE = "dropzone-photos-v2";
 const isPublicFile = (url) => /\.(?:svg|png|jpe?g|webp|avif|ico|woff2?)$/i.test(url.pathname) || url.pathname.startsWith("/_next/image");
 
 // Un écran est gardé sous son chemin seul : la page entière. Les données que Next demande quand on change d'écran sans
@@ -67,6 +79,8 @@ async function precache(screens) {
   const cache = await caches.open(CACHE);
   await Promise.all(
     PUBLIC_FILES.map(async (file) => {
+      // Déjà là : rafraîchi quand il s'affiche (staleWhileRevalidate).
+      if (await cache.match(file)) return;
       const response = await fetch(file).catch(() => null);
       if (response && response.ok) await cache.put(file, response);
     }),
@@ -216,10 +230,27 @@ async function staleWhileRevalidate(request) {
   return fresh;
 }
 
+// Une photo Cloudinary sans réseau : la copie téléchargée, quel que soit l'écran (30/12 : chaque écran devait y penser, et
+// plusieurs l'oubliaient). L'écran la demande souvent retouchée (« e_trim/e_unsharp_mask:200/ ») : on retire ces mots.
+async function photoOrKept(request) {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    const original = request.url.replace(/(\/image\/upload\/)(?:[a-z]{1,2}_[^/]*\/)+/, "$1");
+    const kept = await (await caches.open(PHOTO_CACHE)).match(original, { ignoreVary: true });
+    if (kept) return kept;
+    throw error;
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+  if (url.hostname === "res.cloudinary.com" && request.destination === "image") {
+    event.respondWith(photoOrKept(request));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
   // Les navigations et préchargements de Next (en-tête RSC) : au réseau, jamais gardés (voir keyFor).
   if (request.headers.get("RSC")) {

@@ -2,6 +2,7 @@
 // passante Cloudinary coûte des crédits : on garde une version réduite, et une photo déjà gardée n'est jamais redemandée.
 // La clé est l'adresse de la photo telle que l'écran la connaît (celle de la base) : elle change quand la photo change, et
 // l'affichage retrouve la copie sans savoir quelle version réduite a été téléchargée.
+// Le nom est répété dans public/sw.js, qui sert ces copies sans réseau.
 export const PHOTO_CACHE = "dropzone-photos-v2";
 
 const CLOUDINARY = "https://res.cloudinary.com/";

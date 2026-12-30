@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { InstagramIcon } from "@/components/ui/icons";
 import { Stand } from "@/components/ui/StandPhoto";
 import type { VariantMedia } from "@/types/api";
-import Spray from "./Spray";
+import Spray, { tinted } from "./Spray";
 import { useSwipe } from "./useSwipe";
 import { type GalleryItem, isInstagramLink, loupePlace, mediaSummary } from "./variantMediaRules";
 
@@ -164,8 +164,8 @@ export function MediaLightbox({ media, start, label, tint, onClose }: { media: G
             <StoryVideo key={item.url} item={item} />
           ) : item.main ? (
             // La photo principale sur le socle, devant sa couleur, comme dans la visionneuse.
-            <div className="stand">
-              <Spray tint={tint} />
+            <div className="stand" {...tinted(tint)}>
+              <Spray />
               <Stand />
               <div className="stand-photo">{photo}</div>
             </div>

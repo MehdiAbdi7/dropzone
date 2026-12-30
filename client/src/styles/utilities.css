@@ -494,6 +494,21 @@
       0 8px 8px -4px var(--plinth-shadow),
       0 30px 60px -24px var(--plinth-shadow);
   }
+  /* En sombre, le socle noir se perdait sur le fond noir (30/12, demande de Mehdi) : la lumière de l'anneau descend un peu sur le flanc,
+     et un filet souligne le bas. */
+  [data-theme="dark"] .stage-plinth {
+    --wash: linear-gradient(90deg, var(--brand-blue), var(--brand-violet) 38%, var(--brand-pink) 60%, var(--brand-red));
+  }
+  [data-theme="dark"] .stage-plinth::before {
+    background:
+      linear-gradient(90deg, var(--plinth-shade), transparent 28%, rgb(255 255 255 / 0.12) 46%, transparent 68%, var(--plinth-shade)),
+      linear-gradient(180deg, color-mix(in srgb, var(--plinth-side) 68%, transparent) 25%, color-mix(in srgb, var(--plinth-side-end) 90%, transparent) 88%),
+      var(--wash);
+    box-shadow:
+      inset 0 -1px 1px rgb(255 255 255 / 0.14),
+      0 8px 8px -4px var(--plinth-shadow),
+      0 30px 60px -24px var(--plinth-shadow);
+  }
   /* La face du dessus : un ovale bordé du dégradé, bleu à gauche et rouge à droite. Bord et lueur atténués (19/12,
      demande de Mehdi). Deux ombres le détachent du flanc : au-dessus du rebord et sous lui. */
   .stage-plinth::after {
@@ -511,6 +526,25 @@
       inset 0 3px 8px var(--plinth-shade),
       0 0 18px transparent,
       0 0 40px transparent;
+  }
+  /* L'anneau du socle dans la même couleur (30/12, idée de Mehdi), et la lumière qui en sort : son dessin sert de pochoir. Ailleurs,
+     le socle garde son bleu et son rouge. `--tint` : model-parade.css. */
+  :is(.card-photo[data-spray], [data-tint]) .stage-plinth {
+    --ring: oklch(from var(--tint) clamp(0.5, l, 0.7) calc(c * 1.45) h);
+  }
+  [data-theme="dark"] :is(.card-photo[data-spray], [data-tint]) .stage-plinth {
+    --ring: oklch(from var(--tint) clamp(0.66, l, 0.86) calc(c * 1.3) h);
+    --wash: linear-gradient(var(--ring), var(--ring));
+  }
+  :is(.card-photo[data-spray], [data-tint]) .stage-plinth::after {
+    background:
+      radial-gradient(closest-side, var(--plinth-top), var(--plinth-top-edge)) padding-box,
+      var(--ring) border-box;
+  }
+  :is(.card-photo[data-spray], [data-tint]) .plinth-light {
+    background: var(--ring);
+    -webkit-mask: url("/plinth-light.svg") center / 100% 100% no-repeat;
+    mask: url("/plinth-light.svg") center / 100% 100% no-repeat;
   }
   .stage-item {
     position: absolute;
