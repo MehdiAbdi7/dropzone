@@ -11,7 +11,7 @@
 // déconnexion. Les écritures et la boutique passent sans intermédiaire. Les ventes faites sans réseau ne passent pas par
 // ici non plus (lib/offline). Le cache est vidé à la déconnexion, au changement de compte et dès que le serveur répond
 // 401 (session expirée). Le nom du cache est répété dans lib/offline/serviceWorker.ts.
-const CACHE = "dropzone-admin-v6";
+const CACHE = "dropzone-admin-v7";
 const OFFLINE_PAGE = "/hors-ligne";
 // Le nombre d'écrans demandés en même temps : ce qu'un navigateur ouvre d'habitude vers un même site.
 const PARALLEL = 6;
@@ -24,6 +24,16 @@ const isPublicFile = (url) => /\.(?:svg|png|jpe?g|webp|avif|ico|woff2?)$/i.test(
 // recharger (en-tête RSC) ne sont PAS gardées (10/12) : leur réponse est taillée pour la page d'où l'on vient et pour la
 // fiche ouverte ; rejouée ailleurs, le clic ne faisait rien. Sans réseau, cette demande échoue et Next ouvre la page entière.
 const keyFor = (origin, pathname) => new Request(`${origin}${pathname}?__html`);
+
+// Les fiches d'un produit ou d'une commande sont le même écran, au numéro près (30/12) : une seule est téléchargée, sous ce
+// numéro que rien ne porte (répété dans lib/offline/download.ts), et on y met le numéro demandé.
+const SAMPLE_ID = "999999999";
+async function keptScreen(cache, pathname) {
+  const sheet = /^(\/admin\/(?:produits|commandes)\/)(\d+)$/.exec(pathname);
+  const sample = sheet && (await cache.match(keyFor(self.location.origin, sheet[1] + SAMPLE_ID), { ignoreVary: true }));
+  if (sample) return new Response((await sample.text()).replaceAll(SAMPLE_ID, sheet[2]), { headers: { "Content-Type": "text/html; charset=utf-8" } });
+  return cache.match(keyFor(self.location.origin, pathname), { ignoreVary: true });
+}
 
 // Les fichiers du site qu'une page demande. Leurs noms changent à chaque mise en ligne : deux pages qui n'en demandent pas
 // les mêmes viennent de deux versions du site.
@@ -61,7 +71,7 @@ async function precache(screens) {
       if (response && response.ok) await cache.put(file, response);
     }),
   );
-  // Plusieurs écrans à la fois (15/12) : demandés un par un, des centaines de fiches prenaient plusieurs minutes. Les files
+  // Plusieurs écrans à la fois (15/12) : Les files
   // se partagent la même liste : chacune prend le suivant dès qu'elle a fini.
   const queue = [OFFLINE_PAGE, ...screens].values();
   let failed = 0;
@@ -151,7 +161,7 @@ async function networkFirst(request, key, event) {
   const { pathname } = new URL(request.url);
   outdated.delete(pathname);
   const cache = await caches.open(CACHE);
-  const kept = await cache.match(key, { ignoreVary: true });
+  const kept = await keptScreen(cache, pathname);
   const network = fetch(request).then(async (response) => {
     if (response.status === 401) await caches.delete(CACHE);
     else if (response.ok && !response.redirected) await cache.put(key, response.clone());
@@ -177,7 +187,7 @@ async function networkFirst(request, key, event) {
 // échouer : Next ouvre alors la page entière, que `networkFirst` sert depuis le téléphone.
 async function nextNavigation(request, pathname) {
   const cache = await caches.open(CACHE);
-  if (!(await cache.match(keyFor(self.location.origin, pathname), { ignoreVary: true }))) return fetch(request);
+  if (!(await keptScreen(cache, pathname))) return fetch(request);
   return (await quickly(fetch(request))) ?? Response.error();
 }
 

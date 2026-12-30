@@ -47,6 +47,7 @@ async function keptUrls(): Promise<string[]> {
     ...categories.flatMap((one) => [`/series?category=${one.slug}`, `/admin/catalog/categories/${one.id}`, `/admin/variants?category=${one.slug}&limit=200`]),
     ...brands.map((one) => `/admin/catalog/brands/${one.id}`),
     ...series.flatMap((one) => [`/series/${one.brand.category.slug}/${one.brand.slug}/${one.slug}`, `/admin/catalog/series/${one.id}`]),
+    ...models.map((model) => `/admin/models/${model.id}/colors`),
     ...categories.flatMap((category) => models.map((model) => `/admin/variants?${new URLSearchParams({ category: category.slug, limit: "200", q: model.name })}`)),
   ];
 }

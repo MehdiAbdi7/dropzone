@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDownIcon, CloseIcon, LogoutIcon, RefreshIcon, SettingsIcon, SoundIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, CloseIcon, DownloadCloudIcon, LogoutIcon, RefreshIcon, SettingsIcon, SoundIcon, StoreIcon, UserIcon } from "@/components/ui/icons";
 import Logo from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { forgetAccount } from "@/features/auth/accountMemory";
@@ -18,7 +18,7 @@ import { useAdminHref } from "./useAdminHref";
 import { useAdminRole } from "./AdminRoleContext";
 import NewOrderAlert from "./alerts/NewOrderAlert";
 import InstallHint from "./InstallHint";
-import DownloadItem from "./DownloadItem";
+import DownloadWindow from "./DownloadWindow";
 import OfflineSync from "./OfflineSync";
 import OnlineOrdersSwitch from "./OnlineOrdersSwitch";
 import { ACCOUNT_HREF, MENU_SECTIONS, SETTINGS_HREF, isVisibleTo, sectionFor } from "./navConfig";
@@ -35,6 +35,7 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
   const role = useAdminRole();
   const [logout] = useLogoutMutation();
   const [open, setOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [soundTest, setSoundTest] = useState<"ok" | "bloqué" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const head = usePageHead(firstName);
@@ -173,8 +174,19 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
                 </>
               ) : null}
               <p className="admin-nav-title">Application</p>
-              {/* Tout garder sur l'appareil pour travailler sans réseau : un bouton, et où il en est. */}
-              <DownloadItem />
+              {/* Garder le back-office sur l'appareil pour travailler sans réseau. */}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  setDownloading(true);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-surface-2"
+              >
+                <DownloadCloudIcon size={18} />
+                Télécharger le back-office
+              </button>
               {/* Le navigateur n'autorise le son qu'après un geste : ce bouton le débloque et le fait entendre.
                   Les alertes sont celles des commandes : seuls ceux qui les traitent en reçoivent. */}
               {canEdit(role, "/admin/commandes") ? (
@@ -215,6 +227,8 @@ export default function AdminTopbar({ firstName, lastName }: { firstName: string
           ) : null}
         </div>
       </div>
+      {/* Hors du menu, qui se ferme quand la fenêtre s'ouvre. */}
+      <DownloadWindow open={downloading} onClose={() => setDownloading(false)} />
     </header>
   );
 }

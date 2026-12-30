@@ -44,7 +44,7 @@ export default function OfflineSync() {
     const onSent = () => {
       dispatch(api.util.invalidateTags(["Orders", "Stats", "Cash", "Products", "History", "Repairs", "TradeIns"]));
       // Les fiches envoyées ont maintenant leur numéro : la copie du téléphone suit.
-      keepRepairs();
+      keepRepairs(role);
       keepOrders(role);
     };
     const tick = async () => {
@@ -63,19 +63,19 @@ export default function OfflineSync() {
       await refresh();
       await tick();
       // Les réparations en cours, pour les consulter sans réseau.
-      await keepRepairs();
+      await keepRepairs(role);
       await keepOrders(role);
       // La bibliothèque des PDF, pour télécharger un ticket sans réseau.
       warmPdf().catch(() => undefined);
       // Le catalogue et ses photos ne se téléchargent JAMAIS tout seuls (10/12) : la bande passante des photos coûte des
-      // crédits Cloudinary. C'est le bouton « Télécharger le back-office » du menu (DownloadItem).
+      // crédits Cloudinary. C'est le bouton « Télécharger le back-office » du menu (DownloadWindow).
     })();
     const timer = window.setInterval(tick, RETRY_MS);
     // Au retour du réseau : les ventes gardées partent, et les images qui n'ont pas pu charger (le logo) se redemandent.
     const onOnline = () => {
       tick();
       keepScreens(role);
-      keepRepairs();
+      keepRepairs(role);
       keepOrders(role);
       window.setTimeout(retryBrokenImages, 500);
     };
