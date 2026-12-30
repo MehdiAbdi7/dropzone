@@ -48,5 +48,5 @@ export default function Reveal({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, []);
 
-  return <div ref={ref}>{children}</div>;
+  return <div ref={ref} className="relative">{children}</div>;
 }

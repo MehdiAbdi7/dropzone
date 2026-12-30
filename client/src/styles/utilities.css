@@ -419,6 +419,40 @@
       padding-inline: 1.5rem;
     }
   }
+  /* Téléphone et tablette debout : le même écart entre toutes les sections de l'accueil (30/12, demande de Mehdi). Tout est au-dessus de
+     la section, rien en dessous. Avec des néons au-dessus du titre, il en faut plus. `!important` : chaque section a ses classes d'espace. */
+  @media (max-width: 639px), (orientation: portrait) {
+    .home-sections > div > section {
+      padding-block: 3.5rem 0 !important;
+    }
+    .home-sections .neon-frame ~ section {
+      padding-top: 5.5rem !important;
+    }
+    /* Le bas du hero a déjà 2 rem. */
+    .home-sections .neon-frame ~ #categories {
+      padding-top: 3.5rem !important;
+    }
+    .home-sections #categories > .container-page {
+      padding-block: 0;
+    }
+  }
+  /* Sur l'accueil, les cartes des catégories et des arrivages sont posées sur le fond, sans bloc : les néons les encadrent (30/12, demande
+     de Mehdi). La place du bloc est gardée, le tracé s'y cale (NeonFrame). */
+  .neon-frame ~ section .cards-shelf {
+    border-color: transparent;
+    background: none;
+    backdrop-filter: none;
+  }
+  /* Téléphone et tablette debout : la bande des arrivages va jusqu'aux bords de l'écran : sans bloc, une carte coupée avant le bord ferait une cassure. */
+  @media (max-width: 639px), (orientation: portrait) {
+    .neon-frame ~ section .cards-shelf {
+      padding-inline: 0;
+      border-inline: 0;
+    }
+    .neon-frame ~ section .arrival-stage .cards-shelf {
+      margin-inline: calc(50% - 50vw);
+    }
+  }
   .stage-halo {
     position: absolute;
     inset: 8% 4% 2%;
@@ -435,6 +469,7 @@
      -420 à 1020 et de -260 à 640 dans le repère 600 × 480 du socle, d'où ces pourcentages. Une seule image, dont on n'anime que
      l'opacité (hero-intro.css) : rien à redessiner, même sur un petit téléphone. */
   .hero-stage::before,
+  .lit-stage::before,
   .splash-stage::before {
     content: "";
     position: absolute;
@@ -443,8 +478,48 @@
     background: var(--neon-wall) center / 100% 100% no-repeat;
     opacity: var(--neon-wall-high);
   }
+  /* Les néons de chaque côté d'une section de l'accueil (NeonFrame, 30/12), derrière les cartes. Chacun occupe sa moitié. */
+  .neon-frame {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .neon-frame > div {
+    position: absolute;
+    inset: 0 50% 0 0;
+  }
+  .neon-frame > [data-side="right"] {
+    inset: 0 0 0 50%;
+    transform: scaleX(-1);
+  }
+  .neon-frame svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .neon-touch {
+    display: none;
+    opacity: 0.75;
+  }
+  @media (hover: none) {
+    .neon-touch {
+      display: inline;
+    }
+  }
+  .neon-wash {
+    opacity: 0.4;
+  }
+  [data-theme="light"] .neon-wash {
+    opacity: 0.16;
+  }
   /* Le flanc du socle, retourné dans le sol laqué. */
-  .hero-stage::after {
+  .hero-stage::after,
+  .lit-stage::after {
     content: "";
     position: absolute;
     inset: 90% 9% -22.5%;

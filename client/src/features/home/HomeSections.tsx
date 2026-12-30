@@ -166,12 +166,13 @@ export async function AffairShowcase() {
 export function AffairSheet({ example }: { example: ReactNode | null }) {
   return (
     <section aria-labelledby="families-title" className="container-page pb-14">
-      <div className="mb-8 text-center">
+      {/* Sur téléphone, la place des néons de chaque côté (NeonFrame). */}
+      <div className="mb-8 text-center max-sm:px-9">
         <div className="flex items-center justify-center gap-3">
-          <span className="rule-gradient w-6 sm:w-16" aria-hidden="true" />
-          <RisingTitle id="families-title" className="text-2xl sm:text-3xl" title="Ce que dit la fiche d'une occasion" />
+          <span className="rule-gradient w-4 sm:w-16" aria-hidden="true" />
+          <RisingTitle id="families-title" className="text-[clamp(1rem,5.1vw,1.25rem)] sm:text-3xl" title="Ce que dit la fiche d'une occasion" />
           <span
-            className="rule-gradient w-6 sm:w-16"
+            className="rule-gradient w-4 sm:w-16"
             aria-hidden="true"
           />
         </div>

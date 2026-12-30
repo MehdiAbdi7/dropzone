@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Palette } from "@/config/colors";
 import EdgeHint from "@/components/ui/EdgeHint";
 import { COPIES, copyAccess } from "@/features/carousel/copies";
@@ -7,7 +8,20 @@ import { useInfiniteCarousel } from "@/features/carousel/useInfiniteCarousel";
 import ProductCard from "@/features/products/ProductCard";
 import { arrivalChips } from "@/features/products/arrivalChips";
 import type { ProductCard as ProductCardData, ProductKind } from "@/types/api";
-import { ChevronRightIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, ChevronRightIcon } from "@/components/ui/icons";
+
+// « Voir tous les… », dans le bloc et sous ses cartes (30/12, demande de Mehdi). `relative` : au-dessus de la zone du carrousel, qui dépasse
+// de 16 px sous les cartes.
+export function ShelfLink({ href, label }: { href: string; label: string }) {
+  return (
+    <div className="shelf-link relative mt-4 text-center sm:mt-5">
+      <Link href={href} className="btn btn-primary max-sm:min-h-12 max-sm:px-8">
+        {label}
+        <ArrowRightIcon size={18} />
+      </Link>
+    </div>
+  );
+}
 
 // Les derniers arrivages de l'accueil (12/11, demande de Mehdi) : les variantes d'appareils que
 // le magasin vient d'ajouter à son stock, dans un carrousel qui défile seul en boucle, comme celui
@@ -18,11 +32,16 @@ export default function ArrivalsCarousel({
   kind,
   palette = {},
   label = "Derniers arrivages",
+  moreHref,
+  moreLabel,
 }: {
   products: ProductCardData[];
   kind: ProductKind;
   palette?: Palette;
   label?: string;
+  // Le bouton sous les cartes, dans le bloc. Deux textes et non un élément : LatestTabs garde la bande en mémoire (`memo`).
+  moreHref?: string;
+  moreLabel?: string;
 }) {
   const { scrollerRef, trackRef, handleScroll, scrollerHandlers, scrollManually } =
     useInfiniteCarousel(products.length, 40);
@@ -99,6 +118,7 @@ export default function ArrivalsCarousel({
             })}
           </div>
         </div>
+        {moreHref && moreLabel ? <ShelfLink href={moreHref} label={moreLabel} /> : null}
       </div>
     </div>
   );

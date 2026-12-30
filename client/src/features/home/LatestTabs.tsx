@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { type CSSProperties, memo, useState } from "react";
-import { ArrowRightIcon } from "@/components/ui/icons";
 import type { Palette } from "@/config/colors";
 import ProductCardView from "@/features/products/ProductCard";
 import { arrivalChips } from "@/features/products/arrivalChips";
 import type { ProductCard } from "@/types/api";
-import ArrivalsCarousel from "./ArrivalsCarousel";
+import ArrivalsCarousel, { ShelfLink } from "./ArrivalsCarousel";
 import { type ArrivalType, stripOn } from "./arrivalTypes";
 import { useTabSwitch } from "@/lib/useTabSwitch";
 
@@ -56,7 +54,7 @@ export default function LatestTabs({ groups, palette }: { groups: ArrivalGroup[]
             <div key={group.slug} className="arrival-panel" inert={leaving} data-state={leaving ? "out" : left ? "in" : undefined}>
               {strip === "nowhere" ? null : (
                 <div className={strip === "phone" ? "sm:hidden" : undefined}>
-                  <Strip products={group.products} kind={group.kind} palette={palette} />
+                  <Strip products={group.products} kind={group.kind} palette={palette} moreHref={`/boutique/${group.slug}`} moreLabel={group.allLabel} />
                 </div>
               )}
               {strip === "everywhere" ? null : (
@@ -71,6 +69,7 @@ export default function LatestTabs({ groups, palette }: { groups: ArrivalGroup[]
                           </li>
                         ))}
                       </ul>
+                      <ShelfLink href={`/boutique/${group.slug}`} label={group.allLabel} />
                     </div>
                   </div>
                 </div>
@@ -78,17 +77,6 @@ export default function LatestTabs({ groups, palette }: { groups: ArrivalGroup[]
             </div>
           );
         })}
-      </div>
-      {/* Après les produits (22/12) : le client a vu les derniers, on lui propose tous ceux du même type. Le même bouton
-          bleu que celui du hero (demande de Mehdi). Les deux traits du titre le rattachent à la section : seul, il flottait
-          sous les boutons des cartes. Sur téléphone il prend déjà presque toute la largeur. */}
-      <div className="flex items-center justify-center gap-5 pt-2 sm:pt-5">
-        <span className="rule-gradient hidden max-w-40 flex-1 [mask-image:linear-gradient(to_left,black_75%,transparent)] sm:block" aria-hidden="true" />
-        <Link href={`/boutique/${current.slug}`} className="btn btn-primary max-sm:min-h-12 max-sm:px-8">
-          {current.allLabel}
-          <ArrowRightIcon size={18} />
-        </Link>
-        <span className="rule-gradient hidden max-w-40 flex-1 [mask-image:linear-gradient(to_right,black_75%,transparent)] sm:block" aria-hidden="true" />
       </div>
     </div>
   );

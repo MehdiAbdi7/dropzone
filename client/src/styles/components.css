@@ -484,7 +484,7 @@
     background: none;
     backdrop-filter: none;
   }
-  .arrival-panel[data-state="out"] button:not(.arrival-cards *) {
+  .arrival-panel[data-state="out"] :is(button, .shelf-link):not(.arrival-cards *) {
     visibility: hidden;
   }
   @media (prefers-reduced-motion: no-preference) {
