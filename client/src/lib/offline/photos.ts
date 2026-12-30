@@ -17,6 +17,15 @@ export function smallPhoto(url: string): string | null {
 
 // Ce qu'on utilise de Cache Storage : le vrai `Cache` du navigateur, ou une table dans les tests.
 export type PhotoStore = Pick<Cache, "match" | "put" | "keys">;
+// Le refus d'une photo, avec sa raison : 404, elle n'existe plus chez Cloudinary.
+export class PhotoRefused extends Error {
+  constructor(
+    url: string,
+    readonly status: number,
+  ) {
+    super(`${url} : ${status}`);
+  }
+}
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 // Garde une photo et rend son poids (0 : rien à télécharger). `stillValid` : faux si le catalogue a été oublié (déconnexion, autre compte) pendant le téléchargement.
@@ -30,7 +39,7 @@ export async function keepPhoto(
   if (!small || (await store.match(url))) return 0;
   // « cors » et sans cookies : Cloudinary l'autorise. Une réponse opaque (« no-cors ») compterait pour des Mo dans le quota.
   const response = await fetcher(small, { mode: "cors", credentials: "omit" });
-  if (!response.ok) throw new Error(`${small} : ${response.status}`);
+  if (!response.ok) throw new PhotoRefused(small, response.status);
   if (!stillValid()) return 0;
   await store.put(url, response.clone());
   return (await response.blob()).size;

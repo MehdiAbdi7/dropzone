@@ -49,7 +49,19 @@ export function partRecords(): PartRecords {
   }
 }
 export const notePart = (part: Part, record: PartRecord) => localStorage.setItem(PARTS_KEY, JSON.stringify({ ...partRecords(), [part]: record }));
-export const forgetParts = () => localStorage.removeItem(PARTS_KEY);
+// Les photos que Cloudinary n'a plus (appareil vendu, photo remplacée) mais qu'une ancienne page gardée cite encore : les
+// redemander échouerait toujours. L'adresse d'une photo change avec elle, celle-ci ne reviendra pas.
+const GONE_KEY = "dropzone-photos-gone";
+export function gonePhotos(): string[] {
+  try {
+    return (JSON.parse(localStorage.getItem(GONE_KEY) ?? "null") as string[] | null) ?? [];
+  } catch {
+    return [];
+  }
+}
+export const noteGone = (urls: string[]) => localStorage.setItem(GONE_KEY, JSON.stringify([...new Set([...gonePhotos(), ...urls])]));
+
+export const forgetParts = () => [PARTS_KEY, GONE_KEY].forEach((key) => localStorage.removeItem(key));
 
 // Les numéros du serveur, ou null s'il ne répond pas : tout est alors redemandé.
 export async function readVersions(fetcher: typeof fetch = fetch, since?: number): Promise<Versions | null> {

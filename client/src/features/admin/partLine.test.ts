@@ -29,6 +29,7 @@ describe("chaque ligne de « Télécharger le back-office »", () => {
   it("à jour, incomplet, ou en développement", () => {
     expect(line("data", { at: AT, size: 12_340_000 })).toMatch(/^À jour, 12,3 Mo, le 30\/12 à \d\d:05$/);
     expect(line("data", { status: "partial", failed: 2 })).toBe("Incomplet : 2 éléments manqués. Réessayez avec du réseau.");
+    expect(line("photos", { status: "partial", failed: 50, reason: "code 429" })).toBe("Il manque 50 photos (code 429). Réessayez dans un moment.");
     expect(line("pages", { status: "unavailable" })).toBe("Disponible seulement sur la version en ligne du site.");
   });
   it("le nom suit ce que le rôle voit", () => {

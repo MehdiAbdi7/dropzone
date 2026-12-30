@@ -29,7 +29,7 @@ const day = { day: "2-digit", month: "2-digit" } as const;
 const hour = { hour: "2-digit", minute: "2-digit" } as const;
 
 export function partLine(part: Part, state: PartState): string {
-  const { status, at, size, news, count, done, total, bytes, fresh, failed } = state;
+  const { status, at, size, news, count, reason, done, total, bytes, fresh, failed } = state;
   if (status === "waiting") return "En attente";
   if (status === "running") {
     if (done === 0) return "Préparation…";
@@ -39,6 +39,7 @@ export function partLine(part: Part, state: PartState): string {
     return `${megabytes(bytes)} sur environ ${megabytes((bytes / done) * total)}`;
   }
   if (status === "unavailable") return "Disponible seulement sur la version en ligne du site.";
+  if (status === "partial" && part === "photos" && reason) return `Il manque ${plural(failed, "photo", "photos")} (${reason}). Réessayez dans un moment.`;
   if (status === "partial") return `Incomplet : ${plural(failed, "élément manqué", "éléments manqués")}. Réessayez avec du réseau.`;
   if (part === "photos" && count > 0) {
     return `${plural(count, at > 0 ? "nouvelle photo" : "photo", at > 0 ? "nouvelles photos" : "photos")}, environ ${megabytes(count * PHOTO_BYTES)}`;
