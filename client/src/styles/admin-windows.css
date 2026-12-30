@@ -44,6 +44,17 @@
   .window[data-kind="danger"] {
     --glow: var(--red);
   }
+  /* Une commande ou une réparation (30/12, demande de Mehdi) : la lumière prend la couleur de l'étape en cours. Annulée ou
+     expirée, elle reste bleue. */
+  .window:has(> .window-body > .stepper[data-tone="red"]) {
+    --glow: var(--red);
+  }
+  .window:has(> .window-body > .stepper[data-tone="amber"]) {
+    --glow: var(--amber);
+  }
+  .window:has(> .window-body > .stepper[data-tone="green"]) {
+    --glow: var(--ok);
+  }
   .window-tube {
     position: absolute;
     top: 0;
@@ -291,12 +302,22 @@
     color: var(--on-brand);
   }
   .stepper > li:is([data-state="current"], [data-state="exit"]) > .stepper-node {
-    border-color: var(--red);
-    background: var(--red);
+    --node: var(--red);
+    border-color: var(--node);
+    background: var(--node);
     color: var(--on-red);
     box-shadow:
-      0 0 0 5px color-mix(in srgb, var(--red) 20%, transparent),
-      0 0 24px var(--red);
+      0 0 0 5px color-mix(in srgb, var(--node) 20%, transparent),
+      0 0 24px var(--node);
+  }
+  .stepper[data-tone="blue"] > li[data-state="current"] > .stepper-node {
+    --node: var(--blue);
+    color: var(--on-brand);
+  }
+  /* `--surface` : blanc sur le doré foncé du clair, presque noir sur l'ambre vif du sombre. */
+  .stepper[data-tone="amber"] > li[data-state="current"] > .stepper-node {
+    --node: var(--amber);
+    color: var(--surface);
   }
   .stepper > li[data-state="skipped"] > .stepper-node {
     border-style: dashed;

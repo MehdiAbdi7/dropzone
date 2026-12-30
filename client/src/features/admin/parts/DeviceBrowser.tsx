@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { WrenchIcon } from "@/components/ui/icons";
 import { usePartDevicesQuery, type PartCategoryRow, type PartRow } from "@/features/admin/api/partsApi";
 import { AdminBreadcrumb } from "@/features/admin/BackStepContext";
 import { errorMessage } from "@/lib/errors";
-import PartCard from "./PartCard";
-import { brandsOf, byCategory, deviceStep, modelOptions, partsOfModel, partsWithoutModel, type PartDevice } from "./partsView";
+import PartGroups from "./PartGroups";
+import { brandsOf, deviceStep, modelOptions, partsOfModel, partsWithoutModel, type PartDevice } from "./partsView";
+import EmptyState from "@/features/admin/ui/EmptyState";
 import Loading from "@/features/admin/ui/Loading";
 
 const PAGE = "/admin/pieces";
@@ -32,7 +34,11 @@ export default function DeviceBrowser({
   const devices = usePartDevicesQuery();
   const brands = brandsOf(devices.data ?? [], device);
   const { brand, series, model } = deviceStep(brands, params);
-  const orphans = partsWithoutModel(parts, modelOptions(brands).map((option) => option.id));
+  const options = modelOptions(brands);
+  const orphans = partsWithoutModel(parts, options.map((option) => option.id));
+  const modelLabels = new Map(options.map((option) => [option.id, option.label]));
+  const groups = (shown: PartRow[], empty: string) =>
+    shown.length ? <PartGroups parts={shown} categories={categories} modelLabels={modelLabels} /> : <EmptyState icon={WrenchIcon} title={empty} />;
 
   if (devices.isLoading) {
     return <Loading />;
@@ -43,7 +49,7 @@ export default function DeviceBrowser({
       <div className="space-y-4">
         <AdminBreadcrumb items={[{ label: "Pièces", href: PAGE }, { label: "Sans appareil" }]} />
         <p className="text-sm text-ink-muted">Ces pièces ne sont liées à aucun appareil : « Modifier » permet de leur en choisir.</p>
-        <PartGroups parts={orphans} categories={categories} empty="Toutes les pièces ont leur appareil." />
+        {groups(orphans, "Toutes les pièces ont leur appareil")}
       </div>
     );
   }
@@ -76,7 +82,7 @@ export default function DeviceBrowser({
               </button>
             ) : null}
           </div>
-          <PartGroups parts={partsOfModel(parts, model.id)} categories={categories} empty="Aucune pièce pour ce modèle." />
+          {groups(partsOfModel(parts, model.id), "Aucune pièce pour ce modèle")}
         </>
       ) : series ? (
         <Tiles title="Choisissez le modèle" tiles={series.models.map((item) => ({ href: `${seriesHref}&modele=${item.id}`, name: item.name, detail: count(partsOfModel(parts, item.id).length, "pièce") }))} />
@@ -120,20 +126,4 @@ function Tiles({ title, tiles }: { title: string; tiles: { href: string; name: s
       </ul>
     </section>
   );
-}
-
-function PartGroups({ parts, categories, empty }: { parts: PartRow[]; categories: PartCategoryRow[]; empty: string }) {
-  if (parts.length === 0) {
-    return <p className="text-ink-muted">{empty}</p>;
-  }
-  return byCategory(parts, categories).map((group) => (
-    <section key={group.id} className="space-y-2">
-      <h3 className="text-base">{group.name}</h3>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {group.parts.map((part) => (
-          <PartCard key={part.id} part={part} />
-        ))}
-      </ul>
-    </section>
-  ));
 }

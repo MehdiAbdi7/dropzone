@@ -21,7 +21,8 @@ export default function VariantDetailDialog({ hit, onClose }: { hit: VariantHit 
             <ProductImage offline src={hit.image} alt="" sizes="(min-width: 640px) 28rem, 90vw" className="p-4" />
           </div>
           <dl className="facts">
-            {variantDetailRows(hit).filter((row) => owner || !row.secret).map((row) => (
+            {/* Par le nom de la ligne : sans droit, le prix d'achat n'arrive pas, et « non renseigné » serait faux. */}
+            {variantDetailRows(hit).filter((row) => owner || row.label !== "Prix d'achat").map((row) => (
               <div key={row.label}>
                 <dt>{row.label}</dt>
                 {/* Le prix d'achat est caché derrière le code (27/11) : le client regarde cette fenêtre avec le vendeur. */}

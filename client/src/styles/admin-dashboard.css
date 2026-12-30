@@ -284,6 +284,10 @@
     border-color: var(--admin-line);
     background: transparent;
   }
+  /* En clair, `--admin-line` a presque la couleur du fond de la page : le bord ne se voyait pas. */
+  [data-theme="light"] .todo-row[data-tone="muted"]:not(:hover) {
+    border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+  }
   .todo-tube {
     --glow: var(--tone);
     position: absolute;

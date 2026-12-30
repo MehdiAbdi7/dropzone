@@ -2,9 +2,11 @@
 // celles de l'API (server/src/modules/repairs/repair.schema.ts) ; l'API reste la référence.
 
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
+import { algiersDate } from "@/lib/algiersTime";
 import { formatPrice } from "@/lib/format";
 import type { PaymentMethod, Role } from "@/types/api";
 import { isClientName } from "@/features/admin/sales/ticket";
+import type { BoardColumn } from "@/features/admin/ui/StepBoard";
 import type { Tone } from "@/features/admin/ui/tone";
 
 export type RepairStatus = "received" | "quote" | "in_repair" | "ready" | "to_return" | "returned";
@@ -66,11 +68,11 @@ export function repairPosition(status: RepairStatus, underWarranty: boolean): { 
   return { label: steps[at].label, at, total: steps.length };
 }
 
-// Les mêmes couleurs que les commandes (features/admin/ui/tone.ts) : reçu, à l'atelier de regarder ; devis, prêt ou refusé,
-// on attend le client ; en réparation, ça avance ; rendu, c'est fini.
+// Les mêmes couleurs que les commandes (features/admin/ui/tone.ts) : reçu, à l'atelier de regarder ; prêt ou refusé,
+// on attend le client ; devis (bleu, demande de Mehdi du 30/12) et en réparation, ça avance ; rendu, c'est fini.
 const TONES: Record<RepairStatus, Tone> = {
   received: "red",
-  quote: "amber",
+  quote: "blue",
   in_repair: "blue",
   ready: "amber",
   to_return: "amber",
@@ -78,6 +80,25 @@ const TONES: Record<RepairStatus, Tone> = {
 };
 
 export const repairTone = (status: RepairStatus): Tone => TONES[status];
+
+// Les colonnes du tableau (30/12), comme les commandes. Un devis refusé attend lui aussi que le client passe : sa fiche est
+// dans « Prêt », avec sa mention sur la carte. Une fiche rendue n'est plus ici.
+const COLUMNS: { statuses: RepairStatus[]; todo: string; empty: string }[] = [
+  { statuses: ["received"], todo: "Regarder la panne", empty: "Aucun appareil à regarder." },
+  { statuses: ["quote"], todo: "Le client doit répondre", empty: "Aucun devis en attente." },
+  { statuses: ["in_repair"], todo: "Réparer l'appareil", empty: "Aucun appareil à réparer." },
+  { statuses: ["ready", "to_return"], todo: "Le client doit passer", empty: "Aucun appareil à rendre." },
+];
+
+export function repairColumns<T extends { status: RepairStatus }>(repairs: T[]): BoardColumn<T>[] {
+  return COLUMNS.map(({ statuses, ...column }) => ({
+    ...column,
+    key: statuses[0],
+    label: REPAIR_STATUS_LABELS[statuses[0]],
+    tone: repairTone(statuses[0]),
+    items: repairs.filter((repair) => statuses.includes(repair.status)),
+  }));
+}
 
 // Le client répond lui-même à son devis depuis la page Suivi (21/11) : l'événement de l'étape s'écrit SANS auteur
 // (`userId` null), alors qu'un geste du magasin porte toujours le compte qui l'a fait. Seuls l'accord (« En réparation »)
@@ -254,4 +275,11 @@ export function repairCapabilities(role: Role): RepairCapabilities {
 export function allowedTargets(role: Role, targets: RepairStatus[]): RepairStatus[] {
   if (role !== "technician") return targets;
   return targets.filter((target) => target !== "returned");
+}
+
+// La « Liste des réparations » (30/12), comme celle des commandes : les fiches déposées aujourd'hui, à Alger, et celles rendues
+// aujourd'hui (`returned`, déjà triées par le serveur), la plus récente d'abord.
+export function repairsOfDay<T extends { createdAt: string }>(open: T[], returned: T[], now: Date = new Date()): T[] {
+  const today = algiersDate(now);
+  return [...open.filter((repair) => algiersDate(new Date(repair.createdAt)) === today), ...returned].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

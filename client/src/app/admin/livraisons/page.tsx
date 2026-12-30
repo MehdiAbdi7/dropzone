@@ -7,7 +7,7 @@ import { useDeliverySummaryQuery, type DeliverySummary } from "@/features/admin/
 import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import PendingList from "@/features/admin/PendingList";
 import { deliveryColumns } from "@/features/admin/orders/boardColumns";
-import OrderBoard from "@/features/admin/orders/OrderBoard";
+import OrderCard from "@/features/admin/orders/OrderCard";
 import OrdersToolbar, { NO_FILTER } from "@/features/admin/orders/OrdersToolbar";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
@@ -16,6 +16,7 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import EmptyState from "@/features/admin/ui/EmptyState";
 import StatTile from "@/features/admin/ui/StatTile";
 import SessionLists from "@/features/admin/sales/SessionLists";
+import StepBoard from "@/features/admin/ui/StepBoard";
 import { errorMessage } from "@/lib/errors";
 import { formatPrice } from "@/lib/format";
 
@@ -69,14 +70,14 @@ function Deliveries() {
           {errorMessage(error)}
         </p>
       ) : (
-        <OrderBoard
+        <StepBoard
           columns={orders && deliveryColumns(orders)}
           first={params.get("status")}
           busy={fresh.isFetching || ongoing.isFetching}
           searching={filter.q.trim() !== ""}
           hidden={orders ? Math.max(0, total - orders.length) : 0}
-          now={ongoing.fulfilledTimeStamp}
-          onOpen={orderWindow.open}
+          amount={(order) => order.total}
+          card={(order) => <OrderCard order={order} now={ongoing.fulfilledTimeStamp} onOpen={orderWindow.open} />}
         />
       )}
 

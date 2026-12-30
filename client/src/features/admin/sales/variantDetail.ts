@@ -1,4 +1,5 @@
 import { formatPrice } from "@/lib/format";
+import type { AdminProduct, AdminVariant, GiftOption } from "@/features/admin/api/productsApi";
 import type { VariantHit } from "./ticket";
 
 // Ce que le bouton « Détail » de la vente montre (18/11) : une ligne par information de la fiche de l'appareil,
@@ -66,4 +67,20 @@ export function variantDetailRows(source: VariantHit): DetailRow[] {
     rows.push({ label: "Prix d'achat", value: formatPrice(hit.purchasePrice), secret: true });
   }
   return rows;
+}
+
+// Une variante de « Produits et stock » lue comme une trouvaille de la recherche : la même fenêtre « Détail » sert aux deux
+// (30/12). `colors` : les photos du modèle par couleur ; `gifts` : les articles qu'on peut offrir, pour leur nom. Un lot montre
+// la référence de chacun de ses appareils.
+export function hitOfVariant(product: AdminProduct, variant: AdminVariant, colors: { name: string; photoUrl: string | null }[], gifts: GiftOption[]): VariantHit {
+  const color = variant.options.Couleur?.toLowerCase();
+  return {
+    ...variant,
+    reference: variant.units?.map((unit) => unit.reference).join(", ") || variant.reference,
+    productId: product.id,
+    productName: product.name,
+    conditionReport: null,
+    image: colors.find((item) => item.name.toLowerCase() === color)?.photoUrl ?? product.images[0]?.url ?? null,
+    gifts: variant.gifts.map((gift) => ({ name: gifts.find((option) => option.id === gift.giftVariantId)?.label ?? `Article n° ${gift.giftVariantId}`, quantity: gift.quantity })),
+  };
 }

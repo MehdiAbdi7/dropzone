@@ -2,10 +2,14 @@
 
 import ConditionBadge, { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useAdminProductQuery } from "@/features/admin/api/productsApi";
+import { useState, type ReactNode } from "react";
+import { EyeIcon } from "@/components/ui/icons";
+import { useModelColorsQuery } from "@/features/admin/api/colorsApi";
+import { useAdminProductQuery, useGiftOptionsQuery } from "@/features/admin/api/productsApi";
 import ColorTag from "@/features/admin/ColorTag";
 import { useCanEdit } from "@/features/admin/ReadOnly";
+import { hitOfVariant } from "@/features/admin/sales/variantDetail";
+import VariantDetailDialog from "@/features/admin/sales/VariantDetailDialog";
 import { formatOptions, formatPrice } from "@/lib/format";
 import { stockGroups } from "./stockGroups";
 import Loading from "@/features/admin/ui/Loading";
@@ -28,6 +32,11 @@ export default function StockVariants({
 }) {
   const { data, isError } = useAdminProductQuery(productId);
   const canEdit = useCanEdit();
+  // « Détail » (30/12) : la fiche complète de la variante, dans la fenêtre du Comptoir.
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const detail = data?.variants.find((variant) => variant.id === detailId);
+  const { data: colors } = useModelColorsQuery(data?.deviceModelId ?? 0, { skip: !detail || !data?.deviceModelId });
+  const { data: gifts } = useGiftOptionsQuery(undefined, { skip: !detail?.gifts.length });
   if (isError) return <p role="alert" className="field-error">Le détail ne répond pas, réessayez.</p>;
   if (!data) return <Loading />;
   const groups = stockGroups(data.variants, { empty: true });
@@ -83,7 +92,7 @@ export default function StockVariants({
                     // La couleur est déjà le titre du bloc.
                     const options = Object.fromEntries(Object.entries(variant.options).filter(([key]) => key !== "Couleur"));
                     return (
-                      <li key={variant.id} className="flex items-center">
+                      <li key={variant.id} className="flex items-center pr-3">
                         <Row className={rowClass} href={inPlace ? null : `${sheetHref}&variante=${variant.id}`} onClick={() => onEditVariant(variant.id)}>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">{formatOptions(options) || "Modèle unique"}</span>
@@ -95,6 +104,10 @@ export default function StockVariants({
                           </span>
                           <Chevron />
                         </Row>
+                        <button type="button" className="btn btn-secondary btn-small shrink-0 gap-1.5" aria-label={`Détail de ${variant.reference}`} onClick={() => setDetailId(variant.id)}>
+                          <EyeIcon size={16} />
+                          <span className="max-sm:hidden">Détail</span>
+                        </button>
                       </li>
                     );
                   })}
@@ -104,6 +117,7 @@ export default function StockVariants({
           </div>
         </section>
       ))}
+      <VariantDetailDialog hit={detail ? hitOfVariant(data, detail, colors?.colors ?? [], gifts ?? []) : null} onClose={() => setDetailId(null)} />
     </div>
   );
 }
