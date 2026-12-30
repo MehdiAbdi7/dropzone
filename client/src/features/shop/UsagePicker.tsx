@@ -86,7 +86,7 @@ export default function UsagePicker({ value, usages, count, onPick }: { value: s
                     <button key={usage.slug} type="button" className="usage-tile" aria-pressed={slug === usage.slug} disabled={total === 0 && slug !== usage.slug} onClick={() => setDraft(usage.slug)}>
                       <span className="flex items-center justify-between gap-2">
                         <span aria-hidden="true" className="text-blue-ink">
-                          <UsageIcon slug={usage.slug} size={24} />
+                          <UsageIcon slug={usage.slug} size={32} />
                         </span>
                         <span className="text-xs text-ink-muted">{total} PC</span>
                       </span>
