@@ -10,10 +10,9 @@ import type { PaymentMethod } from "@/types/api";
 
 // Encaisser une livraison livrée : l'argent est arrivé (le livreur ou la société de livraison l'a
 // reversé). On choisit par quel moyen. L'argent compte le jour où l'on clique, et il n'entre
-// jamais dans la caisse du magasin. CCP par défaut : c'est le cas le plus courant pour une société
-// de livraison.
+// jamais dans la caisse du magasin. Espèces par défaut, comme partout (30/12, demande de Mehdi).
 export default function CollectDelivery({ orderId, total }: { orderId: number; total: number }) {
-  const [method, setMethod] = useState<PaymentMethod>("ccp");
+  const [method, setMethod] = useState<PaymentMethod>("cash");
   const [collect, { isLoading, error }] = useCollectDeliveryMutation();
   return (
     <div className="space-y-1">
