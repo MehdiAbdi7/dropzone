@@ -21,9 +21,9 @@ export default function RepairReturnDialog({ open, repair, onClose }: { open: bo
   );
 }
 
-// Monté seulement fenêtre ouverte : le moyen choisi repart de zéro à chaque ouverture.
+// Monté seulement fenêtre ouverte : le moyen repart sur « Espèces » à chaque ouverture.
 function ReturnBody({ repair, onDone }: { repair: RepairDetail; onDone: () => void }) {
-  const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [method, setMethod] = useState<PaymentMethod>("cash");
   const [change, { isLoading, error }] = useChangeRepairStatusMutation();
   const due = repair.amountDue;
   const problem = returnProblem(due, method);
@@ -31,7 +31,7 @@ function ReturnBody({ repair, onDone }: { repair: RepairDetail; onDone: () => vo
   async function submit() {
     if (problem) return;
     try {
-      await change({ id: repair.id, status: "returned", ...(due > 0 && method ? { method } : {}) }).unwrap();
+      await change({ id: repair.id, status: "returned", ...(due > 0 ? { method } : {}) }).unwrap();
       onDone();
     } catch {
       // L'erreur RTK Query est affichée sous le bouton (caisse fermée, par exemple) ; la fenêtre reste ouverte.

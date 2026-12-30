@@ -243,6 +243,35 @@ describe("un lot à la batterie « entre deux » et mis en Bonne affaire", () =>
     expect((await create(lot({ batteryHealth: 94, batteryHealthMax: 86 }))).status).toBe(400);
   });
 
+  // 30/12, demande de Mehdi : l'accueil montre une seule couleur par modèle, la première de cette liste.
+  it("dans un lot, montre la couleur la plus en stock, puis la dernière remplie ; un nouvel arrivage repasse devant", async () => {
+    const colors = async () => {
+      const { body } = await request(app).get("/products").query({ sort: "arrivages", condition: "affaire", enstock: "1" });
+      return body.data.flatMap((card: { arrivalColor: string | null }) => card.arrivalColor ?? []);
+    };
+    const color = (name: string, reference: string, stock: number) => lot({ reference, stock, options: { Stockage: "128 Go", Couleur: name } });
+    const made = await admin.post("/admin/products").send({ ...phone({}), variants: [color("Bleu", "LOT-1", 1), color("Noir", "LOT-2", 4), color("Vert", "LOT-3", 1)] });
+    expect(made.status).toBe(201);
+    expect(await colors()).toEqual(["Noir", "Vert", "Bleu"]);
+
+    const variants = await prisma.productVariant.findMany({ where: { productId: made.body.data.id }, orderBy: { id: "asc" }, select: { id: true } });
+    const saved = [color("Bleu", "LOT-1", 2), color("Noir", "LOT-2", 4), color("Vert", "LOT-3", 1)].map((variant, index) => ({ ...variant, id: variants[index]!.id }));
+    await admin.patch(`/admin/products/${made.body.data.id}`).send({ ...phone({}), variants: saved }).expect(200);
+    expect(await colors()).toEqual(["Bleu", "Noir", "Vert"]);
+
+    await admin.patch(`/admin/products/${made.body.data.id}`).send({ ...phone({}), variants: [...saved, color("Rose", "LOT-4", 1), color("Jaune", "LOT-5", 3)] }).expect(200);
+    expect(await colors()).toEqual(["Jaune", "Rose", "Bleu", "Noir", "Vert"]);
+
+    // Le Vert mis en brouillon puis republié passe devant, même avec le plus petit stock.
+    const all = await prisma.productVariant.findMany({ where: { productId: made.body.data.id }, orderBy: { id: "asc" }, select: { id: true } });
+    const five = [...saved, color("Rose", "LOT-4", 1), color("Jaune", "LOT-5", 3)].map((variant, index) => ({ ...variant, id: all[index]!.id }));
+    for (const status of ["draft", "published"]) {
+      const variants = five.map((variant, index) => (index === 2 ? { ...variant, status } : variant));
+      await admin.patch(`/admin/products/${made.body.data.id}`).send({ ...phone({}), variants }).expect(200);
+    }
+    expect(await colors()).toEqual(["Vert", "Jaune", "Rose", "Bleu", "Noir"]);
+  });
+
   it("met la Bonne affaire en tête des derniers arrivages, même arrivée avant", async () => {
     await create(lot({ featured: true }));
     await prisma.productVariant.updateMany({ where: { featured: true }, data: { stockedAt: new Date("2026-01-01") } });

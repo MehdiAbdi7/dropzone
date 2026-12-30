@@ -60,10 +60,10 @@ describe("carouselSlides", () => {
     expect(slides.map((slide) => slide.unit.reference)).toEqual(["B1", "A1"]);
   });
 
-  it("garde deux occasions du même modèle comme deux diapositives, chacune avec SON exemplaire", () => {
-    const details = { a: product("a", [unit("A1"), unit("A2", { grade: 7 })]) };
-    const slides = carouselSlides([{ slug: "a", arrivalReference: "A2" }, { slug: "a", arrivalReference: "A1" }], details);
-    expect(slides.map((slide) => slide.unit.reference)).toEqual(["A2", "A1"]);
+  it("garde une seule occasion par modèle, la dernière ajoutée encore en stock", () => {
+    const details = { a: product("a", [unit("A1"), unit("A2"), unit("A3", { stock: 0 })]), b: product("b", [unit("B1")]) };
+    const arrivals = ["A3", "A2", "A1", "B1"].map((arrivalReference) => ({ slug: arrivalReference[0].toLowerCase(), arrivalReference }));
+    expect(carouselSlides(arrivals, details).map((slide) => slide.unit.reference)).toEqual(["A2", "B1"]);
   });
 
   it("saute une occasion épuisée, un neuf, ou dont la fiche manque", () => {

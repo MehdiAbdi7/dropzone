@@ -191,8 +191,9 @@ async function listArrivalVariants(productWhere: Prisma.ProductWhereInput, query
     prisma.productVariant.count({ where }),
     prisma.productVariant.findMany({
       where,
-      // Les « Bonnes affaires » d'abord, dans chaque catégorie (27/12).
-      orderBy: [{ featured: "desc" }, { stockedAt: "desc" }, { id: "desc" }],
+      // Les « Bonnes affaires » d'abord, dans chaque catégorie (27/12). Les couleurs d'un lot arrivent à la même date : la plus en stock
+      // passe devant, puis la dernière remplie (30/12). L'accueil garde la première de chaque modèle.
+      orderBy: [{ featured: "desc" }, { stockedAt: "desc" }, { stock: "desc" }, { id: "desc" }],
       ...paginate(query.page, query.limit),
       select,
     }),
@@ -309,7 +310,7 @@ export async function listProducts(query: ProductListQuery) {
   } else {
     [total, products] = await prisma.$transaction([
       prisma.product.count({ where }),
-      prisma.product.findMany({ where, orderBy: SORTS[query.sort], ...paginate(query.page, query.limit), select }),
+      prisma.product.findMany({ where, orderBy: query.reassort ? [{ stockedAt: "desc" }, { id: "desc" }] : SORTS[query.sort], ...paginate(query.page, query.limit), select }),
     ]);
   }
 

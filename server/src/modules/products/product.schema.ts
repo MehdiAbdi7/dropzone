@@ -27,6 +27,9 @@ export const productListQuerySchema = z.object({
   // seulement les articles (variantes) en stock (`enstock=1`).
   appareils: z.enum(["1"]).optional(),
   enstock: z.enum(["1"]).optional(),
+  // Les produits du dernier réapprovisionné au plus ancien (30/12, les accessoires de l'accueil). Un critère à part, pas un tri de
+  // plus : un serveur pas encore à jour ignore un critère inconnu, mais refuse un tri inconnu, et l'accueil ne se construit plus.
+  reassort: z.enum(["1"]).optional(),
   // `sortie` : du modèle le plus récent au plus ancien (pages des marques de la Boutique).
   // `arrivages` : du dernier arrivage au plus ancien (nouvel exemplaire ou stock ajouté, 12/11).
   sort: z.enum(["nouveautes", "prix-croissant", "prix-decroissant", "sortie", "arrivages"]).default("nouveautes"),

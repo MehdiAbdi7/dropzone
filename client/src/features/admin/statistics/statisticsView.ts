@@ -1,6 +1,6 @@
 // Les calculs de la page Statistiques (16/12), sans React : le classement des meilleures ventes et les graphiques.
-import type { HistoryOrder } from "@/features/admin/api/historyApi";
-import type { StatLine } from "@/features/admin/api/statisticsApi";
+import type { History, HistoryOrder } from "@/features/admin/api/historyApi";
+import type { StatLine, Statistics } from "@/features/admin/api/statisticsApi";
 
 type Range = { from: string; to: string };
 
@@ -159,4 +159,38 @@ export function hourly(sales: { saleAt?: string | null; total: number }[]): Tren
 // Le moment où on a le plus vendu (en montant), pour la phrase sous le graphique. null sans aucune vente.
 export function bestPoint(points: TrendPoint[]): TrendPoint | null {
   return points.reduce<TrendPoint | null>((best, point) => (point.amount > (best?.amount ?? 0) ? point : best), null);
+}
+
+export type OnlineRow = { name: string; parts: { label: string; value: number; tone: string }[] };
+
+// Les livraisons et les réservations de la période, en phrases courtes : « 1 à confirmer · 2 expédiées · 4 encaissées ». Les livraisons
+// reprennent les mots et les couleurs des colonnes de la page Commandes (30/12) : une commande à confirmer était dite « en route ».
+export function onlineRows(history: Pick<History, "channels">, { delivery, pickup }: Pick<Statistics, "delivery" | "pickup">): OnlineRow[] {
+  const s = (value: number) => (value > 1 ? "s" : "");
+  const paid = history.channels.delivery.salesCount;
+  const picked = history.channels.pickup.salesCount;
+  const rows: OnlineRow[] = [
+    {
+      name: "Livraisons",
+      parts: [
+        { label: "à confirmer", value: delivery.toConfirm, tone: "var(--red)" },
+        { label: "en préparation", value: delivery.preparing, tone: "var(--blue)" },
+        { label: `expédiée${s(delivery.shipped)}`, value: delivery.shipped, tone: "var(--blue)" },
+        { label: `livrée${s(delivery.delivered)}, argent à encaisser`, value: delivery.delivered, tone: "var(--amber)" },
+        { label: `encaissée${s(paid)}`, value: paid, tone: "var(--ok)" },
+        { label: `retournée${s(delivery.lost)}`, value: delivery.lost, tone: "var(--red)" },
+        { label: `annulée${s(delivery.cancelled)}`, value: delivery.cancelled, tone: "var(--ink-muted)" },
+      ],
+    },
+    {
+      name: "Réservations",
+      parts: [
+        { label: `récupérée${s(picked)}`, value: picked, tone: "var(--ok)" },
+        { label: "en attente", value: pickup.pending, tone: "var(--chart-2)" },
+        { label: `expirée${s(pickup.lost)}`, value: pickup.lost, tone: "var(--red)" },
+        { label: `annulée${s(pickup.cancelled)}`, value: pickup.cancelled, tone: "var(--ink-muted)" },
+      ],
+    },
+  ];
+  return rows.filter((row) => row.parts.some((part) => part.value > 0));
 }

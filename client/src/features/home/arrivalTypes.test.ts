@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ProductCard } from "@/types/api";
 import { ARRIVALS_SHOWN, arrivalsShown, stripOn } from "./arrivalTypes";
 
-const card = (name: string, inStock = true, brand: string | null = null) => ({ name, inStock, brand }) as ProductCard;
+const card = (name: string, inStock = true, brand: string | null = null) => ({ slug: name, name, inStock, brand }) as ProductCard;
 const names = (cards: ProductCard[]) => arrivalsShown(cards).map(({ name }) => name);
 
 // 25/12, signalé par Mehdi : avec quatre tablettes en stock, l'onglet Tablettes ne défilait plus.
@@ -19,6 +19,16 @@ describe("arrivalsShown", () => {
 
   it("ne confond pas un mot qui commence pareil", () => {
     expect(names([card("Support Copieur")])).toEqual(["Support Copieur"]);
+  });
+
+  it("garde un seul article par modèle, le dernier arrivé en stock", () => {
+    const lot = [
+      { ...card("iPhone 15", false), arrivalColor: "Rose" },
+      { ...card("iPhone 15"), arrivalColor: "Jaune" },
+      { ...card("iPhone 15"), arrivalColor: "Vert" },
+      card("iPhone 16"),
+    ];
+    expect(arrivalsShown(lot).map(({ name, arrivalColor }) => [name, arrivalColor])).toEqual([["iPhone 15", "Jaune"], ["iPhone 16", undefined]]);
   });
 
   it("écarte un produit en rupture", () => {

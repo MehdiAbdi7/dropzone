@@ -15,7 +15,7 @@ import type { PaymentMethod } from "@/types/api";
 export default function ReturnDelivery({ orderId, number }: { orderId: number; number: string }) {
   const [open, setOpen] = useState(false);
   const [fee, setFee] = useState("");
-  const [method, setMethod] = useState<PaymentMethod>("ccp");
+  const [method, setMethod] = useState<PaymentMethod>("cash");
   const [giveBack, { isLoading, error }] = useReturnDeliveryMutation();
   // Le bouton est dans le bas de la fenêtre, hors du formulaire : il le retrouve par cet id.
   const formId = useId();

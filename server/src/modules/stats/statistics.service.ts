@@ -63,11 +63,13 @@ export async function getStatistics({ from, to, type }: { from: string; to: stri
         AND (${channel}::text IS NULL OR s.type = ${channel})`,
   ]);
 
-  const unfinished = (type: "delivery" | "pickup") => {
-    const count = (wanted: string[]) =>
-      statuses.filter((row) => row.type === type && wanted.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
-    return { pending: count(PENDING), cancelled: count(["cancelled"]), lost: count(LOST) };
-  };
+  const count = (type: "delivery" | "pickup", wanted: string[]) =>
+    statuses.filter((row) => row.type === type && wanted.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
+  const unfinished = (type: "delivery" | "pickup") => ({
+    pending: count(type, PENDING),
+    cancelled: count(type, ["cancelled"]),
+    lost: count(type, LOST),
+  });
 
   return {
     lines: lines.map((line) => ({
@@ -78,7 +80,14 @@ export async function getStatistics({ from, to, type }: { from: string; to: stri
       profit: Number(line.profit),
       unknownCostUnits: Number(line.unknownCostUnits),
     })),
-    delivery: unfinished("delivery"),
+    // Étape par étape, comme les colonnes de la page Commandes : une commande à confirmer n'est pas « en route » (30/12).
+    delivery: {
+      ...unfinished("delivery"),
+      toConfirm: count("delivery", ["pending"]),
+      preparing: count("delivery", ["confirmed"]),
+      shipped: count("delivery", ["shipped"]),
+      delivered: count("delivery", ["delivered"]),
+    },
     pickup: unfinished("pickup"),
     repairsReceived,
     tradeIns: { count: Number(tradeIns[0]?.count ?? 0), total: Number(tradeIns[0]?.total ?? 0) },

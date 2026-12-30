@@ -41,7 +41,7 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
   const [openWindow, setOpenWindow] = useState<"given" | "broken" | null>(null);
   const [given, setGiven] = useState<VariantHit | null>(null);
   const [tradeIn, setTradeIn] = useState(() => emptyTradeIn());
-  const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [method, setMethod] = useState<PaymentMethod>("cash");
   const [accepted, setAccepted] = useState(false);
   const [replace, { isLoading, error }] = useReplaceRepairMutation();
 
@@ -54,8 +54,7 @@ function ReplaceBody({ repair, onDone }: { repair: RepairDetail; onDone: () => v
   async function submit() {
     if (problem || !given) return;
     try {
-      // « Espèces » quand la différence est nulle : le serveur écrit quand même le mouvement à 0 DA.
-      await replace({ id: repair.id, body: buildReplaceBody({ reference: given.reference, method: method ?? "cash", acceptLimitations: accepted, tradeIn }) }).unwrap();
+      await replace({ id: repair.id, body: buildReplaceBody({ reference: given.reference, method, acceptLimitations: accepted, tradeIn }) }).unwrap();
       onDone();
     } catch {
       // L'erreur RTK Query est affichée sous le bouton (caisse fermée, stock épuisé…) ; la fenêtre reste ouverte.

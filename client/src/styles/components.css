@@ -632,6 +632,10 @@
   /* Les caractéristiques d'une carte en blocs (18/12, « une organisation pro ») : un titre discret, puis une ligne par caractéristique
      (libellé à gauche, valeur à droite, partout pareil). Quand la carte est assez large, « L'appareil » et « État et garantie » se
      mettent côte à côte et « Fiche technique », plus longue, prend toute la largeur dessous. */
+  /* La batterie d'un lot : du plus bas au plus haut taux, en hachures (30/12). */
+  .battery-range {
+    mask: repeating-linear-gradient(-45deg, #000 0 3px, rgb(0 0 0 / 0.3) 3px 6px);
+  }
   /* La note d'état en roue (18/12) : anneau rempli à hauteur de la note, chiffre au centre, « ÉTAT » dessous. */
   .grade-wheel {
     --tone: var(--green);

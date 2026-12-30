@@ -168,6 +168,18 @@ describe("Derniers arrivages", () => {
     expect(await arrivals()).toEqual(["iPhone 15 Pro Max"]);
   });
 
+  it("range les accessoires par dernier arrivage, une carte par produit", async () => {
+    const cable = { name: "Câble", slug: "cable", description: "x", categoryId: catalog.accessories.id, status: "published" as const };
+    await prisma.product.create({ data: { ...cable, variants: { create: ["1 m", "2 m"].map((size) => ({ reference: `CAB-${size}`, price: 1500, stock: 3, options: { Longueur: size } })) } } });
+    const names = async () => {
+      const { body } = await request(app).get("/products").query({ reassort: "1", enstock: "1", category: "accessoires" }).expect(200);
+      return body.data.map((product: { slug: string }) => product.slug).filter((slug: string) => slug === "cable" || slug === catalog.charger.slug);
+    };
+    expect(await names()).toEqual(["cable", catalog.charger.slug]);
+    await prisma.product.update({ where: { id: catalog.charger.id }, data: { stockedAt: new Date(Date.now() + 60_000) } });
+    expect(await names()).toEqual([catalog.charger.slug, "cable"]);
+  });
+
   it("un produit créé est un arrivage", async () => {
     const before = await prisma.product.findUniqueOrThrow({ where: { id: galaxy.id }, select: { stockedAt: true } });
     const created = await prisma.product.create({

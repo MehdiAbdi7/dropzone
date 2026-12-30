@@ -2,7 +2,7 @@ import { prisma } from "../../config/db.js";
 import { algiersDate } from "../../utils/algiersTime.js";
 
 // Le résumé de la page Livraisons (17/11, lot 4). Les livraisons se suivent à part de la caisse :
-//  - en cours : confirmées ou en route, ce qu'elles vont rapporter ;
+//  - en cours : à confirmer, en préparation ou expédiées, ce qu'elles vont rapporter ;
 //  - à encaisser : livrées mais l'argent n'est pas encore arrivé ;
 //  - encaissé par jour : l'argent arrivé, à la date de l'encaissement (corrections comprises, donc
 //    une livraison supprimée après coup se retranche le jour où elle l'est) ;
