@@ -4,8 +4,9 @@ import { useState } from "react";
 import { CheckIcon } from "@/components/ui/icons";
 import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 import { useChoicesQuery, useCreateChoiceMutation } from "@/features/admin/api/choicesApi";
-import type { PickedUsage } from "@/features/shop/usage";
+import { type PickedUsage, usageSlug } from "@/features/shop/usage";
 import UsageCard from "@/features/shop/UsageCard";
+import { UsageIcon } from "@/features/shop/usageIcons";
 import { errorMessage } from "@/lib/errors";
 
 // L'usage d'un PC (27/12, demande de Mehdi) : toucher un usage ouvre ce qu'il permet avec ses trois gammes ; il n'est pris
@@ -43,7 +44,12 @@ export default function UsageChooser({ value, onChange }: { value: PickedUsage[]
           const picked = value.find((one) => one.label === label);
           return (
             <button key={label} type="button" aria-haspopup="dialog" onClick={() => setAsked(label)} className={`flex min-h-12 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold ${picked ? "border-blue bg-blue-soft" : "border-line bg-surface-2"}`}>
-              {label}
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden="true" className="shrink-0 text-blue-ink">
+                  <UsageIcon slug={usageSlug(label)} size={22} />
+                </span>
+                {label}
+              </span>
               {picked ? <CheckIcon size={16} className="shrink-0 text-blue-ink" /> : null}
             </button>
           );

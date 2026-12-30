@@ -574,9 +574,6 @@
       linear-gradient(90deg, var(--blue), var(--red)) border-box;
     box-shadow: none;
   }
-  .shop-panel.shop-panel > .filters-always .usage-field > span:nth-child(2) {
-    display: none;
-  }
   /* La ligne de l'usage n'existant plus, le bloc a la même hauteur et les mêmes rangées que celui des smartphones. */
   .shop-panel.shop-panel > .filters-always:has(.usage-field) ~ .shop-results {
     --block-h: clamp(20rem, 100svh - 15.25rem + var(--intro, 0px), var(--most, 41rem));

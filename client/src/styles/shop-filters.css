@@ -1197,6 +1197,10 @@
   text-align: left;
   font-size: 0.8125rem;
 }
+.shop-layout.shop-panel .usage-field > .results-chevron {
+  width: 1.375rem;
+  height: 1.375rem;
+}
 .usage-field:hover {
   background: linear-gradient(var(--blue-soft), var(--blue-soft)) padding-box, linear-gradient(var(--surface-2), var(--surface-2)) padding-box, linear-gradient(90deg, var(--blue), var(--red)) border-box;
 }
@@ -1295,10 +1299,6 @@
   .usage-field {
     flex: 1 0 100%;
     grid-column: 1 / -1;
-    justify-content: center;
-  }
-  .usage-field > span.truncate {
-    flex: none;
   }
 }
 
@@ -1362,8 +1362,8 @@
   .shop-panel:has(.parade-frame) > .filters-always > .usage-field {
     flex: none;
     margin: 0;
-    padding-inline: 1.125rem;
-    font-size: 0.9375rem;
+    padding-inline: 0.875rem 0.625rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -1597,12 +1597,9 @@
   .shop-panel .filters-bar[data-fields] .segmented {
     align-items: stretch;
   }
-  /* Le tri à la taille de ses voisins ; l'usage sans son mot « Usage », pour écrire sa valeur en entier. */
+  /* Le tri à la taille de ses voisins. */
   .shop-panel .filters-bar[data-fields] .filter-value {
     font-size: 0.8125rem;
-  }
-  .shop-panel .filters-bar[data-fields] > .usage-field > span:nth-child(2) {
-    display: none;
   }
 }
 /* Très petit téléphone : le budget choisi et sa croix, sans le billet. */

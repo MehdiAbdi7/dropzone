@@ -1,17 +1,17 @@
 import { createElement } from "react";
-import { DocumentIcon, GlobeIcon, LaptopIcon, PencilIcon, PhoneIcon, SettingsIcon, TagIcon, ZapIcon, CameraIcon, HomeIcon } from "@/components/ui/icons";
+import { BookIcon, ClapperIcon, CodeIcon, CubeIcon, FamilyHomeIcon, FeatherIcon, GamepadIcon, PaletteIcon, TagIcon, TouchIcon } from "@/components/ui/icons";
 
 // L'icône de chaque usage de départ ; un usage ajouté dans Listes porte l'étiquette.
 const ICONS: Record<string, typeof TagIcon> = {
-  "web-et-famille": HomeIcon,
-  "etudes-et-bureautique": DocumentIcon,
-  gaming: ZapIcon,
-  "montage-video-et-photo": CameraIcon,
-  "graphisme-et-design": PencilIcon,
-  developpement: SettingsIcon,
-  "3d-et-architecture": GlobeIcon,
-  "leger-et-autonome": LaptopIcon,
-  "tactile-et-2-en-1": PhoneIcon,
+  "web-et-famille": FamilyHomeIcon,
+  "etudes-et-bureautique": BookIcon,
+  gaming: GamepadIcon,
+  "montage-video-et-photo": ClapperIcon,
+  "graphisme-et-design": PaletteIcon,
+  developpement: CodeIcon,
+  "3d-et-architecture": CubeIcon,
+  "leger-et-autonome": FeatherIcon,
+  "tactile-et-2-en-1": TouchIcon,
 };
 
 export const UsageIcon = ({ slug, size }: { slug: string; size: number }) => createElement(ICONS[slug] ?? TagIcon, { size });
