@@ -17,7 +17,7 @@ describe("deviceBrandOptions", () => {
   it("liste les marques avec leur nombre de séries et leur logo", () => {
     expect(deviceBrandOptions(groups, 0)).toEqual([
       { value: "apple", label: "Apple", detail: "3 séries", logoUrl: "/brands/apple.svg" },
-      { value: "honor", label: "Honor", detail: "1 série", logoUrl: null },
+      { value: "honor", label: "Honor", detail: "1 série", logoUrl: "/brands/honor.svg" },
     ]);
   });
 

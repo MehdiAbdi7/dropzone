@@ -2,6 +2,7 @@
 // montre les APPAREILS qui répondent, toutes marques ensemble.
 // Tout se juge appareil par appareil : avant, une série avec un PC gaming cher et un PC de bureau pas cher répondait à
 // « gaming pas cher ». Ce qui ne répond pas n'est montré nulle part. Sans React.
+import { findLibraryLogo } from "@/config/brandLogos";
 import { CONDITION_LABELS } from "@/config/catalog";
 import type { BrandSeries, DeviceOffer, ProductCard, SeriesDevice, ProductKind } from "@/types/api";
 import { type Budget, budgetFrom, budgetSearch, budgetShort, inBudget, nearestOutside } from "./budget";
@@ -180,7 +181,7 @@ export const countDevices = (devices: FoundDevice[], search: Search) => findDevi
 
 export function brandOptions(groups: BrandSeries[], devices: FoundDevice[], search: Search): PickerOption[] {
   const count = (brand: string | null) => findDevices(devices, { ...search, brand, series: null }).length;
-  const brands = [...groups.map(({ brand }) => ({ value: brand.slug, label: brand.name, logoUrl: brand.logoUrl })), { value: OTHERS, label: "Autres", logoUrl: null }];
+  const brands = [...groups.map(({ brand }) => ({ value: brand.slug, label: brand.name, logoUrl: brand.logoUrl ?? findLibraryLogo(brand.name) })), { value: OTHERS, label: "Autres", logoUrl: null }];
   return [
     { value: null, label: "Toutes les marques", detail: String(count(null)), logoUrl: null },
     ...brands.map((brand) => ({ ...brand, detail: String(count(brand.value)) })).filter((brand) => brand.detail !== "0" || brand.value === search.brand),
