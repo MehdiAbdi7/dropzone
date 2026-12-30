@@ -7,23 +7,33 @@ const line = (part: Part, over: Partial<PartState> = {}) => partLine(part, { ...
 const AT = Date.parse("2026-12-30T13:05:00+01:00");
 
 describe("chaque ligne de « Télécharger le back-office »", () => {
-  it("jamais téléchargé", () => {
-    expect(line("catalog")).toBe("Pas encore téléchargé");
-    expect(line("photos", { news: true, count: 1600 })).toMatch(/^1.600 photos, environ 40 Mo$/);
+  it("jamais téléchargé : le poids total est annoncé d'avance", () => {
+    expect(line("catalog", { expected: 4_500_000 })).toBe("Pas encore téléchargé, environ 4,5 Mo");
+    expect(line("photos", { news: true, count: 1657, expected: 47_200_000 })).toMatch(/^1.657 photos, environ 47,2 Mo$/);
+    expect(line("catalog", {})).toBe("Pas encore téléchargé");
+    expect(line("photos", { status: "waiting", expected: 47_200_000 })).toBe("En attente, environ 47,2 Mo");
   });
-  it("en cours : les Mo reçus et le total estimé", () => {
-    const state = { status: "running" as const, done: 50, total: 200, bytes: 3_000_000 };
-    expect(line("catalog", state)).toBe("3 Mo sur environ 12 Mo");
-    expect(percentOf({ ...PARTS_IDLE.catalog, ...state })).toBe(25);
-    expect(line("catalog", { status: "running" })).toBe("Préparation…");
+  it("en cours : les Mo reçus sur le total, et la barre du même calcul", () => {
+    const state = { status: "running" as const, done: 5, total: 200, bytes: 3_000_000, expected: 12_000_000 };
+    expect(line("catalog", state)).toBe("3 Mo sur 12 Mo");
+    expect(percentOf("catalog", { ...PARTS_IDLE.catalog, ...state })).toBe(25);
+    expect(line("catalog", { status: "running", expected: 12_000_000 })).toBe("0 Mo sur 12 Mo");
   });
-  it("déjà téléchargé : seul le nouveau est compté", () => {
-    expect(line("catalog", { status: "running", at: AT, done: 50, total: 200, bytes: 3_000_000, fresh: 240_000 })).toBe("0,2 Mo de nouveau, 50 sur 200 vérifiés");
+  it("un peu plus lourd que prévu : le total ne bouge pas, la barre attend la fin", () => {
+    const state = { status: "running" as const, bytes: 13_000_000, expected: 12_000_000 };
+    expect(line("catalog", state)).toBe("12 Mo sur 12 Mo");
+    expect(percentOf("catalog", { ...PARTS_IDLE.catalog, ...state })).toBe(99);
+  });
+  it("déjà téléchargé : ce qui est nouveau, et ce qui est vérifié", () => {
+    expect(line("catalog", { status: "running", at: AT, bytes: 3_000_000, fresh: 240_000, expected: 12_000_000 })).toBe("0,2 Mo de nouveau, 3 Mo sur 12 Mo vérifiés");
+    const pages = { status: "running" as const, at: AT, done: 11, total: 22, bytes: 9_000_000, fresh: 1_200_000, expected: 4_400_000 };
+    expect(line("pages", pages)).toBe("1,2 Mo de nouveau, 11 pages sur 22");
+    expect(percentOf("pages", { ...PARTS_IDLE.pages, ...pages })).toBe(50);
   });
   it("dit ce qui a changé", () => {
     expect(line("catalog", { at: AT, news: true, count: 3 })).toBe("3 produits ont changé");
     expect(line("catalog", { at: AT, news: true })).toBe("Du nouveau à télécharger");
-    expect(line("photos", { at: AT, news: true, count: 1 })).toBe("1 nouvelle photo, environ 0,1 Mo");
+    expect(line("photos", { at: AT, news: true, count: 1, expected: 28_500 })).toBe("1 nouvelle photo, environ 0,1 Mo");
     expect(line("pages", { at: AT, news: true })).toBe("Le site a été mis à jour");
   });
   it("à jour, incomplet, ou en développement", () => {

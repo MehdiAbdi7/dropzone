@@ -66,7 +66,7 @@ function PartRow({ part, state, role, online }: { part: Part; state: PartState; 
   const busy = isBusy(state);
   const missing = isMissing(state);
   const label = partLabel(part, role);
-  const percent = percentOf(state);
+  const percent = percentOf(part, state);
   return (
     <li>
       <button

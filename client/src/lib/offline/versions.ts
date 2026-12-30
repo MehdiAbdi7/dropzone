@@ -5,7 +5,9 @@
 export const AREAS = ["catalog", "orders", "repairs", "data"] as const;
 export type Area = (typeof AREAS)[number];
 // `changes` : ce qui a changé dans le catalogue depuis le numéro envoyé (targeted.ts). Jamais gardé sur le téléphone.
-export type Versions = Record<Area, number> & { changes?: unknown };
+// `counts` : combien il y a de chaque chose aujourd'hui, pour annoncer le poids à télécharger.
+export type Counts = { products: number; orders: number; openOrders: number; repairs: number; photos: number };
+export type Versions = Record<Area, number> & { changes?: unknown; counts?: Counts };
 
 // Les parties de la fenêtre, dans l'ordre où elles se téléchargent : les photos en dernier, les autres disent lesquelles.
 export const PARTS = ["pages", "catalog", "orders", "repairs", "data", "photos"] as const;
@@ -60,6 +62,18 @@ export function gonePhotos(): string[] {
   }
 }
 export const noteGone = (urls: string[]) => localStorage.setItem(GONE_KEY, JSON.stringify([...new Set([...gonePhotos(), ...urls])]));
+
+// Ce que cet appareil a vraiment mesuré, pour annoncer un total plus juste la fois suivante (downloadAll.ts). Il reste après
+// une déconnexion : ce ne sont que des nombres.
+const SIZES_KEY = "dropzone-offline-sizes";
+export function knownSizes(): Record<string, number> {
+  try {
+    return (JSON.parse(localStorage.getItem(SIZES_KEY) ?? "null") as Record<string, number> | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+export const noteSize = (name: string, value: number) => localStorage.setItem(SIZES_KEY, JSON.stringify({ ...knownSizes(), [name]: value }));
 
 export const forgetParts = () => [PARTS_KEY, GONE_KEY].forEach((key) => localStorage.removeItem(key));
 
