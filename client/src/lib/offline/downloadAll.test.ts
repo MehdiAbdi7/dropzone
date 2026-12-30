@@ -20,6 +20,7 @@ function fakeBrowser() {
   // Une réponse par adresse ; le reste rend une liste vide.
   const server = {
     catalog: 10,
+    counts: { products: 2, orders: 0, openOrders: 0, repairs: 0, photos: 2 },
     changes: { count: 0, products: [] as number[], categories: [], series: [], seriesIds: [], queries: [] },
     answers: {
       "/api/admin/products?page=1&sort=recent": { data: products, pagination: { page: 1, pages: 1 } },
@@ -37,8 +38,8 @@ function fakeBrowser() {
   vi.stubGlobal("localStorage", { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value), removeItem: (key: string) => void storage.delete(key) });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (url.startsWith("/api/admin/offline/versions")) {
-      const { catalog, changes } = server;
-      return Response.json({ data: { catalog, orders: 1, repairs: 1, data: 1, ...(url.includes("since") ? { changes } : {}) } });
+      const { catalog, changes, counts } = server;
+      return Response.json({ data: { catalog, counts, orders: 1, repairs: 1, data: 1, ...(url.includes("since") ? { changes } : {}) } });
     }
     server.asked.push(url);
     if (!url.startsWith("/api")) return new Response("photo");
@@ -121,6 +122,35 @@ describe("« Télécharger le back-office », partie par partie", () => {
     browser.stores.get("dropzone-photos-v2")!.delete(OTHER);
     await site.download("photos");
     expect(site.partStates().photos).toMatchObject({ status: "partial", failed: 1, reason: "code 429" });
+  });
+
+  it("le poids total est annoncé avant, et ne change jamais pendant", async () => {
+    const site = await openSite();
+    await site.refreshParts("admin");
+    for (const part of site.partsFor("admin")) expect(site.partStates()[part].expected, part).toBeGreaterThan(0);
+    const totals = { catalog: new Set<number>(), photos: new Set<number>() };
+    site.subscribeParts(() => {
+      for (const part of ["catalog", "photos"] as const) {
+        const { status, expected } = site.partStates()[part];
+        if (status === "running") totals[part].add(expected);
+      }
+    });
+    await site.download("catalog", "photos");
+    expect(totals.catalog.size).toBe(1);
+    // Deux photos à prendre, au poids moyen.
+    expect([...totals.photos]).toEqual([2 * 28_500]);
+  });
+
+  it("le poids annoncé suit la base : plus de produits et de photos, plus de Mo", async () => {
+    const site = await openSite();
+    const expected = async () => {
+      await site.refreshParts("admin");
+      const { catalog, photos, data } = site.partStates();
+      return [catalog.expected, photos.expected, data.expected];
+    };
+    expect(await expected()).toEqual([2 * 8_600, 2 * 28_500, 30_000]);
+    browser.server.counts = { products: 1000, orders: 500, openOrders: 5, repairs: 0, photos: 3000 };
+    expect(await expected()).toEqual([1000 * 8_600, 3000 * 28_500, 1_530_000]);
   });
 
   it("une partie finie n'est plus à prendre, avant même que l'état soit relu", async () => {

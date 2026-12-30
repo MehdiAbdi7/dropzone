@@ -101,6 +101,23 @@ export async function registerDevice(userId: number): Promise<{ number: number }
 export const OFFLINE_AREAS = ["catalog", "orders", "repairs", "data"] as const;
 export type OfflineVersions = Record<(typeof OFFLINE_AREAS)[number], number>;
 
+// Combien il y a de chaque chose aujourd'hui (30/12) : le téléphone en tire le poids à télécharger, qui grandit donc avec le
+// magasin. `photos` : les fichiers Cloudinary différents que montrent les écrans du back-office.
+export async function offlineCounts() {
+  const [products, orders, openOrders, repairs, photos] = await Promise.all([
+    prisma.product.count(),
+    prisma.order.count(),
+    prisma.order.count({ where: { status: { in: ["pending", "confirmed", "shipped", "delivered", "reserved"] } } }),
+    prisma.repair.count(),
+    prisma.$queryRaw<{ count: number }[]>`SELECT count(*)::int AS count FROM (
+      SELECT url FROM product_images UNION SELECT url FROM model_color_photos UNION SELECT url FROM stage_slots
+      UNION SELECT url FROM variant_media WHERE kind = 'photo' UNION SELECT cover_url FROM series
+      UNION SELECT logo_url FROM brands UNION SELECT photo_url FROM brands UNION SELECT logo_url FROM accessory_makers
+    ) AS shown WHERE url LIKE 'https://res.cloudinary.com/%'`,
+  ]);
+  return { products, orders, openOrders, repairs, photos: photos[0]?.count ?? 0 };
+}
+
 const KEEP_DAYS = 14;
 
 export async function offlineVersions(now: Date = new Date(), since?: number): Promise<OfflineVersions & { changes?: CatalogChanges | null }> {

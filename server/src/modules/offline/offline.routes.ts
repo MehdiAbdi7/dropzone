@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { offlineVersions, registerDevice } from "./offline.service.js";
+import { offlineCounts, offlineVersions, registerDevice } from "./offline.service.js";
 
 // Monté sous /admin, déjà protégé. Un téléphone s'y enregistre une fois et garde son numéro (H1, H2…).
 export const offlineAdminRouter = Router();
@@ -11,5 +11,6 @@ offlineAdminRouter.post("/devices", async (_req, res) => {
 // `since` : le numéro du catalogue gardé par le téléphone, pour ne lui désigner que les pages à reprendre.
 offlineAdminRouter.get("/offline/versions", async (req, res) => {
   const since = Number(req.query.since);
-  res.json({ data: await offlineVersions(new Date(), Number.isInteger(since) && since > 0 ? since : undefined) });
+  const [versions, counts] = await Promise.all([offlineVersions(new Date(), Number.isInteger(since) && since > 0 ? since : undefined), offlineCounts()]);
+  res.json({ data: { ...versions, counts } });
 });

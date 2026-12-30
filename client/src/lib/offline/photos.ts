@@ -51,7 +51,10 @@ export async function photoUsage(store: PhotoStore): Promise<PhotoUsage> {
   const sizes = await Promise.all(
     (await store.keys()).map(async (request) => {
       const response = await store.match(request.url);
-      return response ? (await response.blob()).size : 0;
+      if (!response) return 0;
+      // Le poids annoncé par Cloudinary évite de relire chaque photo. Une page compressée, elle, annonce son poids compressé.
+      const announced = response.headers.get("Content-Encoding") ? 0 : Number(response.headers.get("Content-Length"));
+      return announced || (await response.blob()).size;
     }),
   );
   return { count: sizes.length, bytes: sizes.reduce((total, size) => total + size, 0) };

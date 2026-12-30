@@ -66,12 +66,13 @@ function PartRow({ part, state, role, online }: { part: Part; state: PartState; 
   const busy = isBusy(state);
   const missing = isMissing(state);
   const label = partLabel(part, role);
-  const percent = percentOf(state);
+  const percent = percentOf(part, state);
   return (
     <li>
       <button
         type="button"
-        disabled={busy || !online}
+        // À jour : rien à prendre. La ligne se rouvre d'elle-même dès qu'il y a du nouveau (relu à chaque ouverture).
+        disabled={busy || !missing || !online}
         onClick={() => downloadParts([part], role)}
         className="relative block w-full overflow-hidden rounded-xl border border-[var(--admin-line)] bg-surface-2 px-3 py-2.5 text-left enabled:hover:border-blue"
       >

@@ -10,6 +10,7 @@ import { useAppDispatch } from "@/lib/hooks";
 import { warmPdf } from "@/lib/documents/pdf";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { keepOrders, keepRepairs } from "@/lib/offline/catalog";
+import { refreshParts } from "@/lib/offline/downloadAll";
 import { retryBrokenImages } from "@/lib/offline/images";
 import { getUser, saveUser } from "@/lib/offline/queue";
 import { forgetOfflineCaches, keepScreens, registerServiceWorker } from "@/lib/offline/serviceWorker";
@@ -65,6 +66,8 @@ export default function OfflineSync() {
       // Les réparations en cours, pour les consulter sans réseau.
       await keepRepairs(role);
       await keepOrders(role);
+      // Ce qu'il y a à télécharger et son vrai poids aujourd'hui : la fenêtre du menu s'ouvre avec les bons chiffres.
+      refreshParts(role).catch((error) => console.warn("[hors ligne] état inconnu :", error));
       // La bibliothèque des PDF, pour télécharger un ticket sans réseau.
       warmPdf().catch(() => undefined);
       // Le catalogue et ses photos ne se téléchargent JAMAIS tout seuls (10/12) : la bande passante des photos coûte des
