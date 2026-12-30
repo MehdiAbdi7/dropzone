@@ -2,7 +2,8 @@
 
 import OriginSplitEditor from "./OriginSplitEditor";
 import { splitLabel } from "./originSplit";
-import { type PickedUsage, pickedUsages, runsFromTiers, USAGE_TIERS, usageShort, usagesValue, variantUsage } from "@/features/shop/usage";
+import { type PickedUsage, pickedUsages, runsFromTiers, USAGE_TIERS, usageShort, usageSlug, usagesValue, variantUsage } from "@/features/shop/usage";
+import { UsageIcon } from "@/features/shop/usageIcons";
 import { useState, type ReactNode } from "react";
 import { INCLUDED_PREFIX, OPTION_FIELDS, type ChoiceGroup } from "@/config/catalog";
 import { useChoicesQuery } from "@/features/admin/api/choicesApi";
@@ -98,7 +99,12 @@ export default function DeviceSheet({ originMax, usage, onUses, kind, variant, u
           ) : null}
           {uses.map(({ label, tier }) => (
             <div key={label} role="group" aria-label={`Gamme : ${label}`}>
-              <p className="mb-1.5 text-sm font-semibold">{label}</p>
+              <p className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
+                <span aria-hidden="true" className="text-blue-ink">
+                  <UsageIcon slug={usageSlug(label)} size={18} />
+                </span>
+                {label}
+              </p>
               <div className="segmented">
                 {USAGE_TIERS.map((one) => (
                   <button key={one.slug} type="button" aria-pressed={tier === one.slug} onClick={() => set({ usage: usagesValue(uses.map((use) => (use.label === label ? { label, tier: tier === one.slug ? null : one.slug } : use))) })}>
