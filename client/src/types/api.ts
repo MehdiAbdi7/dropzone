@@ -292,6 +292,8 @@ export type PosterModel = {
   // Les couleurs officielles du modèle dans le monde, sans rapport avec le stock (le stock
   // par couleur est sur la page Neuf scellé).
   colors: string[];
+  // La photo de chaque couleur, par nom ; absente si aucune n'a de photo.
+  colorPhotos?: Record<string, string>;
   newFrom: number | null;
   dealFrom: number | null;
   soldOut: boolean;

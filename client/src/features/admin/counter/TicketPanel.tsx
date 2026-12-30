@@ -2,7 +2,7 @@
 
 import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { useId } from "react";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { AlertIcon, CartIcon, TrashIcon } from "@/components/ui/icons";
 import { PAYMENT_METHOD_LABELS } from "@/config/catalog";
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
@@ -160,7 +160,7 @@ function Line({ line, ticket, onDetail }: { line: TicketLine; ticket: Ticket; on
     <li className="ticket-line flex-wrap">
       <button type="button" className="ticket-main" aria-label={`Fiche de ${line.name}`} onClick={() => onDetail(line.hit)}>
         <span className="ticket-photo">
-          <ProductImage offline src={line.hit.image} alt="" sizes="56px" className="p-1" />
+          <DevicePhoto name={line.name} src={line.hit.image} alt="" sizes="56px" className="p-1" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{line.name}</span>

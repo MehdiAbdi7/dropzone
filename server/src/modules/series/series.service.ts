@@ -154,6 +154,15 @@ const deviceColors = ({ colors, prices, colorPhotos }: { colors: string[]; price
     return { name, ...(image ? { image } : {}) };
   });
 
+// La photo de chaque couleur officielle, pour choisir l'appareil d'un client au back-office (30/12). Rien si aucune photo.
+const officialPhotos = ({ colors, colorPhotos }: { colors: string[]; colorPhotos: { color: string; url: string }[] }) => {
+  const photos = colors.flatMap((name) => {
+    const url = colorPhotoOf(colorPhotos, { Couleur: name });
+    return url ? [[name, url]] : [];
+  });
+  return photos.length > 0 ? { colorPhotos: Object.fromEntries(photos) as Record<string, string> } : {};
+};
+
 // Tous les modèles de la série, dans l'ordre du Catalogue, prêts pour l'affiche. Un modèle
 // sans produit publié (aucune fiche, ou un brouillon) reste à sa place, grisé et sans lien,
 // comme une carte Neuf ou Affaire barrée (règle de Mehdi du 05/11) : `onSale` vaut false,
@@ -288,6 +297,6 @@ export async function getSeries(category: string, brand: string, serie: string) 
     slug: row.slug,
     category: row.brand.category,
     brand: { name: row.brand.name, slug: row.brand.slug },
-    models: models.map(({ releaseYear: _year, prices: _prices, usage: _usage, maker: _maker, colorPhotos: _photos, productName: _name, deviceSpecs: _deviceSpecs, ...model }) => model),
+    models: models.map(({ releaseYear: _year, prices: _prices, usage: _usage, maker: _maker, colorPhotos, productName: _name, deviceSpecs: _deviceSpecs, ...model }) => ({ ...model, ...officialPhotos({ colors: model.colors, colorPhotos }) })),
   };
 }

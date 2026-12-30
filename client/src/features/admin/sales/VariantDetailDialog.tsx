@@ -2,7 +2,7 @@
 
 import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { Cost } from "@/features/admin/costs/CostGuard";
 import EditDialog from "@/features/admin/products/EditDialog";
 import type { VariantHit } from "./ticket";
@@ -18,7 +18,7 @@ export default function VariantDetailDialog({ hit, onClose }: { hit: VariantHit 
       {hit ? (
         <div className="space-y-4">
           <div className="stage-photo h-56 w-full">
-            <ProductImage offline src={hit.image} alt="" sizes="(min-width: 640px) 28rem, 90vw" className="p-4" />
+            <DevicePhoto name={hit.productName} src={hit.image} alt="" sizes="(min-width: 640px) 28rem, 90vw" className="p-4" />
           </div>
           <dl className="facts">
             {/* Par le nom de la ligne : sans droit, le prix d'achat n'arrive pas, et « non renseigné » serait faux. */}

@@ -12,6 +12,7 @@ export default function ProductImage({
   urgent = false,
   offline = false,
   className = "p-4",
+  size = 1,
 }: {
   src: string | null;
   alt: string;
@@ -26,6 +27,8 @@ export default function ProductImage({
   offline?: boolean;
   // La marge autour de la photo. Une miniature la réduit : 16 px ne laissaient presque rien à voir (20/12).
   className?: string;
+  // La part de la place que prend l'appareil, posé en bas au milieu (realSize.ts) : 1, toute la place.
+  size?: number;
 }) {
   if (!src) {
     return <div className="h-full w-full " aria-hidden="true" />;
@@ -44,6 +47,7 @@ export default function ProductImage({
       fetchPriority={urgent ? "high" : eager ? "low" : undefined}
       unoptimized={src.endsWith(".svg")}
       className={`object-contain ${className}`}
+      style={size === 1 ? undefined : { inset: `auto auto 0 ${50 * (1 - size)}%`, width: `${100 * size}%`, maxWidth: "none", height: `${100 * size}%`, objectPosition: "bottom" }}
     />
   );
 }

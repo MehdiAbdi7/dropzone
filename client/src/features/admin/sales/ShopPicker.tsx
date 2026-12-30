@@ -2,8 +2,9 @@
 
 import { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import { useEffect, useRef, useState } from "react";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { CONDITION_LABELS, DEVICE_KINDS } from "@/config/catalog";
+import { swatchOf } from "@/config/colors";
 import CategoryGrid from "@/features/categories/CategoryGrid";
 import TypeCover from "@/features/accessories/TypeCover";
 import { typeTiles } from "@/features/accessories/filters";
@@ -316,8 +317,8 @@ function Models({
               onClick={() => onPick(model)}
               className="variant-card w-full gap-2 p-2.5 text-left enabled:cursor-pointer disabled:opacity-50"
             >
-              <span className="relative block aspect-square overflow-hidden rounded-[10px] bg-surface-2">
-                <ProductImage offline src={model.image} alt="" sizes="(min-width: 1280px) 200px, 40vw" />
+              <span className="relative block aspect-[4/3] overflow-hidden rounded-[10px] bg-surface-2">
+                <DevicePhoto name={model.name} src={model.image} alt="" sizes="(min-width: 1280px) 200px, 40vw" />
                 {!available ? <span className="badge badge-out absolute left-2 top-2">Épuisé</span> : null}
               </span>
               <span className={`text-sm leading-snug font-semibold ${available ? "" : "line-through"}`}>{model.name}</span>
@@ -345,24 +346,40 @@ function Models({
   );
 }
 
-// L'étape 4 des réparations : les couleurs officielles du modèle (celles du catalogue, pas celles du stock).
+// L'étape 4 des réparations et des reprises : les couleurs officielles du modèle (celles du catalogue, pas celles du stock),
+// chacune avec sa photo. Sans photo, une grande pastille de la couleur.
 function ModelColors({ model, onPick }: { model: PosterModel; onPick: (color: string) => void }) {
+  const { data: palette = {} } = useShopColorsQuery();
   return (
     <div className="space-y-3">
-      <p className="text-sm font-semibold">Quelle couleur ?</p>
-      <ul className="flex flex-wrap gap-2">
-        {model.colors.map((color) => (
-          <li key={color}>
-            <button type="button" className="chip" onClick={() => onPick(color)}>
-              {color}
-            </button>
-          </li>
-        ))}
-        <li>
-          <button type="button" className="chip text-ink-muted" onClick={() => onPick("")}>
-            Je ne sais pas
-          </button>
-        </li>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold">Quelle couleur ?</p>
+        <button type="button" className="chip text-ink-muted" onClick={() => onPick("")}>
+          Je ne sais pas
+        </button>
+      </div>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(9rem,15%),1fr))] gap-3">
+        {model.colors.map((color) => {
+          const photo = model.colorPhotos?.[color];
+          const swatch = swatchOf(color, palette);
+          return (
+            <li key={color}>
+              <button type="button" className="variant-card w-full cursor-pointer" onClick={() => onPick(color)}>
+                <span className="relative grid h-26 w-full place-items-center sm:h-48">
+                  {photo ? (
+                    <DevicePhoto name={model.name} src={photo} alt="" sizes="(min-width: 640px) 300px, 45vw" className="p-2 sm:p-3" />
+                  ) : (
+                    <span className="size-14 rounded-full border border-line" style={{ background: swatch ?? "transparent" }} />
+                  )}
+                </span>
+                <span className="flex w-full items-center justify-center gap-2 px-2 pb-3 text-sm leading-snug font-semibold">
+                  {photo && swatch ? <span className="size-4 shrink-0 rounded-full border border-line" style={{ background: swatch }} aria-hidden="true" /> : null}
+                  {color}
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

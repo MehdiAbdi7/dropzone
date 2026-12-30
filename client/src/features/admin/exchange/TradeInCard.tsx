@@ -5,7 +5,7 @@ import { DialogFooter } from "@/components/ui/DialogFooter";
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { useState, useId, type FormEvent } from "react";
 import { usePublishTradeInMutation, useUpdateTradeInMutation, type TradeInRow } from "@/features/admin/api/exchangeApi";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { PhoneIcon } from "@/components/ui/icons";
 import { useModelColorsQuery } from "@/features/admin/api/colorsApi";
 import ColorTag from "@/features/admin/ColorTag";
@@ -44,7 +44,7 @@ export default function TradeInCard({ tradeIn, onPublished }: { tradeIn: TradeIn
     <li className="card flex flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
         <span className="relative size-18 shrink-0 overflow-hidden rounded-xl bg-surface-2">
-          {photo ? <ProductImage offline src={photo} alt="" sizes="72px" /> : <PhoneIcon className="absolute inset-0 m-auto h-9 w-9 text-ink-muted/50" />}
+          {photo ? <DevicePhoto name={tradeIn.deviceModel.name} src={photo} alt="" sizes="72px" /> : <PhoneIcon className="absolute inset-0 m-auto h-9 w-9 text-ink-muted/50" />}
         </span>
         <div className="min-w-0 flex-1 space-y-1">
           <h2 className="text-base leading-tight">{name}</h2>

@@ -8,7 +8,7 @@ import BrandName from "@/components/ui/BrandName";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { DialogFooter } from "@/components/ui/DialogFooter";
 import { GridIcon, ImageIcon, ListIcon, PackageIcon, PlusIcon, SearchIcon, TrashIcon } from "@/components/ui/icons";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto, { useRealSize } from "@/features/admin/ui/DevicePhoto";
 import AvailableToggle from "@/features/shop/AvailableToggle";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { useCatalogQuery, useMakersQuery } from "@/features/admin/api/catalogApi";
@@ -273,7 +273,7 @@ function Products() {
                 <li key={product.id} className="card flex flex-col overflow-hidden rounded-xl">
                   <button type="button" className="flex flex-1 flex-col text-left" onClick={() => setOpened(product.id)}>
                     <span className="relative block aspect-[4/3] w-full bg-surface-2/40">
-                      <StandPhoto offline src={product.image} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" />
+                      <CardPhoto name={product.name} src={product.image} />
                     </span>
                     <span className="flex flex-1 flex-col gap-1 p-2.5">
                       <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
@@ -324,7 +324,7 @@ function Products() {
                   <li key={product.id} className="flex items-center transition-colors hover:bg-surface-2/60">
                     <button type="button" className={`${columns} flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left sm:px-4`} onClick={() => setOpened(product.id)}>
                       <span className="flex min-w-0 flex-1 items-center gap-3">
-                        <Thumbnail src={product.image} />
+                        <Thumbnail name={product.name} src={product.image} />
                         <span className="min-w-0">
                           <span className="line-clamp-2 text-sm leading-snug font-semibold">{product.name}</span>
                           {shown.map(([value]) =>
@@ -448,10 +448,15 @@ function Select({ label, value, options, onChange }: { label: string; value: str
   );
 }
 
-function Thumbnail({ src }: { src: string | null }) {
+// Sur son socle, à sa vraie taille à côté des autres (30/12).
+function CardPhoto({ name, src }: { name: string; src: string | null }) {
+  return <StandPhoto offline src={src} size={useRealSize(name)} alt="" sizes="(min-width: 1280px) 15vw, (min-width: 640px) 22vw, 45vw" />;
+}
+
+function Thumbnail({ name, src }: { name: string; src: string | null }) {
   return (
     <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-surface-2">
-      <ProductImage offline src={src} alt="" sizes="56px" className="p-0.5" />
+      <DevicePhoto name={name} src={src} alt="" sizes="56px" className="p-0.5" />
     </span>
   );
 }

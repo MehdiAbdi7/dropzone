@@ -2,12 +2,12 @@
 // passante Cloudinary coûte des crédits : on garde une version réduite, et une photo déjà gardée n'est jamais redemandée.
 // La clé est l'adresse de la photo telle que l'écran la connaît (celle de la base) : elle change quand la photo change, et
 // l'affichage retrouve la copie sans savoir quelle version réduite a été téléchargée.
-export const PHOTO_CACHE = "dropzone-photos-v1";
+export const PHOTO_CACHE = "dropzone-photos-v2";
 
 const CLOUDINARY = "https://res.cloudinary.com/";
 const UPLOAD = "/image/upload/";
-// 600 px : de quoi remplir une carte du sélecteur sur un téléphone à écran dense. webp garde la transparence.
-const SMALL = "c_limit,w_600,h_600,q_auto,f_webp/";
+// `e_trim` (30/12, d'où la v2) : sans le vide autour, comme à l'écran (stagePhoto). 600 px : de quoi remplir une carte du sélecteur sur un téléphone à écran dense. webp garde la transparence.
+const SMALL = "e_trim/c_limit,w_600,h_600,q_auto,f_webp/";
 
 // L'adresse à télécharger, ou null pour ce qu'on ne garde pas (icônes et logos du site, autres hébergeurs).
 export function smallPhoto(url: string): string | null {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import StandPhoto from "@/components/ui/StandPhoto";
+import { useRealSize } from "@/features/admin/ui/DevicePhoto";
 import ScanArt from "./ScanArt";
 
 // Un appareil d'un échange, le même cadre des deux côtés : sa photo sur un socle, son nom, son prix, ses boutons.
@@ -26,6 +27,7 @@ export default function PhoneTile({
   children?: ReactNode;
   actions: ReactNode;
 }) {
+  const size = useRealSize(name);
   return (
     <article aria-label={label} className="phone-tile" data-row={row}>
       <div className="phone-tile-art">
@@ -33,7 +35,7 @@ export default function PhoneTile({
           <ScanArt kind={empty} />
         ) : (
           // Choisi mais sans photo : le dessin d'un téléphone tient sa place sur le socle.
-          <StandPhoto offline src={image ?? "/products/phone.svg"} alt="" sizes={row ? "96px" : "(min-width: 1024px) 24vw, 80vw"} />
+          <StandPhoto offline size={size} src={image ?? "/products/phone.svg"} alt="" sizes={row ? "96px" : "(min-width: 1024px) 24vw, 80vw"} />
         )}
       </div>
       {name ? (

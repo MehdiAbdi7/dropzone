@@ -21,7 +21,8 @@ describe("catalogKey", () => {
     expect(catalogKey({ url: "/admin/parts", params: { q: "" } })).toBe("/admin/parts");
     expect(catalogKey("/admin/part-categories")).toBe("/admin/part-categories");
     expect(catalogKey("/admin/part-devices")).toBe("/admin/part-devices");
-    expect(catalogKey("/admin/parts/5/movements")).toBeNull();
+    // Le journal montre des achats : l'API ne le donne qu'au Gérant.
+    expect(catalogKey("/admin/parts/5/movements")).toBe("/admin/parts/5/movements");
     expect(catalogKey({ url: "/admin/parts", method: "POST" })).toBeNull();
   });
   it("garde les lectures des autres écrans du back-office, pour « Télécharger le back-office »", () => {

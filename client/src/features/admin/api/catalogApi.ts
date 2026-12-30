@@ -39,6 +39,8 @@ export type DeviceModel = {
   usage: number;
   // La photo principale de sa fiche ; absente tant que l'API en ligne est plus ancienne que le site.
   image?: string | null;
+  // Son écran (« 6,9 pouces OLED… »), pour montrer sa photo à la vraie taille (30/12) ; absent de même.
+  screen?: string | null;
   // Sa fiche, s'il en a une (27/12).
   productId?: number | null;
   // Les couleurs officielles du modèle (pastilles de l'affiche, choix de la Couleur d'une variante).

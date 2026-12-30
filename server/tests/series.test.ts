@@ -332,6 +332,19 @@ describe("GET /series/:category/:brand/:serie : l'affiche", () => {
     expect(response.body.data.models[1].posterColor).toBe("Jaune");
   });
 
+  // Le choix de la couleur d'un appareil repris ou à réparer montre ces photos (30/12).
+  it("donne la photo de chaque couleur officielle, et rien pour les autres", async () => {
+    const { model } = await addIphone15();
+    await fillSeries(prisma);
+    await prisma.deviceModel.update({ where: { id: model.id }, data: { colors: ["Noir", "Bleu"] } });
+    for (const color of ["Bleu", "Corail"]) {
+      await prisma.modelColorPhoto.create({ data: { deviceModelId: model.id, color, url: `https://x/${color}.webp` } });
+    }
+
+    const response = await request(app).get("/series/smartphones/iphone/iphone-15");
+    expect(response.body.data.models[1].colorPhotos).toEqual({ Bleu: "https://x/Bleu.webp" });
+  });
+
   it("remplace une lueur qui n'est plus une couleur du modèle par la première couleur officielle", async () => {
     const { model } = await addIphone15();
     await fillSeries(prisma);

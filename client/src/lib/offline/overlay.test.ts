@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { algiersDate } from "@/lib/algiersTime";
 import { localId } from "./actions";
 import { viewWithPending } from "./overlay";
 import type { QueuedOp } from "./plan";
@@ -81,5 +82,31 @@ describe("sans rien en attente", () => {
   it("rend ce qui est gardé tel quel, ou rien", async () => {
     expect(await viewWithPending("/admin/repairs/7", [], read)).toBe(kept["/admin/repairs/7"]);
     expect(await viewWithPending("/admin/repairs/99", [], read)).toBeNull();
+  });
+});
+
+// La « Liste des réparations » (30/12) : toutes celles en cours, et celles rendues aujourd'hui.
+describe("la liste des réparations du jour sans réseau", () => {
+  const now = new Date().toISOString();
+  const day = algiersDate(new Date());
+
+  it("retrouve les fiches en cours même sans rien en attente", async () => {
+    expect(await list("/admin/repairs?stage=open", [])).toMatchObject([{ reference: "R-1004" }]);
+  });
+
+  it("dit qu'elle ne sait pas si la liste des rendues n'a jamais été gardée", async () => {
+    expect(await viewWithPending("/admin/repairs?stage=today", [], read)).toBeNull();
+  });
+
+  it("oublie celles rendues un autre jour", async () => {
+    const rows = { data: [{ ...fiche, id: 8, status: "returned", returnedOn: `${day}T00:00:00.000Z` }, { ...fiche, id: 9, status: "returned", returnedOn: "2026-01-01T00:00:00.000Z" }] };
+    const withToday = async (key: string) => (key === "/admin/repairs?stage=today" ? rows : read(key));
+    expect(((await viewWithPending("/admin/repairs?stage=today", [], withToday)) as { data: { id: number }[] }).data.map((row) => row.id)).toEqual([8]);
+  });
+
+  it("ajoute celle qu'on vient de rendre hors ligne", async () => {
+    const back = op({ url: "/admin/repairs/7/status", body: { status: "returned" }, soldAt: now });
+    expect(await list("/admin/repairs?stage=today", [back])).toMatchObject([{ reference: "R-1004", status: "returned" }]);
+    expect(await list("/admin/repairs?stage=open", [back])).toEqual([]);
   });
 });

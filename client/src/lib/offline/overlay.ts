@@ -1,3 +1,4 @@
+import { algiersDate } from "@/lib/algiersTime";
 import { localId } from "./actions";
 import { matchesText } from "./catalogKeys";
 import { cashView, ordersView } from "./overlayOrders";
@@ -102,7 +103,7 @@ function apply(repair: Repair, op: QueuedOp, parts: Part[]): Repair {
     }
     if (status === "returned") {
       const before = finish(repair);
-      Object.assign(next, { paidAmount: before.amountDue, payMethod: body.method ?? null, returnedOn: op.soldAt.slice(0, 10) });
+      Object.assign(next, { paidAmount: before.amountDue, payMethod: body.method ?? null, returnedOn: algiersDate(new Date(op.soldAt)) });
     }
     return next;
   }
@@ -149,7 +150,7 @@ async function repairsView(key: string, ops: QueuedOp[], read: Read): Promise<un
     return repair ? { data: repair } : null;
   }
 
-  const lists = await Promise.all(["new", "ongoing"].map((stage) => read(`/admin/repairs?stage=${stage}`)));
+  const lists = await Promise.all(["new", "ongoing", "today"].map((stage) => read(`/admin/repairs?stage=${stage}`)));
   const kept = lists.flatMap((list) => (list as { data: Repair[] } | null)?.data ?? []);
   if (kept.length === 0 && creations.length === 0 && lists.every((list) => list === null)) return null;
   const touched = new Set(ops.filter((op) => op.kind === "action").map((op) => repairOf(op.url)));
@@ -159,12 +160,17 @@ async function repairsView(key: string, ops: QueuedOp[], read: Read): Promise<un
   );
   const inStage = (stage: string, status: string) =>
     stage === "new" ? status === "received" : stage === "ongoing" ? status !== "received" && status !== "returned" : stage === "open" ? status !== "returned" : status === stage;
+  // Rendues aujourd'hui (la « Liste des réparations », 30/12) : la liste gardée peut dater d'hier, on regarde donc le jour.
+  const today = algiersDate(new Date());
+  const returnedToday = rows.filter((row) => row.status === "returned" && text(row.returnedOn).slice(0, 10) === today);
 
   if (path === "/admin/repairs/counts") {
     const names = ["open", "new", "ongoing", "received", "quote", "in_repair", "ready", "to_return", "returned"];
     return { data: Object.fromEntries(names.map((name) => [name, rows.filter((row) => inStage(name, row.status)).length])) };
   }
   const stage = params.get("stage") ?? "open";
+  // Jamais gardée et rien rendu ici : on ne sait pas, plutôt que d'annoncer « rien aujourd'hui ».
+  if (stage === "today") return lists[2] === null && returnedToday.length === 0 ? null : { data: returnedToday };
   const q = params.get("q") ?? "";
   return { data: rows.filter((row) => inStage(stage, row.status) && matchesText(q, [row.reference, row.fullName, row.deviceName, row.phone])) };
 }
@@ -183,8 +189,12 @@ async function pendingView(key: string, ops: QueuedOp[], read: Read, known: Map<
     const exact = ops.length === 0 ? await read(key) : null;
     return exact ?? ordersView(key, ops, read, known);
   }
+  // Les réparations de même : « toutes celles en cours » se déduit des deux colonnes gardées.
+  if (key.startsWith("/admin/repairs")) {
+    const exact = ops.length === 0 && !key.includes("stage=today") ? await read(key) : null;
+    return exact ?? repairsView(key, ops, read);
+  }
   if (ops.length === 0) return null;
-  if (key.startsWith("/admin/repairs")) return repairsView(key, ops, read);
   if (key !== "/admin/cash/today") return null;
   return cashView(key, ops, read, known, async (op) => {
     const before = (await repairsView(`/admin/repairs/${repairOf(op.url)}`, ops.slice(0, ops.indexOf(op)), read)) as { data: { amountDue: number } } | null;

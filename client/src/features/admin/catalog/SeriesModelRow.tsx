@@ -4,7 +4,7 @@ import { ConditionDot } from "@/features/admin/ui/ConditionBadge";
 import Link from "next/link";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { swatchOf } from "@/config/colors";
 import { errorMessage } from "@/lib/errors";
 import { useUpdateModelMutation, type AdminSeriesModel } from "@/features/admin/api/catalogApi";
@@ -65,7 +65,7 @@ export default function SeriesModelRow({
     >
       <div className="grid grid-cols-[64px_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
-          <ProductImage offline src={product?.image ?? null} alt="" sizes="88px" />
+          <DevicePhoto name={model.name} src={product?.image ?? null} alt="" sizes="88px" />
         </div>
 
         <div className="min-w-0 space-y-3">

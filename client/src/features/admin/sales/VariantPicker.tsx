@@ -3,7 +3,7 @@
 import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import { useIsOwner } from "@/features/admin/AdminRoleContext";
 import { useState, type ReactNode } from "react";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { PlusIcon } from "@/components/ui/icons";
 import { useCategoriesQuery } from "@/features/admin/api/catalogApi";
 import { useSearchVariantsQuery } from "@/features/admin/api/salesApi";
@@ -174,7 +174,7 @@ function VariantCard({
     <div className="variant-card" data-picked={onTicket !== undefined} data-disabled={disabled}>
       <button type="button" className="variant-body" aria-label={`Voir la fiche de ${name}`} onClick={() => onDetail(hit)}>
         <span className="variant-photo">
-          <ProductImage offline src={hit.image} alt="" sizes="(min-width: 1024px) 200px, 45vw" className="p-3" />
+          <DevicePhoto name={hit.productName} src={hit.image} alt="" sizes="(min-width: 1024px) 200px, 45vw" className="p-3" />
           <ColorTag color={color} className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)]" />
         </span>
         <span className="flex w-full flex-1 flex-col gap-0.5 px-3 pt-2.5">

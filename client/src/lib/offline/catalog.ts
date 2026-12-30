@@ -145,16 +145,17 @@ export async function fetchOne<Body>(url: string, seen: number, skip?: Skip): Pr
 // en ligne, sans bloquer l'écran (3 lectures à la fois). Une lecture qui échoue n'arrête pas la tournée : elle est comptée,
 // le reste est gardé, et la tournée suivante reprend.
 // Une tournée déjà en cours est rendue telle quelle : on l'attend au lieu d'en lancer une seconde.
-export function warmCatalog(skip?: Skip): Promise<void> {
+// `sells` : faux pour le technicien, qui choisit un modèle et sa couleur mais à qui l'API refuse les appareils en vente.
+export function warmCatalog(skip?: Skip, sells = true): Promise<void> {
   if (warming) return warming;
   if (!("caches" in window) || !navigator.onLine) return Promise.resolve();
-  warming = tour(skip).finally(() => {
+  warming = tour(sells, skip).finally(() => {
     warming = null;
   });
   return warming;
 }
 
-async function tour(skip?: Skip): Promise<void> {
+async function tour(sells: boolean, skip?: Skip): Promise<void> {
   // La génération au départ : si le catalogue est oublié en route (déconnexion, autre compte), la tournée s'arrête.
   const seen = generation.now();
   const fetchKept = <Body>(url: string) => fetchOne<Body>(url, seen, skip);
@@ -163,6 +164,8 @@ async function tour(skip?: Skip): Promise<void> {
   try {
     // Demande au navigateur de ne pas effacer le catalogue et les photos quand la place manque. Un refus ne change rien d'autre.
     navigator.storage?.persist?.().catch(() => false);
+    // Les photos d'avant le 30/12, gardées avec le vide autour : reprises recadrées.
+    await caches.delete("dropzone-photos-v1");
     const photos = await caches.open(PHOTO_CACHE);
     // Une photo manquée ne compte pas dans `failed` : sinon une seule photo cassée empêcherait le catalogue d'être « prêt ».
     // La tournée suivante la redemande.
@@ -174,13 +177,14 @@ async function tour(skip?: Skip): Promise<void> {
     };
     // Les appareils d'une recherche, avec la photo de chacun : c'est celle de SA couleur (le serveur la choisit).
     const fetchVariants = async (query: Record<string, string>) => {
+      if (!sells) return;
       const found = await fetchKept<{ data: { image: string | null }[] }>(`/admin/variants?${new URLSearchParams(query)}`);
       for (const hit of found.data) await keep(hit.image);
     };
     const categories = (await fetchKept<{ data: { slug: string; kind: string; productCount: number }[] }>("/categories")).data;
     await fetchKept("/colors");
     const jobs: (() => Promise<unknown>)[] = [];
-    for (const category of categories.filter((one) => one.productCount > 0)) {
+    for (const category of categories.filter((one) => one.productCount > 0 || one.kind !== "accessory")) {
       // Les 200 premiers appareils de la catégorie : de quoi chercher au clavier sans réseau, même dans un modèle que la
       // tournée des séries ci-dessous n'aurait pas atteint.
       await fetchVariants({ category: category.slug, limit: "200" }).catch(() => failed++);
@@ -197,7 +201,8 @@ async function tour(skip?: Skip): Promise<void> {
           jobs.push(async () => {
             await keep(series.coverUrl ?? series.fallback.image);
             const poster = (await fetchKept<{ data: { models: PosterModel[] } }>(`/series/${category.slug}/${group.brand.slug}/${series.slug}`)).data;
-            for (const model of poster.models) await keep(model.image);
+            // Avec chaque couleur : l'étape « Couleur » d'une réparation ou d'une reprise les montre (30/12).
+            for (const model of poster.models) for (const photo of [model.image, ...Object.values(model.colorPhotos ?? {})]) await keep(photo);
             // Tous les modèles de la série, en vente ou non : chaque écran du sélecteur a ainsi sa réponse gardée.
             for (const model of poster.models) {
               await fetchVariants({ category: category.slug, limit: "200", q: model.name });
@@ -241,7 +246,7 @@ export async function keepParts(): Promise<number> {
   return failed;
 }
 
-// Garde les réparations en cours : les deux onglets, les compteurs et chaque fiche. Appelé à chaque ouverture du
+// Garde les réparations en cours : les deux onglets, celles rendues aujourd'hui, les compteurs et chaque fiche. Appelé à chaque ouverture du
 // back-office en ligne et après un envoi (les fiches bougent bien plus vite que le catalogue). Un rôle sans les
 // réparations, ou une coupure en route : on garde ce qu'on a. Rend le nombre de lectures manquées (0 : tout est gardé).
 export async function keepRepairs(): Promise<number> {
@@ -249,7 +254,7 @@ export async function keepRepairs(): Promise<number> {
   const seen = generation.now();
   try {
     await fetchOne("/admin/repairs/counts", seen);
-    for (const stage of ["new", "ongoing"]) {
+    for (const stage of ["new", "ongoing", "today"]) {
       const { data } = await fetchOne<{ data: { id: number }[] }>(`/admin/repairs?stage=${stage}`, seen);
       for (const repair of data) await fetchOne(`/admin/repairs/${repair.id}`, seen);
     }
@@ -284,7 +289,12 @@ export async function keepOrders(role: Role): Promise<number> {
       if (["pending", "confirmed", "shipped", "delivered", "reserved"].includes(order.status)) open.add(order.id);
     }
   }
-  for (const id of open) await keep(`/admin/orders/${id}`);
+  for (const id of open) {
+    const order = await keep<{ data: { photos?: unknown[]; receipt?: unknown } }>(`/admin/orders/${id}`);
+    // Les photos de l'appareil et le reçu BaridiMob : à qui traite les commandes (30/12).
+    if (orders && order?.data.photos?.length) await keep(`/admin/orders/${id}/photos`);
+    if (orders && order?.data.receipt) await keep(`/admin/orders/${id}/receipt`);
+  }
   return failed;
 }
 

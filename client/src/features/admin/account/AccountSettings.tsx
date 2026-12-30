@@ -15,6 +15,7 @@ import {
   useUpdateMeMutation,
 } from "@/features/auth/authApi";
 import { errorMessage } from "@/lib/errors";
+import { useOnline } from "@/lib/useOnline";
 import type { User } from "@/types/api";
 import { emailProblem, passwordProblem } from "./accountForm";
 
@@ -23,7 +24,8 @@ import { emailProblem, passwordProblem } from "./accountForm";
 // prendre le compte. Seul l'administrateur change le sien : celui du personnel passe par lui (page Comptes). L'adresse postale se change sur la page « Mon compte » du site.
 export default function AccountSettings() {
   const { data: me, isError } = useMeQuery();
-  if (isError) return <p role="alert">Le compte ne répond pas.</p>;
+  const online = useOnline();
+  if (isError) return <p role="alert">{online ? "Le compte ne répond pas." : "Votre compte s'affichera au retour du réseau."}</p>;
   if (!me) return <Loading />;
   return <AccountButtons me={me} />;
 }
