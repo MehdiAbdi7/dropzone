@@ -170,7 +170,8 @@ export default function DayHero({
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={`${config.label} ${days === 1 ? "par heure aujourd'hui" : `par jour ${periodLabel(days)}`} : ${locked ? "masqué" : show(total)}`}
-          className="absolute inset-0 touch-manipulation overflow-visible select-none"
+          // `max-w-full` : avant la première mesure (640 px), la courbe élargissait la page sur téléphone (30/12).
+          className="absolute inset-0 max-w-full touch-manipulation overflow-visible select-none"
         >
           <defs>
             <linearGradient id={`${id}-aire`} x1="0" y1="0" x2="0" y2="1">

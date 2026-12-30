@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import BrandName from "@/components/ui/BrandName";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { PhoneIcon } from "@/components/ui/icons";
 import ColorTag from "@/features/admin/ColorTag";
 import type { TradeInDraft } from "./exchange";
@@ -15,7 +15,7 @@ export default function ChosenDevice({ draft, children }: { draft: TradeInDraft;
     <article aria-label="Appareil choisi" className="flex flex-col items-center gap-1 rounded-lg border border-line bg-surface-2 p-3 text-center">
       <div className="relative h-32 w-full">
         {photo ? (
-          <ProductImage offline src={photo} alt="" sizes="(min-width: 640px) 20rem, 80vw" />
+          <DevicePhoto name={draft.model.name} src={photo} alt="" sizes="(min-width: 640px) 20rem, 80vw" />
         ) : (
           <PhoneIcon className="absolute inset-0 m-auto h-20 w-auto text-ink-muted/40" />
         )}

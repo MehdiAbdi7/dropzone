@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import BrandName from "@/components/ui/BrandName";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import type { GiftOption } from "@/features/admin/api/productsApi";
 import SearchField from "@/features/admin/ui/SearchField";
 import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
@@ -79,7 +79,7 @@ export default function GiftPicker({
                 <li key={product.productId} className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
                   <div className="flex items-center gap-3 border-b border-line p-3">
                     <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-2">
-                      <ProductImage offline src={product.image} alt="" sizes="56px" />
+                      <DevicePhoto name={product.name} src={product.image} alt="" sizes="56px" />
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm leading-snug font-semibold">{product.name}</span>

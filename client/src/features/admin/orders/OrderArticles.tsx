@@ -4,10 +4,11 @@ import ConditionBadge from "@/features/admin/ui/ConditionBadge";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import type { AdminOrder } from "@/features/admin/api/ordersApi";
 import EditDialog from "@/features/admin/products/EditDialog";
 import { reductionText } from "@/features/admin/sales/ticket";
+import { reportRows } from "@/features/orders/orderLines";
 import { formatPrice, orderedEntries } from "@/lib/format";
 
 type Item = AdminOrder["items"][number];
@@ -39,7 +40,7 @@ export function ArticlesCard({ order }: { order: AdminOrder }) {
       {order.items.map((item) => (
         <button key={item.id} type="button" onClick={() => setOpenId(item.id)} className="card flex w-full items-center gap-3.5 p-2.5 pr-4 text-left text-sm">
           <span className="stage-photo size-20">
-            <ProductImage offline src={item.image ?? null} alt="" sizes="80px" />
+            <DevicePhoto name={item.name} src={item.image ?? null} alt="" sizes="80px" />
           </span>
           <span className="min-w-0 flex-1 space-y-0.5">
             <span className="admin-title block font-display font-bold">
@@ -55,9 +56,46 @@ export function ArticlesCard({ order }: { order: AdminOrder }) {
         </button>
       ))}
 
-      <EditDialog open={!!opened} title={opened?.name ?? "Article"} size="sm" onClose={() => setOpenId(null)}>
+      <EditDialog open={!!opened} title={opened?.name ?? "Article"} size={opened?.conditionReport ? "lg" : "sm"} onClose={() => setOpenId(null)}>
         {opened ? <ArticleSheet item={opened} /> : null}
       </EditDialog>
+    </section>
+  );
+}
+
+// L'état d'une occasion, à confirmer au client pendant l'appel (30/12, demande de Mehdi) : une ligne par information, chaque
+// défaut, limitation et pièce changée dans sa pastille. L'origine et la référence sont déjà dans la fiche à côté.
+const TONES: Record<string, string> = { Défauts: "red", Limitations: "red", Remplacé: "blue" };
+
+function ConditionCard({ report }: { report: string }) {
+  const rows = reportRows(report).filter(({ label }) => label !== "Origine" && label !== "Réf.");
+  return (
+    <section className="card p-4 max-[899px]:order-first" aria-labelledby="article-state">
+      <h3 id="article-state" className="font-display text-base font-bold">
+        État à confirmer avec le client
+      </h3>
+      <dl className="facts">
+        {rows.map(({ label, value }) => (
+          <div key={label}>
+            <dt>{label === "Remplacé" ? "Pièces changées" : label}</dt>
+            <dd>
+              {label in TONES && !/^(Aucune?|Rien)$/.test(value) ? (
+                <span className="flex flex-wrap justify-end gap-1.5">
+                  {value.split(", ").map((one) => (
+                    <span key={one} className="tone-pill text-left text-sm whitespace-normal" data-tone={TONES[label]}>
+                      {one}
+                    </span>
+                  ))}
+                </span>
+              ) : value === "Rien" ? (
+                "Aucune"
+              ) : (
+                value
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -70,7 +108,7 @@ function ArticleSheet({ item }: { item: Item }) {
     ["Écran", screen],
     ["Pays d'origine", item.origin],
     ["État", item.isGift ? "Article offert" : <ConditionBadge condition={item.condition} />],
-    ["Batterie", item.batteryHealth != null ? `${item.batteryHealth} %` : null],
+    ["Batterie", !item.conditionReport && item.batteryHealth != null ? `${item.batteryHealth} %` : null],
     ["IMEI / N° de série", item.serialNumber],
     ["Garantie", item.warrantyMonths ? `${item.warrantyMonths} mois` : null],
     ["Référence", item.reference],
@@ -78,11 +116,11 @@ function ArticleSheet({ item }: { item: Item }) {
   ];
   const reduction = reductionLine(item);
 
-  return (
-    <>
+  const sheet = (
+    <div className="space-y-2">
       {item.image ? (
-        <div className="stage-photo h-52 w-full">
-          <ProductImage offline src={item.image} alt={item.name} sizes="500px" />
+        <div className={`stage-photo w-full ${item.conditionReport ? "h-28 min-[900px]:h-44" : "h-52"}`}>
+          <DevicePhoto name={item.name} src={item.image} alt={item.name} sizes="500px" />
         </div>
       ) : null}
       <dl className="facts">
@@ -95,7 +133,19 @@ function ArticleSheet({ item }: { item: Item }) {
           ) : null,
         )}
       </dl>
-      {item.conditionReport ? <p className="text-sm text-ink-muted">{item.conditionReport}</p> : null}
+    </div>
+  );
+
+  return (
+    <>
+      {item.conditionReport ? (
+        <div className="window-cols">
+          {sheet}
+          <ConditionCard report={item.conditionReport} />
+        </div>
+      ) : (
+        sheet
+      )}
       <p className="amount-line">
         <span className="text-sm text-ink-muted">{reduction}</span>
         <strong>{priceText(item)}</strong>

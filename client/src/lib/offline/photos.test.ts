@@ -19,7 +19,7 @@ const always = () => true;
 
 describe("smallPhoto", () => {
   it("demande à Cloudinary une version réduite en webp", () => {
-    expect(smallPhoto(PHOTO)).toBe("https://res.cloudinary.com/demo/image/upload/c_limit,w_600,h_600,q_auto,f_webp/v17/dropzone/series/a.webp");
+    expect(smallPhoto(PHOTO)).toBe("https://res.cloudinary.com/demo/image/upload/e_trim/c_limit,w_600,h_600,q_auto,f_webp/v17/dropzone/series/a.webp");
   });
   it("ne garde ni les fichiers du site ni les adresses d'ailleurs", () => {
     expect(smallPhoto("/brands/apple.svg")).toBeNull();

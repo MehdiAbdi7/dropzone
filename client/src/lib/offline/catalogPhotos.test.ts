@@ -44,7 +44,7 @@ describe("les photos des coloris gardées pour le hors ligne", () => {
   it("garde la photo de la couleur de chaque appareil en stock", async () => {
     const { stores } = fakeBrowser();
     await warmCatalog();
-    expect([...(stores.get("dropzone-photos-v1")?.keys() ?? [])]).toContain(COLOR);
+    expect([...(stores.get("dropzone-photos-v2")?.keys() ?? [])]).toContain(COLOR);
   });
 });
 
@@ -58,6 +58,6 @@ describe("les réparations gardées pour le hors ligne", () => {
     const { stores } = fakeBrowser();
     await keepRepairs();
     const kept = [...(stores.get("dropzone-catalog-v1")?.keys() ?? [])].map((url) => url.replace("https://catalogue.local", ""));
-    expect(kept.sort()).toEqual(["/admin/repairs/7", "/admin/repairs/counts", "/admin/repairs?stage=new", "/admin/repairs?stage=ongoing"]);
+    expect(kept.sort()).toEqual(["/admin/repairs/7", "/admin/repairs/counts", "/admin/repairs?stage=new", "/admin/repairs?stage=ongoing", "/admin/repairs?stage=today"]);
   });
 });

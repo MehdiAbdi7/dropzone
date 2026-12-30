@@ -43,16 +43,15 @@ function loadWorker(fetch: (path: string) => Promise<Response> = async () => new
 describe("les écrans gardés pour le hors ligne", () => {
   it("sont refaits à la demande de la page, après qu'une déconnexion a vidé le cache", async () => {
     const worker = loadWorker();
-    await worker.send("message", { data: { type: "keep-screens" } });
-    expect(worker.screens()).toContain("/admin/reparations?__html");
-    expect(worker.screens()).toContain("/hors-ligne?__html");
+    await worker.send("message", { data: { type: "keep-screens", screens: ["/admin/reparations"] } });
+    expect(worker.screens()).toEqual(["/hors-ligne?__html", "/admin/reparations?__html"]);
   });
 
   // Next taille sa réponse de navigation pour la page d'où l'on vient (et pour la fiche ouverte) : rejouée ailleurs, le
   // clic ne faisait rien. Laissée au réseau, elle échoue hors ligne et Next ouvre alors la page entière, elle gardée.
   it("laisse passer les navigations de Next, sans les garder ni les rejouer", async () => {
     const worker = loadWorker();
-    await worker.send("message", { data: { type: "keep-screens" } });
+    await worker.send("message", { data: { type: "keep-screens", screens: ["/admin/reparations"] } });
     const before = worker.screens();
     const request = { method: "GET", mode: "cors", url: `${ORIGIN}/admin/reparations?reparation=2&_rsc=abc`, headers: new Headers({ RSC: "1" }) };
     // La réponse est celle du réseau, jamais la page entière gardée, et rien de plus n'est gardé.

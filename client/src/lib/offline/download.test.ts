@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catalogKey } from "./catalogKeys";
-import { drain, followUps, readsFor, screensFor } from "./download";
+import { drain, followUps, readsFor, screensFor, workScreensFor } from "./download";
 
 const TODAY = "2026-12-10";
 const ROLES = ["admin", "store_manager", "order_manager", "technician"] as const;
@@ -8,12 +8,13 @@ const ROLES = ["admin", "store_manager", "order_manager", "technician"] as const
 describe("les écrans à télécharger", () => {
   it("l'admin a tous les écrans de travail et de gestion", () => {
     const screens = screensFor("admin");
-    for (const path of ["/admin", "/admin/caisse", "/admin/statistiques", "/admin/clients", "/admin/comptes"]) {
+    for (const path of ["/admin", "/admin/statistiques", "/admin/clients", "/admin/comptes"]) {
       expect(screens).toContain(path);
     }
   });
   it("un rôle n'a que les siens", () => {
-    expect(screensFor("technician")).not.toContain("/admin/caisse");
+    expect(screensFor("technician")).toEqual(["/admin/reparations", "/admin/pieces", "/admin/reprises", "/admin/compte"]);
+    expect(workScreensFor("technician")).toEqual(["/admin/reparations", "/admin/pieces"]);
     expect(screensFor("store_manager")).not.toContain("/admin/comptes");
     expect(screensFor("store_manager")).toContain("/admin/vente");
   });
@@ -49,17 +50,22 @@ describe("ce qu'une réponse ajoute", () => {
   it("les clients : la page suivante et les commandes de chaque client", () => {
     expect(followUps("/admin/customers?page=2", { data: [{ id: 1 }], pagination: { page: 2, pages: 2 } }).reads).toEqual(["/admin/customers/1/orders"]);
   });
-  it("le catalogue descend jusqu'aux séries", () => {
-    expect(followUps("/admin/catalog", { data: [{ id: 3 }] }).screens).toEqual(["/admin/catalogue/3"]);
+  it("le catalogue descend jusqu'aux séries pour le Gérant, sans les anciennes pages du Rangement", () => {
+    expect(followUps("/admin/catalog", { data: [{ id: 3 }] })).toMatchObject({ reads: ["/admin/catalog/categories/3"], screens: [] });
     const category = followUps("/admin/catalog/categories/3", { data: { category: { kind: "smartphone" }, brands: [{ id: 5 }] } });
-    expect(category).toMatchObject({ reads: ["/admin/catalog/brands/5"], screens: ["/admin/catalogue/marques/5"] });
-    const brand = followUps("/admin/catalog/brands/5", { data: { series: [{ id: 9 }] } });
-    expect(brand).toMatchObject({ reads: ["/admin/catalog/series/9"], screens: ["/admin/catalogue/series/9"] });
+    expect(category).toMatchObject({ reads: ["/admin/catalog/brands/5"], screens: [] });
+    const series = { data: { series: [{ id: 9 }] } };
+    expect(followUps("/admin/catalog/brands/5", series).reads).toEqual(["/admin/catalog/series/9"]);
+    expect(followUps("/admin/catalog/brands/5", series, "", "store_manager").reads).toEqual([]);
   });
-  it("un type d'accessoires ouvre sa liste de produits", () => {
-    const category = followUps("/admin/catalog/categories/4", { data: { category: { kind: "accessory" }, brands: [{ id: 8 }] } });
-    expect(category.screens).toEqual(["/admin/catalogue/types/8"]);
-    expect(category.reads).toEqual(["/admin/products?brand=8&limit=50&page=1"]);
+  it("chaque modèle donne ses couleurs, et chaque pièce son journal au Gérant seul", () => {
+    expect(followUps("/admin/models", { data: [{ id: 4 }] }).reads).toEqual(["/admin/models/4/colors"]);
+    expect(followUps("/admin/models", { data: [{ id: 4 }] }, "", "technician").reads).toEqual([]);
+    expect(followUps("/admin/parts", { data: [{ id: 2 }] }).reads).toEqual(["/admin/parts/2/movements"]);
+    expect(followUps("/admin/parts", { data: [{ id: 2 }] }, "", "technician").reads).toEqual([]);
+  });
+  it("tout ce qui est découvert se garde", () => {
+    for (const url of ["/admin/parts/2/movements", "/admin/orders/4/photos", "/admin/orders/4/receipt"]) expect(catalogKey(url), url).toBe(url);
   });
 });
 

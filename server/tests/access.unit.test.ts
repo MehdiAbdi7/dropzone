@@ -43,6 +43,7 @@ const ORDER_WRITES = [
 ];
 const TECHNICIAN_WRITES = [
   "POST /choices",
+  "POST /devices",
   "PATCH /trade-ins/:id",
   "POST /trade-ins/:id/parts",
   "POST /repairs",

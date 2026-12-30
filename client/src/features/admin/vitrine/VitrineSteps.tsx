@@ -7,6 +7,7 @@ import { ImageIcon } from "@/components/ui/icons";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { hasLogo } from "@/config/brandLogos";
 import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { typeTiles } from "@/features/accessories/filters";
 import TypeArt from "@/features/accessories/TypeArt";
 import {
@@ -139,7 +140,7 @@ export function Models({ seriesId, here }: { seriesId: number; here: string }) {
             href={product ? ficheHref(product.id, here) : newHref({ id, name })}
             name={name}
             meta={product ? undefined : <span className="font-semibold text-blue-ink">+ Ajouter au stock</span>}
-            image={product?.image ? <ProductImage offline src={product.image} alt="" sizes="(min-width: 640px) 240px, 45vw" className="p-1" /> : <NoImage />}
+            image={product?.image ? <DevicePhoto name={name} src={product.image} alt="" sizes="(min-width: 640px) 240px, 45vw" className="p-1" /> : <NoImage />}
             edit={product ? <PhotoPencil label={name} empty={!product.image} onPick={(file) => replace({ id: product.id, file })} /> : null}
           />
         ))}
@@ -163,7 +164,7 @@ export function Products({ products, here }: { products: AdminProductRow[]; here
               href={ficheHref(product.id, here)}
               name={product.name}
               meta={missing.length > 0 ? <span className="text-amber">Sans {missing.join(", ")}</span> : undefined}
-              image={<ProductImage offline src={product.image} alt="" sizes="(min-width: 640px) 240px, 45vw" className="p-1" />}
+              image={<DevicePhoto name={product.name} src={product.image} alt="" sizes="(min-width: 640px) 240px, 45vw" className="p-1" />}
               edit={<PhotoPencil label={product.name} empty={!product.image} onPick={(file) => replace({ id: product.id, file })} />}
             />
           );

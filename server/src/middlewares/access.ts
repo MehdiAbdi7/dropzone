@@ -83,7 +83,8 @@ export const ACCESS_RULES: AccessRule[] = [
   { method: "POST", path: "/choices", roles: [...COUNTER, "technician"] },
   // L'en-tête du magasin, pour le bon de dépôt que le technicien imprime aussi.
   { method: "GET", path: "/invoice-settings", roles: [...CLIENT_DESK, "technician"] },
-  { method: "POST", path: "/devices", roles: CLIENT_DESK },
+  // Le numéro du téléphone, pour ce qui s'enregistre sans réseau : le technicien aussi, ses réparations en ont besoin (30/12).
+  { method: "POST", path: "/devices", roles: [...CLIENT_DESK, "technician"] },
   { method: "POST", path: "/orders/:id/invoice", roles: CLIENT_DESK },
   // La page Commandes. Supprimer une commande reste au Gérant.
   { method: "PATCH", path: "/orders/:id/status", roles: ORDERS },

@@ -5,15 +5,13 @@
 //    écrans seuls, sans données : celles-ci sont gardées par la page ;
 //  - les images et polices publiques (logo, icônes) : la copie gardée, rafraîchie quand le réseau répond ;
 //  - la page de secours /hors-ligne, pour un écran du back-office jamais gardé.
-// À l'installation, les écrans de travail et leurs fichiers sont gardés d'avance : un téléphone qui vient de s'installer
-// peut déjà ouvrir la vente sans réseau. « Télécharger le back-office » (lib/offline/downloadAll.ts) demande les autres.
+// Dès l'ouverture du back-office, la page demande de garder les écrans de travail du rôle connecté (30/12 : avant, les mêmes
+// pour tous) : un téléphone qui vient de s'installer peut déjà ouvrir la vente sans réseau. « Télécharger le back-office » (lib/offline/downloadAll.ts) demande les autres.
 // Le catalogue (appareils, prix) n'est PAS ici : la page le garde elle-même (lib/offline/catalog.ts) et l'oublie à la
 // déconnexion. Les écritures et la boutique passent sans intermédiaire. Les ventes faites sans réseau ne passent pas par
 // ici non plus (lib/offline). Le cache est vidé à la déconnexion, au changement de compte et dès que le serveur répond
 // 401 (session expirée). Le nom du cache est répété dans lib/offline/serviceWorker.ts.
 const CACHE = "dropzone-admin-v6";
-// Les écrans de travail, gardés sans qu'on demande rien.
-const SCREENS = ["/admin/vente", "/admin/echange", "/admin/reparations", "/admin/livraisons", "/admin/commandes", "/admin/pieces"];
 const OFFLINE_PAGE = "/hors-ligne";
 // Le nombre d'écrans demandés en même temps : ce qu'un navigateur ouvre d'habitude vers un même site.
 const PARALLEL = 6;
@@ -78,7 +76,7 @@ async function precache(screens) {
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  event.waitUntil(precache(SCREENS));
+  event.waitUntil(precache([]));
 });
 
 // La page le demande à chaque ouverture du back-office avec du réseau (10/12) : l'installation ne se fait qu'une fois, et
@@ -86,7 +84,7 @@ self.addEventListener("install", (event) => {
 // « Télécharger le back-office » envoie ses écrans par petits paquets (le navigateur arrête un service worker qui
 // travaille trop longtemps d'un seul coup) et attend la réponse de chacun.
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "keep-screens") event.waitUntil(precache(SCREENS));
+  if (event.data?.type === "keep-screens") event.waitUntil(precache(event.data.screens ?? []));
   if (event.data?.type === "check-version" && outdated.has(new URL(event.source.url).pathname)) {
     event.source.postMessage({ type: "new-version" });
   }

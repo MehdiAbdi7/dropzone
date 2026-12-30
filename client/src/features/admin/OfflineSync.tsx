@@ -59,7 +59,7 @@ export default function OfflineSync() {
         await saveUser(userId);
       }
       // Après l'oubli ci-dessus, jamais avant : les écrans sont gardés pour le compte d'aujourd'hui.
-      keepScreens();
+      keepScreens(role);
       await refresh();
       await tick();
       // Les réparations en cours, pour les consulter sans réseau.
@@ -74,7 +74,7 @@ export default function OfflineSync() {
     // Au retour du réseau : les ventes gardées partent, et les images qui n'ont pas pu charger (le logo) se redemandent.
     const onOnline = () => {
       tick();
-      keepScreens();
+      keepScreens(role);
       keepRepairs();
       keepOrders(role);
       window.setTimeout(retryBrokenImages, 500);

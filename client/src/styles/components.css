@@ -500,6 +500,20 @@
       display: none;
     }
   }
+  /* Le suivi d'une commande (30/12) : la roue, puis la commande, arrivent en fondu. */
+  .track-in {
+    animation: track-in 260ms ease-out both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .track-in {
+      animation: none;
+    }
+  }
+  @keyframes track-in {
+    from {
+      opacity: 0;
+    }
+  }
   @keyframes arrival-in {
     from {
       opacity: 0;

@@ -16,11 +16,9 @@ const SCREENS = [
   "/admin/commandes",
   "/admin/reparations",
   "/admin/pieces",
-  "/admin/caisse",
   "/admin/magasin",
   "/admin/statistiques",
   "/admin/clients",
-  "/admin/catalogue",
   "/admin/catalogue/modeles",
   "/admin/produits",
   "/admin/vitrine",
@@ -34,6 +32,10 @@ const SCREENS = [
 ];
 
 export const screensFor = (role: Role): string[] => SCREENS.filter((screen) => canAccess(role, screen));
+
+// Les écrans de travail, gardés dès l'ouverture sans qu'on demande rien (public/sw.js).
+const WORK_SCREENS = ["/admin/vente", "/admin/echange", "/admin/reparations", "/admin/livraisons", "/admin/commandes", "/admin/pieces"];
+export const workScreensFor = (role: Role): string[] => screensFor(role).filter((screen) => WORK_SCREENS.includes(screen));
 
 // Les périodes des Statistiques (26/12) : Jour, 7 jours, Mois et Année, hier et le mois d'avant, et chaque canal sur le mois.
 // Pour chacune, ce que la page demande : la période, celle d'avant (les écarts) et les graphiques.
@@ -67,8 +69,7 @@ export function readsFor(role: Role, today: string): string[] {
   // La barre du haut.
   reads.push("/store/online-orders");
   // Le tableau de bord, un par rôle.
-  when(role === "admin", "/admin/stats", "/admin/stats/overview?days=7", "/admin/stats/overview?days=30");
-  when(role === "technician", "/admin/parts");
+  when(role === "admin", "/admin/stats", "/admin/stats/overview?days=7", "/admin/stats/overview?days=30", "/admin/parts");
   when(role === "store_manager", "/admin/sales/today");
   // La vente (formulaire de commande).
   when(canEdit(role, "/admin/vente"), "/store/hours", "/store/reservation");
@@ -90,7 +91,7 @@ export function readsFor(role: Role, today: string): string[] {
     "/admin/gift-options",
   );
   // Les reprises et leurs couleurs : le technicien les voit sans avoir le catalogue (warmCatalog les prend pour les autres).
-  when(canAccess(role, "/admin/reprises"), "/admin/trade-ins?status=pending", "/colors");
+  when(canAccess(role, "/admin/reprises"), "/admin/trade-ins?status=pending", "/colors", "/admin/choices", "/admin/models");
   when(role === "admin", "/stage", "/admin/accounts", "/admin/store/reservation");
   return [...new Set(reads)];
 }
@@ -110,20 +111,17 @@ function nextPage(url: string, { page, pages }: Listed["pagination"]): string[] 
 
 // Ce qu'une réponse fait découvrir : la page suivante, les fiches, les niveaux du catalogue et leurs photos.
 // `since` (« AAAA-MM-JJ ») : les ventes plus anciennes ne sont pas téléchargées une par une.
-export function followUps(url: string, body: unknown, since = ""): Followed {
+// `role` : la Vitrine et le journal des pièces sont au Gérant, inutile de les télécharger aux autres (30/12).
+export function followUps(url: string, body: unknown, since = "", role: Role = "admin"): Followed {
   const found: Followed = { reads: [], screens: [], photos: [] };
   const path = url.split("?")[0];
-  const level = (ids: Ids, read: (id: number) => string, screen: (id: number) => string) => {
-    for (const { id } of ids) {
-      found.reads.push(read(id));
-      found.screens.push(screen(id));
-    }
-  };
+  const each = (ids: Ids, read: (id: number) => string) => found.reads.push(...ids.map(({ id }) => read(id)));
 
   if (path === "/admin/products") {
     const list = body as Listed;
     found.reads.push(...nextPage(url, list.pagination));
-    level(list.data, (id) => `/admin/products/${id}`, (id) => `/admin/produits/${id}`);
+    each(list.data, (id) => `/admin/products/${id}`);
+    found.screens.push(...list.data.map(({ id }) => `/admin/produits/${id}`));
     for (const { image } of list.data) if (image) found.photos.push(image);
   } else if (/^\/admin\/products\/\d+$/.test(path)) {
     // La fiche : ses photos, et les couleurs de son modèle (« Couleurs et photos » restait sur « Chargement… »).
@@ -145,6 +143,11 @@ export function followUps(url: string, body: unknown, since = ""): Followed {
   } else if (/^\/admin\/orders\/\d+$/.test(path)) {
     const { items = [] } = (body as { data: { items?: { image?: string | null }[] } }).data;
     for (const { image } of items) if (image) found.photos.push(image);
+  } else if (path === "/admin/parts" && role === "admin") {
+    each((body as { data: Ids }).data, (id) => `/admin/parts/${id}/movements`);
+  } else if (path === "/admin/models" && canAccess(role, "/admin/produits")) {
+    // Même un modèle sans fiche se choisit pour une reprise : ses couleurs et leurs photos.
+    each((body as { data: Ids }).data, (id) => `/admin/models/${id}/colors`);
   } else if (path === "/admin/trade-ins") {
     // Chaque reprise en attente propose les couleurs de son modèle.
     for (const { deviceModel } of (body as { data: { deviceModel: { id: number } | null }[] }).data) {
@@ -156,14 +159,14 @@ export function followUps(url: string, body: unknown, since = ""): Followed {
     // La fenêtre d'un client : ses commandes, et celles sans compte avec son numéro.
     found.reads.push(...list.data.map(({ id }) => `/admin/customers/${id}/orders`));
   } else if (path === "/admin/catalog") {
-    level((body as { data: Ids }).data, (id) => `/admin/catalog/categories/${id}`, (id) => `/admin/catalogue/${id}`);
+    // Les anciennes pages du Rangement ne sont plus que des renvois vers Produits et stock : leurs données, pas leurs écrans.
+    each((body as { data: Ids }).data, (id) => `/admin/catalog/categories/${id}`);
   } else if (/^\/admin\/catalog\/categories\/\d+$/.test(path)) {
+    // Accessoires : une « marque » est un type, ses produits se retrouvent dans la liste entière (localSearch.ts).
     const { category, brands } = (body as { data: { category: { kind: string }; brands: Ids } }).data;
-    // Accessoires : une « marque » est un type, sa page montre ses produits.
-    if (category.kind === "accessory") level(brands, (id) => `/admin/products?brand=${id}&limit=50&page=1`, (id) => `/admin/catalogue/types/${id}`);
-    else level(brands, (id) => `/admin/catalog/brands/${id}`, (id) => `/admin/catalogue/marques/${id}`);
-  } else if (/^\/admin\/catalog\/brands\/\d+$/.test(path)) {
-    level((body as { data: { series: Ids } }).data.series, (id) => `/admin/catalog/series/${id}`, (id) => `/admin/catalogue/series/${id}`);
+    if (category.kind !== "accessory") each(brands, (id) => `/admin/catalog/brands/${id}`);
+  } else if (/^\/admin\/catalog\/brands\/\d+$/.test(path) && role === "admin") {
+    each((body as { data: { series: Ids } }).data.series, (id) => `/admin/catalog/series/${id}`);
   }
   return found;
 }

@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Field from "@/components/ui/Field";
 import { STATUS_LABELS, STATUS_STEPS } from "@/config/catalog";
 import { errorMessage } from "@/lib/errors";
 import type { OrderDetail } from "@/types/api";
-import { useLastOrder } from "./lastOrder";
 import { useTrackOrderMutation } from "./ordersApi";
 import StepsPreview from "./StepsPreview";
 import TrackNumberInput from "./TrackNumberInput";
@@ -14,21 +13,12 @@ const STEPS = STATUS_STEPS.map(({ status, text }) => ({ title: STATUS_LABELS[sta
 
 // Le suivi sans compte : le numéro seul se devine (061226-01, 061226-02…), il faut aussi le
 // téléphone. Les deux partent dans le corps d'une requête POST, jamais dans l'URL.
-export default function TrackForm({ initialNumber, initialPhone, onFound }: { initialNumber?: string; initialPhone?: string; onFound: (order: OrderDetail, phone: string) => void }) {
-  const [track, { error, isLoading }] = useTrackOrderMutation();
+// `openingError` : la commande demandée par l'adresse n'a pas pu s'ouvrir, l'échec s'affiche comme après une saisie.
+export default function TrackForm({ initialNumber, initialPhone, openingError, onFound }: { initialNumber?: string; initialPhone?: string; openingError?: unknown; onFound: (order: OrderDetail, phone: string) => void }) {
+  const [track, { error: searchError, isLoading, isUninitialized }] = useTrackOrderMutation();
+  const error = isUninitialized ? openingError : searchError;
   const [number, setNumber] = useState(initialNumber ?? "");
   const [phone, setPhone] = useState(initialPhone ?? "");
-  // La dernière commande passée d'ici (10/12) : son téléphone est connu, elle s'ouvre sans rien saisir.
-  const last = useLastOrder();
-  // Le lien reçu par email apporte aussi le téléphone (29/12).
-  const knownPhone = initialPhone ?? (last && last.reference === initialNumber ? last.phone : undefined);
-  useEffect(() => {
-    if (!knownPhone || !initialNumber) return;
-    // Un échec s'affiche sous le formulaire, comme une saisie.
-    track({ number: initialNumber, phone: knownPhone })
-      .unwrap()
-      .then((found) => onFound(found, knownPhone), () => {});
-  }, [knownPhone, initialNumber, track, onFound]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();

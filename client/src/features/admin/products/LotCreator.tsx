@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { PickedUsage } from "@/features/shop/usage";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import Window, { WindowBody, WindowHead } from "@/components/ui/Window";
 import { OPTION_FIELDS } from "@/config/catalog";
 import { swatchOf } from "@/config/colors";
@@ -116,7 +116,7 @@ export default function LotCreator({ usage, onUses, kind, condition, modelColors
                 <li key={name || "quantite"} className="lot-color" data-on={colorCount(name) > 0 || undefined}>
                   {name ? (
                     <span className="lot-photo">
-                      {colorPhotos[name] ? <ProductImage offline src={colorPhotos[name]} alt="" sizes="160px" className="p-0" /> : <span className="lot-swatch" style={{ background: swatchOf(name, palette) ?? "transparent" }} />}
+                      {colorPhotos[name] ? <DevicePhoto name={productName} src={colorPhotos[name]} alt="" sizes="160px" className="p-0" /> : <span className="lot-swatch" style={{ background: swatchOf(name, palette) ?? "transparent" }} />}
                     </span>
                   ) : null}
                   <span className="lot-name">

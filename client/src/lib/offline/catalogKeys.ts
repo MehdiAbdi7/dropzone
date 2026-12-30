@@ -37,8 +37,9 @@ const SCREEN_PATHS = [
   "/store/reservation",
   "/store/online-orders",
 ];
-// Les mêmes, avec un numéro : une fiche produit, les pages du catalogue, les couleurs d'un modèle.
-const SCREEN_ITEMS = /^\/admin\/(products\/\d+|customers\/-?\d+\/orders|catalog\/(categories|brands|series)\/\d+|models\/\d+\/colors)$/;
+// Les mêmes, avec un numéro : une fiche produit, les pages du catalogue, les couleurs d'un modèle, les photos et le reçu d'une
+// commande, le journal d'une pièce.
+const SCREEN_ITEMS = /^\/admin\/(products\/\d+|customers\/-?\d+\/orders|orders\/\d+\/(photos|receipt)|parts\/\d+\/movements|catalog\/(categories|brands|series)\/\d+|models\/\d+\/colors)$/;
 const KEPT_PATHS = ["/admin/variants", "/categories", "/series", "/colors", "/admin/cash/today", "/admin/invoice-settings", ...DELIVERY_PATHS, ...PART_PATHS, ...SCREEN_PATHS];
 
 export function catalogKey(args: string | FetchArgs): string | null {

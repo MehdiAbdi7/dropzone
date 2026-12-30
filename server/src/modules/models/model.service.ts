@@ -31,13 +31,15 @@ export async function listModels(query: ModelListQuery) {
       // Le formulaire d'un accessoire coche une série entière d'un coup (05/12).
       series: { select: { id: true, name: true, brandId: true, brand: { select: { categoryId: true } } } },
       // La photo du modèle est la photo principale de sa fiche, comme dans la Boutique (27/12).
-      products: { orderBy: { id: "asc" }, select: { id: true, images: { orderBy: { position: "asc" }, take: 1, select: { url: true } } } },
+      products: { orderBy: { id: "asc" }, select: { id: true, specs: true, images: { orderBy: { position: "asc" }, take: 1, select: { url: true } } } },
       _count: { select: { products: true, compatibleProducts: true } },
     },
   });
   return models.map(({ _count, series, products, ...model }) => ({
     ...model,
     image: products.find((product) => product.images.length > 0)?.images[0]?.url ?? null,
+    // Son écran, écrit sur sa fiche : le back-office montre chaque appareil à sa vraie taille (30/12).
+    screen: products.map(({ specs }) => (specs as Record<string, string> | null)?.["Écran"]).find(Boolean) ?? null,
     // Un modèle n'a qu'une fiche : « Nouveau produit » ajoute dedans au lieu d'en créer une refusée.
     productId: products[0]?.id ?? null,
     series: series?.name ?? null,

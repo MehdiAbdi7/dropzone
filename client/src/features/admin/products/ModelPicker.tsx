@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import BrandName from "@/components/ui/BrandName";
 import Field from "@/components/ui/Field";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { errorMessage } from "@/lib/errors";
 import { useAnnounceBackStep } from "../BackStepContext";
 import type { ProductKind } from "@/types/api";
@@ -19,7 +19,7 @@ function ModelCard({ model, selected, onChoose }: { model: DeviceModel; selected
   return (
     <button type="button" className="model-card" aria-pressed={selected} onClick={onChoose}>
       <span className="model-card-photo">
-        {model.image ? <ProductImage offline src={model.image} alt="" sizes="140px" className="p-0" /> : <BrandLogo name={model.brand} size={32} />}
+        {model.image ? <DevicePhoto name={model.name} src={model.image} alt="" sizes="140px" className="p-0" /> : <BrandLogo name={model.brand} size={32} />}
       </span>
       <span>{model.name.startsWith(model.brand) ? model.name : `${model.brand} ${model.name}`}</span>
       {model.productId ? <span className="text-xs font-medium text-ink-muted">Déjà une fiche</span> : null}
@@ -146,11 +146,12 @@ export default function ModelPicker({
               <h3 className="text-sm font-bold text-blue-ink">Quelle série ?</h3>
               <div className="model-cards">
                 {groups.map((group) => {
-                  const photo = group.models.find((model) => model.image)?.image;
+                  const shownModel = group.models.find((model) => model.image);
+                  const photo = shownModel?.image;
                   return (
                     <button key={group.name} type="button" className="model-card" onClick={() => setSeries(group.name)}>
                       <span className="model-card-photo">
-                        {photo ? <ProductImage offline src={photo} alt="" sizes="140px" className="p-0" /> : <BrandLogo name={group.models[0].brand} size={32} />}
+                        {photo ? <DevicePhoto name={shownModel?.name} src={photo} alt="" sizes="140px" className="p-0" /> : <BrandLogo name={group.models[0].brand} size={32} />}
                       </span>
                       <span>{group.name}</span>
                       <span className="text-xs font-medium text-ink-muted">

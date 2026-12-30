@@ -14,8 +14,7 @@ html[data-splash="on"] .splash {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  display: grid;
-  place-items: center;
+  display: block;
   overflow: hidden;
   /* Le même empilement que le fond du site (base.css). */
   background:
@@ -28,8 +27,12 @@ html[data-splash="on"] .splash {
 }
 
 .splash-stage {
-  position: relative;
-  width: min(100vw, 600px);
+  /* Au milieu de la fenêtre mesurée une fois (SplashScript) : rien ne bouge si elle change de taille pendant l'ouverture. */
+  --stage-w: min(var(--splash-w, 100vw), 600px);
+  position: absolute;
+  top: calc((var(--splash-h, 100vh) - var(--stage-w) * 0.8) / 2);
+  left: calc((var(--splash-w, 100vw) - var(--stage-w)) / 2);
+  width: var(--stage-w);
   aspect-ratio: 600 / 480;
 }
 

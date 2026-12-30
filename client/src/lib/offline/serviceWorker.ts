@@ -1,6 +1,8 @@
 import { forgetKeptPin } from "@/features/admin/costs/offlinePin";
+import type { Role } from "@/types/api";
 import { clearDrafts } from "../useStoredState";
 import { forgetCatalog } from "./catalog";
+import { workScreensFor } from "./download";
 
 // Le service worker du back-office (public/sw.js), seulement en production : en développement il garderait des fichiers
 // périmés et fausserait ce qu'on regarde.
@@ -9,10 +11,10 @@ export function registerServiceWorker(): void {
   navigator.serviceWorker.register("/sw.js").catch((error) => console.error("[hors ligne] service worker impossible :", error));
 }
 
-// Demande au service worker de (re)garder les écrans qui marchent sans réseau. Sans réseau, il garde ce qu'il avait.
-export function keepScreens(): void {
+// Demande au service worker de (re)garder les écrans de travail du rôle, ceux qui marchent sans réseau. Sans réseau, il garde ce qu'il avait.
+export function keepScreens(role: Role): void {
   if (!("serviceWorker" in navigator) || !navigator.onLine) return;
-  navigator.serviceWorker.ready.then((registration) => registration.active?.postMessage({ type: "keep-screens" })).catch(() => undefined);
+  navigator.serviceWorker.ready.then((registration) => registration.active?.postMessage({ type: "keep-screens", screens: workScreensFor(role) })).catch(() => undefined);
 }
 
 // Le nom du cache de public/sw.js.

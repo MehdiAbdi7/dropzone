@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { useModelColorsQuery, useDeleteColorPhotoMutation, useUploadColorPhotoMutation } from "@/features/admin/api/colorsApi";
 import { useUpdateModelMutation } from "@/features/admin/api/catalogApi";
 import { colorRows } from "@/features/admin/catalog/modelCard";
@@ -61,7 +61,7 @@ export default function ModelColorsPanel({
                   }`}
                 >
                   {row.photoUrl ? (
-                    <ProductImage offline src={row.photoUrl} alt={`Photo en ${row.name}`} sizes="80px" />
+                    <DevicePhoto src={row.photoUrl} alt={`Photo en ${row.name}`} sizes="80px" />
                   ) : (
                     <span className="flex h-full items-center justify-center px-1 text-center text-xs text-ink-muted">Aucune photo</span>
                   )}

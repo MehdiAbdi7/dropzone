@@ -95,7 +95,9 @@ export async function downloadBackOffice(role: Role): Promise<void> {
   setState({ ...DOWNLOAD_IDLE, status: "running" });
   let failed = 0;
   // Les numéros du serveur AVANT la tournée : un changement pendant la tournée sera revu au prochain téléchargement.
-  const kept = keptVersions();
+  // Une nouvelle version du site peut demander des données qu'on n'avait pas (30/12) : tout est revu, sans reprendre ce qui est
+  // identique (ETag).
+  const kept = localStorage.getItem(SCREENS_BUILD) === BUILD ? keptVersions() : null;
   const fresh = await readVersions(undefined, kept?.catalog);
   const stale = staleAreas(kept, fresh);
   // Les seules pages à reprendre, si le serveur sait les désigner. Une fois par semaine, tout est revérifié quand même.
@@ -103,9 +105,9 @@ export async function downloadBackOffice(role: Role): Promise<void> {
   const changes = kept && checkedLately ? parseChanges(fresh?.changes) : null;
   const skip = changes ? (url: string) => isUntouched(url, changes) : undefined;
   try {
-    // Le catalogue est celui du sélecteur de vente : pas pour le technicien, qui n'a que sa page.
-    if (stale.has("catalog") && canAccess(role, "/admin/produits")) {
-      await warmCatalog(skip);
+    // Le technicien n'a que les modèles et leurs couleurs, pour « Chercher dans le catalogue » (30/12) : ni appareils ni prix.
+    if (stale.has("catalog")) {
+      await warmCatalog(skip, canAccess(role, "/admin/produits"));
       if (warmState().status === "partial") failed += warmState().failed;
     }
     if (stale.has("repairs")) failed += (await keepParts()) + (await keepRepairs());
@@ -120,7 +122,7 @@ export async function downloadBackOffice(role: Role): Promise<void> {
     await drain(reads, 3, async (url) => {
       if (forgotten()) return;
       try {
-        const found = followUps(url, await fetchOne(url, seen, skip), since);
+        const found = followUps(url, await fetchOne(url, seen, skip), since, role);
         found.reads.filter((read) => stale.has(areaOf(read))).forEach((read) => reads.add(read));
         found.screens.forEach((screen) => screens.add(screen));
         for (const photo of found.photos) {

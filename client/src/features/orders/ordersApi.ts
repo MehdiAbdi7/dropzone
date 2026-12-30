@@ -61,6 +61,12 @@ const ordersApi = api.injectEndpoints({
       query: (body) => ({ url: "/orders/track", method: "POST", body }),
       transformResponse: (body: { data: OrderDetail }) => body.data,
     }),
+    // La même recherche quand le téléphone est connu d'avance (30/12) : gardée en mémoire, donc demandée dès qu'on vise l'icône.
+    knownOrder: build.query<OrderDetail, { number: string; phone: string }>({
+      query: (body) => ({ url: "/orders/track", method: "POST", body }),
+      transformResponse: (body: { data: OrderDetail }) => body.data,
+      providesTags: ["MyOrders"],
+    }),
     // Les photos de l'appareil (17/12) : une lecture en POST, le numéro et le téléphone ne vont jamais dans l'adresse.
     trackPhotos: build.query<OrderPhoto[], { number: string | number; phone: string }>({
       query: (body) => ({ url: "/orders/track/photos", method: "POST", body }),
@@ -76,6 +82,7 @@ const ordersApi = api.injectEndpoints({
     sendReceipt: build.mutation<ReceiptState, { number: string | number; phone: string; photo: Blob }>({
       query: ({ number, phone, photo }) => ({ url: "/orders/receipt", method: "POST", body: receiptForm(photo, { number: String(number), phone }) }),
       transformResponse: (body: { data: ReceiptState }) => body.data,
+      invalidatesTags: ["MyOrders"],
     }),
     // Le même envoi depuis « Mon compte » : le numéro de la commande suffit, le compte prouve qui l'envoie.
     sendMyReceipt: build.mutation<ReceiptState, { number: number; photo: Blob }>({
@@ -121,6 +128,8 @@ export const {
   useCartPreviewQuery,
   useCreateOrderMutation,
   useTrackOrderMutation,
+  useKnownOrderQuery,
+  usePrefetch: usePrefetchOrder,
   useTrackPhotosQuery,
   useMyOrderPhotosQuery,
   useSendReceiptMutation,

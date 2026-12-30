@@ -3,7 +3,7 @@
 import { splitTotal, withCountryCount } from "./originSplit";
 import type { PickedUsage } from "@/features/shop/usage";
 import { useState } from "react";
-import ProductImage from "@/components/ui/ProductImage";
+import DevicePhoto from "@/features/admin/ui/DevicePhoto";
 import { CONDITION_LABELS } from "@/config/catalog";
 import { swatchOf } from "@/config/colors";
 import type { GiftOption, VariantArrivalResult } from "@/features/admin/api/productsApi";
@@ -129,7 +129,7 @@ export default function DeviceEditor({ usage, onUses, variant, kind, giftOptions
             <fieldset disabled={locked} className="lot-solo">
               <div className="lot-color">
                 <span className="lot-photo">
-                  {colorPhotos[color] ? <ProductImage offline src={colorPhotos[color]} alt="" sizes="160px" className="p-0" /> : swatch}
+                  {colorPhotos[color] ? <DevicePhoto name={productName} src={colorPhotos[color]} alt="" sizes="160px" className="p-0" /> : swatch}
                 </span>
                 <span className="lot-name">
                   {colorPhotos[color] ? swatch : null}
