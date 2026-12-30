@@ -70,7 +70,7 @@ const TONES: Record<string, string> = { Défauts: "red", Limitations: "red", Rem
 function ConditionCard({ report }: { report: string }) {
   const rows = reportRows(report).filter(({ label }) => label !== "Origine" && label !== "Réf.");
   return (
-    <section className="card p-4 max-[899px]:order-first" aria-labelledby="article-state">
+    <section className="card p-4 max-[899px]:-order-1" aria-labelledby="article-state">
       <h3 id="article-state" className="font-display text-base font-bold">
         État à confirmer avec le client
       </h3>
@@ -116,10 +116,11 @@ function ArticleSheet({ item }: { item: Item }) {
   ];
   const reduction = reductionLine(item);
 
+  // Sur une seule colonne : la photo, l'état, puis la fiche (30/12, demande de Mehdi).
   const sheet = (
-    <div className="space-y-2">
+    <div className={item.conditionReport ? "space-y-2 max-[899px]:contents" : "space-y-2"}>
       {item.image ? (
-        <div className={`stage-photo w-full ${item.conditionReport ? "h-28 min-[900px]:h-44" : "h-52"}`}>
+        <div className={`stage-photo w-full ${item.conditionReport ? "h-36 max-[899px]:-order-2 min-[900px]:h-44" : "h-52"}`}>
           <DevicePhoto name={item.name} src={item.image} alt={item.name} sizes="500px" />
         </div>
       ) : null}
