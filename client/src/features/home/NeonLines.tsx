@@ -4,6 +4,7 @@
 // `glow` floute une copie du trait et la pose dessous, d'où le halo.
 // `id` doit être unique sur la page : c'est le nom du filtre, que chaque dessin référence.
 import type { CSSProperties } from "react";
+import { LEFT_PATHS, RIGHT_PATHS } from "./neonPaths";
 
 // Les bandes de décor sont découpées à leur largeur : sans fondu, les traits s'arrêtent net au
 // bord et on voit « un morceau collé sur le côté » (remarque de Mehdi, 25/11). Le masque les
@@ -14,23 +15,7 @@ export function fadeToward(direction: "left" | "right"): CSSProperties {
   return { maskImage: mask, WebkitMaskImage: mask };
 }
 
-// Les traits, dans le repère 600 × 480 du socle. Les bleus débordent à gauche (x négatifs), les
-// rouges à droite (au-delà de 600) : posés derrière le socle, ils sortent du cadre comme sur les
-// bannières. Partagés par le socle (NeonLines) et les bords d'une section (NeonSides).
-const LEFT_PATHS = [
-  "M-40 70 100 210v110",
-  "M-60 190 50 300h110",
-  "M40 -20 230 170",
-  "M-30 390 90 270",
-  "M10 500 150 360h70",
-];
-const RIGHT_PATHS = [
-  "M640 70 500 210v110",
-  "M660 190 550 300H440",
-  "M560 -20 370 170",
-  "M650 330a150 150 0 0 0-150 150",
-  "M590 500 450 360h-70",
-];
+// Le bas des traits, sur téléphone seulement (`extendMobile`).
 const MOBILE_LOWER_LEFT_PATHS = ["M-55 345 15 415", "M-45 445 25 515"];
 const MOBILE_LOWER_RIGHT_PATHS = ["M655 345 585 415", "M645 445 575 515"];
 

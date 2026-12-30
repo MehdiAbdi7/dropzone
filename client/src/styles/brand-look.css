@@ -191,8 +191,8 @@
     }
     .shop-panel .filters-bar.filter-capsule {
       background:
-        var(--neon-lines-left) left top / 3.5rem auto no-repeat,
-        var(--neon-lines-right) right bottom / 3.5rem auto no-repeat,
+        var(--neon-lines-left) left top / 2.5rem auto no-repeat,
+        var(--neon-lines-right) right bottom / 2.5rem auto no-repeat,
         color-mix(in srgb, var(--surface) 90%, transparent);
     }
   }
@@ -373,24 +373,9 @@
 @media (max-width: 639px), (orientation: portrait) {
   .shop-layout.shop-panel.shop-panel {
     /* La taille des décos. */
-    --corner: 11rem;
+    --corner: 6.5rem;
     --pad: 0.3125rem;
     padding-block: 0.625rem var(--pad);
-  }
-  /* Le long des bords du bloc, les néons du hero, le même dessin que sur les cartes : à côté de la photo du modèle seulement, pas à
-     la hauteur des couleurs. Un voile les arrête avant la photo. */
-  .shop-layout.shop-panel.shop-panel::before {
-    --rays: url("/neon-card.svg");
-    --veil-edge: color-mix(in srgb, var(--color-surface) 35%, transparent);
-    background:
-      var(--neon-lines-left) left top / var(--corner) auto no-repeat,
-      var(--neon-lines-right) right bottom / var(--corner) auto no-repeat,
-      linear-gradient(90deg, var(--veil-edge), var(--color-surface) 10%, var(--color-surface) 90%, var(--veil-edge)),
-      var(--rays) center top 15rem / 112% auto no-repeat,
-      var(--color-surface);
-  }
-  html[data-theme="light"] .shop-layout.shop-panel.shop-panel::before {
-    --rays: url("/neon-card-light.svg");
   }
   .shop-panel > .results-title {
     margin-bottom: 1rem;
@@ -464,7 +449,7 @@
 /* Sur PC : la catégorie au milieu, le retour à gauche, puis les filtres à gauche et les produits à droite. */
 @media (min-width: 1024px) and (orientation: landscape) {
   .shop-layout.shop-panel.shop-panel {
-    --corner: 17rem;
+    --corner: 13.5rem;
     /* La ligne du retour et de la catégorie. */
     --head: 3.75rem;
     /* La hauteur du titre de la page, qui n'est plus à l'écran. */
@@ -505,8 +490,8 @@
   .shop-panel.shop-panel .filter-block {
     border-radius: 24px;
     background:
-      var(--neon-lines-left) left top / 5rem auto no-repeat,
-      var(--neon-lines-right) right bottom / 4.5rem auto no-repeat,
+      var(--neon-lines-left) left top / 4rem auto no-repeat,
+      var(--neon-lines-right) right bottom / 3.5rem auto no-repeat,
       var(--color-surface);
   }
   .shop-panel.shop-panel.shop-panel .filter-block {
@@ -655,20 +640,20 @@
     border: 1px solid var(--line);
     border-radius: 22px;
     background:
-      var(--neon-lines-left) left top / 17rem auto no-repeat,
-      url("/neon-corner-right-flip.svg") right top / 17rem auto no-repeat,
-      url("/neon-corner-left-flip.svg") left bottom / 17rem auto no-repeat,
-      var(--neon-lines-right) right bottom / 17rem auto no-repeat,
+      var(--neon-lines-left) left top / 13.5rem auto no-repeat,
+      url("/neon-corner-right-flip.svg") right top / 13.5rem auto no-repeat,
+      url("/neon-corner-left-flip.svg") left bottom / 13.5rem auto no-repeat,
+      var(--neon-lines-right) right bottom / 13.5rem auto no-repeat,
       var(--color-surface);
     box-shadow: 0 24px 64px -42px color-mix(in srgb, var(--blue) 50%, transparent);
     pointer-events: none;
   }
   html[data-theme="light"] .journey + .viewer.viewer.viewer::before {
     background:
-      var(--neon-lines-left) left top / 17rem auto no-repeat,
-      url("/neon-corner-right-flip-light.svg") right top / 17rem auto no-repeat,
-      url("/neon-corner-left-flip-light.svg") left bottom / 17rem auto no-repeat,
-      var(--neon-lines-right) right bottom / 17rem auto no-repeat,
+      var(--neon-lines-left) left top / 13.5rem auto no-repeat,
+      url("/neon-corner-right-flip-light.svg") right top / 13.5rem auto no-repeat,
+      url("/neon-corner-left-flip-light.svg") left bottom / 13.5rem auto no-repeat,
+      var(--neon-lines-right) right bottom / 13.5rem auto no-repeat,
       var(--color-surface);
   }
 }

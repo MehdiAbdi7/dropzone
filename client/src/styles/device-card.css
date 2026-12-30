@@ -416,6 +416,10 @@
       --fit: 0.9;
     }
   }
+  /* Devant le bouton qui ouvre la photo en grand (page produit). */
+  .turn-rail > .turn-orbit {
+    z-index: 3;
+  }
   .turn-next {
     position: absolute;
     top: calc(50% - 1.5rem);

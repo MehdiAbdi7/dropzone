@@ -25,7 +25,7 @@
      filtres est dans ce coin et porte déjà le sien. */
   @media (max-width: 1023px), (orientation: portrait) {
     .shop-panel {
-      background: var(--neon-lines-left) left top / 7.75rem auto no-repeat, var(--panel-bg);
+      background: var(--neon-lines-left) left top / 5rem auto no-repeat, var(--panel-bg);
     }
     .shop-panel > .results-title {
       padding-bottom: 1rem;

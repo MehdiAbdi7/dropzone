@@ -5,8 +5,8 @@ import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 
 import { createPortal } from "react-dom";
 import { InstagramIcon } from "@/components/ui/icons";
 import { Stand } from "@/components/ui/StandPhoto";
-import NeonLines from "@/features/home/NeonLines";
 import type { VariantMedia } from "@/types/api";
+import Spray from "./Spray";
 import { useSwipe } from "./useSwipe";
 import { type GalleryItem, isInstagramLink, loupePlace, mediaSummary } from "./variantMediaRules";
 
@@ -61,7 +61,7 @@ export function ZoomButton({ src, onZoom }: { src: string; onZoom: () => void })
   // La loupe suit la photo affichée : ses dimensions sont lues sur la photo elle-même, les marges sur sa case.
   useEffect(() => {
     const button = ref.current;
-    const image = button?.parentElement?.querySelector(".viewer-layer img");
+    const image = button?.closest(".viewer-frame")?.querySelector("img");
     if (!button || !image) return;
     const photo = new window.Image();
     function update() {
@@ -99,7 +99,7 @@ export function ZoomButton({ src, onZoom }: { src: string; onZoom: () => void })
 }
 
 // Le média en grand : on glisse du doigt ou on touche ‹ › pour passer au suivant. Échap, la croix ou un clic à côté referment.
-export function MediaLightbox({ media, start, label, onClose }: { media: GalleryItem[]; start: number; label: string; onClose: () => void }) {
+export function MediaLightbox({ media, start, label, tint, onClose }: { media: GalleryItem[]; start: number; label: string; tint: string | null; onClose: () => void }) {
   const [index, setIndex] = useState(start);
   const startSwipe = useSwipe((delta) => setIndex((current) => (current + delta + media.length) % media.length));
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -163,11 +163,9 @@ export function MediaLightbox({ media, start, label, onClose }: { media: Gallery
           {item.kind === "video" ? (
             <StoryVideo key={item.url} item={item} />
           ) : item.main ? (
-            // La photo principale sur le socle, avec les néons de la visionneuse.
+            // La photo principale sur le socle, devant sa couleur, comme dans la visionneuse.
             <div className="stand">
-              <div className="viewer-neon">
-                <NeonLines id="grand" halo />
-              </div>
+              <Spray tint={tint} />
               <Stand />
               <div className="stand-photo">{photo}</div>
             </div>

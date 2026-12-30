@@ -6,8 +6,8 @@ import { stagePhoto } from "@/features/home/stageLayout";
 export const CARD_SIZES = "(min-width: 640px) 330px, 46vw";
 
 // Une photo demandée à l'adresse même qu'on affichera : elle sortira du cache.
-export function request(src: string, sizes: string, priority: "low" | "auto" = "auto") {
-  const { props } = getImageProps({ src: stagePhoto(src, true), alt: "", fill: true, sizes, unoptimized: src.endsWith(".svg") });
+export function request(src: string, sizes: string, priority: "low" | "auto" = "auto", sharp = true) {
+  const { props } = getImageProps({ src: stagePhoto(src, sharp), alt: "", fill: true, sizes, unoptimized: src.endsWith(".svg") });
   const image = new window.Image();
   image.fetchPriority = priority;
   image.sizes = props.sizes ?? "";

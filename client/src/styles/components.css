@@ -474,11 +474,24 @@
     position: absolute;
     inset: 0 var(--bleed) auto;
   }
+  /* Seules les cartes glissent (30/12, demande de Mehdi) : le bloc ne bouge pas et les coupe à son bord. Celui de la bande quittée, posé
+     par-dessus le nouveau, devient invisible avec ses flèches. */
+  .arrival-panel[data-state] .cards-shelf {
+    overflow: clip;
+  }
+  .arrival-panel[data-state="out"] .cards-shelf {
+    border-color: transparent;
+    background: none;
+    backdrop-filter: none;
+  }
+  .arrival-panel[data-state="out"] button:not(.arrival-cards *) {
+    visibility: hidden;
+  }
   @media (prefers-reduced-motion: no-preference) {
-    .arrival-panel[data-state="in"] {
+    .arrival-panel[data-state="in"] .arrival-cards {
       animation: arrival-in 480ms cubic-bezier(0.32, 0.72, 0, 1) both;
     }
-    .arrival-panel[data-state="out"] {
+    .arrival-panel[data-state="out"] .arrival-cards {
       animation: arrival-out 480ms cubic-bezier(0.32, 0.72, 0, 1) both;
     }
   }
@@ -1014,9 +1027,10 @@
      (24/12, demande de Mehdi) gardent les deux, leur coin est loin de la photo. */
   .neon-deco:has(.card-neon, .viewer-neon):not(.viewer, .parade-frame)::after {
     background:
-      var(--neon-lines-right) right bottom / min(65%, 7.75rem) auto no-repeat,
+      var(--neon-lines-right) right bottom / min(65%, 5rem) auto no-repeat,
       radial-gradient(12.5rem 9.5rem at 100% 100%, transparent, transparent 70%);
   }
+  /* Des coins courts, surtout sur téléphone (30/12, demande de Mehdi) : ils avançaient trop dans les blocs. */
   .neon-deco::after {
     content: "";
     position: absolute;
@@ -1026,8 +1040,8 @@
     pointer-events: none;
     opacity: 0.72;
     background:
-      var(--neon-lines-left) left top / min(65%, 7.75rem) auto no-repeat,
-      var(--neon-lines-right) right bottom / min(65%, 7.75rem) auto no-repeat,
+      var(--neon-lines-left) left top / min(65%, 5rem) auto no-repeat,
+      var(--neon-lines-right) right bottom / min(65%, 5rem) auto no-repeat,
       radial-gradient(12.5rem 9.5rem at 0 0, transparent, transparent 70%),
       radial-gradient(12.5rem 9.5rem at 100% 100%, transparent, transparent 70%);
     box-shadow: var(--neon-edge);
@@ -1035,8 +1049,8 @@
   @media (min-width: 640px) and (orientation: landscape) {
     .neon-deco::after {
       background-size:
-        min(65%, 11.25rem) auto,
-        min(65%, 11.25rem) auto,
+        min(65%, 9rem) auto,
+        min(65%, 9rem) auto,
         auto,
         auto;
     }

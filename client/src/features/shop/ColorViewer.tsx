@@ -1,9 +1,5 @@
 "use client";
 
-import Image from "next/image";
-import PhotoSpinner from "@/components/ui/PhotoSpinner";
-import { Stand } from "@/components/ui/StandPhoto";
-import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ViewerHeader from "./ViewerHeader";
@@ -28,21 +24,23 @@ import VariantMediaStrip, { MediaLightbox, ZoomButton } from "./VariantMediaStri
 import { inBudget } from "./budget";
 import { useBudget } from "./useBudget";
 import ColorDots from "./ColorDots";
+import ColorPhoto from "./ColorPhoto";
+import { request } from "./photosAhead";
 import SoldOutColor from "./SoldOutColor";
+import Spray from "./Spray";
 import ViewerOffers from "./ViewerOffers";
 
 // La visionneuse de couleurs (25/11, demande de Mehdi) : l'étape Couleur n'est pas qu'une étape d'achat,
-// c'est une référence. Un grand téléphone qui change de couleur en fondu, le nom de la couleur toujours
+// c'est une référence. Un grand téléphone qui tourne sur son socle d'une couleur à l'autre (ColorPhoto), le nom de la couleur toujours
 // visible, des pastilles, et dessous la disponibilité : une information, jamais un blocage. Toutes les
 // couleurs du modèle sont montrées, dans leur vraie teinte ; une couleur indisponible a seulement sa pastille barrée.
 // Neuf scellé ou Occasion se choisit avant cette page (18/12, demande de Mehdi) : les pastilles barrées et la
 // disponibilité suivent l'état de l'adresse.
-// La logique (couleurs, texte, indices) est dans colorViewerRules.ts ; ici, le geste et le fondu.
+// La logique (couleurs, texte, indices) est dans colorViewerRules.ts ; ici, la couleur montrée.
 // Une seule étape (23/12, demande de Mehdi) : les ronds de couleur sont sous la photo, et à côté on a directement les offres de
 // la couleur (ViewerOffers), ou « pas disponible » et les couleurs en stock. Avant, il fallait choisir la couleur, puis ouvrir ses offres.
 
-type Layer = { src: string; alt: string };
-
+const SIZES = "(min-width: 768px) 340px, 90vw";
 
 export default function ColorViewer({
   product,
@@ -61,14 +59,7 @@ export default function ColorViewer({
 }) {
   const colors = useMemo(() => viewerColors(product), [product]);
   const budget = useBudget();
-  const photoOf = (index: number) => {
-    const photo = colors[index]?.photoUrl;
-    return photo ? stagePhoto(photo) : kindIcon(product.category.kind);
-  };
-  const layerOf = (index: number): Layer => ({
-    src: photoOf(index),
-    alt: `${product.name}, ${colors[index]?.name ?? ""}`,
-  });
+  const photoOf = (index: number) => colors[index]?.photoUrl ?? kindIcon(product.category.kind);
 
   const [start] = useState(() =>
     startIndex(colors, condition, params, (name) => !budget || offerVariants(product, name, condition).some((variant) => inBudget(variant.price, budget))),
@@ -83,59 +74,18 @@ export default function ColorViewer({
   // La variante dont les photos et la vidéo sont montrées sous le téléphone (26/11) : celle choisie dans les offres, ou
   // celle d'un lien de story (`?variante=`). Aucune pour une couleur épuisée : les médias suivent la variante, jamais la couleur.
   const [shownReference, setShownReference] = useState<string | null>(() => requestedVariant(product, colors, condition, params));
-  const [direction, setDirection] = useState<1 | -1>(1);
-  // Deux couches : la nouvelle photo se charge dans la couche cachée, puis passe devant en balayant l'autre (`color-enters`,
-  // color-viewer.css, le même que sur les cartes de résultats). `flipped` : au moins un passage a eu lieu.
-  const [layers, setLayers] = useState<[Layer, Layer]>(() => [layerOf(start), layerOf(0)]);
-  const [front, setFront] = useState<0 | 1>(0);
-  const [flipped, setFlipped] = useState(false);
-  const [waiting, setWaiting] = useState<0 | 1 | null>(null);
-  const frontRef = useRef<0 | 1>(0);
-  // La photo que porte chaque couche.
-  const srcs = useRef<[string, string]>([layers[0].src, layers[1].src]);
-  // Le changement en attente de chargement : un chargement périmé (clics rapides) est ignoré.
-  const pending = useRef<{ layer: 0 | 1; src: string } | null>(null);
   // La fenêtre en grand : le rang de la photo ouverte, null quand elle est fermée. La principale est la première.
   const [zoom, setZoom] = useState<number | null>(null);
   const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const frameRef = useRef<HTMLDivElement>(null);
 
   // Précharger toutes les photos : le premier passage ne doit pas attendre une image.
   useEffect(() => {
     colors.forEach((_, i) => {
-      new window.Image().src = photoOf(i);
+      request(photoOf(i), SIZES, "low", false);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colors]);
-
-  // La photo demandée passe devant, l'ancienne s'efface dessous.
-  function flip(layer: 0 | 1) {
-    pending.current = null;
-    frontRef.current = layer;
-    setFront(layer);
-    setFlipped(true);
-    setWaiting(null);
-  }
-
-  function show(next: number, dir: 1 | -1) {
-    const target = wrapIndex(colors.length, next, 0);
-    const layer = (1 - frontRef.current) as 0 | 1;
-    const incoming = layerOf(target);
-    // La couche cachée a déjà cette photo (retour à la couleur d'avant) : le navigateur ne lance alors
-    // aucun nouveau chargement, donc aucun événement `onLoad` à attendre. Elle passe devant tout de suite.
-    const alreadyThere = srcs.current[layer] === incoming.src && pending.current?.layer !== layer;
-    srcs.current[layer] = incoming.src;
-    pending.current = alreadyThere ? null : { layer, src: new URL(incoming.src, window.location.href).href };
-    setDirection(dir);
-    setIndex(target);
-    // Les offres de la nouvelle couleur diront laquelle de ses variantes est montrée (`onShow`).
-    setShownReference(null);
-    setWaiting(layer);
-    setLayers((prev) => (layer === 0 ? [incoming, prev[1]] : [prev[0], incoming]));
-    if (alreadyThere) flip(layer);
-    // La couleur affichée est dans l'adresse (lien à partager, « précédent »), sans empiler d'historique.
-    writeAddress(colors[target].name);
-  }
 
   // L'adresse suit l'affichage, sans empiler d'historique : l'état, la couleur, et la variante choisie (Occasion 2…). Copier le
   // lien ramène sur ce même appareil.
@@ -147,17 +97,12 @@ export default function ColorViewer({
   }
 
   function pick(target: number) {
-    if (target !== index) {
-      show(target, target > index ? 1 : -1);
-    }
-  }
-
-  // La photo demandée est arrivée : un chargement périmé (clics rapides) est ignoré.
-  function loaded(layer: 0 | 1, element: HTMLImageElement) {
-    const wanted = pending.current;
-    if (wanted && wanted.layer === layer && element.src === wanted.src) {
-      flip(layer);
-    }
+    if (target === index) return;
+    setIndex(target);
+    // Les offres de la nouvelle couleur diront laquelle de ses variantes est montrée (`onShow`).
+    setShownReference(null);
+    // La couleur affichée est dans l'adresse (lien à partager, « précédent »), sans empiler d'historique.
+    writeAddress(colors[target].name);
   }
 
   if (colors.length === 0) {
@@ -171,6 +116,16 @@ export default function ColorViewer({
   const main = color.photoUrl ? stagePhoto(color.photoUrl) : null;
   const media = shownMedia(product.variants, shownReference);
   const mediaLabel = `${product.name}, ${color.name}`;
+  // Le socle tourne comme sur la Boutique, en boucle (30/12, demande de Mehdi).
+  const beside = (delta: 1 | -1) => wrapIndex(colors.length, index, delta);
+  const turn =
+    colors.length > 1
+      ? {
+          beside: (delta: 1 | -1) => ({ src: photoOf(beside(delta)), index: beside(delta) }),
+          onTurn: (delta: 1 | -1) => pick(beside(delta)),
+          peekAfter: 600,
+        }
+      : undefined;
 
   return (
     <section
@@ -183,42 +138,17 @@ export default function ColorViewer({
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
         <div className="viewer-left neon-deco">
           <div className="viewer-photo">
-            <div className="viewer-frame">
-              <div className="viewer-neon">
-                <NeonLines id="couleurs" halo />
-              </div>
-              <Stand />
-              {([0, 1] as const).map((layer) => (
-                <div
-                  key={layer}
-                  ref={(element) => {
-                    layerRefs.current[layer] = element;
-                  }}
-                  className={`viewer-layer ${!flipped || waiting === layer ? "" : front === layer ? "color-enters" : "color-leaves"}`}
-                  data-side={direction === 1 ? "right" : "left"}
-                  data-front={front === layer ? "" : undefined}
-                  aria-hidden={front === layer ? undefined : true}
-                >
-                  {/* `key` = l'adresse de la photo : chaque photo a son propre élément. `next/image` ignore un
-                      `load` quand l'élément retrouve l'adresse qu'il avait déjà chargée (revenir à la couleur
-                      d'avant pendant un chargement) : la photo ne passait jamais devant, le nom changeait mais
-                      pas le téléphone. Un élément neuf appelle toujours `onLoad`, même depuis le cache. */}
-                  <Image
-                    key={layers[layer].src}
-                    src={layers[layer].src}
-                    alt={front === layer ? layers[layer].alt : ""}
-                    fill
-                    unoptimized
-                    loading="eager"
-                    draggable={false}
-                    sizes="(min-width: 768px) 340px, 90vw"
-                    onLoad={(event) => loaded(layer, event.currentTarget)}
-                    onError={(event) => loaded(layer, event.currentTarget)}
-                  />
-                </div>
-              ))}
-              <PhotoSpinner />
-              {main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
+            <div ref={frameRef} className="viewer-frame">
+              <ColorPhoto
+                src={photoOf(index)}
+                index={index}
+                sizes={SIZES}
+                alt={mediaLabel}
+                large
+                backdrop={<Spray tint={swatch} />}
+                zoom={main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
+                turn={turn}
+              />
             </div>
             {/* Le nom de la couleur et son rond (26/12, demande de Mehdi), sous la photo : posé dessus, il cachait l'appareil. */}
             <p className="viewer-unit-color viewer-photo-color">
@@ -240,7 +170,7 @@ export default function ColorViewer({
 
           {/* Sous le téléphone : les photos et la story de la variante. */}
           <VariantMediaStrip media={media} label={mediaLabel} onOpen={(index) => setZoom(main ? index + 1 : index)} />
-          {zoom !== null ? <MediaLightbox media={galleryOf(main, media)} start={zoom} label={mediaLabel} onClose={() => setZoom(null)} /> : null}
+          {zoom !== null ? <MediaLightbox media={galleryOf(main, media)} start={zoom} label={mediaLabel} tint={swatch} onClose={() => setZoom(null)} /> : null}
         </div>
 
         <div className="viewer-info">
@@ -264,13 +194,13 @@ export default function ColorViewer({
               color={color}
               condition={condition}
               others={others.map((other) => ({ color: colors[other.index], index: other.index }))}
-              photoOf={(one) => photoOf(colors.indexOf(one))}
+              photoOf={(one) => stagePhoto(photoOf(colors.indexOf(one)))}
               onPick={(target) => {
                 pick(target);
                 // La carte cliquée disparaît : le focus va sur le rond de la couleur choisie, et la photo revient à l'écran
                 // (sur téléphone, les dernières cartes sont bien plus bas).
                 dotRefs.current[target]?.focus({ preventScroll: true });
-                layerRefs.current[0]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                frameRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
               }}
             />
           )}

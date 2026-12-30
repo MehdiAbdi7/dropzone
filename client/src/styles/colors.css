@@ -36,6 +36,10 @@
   /* Le décor du hero et du socle. Halos plus discrets qu'en sombre : le rouge
      reste sous 5 % pour garder l'accroche rouge à 4,5:1 sur le gris. */
   /* Le voile du fond (base.css). */
+  /* La lumière des néons sur le mur du hero (utilities.css) : l'image, son creux et son sommet. */
+  --neon-wall: url("/neon-wall-light.webp");
+  --neon-wall-low: 0.2;
+  --neon-wall-high: 0.75;
   --veil-red: rgb(255 46 77 / 0.03);
   --veil-violet: rgb(150 58 200 / 0.03);
   --veil-blue: rgb(51 88 255 / 0.05);
@@ -115,13 +119,17 @@
   --shadow: 0 18px 40px -24px rgb(51 88 255 / 0.55);
   --card-shadow: none;
   /* Le voile du fond (base.css). */
-  --veil-red: rgb(255 46 77 / 0.07);
-  --veil-violet: rgb(150 58 200 / 0.06);
-  --veil-blue: rgb(51 88 255 / 0.11);
+  --neon-wall: url("/neon-wall.webp");
+  --neon-wall-low: 0.16;
+  --neon-wall-high: 0.6;
+  /* Fond assombri le 30/12 (demande de Mehdi) : le voile, la lueur du milieu et celle des bords, deux fois moins forts. */
+  --veil-red: rgb(255 46 77 / 0.035);
+  --veil-violet: rgb(150 58 200 / 0.03);
+  --veil-blue: rgb(51 88 255 / 0.055);
   /* En sombre, un grain très fin (128 px qui se répètent) et une clarté au milieu. */
-  --ice: url("/grain.png") 0 0 / 96px, linear-gradient(to right, transparent, rgb(165 180 255 / 0.055), transparent);
-  --ice-blue: rgb(51 88 255 / 0.1);
-  --ice-red: rgb(255 46 77 / 0.06);
+  --ice: url("/grain.png") 0 0 / 96px, linear-gradient(to right, transparent, rgb(165 180 255 / 0.025), transparent);
+  --ice-blue: rgb(51 88 255 / 0.05);
+  --ice-red: rgb(255 46 77 / 0.03);
   --halo-blue: transparent;
   --halo-red: transparent;
   --plinth-top: #1d2142;

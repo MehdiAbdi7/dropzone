@@ -177,6 +177,10 @@
     filter: none;
     opacity: 1;
   }
+  /* Pendant que l'appareil tourne (deux photos sur le socle), la loupe s'efface : elle se retrouvait sur lui. */
+  .turn-layer + .turn-layer ~ .turn-rail .viewer-zoom-icon {
+    opacity: 0;
+  }
   /* Sur la même ligne que le titre : au même retrait que le contenu (14 px), et de même hauteur. */
   .media-close {
     position: absolute;

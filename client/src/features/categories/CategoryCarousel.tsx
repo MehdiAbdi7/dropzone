@@ -22,7 +22,7 @@ export default function CategoryCarousel({ categories }: { categories: Category[
     // Sur grand écran (lg), la fenêtre s'élargit jusqu'aux traits de néon des bords de la section
     // (NeonSides, environ 260 px chacun) : toute la largeur, moins 36 rem pour les deux côtés, sans dépasser 1100 px
     // (25/11) : la sélection du dessous (ArrivalsCarousel) doit rester plus large que les catégories.
-    <div dir="ltr" className="sm:mx-auto sm:max-w-[600px] lg:max-w-[min(1100px,calc(100vw-36rem))]">
+    <div dir="ltr" className="card cards-shelf sm:mx-auto sm:max-w-[600px] lg:max-w-[calc(min(1100px,100vw-36rem)+3rem)]">
       <div
         ref={scrollerRef}
         onScroll={handleScroll}

@@ -40,7 +40,7 @@ export default function ArrivalsCarousel({
           du doigt (::after) s'arrête au bord, sinon la page défilait de quelques pixels sur le côté. */}
       <EdgeHint side="left" onClick={() => scrollManually(-1)} label="Produits précédents" className="-left-1 after:left-0 sm:hidden" />
       <EdgeHint side="right" onClick={() => scrollManually(1)} label="Produits suivants" className="-right-1 after:right-0 sm:hidden" />
-      {/* Dès `sm`, les flèches plus grandes, dans leur couloir. */}
+      {/* Dès `sm`, les flèches plus grandes ; sur ordinateur, à cheval sur le bord du bloc. */}
       <div
         className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between max-sm:hidden"
         role="group"
@@ -65,37 +65,39 @@ export default function ArrivalsCarousel({
           <ChevronRightIcon size={32} />
         </button>
       </div>
-      <div
-        id="latest-arrivals-carousel"
-        ref={scrollerRef}
-        onScroll={handleScroll}
-        {...scrollerHandlers}
-        role="region"
-        aria-label={label}
-        // Ni scroll-snap ni scroll-smooth : voir l'avertissement en tête de useInfiniteCarousel.
-        // `py-4 -my-4` : overflow-x force overflow-y à « auto », ce qui rognerait l'ombre des
-        // cartes au survol ; on rend l'espace sans décaler la page.
-        // `overflow-y-hidden` (25/11) : voir CategoryCarousel, un geste vertical doit aller à la page.
-        className="scrollbar-hide -mx-4 -my-4 max-sm:-mx-1 max-sm:px-1 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 py-4 sm:mx-0 sm:px-1 sm:[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
-      >
-        {/* La piste : le conteneur défile sous le doigt, elle glisse toute seule (useInfiniteCarousel). */}
-        <div ref={trackRef} className="flex w-full gap-3 sm:gap-4">
-          {/* Trois copies : c'est ce qui donne la boucle. Les deux latérales sont cachées aux
-              lecteurs d'écran et hors parcours clavier, mais restent cliquables (voir copies.ts). */}
-          {COPIES.map((copy) => {
-            const { hidden, tabIndex } = copyAccess(copy);
-            return products.map((product) => (
-              <div
-                key={`${copy}-${product.id}-${product.arrivalVariantId ?? "product"}`}
-                aria-hidden={hidden}
-                className="flex min-w-[150px] shrink-0 basis-[46vw] sm:min-w-0 sm:basis-[270px]"
-              >
-                {/* eager : les trois copies partagent les mêmes images (un seul téléchargement chacune) ; « à la demande », celles
-                  des copies latérales arrivaient après un grand coup de doigt et laissaient des cartes blanches. */}
-                <ProductCard product={product} sizes="(min-width: 640px) 270px, 46vw" tabIndex={tabIndex} eager deco even palette={palette} chips={arrivalChips(product, kind)} />
-              </div>
-            ));
-          })}
+      <div className="card cards-shelf lg:-mx-6">
+        <div
+          id="latest-arrivals-carousel"
+          ref={scrollerRef}
+          onScroll={handleScroll}
+          {...scrollerHandlers}
+          role="region"
+          aria-label={label}
+          // Ni scroll-snap ni scroll-smooth : voir l'avertissement en tête de useInfiniteCarousel.
+          // `py-4 -my-4` : overflow-x force overflow-y à « auto », ce qui rognerait l'ombre des
+          // cartes au survol ; on rend l'espace sans décaler la page.
+          // `overflow-y-hidden` (25/11) : voir CategoryCarousel, un geste vertical doit aller à la page.
+          className="arrival-cards scrollbar-hide -mx-4 -my-4 max-sm:-mx-1 max-sm:px-1 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 py-4 sm:mx-0 sm:px-1 sm:[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
+        >
+          {/* La piste : le conteneur défile sous le doigt, elle glisse toute seule (useInfiniteCarousel). */}
+          <div ref={trackRef} className="flex w-full gap-3 sm:gap-4">
+            {/* Trois copies : c'est ce qui donne la boucle. Les deux latérales sont cachées aux
+                lecteurs d'écran et hors parcours clavier, mais restent cliquables (voir copies.ts). */}
+            {COPIES.map((copy) => {
+              const { hidden, tabIndex } = copyAccess(copy);
+              return products.map((product) => (
+                <div
+                  key={`${copy}-${product.id}-${product.arrivalVariantId ?? "product"}`}
+                  aria-hidden={hidden}
+                  className="flex min-w-[150px] shrink-0 basis-[46vw] sm:min-w-0 sm:basis-[270px]"
+                >
+                  {/* eager : les trois copies partagent les mêmes images (un seul téléchargement chacune) ; « à la demande », celles
+                    des copies latérales arrivaient après un grand coup de doigt et laissaient des cartes blanches. */}
+                  <ProductCard product={product} sizes="(min-width: 640px) 270px, 46vw" tabIndex={tabIndex} eager deco even palette={palette} chips={arrivalChips(product, kind)} />
+                </div>
+              ));
+            })}
+          </div>
         </div>
       </div>
     </div>

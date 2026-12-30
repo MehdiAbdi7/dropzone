@@ -1,5 +1,11 @@
 /* Un modèle à la fois (24/12, idée de Mehdi ; ModelParade.tsx, ModelMoment.tsx) : le modèle et sa carte neuf et occasion dans un seul
    bloc, qui ne bouge pas quand on passe d'un modèle à l'autre. L'un sous l'autre sur téléphone, côte à côte dès 768 px. */
+/* Déclarée comme une couleur : c'est ce qui permet de passer d'une teinte à l'autre en fondu. Sans teinte connue, un gris. */
+@property --tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8f8f8f;
+}
 @layer components {
   .parade-stage {
     position: relative;
@@ -229,6 +235,67 @@
   .moment-photo .stand > * {
     --wide-stand: min((73.8cqh - 14px) * var(--wide) / 0.92, 100cqw);
   }
+  /* La photo, son socle et la mention plus près du nom (30/12, demande de Mehdi), sans changer de taille. Une photo très large, ou
+     celle d'un petit appareil (`--size`), est moins haute que sa place : elle remonte aussi des trois quarts du vide qu'elle laisse.
+     `--tall` : la hauteur qu'un appareil peut prendre au-dessus du socle, comme pour `--wide-stand`. */
+  .moment-photo {
+    container-type: size;
+  }
+  .moment-photo > * {
+    --tall: calc(73.8cqh - 14px);
+    --rise: calc(8px + max(0px, var(--tall) - min(var(--tall), 92cqw / var(--ratio)) * var(--size)) * 0.75);
+    translate: 0 calc(-1 * var(--rise));
+  }
+  @media (min-width: 768px) and (max-width: 1023px), (min-width: 768px) and (orientation: portrait) {
+    .moment-photo > * {
+      --tall: calc(86cqh - 20px);
+    }
+  }
+  @media (max-width: 767px) {
+    .moment-photo > * {
+      --rise: calc(var(--air) * 0.6 + (var(--lift) + max(0px, var(--most) * (1 - var(--size)))) * 0.75);
+    }
+  }
+  /* Derrière le neuf et l'occasion, et sur la page produit (`.spray`, Spray.tsx), la couleur montrée, comme passée à la bombe à sec (30/12, idée de Mehdi) : un ovale plus large que
+     haut, qui passe en douceur d'une couleur à l'autre. `spray.webp` est son pochoir (scripts/spray.mjs).
+     `--tint` : la teinte de la pastille (DeviceCard) ; sa clarté reste entre deux bornes, sinon un appareil noir n'aurait rien derrière lui en sombre, ni un blanc en clair. */
+  .moment .card-photo,
+  .spray {
+    transition: --tint 0.35s ease-out;
+  }
+  .moment .duo-side .stand::before,
+  .spray {
+    --glow: oklch(from var(--tint) clamp(0.54, l, 0.72) calc(c * 1.45) h / 0.78);
+    /* Sur le blanc, le grain seul pâlit : une couche de couleur unie dessous (30/12, remarque de Mehdi). En sombre, il suffit. */
+    --coat: radial-gradient(closest-side, rgb(0 0 0 / 0.32) 58%, transparent);
+    content: "";
+    position: absolute;
+    top: 46%;
+    left: 50%;
+    z-index: -1;
+    width: min(100cqw, 112cqh);
+    aspect-ratio: 8 / 5;
+    background: var(--glow);
+    -webkit-mask: url("/spray.webp") center / 100% 100% no-repeat, var(--coat);
+    mask: url("/spray.webp") center / 100% 100% no-repeat, var(--coat);
+    translate: -50% -50%;
+  }
+  .spray {
+    top: 35%;
+    width: 96%;
+  }
+  /* La photo ouverte en grand sur téléphone est plus haute que le dessin : l'ovale monte et s'élargit avec elle. */
+  @media (max-width: 767px) {
+    .media-stage .spray {
+      top: 12%;
+      width: 114%;
+    }
+  }
+  [data-theme="dark"] .moment .duo-side .stand::before,
+  [data-theme="dark"] .spray {
+    --glow: oklch(from var(--tint) clamp(0.6, l, 0.78) calc(c * 1.3) h / 0.8);
+    --coat: linear-gradient(transparent, transparent);
+  }
   /* « Disponible en neuf et en occasion » ou « Pas disponible » (25/12, demandes de Mehdi) : sur le devant du socle, jamais sur l'appareil,
      pour toujours bien voir ses couleurs. */
   .moment-photo > :is(.sold-out, .in-stock) {
@@ -242,7 +309,7 @@
     /* Le fond du thème, à peine teinté (26/12) : le fond nuit fixe faisait une tache en clair, et le rouge d'« occasion » s'y lisait mal. */
     background: color-mix(in srgb, var(--tone) 10%, var(--surface));
     color: var(--ink);
-    translate: -50% 0;
+    translate: -50% calc(-1 * var(--rise));
   }
   /* Des colonnes de la même largeur, et chaque valeur sur une ligne (25/12, demande de Mehdi : trop de largeurs différentes). `--cell` : la
      place d'une colonne entre ses murs (`--text` : tout le bloc rétrécit sur un petit téléphone). `5.2` et `5.8` : la largeur de « 5 000 mAh » et de « Snapdragon », en tailles de texte ; une
