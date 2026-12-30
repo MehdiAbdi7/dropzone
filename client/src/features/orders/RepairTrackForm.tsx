@@ -8,6 +8,7 @@ import { type RepairTracking } from "./repairTrack";
 import RepairTrackView from "./RepairTrackView";
 import StepsPreview from "./StepsPreview";
 import TrackNumberInput from "./TrackNumberInput";
+import TrackWaiting from "./TrackWaiting";
 
 const STEPS = [
   { title: "Reçu", text: "Votre appareil est déposé au magasin." },
@@ -20,7 +21,18 @@ const STEPS = [
 // Le suivi d'une réparation sans compte : le numéro et le téléphone laissé au dépôt, dans le corps d'un POST, jamais
 // dans l'URL. Même limite d'essais que le suivi de commande côté serveur. Depuis le 21/11, « R- » est écrit d'avance
 // devant le champ et ne s'enlève pas (le client tape 061226-01, pas R-061226-01), et le client répond lui-même à son devis.
-export default function RepairTrackForm({ initialNumber, initialPhone }: { initialNumber?: string; initialPhone?: string }) {
+// `direct` : ouvert par le lien d'un email, le suivi s'affiche seul (30/12). « Autre recherche » ou un échec ramène le formulaire.
+export default function RepairTrackForm({
+  initialNumber,
+  initialPhone,
+  direct,
+  onDirectChange,
+}: {
+  initialNumber?: string;
+  initialPhone?: string;
+  direct: boolean;
+  onDirectChange: (direct: boolean) => void;
+}) {
   const [track, { error, isLoading }] = useTrackRepairMutation();
   const [decide, decision] = useDecideRepairMutation();
   const [digits, setDigits] = useState(initialNumber?.replace(/^R-/i, "") ?? "");
@@ -34,7 +46,7 @@ export default function RepairTrackForm({ initialNumber, initialPhone }: { initi
 
   // Ouvert par le lien d'un email (29/12) : le numéro et le téléphone sont connus, le suivi s'affiche sans rien saisir.
   useEffect(() => {
-    if (!initialNumber || !initialPhone) return;
+    if (!direct || !initialNumber || !initialPhone) return;
     const body = { number: initialNumber, phone: initialPhone };
     track(body)
       .unwrap()
@@ -43,9 +55,9 @@ export default function RepairTrackForm({ initialNumber, initialPhone }: { initi
           setTracking(result);
           setFound(body);
         },
-        () => {},
+        () => onDirectChange(false),
       );
-  }, [initialNumber, initialPhone, track]);
+  }, [direct, initialNumber, initialPhone, onDirectChange, track]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -77,6 +89,38 @@ export default function RepairTrackForm({ initialNumber, initialPhone }: { initi
     }
   }
 
+  const view = tracking ? (
+    <RepairTrackView
+      tracking={tracking}
+      onDecide={onDecide}
+      deciding={decision.isLoading}
+      decisionError={decision.error ? errorMessage(decision.error, "La réponse n'a pas pu être enregistrée : appelez le magasin.") : null}
+    />
+  ) : null;
+
+  if (direct) {
+    if (!view) return <TrackWaiting />;
+    return (
+      <div className="track-in space-y-4">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setTracking(null);
+              setDigits("");
+              setPhone("");
+              onDirectChange(false);
+            }}
+          >
+            Autre recherche
+          </button>
+        </div>
+        {view}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       <form onSubmit={onSubmit} className="card neon-deco grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -95,18 +139,7 @@ export default function RepairTrackForm({ initialNumber, initialPhone }: { initi
           {errorMessage(error, "Aucune réparation ne correspond à ce numéro et ce téléphone.")}
         </p>
       ) : null}
-      {tracking ? (
-        <div>
-          <RepairTrackView
-            tracking={tracking}
-            onDecide={onDecide}
-            deciding={decision.isLoading}
-            decisionError={decision.error ? errorMessage(decision.error, "La réponse n'a pas pu être enregistrée : appelez le magasin.") : null}
-          />
-        </div>
-      ) : (
-        <StepsPreview title="Les étapes de votre réparation" steps={STEPS} />
-      )}
+      {view ?? <StepsPreview title="Les étapes de votre réparation" steps={STEPS} />}
     </div>
   );
 }

@@ -88,6 +88,11 @@
       opacity 220ms ease-out,
       visibility 220ms;
   }
+  /* Une page qui attend encore sa réponse garde le même logo, aussi quand on l'ouvre par un email (suivi, 30/12). */
+  .page-loader:has(~ * [data-logo-wait]) {
+    visibility: visible;
+    opacity: 1;
+  }
   /* Le logo qui respire, et une barre bleue et rouge qui file dessous, dans son halo. Seuls `transform` et `opacity` bougent : la carte
      graphique les anime, même quand le téléphone est occupé. */
   .page-loader-mark {
@@ -124,10 +129,10 @@
     border-radius: 99px;
     background: linear-gradient(90deg, var(--blue), var(--brand-violet), var(--red));
   }
-  .page-loader[data-state="on"] .page-loader-fill {
+  .page-loader:is([data-state="on"], :has(~ * [data-logo-wait])) .page-loader-fill {
     animation: page-loader-run 0.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   }
-  .page-loader[data-state="on"] .page-loader-logo {
+  .page-loader:is([data-state="on"], :has(~ * [data-logo-wait])) .page-loader-logo {
     animation: page-loader-breathe 1.2s ease-in-out infinite;
   }
   /* Sur tablette et ordinateur, la taille du téléphone faisait minuscule (29/12). */
