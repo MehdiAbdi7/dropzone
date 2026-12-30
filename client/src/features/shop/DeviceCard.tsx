@@ -82,10 +82,10 @@ export default function DeviceCard({
       peekAfter: state === "new" ? 600 : 900,
     };
     const shownColor = byColor ? color : chosen?.offer.options.Couleur;
-    // La teinte de la couleur montrée : celle de la lueur derrière la photo (model-parade.css).
+    // La teinte de la couleur montrée : celle de la bombe derrière la photo (model-parade.css).
     const tint = shownColor ? swatchOf(shownColor, palette) : null;
     return (
-      <div className="card-photo" style={tint ? ({ "--tint": tint } as CSSProperties) : undefined}>
+      <div className="card-photo" data-spray="" style={tint ? ({ "--tint": tint } as CSSProperties) : undefined}>
         <ColorPhoto src={photoOf(shownColor)} index={byColor ? at : side.choices.indexOf(chosen)} sizes={CARD_SIZES} turn={turn || undefined}>
           {chip}
         </ColorPhoto>

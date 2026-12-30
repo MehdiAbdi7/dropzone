@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { type Palette, swatchOf } from "@/config/colors";
 import BrandName from "@/components/ui/BrandName";
@@ -69,7 +70,12 @@ export default function ProductCard({
     <>
       {/* « Notre sélection » (20/12) : la photo est posée sur la carte elle-même, sans rectangle d'une autre teinte. Sans découpe non
           plus : elle tranchait net l'ombre sous le socle, ce qui se voyait comme une coupure. */}
-      <div className={`card-photo rounded-[10px] ${deco ? "" : "overflow-hidden bg-surface-2"}`}>
+      {/* Un arrivage a sa couleur à la bombe derrière lui (30/12, demande de Mehdi), comme dans la Boutique (model-parade.css). */}
+      <div
+        className={`card-photo rounded-[10px] ${deco ? "" : "overflow-hidden bg-surface-2"}`}
+        data-spray={even && product.arrivalColor ? "" : undefined}
+        style={swatch ? ({ "--tint": swatch } as CSSProperties) : undefined}
+      >
         <StandPhoto src={product.image} alt="" sizes={sizes} eager={eager} />
         <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
           {!product.inStock ? <span className="badge badge-out">Rupture</span> : null}

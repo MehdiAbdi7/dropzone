@@ -933,6 +933,10 @@
     stroke-linecap: round;
     opacity: 0.55;
   }
+  /* En sombre, le noir des blocs, sans lueur bleue ni rouge (30/12, demande de Mehdi). */
+  [data-theme="dark"] .bottom-nav__decor ellipse {
+    display: none;
+  }
   .bottom-nav__neon-red {
     stroke: var(--brand-red);
     filter: drop-shadow(0 0 4px var(--brand-red));
@@ -1021,14 +1025,6 @@
   /* Deux décors ne s'entremêlent jamais (19/12, demande de Mehdi) : un cadre posé dans un cadre déjà décoré n'en a pas. */
   .neon-deco .neon-deco::after {
     display: none;
-  }
-  /* Une carte qui a déjà des néons derrière sa photo n'a pas le décor du coin haut gauche (19/12, demande de Mehdi :
-     trop de traits au même endroit) : il ne reste que celui du bas à droite. La grande fiche (`.viewer`) et les blocs de la Boutique
-     (24/12, demande de Mehdi) gardent les deux, leur coin est loin de la photo. */
-  .neon-deco:has(.card-neon, .viewer-neon):not(.viewer, .parade-frame)::after {
-    background:
-      var(--neon-lines-right) right bottom / min(65%, 5rem) auto no-repeat,
-      radial-gradient(12.5rem 9.5rem at 100% 100%, transparent, transparent 70%);
   }
   /* Des coins courts, surtout sur téléphone (30/12, demande de Mehdi) : ils avançaient trop dans les blocs. */
   .neon-deco::after {
