@@ -95,4 +95,5 @@ export const FAMILIES = [
 // `stage-quiet` (22/12, demande de Mehdi) : sans le halo bleu et rouge derrière le socle, trop présent.
 export const HERO_STAGE =
   "hero-stage stage-quiet mx-auto w-full max-w-[360px] sm:max-w-[460px] lg:max-w-[580px] lg:translate-y-4";
-export const DEALS_STAGE = "stage-quiet mx-auto w-full max-w-[300px] md:max-w-[380px]";
+// `lit-stage` : la même lumière sur le mur et dans le sol que le hero (30/12, demande de Mehdi).
+export const DEALS_STAGE = "lit-stage stage-quiet mx-auto w-full max-w-[300px] md:max-w-[380px]";

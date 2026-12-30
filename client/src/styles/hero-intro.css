@@ -54,6 +54,7 @@
   }
   /* Le mur du hero s'éclaire et s'assombrit avec ses néons (30/12). À l'ouverture, il s'allume pendant que les traits se dessinent. */
   .hero-stage::before,
+  .lit-stage::before,
   .splash-stage::before {
     animation:
       neon-wall var(--neon-breath),
@@ -74,8 +75,16 @@
   }
   /* La lumière qui sort des traits (NeonLight) : éteinte au creux, pleine au sommet, au même rythme qu'eux. */
   .stage > svg.neon-light,
-  .viewer-neon > svg.neon-light {
+  .viewer-neon > svg.neon-light,
+  .neon-sides > svg.neon-light {
     animation-name: neon-light;
+  }
+  /* Sur un écran tactile, les sections de l'accueil ont leur lumière dans le calque de leurs traits (`.neon-touch`) : un calque animé
+     de plus par néon finirait par recharger la page, comme les coins le 20/12. */
+  @media (hover: none) {
+    .neon-sides > svg.neon-light {
+      display: none;
+    }
   }
   /* Le cercle du socle (utilities.css), en même temps. Sur téléphone, seulement les grands socles (hero, occasions,
      visionneuses) : un calque animé de plus par carte ferait recharger la page, comme les coins le 20/12. */

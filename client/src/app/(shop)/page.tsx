@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { Fragment, Suspense, type CSSProperties } from "react";
+import { Fragment, Suspense } from "react";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import ScrollToHash from "@/components/ui/ScrollToHash";
 import HomeCategories from "@/features/categories/HomeCategories";
 import HeroFit from "@/features/home/HeroFit";
-import { NeonSides, fadeToward } from "@/features/home/NeonLines";
+import NeonFrame from "@/features/home/NeonFrame";
 import Faq from "@/features/home/Faq";
 import { StageLoading } from "@/features/home/DeviceStage";
 import GoogleReviews from "@/features/home/GoogleReviews";
@@ -29,14 +29,6 @@ import {
 import { STORE_INFO } from "@/config/storeInfo";
 import RisingSubtitle from "@/features/home/RisingSubtitle";
 import RisingTitle from "@/features/home/RisingTitle";
-
-// Les traits de néon ne vivent que dans la marge, à l'extérieur du carrousel (25/11, remarque de
-// Mehdi : ils passaient sous les cartes, et le fondu des bords du carrousel les laissait voir à
-// travers). Le carrousel déborde du conteneur de 1200 px (flèches et débord de `xl`) : mesuré à
-// 1350 px, il occupe 1248 px. `100vw` compte la barre de défilement (environ 15 px) que la page
-// n'a pas, d'où 1260 px : la marge libre de chaque côté est (100vw - 1260px) / 2, et 0 en
-// dessous (pas de décor sur un écran plus étroit, plutôt qu'un décor sur les cartes).
-const LATEST_SIDE_DECORATION_WIDTH = "max(0px, calc((100vw - 1260px) / 2))";
 
 // L'accueil s'affiche tout de suite (06/11). Avant, la page attendait toutes les réponses de
 // l'API pour s'afficher d'un bloc : quand Render réveille le serveur endormi (jusqu'à une
@@ -77,7 +69,7 @@ export default function HomePage() {
         // utilities.css). Le texte et le socle sont centrés entre l'en-tête et la capsule.
         // `svh` est sûr ici : sur ordinateur la barre d'adresse ne se replie pas. Sur téléphone, aucune unité
         // de hauteur d'écran (elles faisaient grandir les affiches au défilement).
-        className="relative isolate -mt-header overflow-hidden pt-header lg:flex lg:min-h-svh lg:flex-col lg:[--hero-h:clamp(28rem,calc(100svh_-_14rem),70rem)]"
+        className="relative isolate z-[1] -mt-header overflow-hidden pt-header lg:flex lg:min-h-svh lg:flex-col lg:[--hero-h:clamp(28rem,calc(100svh_-_14rem),70rem)]"
       >
         {/* Sur mobile (11/11), le hero est resserré pour que « Voir la boutique » reste visible
             sans défiler, même sur un petit écran : espacements, titre et texte plus courts.
@@ -150,144 +142,122 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Les catégories. La section prend toute la largeur pour que les traits de néon
-          (bleus à gauche, rouges à droite, comme derrière le socle) touchent les bords de
-          l'écran ; le contenu reste centré au-dessus, dans container-page. */}
-      <Reveal>
-        <section
-          id="categories"
-          aria-labelledby="categories-title"
-          className="relative scroll-mt-4 overflow-hidden"
-        >
-          <NeonSides id="categories" mobileTop />
-          <div className="container-page relative z-10 pt-14 pb-6 sm:py-14">
-            <ScrollToHash id="categories" />
-            <div className="mb-8 text-center">
-              <div className="flex items-center justify-center gap-3 sm:gap-4">
-                {/* Sur mobile, le titre tient sur une seule ligne (sa taille suit la largeur de l'écran) et les traits sont courts :
-                    sur deux lignes, la boîte du titre reste aussi large que la place libre et les traits partaient loin du texte (18/12). */}
-                <span
-                  className="rule-gradient w-4 sm:w-16"
-                  aria-hidden="true"
-                />
-                <RisingTitle id="categories-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Acheter par catégorie" />
-                <span
-                  className="rule-gradient w-4 sm:w-16"
-                  aria-hidden="true"
-                />
-              </div>
-              <RisingSubtitle onView className="mt-2 text-ink-muted" text="Trouvez l'appareil qu'il vous faut." />
-            </div>
-            {/* Lues dans l'API : la roue pendant l'attente, comme les autres parties de l'accueil. */}
-            <Suspense
-              fallback={<SectionLoading label="Chargement des catégories…" />}
-            >
-              <HomeCategories />
-            </Suspense>
-          </div>
-        </section>
-      </Reveal>
-
-      {/* 4. Les derniers arrivages, avec les nouvelles cartes produit. */}
-      <Reveal>
-        <section
-          aria-labelledby="latest-title"
-          className="relative pt-6 pb-4 sm:pt-14"
-          style={
-            {
-              "--latest-side-decoration-width": LATEST_SIDE_DECORATION_WIDTH,
-            } as CSSProperties
-          }
-        >
-          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden sm:hidden">
-            <NeonSides id="latest-mobile" mobileTop />
-          </div>
-          <div className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden sm:block">
-            <div
-              className="absolute inset-y-0 left-0 overflow-hidden"
-              style={{
-                width: LATEST_SIDE_DECORATION_WIDTH,
-                ...fadeToward("right"),
-              }}
-            >
-              <NeonSides id="latest-left" side="left" />
-            </div>
-            <div
-              className="absolute inset-y-0 right-0 overflow-hidden"
-              style={{
-                width: LATEST_SIDE_DECORATION_WIDTH,
-                ...fadeToward("left"),
-              }}
-            >
-              <NeonSides id="latest-right" side="right" />
-            </div>
-          </div>
-          <div className="container-page relative z-10 space-y-6">
-            <div className="flex flex-col items-center gap-4 text-center">
-              <div className="w-full">
-                <div className="flex items-center justify-center gap-3">
-                  <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
-                  <RisingTitle id="latest-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Nos derniers arrivages" />
-                  <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
+      {/* Toute la suite dans un même calque : les néons de chaque section (NeonFrame) passent derrière les cartes de ses voisines.
+          Le hero est un cran au-dessus (`z-[1]`) : leur lumière glisse sous sa capsule au lieu d'être coupée. */}
+      <div className="home-sections relative isolate overflow-x-clip pb-10 lg:-mb-16 lg:pb-16">
+        {/* 3. Les catégories. */}
+        <Reveal>
+          <NeonFrame id="categories" />
+          <section
+            id="categories"
+            aria-labelledby="categories-title"
+            className="scroll-mt-4"
+          >
+            <div className="container-page relative z-10 pt-14 pb-6 sm:py-14">
+              <ScrollToHash id="categories" />
+              <div className="mb-8 text-center">
+                <div className="flex items-center justify-center gap-3 sm:gap-4">
+                  {/* Sur mobile, le titre tient sur une seule ligne (sa taille suit la largeur de l'écran) et les traits sont courts :
+                      sur deux lignes, la boîte du titre reste aussi large que la place libre et les traits partaient loin du texte (18/12). */}
+                  <span
+                    className="rule-gradient w-4 sm:w-16"
+                    aria-hidden="true"
+                  />
+                  <RisingTitle id="categories-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Acheter par catégorie" />
+                  <span
+                    className="rule-gradient w-4 sm:w-16"
+                    aria-hidden="true"
+                  />
                 </div>
-                <RisingSubtitle onView className="mt-1 text-ink-muted" text="Neufs scellés et occasions." />
+                <RisingSubtitle onView className="mt-2 text-ink-muted" text="Trouvez l'appareil qu'il vous faut." />
               </div>
+              {/* Lues dans l'API : la roue pendant l'attente, comme les autres parties de l'accueil. */}
+              <Suspense
+                fallback={<SectionLoading label="Chargement des catégories…" />}
+              >
+                <HomeCategories />
+              </Suspense>
             </div>
-            <Suspense
-              fallback={<SectionLoading label="Chargement de la sélection…" />}
-            >
-              <LatestProducts />
-            </Suspense>
-          </div>
-        </section>
-      </Reveal>
+          </section>
+        </Reveal>
 
-      {/* 5. Le bandeau des affaires : affiché avec sa roue pendant l'attente, retiré s'il n'y
-          a finalement aucune occasion en stock. */}
-      <Reveal>
-        <Suspense
-          fallback={
-            <DealsBanner
-              stage={<StageLoading id="deals" className={DEALS_STAGE} />}
-            />
-          }
-        >
-          <Deals />
-        </Suspense>
-      </Reveal>
+        {/* 4. Les derniers arrivages, avec les nouvelles cartes produit. */}
+        <Reveal>
+          <NeonFrame id="latest" />
+          <section
+            aria-labelledby="latest-title"
+            className="pt-6 pb-4 sm:pt-14"
+          >
+            <div className="container-page relative z-10 space-y-6">
+              <div className="flex flex-col items-center gap-4 text-center">
+                <div className="w-full">
+                  <div className="flex items-center justify-center gap-3">
+                    <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
+                    <RisingTitle id="latest-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Nos derniers arrivages" />
+                    <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
+                  </div>
+                  <RisingSubtitle onView className="mt-1 text-ink-muted" text="Neufs scellés et occasions." />
+                </div>
+              </div>
+              <Suspense
+                fallback={<SectionLoading label="Chargement de la sélection…" />}
+              >
+                <LatestProducts />
+              </Suspense>
+            </div>
+          </section>
+        </Reveal>
 
-      {/* 6. Ce qui distingue DropZone : la fiche d'une affaire, avec un vrai exemple. */}
-      <Reveal>
-        <Suspense
-          fallback={
-            <AffairSheet
-              example={<SectionLoading label="Chargement d'un exemple…" />}
-            />
-          }
-        >
-          <AffairShowcase />
-        </Suspense>
-      </Reveal>
+        {/* 5. Le bandeau des affaires : affiché avec sa roue pendant l'attente, retiré s'il n'y
+            a finalement aucune occasion en stock. */}
+        <Reveal>
+          <Suspense
+            fallback={
+              <DealsBanner
+                stage={<StageLoading id="deals" className={DEALS_STAGE} />}
+              />
+            }
+          >
+            <Deals />
+          </Suspense>
+        </Reveal>
 
-      {/* 7. Les avis Google des clients. */}
-      <Reveal>
-        <GoogleReviews />
-      </Reveal>
+        {/* 6. Ce qui distingue DropZone : la fiche d'une affaire, avec un vrai exemple. */}
+        <Reveal>
+          <NeonFrame id="fiche" />
+          <Suspense
+            fallback={
+              <AffairSheet
+                example={<SectionLoading label="Chargement d'un exemple…" />}
+              />
+            }
+          >
+            <AffairShowcase />
+          </Suspense>
+        </Reveal>
 
-      <Reveal>
-        <Faq />
-      </Reveal>
+        {/* 7. Les avis Google des clients. */}
+        <Reveal>
+          <NeonFrame id="avis" />
+          <GoogleReviews />
+        </Reveal>
 
-      {/* 8. Les garanties du bas. */}
-      <Reveal>
-        <section aria-label="DropZone en bref" className="container-page">
-          {/* Le même cadre et la même disposition que la capsule sous le hero (18/12, remarque de Mehdi) : la carte du site, l'icône
-              bleue au-dessus du texte, tout centré. Avant, un cadre à part et des icônes dans une pastille à gauche du texte. */}
-          <div className="card neon-deco px-3 py-4 sm:px-6">
-            <Guarantees items={BOTTOM_GUARANTEES} compact />
-          </div>
-        </section>
-      </Reveal>
+        <Reveal>
+          <NeonFrame id="faq" />
+          <Faq />
+        </Reveal>
+
+        {/* 8. Les garanties du bas. */}
+        <Reveal>
+          <section aria-label="DropZone en bref" className="container-page">
+            {/* Le même cadre et la même disposition que la capsule sous le hero (18/12, remarque de Mehdi) : la carte du site, l'icône
+                bleue au-dessus du texte, tout centré. Avant, un cadre à part et des icônes dans une pastille à gauche du texte. */}
+            <div className="card neon-deco px-3 py-4 sm:px-6">
+              <Guarantees items={BOTTOM_GUARANTEES} compact />
+            </div>
+          </section>
+        </Reveal>
+      </div>
     </>
   );
 }
