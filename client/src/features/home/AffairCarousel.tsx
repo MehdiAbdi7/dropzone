@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import BrandName from "@/components/ui/BrandName";
 import DealBand from "@/components/ui/DealBand";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { formatPrice } from "@/lib/format";
 import BatteryGauge from "@/features/products/BatteryGauge";
+import { withoutBrand } from "@/config/brandLogos";
+import { CONDITION_LABELS } from "@/config/catalog";
 import { type Palette, swatchOf } from "@/config/colors";
 import DeviceDiagram from "@/features/shop/DeviceDiagram";
 import GradeBadge from "@/features/shop/GradeBadge";
@@ -25,6 +28,8 @@ import type { ProductKind, Variant } from "@/types/api";
 export type AffairSlideData = {
   key: string;
   name: string;
+  // Le fabricant (Apple, Samsung), pour son logo ; null sans marque.
+  brand: string | null;
   slug: string;
   category: string;
   kind: ProductKind;
@@ -76,41 +81,31 @@ export default function AffairCarousel({
           <CompactSlide slide={slide} href={href} tint={tint} />
         </div>
         {/* Ordinateur : la photo et la fiche complète, côte à côte. */}
-        <div className="grid gap-6 max-lg:hidden lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
-          <Link
-            href={href}
-            className="group relative block aspect-[4/3] overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface lg:aspect-auto lg:h-[28.5rem]"
-            tabIndex={-1}
-            aria-hidden="true"
-          >
-            <div className="absolute inset-6 transition-transform duration-300 group-hover:scale-[1.03]">
-              <SlidePhoto photo={slide.photo} tint={tint} sizes="(min-width: 1024px) 560px, 90vw" />
+        <div className="grid gap-6 max-lg:hidden lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          {/* Le nom et la couleur avec la photo (30/12, demande de Mehdi), et non plus au-dessus de la fiche. */}
+          <div className="group flex min-h-[29.5rem] flex-col overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface p-6">
+            <div className="flex items-start justify-between gap-4">
+              <SlideName slide={slide} />
+              <ColorPill name={slide.unit.options.Couleur} tint={tint} />
             </div>
-          </Link>
-          <div className="space-y-3">
-            <p className="text-sm text-ink-muted">
-              En stock en ce moment :{" "}
-              <Link
-                href={modelHref(slide.category, slide.slug)}
-                className="font-semibold text-ink underline"
-              >
-                {slide.name} d&apos;occasion
-              </Link>
-            </p>
-            <RefurbishedCard
-              variant={slide.unit}
-              kind={slide.kind}
-              palette={palette}
-              roomy
-              action={
-                <Link href={href} className="btn btn-primary w-full">
-                  {slide.count > 1
-                    ? `Comparer les ${slide.count} appareils disponibles`
-                    : "Voir l'appareil"}
-                </Link>
-              }
-            />
+            <Link href={href} className="relative mt-4 block flex-1 transition-transform duration-300 group-hover:scale-[1.03]" tabIndex={-1} aria-hidden="true">
+              <SlidePhoto photo={slide.photo} tint={tint} sizes="(min-width: 1024px) 560px, 90vw" />
+            </Link>
+            <OccasionBadge />
           </div>
+          <RefurbishedCard
+            variant={slide.unit}
+            kind={slide.kind}
+            palette={palette}
+            roomy
+            action={
+              <Link href={href} className="btn btn-primary w-full">
+                {slide.count > 1
+                  ? `Comparer les ${slide.count} appareils disponibles`
+                  : "Voir l'appareil"}
+              </Link>
+            }
+          />
         </div>
       </div>
 
@@ -131,6 +126,38 @@ export default function AffairCarousel({
 // sa couleur à la bombe, comme sur la fiche produit (30/12, demande de Mehdi : à la place des néons).
 function SlidePhoto({ photo, tint, sizes }: { photo: string | null; tint: string | null; sizes: string }): ReactNode {
   return <StandPhoto src={photo} alt="" sizes={sizes} backdrop={<Spray tint={tint} />} fallback={<ProductImage src={null} alt="" sizes={sizes} />} />;
+}
+
+// La marque avec son vrai logo, puis le modèle en grand (30/12, demande de Mehdi). Le nom mène à la page du modèle.
+function SlideName({ slide }: { slide: AffairSlideData }): ReactNode {
+  return (
+    <h3 className="min-w-0 font-display">
+      <Link href={modelHref(slide.category, slide.slug)} className="block space-y-1.5 hover:text-blue-ink">
+        {slide.brand ? (
+          <span className="flex h-7 items-center text-base font-semibold text-ink-muted [--brand-size:1.5rem] lg:h-8 lg:text-lg lg:[--brand-size:1.85rem]">
+            <BrandName name={slide.brand} />
+          </span>
+        ) : null}
+        <span className="block text-2xl leading-tight font-extrabold tracking-tight text-balance lg:text-3xl">{slide.brand ? withoutBrand(slide.name, slide.brand) : slide.name}</span>
+      </Link>
+    </h3>
+  );
+}
+
+// Sous le socle, l'étiquette rouge des cartes de la Boutique (30/12, demande de Mehdi).
+function OccasionBadge(): ReactNode {
+  return <span className="badge badge-refurb relative -mt-1 self-center lg:rounded-md lg:px-7 lg:py-0.5 lg:text-sm lg:font-extrabold lg:tracking-[0.16em] lg:uppercase lg:shadow-[0_4px_18px_-4px_var(--red)]">{CONDITION_LABELS.refurbished}</span>;
+}
+
+// La rondelle et le nom de la couleur. Rien pour un appareil sans couleur.
+function ColorPill({ name, tint }: { name: string | undefined; tint: string | null }): ReactNode {
+  if (!name) return null;
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1 text-sm font-semibold text-ink">
+      {tint ? <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border border-black/20" style={{ background: tint }} /> : null}
+      {name}
+    </span>
+  );
 }
 
 // Les flèches et les points, sous la diapositive. Chaque point est un bouton : on saute directement à une occasion.
@@ -202,22 +229,31 @@ function CompactSlide({
     <article className="card neon-deco space-y-3 overflow-hidden p-4">
       {/* La fiche du téléphone l'affiche comme celle de l'ordinateur (28/12, capture de Mehdi). */}
       {unit.featured ? <DealBand /> : null}
+      {/* Le nom et la couleur au-dessus de la photo, comme sur ordinateur (30/12). */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 space-y-2.5">
+          <SlideName slide={slide} />
+          <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+            <ColorPill name={unit.options.Couleur} tint={tint} />
+            {unit.options.Stockage}
+          </p>
+        </div>
+        {typeof unit.grade === "number" ? <GradeBadge grade={unit.grade} /> : null}
+      </div>
       {/* La photo et le schéma (03/12, idée de Mehdi) : on voit où est le défaut ou la pièce changée sans ouvrir la fiche. La
           liste plus bas, avec les mêmes repères, lui sert de légende. Sur téléphone, la colonne de la photo est la plus large
           (19/12, « les néons ne sont pas propres ») : l'un sous l'autre, la carte était trop longue. */}
-      <div className="grid grid-cols-[1.45fr_1fr] items-center gap-2 sm:grid-cols-2 sm:gap-3">
-        <Link
-          href={href}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="affair-compact relative block h-44 sm:h-56"
-        >
-          <SlidePhoto photo={slide.photo} tint={tint} sizes="(min-width: 640px) 360px, 55vw" />
-        </Link>
+      <div className="grid grid-cols-[1.45fr_1fr] items-start gap-2 sm:grid-cols-2 sm:gap-3">
+        <div className="flex flex-col">
+          <Link href={href} tabIndex={-1} aria-hidden="true" className="affair-compact relative block h-44 sm:h-56">
+            <SlidePhoto photo={slide.photo} tint={tint} sizes="(min-width: 640px) 360px, 55vw" />
+          </Link>
+          <OccasionBadge />
+        </div>
         {/* Largeur fixe (18/12, remarque de Mehdi : « les téléphones du détail sont plus grands que le téléphone réel, c'est faux ») :
             le schéma remplissait toute sa colonne et ses deux téléphones étaient environ 1,5 fois plus hauts que celui de la photo.
             À 10 rem, ils ont la taille du vrai téléphone à côté. */}
-        <div className="mx-auto w-full max-w-40">
+        <div className="mx-auto w-full max-w-40 pt-2">
           <DeviceDiagram
             kind={diagramKindOf(slide.kind)}
             replaced={zones.replaced}
@@ -249,21 +285,6 @@ function CompactSlide({
           </li>
         ))}
       </ul>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-display text-base font-bold leading-snug">
-            {slide.name}
-          </h3>
-          <p className="text-sm text-ink-muted">
-            {[unit.options.Couleur, unit.options.Stockage]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-        {typeof unit.grade === "number" ? (
-          <GradeBadge grade={unit.grade} />
-        ) : null}
-      </div>
       {typeof unit.batteryHealth === "number" ? (
         <BatteryGauge value={unit.batteryHealth} max={unit.batteryHealthMax} />
       ) : null}
