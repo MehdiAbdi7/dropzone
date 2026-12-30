@@ -3,10 +3,10 @@ import type { Role } from "@/types/api";
 import { catalogGeneration, isStillSame, keepAll, keptPhotoUrls, type Progress, type Skip } from "./catalog";
 import { PART_PATHS } from "./catalogKeys";
 import { PICKER_READS, REPAIR_READS, drain, orderReads, readsFor, screensFor } from "./download";
-import { PHOTO_CACHE, keepPhoto, photoUsage, smallPhoto } from "./photos";
+import { PHOTO_CACHE, PhotoRefused, keepPhoto, photoUsage, smallPhoto } from "./photos";
 import { ADMIN_CACHE } from "./serviceWorker";
 import { isUntouched, parseChanges, shapeOf } from "./targeted";
-import { PARTS, areaOf, markOf, notePart, partRecords, readVersions, type Part, type PartRecord } from "./versions";
+import { PARTS, areaOf, gonePhotos, markOf, noteGone, notePart, partRecords, readVersions, type Part, type PartRecord } from "./versions";
 
 // « Télécharger le back-office » (10/12, par partie depuis le 30/12, demande de Mehdi) : en ligne, chaque partie se garde sur
 // le téléphone d'un clic, pour travailler sans réseau, et dit quand elle a du nouveau. Les parties demandées passent l'une
@@ -21,10 +21,12 @@ export type PartState = Progress & {
   news: boolean;
   // Ce qui a changé, quand on sait le compter : des produits, ou des photos à prendre. 0 : on ne sait pas.
   count: number;
+  // Pourquoi des photos manquent encore, quand Cloudinary le dit (« 429 » : trop de demandes).
+  reason: string;
 };
 export type PartStates = Record<Part, PartState>;
 
-const IDLE: PartState = { status: "idle", at: 0, size: 0, news: false, count: 0, done: 0, total: 0, bytes: 0, fresh: 0, failed: 0 };
+const IDLE: PartState = { status: "idle", at: 0, size: 0, news: false, count: 0, reason: "", done: 0, total: 0, bytes: 0, fresh: 0, failed: 0 };
 export const PARTS_IDLE = Object.fromEntries(PARTS.map((part) => [part, IDLE])) as PartStates;
 
 let states = PARTS_IDLE;
@@ -47,6 +49,7 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 const BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "";
 // Les photos viennent de Cloudinary, pas du site : leur file ne ralentit rien d'autre.
 const PHOTO_LANES = 12;
+const RETRY_AFTER = 2000;
 
 const today = () => algiersDate(new Date());
 
@@ -54,7 +57,8 @@ const today = () => algiersDate(new Date());
 async function missingPhotos(): Promise<string[]> {
   const wanted = [...(await keptPhotoUrls())].filter(smallPhoto);
   const kept = new Set((await (await caches.open(PHOTO_CACHE)).keys()).map((request) => request.url));
-  return wanted.filter((url) => !kept.has(new URL(url).href));
+  const gone = new Set(gonePhotos());
+  return wanted.filter((url) => !gone.has(url) && !kept.has(new URL(url).href));
 }
 
 // Relit où en est chaque partie : ce qui est gardé, et ce que le serveur a de nouveau. À l'ouverture de la fenêtre, au
@@ -93,7 +97,7 @@ export function downloadParts(asked: Part[], role: Role): void {
   const seen = catalogGeneration();
   for (const part of PARTS) {
     if (!wanted.has(part) || isBusy(states[part])) continue;
-    setPart(part, { status: "waiting", done: 0, total: 0, bytes: 0, fresh: 0, failed: 0 });
+    setPart(part, { status: "waiting", done: 0, total: 0, bytes: 0, fresh: 0, failed: 0, reason: "" });
     queue = queue.then(() => run(part, role, seen));
   }
 }
@@ -116,7 +120,8 @@ async function run(part: Part, role: Role, seen: number): Promise<void> {
   if (forgotten()) return setPart(part, IDLE);
   if (states[part].status === "unavailable") return;
   if (end?.failed === 0) notePart(part, end.record);
-  setPart(part, end?.failed === 0 ? { status: "idle" } : { status: "partial", failed: end?.failed ?? 1 });
+  // Noté tout de suite : relire l'état prend quelques secondes, pendant lesquelles la partie paraissait encore à prendre.
+  setPart(part, end?.failed === 0 ? { status: "idle", at: end.record.at, size: end.record.bytes, news: false } : { status: "partial", failed: end?.failed ?? 1 });
   await refreshParts(role).catch((error) => console.warn("[hors ligne] état inconnu :", error));
 }
 
@@ -157,20 +162,39 @@ async function runPhotos(forgotten: () => boolean, show: (progress: Progress) =>
   const store = await caches.open(PHOTO_CACHE);
   const wanted = new Set(await missingPhotos());
   const progress = { done: 0, total: wanted.size, bytes: 0, fresh: 0, failed: 0 };
-  await drain(wanted, PHOTO_LANES, async (url) => {
+  const gone: string[] = [];
+  let missed = new Set<string>();
+  const take = async (url: string) => {
     if (forgotten()) return;
     try {
       // En deux temps : `total += await …` relit l'ancien total, et douze photos à la fois s'écrasaient.
       const size = await keepPhoto(store, url, () => !forgotten());
       progress.bytes += size;
+      progress.done++;
     } catch (error) {
-      progress.failed++;
+      const status = error instanceof PhotoRefused ? error.status : 0;
+      if (status === 404) {
+        gone.push(url);
+        progress.done++;
+      } else {
+        missed.add(url);
+        setPart("photos", { reason: status ? `code ${status}` : "réseau" });
+      }
       console.warn("[hors ligne] photo non gardée :", error);
     }
-    progress.done++;
     progress.fresh = progress.bytes;
     show({ ...progress });
-  });
+  };
+  await drain(wanted, PHOTO_LANES, take);
+  // Ce qui a raté est repris deux fois, plus doucement : une coupure d'un instant n'oblige pas à recliquer.
+  for (let round = 0; round < 2 && missed.size > 0 && !forgotten(); round++) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER));
+    const again = missed;
+    missed = new Set();
+    await drain(again, 4, take);
+  }
+  progress.failed = missed.size;
+  noteGone(gone);
   return { failed: progress.failed, record: { at: Date.now(), mark: "", bytes: 0, build: BUILD, fullAt: 0 } };
 }
 

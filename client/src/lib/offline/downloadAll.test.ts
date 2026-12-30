@@ -93,6 +93,48 @@ describe("« Télécharger le back-office », partie par partie", () => {
     expect(site.partStates().photos.size).toBe(10);
   });
 
+  it("une photo effacée de Cloudinary n'est ni manquée ni redemandée", async () => {
+    const real = fetch;
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.startsWith("https://")) asked.push(url);
+      return url.endsWith("s24-noir.jpg") ? new Response("", { status: 404 }) : real(url, init);
+    });
+    const site = await openSite();
+    await site.download("photos");
+    expect(site.partStates().photos).toMatchObject({ status: "idle", news: false, failed: 0, size: 5 });
+    asked.length = 0;
+    await site.download("photos");
+    expect(asked).toEqual([]);
+  });
+
+  it("une photo ratée est reprise toute seule ; si rien n'y fait, la raison est dite", async () => {
+    // Sans attendre entre deux reprises.
+    vi.stubGlobal("setTimeout", (work: () => void) => queueMicrotask(work));
+    const real = fetch;
+    let refusals = 1;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => (url.endsWith("s24-noir.jpg") && refusals-- > 0 ? new Response("", { status: 429 }) : real(url, init)));
+    const site = await openSite();
+    await site.download("photos");
+    expect(site.partStates().photos).toMatchObject({ status: "idle", failed: 0, size: 10 });
+    refusals = Infinity;
+    browser.stores.get("dropzone-photos-v2")!.delete(OTHER);
+    await site.download("photos");
+    expect(site.partStates().photos).toMatchObject({ status: "partial", failed: 1, reason: "code 429" });
+  });
+
+  it("une partie finie n'est plus à prendre, avant même que l'état soit relu", async () => {
+    const site = await openSite();
+    const seen: boolean[] = [];
+    site.subscribeParts(() => {
+      const { status, at, fresh } = site.partStates().catalog;
+      if (status === "idle" && fresh > 0) seen.push(at > 0);
+    });
+    await site.download("catalog");
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen).not.toContain(false);
+  });
+
   it("un produit change : la partie le dit, et lui seul est repris", async () => {
     await (await openSite()).download("catalog");
     browser.server.catalog = 11;

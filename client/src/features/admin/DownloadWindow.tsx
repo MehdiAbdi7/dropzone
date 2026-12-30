@@ -37,7 +37,7 @@ function Parts() {
   const missing = parts.filter((part) => isMissing(states[part]));
   const never = parts.every((part) => states[part].at === 0);
   const size = parts.reduce((sum, part) => sum + states[part].size, 0);
-  const busy = missing.length > 0 && missing.every((part) => isBusy(states[part]));
+  const busy = parts.some((part) => isBusy(states[part]));
 
   return (
     <>
@@ -54,7 +54,7 @@ function Parts() {
       <p className="text-sm text-ink-muted">{size > 0 ? `${megabytes(size)} gardés sur cet appareil. ` : ""}Laissez l’application ouverte pendant le téléchargement.</p>
       <DialogFooter>
         <button type="button" className="btn btn-primary" disabled={!online || busy || missing.length === 0} onClick={() => downloadParts(missing, role)}>
-          {missing.length === 0 ? "Tout est à jour" : busy ? "Téléchargement…" : never ? "Tout télécharger" : "Télécharger ce qui manque"}
+          {busy ? "Téléchargement…" : missing.length === 0 ? "Tout est à jour" : never ? "Tout télécharger" : "Télécharger ce qui manque"}
         </button>
       </DialogFooter>
     </>
