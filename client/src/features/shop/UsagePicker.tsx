@@ -43,23 +43,28 @@ export default function UsagePicker({ value, usages, count, onPick }: { value: s
         type="button"
         className="usage-field"
         aria-haspopup="dialog"
+        aria-label={`Vous faites quoi avec ? ${[chosen?.label ?? "Tous les usages", chosenTier?.label].filter(Boolean).join(", ")}`}
         onClick={() => {
           setDraft(value);
           setOpen(true);
         }}
       >
-        <span aria-hidden="true" className="text-blue-ink">
-          {chosen ? <UsageIcon slug={chosen.slug} size={16} /> : <GridIcon size={16} />}
+        <span aria-hidden="true" className="shrink-0 text-blue-ink">
+          {chosen ? <UsageIcon slug={chosen.slug} size={20} /> : <GridIcon size={20} />}
         </span>
-        <span className="text-xs font-semibold uppercase tracking-wide text-blue-ink">
-          <span className="max-lg:hidden">Vous faites quoi avec ?</span>
-          <span className="lg:hidden">Usage</span>
+        {/* La gamme sous l'usage (30/12, demande de Mehdi) : à côté, elle coupait son nom, et le cachait sur téléphone. */}
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate font-semibold sm:hidden">{chosen?.short ?? "Usage"}</span>
+          <span className="block truncate font-semibold max-sm:hidden">{chosen?.label ?? "Tous les usages"}</span>
+          {chosenTier ? (
+            <span className="tier-name block truncate text-[0.65rem] font-bold sm:text-[0.6875rem]" data-tier={chosenTier.slug}>
+              {chosenTier.label}
+            </span>
+          ) : null}
         </span>
-        <span className="min-w-0 truncate font-semibold max-lg:flex-1">{chosen?.label ?? "Tous les usages"}</span>
-        {chosenTier ? <span className="usage-badge" data-tier={chosenTier.slug}>
-          {chosenTier.label}
-        </span> : null}
-        <ChevronDownIcon size={16} />
+        <span className="results-chevron">
+          <ChevronDownIcon size={16} />
+        </span>
       </button>
       <Window open={open} label="Vous faites quoi avec ?" onClose={() => setOpen(false)}>
         <WindowHead title="Vous faites quoi avec ?" onClose={() => setOpen(false)} />
