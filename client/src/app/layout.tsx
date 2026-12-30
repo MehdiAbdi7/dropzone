@@ -3,6 +3,7 @@ import { Manrope, Montserrat } from "next/font/google";
 import StoreProvider from "./StoreProvider";
 import DialogDismiss from "@/components/ui/DialogDismiss";
 import InstallEventScript from "@/components/ui/InstallEventScript";
+import InAppReturn from "@/components/layout/InAppReturn";
 import NeonSync from "@/components/ui/NeonSync";
 import OldDeviceScript from "@/components/ui/OldDeviceScript";
 import ScreenFitScript from "@/components/ui/ScreenFitScript";
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <Splash />
         <NeonSync />
+        <InAppReturn />
         <DialogDismiss />
         <StoreProvider>
           <PageLoader>{children}</PageLoader>
