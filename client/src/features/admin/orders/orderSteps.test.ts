@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialStep, orderSteps, stepPosition, orderTone } from "./orderSteps";
+import { initialStep, orderSteps, stepPosition, orderTone, windowTone } from "./orderSteps";
 
 const labels = (type: "delivery" | "pickup", status: Parameters<typeof orderSteps>[1]) =>
   orderSteps(type, status).map((step) => `${step.label}:${step.state}`);
@@ -101,5 +101,17 @@ describe("orderTone", () => {
     expect(orderTone("shipped")).toBe("blue");
     expect(orderTone("collected")).toBe("green");
     expect(orderTone("cancelled")).toBe("muted");
+  });
+});
+
+describe("windowTone", () => {
+  it("la fenêtre a la couleur de la colonne de sa commande", () => {
+    const advance = { status: "reserved", reservationMode: "unlimited" } as const;
+    expect(windowTone({ status: "pending" })).toBe("red");
+    expect(windowTone({ status: "shipped" })).toBe("blue");
+    expect(windowTone(advance)).toBe("red");
+    expect(windowTone({ ...advance, baridiSharedAt: "2026-12-30" })).toBe("amber");
+    expect(windowTone({ ...advance, advancePaidAt: "2026-12-30" })).toBe("blue");
+    expect(windowTone({ status: "reserved", reservationMode: "two_days" })).toBe("blue");
   });
 });

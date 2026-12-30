@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatPrice } from "@/lib/format";
-import { variantDetailRows } from "./variantDetail";
+import type { AdminProduct, GiftOption } from "@/features/admin/api/productsApi";
+import { hitOfVariant, variantDetailRows } from "./variantDetail";
 import { makeHit } from "./variantHit.fixture";
 
 // Ce que le bouton « Détail » de la vente (18/11) montre : une ligne par information, rien d'inventé.
@@ -151,5 +152,19 @@ describe("variantDetailRows : les cas où l'information manque", () => {
     for (const label of ["Origine", "Détails", "Cadeaux offerts"]) {
       expect(valueOf(rows, label), label).toBeUndefined();
     }
+  });
+});
+
+describe("hitOfVariant", () => {
+  const variant = { ...makeHit({ options: { Couleur: "Bleu" } }), id: 7, units: [{ reference: "51302" }, { reference: "51303" }], gifts: [{ giftVariantId: 3, quantity: 2 }], compatibleModelIds: [] };
+  const product = { id: 1, name: "iPhone 15", images: [{ url: "/fiche.webp" }] } as AdminProduct;
+
+  it("prend la photo de sa couleur, le nom de ses cadeaux et la référence de chaque appareil", () => {
+    const hit = hitOfVariant(product, variant, [{ name: "bleu", photoUrl: "/bleu.webp" }], [{ id: 3, label: "Coque" } as GiftOption]);
+    expect(hit).toMatchObject({ productName: "iPhone 15", image: "/bleu.webp", reference: "51302, 51303", gifts: [{ name: "Coque", quantity: 2 }] });
+  });
+
+  it("sans photo de sa couleur : celle du produit ; un seul appareil : sa référence", () => {
+    expect(hitOfVariant(product, { ...variant, units: undefined, gifts: [] }, [], [])).toMatchObject({ image: "/fiche.webp", reference: "IP-NEW-256" });
   });
 });

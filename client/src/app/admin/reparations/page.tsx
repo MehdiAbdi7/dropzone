@@ -6,21 +6,20 @@ import PendingList from "@/features/admin/PendingList";
 import { useRepairCountsQuery, useRepairsQuery } from "@/features/admin/api/repairsApi";
 import { ListIcon, PlusIcon } from "@/components/ui/icons";
 import RepairCreateForm from "@/features/admin/repairs/RepairCreateForm";
-import RepairsTodayDialog from "@/features/admin/repairs/RepairsTodayDialog";
+import RepairsListDialog from "@/features/admin/repairs/RepairsListDialog";
 import RepairWindow from "@/features/admin/repairs/RepairWindow";
-import RepairsTable from "@/features/admin/repairs/RepairsTable";
-import RepairsTabs, { type RepairsTab } from "@/features/admin/repairs/RepairsTabs";
-import { parseRepairSearch, repairCapabilities } from "@/features/admin/repairs/repairsView";
+import RepairCard from "@/features/admin/repairs/RepairCard";
+import { parseRepairSearch, repairCapabilities, repairColumns } from "@/features/admin/repairs/repairsView";
 import { useRepairWindow } from "@/features/admin/repairs/useRepairWindow";
-import { HeadButton, PageActions, PageTools } from "@/features/admin/PageSlots";
-import SearchField from "@/features/admin/ui/SearchField";
+import OrdersToolbar, { NO_FILTER } from "@/features/admin/orders/OrdersToolbar";
+import { HeadButton, PageActions } from "@/features/admin/PageSlots";
+import StepBoard from "@/features/admin/ui/StepBoard";
 import { errorMessage, isNetworkError } from "@/lib/errors";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
 // Les réparations de l'atelier (18/11, étape 2) : les appareils confiés au magasin, de « Reçu » à « Rendu ».
-// Depuis le 21/11, deux onglets comme les commandes (Nouvelles, En cours) à la place d'une pastille par étape ; un
-// clic sur une fiche ouvre sa fenêtre, qui s'ouvre sur l'étape où en est l'appareil. Les fiches rendues sont dans
-// l'Historique.
+// Une colonne par étape depuis le 30/12, comme les commandes ; un clic sur une fiche ouvre sa fenêtre, sur l'étape où en est
+// l'appareil. Les fiches rendues sont dans l'Historique.
 export default function RepairsPage() {
   return (
     <Suspense>
@@ -39,29 +38,31 @@ function subscribeOnline(change: () => void) {
 }
 
 function RepairsList() {
-  const [tab, setTab] = useState<RepairsTab>("new");
-  const [text, setText] = useState("");
+  const [filter, setFilter] = useState(NO_FILTER);
   const [creating, setCreating] = useState(false);
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
-  const role = useAdminRole();
-  const caps = repairCapabilities(role);
-  // La liste des rendues suit la caisse du jour, que le technicien n'a pas (16/12).
-  const followsCash = role !== "technician";
+  const caps = repairCapabilities(useAdminRole());
   const repairWindow = useRepairWindow();
   // La recherche attend une pause dans la saisie : chaque touche relancerait la requête.
-  const search = useDebouncedValue(parseRepairSearch(text));
-  const { data, error, isFetching } = useRepairsQuery({ stage: tab, q: search }, { pollingInterval: 30_000 });
+  const search = useDebouncedValue(parseRepairSearch(filter.q));
+  // Deux demandes et non une : ce sont les deux listes gardées pour le hors ligne (lib/offline/catalog.ts).
+  const fresh = useRepairsQuery({ stage: "new", q: search }, { pollingInterval: 30_000 });
+  const ongoing = useRepairsQuery({ stage: "ongoing", q: search }, { pollingInterval: 30_000 });
   const { data: counts } = useRepairCountsQuery(undefined, { pollingInterval: 30_000 });
+  const error = fresh.error ?? ongoing.error;
+  const received = fresh.data && ongoing.data ? [...fresh.data, ...ongoing.data] : undefined;
+  // Le serveur rend les plus récentes d'abord.
+  const repairs = filter.sort === "oldest" ? received?.slice().reverse() : received;
   const [listOpen, setListOpen] = useState(false);
 
   return (
     <div className="space-y-4">
       <PageActions>
-        {followsCash ? <HeadButton icon={ListIcon} label="Rendues aujourd'hui" onClick={() => setListOpen(true)} /> : null}
+        <HeadButton icon={ListIcon} label="Liste des réparations" onClick={() => setListOpen(true)} />
         {caps.createsRepair ? <HeadButton primary icon={PlusIcon} label="Nouvelle réparation" short="Nouvelle" onClick={() => setCreating(true)} /> : null}
       </PageActions>
 
-      <PendingList scope="repair" q={text.trim()} />
+      <PendingList scope="repair" q={filter.q.trim()} />
 
       {online ? null : (
         <p role="status" className="card p-3 text-sm text-ink-muted">
@@ -69,10 +70,7 @@ function RepairsList() {
         </p>
       )}
 
-      <PageTools>
-        <RepairsTabs tab={tab} onChange={setTab} newCount={counts?.new} ongoingCount={counts?.ongoing} />
-        <SearchField label="Chercher une réparation" placeholder="Numéro, nom ou téléphone…" value={text} onChange={setText} />
-      </PageTools>
+      <OrdersToolbar filter={filter} onChange={setFilter} searchLabel="Chercher une réparation" />
 
       {isNetworkError(error) ? (
         // Sans réseau et sans copie sur ce téléphone (jamais ouvert en ligne) : on le dit, et on rappelle ce qui reste possible.
@@ -84,23 +82,17 @@ function RepairsList() {
           {errorMessage(error)}
         </p>
       ) : (
-        <RepairsTable
-          repairs={data}
-          busy={isFetching}
-          showMoney={caps.seesClientMoney}
+        <StepBoard
+          columns={repairs && repairColumns(repairs)}
+          busy={fresh.isFetching || ongoing.isFetching}
           searching={search !== ""}
-          empty={
-            tab === "new"
-              ? { title: "Rien à diagnostiquer", text: "Un appareil déposé par un client s'affichera ici." }
-              : { title: "Aucune réparation en cours", text: "Un appareil diagnostiqué se suit ici, jusqu'à ce qu'il soit rendu." }
-          }
-          onOpen={repairWindow.open}
+          hidden={search === "" && repairs && counts ? Math.max(0, counts.open - repairs.length) : 0}
+          amount={caps.seesClientMoney ? (repair) => (repair.underWarranty ? 0 : repair.total) : undefined}
+          card={(repair) => <RepairCard repair={repair} now={ongoing.fulfilledTimeStamp} showMoney={caps.seesClientMoney} onOpen={repairWindow.open} />}
         />
       )}
 
-      {followsCash ? (
-        <RepairsTodayDialog open={listOpen} onClose={() => setListOpen(false)} showMoney={caps.seesClientMoney} onOpenRepair={repairWindow.open} />
-      ) : null}
+      <RepairsListDialog open={listOpen} onClose={() => setListOpen(false)} showMoney={caps.seesClientMoney} onOpenRepair={repairWindow.open} />
       <RepairCreateForm
         open={creating}
         onClose={() => setCreating(false)}

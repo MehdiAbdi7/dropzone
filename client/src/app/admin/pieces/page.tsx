@@ -5,9 +5,9 @@ import { ListIcon, PhoneIcon, PlusIcon, SearchIcon, WrenchIcon } from "@/compone
 import { useAdminRole } from "@/features/admin/AdminRoleContext";
 import { usePartCategoriesQuery, usePartDevicesQuery, usePartsQuery } from "@/features/admin/api/partsApi";
 import DeviceBrowser from "@/features/admin/parts/DeviceBrowser";
-import PartCard from "@/features/admin/parts/PartCard";
+import PartGroups from "@/features/admin/parts/PartGroups";
 import PartsManagerDialog from "@/features/admin/parts/PartsManagerDialog";
-import { PART_DEVICES, byCategory, categoriesOf, listParts, modelOptions, modelsLine, type PartDevice, type StockFilter } from "@/features/admin/parts/partsView";
+import { PART_DEVICES, categoriesOf, listParts, modelOptions, type PartDevice, type StockFilter } from "@/features/admin/parts/partsView";
 import { repairCapabilities } from "@/features/admin/repairs/repairsView";
 import { HeadButton, PageActions } from "@/features/admin/PageSlots";
 import EmptyState from "@/features/admin/ui/EmptyState";
@@ -80,13 +80,13 @@ export default function PartsPage() {
         </div>
         {view === "list" ? (
           <>
-            <div role="group" aria-label="Disponibilité" className="segmented">
+            <select className="admin-select" aria-label="Disponibilité" value={stock} onChange={(event) => setStock(event.target.value as StockFilter)}>
               {STOCKS.map((item) => (
-                <button key={item.value} type="button" aria-pressed={stock === item.value} onClick={() => setStock(item.value)}>
+                <option key={item.value} value={item.value}>
                   {item.label}
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
             <SearchField label="Chercher une pièce" placeholder="Pièce ou appareil…" value={text} onChange={setText} />
           </>
         ) : null}
@@ -140,17 +140,7 @@ export default function PartsPage() {
               text={text.trim() ? "Essayez le nom de la pièce ou celui de l'appareil, ou regardez dans « Toutes »." : stock === "out" ? "Rien à racheter dans cette catégorie." : "Une pièce ajoutée s'affichera ici."}
             />
           ) : (
-            byCategory(shown, ofDevice).map((group) => (
-              <section key={group.id} className="space-y-2">
-                {/* Le titre de la catégorie seulement quand plusieurs sont mélangées. */}
-                {categoryId === null ? <h2 className="text-base">{group.name}</h2> : null}
-                <ul className="card divide-y divide-line">
-                  {group.parts.map((part) => (
-                    <PartCard key={part.id} part={part} line models={modelsLine(part.modelIds, modelLabels)} />
-                  ))}
-                </ul>
-              </section>
-            ))
+            <PartGroups parts={shown} categories={ofDevice} modelLabels={modelLabels} />
           )}
         </>
       )}

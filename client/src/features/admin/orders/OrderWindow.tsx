@@ -16,7 +16,7 @@ import OrderPhotos from "./OrderPhotos";
 import ReceiptViewer from "./ReceiptViewer";
 import StepActions from "./StepActions";
 import { takenByLabel } from "./orderLabels";
-import { initialStep, orderSteps, type OrderStep } from "./orderSteps";
+import { initialStep, orderSteps, windowTone, type OrderStep } from "./orderSteps";
 import type { SentNotice } from "./reservationStage";
 import { useSentNotice } from "./useSentNotice";
 import { returnedDevice } from "./OrderTradeIn";
@@ -126,6 +126,7 @@ function OrderContent({ order, onClose, onSent, details }: { order: AdminOrder; 
         {steps.length > 0 ? (
           <Stepper
             label="Étapes de la commande"
+            tone={windowTone(order)}
             steps={steps}
             selected={view === "steps" ? selected : null}
             onSelect={(index) => {

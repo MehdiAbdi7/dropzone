@@ -35,6 +35,7 @@ import {
   quoteReady,
   repairCapabilities,
   repairSteps,
+  repairTone,
   repairTotal,
   warrantyLabel,
   type RepairStatus,
@@ -148,6 +149,7 @@ function Content({ repair, onClose }: { repair: RepairDetail; onClose: () => voi
         ) : null}
         <Stepper
           label="Étapes de la réparation"
+          tone={repairTone(repair.status)}
           steps={steps}
           selected={view === "steps" ? selected : null}
           onSelect={(index) => {

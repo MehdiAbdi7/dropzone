@@ -8,7 +8,7 @@ import { useAdminOrdersQuery } from "@/features/admin/api/ordersApi";
 import { ordersHref } from "@/features/admin/navConfig";
 import PendingList from "@/features/admin/PendingList";
 import { reservationColumns } from "@/features/admin/orders/boardColumns";
-import OrderBoard from "@/features/admin/orders/OrderBoard";
+import OrderCard from "@/features/admin/orders/OrderCard";
 import OrdersToolbar, { NO_FILTER } from "@/features/admin/orders/OrdersToolbar";
 import OrderWindow from "@/features/admin/orders/OrderWindow";
 import { HeadButton, PageActions } from "@/features/admin/PageSlots";
@@ -16,6 +16,7 @@ import EditDialog from "@/features/admin/products/EditDialog";
 import { useOrderWindow } from "@/features/admin/orders/useOrderWindow";
 import Loading from "@/features/admin/ui/Loading";
 import SessionLists from "@/features/admin/sales/SessionLists";
+import StepBoard from "@/features/admin/ui/StepBoard";
 import { errorMessage } from "@/lib/errors";
 
 // Les réservations, second onglet de la section Commandes ; les livraisons ont leur page (/admin/livraisons), et une vente au
@@ -65,13 +66,13 @@ function OrdersList() {
           {errorMessage(error)}
         </p>
       ) : (
-        <OrderBoard
+        <StepBoard
           columns={data && reservationColumns(data.data, acknowledged)}
           busy={isFetching}
           searching={q !== ""}
           hidden={data ? Math.max(0, data.pagination.total - data.data.length) : 0}
-          now={fulfilledTimeStamp}
-          onOpen={orderWindow.open}
+          amount={(order) => order.total}
+          card={(order) => <OrderCard order={order} now={fulfilledTimeStamp} onOpen={orderWindow.open} />}
         />
       )}
       <EditDialog open={listOpen} title="Liste des réservations" size="md" onClose={() => setListOpen(false)}>

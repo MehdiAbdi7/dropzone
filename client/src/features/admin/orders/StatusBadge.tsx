@@ -1,8 +1,7 @@
 import StepBadge from "@/features/admin/ui/StepBadge";
-import type { Tone } from "@/features/admin/ui/tone";
 import type { OrderStatus, OrderType } from "@/types/api";
-import { orderTone, stepPosition } from "./orderSteps";
-import { unlimitedStage, unlimitedStageLabel, type UnlimitedStage } from "./reservationStage";
+import { STAGE_TONES, orderTone, stepPosition } from "./orderSteps";
+import { unlimitedStage, unlimitedStageLabel } from "./reservationStage";
 
 // Où en est une commande, dans une liste : le nom de son étape et le rail du circuit (StepBadge).
 export default function StatusBadge({
@@ -22,6 +21,3 @@ export default function StatusBadge({
   }
   return <StepBadge {...stepPosition(type, status)} tone={orderTone(status)} />;
 }
-
-// « À appeler » : au magasin d'agir. « Avance attendue » : au client. « Confirmée » : l'avance est reçue, il va passer.
-const STAGE_TONES: Record<UnlimitedStage, Tone> = { call: "red", advance: "amber", confirmed: "blue" };

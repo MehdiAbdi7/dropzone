@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { movementLabel } from "../parts/partsView";
 import { formatPrice } from "@/lib/format";
-import { actionLabel, allowedTargets, answeredByClient, clientDecision, confirmText, initialRepairStep, laborProblem, paidText, quoteReady, parseRepairSearch, repairCapabilities, repairPosition, returnProblem, repairDraftProblem, repairSteps, repairTotal, warrantyLabel } from "./repairsView";
+import { actionLabel, allowedTargets, answeredByClient, clientDecision, confirmText, initialRepairStep, laborProblem, paidText, quoteReady, parseRepairSearch, repairCapabilities, repairColumns, repairPosition, repairsOfDay, type RepairStatus, returnProblem, repairDraftProblem, repairSteps, repairTotal, warrantyLabel } from "./repairsView";
 
 // La réponse du client à son devis, depuis la page Suivi (21/11) : l'événement s'écrit sans auteur (`userId` null). Le
 // magasin doit le voir tout de suite et savoir que c'est le client, pas un collègue, qui a répondu.
@@ -63,6 +63,28 @@ describe("repairPosition", () => {
 
   it("un devis refusé : le nom seul, comme une sortie de commande", () => {
     expect(repairPosition("to_return", false)).toEqual({ label: "À rendre sans réparation", at: null, total: 0 });
+  });
+});
+
+describe("repairsOfDay", () => {
+  it("garde les fiches déposées aujourd'hui à Alger et celles rendues aujourd'hui, la plus récente d'abord", () => {
+    const now = new Date("2026-12-30T12:00:00Z");
+    const open = [{ id: 1, createdAt: "2026-12-29T23:10:00Z" }, { id: 2, createdAt: "2026-12-29T12:00:00Z" }, { id: 3, createdAt: "2026-12-30T09:00:00Z" }];
+    expect(repairsOfDay(open, [{ id: 4, createdAt: "2026-12-20T09:00:00Z" }], now).map((repair) => repair.id)).toEqual([3, 1, 4]);
+  });
+});
+
+describe("repairColumns", () => {
+  const repair = (id: number, status: RepairStatus) => ({ id, status });
+
+  it("range chaque fiche dans la colonne de son étape, un devis refusé avec les appareils à rendre", () => {
+    const columns = repairColumns([repair(1, "received"), repair(2, "to_return"), repair(3, "quote"), repair(4, "ready"), repair(5, "in_repair")]);
+    expect(Object.fromEntries(columns.map((column) => [column.label, column.items.map((item) => item.id)]))).toEqual({
+      Reçu: [1],
+      "Devis à valider": [3],
+      "En réparation": [5],
+      Prêt: [2, 4],
+    });
   });
 });
 

@@ -15,7 +15,7 @@ export default function AdminSidebar() {
   return (
     <aside data-restart className="admin-sidebar neon-deco hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-52 lg:shrink-0 lg:flex-col lg:self-start xl:w-64">
       <div className="flex h-[4.25rem] shrink-0 items-center px-5">
-        <Logo href={homeFor(role)} size="h-9 xl:h-10" />
+        <Logo href={homeFor(role)} size="h-11 xl:h-12" />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <AdminNav />

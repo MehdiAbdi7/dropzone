@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AdminOrderRow } from "@/features/admin/api/ordersApi";
-import { deliveryColumns, orderTime, reservationColumns, type BoardColumn } from "./boardColumns";
+import type { BoardColumn } from "@/features/admin/ui/StepBoard";
+import { deliveryColumns, orderTime, reservationColumns } from "./boardColumns";
 
 const order = (id: number, changes: Partial<AdminOrderRow>) => ({ id, status: "pending", ...changes }) as AdminOrderRow;
-const ids = (columns: BoardColumn[]) => Object.fromEntries(columns.map((column) => [column.key, column.orders.map((item) => item.id)]));
+const ids = (columns: BoardColumn<AdminOrderRow>[]) => Object.fromEntries(columns.map((column) => [column.key, column.items.map((item) => item.id)]));
 
 describe("deliveryColumns", () => {
   it("range chaque livraison dans la colonne de son étape, sans changer l'ordre reçu", () => {

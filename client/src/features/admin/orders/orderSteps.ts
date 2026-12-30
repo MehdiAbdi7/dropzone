@@ -1,3 +1,4 @@
+import { unlimitedStage, type UnlimitedStage } from "./reservationStage";
 import { STATUS_LABELS } from "@/config/catalog";
 import type { Tone } from "@/features/admin/ui/tone";
 import type { OrderStatus, OrderType } from "@/types/api";
@@ -76,3 +77,13 @@ const TONES: Record<OrderStatus, Tone> = {
 };
 
 export const orderTone = (status: OrderStatus): Tone => TONES[status];
+
+// « À appeler » : au magasin d'agir. « Avance attendue » : au client. « Confirmée » : l'avance est reçue, il va passer.
+export const STAGE_TONES: Record<UnlimitedStage, Tone> = { call: "red", advance: "amber", confirmed: "blue" };
+
+// Le néon de la fenêtre d'une commande (30/12) : la couleur de sa colonne. Une réservation sans avance est « vue » dès qu'on
+// l'ouvre, donc déjà dans « Confirmée ».
+export function windowTone(order: { status: OrderStatus } & Parameters<typeof unlimitedStage>[0]): Tone {
+  if (order.status !== "reserved") return orderTone(order.status);
+  return STAGE_TONES[unlimitedStage(order) ?? "confirmed"];
+}
