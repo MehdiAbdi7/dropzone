@@ -15,7 +15,7 @@ import { type Palette, swatchOf } from "@/config/colors";
 import DeviceDiagram from "@/features/shop/DeviceDiagram";
 import GradeBadge from "@/features/shop/GradeBadge";
 import RefurbishedCard from "@/features/shop/RefurbishedCard";
-import Spray from "@/features/shop/Spray";
+import Spray, { tinted } from "@/features/shop/Spray";
 import { useSwipe } from "@/features/shop/useSwipe";
 import { diagramKindOf } from "@/features/shop/diagramShapes";
 import { zonesOf } from "@/features/shop/diagramZones";
@@ -88,8 +88,8 @@ export default function AffairCarousel({
               <SlideName slide={slide} />
               <ColorPill name={slide.unit.options.Couleur} tint={tint} />
             </div>
-            <Link href={href} className="relative mt-4 block flex-1 transition-transform duration-300 group-hover:scale-[1.03]" tabIndex={-1} aria-hidden="true">
-              <SlidePhoto photo={slide.photo} tint={tint} sizes="(min-width: 1024px) 560px, 90vw" />
+            <Link href={href} className="relative mt-4 block flex-1 transition-transform duration-300 group-hover:scale-[1.03]" tabIndex={-1} aria-hidden="true" {...tinted(tint)}>
+              <SlidePhoto photo={slide.photo} sizes="(min-width: 1024px) 560px, 90vw" />
             </Link>
             <OccasionBadge />
           </div>
@@ -124,8 +124,8 @@ export default function AffairCarousel({
 
 // La photo de l'occasion posée sur le socle (18/12) ; sans photo, le dessin de remplacement, sur le même socle. Derrière,
 // sa couleur à la bombe, comme sur la fiche produit (30/12, demande de Mehdi : à la place des néons).
-function SlidePhoto({ photo, tint, sizes }: { photo: string | null; tint: string | null; sizes: string }): ReactNode {
-  return <StandPhoto src={photo} alt="" sizes={sizes} backdrop={<Spray tint={tint} />} fallback={<ProductImage src={null} alt="" sizes={sizes} />} />;
+function SlidePhoto({ photo, sizes }: { photo: string | null; sizes: string }): ReactNode {
+  return <StandPhoto src={photo} alt="" sizes={sizes} backdrop={<Spray />} fallback={<ProductImage src={null} alt="" sizes={sizes} />} />;
 }
 
 // La marque avec son vrai logo, puis le modèle en grand (30/12, demande de Mehdi). Le nom mène à la page du modèle.
@@ -245,8 +245,8 @@ function CompactSlide({
           (19/12, « les néons ne sont pas propres ») : l'un sous l'autre, la carte était trop longue. */}
       <div className="grid grid-cols-[1.45fr_1fr] items-start gap-2 sm:grid-cols-2 sm:gap-3">
         <div className="flex flex-col">
-          <Link href={href} tabIndex={-1} aria-hidden="true" className="affair-compact relative block h-44 sm:h-56">
-            <SlidePhoto photo={slide.photo} tint={tint} sizes="(min-width: 640px) 360px, 55vw" />
+          <Link href={href} tabIndex={-1} aria-hidden="true" className="affair-compact relative block h-44 sm:h-56" {...tinted(tint)}>
+            <SlidePhoto photo={slide.photo} sizes="(min-width: 640px) 360px, 55vw" />
           </Link>
           <OccasionBadge />
         </div>

@@ -260,7 +260,7 @@
      haut, qui passe en douceur d'une couleur à l'autre. `spray.webp` est son pochoir (scripts/spray.mjs).
      `--tint` : la teinte de la pastille (DeviceCard) ; sa clarté reste entre deux bornes, sinon un appareil noir n'aurait rien derrière lui en sombre, ni un blanc en clair. */
   .card-photo[data-spray],
-  .spray {
+  [data-tint] {
     transition: --tint 0.35s ease-out;
   }
   .card-photo[data-spray] .stand::before,

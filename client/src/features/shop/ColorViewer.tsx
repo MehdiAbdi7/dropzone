@@ -27,7 +27,7 @@ import ColorDots from "./ColorDots";
 import ColorPhoto from "./ColorPhoto";
 import { request } from "./photosAhead";
 import SoldOutColor from "./SoldOutColor";
-import Spray from "./Spray";
+import Spray, { tinted } from "./Spray";
 import ViewerOffers from "./ViewerOffers";
 
 // La visionneuse de couleurs (25/11, demande de Mehdi) : l'étape Couleur n'est pas qu'une étape d'achat,
@@ -138,14 +138,14 @@ export default function ColorViewer({
         {/* La photo et ses médias : un conteneur à décor sur grand écran (05/12), rien de plus sur téléphone. */}
         <div className="viewer-left neon-deco">
           <div className="viewer-photo">
-            <div ref={frameRef} className="viewer-frame">
+            <div ref={frameRef} className="viewer-frame" {...tinted(swatch)}>
               <ColorPhoto
                 src={photoOf(index)}
                 index={index}
                 sizes={SIZES}
                 alt={mediaLabel}
                 large
-                backdrop={<Spray tint={swatch} />}
+                backdrop={<Spray />}
                 zoom={main ? <ZoomButton src={main} onZoom={() => setZoom(0)} /> : null}
                 turn={turn}
               />
