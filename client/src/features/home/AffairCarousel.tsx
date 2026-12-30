@@ -6,13 +6,13 @@ import DealBand from "@/components/ui/DealBand";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import ProductImage from "@/components/ui/ProductImage";
 import StandPhoto from "@/components/ui/StandPhoto";
-import NeonLines from "@/features/home/NeonLines";
 import { formatPrice } from "@/lib/format";
 import BatteryGauge from "@/features/products/BatteryGauge";
-import type { Palette } from "@/config/colors";
+import { type Palette, swatchOf } from "@/config/colors";
 import DeviceDiagram from "@/features/shop/DeviceDiagram";
 import GradeBadge from "@/features/shop/GradeBadge";
 import RefurbishedCard from "@/features/shop/RefurbishedCard";
+import Spray from "@/features/shop/Spray";
 import { useSwipe } from "@/features/shop/useSwipe";
 import { diagramKindOf } from "@/features/shop/diagramShapes";
 import { zonesOf } from "@/features/shop/diagramZones";
@@ -55,6 +55,7 @@ export default function AffairCarousel({
   const arrow =
     "icon-btn border border-line bg-surface/95 shadow-sm backdrop-blur transition-[transform,border-color,background-color,color] hover:scale-105 hover:border-blue-ink hover:text-blue-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-ink";
   const href = deviceHref(slide.slug, "refurbished", slide.unit.options.Couleur);
+  const tint = swatchOf(slide.unit.options.Couleur ?? "", palette);
 
   return (
     <div
@@ -72,7 +73,7 @@ export default function AffairCarousel({
       >
         {/* Téléphone et tablette : une carte compacte, l'essentiel seulement (la fiche complète est un clic plus loin). */}
         <div className="lg:hidden">
-          <CompactSlide slide={slide} href={href} />
+          <CompactSlide slide={slide} href={href} tint={tint} />
         </div>
         {/* Ordinateur : la photo et la fiche complète, côte à côte. */}
         <div className="grid gap-6 max-lg:hidden lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
@@ -83,7 +84,7 @@ export default function AffairCarousel({
             aria-hidden="true"
           >
             <div className="absolute inset-6 transition-transform duration-300 group-hover:scale-[1.03]">
-              <SlidePhoto photo={slide.photo} neonId="affaire" sizes="(min-width: 1024px) 560px, 90vw" />
+              <SlidePhoto photo={slide.photo} tint={tint} sizes="(min-width: 1024px) 560px, 90vw" />
             </div>
           </Link>
           <div className="space-y-3">
@@ -127,15 +128,9 @@ export default function AffairCarousel({
 }
 
 // La photo de l'occasion posée sur le socle (18/12) ; sans photo, le dessin de remplacement, sur le même socle. Derrière,
-// les mêmes néons que sur la fiche produit. `neonId` : les deux mises en page sont dans la page, leurs dégradés ne
-// doivent pas porter le même nom.
-function SlidePhoto({ photo, neonId, sizes }: { photo: string | null; neonId: string; sizes: string }): ReactNode {
-  const neon = (
-    <div className="viewer-neon">
-      <NeonLines id={neonId} halo />
-    </div>
-  );
-  return <StandPhoto src={photo} alt="" sizes={sizes} backdrop={neon} fallback={<ProductImage src={null} alt="" sizes={sizes} />} />;
+// sa couleur à la bombe, comme sur la fiche produit (30/12, demande de Mehdi : à la place des néons).
+function SlidePhoto({ photo, tint, sizes }: { photo: string | null; tint: string | null; sizes: string }): ReactNode {
+  return <StandPhoto src={photo} alt="" sizes={sizes} backdrop={<Spray tint={tint} />} fallback={<ProductImage src={null} alt="" sizes={sizes} />} />;
 }
 
 // Les flèches et les points, sous la diapositive. Chaque point est un bouton : on saute directement à une occasion.
@@ -195,9 +190,11 @@ function Controls({
 function CompactSlide({
   slide,
   href,
+  tint,
 }: {
   slide: AffairSlideData;
   href: string;
+  tint: string | null;
 }): ReactNode {
   const { unit } = slide;
   const zones = zonesOf(unit, slide.kind);
@@ -215,7 +212,7 @@ function CompactSlide({
           aria-hidden="true"
           className="affair-compact relative block h-44 sm:h-56"
         >
-          <SlidePhoto photo={slide.photo} neonId="affaire-compacte" sizes="(min-width: 640px) 360px, 55vw" />
+          <SlidePhoto photo={slide.photo} tint={tint} sizes="(min-width: 640px) 360px, 55vw" />
         </Link>
         {/* Largeur fixe (18/12, remarque de Mehdi : « les téléphones du détail sont plus grands que le téléphone réel, c'est faux ») :
             le schéma remplissait toute sa colonne et ses deux téléphones étaient environ 1,5 fois plus hauts que celui de la photo.

@@ -95,7 +95,8 @@
 [data-theme="dark"],
 .brand-dark {
   --bg: #000000;
-  --surface: #0e0f1a;
+  /* Le noir du bloc de la fiche produit (30/12, demande de Mehdi) : tous les blocs et les barres ont le même fond. */
+  --surface: #08090d;
   --surface-2: #151b2c;
   --line: #26304a;
   --ink: #f2f3fa; /* 18,6:1 sur le fond */
@@ -126,8 +127,8 @@
   --veil-red: rgb(255 46 77 / 0.035);
   --veil-violet: rgb(150 58 200 / 0.03);
   --veil-blue: rgb(51 88 255 / 0.055);
-  /* En sombre, un grain très fin (128 px qui se répètent) et une clarté au milieu. */
-  --ice: url("/grain.png") 0 0 / 96px, linear-gradient(to right, transparent, rgb(165 180 255 / 0.025), transparent);
+  /* En sombre, une surface lisse (30/12, demandes de Mehdi) : ni grain, ni reflets blancs, qui la rendaient grise. Restent les lueurs bleue et rouge. */
+  --ice: linear-gradient(transparent, transparent);
   --ice-blue: rgb(51 88 255 / 0.05);
   --ice-red: rgb(255 46 77 / 0.03);
   --halo-blue: transparent;
@@ -156,7 +157,7 @@
   --panel-title: linear-gradient(90deg, #cfe3ee 0%, #ffffff 50%, #f0a3b3 100%);
   --on-panel: 255 255 255;
   --on-panel-solid: #ffffff;
-  --panel-chip: 14 15 26;
+  --panel-chip: 8 9 13;
   --panel-fill: 255 255 255;
   --panel-fill-a1: 0.16;
   --panel-fill-a2: 0.055;

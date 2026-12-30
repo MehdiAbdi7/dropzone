@@ -4,6 +4,7 @@ import { arrivalChips } from "@/features/products/arrivalChips";
 import ProductCard from "@/features/products/ProductCard";
 import ArrivalsCarousel from "@/features/home/ArrivalsCarousel";
 import { stripOn } from "@/features/home/arrivalTypes";
+import { getPalette } from "@/lib/palette";
 import type { Category, ProductDetail } from "@/types/api";
 import { seriesHref } from "./links";
 import { allDevices } from "./deviceSearch";
@@ -15,7 +16,7 @@ import { relatedDevices } from "./related";
 // ne répond pas : la page ne dit rien plutôt que d'afficher un titre vide.
 export default async function SeriesOffers({ product, shelf }: { product: ProductDetail; shelf: Category }) {
   const { series, brand, category } = product;
-  const read = await readShelf(shelf);
+  const [read, palette] = await Promise.all([readShelf(shelf), getPalette()]);
   if (!read) {
     return null;
   }
@@ -68,14 +69,14 @@ export default async function SeriesOffers({ product, shelf }: { product: Produc
           peu pour défiler : les mêmes cartes, posées au milieu, comme sur l'accueil (stripOn). */}
       {strip === "nowhere" ? null : (
         <div className={strip === "phone" ? "sm:hidden" : undefined}>
-          <ArrivalsCarousel products={cards} kind={shelf.kind} label="Appareils proposés" />
+          <ArrivalsCarousel products={cards} kind={shelf.kind} palette={palette} label="Appareils proposés" />
         </div>
       )}
       {strip === "everywhere" ? null : (
         <ul className={`flex flex-wrap justify-center gap-3 sm:gap-4 ${strip === "phone" ? "max-sm:hidden" : ""}`}>
           {cards.map((card) => (
             <li key={card.slug} className="flex min-w-[150px] basis-[46vw] sm:basis-[270px]">
-              <ProductCard product={card} sizes="(min-width: 640px) 270px, 46vw" deco even chips={arrivalChips(card, shelf.kind)} />
+              <ProductCard product={card} sizes="(min-width: 640px) 270px, 46vw" deco even palette={palette} chips={arrivalChips(card, shelf.kind)} />
             </li>
           ))}
         </ul>

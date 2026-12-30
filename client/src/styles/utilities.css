@@ -517,6 +517,7 @@
      dessus occupe les 60 % du haut : le bas de l'appareil tombe en son milieu, à 0,7 fois la hauteur du socle. `--plinth-most` et
      `--stand-low` : un socle plus mince et plus bas, là où la hauteur manque (model-parade.css). */
   .stand > *,
+  .stand::before,
   .viewer-frame > .stage-plinth,
   .viewer-frame > .viewer-neon,
   .viewer-frame .viewer-layer img {

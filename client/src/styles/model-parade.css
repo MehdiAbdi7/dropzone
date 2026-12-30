@@ -256,42 +256,37 @@
       --rise: calc(var(--air) * 0.6 + (var(--lift) + max(0px, var(--most) * (1 - var(--size)))) * 0.75);
     }
   }
-  /* Derrière le neuf et l'occasion, et sur la page produit (`.spray`, Spray.tsx), la couleur montrée, comme passée à la bombe à sec (30/12, idée de Mehdi) : un ovale plus large que
+  /* Derrière la photo des cartes de la Boutique et des derniers arrivages (`data-spray`, DeviceCard et ProductCard), et sur la page produit et les occasions de l'accueil (`.spray`, Spray.tsx), la couleur montrée, comme passée à la bombe à sec (30/12, idée de Mehdi) : un ovale plus large que
      haut, qui passe en douceur d'une couleur à l'autre. `spray.webp` est son pochoir (scripts/spray.mjs).
      `--tint` : la teinte de la pastille (DeviceCard) ; sa clarté reste entre deux bornes, sinon un appareil noir n'aurait rien derrière lui en sombre, ni un blanc en clair. */
-  .moment .card-photo,
+  .card-photo[data-spray],
   .spray {
     transition: --tint 0.35s ease-out;
   }
-  .moment .duo-side .stand::before,
+  .card-photo[data-spray] .stand::before,
   .spray {
     --glow: oklch(from var(--tint) clamp(0.54, l, 0.72) calc(c * 1.45) h / 0.78);
     /* Sur le blanc, le grain seul pâlit : une couche de couleur unie dessous (30/12, remarque de Mehdi). En sombre, il suffit. */
     --coat: radial-gradient(closest-side, rgb(0 0 0 / 0.32) 58%, transparent);
+    /* Posée juste au-dessus du socle, sans jamais le toucher, et jamais plus haute que la place au-dessus de lui (30/12, demande de
+       Mehdi). `--plinth-h` et `--stand-bottom` : la taille et la place du socle (utilities.css). */
     content: "";
     position: absolute;
-    top: 46%;
+    bottom: calc(var(--stand-bottom) + var(--plinth-h));
     left: 50%;
     z-index: -1;
-    width: min(100cqw, 112cqh);
-    aspect-ratio: 8 / 5;
+    width: min(96cqw, 100cqh);
+    height: min(60cqw, 62.5cqh, 100cqh - var(--stand-bottom) - var(--plinth-h));
     background: var(--glow);
     -webkit-mask: url("/spray.webp") center / 100% 100% no-repeat, var(--coat);
     mask: url("/spray.webp") center / 100% 100% no-repeat, var(--coat);
-    translate: -50% -50%;
+    translate: -50% 0;
   }
+  /* Son cadre, `.viewer-neon`, commence déjà au pied du socle (color-viewer.css). */
   .spray {
-    top: 35%;
-    width: 96%;
+    bottom: calc(var(--plinth-h) + var(--neon-w) * 0.024);
   }
-  /* La photo ouverte en grand sur téléphone est plus haute que le dessin : l'ovale monte et s'élargit avec elle. */
-  @media (max-width: 767px) {
-    .media-stage .spray {
-      top: 12%;
-      width: 114%;
-    }
-  }
-  [data-theme="dark"] .moment .duo-side .stand::before,
+  [data-theme="dark"] .card-photo[data-spray] .stand::before,
   [data-theme="dark"] .spray {
     --glow: oklch(from var(--tint) clamp(0.6, l, 0.78) calc(c * 1.3) h / 0.8);
     --coat: linear-gradient(transparent, transparent);
