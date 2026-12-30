@@ -11,7 +11,7 @@ export default async function AccountAreaLayout({ children }: LayoutProps<"/comp
   }
   // Le même fond que la boutique (03/12). Le contenu reste en haut : centré, il sauterait d'un onglet à l'autre.
   return (
-    <ShopBackdrop contentMax={1200} top>
+    <ShopBackdrop top>
       <div className="container-page py-8 lg:py-10">{children}</div>
     </ShopBackdrop>
   );

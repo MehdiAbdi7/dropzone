@@ -58,7 +58,7 @@ export default async function SeriesOffers({ product, shelf }: { product: Produc
       <div>
         <div className="flex items-center justify-center gap-3 sm:gap-4">
           <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
-          <h2 id="series-offers" className="text-[clamp(1.125rem,5.6vw,1.5rem)] sm:text-3xl">
+          <h2 id="series-offers" className="text-[clamp(1.125rem,5.6vw,1.5rem)] max-sm:max-w-[12em] text-balance sm:text-3xl">
             {fromSeries ? `Autres offres de la série ${series.name}` : "Vous aimerez aussi"}
           </h2>
           <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />

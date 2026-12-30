@@ -17,7 +17,7 @@ export default function LegalPage() {
   ];
   return (
     <NeonStage title="Mentions légales">
-      <p className="w-full max-w-3xl rounded-lg border border-amber bg-amber-soft p-4 text-center text-sm">
+      <p className="neon-box w-full max-w-3xl rounded-lg border border-amber bg-amber-soft p-4 text-center text-sm">
         Site de démonstration non officiel. Les informations marquées « fournie par DropZone après accord » seront
         complétées par le magasin.
       </p>

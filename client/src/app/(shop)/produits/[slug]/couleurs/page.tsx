@@ -35,7 +35,7 @@ export default async function ColorsPage({ params }: PageProps<"/produits/[slug]
   const [palette, categories] = await Promise.all([getPalette(), publicFetch<Category[]>("/categories")]);
   const shelf = categories?.find((item) => item.slug === product.category.slug);
   return (
-    <ShopBackdrop contentMax={1200} top>
+    <ShopBackdrop top>
       <div className="container-page space-y-4 py-4">
         <ColorsFromAddress product={product} palette={palette} />
         {/* Tout en bas : d'autres appareils proches, avec leurs prix. */}

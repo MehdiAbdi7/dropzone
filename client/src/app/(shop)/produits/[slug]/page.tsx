@@ -1,3 +1,4 @@
+import ShopBackdrop from "@/features/shop/ShopBackdrop";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DEVICE_KINDS } from "@/config/catalog";
@@ -61,20 +62,22 @@ export default async function ProductPage({ params }: PageProps<"/produits/[slug
   const accessories = (relatedPage?.data ?? []).filter((item) => item.id !== product.id).slice(0, 4);
 
   return (
-    <div className="container-page py-8">
-      <ProductHeader product={product}>
-        <NewPickerFromAddress variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} specs={modelSpecs(product)} />
-        {/* Les caractéristiques sont dans la fiche du produit choisi : la description et les modèles compatibles restent ici. */}
-        <ProductFacts product={product} withSpecs={false} />
-      </ProductHeader>
-      {accessories.length > 0 ? (
-        <section aria-labelledby="accessories" className="mt-14 space-y-4">
-          <h2 id="accessories" className="text-2xl">
-            Pour protéger votre {product.deviceModel?.name}
-          </h2>
-          <ProductGrid products={accessories} />
-        </section>
-      ) : null}
-    </div>
+    <ShopBackdrop top>
+      <div className="container-page py-8">
+        <ProductHeader product={product}>
+          <NewPickerFromAddress variants={product.variants} modelVariants={product.variants} kind={product.category.kind} palette={palette} specs={modelSpecs(product)} />
+          {/* Les caractéristiques sont dans la fiche du produit choisi : la description et les modèles compatibles restent ici. */}
+          <ProductFacts product={product} withSpecs={false} />
+        </ProductHeader>
+        {accessories.length > 0 ? (
+          <section aria-labelledby="accessories" className="mt-14 space-y-4">
+            <h2 id="accessories" className="text-2xl">
+              Pour protéger votre {product.deviceModel?.name}
+            </h2>
+            <ProductGrid products={accessories} />
+          </section>
+        ) : null}
+      </div>
+    </ShopBackdrop>
   );
 }

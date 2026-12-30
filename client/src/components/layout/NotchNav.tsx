@@ -233,8 +233,10 @@ export default function NotchNav({
               <ellipse cx="0" cy="0" rx="140" ry="90" fill="url(#notch-nav-blue)" />
               <ellipse cx="100%" cy="100%" rx="140" ry="90" fill="url(#notch-nav-red)" />
               <path className="bottom-nav__neon-blue" d="M-4 30 26 0 M-4 56 22 30 V14 L38 -2" />
-              <svg x="100%" y="100%" overflow="visible">
-                <path className="bottom-nav__neon-red" d="M4 -30 -26 0 M4 -56 -22 -30 V-14 L-38 2" />
+              {/* À 68 px du haut (la hauteur des boutons) et assez loin du coin : une fois la barre au ras de l'écran, le coin arrondi
+                  de l'iPhone cachait le trait du bas (31/12, remarque de Mehdi). Dans une zone sûre, les traits continuent. */}
+              <svg x="100%" y="68" overflow="visible">
+                <path className="bottom-nav__neon-red" d="M4 -45 -42 -4 -92 40 M4 -68 -30 -37 V-20 L-98 40" />
               </svg>
             </g>
             <path ref={outlineRef} className="bottom-nav__outline" />

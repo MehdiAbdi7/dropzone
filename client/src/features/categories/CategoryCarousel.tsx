@@ -20,7 +20,7 @@ export default function CategoryCarousel({ categories }: { categories: Category[
     // dir="ltr" même en arabe : la boucle calcule ses positions avec scrollLeft, qui devient
     // négatif dans un conteneur de droite à gauche.
     // Sur grand écran (lg), la fenêtre s'élargit jusqu'aux traits de néon des bords de la section
-    // (NeonSides, environ 260 px chacun) : toute la largeur, moins 36 rem pour les deux côtés, sans dépasser 1100 px
+    // (NeonFrame, environ 260 px chacun) : toute la largeur, moins 36 rem pour les deux côtés, sans dépasser 1100 px
     // (25/11) : la sélection du dessous (ArrivalsCarousel) doit rester plus large que les catégories.
     <div dir="ltr" className="card cards-shelf sm:mx-auto sm:max-w-[600px] lg:max-w-[calc(min(1100px,100vw-36rem)+3rem)]">
       <div
@@ -48,7 +48,7 @@ export default function CategoryCarousel({ categories }: { categories: Category[
                 data-copy={copy}
                 aria-hidden={copy !== 1}
                 tabIndex={copy !== 1 ? -1 : undefined}
-                className="card neon-deco category-card group block shrink-0 basis-[32%] transition-[border-color,transform] sm:basis-[250px] sm:hover:-translate-y-0.5"
+                className="card neon-deco neon-plain category-card group block shrink-0 basis-[32%] transition-[border-color,transform] sm:basis-[250px] sm:hover:-translate-y-0.5"
               >
                 {/* overflow-hidden : le cadre de CategoryArt dépasse un peu sous la vignette, ce qui
                     ferait défiler le carrousel à la verticale (voir plus haut, overflow-x). */}

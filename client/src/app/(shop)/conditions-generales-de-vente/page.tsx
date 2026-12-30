@@ -27,7 +27,7 @@ export default function TermsPage() {
   return (
     <NeonStage title="Conditions générales de vente">
       <div className="w-full max-w-3xl space-y-5 leading-relaxed">
-        <p className="rounded-lg border border-amber bg-amber-soft p-4 text-center text-sm">
+        <p className="neon-box rounded-lg border border-amber bg-amber-soft p-4 text-center text-sm">
           Texte de démonstration, à valider par DropZone avant toute mise en service.
         </p>
 

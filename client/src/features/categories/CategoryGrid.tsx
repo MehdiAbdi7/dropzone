@@ -104,7 +104,7 @@ function CategoryTile({ category, condition, layout, onPick, evenEmpty, action }
 
   return (
     <div
-      className={`category-card neon-deco max-sm:[--art-scale:1] ${large ? "lg:[--art-scale:0.82] lg:[--art-shift:0.1]" : "lg:[--art-scale:1.2]"} group relative flex min-h-[8.25rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:min-h-40 lg:min-h-0 ${large ? "lg:flex-col" : ""} ${
+      className={`category-card neon-deco neon-plain max-sm:[--art-scale:1] ${large ? "lg:[--art-scale:0.82] lg:[--art-shift:0.1]" : "lg:[--art-scale:1.2]"} group relative flex min-h-[8.25rem] w-full flex-row-reverse items-stretch overflow-hidden rounded-[var(--radius-block)] border border-line bg-surface sm:min-h-40 lg:min-h-0 ${large ? "lg:flex-col" : ""} ${
         empty
           ? "opacity-45"
           : "transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-1 hover:border-blue-ink hover:shadow-lg has-[:focus-visible]:-translate-y-1 has-[:focus-visible]:border-blue-ink"
