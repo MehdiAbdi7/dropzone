@@ -3,7 +3,6 @@
 import Image from "next/image";
 import PhotoSpinner from "@/components/ui/PhotoSpinner";
 import { Stand } from "@/components/ui/StandPhoto";
-import NeonLines from "@/features/home/NeonLines";
 import { stagePhoto } from "@/features/home/stageLayout";
 import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { CONDITION_LABELS } from "@/config/catalog";
@@ -15,6 +14,7 @@ import ProductFacts from "./ProductFacts";
 import { ProductJourney } from "./ProductJourney";
 import RefurbishedCard from "./RefurbishedCard";
 import { modelSpecs } from "./specRows";
+import Spray from "./Spray";
 import UnitPicker from "./UnitPicker";
 import { useBudget } from "./useBudget";
 import { useSwipe } from "./useSwipe";
@@ -86,9 +86,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
                 onKeyDown={onKey}
                 onPointerDown={startSwipe}
               >
-                <div className="viewer-neon">
-                  <NeonLines id="variantes" halo />
-                </div>
+                <Spray tint={swatch} />
                 <Stand />
                 {/* `key` : la photo est souvent la même d'une variante à l'autre, son entrée en glissant montre qu'on a changé. */}
                 <div key={`${condition}-${current?.reference ?? ""}`} className="viewer-layer viewer-slide" data-front="">
@@ -130,7 +128,7 @@ export default function VariantExplorer({ product, palette, params }: { product:
             )}
 
             <VariantMediaStrip media={media} label={mediaLabel} onOpen={(index) => setZoom(main ? index + 1 : index)} />
-            {zoom !== null ? <MediaLightbox media={gallery} start={zoom} label={mediaLabel} onClose={() => setZoom(null)} /> : null}
+            {zoom !== null ? <MediaLightbox media={gallery} start={zoom} label={mediaLabel} tint={swatch} onClose={() => setZoom(null)} /> : null}
           </div>
 
           <div className="viewer-info">

@@ -22,11 +22,12 @@ function helpFor(kind: ProductKind) {
 export type ShelfArt = Pick<Category, "kind" | "photos" | "fallbackImage">;
 
 // Sous les séries ou les résultats d'un rayon (23/12, demande de Mehdi : un grand vide jusqu'au pied de page). Le même bandeau que les
-// occasions de l'accueil (24/12, demande de Mehdi), avec les photos du rayon.
+// occasions de l'accueil (24/12, demande de Mehdi), avec les photos du rayon. Sur téléphone, plus d'air autour du texte et des néons,
+// qui touchaient presque les boutons (30/12, demande de Mehdi).
 export default function ChoiceHelp({ category }: { category: ShelfArt }) {
   const { text, phone } = helpFor(category.kind);
   return (
-    <section aria-labelledby="choice-help" className="choice-help">
+    <section aria-labelledby="choice-help" className="choice-help max-md:[&>.card]:gap-14 max-md:[&>.card]:py-12">
       <StageBanner
         titleId="choice-help"
         eyebrow="Un conseil avant de choisir"
@@ -34,7 +35,7 @@ export default function ChoiceHelp({ category }: { category: ShelfArt }) {
         accent={"encore\u00a0?"}
         text={text}
         action={
-          <div className="flex flex-wrap gap-3 max-lg:justify-center max-sm:flex-col">
+          <div className="flex flex-wrap gap-3 max-lg:justify-center max-md:pt-3 max-sm:flex-col">
             <a href={telHref(phone)} className="btn btn-primary">
               <PhoneIcon size={18} />
               <span>

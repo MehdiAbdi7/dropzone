@@ -204,37 +204,6 @@
     opacity: 1;
   }
 
-  /* D'une couleur à l'autre, ici et sur les cartes de résultats (24/12, demande de Mehdi : plus fluide et plus rapide que l'eau).
-     La nouvelle photo balaie l'ancienne, avec un bord doux, du côté du rond choisi. L'ancienne reste entière dessous et ne s'efface
-     qu'à la fin : le téléphone n'est jamais transparent. */
-  .color-enters {
-    z-index: 1;
-    mask: linear-gradient(to left, #000 44%, transparent 56%) 0 0 / 250% 100% no-repeat;
-    animation: color-sweep 0.26s cubic-bezier(0.4, 0, 0.2, 1) both;
-  }
-  .color-enters[data-side="left"] {
-    mask-image: linear-gradient(to right, #000 44%, transparent 56%);
-    animation-direction: reverse;
-  }
-  .color-leaves {
-    animation: color-out 0.08s 0.18s linear both;
-  }
-  @keyframes color-sweep {
-    from {
-      mask-position: 0 0;
-    }
-    to {
-      mask-position: 100% 0;
-    }
-  }
-  @keyframes color-out {
-    from {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-    }
-  }
   .viewer-layer img {
     /* De l'air sous le téléphone : son ombre et le bas du reflet ne sont plus coupés par le cadre. */
     padding: 12px 0 34px;
@@ -412,7 +381,7 @@
     gap: 10px 16px;
   }
   /* La photo qui revient à l'écran s'arrête sous la barre du haut et celle des étapes. */
-  .viewer-layer {
+  .viewer-frame {
     scroll-margin-top: 12.5rem;
   }
   .viewer-none-row {
@@ -461,7 +430,7 @@
       background-position:
         left top,
         right bottom;
-      background-size: 5rem auto;
+      background-size: 4rem auto;
       background-repeat: no-repeat;
     }
   }
@@ -593,7 +562,7 @@
       padding: 0.5rem 0.5rem 0.75rem;
       border-top: 1px solid var(--color-line);
       /* Il recouvre le coin rouge de la fiche : il le redessine au même endroit, décalé de l'écart entre leurs bords. */
-      background: var(--neon-lines-right) right -0.5rem bottom -0.25rem / 5rem auto no-repeat var(--color-surface);
+      background: var(--neon-lines-right) right -0.5rem bottom -0.25rem / 4rem auto no-repeat var(--color-surface);
     }
     .viewer-offers .buy-dock .btn-primary {
       display: flex;
@@ -660,11 +629,6 @@
     }
     .viewer-layer img {
       transition: none;
-    }
-    .color-enters,
-    .color-leaves {
-      animation-duration: 1ms;
-      animation-delay: 0s;
     }
   }
 }
@@ -907,6 +871,7 @@
     max-height: clamp(10rem, calc(100svh - 29.75rem), 30rem);
   }
   .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols .viewer-frame > *,
+  .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols .viewer-frame > .stand > *,
   .viewer.viewer.viewer:has(.viewer-offers) .viewer-cols .viewer-frame .viewer-layer img {
     --neon-w: min(84cqw, 108cqh);
   }

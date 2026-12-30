@@ -38,8 +38,19 @@ type Turn = {
 // (25/12, idée de Mehdi) : l'appareil part le long du cercle et l'autre couleur vient prendre sa place. On peut aussi l'attraper : il
 // suit le pouce, et revient si on le lâche trop tôt.
 // `index` : le rang de la couleur. `children` : ce qui se pose contre la photo (la puce de sa couleur). `turn` : absent, le manège ne
-// s'attrape pas (une seule couleur, un PC).
-export default function ColorPhoto({ src, index, sizes, children, turn }: Shot & { sizes: string; children?: ReactNode; turn?: Turn }) {
+// s'attrape pas (une seule couleur, un PC). La page produit a le même (30/12, demande de Mehdi) : `large`, la photo en grand, sans l'accentuer ;
+// `backdrop`, sa couleur derrière ; `zoom`, le bouton qui l'ouvre en grand, qu'un glissement ne déclenche pas.
+export default function ColorPhoto({
+  src,
+  index,
+  sizes,
+  alt = "",
+  large = false,
+  backdrop,
+  zoom,
+  children,
+  turn,
+}: Shot & { sizes: string; alt?: string; large?: boolean; backdrop?: ReactNode; zoom?: ReactNode; children?: ReactNode; turn?: Turn }) {
   // `id` : chaque photo garde son élément. Celle qui arrive devient celle qui reste, sans se recharger. `move` : elle prend la place, elle
   // est sous le pouce, ou elle dépasse et repart.
   const [stage, setStage] = useState<{ here: Shot & { id: number }; coming: (Shot & { id: number; side: Delta; move: Move }) | null }>({ here: { src, index, id: 0 }, coming: null });
@@ -108,11 +119,11 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
     const show = () => {
       if (!late) setStage({ here, coming: { src, index, id: here.id + 1, side, move: "comes" } });
     };
-    request(src, sizes).decode().then(show, show);
+    request(src, sizes, "auto", !large).decode().then(show, show);
     return () => {
       late = true;
     };
-  }, [src, index, sizes, here, coming]);
+  }, [src, index, sizes, large, here, coming]);
 
   // Le petit tour qui montre le geste : au doigt seulement, quand la photo est bien à l'écran, au-dessus du menu du bas.
   const rail = useRef<HTMLDivElement>(null);
@@ -202,32 +213,36 @@ export default function ColorPhoto({ src, index, sizes, children, turn }: Shot &
       alt=""
       sizes={sizes}
       shape={ratio}
+      backdrop={backdrop}
       waiting={!coming && src !== here.src}
       fallback={
         <>
           {turn ? <Orbit ref={(arrow) => measure(arrow?.nextElementSibling?.querySelector("img"))} ratio={ratio} /> : null}
-          <Layer key={here.id} ref={hereLayer} src={here.src} sizes={sizes} onLoad={measure} />
-          {coming ? <Layer key={coming.id} ref={comingLayer} src={coming.src} sizes={sizes} onLoad={measure} /> : null}
+          <Layer key={here.id} ref={hereLayer} src={here.src} alt={alt} sharp={!large} sizes={sizes} onLoad={measure} />
+          {coming ? <Layer key={coming.id} ref={comingLayer} src={coming.src} alt="" sharp={!large} sizes={sizes} onLoad={measure} /> : null}
           {children}
           {/* Ce qu'on attrape : l'appareil et son socle. La flèche, à droite, fait tourner d'un pas. La photo n'ouvre pas la fiche :
               seul le bouton de la carte le fait (29/12, demande de Mehdi). */}
           {turn ? (
             <div ref={rail} className="turn-rail" onPointerDown={grab} onPointerMove={follow} onPointerUp={() => letGo(true)} onPointerCancel={() => letGo(false)}>
+              {zoom}
               <span className="turn-orbit" style={{ aspectRatio: ratio }}>
                 <button type="button" aria-label="Changer de couleur" className="turn-next" onClick={next} />
               </span>
             </div>
-          ) : null}
+          ) : (
+            zoom
+          )}
         </>
       }
     />
   );
 }
 
-function Layer({ ref, src, sizes, onLoad }: { ref: Ref<HTMLDivElement>; src: string; sizes: string; onLoad: (image: Element) => void }) {
+function Layer({ ref, src, alt, sharp, sizes, onLoad }: { ref: Ref<HTMLDivElement>; src: string; alt: string; sharp: boolean; sizes: string; onLoad: (image: Element) => void }) {
   return (
     <div ref={ref} className="turn-layer" onLoadCapture={(event) => onLoad(event.target as Element)}>
-      <ProductImage src={stagePhoto(src, true)} alt="" sizes={sizes} eager className="" />
+      <ProductImage src={stagePhoto(src, sharp)} alt={alt} sizes={sizes} eager className="" />
     </div>
   );
 }

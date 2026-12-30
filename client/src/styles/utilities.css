@@ -397,6 +397,23 @@
   .stage > svg {
     z-index: -1;
   }
+  /* Le bloc posé sous une rangée de cartes de l'accueil : les catégories, les derniers arrivages (30/12, demande de Mehdi : « ils flottent
+     dans les airs »). La couleur des cartes (`.card`). Sur ordinateur, il dépasse le carrousel de 1,5 rem de
+     chaque côté : on voit les cartes s'effacer en entier avant son bord. */
+  .cards-shelf {
+    padding-block: 1.25rem;
+    border-radius: var(--radius-block);
+  }
+  @media (max-width: 639px), (orientation: portrait) {
+    .cards-shelf {
+      padding: 0.625rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .cards-shelf {
+      padding-inline: 1.5rem;
+    }
+  }
   .stage-halo {
     position: absolute;
     inset: 8% 4% 2%;
@@ -407,6 +424,37 @@
       transparent
     );
     filter: blur(14px);
+  }
+  /* Le studio (30/12, demande de Mehdi : « bien lisse et qui claque ») : un mur et un sol laqués, que seuls les néons éclairent. L'image
+     est calculée à partir de leurs traits (scripts/neon-wall.mjs) : leur lumière sur le mur, puis son reflet dans le sol. Elle va de
+     -420 à 1020 et de -260 à 640 dans le repère 600 × 480 du socle, d'où ces pourcentages. Une seule image, dont on n'anime que
+     l'opacité (hero-intro.css) : rien à redessiner, même sur un petit téléphone. */
+  .hero-stage::before,
+  .splash-stage::before {
+    content: "";
+    position: absolute;
+    inset: -54.17% -70% -33.33%;
+    z-index: -2;
+    background: var(--neon-wall) center / 100% 100% no-repeat;
+    opacity: var(--neon-wall-high);
+  }
+  /* Le flanc du socle, retourné dans le sol laqué. */
+  .hero-stage::after {
+    content: "";
+    position: absolute;
+    inset: 90% 9% -22.5%;
+    z-index: -2;
+    border-radius: 0 0 50% 50% / 0 0 42% 42%;
+    background:
+      linear-gradient(90deg, var(--plinth-shade), transparent 28%, rgb(255 255 255 / 0.09) 46%, transparent 68%, var(--plinth-shade)),
+      var(--plinth-side-end);
+    -webkit-mask-image: linear-gradient(#000 12%, transparent 76%);
+    mask-image: linear-gradient(#000 12%, transparent 76%);
+    opacity: 0.4;
+  }
+  /* La lumière déborde jusque sous le texte du hero : elle passe derrière lui. */
+  .stage.hero-stage {
+    z-index: -1;
   }
   .stage-plinth {
     position: absolute;

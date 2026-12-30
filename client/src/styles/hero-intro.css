@@ -32,7 +32,7 @@
     }
   }
   /* La lumière des néons (18/12, refaite le 22/12 : « une lumière faible au démarrage, puis elle augmente, et que ce soit
-     fluide »). Les traits se dessinent faibles (0,25), puis la lumière monte et redescend sans fin. Un seul trajet, du creux au
+     fluide »). Les traits se dessinent à moitié de leur force (0,5 depuis le 30/12 ; avant, 0,25), puis la lumière monte et redescend sans fin. Un seul trajet, du creux au
      sommet, joué à l'aller puis au retour (`alternate`) : la vitesse retombe à zéro aux deux bouts, donc pas d'à-coup. Tous
      les néons ont la même durée, sans délai : NeonSync cale chaque nouveau venu dès sa première image. On n'anime que `opacity`, sur le <svg> entier :
      la carte graphique s'en charge, sans redessiner le flou. */
@@ -46,10 +46,30 @@
   }
   @keyframes neon-pulse {
     from {
-      opacity: 0.25;
+      opacity: 0.5;
     }
     to {
-      opacity: 0.92;
+      opacity: 1;
+    }
+  }
+  /* Le mur du hero s'éclaire et s'assombrit avec ses néons (30/12). À l'ouverture, il s'allume pendant que les traits se dessinent. */
+  .hero-stage::before,
+  .splash-stage::before {
+    animation:
+      neon-wall var(--neon-breath),
+      neon-wall-on 0.9s ease-out backwards;
+  }
+  @keyframes neon-wall {
+    from {
+      opacity: var(--neon-wall-low);
+    }
+    to {
+      opacity: var(--neon-wall-high);
+    }
+  }
+  @keyframes neon-wall-on {
+    from {
+      filter: opacity(0);
     }
   }
   /* La lumière qui sort des traits (NeonLight) : éteinte au creux, pleine au sommet, au même rythme qu'eux. */

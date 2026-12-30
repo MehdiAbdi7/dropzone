@@ -61,14 +61,18 @@ export default function LatestTabs({ groups, palette }: { groups: ArrivalGroup[]
               )}
               {strip === "everywhere" ? null : (
                 <div className={strip === "phone" ? "max-sm:hidden" : undefined}>
-                  {/* Trop peu pour défiler : les mêmes cartes, à la même taille, posées au milieu. */}
-                  <ul className="flex flex-wrap justify-center gap-3 sm:gap-4">
-                    {group.products.map((product) => (
-                      <li key={product.arrivalVariantId ?? product.id} className="flex min-w-[150px] basis-[46vw] sm:basis-[270px]">
-                        <ProductCardView product={product} sizes="(min-width: 640px) 270px, 46vw" deco even palette={palette} chips={arrivalChips(product, group.kind)} />
-                      </li>
-                    ))}
-                  </ul>
+                  {/* Trop peu pour défiler : les mêmes cartes, à la même taille, posées au milieu du même bloc (ArrivalsCarousel). */}
+                  <div className="sm:px-3 lg:px-11 xl:-mx-10">
+                    <div className="card cards-shelf lg:-mx-6">
+                      <ul className="arrival-cards flex flex-wrap justify-center gap-3 sm:gap-4">
+                        {group.products.map((product) => (
+                          <li key={product.arrivalVariantId ?? product.id} className="flex min-w-[150px] basis-[46vw] sm:basis-[270px]">
+                            <ProductCardView product={product} sizes="(min-width: 640px) 270px, 46vw" deco even palette={palette} chips={arrivalChips(product, group.kind)} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

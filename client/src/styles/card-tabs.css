@@ -400,8 +400,8 @@
     border-radius: 16px;
     background:
       linear-gradient(90deg, transparent 4%, var(--blue) 30%, var(--red) 70%, transparent 96%) 50% 100% / 100% 2px no-repeat,
-      var(--neon-lines-left) left top / 4.5rem auto no-repeat,
-      var(--neon-lines-right) right bottom / 4.5rem auto no-repeat,
+      var(--neon-lines-left) left top / 3.5rem auto no-repeat,
+      var(--neon-lines-right) right bottom / 3.5rem auto no-repeat,
       color-mix(in srgb, var(--ink) 3%, var(--surface));
   }
   .state-summary {
@@ -800,8 +800,8 @@
   .viewer:has(.card-tabs) .viewer-cols :is(.viewer-left, article.card) {
     border-color: color-mix(in srgb, var(--blue) 34%, var(--line));
     background:
-      var(--neon-lines-left) left top / 5rem auto no-repeat,
-      var(--neon-lines-right) right bottom / 5rem auto no-repeat,
+      var(--neon-lines-left) left top / 4rem auto no-repeat,
+      var(--neon-lines-right) right bottom / 4rem auto no-repeat,
       radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--blue) 14%, transparent), transparent),
       radial-gradient(70% 60% at 100% 100%, color-mix(in srgb, var(--red) 10%, transparent), transparent),
       var(--surface);
