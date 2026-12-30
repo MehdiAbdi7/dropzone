@@ -65,6 +65,8 @@ export default function ColorPhoto({
   const running = useRef<Animation[]>([]);
   const circle = useRef<Circle>({ radius: 0, depth: 0 });
   const drag = useRef<{ x: number; y: number; side: Delta | null; part: number } | null>(null);
+  // Le geste en cours tourne l'appareil : il le reste jusqu'au lever du doigt, même une fois la couleur prise.
+  const turning = useRef(false);
   // La flèche touchée pendant qu'il tourne : le pas suivant part aussi de son côté, même quand on repasse de la première puce à la dernière.
   const byArrow = useRef(false);
 
@@ -156,9 +158,21 @@ export default function ColorPhoto({
     };
   }, [turns, delay]);
 
+  // Android prend un geste un peu de travers pour un défilement et le coupe (31/12) : on lui refuse dès que l'appareil tourne. React
+  // n'écoute `touchmove` qu'en passif, d'où l'écoute à la main.
+  useEffect(() => {
+    const place = rail.current;
+    const keep = (event: TouchEvent) => {
+      if (turning.current && event.cancelable) event.preventDefault();
+    };
+    place?.addEventListener("touchmove", keep, { passive: false });
+    return () => place?.removeEventListener("touchmove", keep);
+  }, [turns]);
+
   function grab(event: PointerEvent) {
     // Ce geste est pour la couleur : le bloc ne change pas de modèle (ModelParade).
     event.stopPropagation();
+    turning.current = false;
     if (!event.isPrimary || event.button !== 0) return;
     // Attrapé pendant qu'il tourne encore : il finit d'un coup.
     if (coming) settle(coming.src === src);
@@ -177,6 +191,7 @@ export default function ColorPhoto({
       if (move === "rest") return;
       currentTarget.setPointerCapture(pointerId);
       if (move === "moves") return;
+      turning.current = true;
     }
     const side = sideOfDrag(across);
     hand.part = Math.min(1, Math.abs(across) / reachOf(circle.current));

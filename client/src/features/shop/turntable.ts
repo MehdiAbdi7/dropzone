@@ -32,13 +32,15 @@ export const sideOfDrag = (across: number): Delta => (across > 0 ? -1 : 1);
 
 // En dessous, ce n'est pas encore un geste.
 const SLOP = 6;
+// Le pouce part en arrondi : jusqu'à 60° de travers, il tourne encore l'appareil (31/12, Galaxy S22 Ultra).
+const SLANT = 1.7;
 
 // Ce que fait la main depuis qu'elle a pris l'appareil. Elle part souvent un peu de travers : tant qu'elle ne va pas sur le côté, on
 // l'attend ; avant, le geste était perdu pour de bon (26/12, remarque de Mehdi : « des fois le grab marche pas »). Un doigt qui va
 // surtout vers le haut ou le bas fait défiler la page ; une souris, jamais.
 export function handMove(across: number, down: number, byMouse: boolean): "rest" | "moves" | "turns" {
   const [side, along] = [Math.abs(across), Math.abs(down)];
-  if (side >= SLOP && (byMouse || side >= along)) return "turns";
+  if (side >= SLOP && (byMouse || side * SLANT >= along)) return "turns";
   return Math.max(side, along) < SLOP ? "rest" : "moves";
 }
 
