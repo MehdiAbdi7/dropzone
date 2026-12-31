@@ -8,6 +8,7 @@ import ProductImage from "./ProductImage";
 export function Plinth() {
   return (
     <div aria-hidden="true" className="stage-plinth">
+      <div className="plinth-mirror" />
       <div className="plinth-light" />
     </div>
   );

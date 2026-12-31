@@ -22,8 +22,9 @@ const HANDLES_Z = 60;
 // puis se règle au pavé de précision ou aux valeurs exactes (position, taille, devant ou derrière).
 //
 // Pointer Events : le même code pour la souris, le doigt et le stylet. `setPointerCapture`
-// garde le glissement sur la photo même si le pointeur sort du cadre ; `touch-none` empêche
-// le téléphone de faire défiler la page pendant qu'on glisse. Les distances sont converties
+// garde le glissement sur la photo même si le pointeur sort du cadre. Au doigt (31/12, remarque de Mehdi : la fenêtre
+// défilait mal), on touche une photo pour la choisir, puis on la glisse : seule la photo choisie retient le doigt
+// (`touch-none`), partout ailleurs la fenêtre défile. Aucune n'est choisie à l'ouverture. Les distances sont converties
 // en % du cadre : la disposition reste juste à toutes les tailles d'écran.
 export default function StageEditor({
   stage,
@@ -49,7 +50,7 @@ export default function StageEditor({
   const frame = useRef<HTMLDivElement>(null);
   const initial = Object.fromEntries(devices.map((device) => [device.slot, device.box]));
   const [boxes, setBoxes] = useState<Record<string, Box>>(initial);
-  const [selected, setSelected] = useState<string | null>(devices[0]?.slot ?? null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [save, saveState] = useSaveStageLayoutMutation();
   const [saved, setSaved] = useState(false);
@@ -71,6 +72,8 @@ export default function StageEditor({
   }
 
   function startDrag(event: PointerEvent, slot: string, mode: Drag["mode"]) {
+    // Un doigt sur une photo pas encore choisie : peut-être un défilement. C'est le toucher (onClick) qui la choisit.
+    if (event.pointerType === "touch" && slot !== selected) return;
     event.preventDefault();
     event.stopPropagation();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
@@ -114,7 +117,7 @@ export default function StageEditor({
     <div className="space-y-3">
       <div
         ref={frame}
-        className={`stage isolate touch-none select-none ${decor ? "" : "rounded-xl border border-dashed border-line bg-surface"}`}
+        className={`stage isolate select-none ${decor ? "" : "rounded-xl border border-dashed border-line bg-surface"}`}
         onPointerMove={onPointerMove}
         onPointerUp={() => setDrag(null)}
         onPointerCancel={() => setDrag(null)}
@@ -141,9 +144,10 @@ export default function StageEditor({
               aria-pressed={active}
               className={`stage-item cursor-grab rounded-lg outline-offset-2 hover:outline-1 hover:outline-dashed hover:outline-white/50 [&_img]:pointer-events-none ${
                 drag?.slot === slot ? "cursor-grabbing" : ""
-              }`}
+              } ${active ? "touch-none" : ""}`}
               style={boxStyle(box)}
               onPointerDown={(event) => startDrag(event, slot, "move")}
+              onClick={() => setSelected(slot)}
               onFocus={() => setSelected(slot)}
               onKeyDown={(event) => onKeyDown(event, slot)}
             >
@@ -159,7 +163,7 @@ export default function StageEditor({
             {/* La poignée du coin : tirer vers la droite agrandit, vers la gauche réduit. */}
             <span
               aria-hidden="true"
-              className="pointer-events-auto absolute -right-2.5 -top-2.5 size-6 cursor-nesw-resize rounded-full border-2 border-white bg-blue shadow"
+              className="pointer-events-auto absolute touch-none -right-2.5 -top-2.5 size-6 cursor-nesw-resize rounded-full border-2 border-white bg-blue shadow"
               onPointerDown={(event) => startDrag(event, selected, "resize")}
             />
           </div>
@@ -169,7 +173,8 @@ export default function StageEditor({
       {devices.length === 0 ? (
         <p className="text-sm text-ink-muted">Envoie une photo dans un emplacement pour pouvoir la placer.</p>
       ) : (
-        <div className="space-y-3 rounded-xl bg-surface-2 p-3">
+        // `relative` : devant le reflet du socle.
+        <div className="relative space-y-3 rounded-xl bg-surface-2 p-3">
           <ul className="flex flex-wrap gap-1.5" aria-label="Choisir une photo">
             {devices.map(({ slot, src, label }) => (
               <li key={slot}>

@@ -104,7 +104,7 @@ export default function PersonalizationPage() {
 
 // Le mode d'emploi commun aux deux socles, affiché en haut de leur fenêtre.
 const STAGE_HELP =
-  "Envoyez une photo déjà sans fond (PNG ou WebP transparent) dans chaque emplacement, ajoutez-en d'autres au besoin, puis placez-les sur le socle : glissez-les avec la souris ou le doigt, tirez le rond bleu du coin (ou le curseur) pour changer leur taille. Le vide autour de l'objet est coupé tout seul.";
+  "Envoyez une photo déjà sans fond (PNG ou WebP transparent) dans chaque emplacement, ajoutez-en d'autres au besoin, puis placez-les sur le socle : touchez une photo pour la choisir, glissez-la avec la souris ou le doigt, tirez le rond bleu du coin (ou le curseur) pour changer leur taille. Le vide autour de l'objet est coupé tout seul.";
 
 // `key` : quand les photos ou leurs places enregistrées changent (envoi, « Tout remettre au
 // départ »), l'éditeur repart de ce que dit l'API.
@@ -151,8 +151,9 @@ function StageSection({
     <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="space-y-3">
         <p className="text-sm text-ink-muted">{hint}</p>
-        {/* L'éditeur : le même décor que la boutique, sur le fond sombre du hero. */}
-        <div className="brand-dark rounded-2xl p-4">{editor}</div>
+        {/* L'éditeur : le même décor que la boutique, sur le fond sombre du hero. Les néons s'arrêtent au cadre : ils faisaient
+            aussi défiler la fenêtre de côté. `pt-12` : la place du rond de taille d'une grande photo. */}
+        <div className="brand-dark overflow-hidden rounded-2xl border border-line p-3 pt-12 sm:p-4 sm:pt-12">{editor}</div>
       </div>
       <div className="space-y-3">
         <ul className="grid content-start gap-3">

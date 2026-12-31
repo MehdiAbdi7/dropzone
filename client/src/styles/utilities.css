@@ -526,13 +526,11 @@
     background: var(--neon-wall) center / 100% 100% no-repeat;
     opacity: var(--neon-wall-high);
   }
-  /* Le flanc du socle, retourné dans le sol laqué. */
-  .hero-stage::after,
-  .lit-stage::after {
-    content: "";
+  /* Le flanc du socle, retourné dans le sol laqué : sous tous les socles (31/12, demande de Mehdi). */
+  .plinth-mirror {
     position: absolute;
-    inset: 90% 9% -22.5%;
-    z-index: -2;
+    inset: 78% 0 -80%;
+    z-index: -1;
     border-radius: 0 0 50% 50% / 0 0 42% 42%;
     background:
       linear-gradient(90deg, var(--plinth-shade), transparent 28%, rgb(255 255 255 / 0.09) 46%, transparent 68%, var(--plinth-shade)),
@@ -540,6 +538,14 @@
     -webkit-mask-image: linear-gradient(#000 12%, transparent 76%);
     mask-image: linear-gradient(#000 12%, transparent 76%);
     opacity: 0.4;
+  }
+  /* En sombre, un flanc noir ne se reflète pas sur du noir : le sol renvoie la lumière de l'anneau (`--wash`, plus bas), et le fondu
+     suit l'arrondi du bas. */
+  [data-theme="dark"] .plinth-mirror {
+    background: linear-gradient(90deg, transparent 28%, rgb(255 255 255 / 0.18) 46%, transparent 68%), var(--wash);
+    -webkit-mask-image: radial-gradient(52% 62% at 50% 0, #000 40%, rgb(0 0 0 / 0.45) 62%, rgb(0 0 0 / 0.12) 82%, transparent);
+    mask-image: radial-gradient(52% 62% at 50% 0, #000 40%, rgb(0 0 0 / 0.45) 62%, rgb(0 0 0 / 0.12) 82%, transparent);
+    opacity: 0.6;
   }
   /* La lumière déborde jusque sous le texte du hero : elle passe derrière lui. */
   .stage.hero-stage {
@@ -590,8 +596,7 @@
       var(--wash);
     box-shadow:
       inset 0 -1px 1px rgb(255 255 255 / 0.14),
-      0 8px 8px -4px var(--plinth-shadow),
-      0 30px 60px -24px var(--plinth-shadow);
+      0 4px 4px -3px var(--plinth-shadow);
   }
   /* La face du dessus : un ovale bordé du dégradé, bleu à gauche et rouge à droite. Bord et lueur atténués (19/12,
      demande de Mehdi). Deux ombres le détachent du flanc : au-dessus du rebord et sous lui. */
