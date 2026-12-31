@@ -36,13 +36,6 @@
     border-color: var(--line);
     background: var(--surface);
   }
-  .shop-panel .filter-block::after {
-    background-size:
-      7.75rem auto,
-      7.75rem auto,
-      auto,
-      auto;
-  }
   /* Téléphone et tablette : les filtres restent collés sous l'en-tête tant qu'on voit les produits (24/12, demande de Mehdi). Leur
      boîte ne compte pas, sinon ils ne colleraient que dedans : les choix en cours, eux, partent avec la page. */
   @media (max-width: 1023px), (orientation: portrait) {

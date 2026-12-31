@@ -178,32 +178,14 @@
       }
     }
   }
-  /* Au téléphone et à la tablette aussi, les deux coins (26/12, « il manque la déco en haut à gauche ») : plus petits, ils restent
-     au bord, derrière le logo sans le gêner. Le bloc des filtres a les mêmes, dessinés dans son fond (un calque `neon-deco`
-     enfermerait ses listes). */
+  /* Au téléphone et à la tablette, les coins du bloc des filtres sont dessinés dans son fond (un calque `neon-deco` enfermerait ses
+     listes). */
   @media (max-width: 1023px), (orientation: portrait) {
-    .shop-panel .parade-frame::after {
-      background-size:
-        4.5rem auto,
-        4.5rem auto,
-        auto,
-        auto;
-    }
     .shop-panel .filters-bar.filter-capsule {
       background:
         var(--neon-lines-left) left top / 2.5rem auto no-repeat,
         var(--neon-lines-right) right bottom / 2.5rem auto no-repeat,
         color-mix(in srgb, var(--surface) 90%, transparent);
-    }
-  }
-  /* Sur ordinateur, les deux coins (26/12, demande de Mehdi), à la taille de ceux des filtres : ils s'arrêtent avant le logo. */
-  @media (min-width: 1024px) and (orientation: landscape) {
-    .shop-panel .parade-frame::after {
-      background-size:
-        7.75rem auto,
-        7.75rem auto,
-        auto,
-        auto;
     }
   }
 
@@ -328,7 +310,7 @@
     box-shadow: none;
   }
   /* Le bloc général est dessiné par deux calques derrière tout le reste : les fenêtres des filtres passent toujours par-dessus. Le
-     premier porte le fond et les coins haut gauche et bas droit ; le second, retourné de haut en bas, les deux autres coins. */
+     premier porte le fond, le second la lumière des bords (components.css). */
   .shop-layout.shop-panel.shop-panel::before,
   .shop-layout.shop-panel.shop-panel::after {
     content: "";
@@ -346,12 +328,6 @@
       var(--neon-lines-right) right bottom / var(--corner) auto no-repeat,
       var(--color-surface);
     box-shadow: var(--panel-shadow);
-  }
-  .shop-layout.shop-panel.shop-panel::after {
-    background:
-      var(--neon-lines-left) left top / var(--corner) auto no-repeat,
-      var(--neon-lines-right) right bottom / var(--corner) auto no-repeat;
-    transform: scaleY(-1);
   }
   /* Les produits sont posés directement dans le bloc général. */
   .shop-panel .parade-frame {
@@ -625,8 +601,10 @@
   .journey + .viewer.viewer.viewer:has(.viewer-offers) {
     height: max(26rem, calc(100svh - 10.75rem));
   }
+  /* La lumière des bords suit le bloc entier, barre d'étape comprise. */
   .journey + .viewer.viewer.viewer::after {
-    display: none;
+    inset: calc(-1 * var(--bar)) 0 0;
+    border-radius: 22px;
   }
   /* Le bloc entier : son fond et son bord. */
   .journey + .viewer.viewer.viewer::before {

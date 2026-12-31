@@ -1106,6 +1106,20 @@
     --neon-lines-left: none;
     --neon-lines-right: none;
   }
+  /* Les grands blocs de la boutique et du compte : la lumière sur les quatre bords, à l'intérieur, du bleu à gauche au rouge à droite
+     (31/12, demande de Mehdi). Les petites cartes (`neon-plain`) gardent celle des côtés. */
+  .shop-layout.shop-panel::after,
+  :where(.neon-plain) .neon-deco:where(:not(.neon-plain))::after {
+    --fade: rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.12) 8px, rgb(0 0 0 / 0.04) 16px, transparent 26px;
+    background: linear-gradient(to right, #3358ff, var(--brand-violet), #ff2e4d);
+    -webkit-mask-image:
+      linear-gradient(to right, var(--fade)), linear-gradient(to left, var(--fade)),
+      linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
+    mask-image:
+      linear-gradient(to right, var(--fade)), linear-gradient(to left, var(--fade)),
+      linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
+    box-shadow: none;
+  }
   /* Après une page à décor (NeonStage, ShopBackdrop), le pied de page suit sans bande de fond uni. */
   main:has(> .page-backdrop) + footer {
     /* `!important` : le pied de page porte une classe utilitaire (`lg:mt-16`), qui passe devant sinon. */
