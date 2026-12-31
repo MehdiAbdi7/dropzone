@@ -57,7 +57,8 @@ export default function CategoryArt({
     width: "var(--f)",
     aspectRatio: "5 / 4",
     left: `calc(50cqw - var(--f) * ${bounds.minX + bounds.width / 2})`,
-    bottom: `calc(50cqh - var(--f) * ${bounds.minY + bounds.height / 2} - var(--f) * var(--art-shift, 0))`,
+    // Au milieu de la place, ou posé à `--art-base` de son bas (les tuiles de l'accueil : le socle juste au-dessus du nom).
+    bottom: `calc(var(--art-base, calc(50cqh - var(--f) * ${bounds.height / 2})) - var(--f) * ${bounds.minY} - var(--f) * var(--art-shift, 0))`,
   } as CSSProperties;
 
   return (

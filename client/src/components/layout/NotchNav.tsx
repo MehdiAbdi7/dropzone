@@ -39,6 +39,9 @@ const DAMPING = 2 * Math.sqrt(STIFFNESS);
 const REST_DISTANCE = 0.05;
 const REST_SPEED = 0.5;
 
+// Les couleurs de `--neon-edge`, la lumière des cartes.
+const EDGE_LIGHT = { blue: "#3358ff", red: "#ff2e4d" };
+
 // Le centre du bouton `index` pour une barre de cette largeur et ce nombre de boutons.
 const columnCenter = (index: number, width: number, count: number) => PAD + ((index + 0.5) * (width - 2 * PAD)) / count;
 
@@ -217,15 +220,15 @@ export default function NotchNav({
                 <stop offset="0.82" style={{ stopColor: "var(--brand-red)", stopOpacity: 0.76 }} />
                 <stop offset="1" style={{ stopColor: "var(--brand-red)", stopOpacity: 0.76 }} />
               </linearGradient>
+              <clipPath id="notch-nav-clip">
+                <use href="#notch-nav-shape" />
+              </clipPath>
             </defs>
             <path ref={pathRef} id="notch-nav-shape" className="bottom-nav__fill" />
             {/* Le décor des blocs du back-office : lueur et traits néon bleus à gauche, rouges à droite, découpés à la forme
                 de la barre (l'encoche reste vide). */}
             {decor ? (
               <>
-                <clipPath id="notch-nav-clip">
-                  <use href="#notch-nav-shape" />
-                </clipPath>
                 <radialGradient id="notch-nav-red">
                   <stop offset="0" style={{ stopColor: "var(--brand-red)", stopOpacity: 0.35 }} />
                   <stop offset="1" style={{ stopColor: "var(--brand-red)", stopOpacity: 0 }} />
@@ -245,7 +248,23 @@ export default function NotchNav({
                   </svg>
                 </g>
               </>
-            ) : null}
+            ) : (
+              // La lumière des cartes sur les bords, à l'intérieur (31/12, demande de Mehdi) : les mêmes intensités que `--neon-edge`
+              // (components.css), découpées à la forme de la barre, dont les coins se resserrent près du disque.
+              <g clipPath="url(#notch-nav-clip)">
+                {(["blue", "red"] as const).map((side) => (
+                  <g key={side}>
+                    <linearGradient id={`notch-nav-light-${side}`} x1={side === "blue" ? 0 : 1} x2={side === "blue" ? 1 : 0}>
+                      <stop offset="0" stopColor={EDGE_LIGHT[side]} stopOpacity="0.25" />
+                      <stop offset="0.3" stopColor={EDGE_LIGHT[side]} stopOpacity="0.11" />
+                      <stop offset="0.6" stopColor={EDGE_LIGHT[side]} stopOpacity="0.04" />
+                      <stop offset="1" stopColor={EDGE_LIGHT[side]} stopOpacity="0" />
+                    </linearGradient>
+                    <rect x={side === "blue" ? 0 : (size?.width ?? 0) - 16} width="16" height="100%" fill={`url(#notch-nav-light-${side})`} />
+                  </g>
+                ))}
+              </g>
+            )}
             <path ref={outlineRef} className="bottom-nav__outline" />
           </svg>
         </li>

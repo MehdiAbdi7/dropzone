@@ -357,6 +357,18 @@
       linear-gradient(90deg, color-mix(in srgb, var(--brand-blue) var(--edge, 75%), transparent) 0%, color-mix(in srgb, var(--brand-blue) var(--edge, 75%), transparent) 18%, color-mix(in srgb, var(--brand-violet) var(--edge, 75%), transparent) 40%, color-mix(in srgb, var(--brand-pink) var(--edge, 76%), transparent) 62%, color-mix(in srgb, var(--brand-red) var(--edge, 76%), transparent) 82%, color-mix(in srgb, var(--brand-red) var(--edge, 76%), transparent) 100%) border-box;
   }
   /* Le pied de page (la carte du téléphone) : les bords plus doux que ceux de l'en-tête (23/12, demande de Mehdi). */
+  /* La barre du haut collée au bord de l'écran (31/12, demande de Mehdi) : la page ne passe ni dans ses coins arrondis, ni sous son
+     trait, un peu transparent. Le fond de la page (base.css), sur la hauteur de l'arrondi. */
+  @media (max-width: 63.99rem) {
+    .site-header::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: -1;
+      height: 16px;
+      background: linear-gradient(to right, var(--ice-blue), transparent, var(--ice-red)), var(--veil), var(--bg);
+    }
+  }
   footer .card-edge {
     --edge: 38%;
   }
@@ -1093,6 +1105,20 @@
   .neon-plain {
     --neon-lines-left: none;
     --neon-lines-right: none;
+  }
+  /* Les grands blocs de la boutique et du compte : la lumière sur les quatre bords, à l'intérieur, du bleu à gauche au rouge à droite
+     (31/12, demande de Mehdi). Les petites cartes (`neon-plain`) gardent celle des côtés. */
+  .shop-layout.shop-panel::after,
+  :where(.neon-plain) .neon-deco:where(:not(.neon-plain))::after {
+    --fade: rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.12) 8px, rgb(0 0 0 / 0.04) 16px, transparent 26px;
+    background: linear-gradient(to right, #3358ff, var(--brand-violet), #ff2e4d);
+    -webkit-mask-image:
+      linear-gradient(to right, var(--fade)), linear-gradient(to left, var(--fade)),
+      linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
+    mask-image:
+      linear-gradient(to right, var(--fade)), linear-gradient(to left, var(--fade)),
+      linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
+    box-shadow: none;
   }
   /* Après une page à décor (NeonStage, ShopBackdrop), le pied de page suit sans bande de fond uni. */
   main:has(> .page-backdrop) + footer {

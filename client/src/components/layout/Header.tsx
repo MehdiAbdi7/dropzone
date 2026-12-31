@@ -22,10 +22,11 @@ export default function Header() {
     // fenêtre de la recherche se place juste dessous.
     // Sur téléphone et tablette debout, la capsule est collée au bord du haut et sur les côtés (29/12, demande de Mehdi) : décollée, la
     // page se voyait passer au-dessus d'elle en défilant. Sa hauteur ne change pas, l'écart est passé dessous.
-    <header data-restart className="sticky top-0 z-30 h-header max-lg:pb-2 lg:pt-2">
+    // Arrondie et bordée tout autour (31/12) : `site-header` cache la page derrière ses coins du haut.
+    <header data-restart className="site-header sticky top-0 z-30 h-header max-lg:pb-2 lg:pt-2">
       {/* Plus large que le contenu (container-page, 1200 px) : l'en-tête dépasse la capsule des garanties (03/12). */}
       <div className="mx-auto h-full w-full max-w-[90rem] lg:px-6">
-        <div className="card card-edge site-nav relative isolate flex h-full items-center gap-2 px-4 max-lg:rounded-t-none max-lg:rounded-b-[24px] max-lg:border-t-0 lg:gap-3 lg:px-4 xl:gap-6 xl:px-8">
+        <div className="card card-edge neon-deco neon-plain site-nav flex h-full items-center gap-2 px-4 lg:gap-3 lg:px-4 xl:gap-6 xl:px-8">
           {/* La place du bouton « Retour » d'une fiche, à gauche du logo, quand sa barre d'étape est sortie de l'écran (JourneyBar). */}
           <span id="header-back" className="contents" />
           <Logo />
