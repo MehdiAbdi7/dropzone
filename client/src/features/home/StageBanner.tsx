@@ -34,7 +34,7 @@ export default function StageBanner({
           <span className="sr-only">{eyebrow}</span>
           <RisingWords text={eyebrow} />
         </p>
-        <h2 id={titleId} aria-label={`${title} ${accent}`} className="text-3xl sm:text-4xl">
+        <h2 id={titleId} aria-label={`${title} ${accent}`} className="text-3xl text-balance sm:text-4xl">
           <RisingWords text={title} from={titleFrom} /> <RisingWords text={accent} from={titleFrom + title.split(" ").length} className="text-red" />
         </h2>
         <RisingSubtitle className="mx-auto max-w-md text-balance text-ink-muted [--rise-start:0.85s] lg:mx-0" text={text} />

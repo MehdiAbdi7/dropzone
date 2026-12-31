@@ -8,6 +8,7 @@ import { z } from "zod";
 import Field from "@/components/ui/Field";
 import PasswordInput from "@/components/ui/PasswordInput";
 import { errorMessage, fieldErrors } from "@/lib/errors";
+import AuthTitle from "./AuthTitle";
 import { useRegisterMutation } from "./authApi";
 import CodeForm from "./CodeForm";
 import { parsePending, resendTime, signupStore } from "./pendingCode";
@@ -57,50 +58,53 @@ export default function RegisterForm({ onSwitch }: { onSwitch: () => void }) {
   ] as const;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco space-y-2 p-4 sm:space-y-3 sm:p-6">
-      <div className="space-y-1 text-center">
-        <h1 className="text-2xl">Créer un compte</h1>
-        {/* Retiré sur téléphone : la carte doit tenir dans l'écran, et l'écran du code explique la suite. */}
-        <p className="text-sm text-ink-muted max-sm:hidden">Vos commandes rangées au même endroit. Un code envoyé par email confirme votre adresse.</p>
-      </div>
-      {/* Prénom et nom côte à côte : la carte, haute, tient dans l'écran d'un ordinateur. */}
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-4 sm:gap-y-3">
-        {fields.map((field) => {
-          const message = errors[field.name]?.message ?? serverErrors[field.name]?.[0];
-          return (
-            <div key={field.name} className={field.name === "firstName" || field.name === "lastName" ? undefined : "col-span-2"}>
-              <Field id={field.name} label={field.label} error={message}>
-                {field.type === "password" ? (
-                  <PasswordInput id={field.name} {...register(field.name)} autoComplete={field.autoComplete} aria-invalid={!!message} />
-                ) : (
-                  <input
-                    id={field.name}
-                    {...register(field.name)}
-                    className="input"
-                    type={field.type}
-                    autoComplete={field.autoComplete}
-                    aria-invalid={!!message}
-                  />
-                )}
-              </Field>
-            </div>
-          );
-        })}
-      </div>
-      {error ? (
-        <p role="alert" className="field-error">
-          {errorMessage(error)}
+    <>
+      <AuthTitle title="Créer un compte" text="Vos commandes rangées au même endroit." />
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="card neon-deco space-y-2 p-4 sm:space-y-3 sm:p-6">
+        <div className="space-y-1 text-center portrait:hidden">
+          <h1 className="text-2xl">Créer un compte</h1>
+          {/* Retiré sur téléphone : la carte doit tenir dans l'écran, et l'écran du code explique la suite. */}
+          <p className="text-sm text-ink-muted max-sm:hidden">Vos commandes rangées au même endroit. Un code envoyé par email confirme votre adresse.</p>
+        </div>
+        {/* Prénom et nom côte à côte : la carte, haute, tient dans l'écran d'un ordinateur. */}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-4 sm:gap-y-3">
+          {fields.map((field) => {
+            const message = errors[field.name]?.message ?? serverErrors[field.name]?.[0];
+            return (
+              <div key={field.name} className={field.name === "firstName" || field.name === "lastName" ? undefined : "col-span-2"}>
+                <Field id={field.name} label={field.label} error={message}>
+                  {field.type === "password" ? (
+                    <PasswordInput id={field.name} {...register(field.name)} autoComplete={field.autoComplete} aria-invalid={!!message} />
+                  ) : (
+                    <input
+                      id={field.name}
+                      {...register(field.name)}
+                      className="input"
+                      type={field.type}
+                      autoComplete={field.autoComplete}
+                      aria-invalid={!!message}
+                    />
+                  )}
+                </Field>
+              </div>
+            );
+          })}
+        </div>
+        {error ? (
+          <p role="alert" className="field-error">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+        <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
+          {isLoading ? "Envoi du code…" : "Créer mon compte"}
+        </button>
+        <p className="text-sm text-ink-muted">
+          Déjà un compte ?{" "}
+          <Link href="/connexion" scroll={false} onNavigate={onSwitch} className="text-blue-ink underline">
+            Se connecter
+          </Link>
         </p>
-      ) : null}
-      <button type="submit" className="btn btn-primary w-full" disabled={isLoading}>
-        {isLoading ? "Envoi du code…" : "Créer mon compte"}
-      </button>
-      <p className="text-sm text-ink-muted">
-        Déjà un compte ?{" "}
-        <Link href="/connexion" scroll={false} onNavigate={onSwitch} className="text-blue-ink underline">
-          Se connecter
-        </Link>
-      </p>
-    </form>
+      </form>
+    </>
   );
 }

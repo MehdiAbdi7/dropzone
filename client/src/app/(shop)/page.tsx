@@ -4,7 +4,6 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import ScrollToHash from "@/components/ui/ScrollToHash";
 import HomeCategories from "@/features/categories/HomeCategories";
 import HeroFit from "@/features/home/HeroFit";
-import NeonFrame from "@/features/home/NeonFrame";
 import Faq from "@/features/home/Faq";
 import { StageLoading } from "@/features/home/DeviceStage";
 import GoogleReviews from "@/features/home/GoogleReviews";
@@ -142,12 +141,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Toute la suite dans un même calque : les néons de chaque section (NeonFrame) passent derrière les cartes de ses voisines.
-          Le hero est un cran au-dessus (`z-[1]`) : leur lumière glisse sous sa capsule au lieu d'être coupée. */}
       <div className="home-sections relative isolate overflow-x-clip pb-10 lg:-mb-16 lg:pb-16">
         {/* 3. Les catégories. */}
         <Reveal>
-          <NeonFrame id="categories" />
           <section
             id="categories"
             aria-labelledby="categories-title"
@@ -160,12 +156,12 @@ export default function HomePage() {
                   {/* Sur mobile, le titre tient sur une seule ligne (sa taille suit la largeur de l'écran) et les traits sont courts :
                       sur deux lignes, la boîte du titre reste aussi large que la place libre et les traits partaient loin du texte (18/12). */}
                   <span
-                    className="rule-gradient w-4 sm:w-16"
+                    className="rule-gradient w-9 sm:w-16"
                     aria-hidden="true"
                   />
                   <RisingTitle id="categories-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Acheter par catégorie" />
                   <span
-                    className="rule-gradient w-4 sm:w-16"
+                    className="rule-gradient w-9 sm:w-16"
                     aria-hidden="true"
                   />
                 </div>
@@ -183,7 +179,6 @@ export default function HomePage() {
 
         {/* 4. Les derniers arrivages, avec les nouvelles cartes produit. */}
         <Reveal>
-          <NeonFrame id="latest" />
           <section
             aria-labelledby="latest-title"
             className="pt-6 pb-4 sm:pt-14"
@@ -192,9 +187,9 @@ export default function HomePage() {
               <div className="flex flex-col items-center gap-4 text-center">
                 <div className="w-full">
                   <div className="flex items-center justify-center gap-3">
-                    <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
+                    <span className="rule-gradient w-9 sm:w-10" aria-hidden="true" />
                     <RisingTitle id="latest-title" className="text-[clamp(1.125rem,5.6vw,1.5rem)] whitespace-nowrap sm:text-3xl" title="Nos derniers arrivages" />
-                    <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
+                    <span className="rule-gradient w-9 sm:w-10" aria-hidden="true" />
                   </div>
                   <RisingSubtitle onView className="mt-1 text-ink-muted" text="Neufs scellés et occasions." />
                 </div>
@@ -224,7 +219,6 @@ export default function HomePage() {
 
         {/* 6. Ce qui distingue DropZone : la fiche d'une affaire, avec un vrai exemple. */}
         <Reveal>
-          <NeonFrame id="fiche" />
           <Suspense
             fallback={
               <AffairSheet
@@ -238,12 +232,10 @@ export default function HomePage() {
 
         {/* 7. Les avis Google des clients. */}
         <Reveal>
-          <NeonFrame id="avis" />
           <GoogleReviews />
         </Reveal>
 
         <Reveal>
-          <NeonFrame id="faq" />
           <Faq />
         </Reveal>
 

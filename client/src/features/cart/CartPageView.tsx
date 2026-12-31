@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import ProductImage from "@/components/ui/ProductImage";
 import Spinner from "@/components/ui/Spinner";
@@ -22,7 +23,8 @@ import { useCartPreview } from "./useCartPreview";
 // la description gardée dans le navigateur (cartSnapshot.ts) ; les prix, le total et « Commander » attendent le serveur, qui
 // reste la seule source des prix (le front ne calcule rien). Sur ordinateur, le récapitulatif reste collé à droite ; sur
 // téléphone il suit la liste.
-export default function CartPageView() {
+// `shelves` : les rayons, sous un panier vide, sur téléphone et tablette debout (31/12, demande de Mehdi) : on repart d'un seul toucher.
+export default function CartPageView({ shelves }: { shelves: ReactNode }) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { items, hydrated: loaded } = useAppSelector((state) => state.cart);
@@ -42,16 +44,22 @@ export default function CartPageView() {
         {!hydrated ? <p className="text-ink-muted">Chargement du panier…</p> : null}
 
         {empty ? (
-          <section className="card neon-deco mx-auto flex max-w-xl flex-col items-center gap-4 p-10 text-center">
-            <span className="grid size-16 place-items-center rounded-full bg-blue-soft text-blue-ink">
-              <CartIcon size={30} />
-            </span>
-            <h2 className="text-xl">Votre panier est vide</h2>
-            <p className="text-ink-muted">Choisissez un appareil dans la Boutique : vous le retrouverez ici avant de commander.</p>
-            <Link href="/boutique" className="btn btn-primary">
-              Aller à la Boutique
-            </Link>
-          </section>
+          <>
+            <section className="card neon-deco mx-auto flex max-w-xl flex-col items-center gap-4 p-10 text-center max-sm:gap-3 max-sm:p-6">
+              <span className="grid size-16 place-items-center rounded-full bg-blue-soft text-blue-ink">
+                <CartIcon size={30} />
+              </span>
+              <h2 className="text-xl">Votre panier est vide</h2>
+              <p className="text-ink-muted">Choisissez un appareil dans la Boutique : vous le retrouverez ici avant de commander.</p>
+              <Link href="/boutique" className="btn btn-primary">
+                Aller à la Boutique
+              </Link>
+            </section>
+            <section aria-labelledby="cart-shelves" className="space-y-4 landscape:hidden">
+              <h2 id="cart-shelves" className="text-center text-lg">Ou choisissez un rayon</h2>
+              {shelves}
+            </section>
+          </>
         ) : null}
 
         {isError ? (

@@ -156,7 +156,7 @@ export function MediaLightbox({ media, start, label, tint, onClose }: { media: G
   // collant (z-30) passerait par-dessus la fenêtre et cacherait la croix.
   return createPortal(
     <div ref={dialogRef} className="media-lightbox" role="dialog" aria-modal="true" aria-label={label} onClick={onClose}>
-      <div className="media-window neon-deco" onClick={(event) => event.stopPropagation()}>
+      <div className="media-window neon-deco neon-plain" onClick={(event) => event.stopPropagation()}>
         <p className="media-title">{label}</p>
         <div className="media-stage" onPointerDown={startSwipe}>
           {/* `key` : changer de média repart d'un lecteur neuf (la vidéo précédente ne continue pas en fond). */}

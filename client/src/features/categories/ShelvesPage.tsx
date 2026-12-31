@@ -30,7 +30,7 @@ export default function ShelvesPage({
   return (
     <ShopBackdrop top>
       <div className="container-page space-y-4 py-4 lg:space-y-6 lg:py-8">
-        <header className="flex flex-col items-center gap-3 text-center max-sm:pt-6">
+        <header className="flex flex-col items-center gap-3 text-center">
           <div className="space-y-1">
             <PageTitle title={title} />
             <RisingSubtitle className="hidden text-ink-muted sm:block" text={text} />

@@ -8,7 +8,7 @@ import { telHref } from "@/lib/phone";
 // légaux (loi 18-05, article 11).
 //
 // Sous lg (là où la barre du bas est affichée), une version réduite au lieu des trois colonnes qui prenaient presque un
-// écran : une carte à décor néon (03/12) avec le logo, les deux téléphones (qui s'appellent d'un toucher), Instagram,
+// écran : une carte (03/12) avec le logo, les deux téléphones (qui s'appellent d'un toucher), Instagram,
 // l'adresse et les liens légaux. À partir de lg, le pied de page complet.
 const PHONES = [
   { label: "Smartphones", number: STORE_INFO.phones.smartphones, Icon: PhoneIcon },
@@ -22,7 +22,7 @@ export default function Footer() {
   return (
     <footer data-restart className="mt-8 lg:mt-16 lg:border-t lg:border-line lg:bg-surface">
       <div className="container-page py-3 lg:hidden">
-        <div className="card card-edge neon-deco space-y-3 p-4 text-center text-xs text-ink-muted">
+        <div className="card card-edge space-y-3 p-4 text-center text-xs text-ink-muted">
           <div className="flex justify-center">
             <Logo size="h-8" />
           </div>
