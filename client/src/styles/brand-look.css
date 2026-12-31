@@ -628,7 +628,7 @@
   .journey + .viewer.viewer.viewer::after {
     display: none;
   }
-  /* Le bloc entier : son fond, son bord et les décos de ses quatre coins, bleues à gauche, rouges à droite. */
+  /* Le bloc entier : son fond et son bord. */
   .journey + .viewer.viewer.viewer::before {
     content: "";
     position: absolute;
@@ -636,21 +636,8 @@
     z-index: -1;
     border: 1px solid var(--line);
     border-radius: 22px;
-    background:
-      var(--neon-lines-left) left top / 13.5rem auto no-repeat,
-      url("/neon-corner-right-flip.svg") right top / 13.5rem auto no-repeat,
-      url("/neon-corner-left-flip.svg") left bottom / 13.5rem auto no-repeat,
-      var(--neon-lines-right) right bottom / 13.5rem auto no-repeat,
-      var(--color-surface);
+    background: var(--color-surface);
     box-shadow: 0 24px 64px -42px color-mix(in srgb, var(--blue) 50%, transparent);
     pointer-events: none;
-  }
-  html[data-theme="light"] .journey + .viewer.viewer.viewer::before {
-    background:
-      var(--neon-lines-left) left top / 13.5rem auto no-repeat,
-      url("/neon-corner-right-flip-light.svg") right top / 13.5rem auto no-repeat,
-      url("/neon-corner-left-flip-light.svg") left bottom / 13.5rem auto no-repeat,
-      var(--neon-lines-right) right bottom / 13.5rem auto no-repeat,
-      var(--color-surface);
   }
 }

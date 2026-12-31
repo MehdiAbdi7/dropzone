@@ -5,7 +5,7 @@ import { followsClock, syncedStart } from "@/lib/neonSync";
 
 const NAMES = ["neon-pulse", "neon-light", "neon-corner", "neon-wall"];
 
-// Tous les néons montent et baissent ensemble (20/12, remarque de Mehdi) : traits du hero, des sections, des produits et
+// Tous les néons montent et baissent ensemble (20/12, remarque de Mehdi) : traits du hero, des produits et
 // des coins de cartes. Les animations restent en CSS (hero-intro.css), on ne fait que caler leur départ. Ne dessine rien.
 export default function NeonSync() {
   useEffect(() => {

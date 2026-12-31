@@ -9,7 +9,7 @@ export default function AccountLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <Header />
-      <main id="contenu" className="flex-1">
+      <main id="contenu" className="neon-plain flex-1">
         <PageRestart>{children}</PageRestart>
       </main>
       <Footer />

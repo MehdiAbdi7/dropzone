@@ -22,7 +22,7 @@ const PARALLEL = 6;
 const PUBLIC_FILES = [
   ..."acer anker apple asus beats bose dell dji fitbit garmin gigabyte google honor hp huawei jbl lenovo microsoft motorola msi nokia oneplus oppo razer redmi samsung sony toshiba vivo xiaomi".split(" ").map((brand) => `/brands/${brand}.svg`),
   ..."cable camera case charger earbuds laptop phone screen-protector speaker tablet watch".split(" ").map((drawing) => `/products/${drawing}.svg`),
-  ..."glass.webp neon-card-light.svg neon-card.svg neon-corner-left-flip-light.svg neon-corner-left-flip.svg neon-corner-left-light.svg neon-corner-left.svg neon-corner-right-flip-light.svg neon-corner-right-flip.svg neon-corner-right-light.svg neon-corner-right.svg neon-wall-light.webp neon-wall.webp plinth-light.svg spray.webp".split(" ").map((file) => `/${file}`),
+  ..."glass.webp neon-card-light.svg neon-card.svg neon-corner-left-light.svg neon-corner-left.svg neon-corner-right-light.svg neon-corner-right.svg neon-wall-light.webp neon-wall.webp plinth-light.svg spray.webp".split(" ").map((file) => `/${file}`),
   "/logo-dropzone.svg",
   "/logo-dropzone-excel.png",
   "/icons/icon-192.png",

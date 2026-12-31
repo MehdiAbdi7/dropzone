@@ -10,7 +10,7 @@ export default function PageTitle({ title }: { title: string }) {
   // Un titre sur plusieurs lignes garde toute la place libre : sa largeur est bornée à celle de ses lignes, pour que les traits restent
   // près du texte (31/12, demande de Mehdi). « Conditions générales de vente » tient sur une ligne sur ordinateur.
   const width = title.length > 30 ? "max-w-[8.5em] sm:max-w-[12em]" : title.length > 22 ? "max-lg:max-w-[10.5em]" : "";
-  const rule = "rule-gradient w-4 shrink-0 sm:w-20";
+  const rule = "rule-gradient w-9 shrink-0 sm:w-20";
   return (
     <div className="flex items-center justify-center gap-3 sm:gap-4">
       <span className={rule} aria-hidden="true" />

@@ -51,8 +51,8 @@
     border-radius: 3px;
     background: var(--gradient-brand);
   }
-  /* De chaque côté d'un titre : un petit tube bleu à gauche, rouge à droite, avec le cœur clair et la lumière des néons (NeonFrame ;
-     31/12, demande de Mehdi). Un filet seul garde son dégradé. */
+  /* De chaque côté d'un titre : un petit tube bleu à gauche, rouge à droite, avec le cœur clair et la lumière des néons
+     (31/12, demande de Mehdi). Un filet seul garde son dégradé. */
   .rule-gradient:has(~ .rule-gradient) {
     --tube: #3358ff;
     --tube-core: #c3d2ff;
@@ -66,6 +66,12 @@
     box-shadow:
       0 0 8px 1px var(--tube),
       0 0 24px 4px color-mix(in srgb, var(--tube) 60%, transparent);
+  }
+  /* Téléphone et tablette debout : un peu plus épais (31/12, demande de Mehdi). */
+  @media (max-width: 639px), (orientation: portrait) {
+    .rule-gradient:is(:has(~ .rule-gradient), .rule-gradient ~ *) {
+      height: 4px;
+    }
   }
   /* En clair, un cœur presque blanc disparaît : trait profond et halo léger, comme les autres néons. */
   html[data-theme="light"] .rule-gradient:is(:has(~ .rule-gradient), .rule-gradient ~ *) {
@@ -470,36 +476,28 @@
     }
   }
   /* Téléphone et tablette debout : le même écart entre toutes les sections de l'accueil (30/12, demande de Mehdi). Tout est au-dessus de
-     la section, rien en dessous. Avec des néons au-dessus du titre, il en faut plus. `!important` : chaque section a ses classes d'espace. */
+     la section, rien en dessous. `!important` : chaque section a ses classes d'espace. */
   @media (max-width: 639px), (orientation: portrait) {
     .home-sections > div > section {
       padding-block: 3.5rem 0 !important;
-    }
-    .home-sections .neon-frame ~ section {
-      padding-top: 5.5rem !important;
-    }
-    /* Le bas du hero a déjà 2 rem. */
-    .home-sections .neon-frame ~ #categories {
-      padding-top: 3.5rem !important;
     }
     .home-sections #categories > .container-page {
       padding-block: 0;
     }
   }
-  /* Sur l'accueil, les cartes des catégories et des arrivages sont posées sur le fond, sans bloc : les néons les encadrent (30/12, demande
-     de Mehdi). La place du bloc est gardée, le tracé s'y cale (NeonFrame). */
-  .neon-frame ~ section .cards-shelf {
+  /* Sur l'accueil, les cartes des catégories et des arrivages sont posées sur le fond, sans bloc (30/12, demande de Mehdi). */
+  .home-sections .cards-shelf {
     border-color: transparent;
     background: none;
     backdrop-filter: none;
   }
   /* Téléphone et tablette debout : la bande des arrivages va jusqu'aux bords de l'écran : sans bloc, une carte coupée avant le bord ferait une cassure. */
   @media (max-width: 639px), (orientation: portrait) {
-    .neon-frame ~ section .cards-shelf {
+    .home-sections .cards-shelf {
       padding-inline: 0;
       border-inline: 0;
     }
-    .neon-frame ~ section .arrival-stage .cards-shelf {
+    .home-sections .arrival-stage .cards-shelf {
       margin-inline: calc(50% - 50vw);
     }
   }
@@ -527,45 +525,6 @@
     z-index: -2;
     background: var(--neon-wall) center / 100% 100% no-repeat;
     opacity: var(--neon-wall-high);
-  }
-  /* Les néons de chaque côté d'une section de l'accueil (NeonFrame, 30/12), derrière les cartes. Chacun occupe sa moitié. */
-  .neon-frame {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-  }
-  .neon-frame > div {
-    position: absolute;
-    inset: 0 50% 0 0;
-  }
-  .neon-frame > [data-side="right"] {
-    inset: 0 0 0 50%;
-    transform: scaleX(-1);
-  }
-  .neon-frame svg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    overflow: visible;
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .neon-touch {
-    display: none;
-    opacity: 0.75;
-  }
-  @media (hover: none) {
-    .neon-touch {
-      display: inline;
-    }
-  }
-  .neon-wash {
-    opacity: 0.4;
-  }
-  [data-theme="light"] .neon-wash {
-    opacity: 0.16;
   }
   /* Le flanc du socle, retourné dans le sol laqué. */
   .hero-stage::after,

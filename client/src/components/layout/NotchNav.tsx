@@ -57,6 +57,7 @@ export default function NotchNav({
   ariaLabel,
   className = "",
   labels = false,
+  decor = false,
   prefetch,
 }: {
   entries: NotchEntry[];
@@ -64,6 +65,8 @@ export default function NotchNav({
   className?: string;
   // Le nom écrit sous chaque icône (la barre du site, 02/12). Le back-office garde les icônes seules.
   labels?: boolean;
+  // Les traits néon et leur lueur, au back-office seulement (retirés du site le 31/12, demande de Mehdi).
+  decor?: boolean;
   // Charger les pages en entier avant le clic (13/12, back-office seulement : ses pages dépendent du cookie, et Next ne précharge
   // pas entièrement une page dynamique sans le demander). Absent : le comportement habituel de Next.
   prefetch?: boolean;
@@ -216,29 +219,33 @@ export default function NotchNav({
               </linearGradient>
             </defs>
             <path ref={pathRef} id="notch-nav-shape" className="bottom-nav__fill" />
-            {/* Le décor des cartes du site : lueur et traits néon bleus à gauche, rouges à droite, découpés à la forme
+            {/* Le décor des blocs du back-office : lueur et traits néon bleus à gauche, rouges à droite, découpés à la forme
                 de la barre (l'encoche reste vide). */}
-            <clipPath id="notch-nav-clip">
-              <use href="#notch-nav-shape" />
-            </clipPath>
-            <radialGradient id="notch-nav-red">
-              <stop offset="0" style={{ stopColor: "var(--brand-red)", stopOpacity: 0.35 }} />
-              <stop offset="1" style={{ stopColor: "var(--brand-red)", stopOpacity: 0 }} />
-            </radialGradient>
-            <radialGradient id="notch-nav-blue">
-              <stop offset="0" style={{ stopColor: "var(--brand-blue)", stopOpacity: 0.45 }} />
-              <stop offset="1" style={{ stopColor: "var(--brand-blue)", stopOpacity: 0 }} />
-            </radialGradient>
-            <g clipPath="url(#notch-nav-clip)" className="bottom-nav__decor">
-              <ellipse cx="0" cy="0" rx="140" ry="90" fill="url(#notch-nav-blue)" />
-              <ellipse cx="100%" cy="100%" rx="140" ry="90" fill="url(#notch-nav-red)" />
-              <path className="bottom-nav__neon-blue" d="M-4 30 26 0 M-4 56 22 30 V14 L38 -2" />
-              {/* À 68 px du haut (la hauteur des boutons) et assez loin du coin : une fois la barre au ras de l'écran, le coin arrondi
-                  de l'iPhone cachait le trait du bas (31/12, remarque de Mehdi). Dans une zone sûre, les traits continuent. */}
-              <svg x="100%" y="68" overflow="visible">
-                <path className="bottom-nav__neon-red" d="M4 -45 -42 -4 -92 40 M4 -68 -30 -37 V-20 L-98 40" />
-              </svg>
-            </g>
+            {decor ? (
+              <>
+                <clipPath id="notch-nav-clip">
+                  <use href="#notch-nav-shape" />
+                </clipPath>
+                <radialGradient id="notch-nav-red">
+                  <stop offset="0" style={{ stopColor: "var(--brand-red)", stopOpacity: 0.35 }} />
+                  <stop offset="1" style={{ stopColor: "var(--brand-red)", stopOpacity: 0 }} />
+                </radialGradient>
+                <radialGradient id="notch-nav-blue">
+                  <stop offset="0" style={{ stopColor: "var(--brand-blue)", stopOpacity: 0.45 }} />
+                  <stop offset="1" style={{ stopColor: "var(--brand-blue)", stopOpacity: 0 }} />
+                </radialGradient>
+                <g clipPath="url(#notch-nav-clip)" className="bottom-nav__decor">
+                  <ellipse cx="0" cy="0" rx="140" ry="90" fill="url(#notch-nav-blue)" />
+                  <ellipse cx="100%" cy="100%" rx="140" ry="90" fill="url(#notch-nav-red)" />
+                  <path className="bottom-nav__neon-blue" d="M-4 30 26 0 M-4 56 22 30 V14 L38 -2" />
+                  {/* À 68 px du haut (la hauteur des boutons) et assez loin du coin : une fois la barre au ras de l'écran, le coin arrondi
+                      de l'iPhone cachait le trait du bas (31/12, remarque de Mehdi). Dans une zone sûre, les traits continuent. */}
+                  <svg x="100%" y="68" overflow="visible">
+                    <path className="bottom-nav__neon-red" d="M4 -45 -42 -4 -92 40 M4 -68 -30 -37 V-20 L-98 40" />
+                  </svg>
+                </g>
+              </>
+            ) : null}
             <path ref={outlineRef} className="bottom-nav__outline" />
           </svg>
         </li>

@@ -57,11 +57,11 @@ export default async function SeriesOffers({ product, shelf }: { product: Produc
     <section aria-labelledby="series-offers" className="mx-auto mt-10 w-full max-w-[1168px] space-y-6 text-center sm:space-y-8">
       <div>
         <div className="flex items-center justify-center gap-3 sm:gap-4">
-          <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
+          <span className="rule-gradient w-9 sm:w-10" aria-hidden="true" />
           <h2 id="series-offers" className="text-[clamp(1.125rem,5.6vw,1.5rem)] max-sm:max-w-[12em] text-balance sm:text-3xl">
             {fromSeries ? `Autres offres de la série ${series.name}` : "Vous aimerez aussi"}
           </h2>
-          <span className="rule-gradient w-6 sm:w-10" aria-hidden="true" />
+          <span className="rule-gradient w-9 sm:w-10" aria-hidden="true" />
         </div>
         <p className="mt-1 text-ink-muted">{fromSeries ? "Les autres modèles de la série en vente." : "Des appareils proches de celui-ci."}</p>
       </div>
