@@ -5,14 +5,13 @@ import { LayersIcon } from "@/components/ui/icons";
 import { CONDITION_LABELS } from "@/config/catalog";
 import AvailableToggle from "@/features/shop/AvailableToggle";
 import { sliderBounds } from "@/features/shop/budget";
-import BudgetPicker from "@/features/shop/BudgetPicker";
 import BudgetSliders from "@/features/shop/BudgetSliders";
 import { appliedFilters, countDevices, type FoundDevice, hasCondition, hasUsages, ordersOf, type Search, usageCounts, findDevices } from "@/features/shop/deviceSearch";
 import FilterPanel from "@/features/shop/FilterPanel";
 import FilterPicker from "@/features/shop/FilterPicker";
-import type { PickerOption } from "@/features/shop/filterOptions";
+import { type PickerOption, plural } from "@/features/shop/filterOptions";
 import OrderFilter from "@/features/shop/OrderFilter";
-import OrderPicker from "@/features/shop/OrderPicker";
+import { isStartOrder } from "@/features/shop/results";
 import SegmentedFilter from "@/features/shop/SegmentedFilter";
 import UsagePicker from "@/features/shop/UsagePicker";
 
@@ -71,21 +70,22 @@ export default function DeviceFilters({
     />
   );
   const bounds = sliderBounds(devices.flatMap((device) => device.offers.map((offer) => offer.price)));
-  const budgetField = <BudgetPicker bounds={bounds} value={budget} count={(next) => countDevices(devices, { ...search, budget: next })} clearable onApply={(next) => onChange({ budget: next })} />;
-  // Les cases du téléphone (27/12, demandes de Mehdi) : l'état, le tri à côté du budget, la marque à côté de la série.
-  const fields = (
-    <>
-      {stateField}
-      <div className="filter-pair">
-        <OrderPicker order={order} orders={orders} onChange={(next) => onChange({ order: next })} />
+  const budgetField = <BudgetSliders value={budget} bounds={bounds} count={(next) => countDevices(devices, { ...search, budget: next })} onApply={(next) => onChange({ budget: next })} />;
+  // Les choix du tri à vue (27/12, demande de Mehdi).
+  const orderField = <OrderFilter order={order} found={found} orders={orders} onChange={(next) => onChange({ order: next })} />;
+  // Sur téléphone et tablette debout (31/12) : l'état, puis la marque, sa série et la fenêtre du budget et du tri.
+  const more = {
+    beside: stateField,
+    fields: (
+      <>
         {budgetField}
-      </div>
-      <div className="filter-pair">
-        {brandField}
-        {seriesField}
-      </div>
-    </>
-  );
+        {orderField}
+      </>
+    ),
+    chosen: [budget !== null, !isStartOrder(order, orders)].filter(Boolean).length,
+    action: found === 0 ? "Aucun modèle" : `Voir ${found > 1 ? "les " : "le "}${found > 1 ? plural(found, "modèle") : "modèle"}`,
+    found: plural(found, "modèle"),
+  };
   // Le bloc de gauche (27/12, idée de Mehdi) : le budget y est ouvert, et le tri finit en bas.
   const block = (
     <>
@@ -94,16 +94,21 @@ export default function DeviceFilters({
         {brandField}
         {seriesField}
       </div>
-      <BudgetSliders value={budget} bounds={bounds} count={(next) => countDevices(devices, { ...search, budget: next })} onApply={(next) => onChange({ budget: next })} />
-      {/* Les choix du tri à vue (27/12, demande de Mehdi). */}
-      <OrderFilter order={order} found={found} orders={orders} onChange={(next) => onChange({ order: next })} />
+      {budgetField}
+      {orderField}
     </>
   );
   return (
     <FilterPanel
       applied={applied.map(({ label, without }) => ({ label, budget: "budget" in without, remove: () => onChange(without) }))}
       toggle={<AvailableToggle on={search.available ?? true} onChange={(available) => onChange({ available })} />}
-      fields={fields}
+      fields={
+        <>
+          {brandField}
+          {seriesField}
+        </>
+      }
+      more={more}
       block={block}
       always={usageField}
       onClear={applied.length > 0 ? onClear : null}

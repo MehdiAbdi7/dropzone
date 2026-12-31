@@ -358,13 +358,12 @@
     padding-inline: var(--pad);
     padding-bottom: 0;
   }
-  /* À l'intérieur, un petit bloc pour l'état et le tri, sans décos. */
+  /* Les filtres sont posés dans le grand bloc (31/12) : leur propre cadre doublait le sien. */
   .shop-layout.shop-panel.shop-panel .filters-bar.filter-capsule {
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    background: var(--color-surface);
-    box-shadow: var(--panel-shadow);
-    padding: 0.625rem var(--pad);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    padding: 0 var(--pad);
   }
   .shop-layout.shop-panel.shop-panel .filters-bar.filter-capsule::before,
   .shop-layout.shop-panel.shop-panel .filters-bar.filter-capsule::after {
@@ -373,25 +372,59 @@
   /* Le retour, les champs et le choix de l'état : la même capsule bleue que la catégorie. La pastille choisie garde sa couleur,
      bleue, ou rouge pour l'occasion. */
   .shop-panel.shop-panel .filters-bar[data-fields] .segmented,
-  .shop-panel.shop-panel .filters-bar[data-fields] .filter-pair .filter-picker > .filter-trigger,
-  .shop-panel.shop-panel .filters-bar[data-fields] > .filter-picker > .filter-trigger {
-    border: 1px solid color-mix(in srgb, var(--blue) 55%, var(--line));
+  .shop-panel.shop-panel .filters-bar[data-fields] > .filter-picker > .filter-trigger,
+  .shop-panel.shop-panel .filters-bar[data-fields] > .filters-row {
+    border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--line));
     border-radius: 999px;
     background: var(--blue-soft);
-    box-shadow: 0 6px 16px -10px var(--blue);
+    box-shadow: none;
   }
-  /* Les champs étaient collés deux par deux dans un cadre : chacun a maintenant le sien. */
-  .shop-panel.shop-panel .filters-bar[data-fields] > .filter-pair {
-    gap: 6px;
-    height: auto;
-    min-height: 0;
+  /* La lueur ne reste qu'à ce qui est choisi et au bouton d'achat (31/12) : partout, elle ne désignait plus rien. */
+  .shop-panel.shop-panel .filters-bar[data-fields] > .available-toggle,
+  .shop-panel.shop-panel .model-step-arrow,
+  .shop-layout.shop-panel.shop-panel > .results-title :is(.results-category, .journey-back) {
+    box-shadow: none;
+  }
+  /* L'usage d'un PC (31/12, demande de Mehdi) : sa ligne entière, la même capsule que les autres filtres, et sa question. */
+  .shop-panel.shop-panel .filters-bar[data-fields] > .usage-field {
+    flex: 1 0 100%;
+    gap: 0.625rem;
+    height: 44px;
+    min-height: 44px;
+    padding-inline: 0.875rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--line));
+    background: var(--blue-soft);
+    font-size: 0.875rem;
+  }
+  /* « En stock » (31/12) : un interrupteur nu, au bout de la ligne ; son vert suffit à dire qu'il est allumé. */
+  .shop-panel.shop-panel .filters-bar[data-fields]:has(> .filters-row) > .available-toggle {
+    flex: 0 0 auto;
+    flex-direction: row-reverse;
+    gap: 0.625rem;
+    height: 44px;
+    min-height: 44px;
+    margin-inline: auto 0;
+    padding-inline: 0.625rem 0.375rem;
     border: 0;
-    background: transparent;
+    background: none;
+    font-size: 0.9375rem;
+  }
+  .shop-panel.shop-panel .filters-bar:has(> .filters-row) .available-knob {
+    width: 3rem;
+    height: 1.75rem;
+  }
+  .shop-panel.shop-panel .filters-bar:has(> .filters-row) .available-knob::after {
+    top: 3px;
+    left: 3px;
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .shop-panel.shop-panel .filters-bar:has(> .filters-row) [aria-checked="true"] > .available-knob::after {
+    translate: 1.25rem 0;
   }
   /* Tous à la même hauteur. */
-  .shop-panel.shop-panel .filters-bar[data-fields] .filter-pair .filter-picker > .filter-trigger,
   .shop-panel.shop-panel .filters-bar[data-fields] > .filter-picker > .filter-trigger,
-  .shop-panel.shop-panel .filters-bar[data-fields] > .available-toggle,
+  .shop-panel.shop-panel .filters-bar[data-fields] > :is(.available-toggle, .filters-row),
   .shop-panel.shop-panel .filters-bar[data-fields] .segmented {
     height: 44px;
     min-height: 44px;

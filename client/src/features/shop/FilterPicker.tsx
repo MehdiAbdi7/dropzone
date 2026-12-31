@@ -16,7 +16,6 @@ import { useListDismiss } from "./useListDismiss";
 export default function FilterPicker({
   label,
   emptyText,
-  mobileEmptyText,
   icon,
   options,
   value,
@@ -29,8 +28,6 @@ export default function FilterPicker({
   // Le texte du bouton quand rien n'est choisi, sur ordinateur (« Tous », « Toutes »). Sur
   // téléphone le bouton dit son nom : l'étiquette est cachée par manque de place.
   emptyText: string;
-  // Sur téléphone, quand rien n'est choisi : le nom du filtre par défaut.
-  mobileEmptyText?: string;
   // Devant la valeur, comme le billet du budget : « Prix croissant » seul ne dit pas que c'est le tri.
   icon?: ReactNode;
   options: PickerOption[];
@@ -137,7 +134,7 @@ export default function FilterPicker({
               {chosen && value != null ? (chosen.short ?? chosen.label) : <span className="filter-long">{lockedText ?? emptyText}</span>}
             </span>
           )}
-          {value == null ? <span className="filter-short">{mobileEmptyText ?? label}</span> : null}
+          {value == null ? <span className="filter-short">{label}</span> : null}
         </span>
         {removable ? null : <ChevronDownIcon size={16} className="filter-chevron" />}
       </button>
