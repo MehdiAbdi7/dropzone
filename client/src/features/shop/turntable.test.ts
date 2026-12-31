@@ -43,6 +43,11 @@ describe("handMove", () => {
     expect(arc.map(([across, down]) => handMove(across, down, false))).toEqual(["rest", "moves", "turns", "turns"]);
   });
 
+  it("garde un pouce qui part en arrondi (31/12, Galaxy S22 Ultra)", () => {
+    expect(handMove(10, 15, false)).toBe("turns");
+    expect(handMove(10, 20, false)).toBe("moves");
+  });
+
   it("laisse défiler la page sous le doigt, jamais sous la souris", () => {
     expect(handMove(12, 40, false)).toBe("moves");
     expect(handMove(12, 40, true)).toBe("turns");
