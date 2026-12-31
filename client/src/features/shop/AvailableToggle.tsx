@@ -5,7 +5,7 @@ export default function AvailableToggle({ on, onChange }: { on: boolean; onChang
       <span className="available-knob" aria-hidden="true" />
       {/* Sur un très petit téléphone, à côté de l'usage, le second mot n'a pas la place. */}
       <span>
-        En stock<span className="max-[359px]:hidden"> uniquement</span>
+        En stock<span className="only max-[359px]:hidden"> uniquement</span>
       </span>
     </button>
   );

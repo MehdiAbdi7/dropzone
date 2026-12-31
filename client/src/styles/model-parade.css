@@ -54,6 +54,8 @@
       --photo-h: calc((clamp(80, 0.33 * var(--room) - 69, var(--photo-full, 170)) + var(--more) * 0.53) * 1px);
       --text: max(0.84, 1 - 0.0005 * var(--lack));
       --steps-h: 2.125rem;
+      /* La rangée des caractéristiques : l'icône, la valeur et son nom. */
+      --specs-h: calc(3.125rem * var(--text));
       /* L'air entre les lignes grandit avec l'écran (25/12, remarque de Mehdi : tout avait l'air tassé). */
       --air: calc(clamp(6, 11 + 0.03 * (var(--room) - 508), 17) * 1px);
     }
@@ -95,8 +97,9 @@
     .moment .moment-photo {
       margin-block: var(--air);
     }
-    .parade[data-steps] .moment-photo {
-      margin-bottom: calc(var(--air) + var(--steps-h) + var(--air));
+    /* Sans caractéristiques, la place des boutons des modèles ne change pas. */
+    .parade[data-steps] .moment-photo:not(:has(+ .moment-specs)) {
+      margin-bottom: calc(var(--air) + var(--specs-h) + var(--air) + var(--steps-h) + var(--air));
     }
     .moment :is(.duo-side, .device-body, .offer-texts) {
       gap: calc(var(--air) * 0.7);
@@ -112,12 +115,6 @@
       padding-block: 0;
       border: 0;
     }
-    :root:not([data-tall-screen]) .moment-series {
-      display: none;
-    }
-    :root:not([data-tall-screen]) .parade {
-      --head: 2rem;
-    }
     /* Au doigt, un bouton se touche plus haut qu'il n'est dessiné. */
     .model-step::after {
       content: "";
@@ -131,7 +128,7 @@
     /* Amené à l'écran par les boutons des modèles : entre l'en-tête, que la page compte déjà (`scroll-pt-20`, layout.tsx), et le menu
        du bas. */
     .parade-stage {
-      scroll-margin-block: 0.125rem 4.625rem;
+      scroll-margin-block: -0.75rem 4.375rem;
     }
   }
   @media (min-width: 500px) and (max-width: 767px) {
@@ -221,6 +218,12 @@
     font-weight: 800;
     line-height: 1.2;
     text-wrap: balance;
+  }
+  /* Le prix se lit déjà sur les cartes, à côté, sur ordinateur. */
+  @media (min-width: 1024px) and (orientation: landscape) {
+    .moment-price {
+      display: none;
+    }
   }
   .moment-photo {
     position: relative;
@@ -386,12 +389,12 @@
   }
 
   /* Le modèle d'avant et celui d'après, par leur nom (25/12, idée de Mehdi : une flèche seule ne disait pas où elle menait, surtout à
-     quelqu'un qui n'a pas l'habitude). Sur téléphone, juste sous la photo du modèle ; sinon à cheval sur le bas du bloc, pour ne rien
+     quelqu'un qui n'a pas l'habitude). Sur téléphone, sous ses caractéristiques ; sinon à cheval sur le bas du bloc, pour ne rien
      prendre aux photos. Leur place ne change pas d'un modèle à l'autre. */
   .parade-steps {
     position: absolute;
     inset-inline: 0.625rem;
-    top: calc(1px + 0.375rem + var(--head, 2.75rem) * var(--text) + var(--air) + var(--photo-h) + var(--air));
+    top: calc(1px + 0.375rem + var(--head, 2.75rem) * var(--text) + var(--air) + var(--photo-h) + var(--air) + var(--specs-h) + var(--air));
     z-index: 3;
     display: grid;
     height: var(--steps-h);

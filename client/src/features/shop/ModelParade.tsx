@@ -68,11 +68,11 @@ export default function ModelParade({
     touch.current = null;
   };
 
-  // Sur téléphone, le bloc est un peu plus haut que la place entre l'en-tête et le menu du bas : le bouton amène son haut sous l'en-tête.
+  // Sur téléphone, le bloc remplit la place entre l'en-tête et le menu du bas : le bouton amène son haut juste sous l'en-tête.
   const stage = useRef<HTMLDivElement>(null);
   function step(to: number) {
     onPage(to);
-    stage.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    stage.current?.scrollIntoView({ block: matchMedia("(max-width: 767px)").matches ? "start" : "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   // Le nom du voisin est à côté de sa flèche (25/12, idée de Mehdi) : seule, elle ne disait pas qu'elle menait à un autre modèle. Au

@@ -54,7 +54,7 @@ export default function UsagePicker({ value, usages, count, onPick }: { value: s
         </span>
         {/* La gamme sous l'usage (30/12, demande de Mehdi) : à côté, elle coupait son nom, et le cachait sur téléphone. */}
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate font-semibold sm:hidden">{chosen?.short ?? "Usage"}</span>
+          <span className="block truncate font-semibold sm:hidden">{chosen?.label ?? "Vous faites quoi avec ?"}</span>
           <span className="block truncate font-semibold max-sm:hidden">{chosen?.label ?? "Tous les usages"}</span>
           {chosenTier ? (
             <span className="tier-name block truncate text-[0.65rem] font-bold sm:text-[0.6875rem]" data-tier={chosenTier.slug}>

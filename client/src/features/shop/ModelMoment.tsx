@@ -5,6 +5,7 @@ import BrandLogo from "@/components/ui/BrandLogo";
 import { CheckIcon, CloseIcon, SpecGlyph } from "@/components/ui/icons";
 import StandPhoto from "@/components/ui/StandPhoto";
 import { brandLook, withoutBrand } from "@/config/brandLogos";
+import { formatPrice } from "@/lib/format";
 import type { ProductKind } from "@/types/api";
 import { realSize } from "./realSize";
 import { kindIcon } from "./colors";
@@ -40,6 +41,7 @@ export default function ModelMoment({
     .filter(({ key }) => key !== "Usage");
   const usage = device.specs?.find(([name]) => name === "Usage")?.[1];
   const available = availableIn(device);
+  const lowest = Math.min(...device.offers.map(({ price }) => price));
   // Le logo de sa marque à côté du nom ; un logo écrit en toutes lettres (SAMSUNG) n'a pas besoin du même mot derrière lui.
   const look = brandLook(device.brand ?? "");
   const name = look?.named && device.maker ? withoutBrand(device.name, device.maker) : device.name;
@@ -82,6 +84,14 @@ export default function ModelMoment({
                     part
                   ),
                 )}
+                {/* Sur téléphone et tablette debout, les cartes et leurs prix sont plus bas que l'écran (31/12). */}
+                {device.offers.length > 0 ? (
+                  <span className="moment-price">
+                    {" · "}
+                    {device.offers.some(({ price }) => price !== lowest) ? "dès " : null}
+                    <b>{formatPrice(lowest)}</b>
+                  </span>
+                ) : null}
               </span>
             </p>
           ) : (

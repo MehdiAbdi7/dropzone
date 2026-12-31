@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { type Budget, sliderBounds } from "@/features/shop/budget";
-import BudgetPicker from "@/features/shop/BudgetPicker";
 import BudgetSliders from "@/features/shop/BudgetSliders";
 import type { CategoryOption } from "@/features/shop/categoryOptions";
 import ChoiceHelp, { type ShelfArt } from "@/features/shop/ChoiceHelp";
@@ -11,10 +10,9 @@ import ResultsTitle from "@/features/shop/ResultsTitle";
 import FilterPanel from "@/features/shop/FilterPanel";
 import FilterPicker from "@/features/shop/FilterPicker";
 import OrderFilter from "@/features/shop/OrderFilter";
-import OrderPicker from "@/features/shop/OrderPicker";
 import { typeIcon } from "./typeIcon";
 import ResultList, { backToResults } from "@/features/shop/ResultList";
-import { countLabel, pageFrom } from "@/features/shop/results";
+import { countLabel, isStartOrder, pageFrom } from "@/features/shop/results";
 import SegmentedFilter from "@/features/shop/SegmentedFilter";
 import ShopLayout from "@/features/shop/ShopLayout";
 import { formatPrice } from "@/lib/format";
@@ -67,10 +65,11 @@ export default function AccessoryBrowser({
     return { ...type, icon: <Icon size={16} className="shrink-0" /> };
   })} onChange={(type) => change({ type })} /> : null;
 
-  const makerField = makers.length > 0 ? <FilterPicker label="Marque" emptyText="Toutes les marques" mobileEmptyText="Toutes les marques" options={makers} value={filters.maker} clearable unit="article" onChange={(maker) => change({ maker })} /> : null;
+  const makerField = makers.length > 0 ? <FilterPicker label="Marque" emptyText="Toutes les marques" options={makers} value={filters.maker} clearable unit="article" onChange={(maker) => change({ maker })} /> : null;
   const bounds = sliderBounds(catalog.products.map((item) => item.minPrice));
   const countBudget = (budget: Budget | null) => findAccessories(catalog, keptMaker(catalog, { ...filters, budget })).length;
   const applyBudget = (budget: Budget | null) => change({ budget });
+  const budgetField = <BudgetSliders value={filters.budget} bounds={bounds} count={countBudget} onApply={applyBudget} />;
   const orderField = <OrderFilter order={filters.order} found={found.length} onChange={(order) => change({ order })} />;
 
   return (
@@ -98,20 +97,23 @@ export default function AccessoryBrowser({
                       onRemove={filters.maker ? () => change({ maker: null }) : undefined}
                     />
                   ) : null}
-                  <BudgetSliders value={filters.budget} bounds={bounds} count={countBudget} onApply={applyBudget} />
+                  {budgetField}
                   {orderField}
                 </>
               }
-              // Sur téléphone et tablette debout, une case par filtre, comme les appareils (27/12, demande de Mehdi).
-              fields={
-                <>
-                  <div className="filter-pair">
-                    <OrderPicker order={filters.order} onChange={(order) => change({ order })} />
-                    <BudgetPicker bounds={bounds} value={filters.budget} count={countBudget} clearable onApply={applyBudget} />
-                  </div>
-                  {makerField}
-                </>
-              }
+              // Sur téléphone et tablette debout, la même barre que les appareils (31/12, demande de Mehdi).
+              fields={makerField}
+              more={{
+                fields: (
+                  <>
+                    {budgetField}
+                    {orderField}
+                  </>
+                ),
+                chosen: [filters.budget !== null, !isStartOrder(filters.order)].filter(Boolean).length,
+                action: found.length === 0 ? "Aucun article" : `Voir ${count(found.length)}`,
+                found: count(found.length),
+              }}
               onClear={applied.length > 0 ? () => show({ ...NO_FILTER, type: filters.type }) : null}
             />
 
