@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/app.js";
 import { prisma } from "../src/config/db.js";
 import { variantCosts } from "../src/modules/orders/order.service.js";
+import { takeVariantStock } from "../src/modules/products/variantUnits.js";
 import { createCatalog, loginAs, resetDb } from "./helpers.js";
 
 // Un arrivage de neuf (27/11, demande de Mehdi) : un iPhone neuf acheté 350 000 DA, puis 340 000 DA, reste UNE variante dont le
@@ -36,6 +37,13 @@ describe("Arrivage d'un neuf, de bout en bout", () => {
     expect(response.status).toBe(201);
     expect(response.body.data).toMatchObject({ id: variantId, stock: 8, purchasePrice: 343_750 });
     expect(await read()).toMatchObject({ stock: 8, purchasePrice: 343_750 });
+  });
+
+  it("donne une référence à chaque appareil reçu : tout le stock se vend", async () => {
+    await prisma.variantUnit.createMany({ data: ["IP-NEW-256", "U-2", "U-3"].map((reference) => ({ variantId, reference })) });
+    await arrive({ quantity: 5, unitCost: 340_000 });
+    expect(await prisma.variantUnit.count({ where: { variantId, available: true } })).toBe(8);
+    expect(await prisma.$transaction((tx) => takeVariantStock(tx, "IP-NEW-256", 8))).toHaveLength(8);
   });
 
   it("ne touche pas au prix de vente", async () => {

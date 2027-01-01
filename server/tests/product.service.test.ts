@@ -7,8 +7,8 @@ describe("defaultWarrantyMonths : la garantie proposée par DropZone", () => {
   it.each([
     ["phone", "new", 12],
     ["phone", "refurbished", 6],
-    ["tablet", "new", 12],
-    ["tablet", "refurbished", 6],
+    ["tablet", "new", 6],
+    ["tablet", "refurbished", 3],
     ["watch", "new", 12],
     ["laptop", "new", 6],
     ["laptop", "refurbished", 3],

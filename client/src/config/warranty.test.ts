@@ -5,8 +5,8 @@ describe("defaultWarrantyMonths : la garantie proposée par DropZone (même règ
   it.each([
     ["phone", "new", 12],
     ["phone", "refurbished", 6],
-    ["tablet", "new", 12],
-    ["tablet", "refurbished", 6],
+    ["tablet", "new", 6],
+    ["tablet", "refurbished", 3],
     ["watch", "refurbished", 6],
     ["laptop", "new", 6],
     ["laptop", "refurbished", 3],

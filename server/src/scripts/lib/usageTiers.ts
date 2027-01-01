@@ -13,7 +13,9 @@ export function cpuLevel(cpu: string | null): 1 | 2 | 3 | null {
   if (!cpu) return null;
   if (/apple m\d/i.test(cpu)) return /\b(pro|max|ultra)\b/i.test(cpu) ? 3 : 2;
   if (/celeron|pentium|athlon|atom/i.test(cpu)) return 1;
-  const found = cpu.match(/\b(?:i|ryzen |core ultra |core )([3579])\b/i)?.[1] ?? cpu.match(/\bi([3579])-/i)?.[1];
+  if (/xeon|snapdragon x\d? elite/i.test(cpu)) return 3;
+  if (/snapdragon x/i.test(cpu)) return 2;
+  const found = cpu.match(/\b(?:i|ryzen (?:ai )?|core ultra |core )([3579])\b/i)?.[1] ?? cpu.match(/\bi([3579])-/i)?.[1];
   if (!found) return null;
   const level = found === "3" ? 1 : found === "5" ? 2 : 3;
   // Un processeur Intel de 8e génération ou plus ancien (« i7-8665U ») vaut un cran de moins qu'un récent.
@@ -28,7 +30,9 @@ export function gpuLevel(gpu: string | null): 0 | 1 | 2 | 3 {
   if (!gpu) return 0;
   if (/rtx ?(3070 ?ti|3080|4070|4080|4090|5070|5080|5090)/i.test(gpu)) return 3;
   if (/rtx ?(2060|2070|2080|3050|3060|3070|4050|4060|5050|5060)/i.test(gpu)) return 2;
-  return /gtx|rtx|quadro|\bt\d{3,4}\b|\bmx\d{3}/i.test(gpu) ? 1 : 0;
+  if (/\brx ?(6800|6850|7900)/i.test(gpu)) return 3;
+  if (/\brx ?(5600|5700|6600|6650|6700|7600|7700)/i.test(gpu)) return 2;
+  return /gtx|rtx|\brx ?\d{3,4}|quadro|\bt\d{3,4}\b|\bmx\d{3}/i.test(gpu) ? 1 : 0;
 }
 
 const weightKg = (weight: string | null): number | null => Number(weight?.match(/[\d,.]+/)?.[0].replace(",", ".")) || null;
@@ -54,11 +58,34 @@ export function proposeTier(usage: string, { cpu, ram, gpu, weight }: Config): T
     case "Graphisme et design":
       return tier((chip === 3 && memory >= 32) || (memory >= 16 && (card >= 2 || appleStrong)) ? 3 : enough ? 2 : 1);
     case "3D et architecture":
-      return tier(card >= 2 && chip === 3 && memory >= 32 ? 3 : card >= 1 && memory >= 16 ? 2 : 1);
+      return tier(card >= 2 && chip === 3 && memory >= 32 ? 3 : (card >= 1 || appleStrong) && memory >= 16 ? 2 : 1);
     case "Développement":
       return tier(chip === 3 && memory >= 32 ? 3 : enough ? 2 : 1);
     default:
       // Web, bureautique, tactile et les usages ajoutés à la main.
       return tier(chip === 3 && memory >= 16 ? 3 : enough ? 2 : 1);
   }
+}
+
+// Tous les usages qu'une configuration permet vraiment (01/01, règle de Mehdi : plusieurs par PC, et rester logique).
+export function proposeUsages(config: Config, sheet: { name: string; screen: string | null }): string[] {
+  const card = gpuLevel(config.gpu);
+  const chip = cpuLevel(config.cpu) ?? 0;
+  const memory = ramSize(config.ram) ?? 0;
+  const appleStrong = /apple m\d.*\b(pro|max|ultra)\b/i.test(config.cpu ?? "");
+  const creates = chip >= 2 && memory >= 16;
+  const kilos = weightKg(config.weight);
+  const usages: [usage: string, fits: boolean][] = [
+    ["Web et famille", true],
+    ["Études et bureautique", true],
+    // Une carte de calcul (Quadro, T500) n'est pas une carte de jeu.
+    ["Gaming", card >= 2 || /gtx|geforce rtx|rtx ?\d{4}/i.test(config.gpu ?? "")],
+    ["Montage vidéo et photo", creates],
+    ["Graphisme et design", creates],
+    ["Développement", creates],
+    ["3D et architecture", creates && (card >= 1 || appleStrong)],
+    ["Léger et autonome", kilos !== null && kilos <= 1.5],
+    ["Tactile et 2-en-1", /tactile|2-en-1/i.test(`${sheet.name} ${sheet.screen ?? ""}`) && !/non tactile/i.test(sheet.screen ?? "")],
+  ];
+  return usages.filter(([, fits]) => fits).map(([usage]) => usage);
 }

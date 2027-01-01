@@ -109,3 +109,11 @@ describe("hasZone", () => {
     expect(hasZone("Clavier", "phone")).toBe(false);
   });
 });
+
+describe("l'endroit exact d'un défaut connu", () => {
+  it("passe avant la pastille de sa zone", () => {
+    const label = "Rayures légères sur l'écran";
+    const marks = { parts: {}, defects: { [label]: { x: 83, y: 40 } } };
+    expect(zonesOf({ replacedParts: [], defects: [label], diagramMarks: marks }, "phone")).toMatchObject({ defects: [], defectDots: [{ x: 83, y: 40 }] });
+  });
+});
