@@ -12,9 +12,13 @@
 // Mesurée à l'ouverture, puis seulement si la LARGEUR change (téléphone tourné) : le repli des barres au défilement ne
 // change que la hauteur, il est donc ignoré. Une seconde mesure à la fin du chargement, si on est encore en haut : certains
 // navigateurs intégrés donnent une première taille fausse. `data-short-screen` : un écran court (iPhone SE), où le hero
-// laisse son sous-titre de côté. `data-tall-screen` (25/12) : un écran long, comme dans Instagram, où la Boutique a la place
-// d'une ligne de plus au-dessus du modèle (model-parade.css).
-const script = `try{(function(){var d=document.documentElement,w=0;function m(){if(!innerHeight||innerWidth===w)return;w=innerWidth;d.style.setProperty("--view-w",w);d.style.setProperty("--view-h",innerHeight);d.toggleAttribute("data-short-screen",w<640&&innerHeight<1.6*w);d.toggleAttribute("data-tall-screen",innerHeight>=1.85*w)}m();addEventListener("DOMContentLoaded",function(){if(scrollY<10){w=0;m()}});addEventListener("resize",m)})()}catch(e){}
+// laisse son sous-titre de côté.
+//
+// --live-h (01/01, demande de Mehdi) : la fenêtre visible MAINTENANT, pour le bloc d'un modèle de la Boutique, qui rétrécit quand les
+// barres du navigateur sont là et regrandit quand elles partent (shop-filters.css). --live-max : la plus haute vue jusqu'ici, pour que
+// la page dessous ne bouge pas. Le clavier ouvert ne compte pas.
+const script = `try{(function(){var d=document.documentElement,w=0,x=0;function m(){var h=innerHeight,a=document.activeElement;if(!h||a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;if(innerWidth!==w){w=innerWidth;x=0}x=Math.max(x,h);d.style.setProperty("--live-h",h);d.style.setProperty("--live-max",x)}m();addEventListener("DOMContentLoaded",m);addEventListener("focusout",function(){setTimeout(m,400)});addEventListener("resize",m)})()}catch(e){}
+try{(function(){var d=document.documentElement,w=0;function m(){if(!innerHeight||innerWidth===w)return;w=innerWidth;d.style.setProperty("--view-w",w);d.style.setProperty("--view-h",innerHeight);d.toggleAttribute("data-short-screen",w<640&&innerHeight<1.6*w)}m();addEventListener("DOMContentLoaded",function(){if(scrollY<10){w=0;m()}});addEventListener("resize",m)})()}catch(e){}
 try{var s=Math.max(screen.width,screen.height);document.documentElement.style.setProperty("--screen-fit",String(Math.min(Math.max((s-640)/(932-640),0),1)))}catch(e){}`;
 
 export default function ScreenFitScript() {

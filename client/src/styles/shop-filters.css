@@ -1417,20 +1417,56 @@
 }
 
 /* Sur téléphone, le bloc d'un modèle remplit exactement la place entre l'en-tête et la barre du bas, de son nom aux boutons « Voir »
-   (29/12, demande de Mehdi). La hauteur est celle de la fenêtre mesurée à l'ouverture (`--view-h`), moins les deux barres : rien ne bouge
-   au défilement. Tout a sa taille, et les photos des couleurs prennent ce qui reste. C'est un minimum : un PC, qui a plus à écrire, peut
-   dépasser au lieu d'écraser son texte sur sa photo. */
+   (29/12, demande de Mehdi), quel que soit le téléphone (01/01, idée de Mehdi) : il est dessiné une seule fois, à une hauteur fixe
+   (`--design`), puis tout ensemble, photos, textes et espaces, est mis à l'échelle de la place visible (`--block-fit`). Les barres du
+   navigateur arrivent : il rétrécit ; elles partent : il regrandit. */
+@property --block-fit {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .shop-panel > .parade {
+    /* L'en-tête (68), le menu du bas (68), son disque qui dépasse (27) et un peu d'air (5). */
+    --bars: 168;
+    --block-fit: clamp(0.5, (var(--live-h, 812) - var(--bars)) / var(--design), 1.1);
+    /* La place du plus grand bloc vu : quand il rétrécit, ce qui est dessous ne saute pas. */
+    height: calc(clamp(0.5, (var(--live-max, 812) - var(--bars)) / var(--design), 1.1) * var(--design) * 1px);
+    transition: --block-fit 0.25s ease-out;
+  }
+  .shop-panel .parade-stage {
+    /* `transform` et pas `zoom` : Safari réduit deux fois les tailles en `cqh` et `cqw` sous un `zoom`, les photos devenaient
+       minuscules. Plus large d'autant : une fois réduit, le bloc garde toute la largeur de l'écran. */
+    width: calc(100% / var(--block-fit));
+    transform: scale(var(--block-fit));
+    transform-origin: 0 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shop-panel > .parade {
+      transition: none;
+    }
+  }
+}
 @media (max-width: 767px) {
   .shop-panel > .parade {
+    --design: 724;
+    /* Le dessin part toujours du même écran : c'est l'échelle qui l'adapte au vrai. */
+    --view-h: 850;
+    --text: 1;
     /* Un grand écran a de la place en trop : une partie va aux espaces, sinon tout y paraissait collé. */
     --spare: clamp(0, var(--view-h, 812) - 830, 120);
     /* L'air autour des boutons « Précédent » et « Suivant » : ils se placent d'après la même valeur (model-parade.css). */
     --air: calc((8 + var(--spare) * 0.07) * 1px);
   }
+  /* Un PC écrit en plus son processeur, sa carte graphique et son usage. */
+  .shop-panel > .filters-always ~ .parade {
+    --design: 798;
+  }
   .shop-panel .parade .moment {
-    min-height: calc((var(--view-h, 812) - 162) * 1px);
+    min-height: calc(var(--design) * 1px);
     grid-template-rows: auto 1fr;
-    padding-bottom: 0;
+    /* Le bas du bouton « Voir » ne touche jamais le bord, qui le coupait sur iPhone (01/01). */
+    padding-bottom: 0.5rem;
     /* Les modèles sont posés l'un sur l'autre : étiré à la hauteur du voisin le plus haut (un choix de stockage en plus), un modèle voyait
        ses photos grandir d'un coup, dès que ce voisin arrivait (29/12, vidéo de Mehdi). Chacun garde sa propre hauteur. */
     align-self: start;
@@ -1443,14 +1479,12 @@
     height: calc(var(--specs-h) / var(--text));
     margin-bottom: calc((var(--air) + var(--steps-h) + var(--air)) / var(--text));
   }
-  :root:not([data-tall-screen]) .shop-panel > .parade {
-    --specs-h: calc(2rem * var(--text));
-  }
   .shop-panel .moment .device-duo {
     /* Les photos des couleurs suivent celle du modèle : grandes, et toujours plus petites qu'elle (31/12, demande de Mehdi). */
     --color-h: max(7.5rem, var(--photo-h) * 0.7);
     grid-template-rows: minmax(var(--color-h), 1fr) auto;
-    margin-top: calc(var(--spare) * 0.1px);
+    /* Le modèle et ses couleurs sont deux parties : de l'air entre elles (01/01, demande de Mehdi). */
+    margin-top: 1rem;
   }
   .shop-panel .moment .duo-side {
     /* La place de la puce de couleur. */
@@ -1468,11 +1502,6 @@
   /* Un choix entre plusieurs stockages dit déjà ce qu'on a : la ligne « Disponible » au-dessus part, sinon les photos des couleurs se
      tassaient pour lui faire de la place (29/12, iPhone 17 vu dans Instagram). */
   .shop-panel .moment .offer-text .in-stock:has(+ .variant-stepper) {
-    display: none;
-  }
-  /* Un écran court (un navigateur avec ses barres, un petit téléphone) : les caractéristiques sans leurs icônes. La photo du modèle
-     garde sa taille (29/12, demande de Mehdi : toujours grande), sous 750 px de haut environ, le bas du bloc dépasse alors un peu. */
-  :root:not([data-tall-screen]) .shop-panel .moment .moment-specs li > svg {
     display: none;
   }
 }
