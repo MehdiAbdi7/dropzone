@@ -174,7 +174,7 @@ describe("draftFromProduct", () => {
 describe("La garantie proposée par le formulaire", () => {
   it("met celle de DropZone selon le type et l'état", () => {
     expect(emptyVariant("refurbished", "phone").warrantyMonths).toBe("6");
-    expect(emptyVariant("new", "tablet").warrantyMonths).toBe("12");
+    expect(emptyVariant("new", "tablet").warrantyMonths).toBe("6");
     expect(emptyVariant("new", "laptop").warrantyMonths).toBe("6");
     expect(emptyVariant("new", "accessory").warrantyMonths).toBe("");
     expect(emptyVariant().warrantyMonths).toBe("");

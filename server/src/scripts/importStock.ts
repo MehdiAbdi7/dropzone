@@ -2,7 +2,8 @@
 //   npm run stock:import -- liste.csv                      → simulation : tout est fait puis annulé, le rapport s'affiche
 //   npm run stock:import -- liste.csv --apply              → ajoute la liste au stock (un arrivage)
 //   npm run stock:import -- liste.csv --replace --apply    → vide d'abord le stock de téléphones, PC et tablettes
-// Les accessoires et les fiches existantes ne sont jamais touchés. Une seule erreur dans la liste : rien n'est écrit.
+// Les accessoires ne sont jamais vidés : ceux de la liste s'ajoutent. Une seule erreur dans la liste : rien n'est écrit.
+// Les règles à suivre : context/dropzone-patron/regles-liste-dropzone.md (dossier Jarvis de Mehdi).
 import { readFileSync } from "node:fs";
 import { prisma } from "../config/db.js";
 import { env } from "../config/env.js";
@@ -34,21 +35,33 @@ function print(report: StockReport) {
     const options = Object.values(item.options).join(" · ");
     console.log(`  ${item.reference}  ${item.model}  ${item.condition === "new" ? "NEUF" : "occasion"}  ${options}  x${item.stock}  vente ${item.price}  achat ${item.purchasePrice}`);
   }
+  console.log(`Stock ajouté : ${report.restocked.length} variantes déjà en boutique`);
+  for (const item of report.restocked) console.log(`  ${item.reference}  ${item.model}  +${item.quantity} (${item.stock} en tout)`);
+  if (report.usages.length > 0) console.log("Usages des PC, à relire :");
+  for (const item of report.usages) console.log(`  ${item.reference}  ${item.model}  ${item.config}\n      ${item.usage}`);
   console.log(`Fiches créées (${report.newModels.length}) : ${report.newModels.join(", ") || "aucune"}`);
   console.log(`Marques créées : ${report.newBrands.join(", ") || "aucune"}`);
   console.log(`Valeurs ajoutées aux listes : ${report.newChoices.join(", ") || "aucune"}`);
-  console.log(`À vérifier (${report.assumed.length}) :`);
-  for (const { line, message } of report.assumed) console.log(`  ligne ${line} : ${message}`);
+  console.log(`Fiches à compléter (${report.incomplete.length}) :`);
+  for (const line of report.incomplete) console.log(`  ${line}`);
+  console.log(`À vérifier (${report.toCheck.length}) :`);
+  for (const { line, message } of report.toCheck) console.log(`  ligne ${line} : ${message}`);
   console.log(`Fiches sans variante à la fin : ${report.withoutVariant}`);
 }
 
-const { rows, errors } = parseStockList(readFileSync(file, "utf8"));
-console.log(`Base : ${new URL(env.DATABASE_URL).hostname} · ${rows.length} lignes lues · ${replace ? "REMPLACE le stock d'appareils" : "ajoute au stock"}`);
+const { rows, accessories, errors } = parseStockList(readFileSync(file, "utf8"));
+console.log(`Base : ${new URL(env.DATABASE_URL).hostname} · ${rows.length + accessories.length} lignes lues · ${replace ? "REMPLACE le stock d'appareils" : "ajoute au stock"}`);
+// Une carte graphique que le site ne reconnaît pas n'affiche aucun FPS. Le tableau est celui de la Boutique.
+const shop = new URL("../../../client/src/features/shop/usageData.ts", import.meta.url).href;
+const { findGpu } = (await import(shop)) as { findGpu: (name: string) => unknown };
+const unknownGpus = [...new Set(rows.flatMap((row) => row.options["Carte graphique"] ?? []))].filter((gpu) => !findGpu(gpu));
+if (unknownGpus.length > 0) console.log(`Cartes graphiques sans FPS sur le site, nom à vérifier : ${unknownGpus.join(", ")}`);
+
 try {
   // Les erreurs de lecture et celles de la base sont dites ensemble : le gérant corrige sa liste en une fois.
   const report = await prisma.$transaction(
     async (tx) => {
-      const result = await writeStock(tx, rows, { replace });
+      const result = await writeStock(tx, { rows, accessories }, { replace });
       if (errors.length > 0) throw new StockListError(errors);
       if (!apply) throw new Simulation(result);
       return result;

@@ -99,15 +99,15 @@ export function zonesOf(
   });
 
   const defects = variant.defects.flatMap((label) => {
-    const zone = table[label];
-    if (zone) return [zone];
-    // Un défaut ajouté à la main : un point jaune exactement où le gérant l'a posé.
+    // L'endroit exact passe avant la zone (01/01) : « Rayures sur l'écran » en haut à droite se voit en haut à droite.
     const mark = variant.diagramMarks?.defects?.[label];
     if (mark) {
       defectDots.push(mark);
-    } else {
-      unplaced.push(label);
+      return [];
     }
+    const zone = table[label];
+    if (zone) return [zone];
+    unplaced.push(label);
     return [];
   });
 

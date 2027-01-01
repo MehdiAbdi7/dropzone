@@ -22,7 +22,7 @@ const LUNAR_5 = "8 cœurs (4P + 4LP-E) / 8 threads, 8 Mo de cache";
 
 export const NEW_SHEETS: Record<string, NewSheet> = {
   // ---------- Xiaomi ----------
-  "Xiaomi|Redmi 15": {
+  "Redmi|Redmi 15": {
     kind: "phone",
     year: 2025,
     colors: [
@@ -41,7 +41,7 @@ export const NEW_SHEETS: Record<string, NewSheet> = {
       "Appareil photo": "50 Mpx principal",
     },
   },
-  "Xiaomi|Redmi Note 15": {
+  "Redmi|Redmi Note 15": {
     kind: "phone",
     year: 2026,
     colors: [
@@ -304,3 +304,11 @@ export const NEW_SHEETS: Record<string, NewSheet> = {
     },
   },
 };
+
+// Les accessoires absents de la boutique, par nom : même règle, une fiche ne sert qu'à créer. Les variantes viennent de la liste.
+export type AccessorySheet = {
+  description: string;
+  specs: Record<string, string>;
+  image: "case" | "screen-protector" | "charger" | "cable";
+};
+export const ACCESSORY_SHEETS: Record<string, AccessorySheet> = {};
