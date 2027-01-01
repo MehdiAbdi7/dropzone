@@ -14,9 +14,9 @@ function KeyValue({ value }: { value: ReactNode }) {
   );
 }
 
-// « 4,6 GHz », « 48 Mpx », « RJ-45 » : ce qui va ensemble ne se sépare pas en fin de ligne (\u2060 : une jointure invisible).
+// « 4,6 GHz », « 48 Mpx », « RJ-45 », « 150 × 72 », « HDMI 2.1 » : ce qui va ensemble ne se sépare pas en fin de ligne (\u2060 : une jointure invisible).
 const withUnits = (value: ReactNode) =>
-  typeof value === "string" ? value.replace(/(\d) (?=\p{L}{1,4}(?!\p{L}))/gu, "$1\u00a0").replace(/([A-Z])-(?=[A-Z\d])/g, "$1-\u2060") : value;
+  typeof value === "string" ? value.replace(/(\d) (?=\p{L}{1,4}(?!\p{L}))/gu, "$1\u00a0").replaceAll(" × ", "\u00a0×\u00a0").replace(/ (?=:)|(?<=[A-Z]) (?=\d)/g, "\u00a0").replace(/([A-Z])-(?=[A-Z\d])/g, "$1-\u2060") : value;
 
 // La place d'une valeur quand deux se partagent la largeur : `short` tient toujours sur une demi-largeur, `medium` pas sur un
 // téléphone, `long` nulle part. Une liste (les pièces changées) est longue.
@@ -32,6 +32,14 @@ export default function FactSheet({ keys = [], groups, plain = false }: Sheet & 
   // La fiche technique (27/12, demande de Mehdi : « des lignes de texte simples, une icône à gauche ») : ni cases ni familles.
   if (plain) {
     const rows = [...keys.map(({ label, value, detail }): FactRow => [label, !detail ? value : label === "Carte graphique" ? <>{value}<span className="block">{detail}</span></> : `${value}, ${detail}`]), ...groups.flatMap((group) => group.rows)];
+    // Une fiche longue est sur deux colonnes sur ordinateur (card-tabs.css) : un nombre impair laisserait une ligne seule (01/01,
+    // demande de Mehdi : « un rendu propre »). Le poids et les dimensions se lisent alors ensemble.
+    const weight = rows.findIndex(([label]) => label === "Poids");
+    const size = rows.findIndex(([label]) => label === "Dimensions");
+    if (rows.length > 12 && rows.length % 2 === 1 && weight >= 0 && size >= 0) {
+      rows[weight] = ["Poids et dimensions", `${rows[weight][1]}, ${rows[size][1]}`];
+      rows.splice(size, 1);
+    }
     return (
       <dl className="fact-lines">
         {rows.map(([label, value]) => (

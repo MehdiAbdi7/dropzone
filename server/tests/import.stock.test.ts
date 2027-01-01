@@ -77,6 +77,13 @@ describe("lecture de la liste du magasin", () => {
     expect(rows[0].warrantyMonths).toBe(months);
   });
 
+  it("met la RAM du téléphone sans que la liste la donne, et refuse une valeur impossible", () => {
+    const line = (ram: string) => `Smartphones;Apple;iPhone 13;Midnight;${ram};128 Go;;neuf;;;;;;;;;;;1;100000;80000;;`;
+    expect(list(line("")).rows[0].options).toEqual({ RAM: "4 Go", Stockage: "128 Go" });
+    expect(list(line("6")).rows).toEqual([]);
+    expect(list(line("6 Go")).errors[0].message).toContain("ce modèle a 4 Go");
+  });
+
   it("refuse deux lignes avec la même référence", () => {
     expect(list(DEAL, DEAL.replace("356938035643809", "")).errors[0]).toMatchObject({ line: 3 });
   });

@@ -76,7 +76,7 @@ export default function DeviceSheet({ originMax, usage, onUses, kind, variant, u
     multiple ? (
       <ChoicePicker {...source} label={key} multiple value={option(key) ? option(key).split(" · ") : []} onChange={(values) => setOption(key, values.join(" · "))} />
     ) : (
-      <ChoicePicker {...source} label={key} value={option(key)} onChange={(value) => setOption(key, value)} />
+      <ChoicePicker {...source} label={key} inline={key === "RAM"} value={option(key)} onChange={(value) => setOption(key, value)} />
     );
   // Les tuiles, rangées par sujet : chaque ligne de la fiche a son titre (27/12, demande de Mehdi).
   const specs: SheetItem[] = [

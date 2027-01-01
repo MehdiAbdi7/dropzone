@@ -27,8 +27,8 @@ export const OPTION_FIELDS: Record<ProductKind, { key: string; group: ChoiceGrou
   // La couleur d'abord (25/11) : c'est elle qui porte la photo, puis ce qui distingue deux variantes de la même couleur.
   phone: [
     { key: "Couleur", group: "color" },
+    // Pas de RAM (01/01, demande de Mehdi) : le modèle la fixe, l'API la met toute seule (deviceRam.ts).
     { key: "Stockage", group: "storage" },
-    { key: "RAM", group: "ram" },
     { key: "SIM", group: "sim" },
   ],
   tablet: [
@@ -116,7 +116,7 @@ export const SPEC_ORDER = [
 export const SPEC_SUGGESTIONS: Record<ProductKind, string[]> = {
   phone: ["Écran", "Puce", "Appareil photo", "Batterie", "Connecteur"],
   tablet: ["Écran", "Puce", "Appareil photo", "Batterie"],
-  laptop: ["Écran", "Luminosité", "Détail du processeur", "Type de mémoire", "Type de clavier", "Connectivité sans fil", "Ports", "Webcam", "Autonomie", "Poids"],
+  laptop: ["Écran", "Luminosité", "Détail du processeur", "Type de clavier", "Connectivité sans fil", "Ports", "Webcam", "Autonomie", "Poids"],
   watch: ["Puce", "Autonomie", "Étanchéité"],
   accessory: [],
   audiovisual: ["Autonomie", "Étanchéité"],
@@ -151,7 +151,7 @@ export const FAMILIES = [
 export const CHOICE_GROUP_LABELS: Record<ChoiceGroup, string> = {
   storage: "Stockage",
   color: "Couleurs",
-  ram: "RAM",
+  ram: "RAM (PC portables)",
   processor: "Processeurs",
   keyboard: "Claviers",
   size: "Tailles de boîtier",

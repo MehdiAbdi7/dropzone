@@ -56,9 +56,9 @@ describe("un PC", () => {
     expect(configOf(bare, [bare, full]).map(([key]) => key)).toEqual(configOf(full, [bare, full]).map(([key]) => key));
   });
 
-  it("la mémoire et le stockage se réduisent à leur taille", () => {
-    const wordy: DeviceOffer = { condition: "refurbished", price: 1, options: { Processeur: "Core i7", RAM: "32Go DDR5 5600 MT/s", Stockage: "512 Go SSD + 1 To HDD" } };
-    expect(configOf(wordy, [wordy])).toEqual([["Processeur", "Core i7"], ["RAM", "32 Go"], ["Stockage", "512 Go + 1 To"]]);
+  it("le stockage se réduit à sa taille, la RAM garde son type et sa vitesse", () => {
+    const wordy: DeviceOffer = { condition: "refurbished", price: 1, options: { Processeur: "Core i7", RAM: "32 Go DDR5 5600 MHz", Stockage: "512 Go SSD + 1 To HDD" } };
+    expect(configOf(wordy, [wordy])).toEqual([["Processeur", "Core i7"], ["RAM", "32 Go DDR5 5600 MHz"], ["Stockage", "512 Go + 1 To"]]);
   });
 
   it("une tablette n'attend ni processeur ni RAM, et dit sa connectivité", () => {

@@ -2,6 +2,9 @@
 // Ce module lit et vérifie, sans toucher à la base : chaque ligne devient une ligne propre, ou une liste d'erreurs claires.
 import type { Condition } from "../../generated/prisma/client.js";
 import { defaultWarrantyMonths } from "../../modules/products/warranty.js";
+import { ramOf } from "../../utils/deviceRam.js";
+import { isFullRam, laptopRam } from "../../utils/laptopRam.js";
+import { laptopMemoryOf } from "../fill-new/stockLaptops.js";
 import type { DiagramMarks } from "../../modules/products/diagramMarks.js";
 import { REFERENCE_PATTERN, SERIAL_PATTERN } from "../../modules/products/product.schema.js";
 import { DRAWN, placeOf, type Point, spread } from "./places.js";
@@ -279,8 +282,21 @@ function parseRow(cells: Cells, line: number): { row: StockRow } | { errors: str
   if (cells.compatible) errors.push("« Compatible avec » ne concerne que les accessoires");
 
   const options: Record<string, string> = {};
-  if (cells.ram) options.RAM = capacity(cells.ram);
-  if (cells.storage) options.Stockage = capacity(cells.storage);
+  let ram = cells.ram && capacity(cells.ram);
+  const storage = cells.storage && capacity(cells.storage);
+  // Celle d'un téléphone est fixée par le modèle : la liste n'a pas à la donner, et ne peut pas la contredire.
+  const model = maker ? siteName(maker, cells.brand, cells.model).model : cells.model;
+  const fixedRam = kind === "laptop" ? null : ramOf(model, storage);
+  // Un PC dit la taille, le type et la vitesse. La taille suffit quand le modèle est déjà relevé.
+  if (kind === "laptop" && ram) {
+    ram = laptopRam(ram);
+    const memory = laptopMemoryOf(model);
+    if (/^\d+ Go$/.test(ram) && memory) ram = `${ram} ${memory}`;
+    if (!isFullRam(ram)) errors.push(`RAM « ${ram} » : écrire aussi le type et la vitesse (« 16 Go DDR5 5600 MHz »)`);
+  }
+  if (ram && fixedRam && ram !== fixedRam) errors.push(`RAM « ${ram} » : ce modèle a ${fixedRam}`);
+  if (ram || fixedRam) options.RAM = ram || fixedRam!;
+  if (storage) options.Stockage = storage;
   for (const item of listOf(cells.others)) {
     const named = /^([^:]+?)\s*:\s*(.+)$/.exec(item);
     const key = named ? OPTION_KEYS[plain(named[1])] : GUESSES.find(([pattern]) => pattern.test(plain(item)))?.[1];

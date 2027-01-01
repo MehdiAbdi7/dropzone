@@ -1125,3 +1125,20 @@
 .fact-lines dd {
   font-weight: 700;
 }
+/* Sur ordinateur, le cadre a une hauteur fixe et rapetisse ce qui dépasse (useFitPanel) : 13 lignes devenaient illisibles sur un
+   écran de 768 px de haut (01/01). Une fiche longue passe sur deux colonnes, toutes ses lignes à la même largeur, jamais un
+   mélange de lignes seules et de lignes à deux (demande de Mehdi). Le texte s'aligne à droite de l'icône. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .viewer-offers .fact-lines:has(> :nth-child(12)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    text-align: start;
+    text-wrap: pretty;
+  }
+  .viewer-offers .fact-lines:has(> :nth-child(12)) > div {
+    padding-inline-start: 24px;
+  }
+  .viewer-offers .fact-lines:has(> :nth-child(12)) dt svg {
+    margin-inline: -24px 8px;
+  }
+}

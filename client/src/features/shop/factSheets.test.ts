@@ -48,6 +48,14 @@ describe("technicalSheet", () => {
     expect(outline(sheet)).toEqual([]);
   });
 
+  it("range la caméra avant avec les photos, et le format à part", () => {
+    const rows: SpecRow[] = [["Dimensions", "150 × 71,9 × 8,75 mm"], ["Poids", "204 g"], ["Caméra avant", "18 Mpx"], ["Résistance à l'eau", "IP68"], ["Appareil photo", "48 Mpx"]];
+    expect(outline(technicalSheet(rows, "phone"))).toEqual([
+      ["Photo et autonomie", ["Appareil photo", "Caméra avant"]],
+      ["Format et résistance", ["Résistance à l'eau", "Poids", "Dimensions"]],
+    ]);
+  });
+
   it("ne perd pas une précision dont la caractéristique manque", () => {
     expect(outline(technicalSheet([["Type de mémoire", "DDR5"]], "laptop"))).toEqual([["Et aussi", ["Type de mémoire"]]]);
   });

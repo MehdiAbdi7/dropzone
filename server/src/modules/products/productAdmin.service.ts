@@ -1,6 +1,7 @@
 import { prisma } from "../../config/db.js";
 import { uploadToCloudinary } from "../../config/cloudinary.js";
 import type { Prisma, ProductKind } from "../../generated/prisma/client.js";
+import { withDeviceRam } from "../../utils/deviceRam.js";
 import { AppError } from "../../utils/AppError.js";
 import { escapeLike } from "../../utils/escapeLike.js";
 import { paginate, paginationMeta } from "../../utils/pagination.js";
@@ -294,6 +295,7 @@ async function checkRules(input: ProductBody, productId?: number) {
   const isDevice = DEVICE_KINDS.includes(category.kind);
 
   let deviceModelId: number | null = null;
+  let modelName = "";
   if (isDevice) {
     if (!input.deviceModelId) {
       throw new AppError(400, "Choisissez le modèle de l'appareil");
@@ -303,6 +305,7 @@ async function checkRules(input: ProductBody, productId?: number) {
       throw new AppError(400, "Ce modèle ne correspond pas à la catégorie");
     }
     deviceModelId = model.id;
+    modelName = model.name;
     // Un modèle n'a qu'une fiche : la page d'une couleur du back-office ajoute toujours
     // dans celle-là (étape Couleur, 05/11). L'index unique de la base le garantit aussi.
     const taken = await prisma.product.findFirst({
@@ -433,7 +436,7 @@ async function checkRules(input: ProductBody, productId?: number) {
     // ses tailles, recalculé à chaque enregistrement (« les accessoires d'un modèle » suivent).
     // Sinon (une coque), ceux choisis pour la fiche dans le formulaire.
     compatibleModelIds: category.kind !== "accessory" ? [] : modelIds.length > 0 ? modelIds : input.compatibleModelIds,
-    variants,
+    variants: variants.map((variant) => ({ ...variant, options: withDeviceRam(category.kind, modelName, variant.options) })),
   };
 }
 

@@ -72,6 +72,24 @@ const CPUS: Record<string, Cpu> = {
   "AMD Ryzen 7 PRO 7840U": { cores: "8 cœurs / 16 threads", boost: "5,1", cache: "16", igpu: "AMD Radeon 780M" },
   "AMD Ryzen 7 7840HS": { cores: "8 cœurs / 16 threads", boost: "5,1", cache: "16", igpu: "AMD Radeon 780M", memory: "DDR5" },
   "AMD Ryzen 7 250": { cores: "8 cœurs / 16 threads", boost: "5,1", cache: "16", igpu: "AMD Radeon 780M" },
+  // En stock au magasin (01/01)
+  "Intel Core i7-8665U": { cores: "4 cœurs / 8 threads", boost: "4,8", cache: "8", igpu: "Intel UHD Graphics 620" },
+  "Intel Core i5-10210U": { cores: "4 cœurs / 8 threads", boost: "4,2", cache: "6", igpu: "Intel UHD Graphics" },
+  "Intel Core i5-10500H": { cores: "6 cœurs / 12 threads", boost: "4,5", cache: "12", igpu: "Intel UHD Graphics" },
+  "Intel Core i7-10870H": { cores: "8 cœurs / 16 threads", boost: "5,0", cache: "16", igpu: "Intel UHD Graphics" },
+  "Intel Core i5-11400H": { cores: "6 cœurs / 12 threads", boost: "4,5", cache: "12", igpu: "Intel UHD Graphics" },
+  "Intel Core i7-11850H": { cores: "8 cœurs / 16 threads", boost: "4,8", cache: "24", igpu: "Intel UHD Graphics" },
+  "Intel Core i7-1265U": { cores: "10 cœurs (2P + 8E) / 12 threads", boost: "4,8", cache: "12", igpu: "Intel Iris Xe Graphics" },
+  "Intel Core i7-12650HX": { cores: "14 cœurs (6P + 8E) / 20 threads", boost: "4,7", cache: "24", igpu: "Intel UHD Graphics" },
+  "Intel Core i5-1345U": { cores: "10 cœurs (2P + 8E) / 12 threads", boost: "4,7", cache: "12", igpu: "Intel Iris Xe Graphics" },
+  "Intel Core i7-1370P": { cores: "14 cœurs (6P + 8E) / 20 threads", boost: "5,2", cache: "24", igpu: "Intel Iris Xe Graphics" },
+  "Intel Core i5-14500HX": { cores: "14 cœurs (6P + 8E) / 20 threads", boost: "4,9", cache: "24", igpu: "Intel UHD Graphics" },
+  "Intel Core Ultra 5 225U": { cores: "12 cœurs (2P + 8E + 2LP-E) / 14 threads", boost: "4,8", cache: "12", igpu: "Intel Graphics" },
+  "Intel Core Ultra 5 235U": { cores: "12 cœurs (2P + 8E + 2LP-E) / 14 threads", boost: "4,9", cache: "12", igpu: "Intel Graphics" },
+  "Intel Core Ultra 5 228V": { cores: "8 cœurs (4P + 4LP-E) / 8 threads", boost: "4,5", cache: "8", igpu: "Intel Arc 130V" },
+  "Intel Core Ultra 5 238V": { cores: "8 cœurs (4P + 4LP-E) / 8 threads", boost: "4,7", cache: "8", igpu: "Intel Arc 130V" },
+  "Intel Core Ultra 7 265H": { cores: "16 cœurs (6P + 8E + 2LP-E) / 16 threads", boost: "5,3", cache: "24", igpu: "Intel Arc 140T" },
+  "AMD Ryzen 7 260": { cores: "8 cœurs / 16 threads", boost: "5,1", cache: "16", igpu: "AMD Radeon 780M" },
 };
 
 // La mémoire dédiée d'une carte graphique (nom exact de l'option « Carte graphique »).
@@ -143,6 +161,15 @@ const WIFI: Record<string, string> = {
 
 // « 4,6 GHz » : la fréquence a une virgule en français ; le cache s'écrit en Mo.
 const detail = (cpu: Cpu) => `${cpu.cores}, jusqu'à ${cpu.boost} GHz, ${cpu.cache} Mo de cache`;
+
+// Ce que la fiche dit du processeur des appareils en vente. Plusieurs processeurs : seulement ce qu'ils ont en commun.
+export function processorFacts(names: string[]): { detail: string; igpu: string } | null {
+  const cpus = names.map((name) => CPUS[name]);
+  const [first] = cpus;
+  if (!first || cpus.some((cpu) => !cpu || cpu.cores !== first.cores || cpu.cache !== first.cache || cpu.igpu !== first.igpu)) return null;
+  const same = cpus.every((cpu) => cpu.boost === first.boost);
+  return { detail: same ? detail(first) : `${first.cores}, ${first.cache} Mo de cache`, igpu: first.igpu };
+}
 
 // Les caractéristiques de plus d'un PC, à ajouter à celles de laptop() (Écran, Système, Usage). `cfg` = « Processeur|RAM|Stockage|Carte graphique ».
 export function laptopSheet(name: string, cfg: string): Record<string, string> {

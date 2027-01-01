@@ -4,6 +4,7 @@
 import { uploadToCloudinary } from "../../config/cloudinary.js";
 import { prisma, type Tx } from "../../config/db.js";
 import { OFFICIAL_SPECS } from "../../scripts/import/official-specs.js";
+import { withDeviceRam } from "../../utils/deviceRam.js";
 import { AppError } from "../../utils/AppError.js";
 import { refreshMinPrice } from "../products/product.service.js";
 import { uniqueSlug, withoutDealSheet } from "../products/productAdmin.service.js";
@@ -185,7 +186,7 @@ export async function addUnit(id: number, input: UnitBody, outer?: Tx) {
     // Sans référence tapée, l'exemplaire reçoit le numéro suivant de sa famille (SMART0157…).
     const reference = data.reference ?? (await newReferences(tx, model.kind, 1))[0]!;
     const created = await tx.productVariant.create({
-      data: { ...data, reference, options: { ...data.options, Couleur: color }, productId, stockedAt },
+      data: { ...data, reference, options: { ...withDeviceRam(model.kind, model.name, data.options), Couleur: color }, productId, stockedAt },
       select: { id: true },
     });
     const colors = await addMissingModelColors(tx, model.id, [color]);
