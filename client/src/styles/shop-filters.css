@@ -1506,6 +1506,13 @@
   }
 }
 
+/* Une petite tablette en largeur : la place des boutons des modèles, sous les caractéristiques. */
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: landscape) {
+  .shop-panel .parade .moment {
+    padding-bottom: 2.25rem;
+  }
+}
+
 /* Une tablette debout : le modèle, puis ses deux offres dessous, comme sur téléphone (27/12, demandes de Mehdi). */
 @media (min-width: 768px) and (orientation: portrait) {
   .shop-panel .parade .moment {

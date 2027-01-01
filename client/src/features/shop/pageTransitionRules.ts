@@ -17,3 +17,10 @@ export function isSwitchWithinPath(current: URL, destination: URL): boolean {
   }
   return false;
 }
+
+// La connexion et l'inscription sont les deux faces d'une même carte (AuthFlip) : elle se retourne, et le chargement par-dessus la
+// cachait (01/01, demande de Mehdi).
+export function isAuthFlip(from: string, to: string): boolean {
+  const faces = ["/connexion", "/inscription"];
+  return from !== to && faces.includes(from) && faces.includes(to);
+}
