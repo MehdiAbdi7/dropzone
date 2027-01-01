@@ -141,7 +141,8 @@ describe("POST /admin/models/:id/variants", () => {
     expect(response.status).toBe(201);
     expect(response.body.data.productId).toBe(catalog.phone.id);
     const variant = await prisma.productVariant.findUniqueOrThrow({ where: { reference: "IP-NEW-512" } });
-    expect(variant.options).toEqual({ Stockage: "512 Go", Couleur: "Titane noir" });
+    // La RAM n'est pas envoyée : le modèle la fixe (01/01).
+    expect(variant.options).toEqual({ Stockage: "512 Go", RAM: "8 Go", Couleur: "Titane noir" });
   });
 
   it("crée la fiche publiée d'un modèle qui n'en a pas", async () => {

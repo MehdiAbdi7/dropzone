@@ -664,9 +664,10 @@
       line-height: 1.5rem;
     }
   }
-  /* La RAM et le stockage d'un PC sur la même ligne, quand la hauteur compte. */
-  @media (max-width: 1023px), (orientation: portrait), (max-height: 48rem) {
-    @container (min-width: 10rem) {
+  /* La RAM et le stockage d'un PC sur la même ligne, sur téléphone et tablette debout. Dans une carte étroite, la RAM
+     écrite en entier (« 32 Go DDR4 3200 MHz ») s'y coupait en deux : chacun sa ligne (01/01). */
+  @media (max-width: 1023px), (orientation: portrait) {
+    @container (min-width: 16rem) {
       .moment .device-config {
         grid-template-columns: repeat(2, auto);
         column-gap: 0.5rem;

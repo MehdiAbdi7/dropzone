@@ -1,5 +1,6 @@
 // La liste des modèles d'appareils proposée dans le formulaire produit.
 // Le back-office permet d'en ajouter d'autres (bouton « Ajouter un modèle »).
+import { LAPTOP_RAM } from "../utils/laptopRam.js";
 type Kind = "phone" | "tablet" | "laptop" | "watch";
 
 // Chaque modèle avec son année de lancement mondial (la Boutique range les modèles
@@ -872,7 +873,7 @@ export const CHOICES = {
     "Burgundy",
     "Glacier",
   ],
-  ram: ["4 Go", "6 Go", "8 Go", "12 Go", "16 Go", "18 Go", "24 Go", "32 Go"],
+  ram: LAPTOP_RAM,
   processor: [
     "Apple M1",
     "Apple M2",

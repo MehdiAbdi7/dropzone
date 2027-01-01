@@ -23,13 +23,12 @@ export function unitChips({ offer, label }: Choice, choices: Choice[], kind: Pro
 // Un PC ou une tablette (24/12, demandes de Mehdi) : on choisit sa configuration, pas sa couleur (une puce, sur la carte). Elle s'écrit en entier sous la photo. Le neuf et l'occasion ont les mêmes lignes, celles d'un des appareils du modèle (`stock`) : on
 // les compare d'un coup d'œil, et ce que le Catalogue ne dit pas se voit (`null`). Le clavier, en dernier, ne s'écrit que s'il est connu.
 const CONFIG = ["Processeur", "Carte graphique", "RAM", "Stockage", "Connectivité"];
-// Ce qu'on compare tient sur la ligne : « NVIDIA GeForce RTX 4060 » sans la marque, « 32Go DDR5 5600 MT/s » et « 512 Go SSD » réduits à
-// leur taille. La fiche garde le détail.
+// Ce qu'on compare tient sur la ligne : « NVIDIA GeForce RTX 4060 » sans la marque, « 512 Go SSD » réduit à sa taille. La fiche garde
+// le détail. La RAM reste entière, type et vitesse compris (01/01, demande de Mehdi).
 const shorter = (value: string) =>
   value
     .replace(/^(?:NVIDIA (?:GeForce )?|Qualcomm )/, "")
     .replace(/ (?:SSD|HDD)\b/g, "")
-    .replace(/ DDR\d.*$/, "")
     .replace(/(\d)(?=[GT]o\b)/g, "$1 ");
 // Une tablette dit son réseau sous « Connectivité » ou sous « SIM » : une seule ligne pour les deux.
 const networked = ({ options }: DeviceOffer): Record<string, string> => (options.SIM && !options.Connectivité ? { ...options, Connectivité: options.SIM } : options);

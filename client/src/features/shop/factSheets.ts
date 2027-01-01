@@ -18,8 +18,9 @@ type Plan = { keys: string[]; families: { title: string; labels: string[] }[] };
 const PORTABLE: Plan = {
   keys: ["Puce", "RAM", "Stockage", "Écran"],
   families: [
-    { title: "Photo et autonomie", labels: ["Appareil photo", "Vidéo", "Batterie", "Autonomie", "Charge", "Cycle de charge"] },
+    { title: "Photo et autonomie", labels: ["Appareil photo", "Caméra avant", "Vidéo", "Batterie", "Autonomie", "Charge", "Cycle de charge"] },
     { title: "Connexions et système", labels: ["Connecteur", "Réseau", "Réseaux", "SIM", "Connectivité", "Système"] },
+    { title: "Format et résistance", labels: ["Résistance à l'eau", "Poids", "Dimensions"] },
   ],
 };
 const LAPTOP: Plan = {
@@ -27,7 +28,7 @@ const LAPTOP: Plan = {
   families: [
     { title: "Image", labels: ["Carte graphique", "Graphique intégré", "Luminosité", "Webcam"] },
     { title: "Clavier et connexions", labels: ["Clavier", "Type de clavier", "Ports", "Connecteur", "Connectivité sans fil"] },
-    { title: "Au quotidien", labels: ["Système", "Autonomie", "Batterie", "Charge", "Cycle de charge", "Poids"] },
+    { title: "Au quotidien", labels: ["Système", "Autonomie", "Batterie", "Charge", "Cycle de charge", "Poids", "Dimensions"] },
   ],
 };
 // La carte graphique d'un PC pèse plus dans son prix que le processeur ou la RAM (27/12, remarques de Mehdi : noyée dans « Image »,
@@ -87,7 +88,8 @@ export function technicalSheet(all: SpecRow[], kind: ProductKind): Sheet {
   return {
     keys: shown.map(([label, text]) => {
       const [value, detail] = splitValue(label, text);
-      const written = rows.find(([one]) => one === PRECISIONS[label])?.[1];
+      // « 16 Go DDR5 5600 MHz » dit déjà tout : le type de mémoire de la fiche ne se répète pas.
+      const written = label === "RAM" && /DDR|unifiée/.test(text) ? undefined : rows.find(([one]) => one === PRECISIONS[label])?.[1];
       const precision = written && label === CARD ? `Intégré : ${written}` : written;
       return { label, value, detail: [detail, precision].filter(Boolean).join(", ") || undefined };
     }),

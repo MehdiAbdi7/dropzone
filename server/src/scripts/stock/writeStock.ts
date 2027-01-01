@@ -2,6 +2,7 @@
 // avec une référence par appareil) ; ce que la boutique a déjà à l'identique reçoit du stock, au prix d'achat moyen. Les fiches
 // existantes (textes, photos, couleurs, séries) ne sont jamais modifiées, sauf les usages d'un PC, complétés ; seul un modèle absent
 // est créé, avec sa fiche de `newSheets.ts`.
+import { isFullRam } from "../../utils/laptopRam.js";
 import type { z } from "zod";
 import { findLibraryLogo } from "../../config/brandLogos.js";
 import type { Tx } from "../../config/db.js";
@@ -448,7 +449,7 @@ async function fillUsages(db: Tx, productIds: number[], report: StockReport) {
 const SHEET_LINES: Record<DeviceKind, string[]> = {
   phone: ["Écran", "Puce", "Appareil photo", "Caméra avant", "Batterie", "Réseau", "Système", "Connecteur", "Résistance à l'eau", "Poids", "Dimensions"],
   tablet: ["Écran", "Puce", "Appareil photo", "Caméra avant", "Batterie", "Système", "Connecteur", "Poids", "Dimensions"],
-  laptop: ["Écran", "Processeur", "Détail du processeur", "Carte graphique|Graphique intégré", "Type de mémoire", "Type de clavier", "Ports", "Connectivité sans fil", "Webcam", "Batterie", "Système", "Poids", "Dimensions"],
+  laptop: ["Écran", "Processeur", "Détail du processeur", "Carte graphique|Graphique intégré", "Type de clavier", "Ports", "Connectivité sans fil", "Webcam", "Batterie", "Système", "Poids", "Dimensions"],
 };
 async function checkSheets(db: Tx, productIds: number[], report: StockReport) {
   const products = await db.product.findMany({
@@ -460,7 +461,10 @@ async function checkSheets(db: Tx, productIds: number[], report: StockReport) {
     const specs = (product.specs ?? {}) as Record<string, string>;
     const has = (key: string) => key in specs || (product.variants.length > 0 && product.variants.every((variant) => key in optionsOf(variant)));
     const missing = SHEET_LINES[product.category.kind as DeviceKind].filter((line) => !line.split("|").some(has));
-    if (missing.length > 0) report.incomplete.push(`${product.name} : ${missing.map((line) => line.split("|")[0]).join(", ")}`);
+    const gaps = missing.map((line) => line.split("|")[0]);
+    // « 16 Go » ne suffit pas sur un PC : le type et la vitesse aussi (01/01, demande de Mehdi).
+    if (product.category.kind === "laptop" && !product.variants.every((variant) => isFullRam(optionsOf(variant).RAM))) gaps.push("type et vitesse de la RAM");
+    if (gaps.length > 0) report.incomplete.push(`${product.name} : ${gaps.join(", ")}`);
   }
 }
 
