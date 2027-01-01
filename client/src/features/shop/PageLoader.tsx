@@ -3,12 +3,15 @@
 import { isBrowseSwitch } from "@/features/categories/tiles";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, type RefObject, Suspense, useEffect, useLayoutEffect, useRef } from "react";
-import { isSwitchWithinPath } from "./pageTransitionRules";
+import { isAuthFlip, isSwitchWithinPath } from "./pageTransitionRules";
 
 // Le temps minimal à l'écran : une page déjà prête ne doit pas donner un éclair.
 const MIN_MS = 320;
 // Un passage annulé ou sans réseau : la roue ne reste jamais.
 const MAX_MS = 8000;
+
+// Le décor reste à l'écran et seul son contenu change : d'une marque à une autre dans la Boutique, de la connexion à l'inscription.
+const staysInPlace = (from: string, to: string) => isBrowseSwitch(from, to) || isAuthFlip(from, to);
 
 // Au back-office, la roue ne couvre que la feuille de la page : la barre du haut, la barre latérale et la barre du bas restent visibles
 // et utilisables (29/12, demande de Mehdi). Ailleurs, tout l'écran.
@@ -60,14 +63,13 @@ export default function PageLoader({ children }: { children: ReactNode }) {
       const current = new URL(window.location.href);
       if (destination.origin !== current.origin) return;
       path = destination.pathname;
-      // D'une marque à une autre, la Boutique reste sur place (isBrowseSwitch).
-      if (isBrowseSwitch(current.pathname, destination.pathname)) return;
+      if (staysInPlace(current.pathname, destination.pathname)) return;
       if (destination.pathname !== current.pathname || isSwitchWithinPath(current, destination)) show(destination.pathname);
     }
 
     // Le bouton « retour » : l'adresse est déjà la nouvelle.
     function onPopState() {
-      if (window.location.pathname !== path && !isBrowseSwitch(path, window.location.pathname)) show(window.location.pathname);
+      if (window.location.pathname !== path && !staysInPlace(path, window.location.pathname)) show(window.location.pathname);
       path = window.location.pathname;
     }
 

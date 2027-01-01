@@ -553,6 +553,32 @@
       top: max(6px, calc(100cqh - var(--stand-bottom) - var(--plinth-h) * 0.7 - 175cqw / var(--ratio)));
     }
   }
+  /* Deux colonnes : les boutons des modèles sous les caractéristiques, sur toute leur largeur (01/01, idée de Mehdi). Au milieu du bloc,
+     on ne voyait pas s'ils changeaient le modèle ou les cartes. `--start`, `--end` : les marges de `.moment` ; `--share` : la part de sa
+     première colonne. */
+  @media (min-width: 768px) and (orientation: landscape) {
+    .parade {
+      --start: 1.125rem;
+      --end: 1rem;
+      --share: 0.5;
+    }
+    .parade-steps {
+      inset-inline: var(--start) auto;
+      width: calc((100% - var(--start) - var(--end) - 1.25rem) * var(--share));
+      margin-inline: 0;
+    }
+  }
+  @media (min-width: 1024px) and (orientation: landscape) {
+    .parade:has(.parade-models > li:not([data-state="near"]) .device-config) {
+      --share: 0.45;
+    }
+  }
+  @media (min-width: 80rem) and (orientation: landscape) {
+    .parade {
+      --start: 2rem;
+      --end: 2rem;
+    }
+  }
   /* Une tablette : tout le bloc tient à l'écran dès l'arrivée, les boutons des modèles compris (24/12, demande de Mehdi). Le grand bloc
      prend la place entre le titre de la page (11,25rem) et la barre du bas (4,25rem) ; le modèle, celle que les filtres laissent, qu'ils
      aient une ligne de plus ou non (25/12 : un nombre écrit d'avance laissait les boutons passer sous la barre). */

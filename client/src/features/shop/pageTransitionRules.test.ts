@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSwitchWithinPath } from "./pageTransitionRules";
+import { isAuthFlip, isSwitchWithinPath } from "./pageTransitionRules";
 
 const url = (path: string) => new URL(path, "https://dropzone.test");
 
@@ -33,5 +33,17 @@ describe("isSwitchWithinPath : un changement d'adresse qui compte comme un chang
 
   it("un changement de chemin n'est pas de son ressort (la roue paraît déjà)", () => {
     expect(isSwitchWithinPath(url("/admin/livraisons"), url("/admin/commandes?type=pickup"))).toBe(false);
+  });
+});
+
+describe("isAuthFlip : la carte se retourne sans chargement par-dessus", () => {
+  it("entre la connexion et l'inscription, dans les deux sens", () => {
+    expect(isAuthFlip("/connexion", "/inscription")).toBe(true);
+    expect(isAuthFlip("/inscription", "/connexion")).toBe(true);
+  });
+
+  it("pas quand on vient d'ailleurs ou qu'on en part", () => {
+    expect(isAuthFlip("/", "/connexion")).toBe(false);
+    expect(isAuthFlip("/connexion", "/mot-de-passe-oublie")).toBe(false);
   });
 });
